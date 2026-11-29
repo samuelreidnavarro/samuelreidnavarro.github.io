@@ -82,15 +82,15 @@
   }
 
   /* ---------- weeks ---------- */
-  /* every article shows in every group's timeline: one not yet marked in any week of a group goes into that group's first week (28 September if it has none) */
-  const FIRST_WEEK = '2026-09-28';
+  /* every article shows in every group's timeline: a new one (not yet in any week of a group) goes into the current week */
+  const thisWeek = () => { const d = new Date(); return monday(d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')); };
   function ensureAll() {
     GROUPS.forEach(g => {
       const W = D.weeks[g] = D.weeks[g] || {};
       const seen = new Set(Object.values(W).flat().map(x => x[0]));
       const miss = Object.keys(D.terms).filter(k => !seen.has(k)); if (!miss.length) return;
-      const first = Object.keys(W).filter(k => W[k].length).sort()[0] || FIRST_WEEK;
-      W[first] = (W[first] || []).concat(miss.map(k => [k]));
+      const wk = thisWeek();
+      W[wk] = (W[wk] || []).concat(miss.map(k => [k]));
     });
   }
   const weeksOf = g => Object.entries(D.weeks[g] || {}).filter(([, l]) => l.length).sort((a, b) => b[0].localeCompare(a[0]));
@@ -486,7 +486,7 @@
       let id = title.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'term';
       while (D.terms[id]) id += '-2';
       D.terms[id] = { title };
-      if (GROUPS.includes(viewGroup)) toggleMark(viewGroup, id);
+      ensureAll();   /* into the current week of every group */
       if (await save(`${title} created.`)) { $('#jgQ').value = ''; render(); go(id); }
     }
     if (e.target.id === 'jgLogin') {
