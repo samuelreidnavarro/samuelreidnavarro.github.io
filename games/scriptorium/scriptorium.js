@@ -34,6 +34,10 @@ ${APP.popsBeforeVoices || ''}
         <button class="tb popbtn" aria-haspopup="true" aria-expanded="false">Voices<svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4.2 6 8.4 10 4.2 8.9 3.1 6 6.1 3.1 3.1Z"/></svg></button>
         <div class="popbody"><table class="voices" id="voiceTable"></table><div id="staffCombine" hidden></div></div>
       </div></div>
+      <div class="podg" id="secPod" hidden><div class="pop" id="popSect">
+        <button class="tb popbtn" aria-haspopup="true" aria-expanded="false">Sections<svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4.2 6 8.4 10 4.2 8.9 3.1 6 6.1 3.1 3.1Z"/></svg></button>
+        <div class="popbody"><div id="secBody"></div></div>
+      </div></div>
       <div class="podg"><div class="pop" id="popPage">
         <button class="tb popbtn" aria-haspopup="true" aria-expanded="false">Layout<svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4.2 6 8.4 10 4.2 8.9 3.1 6 6.1 3.1 3.1Z"/></svg></button>
         <div class="popbody"><div class="staffset">
@@ -1311,7 +1315,7 @@ const KEY = APP.store + ':v1';
 const st = {
   inc: {}, thick: 0, thickL: 0, eq: 'off', piece: FIRST, view: 'score', nota: 'real', clefs: 'mens', bars: 'full', staff: 'red', noteCol: 'black', colLock: 'off', dashes: 'on', ed: 'on', heads: 'modern', stems: 'adaptive', accStyle: 'modern', origText: 'modern', ann: 'on', ossia: 'on',
   size: 1.75, noteSize: 1.75, sizeLock: 'on', lyrFont: 'fell', lyrPt: 8.5, printPaper: 'A4', bounds: {}, staves: {},
-  evenWrite: 'on', measAcross: 'on', hs: 0.6, vs: 1, tempo: 60, unit: 'S', beatHand: true, beatPend: false, beatTick: false, handOp: 1, handSize: 1, vol: 70, loop: false, verse: 0, paper: 'A4', orient: 'portrait', flow: 'vertical', paperCol: 'parchment', vis: {}, lines: '5', dark: 'off', lig: 'on', mens: 'on', webScroll: 'vertical', zoom: 1, bnum: 'off', bunit: 'bar', bpos: 'top', chAlign: 'left', chStyle: 'classic',
+  evenWrite: 'on', measAcross: 'on', hs: 0.6, vs: 1, tempo: 60, unit: 'S', beatHand: true, beatPend: false, beatTick: false, handOp: 1, handSize: 1, vol: 70, loop: false, verse: 0, paper: 'A4', orient: 'portrait', flow: 'vertical', paperCol: 'parchment', vis: {}, lines: '5', dark: 'off', lig: 'on', mens: 'on', webScroll: 'vertical', zoom: 1, bnum: 'off', bunit: 'bar', bpos: 'top', chAlign: 'left', chStyle: 'classic', secBreak: 'same', secAuto: 'off',
   ...(APP.defaults || {})
 };
 const HAD_SAVED = !!localStorage.getItem(KEY);
@@ -2842,7 +2846,7 @@ function groupRoom(grp, line){
 }
 /* draw one system (several voices stacked, or combined onto shared staves) at y; returns {svg, h} */
 function drawSystem(vlist, line, y, opts = {}){
-  if (!line.chant) return drawSystem0(vlist, line, y, opts);
+  if (!line.chant) return drawSystem0(line.vlist || vlist, line, y, opts);
   CH_FORCE = 4;
   try {
     const r = drawSystem0(line.vlist || vlist, line, y, {});
@@ -3427,10 +3431,75 @@ function parseGabcChant(raw){
 }
 
 
+/* ------------------------------------------------------------------ */
+/* Sections (Samuel 2026-11-29): a piece falls into sections at its double barlines and section lines (and section
+   names). Each section can leave voices out (their staves are not drawn there), and sections can run on in the same
+   system, or start a new system or a new page. Kept per piece in st.secVis[pieceKey] = {"<start time>": {voice: true|false}}. */
+function sectionsOf(P){
+  P = P || piece; if (!P) return [];
+  const cuts = new Set([0]);
+  for (const b of P.bars) if ((b.type === 'double' || b.type === 'sec') && b.t > EPS && b.t < P.end - EPS) cuts.add(rt(b.t));
+  for (const q of P.sections) if (q.t > EPS && q.t < P.end - EPS) cuts.add(rt(q.t));
+  const ts = [...cuts].sort((x, y) => x - y);
+  return ts.map((a, i) => {
+    const b = i + 1 < ts.length ? ts[i + 1] : P.end;
+    const lab = P.sections.find(q => eq(q.t, a));
+    return {i, a, b, key: String(rt(a)), label: lab ? lab.label || '' : '', name: lab && lab.label ? lab.label : 'Section ' + String.fromCharCode(65 + (i % 26))};
+  });
+}
+const secVoiceIdx = v => (v.subOf >= 0 ? v.subOf : v.idx);
+function secSilent(sec, v){
+  const w = piece.voices[secVoiceIdx(v)] || v;
+  return !w.events.some(e => !e.rest && e.t < sec.b - EPS && e.t + e.d > sec.a + EPS);
+}
+function secMap(){ if (!st.secVis || typeof st.secVis !== 'object') st.secVis = {}; return st.secVis[pieceKey] || {}; }
+/* is voice v drawn in section sec: the reader's own choice, else (with "Hide silent voices") whether it sings there */
+function secShown(sec, v){
+  const m = secMap()[sec.key], k = secVoiceIdx(v);
+  if (m && m[k] !== undefined) return !!m[k];
+  return st.secAuto === 'on' ? !secSilent(sec, v) : true;
+}
+function setSecShown(key, vi, on){
+  secMap(); const all = st.secVis[pieceKey] || (st.secVis[pieceKey] = {});
+  const m = all[key] || (all[key] = {});
+  m[vi] = !!on;
+}
+/* the sections grouped as they are laid out: neighbours with the same voices run on together, unless every section starts afresh */
+function sectionGroups(vlist){
+  const S = sectionsOf();
+  if (S.length < 2) return null;
+  const sets = S.map(sec => vlist.filter(v => secShown(sec, v)));
+  const differ = sets.some(vs => vs.length !== vlist.length);
+  if (!differ && st.secBreak !== 'system' && st.secBreak !== 'page') return null;
+  const G = [];
+  S.forEach((sec, k) => {
+    const vs = sets[k];
+    const last = G[G.length - 1];
+    if (last && st.secBreak !== 'system' && st.secBreak !== 'page' && last.vs.length === vs.length && last.vs.every((v, i) => v === vs[i])) { last.b = sec.b; last.secs.push(sec); return; }
+    G.push({a: sec.a, b: sec.b, vs, secs: [sec]});
+  });
+  return G;
+}
+
 function buildScoreItems(vlist, W, opts){
   /* the poly lines are numbered on their own: the first of them carries the voice names (a piece may open with chant) */
   let li = 0;
-  return buildLines(vlist, 0, piece.end + 1, W, opts).map(line => ({kind: 'poly', line, li: line.chant ? -1 : li++}));
+  const G = sectionGroups(vlist);
+  if (!G) return buildLines(vlist, 0, piece.end + 1, W, opts).map(line => ({kind: 'poly', line, li: line.chant ? -1 : li++}));
+  const out = [];
+  G.forEach((g, k) => {
+    if (!g.vs.length) return;
+    const lastG = k === G.length - 1;
+    const o = Object.assign({}, opts, {indent: opts.secIndent ? opts.secIndent(g.vs, !out.length) : (out.length ? 0 : opts.indent || 0)}, lastG ? {} : {segLast: true});
+    const L = buildLines(g.vs, g.a, lastG ? piece.end + 1 : g.b, W, o);
+    if (!L.length) return;
+    L.forEach(l => { if (!l.vlist) l.vlist = g.vs; });
+    L[0].secFirst = true;
+    if (out.length && st.secBreak === 'page') L[0].pageBreak = true;
+    if (!lastG) L[L.length - 1].endsSeg = true;
+    out.push(...L.map(line => ({kind: 'poly', line, li: line.chant ? -1 : li++})));
+  });
+  return out;
 }
 
 function layoutScore(G){
@@ -3450,12 +3519,16 @@ function layoutScore(G){
     }
   }
   const W = G.W - 2 * G.M;
-  const items = buildScoreItems(vlist, W, {indent});
-  return paginate(G, items, vlist, (line, li) => li === 0 ? {names, join: true, inc} : {join: true}, null);
+  /* a section with other voices than the first system names its voices again on its first line */
+  const nameOf = v => APP.voiceNames === false ? '' : v.name;
+  const secIndent = (vs, first) => first ? indent : Math.max(...vs.map(v => textW(nameOf(v), ptU('vnamePt'), true))) + 1.4;
+  const items = buildScoreItems(vlist, W, {indent, secIndent});
+  return paginate(G, items, vlist, (line, li) => li === 0 ? {names: line.vlist ? line.vlist.map(nameOf) : names, join: true, inc}
+    : line.secFirst && line.vlist ? {names: line.vlist.map(nameOf), join: true} : {join: true}, null);
 }
 function paginate(G, lines, vlist, optsFor, sub){
   const pages = [];
-  let body = '', y = G.M, first = true;
+  let body = '', y = G.M, first = true, sysOn = false;
   const sysGap = Math.max(1, 2.2 * st.ss + Math.min(1, st.ss));
   const newPage = () => { pages.push(body); body = ''; y = G.M; };
   if (first && !APP.noTitle) { const tb = titleBlock(G, G.M, (G.titleW || G.W) - G.M, y, sub); body += tb.svg; y += tb.h; }   /* noTitle: an app whose page is one query staff (CAT Melodia) */
@@ -3465,7 +3538,9 @@ function paginate(G, lines, vlist, optsFor, sub){
     const line = item && item.kind === 'poly' ? item.line : item;
     const li = item && item.kind === 'poly' ? item.li : idx;
     const probe = drawSystem(vlist, line, 0, optsFor(line, li));
-    if (y + probe.h > (pages.length ? bottom : bottom1) && body) newPage();
+    if (line && line.pageBreak && sysOn) newPage();
+    else if (y + probe.h > (pages.length ? bottom : bottom1) && body) newPage();
+    sysOn = true;
     const sys = drawSystem(vlist, line, y, optsFor(line, li));
     body += `<g transform="translate(${f(G.M)} 0)">${sys.svg}</g>`;
     y += sys.h + sysGap;
@@ -3478,7 +3553,28 @@ function layoutParts(G){
   const out = [];
   const W = G.W - 2 * G.M;
   for (const v of visibleVoices()) {
-    const items = buildScoreItems([v], W, {});
+    /* a part leaves out the sections where its voice is not shown (and starts a section afresh when asked) */
+    const S = sectionsOf();
+    let items;
+    if (S.length > 1 && (S.some(sec => !secShown(sec, v)) || st.secBreak === 'system' || st.secBreak === 'page')) {
+      const R = [];
+      for (const sec of S) {
+        if (!secShown(sec, v)) continue;
+        const r = R[R.length - 1];
+        if (r && eq(r.b, sec.a) && st.secBreak !== 'system' && st.secBreak !== 'page') r.b = sec.b; else R.push({a: sec.a, b: sec.b});
+      }
+      if (!R.length) continue;
+      items = []; let li = 0;
+      R.forEach((r, k) => {
+        const lastR = eq(r.b, piece.end);
+        const L = buildLines([v], r.a, lastR ? piece.end + 1 : r.b, W, lastR ? {} : {segLast: true});
+        if (!L.length) return;
+        L[0].secFirst = true;
+        if (k && st.secBreak === 'page') L[0].pageBreak = true;
+        if (!lastR) L[L.length - 1].endsSeg = true;
+        items.push(...L.map(line => ({kind: 'poly', line, li: li++})));
+      });
+    } else items = buildScoreItems([v], W, {});
     out.push(...paginate(G, items, [v], () => ({}), v.name));
   }
   return out;
@@ -4297,6 +4393,7 @@ function segInit(id, key, after){
 }
 function syncUI(){
   try { sendList(); } catch (e) {}
+  try { renderSections(); } catch (e) {}
   if (st.webWas) { st.webWas = false; if (st.paper === 'A4') st.paper = 'web'; save(); }   /* the old Web-to-A4 stand-in */
   const segs = {'#viewList': 'view', '#headSeg': 'heads', '#stemSeg': 'stems', '#accSeg': 'accStyle', '#clefSeg': 'clefs', '#barSeg': 'bars', '#orientSeg': 'orient', '#flowSeg': 'flow', '#staffSeg': 'staff', '#noteColSeg': 'noteCol', '#dashSeg': 'dashes', '#edSeg': 'ed', '#linesSeg': 'lines', '#darkSeg': 'dark', '#ligSeg': 'lig', '#scrollSeg': 'webScroll', '#eqSeg': 'eq', '#evenSeg': 'evenWrite', '#measSeg': 'measAcross', '#bposSeg': 'bpos', '#chAlignSeg': 'chAlign', '#chStyleSeg': 'chStyle', '#sysFontSeg': 'sysFont'};
   $('#bnumSel').value = st.bnum || 'off'; $('#bunitSel').value = st.bunit || 'bar';
@@ -4728,6 +4825,123 @@ function ensureStaffCfg(){
   if (!st.staves[pieceKey].clefs) st.staves[pieceKey].clefs = {};
   return st.staves[pieceKey];
 }
+/* the Sections menu: where each section starts and ends, which voices it shows, how sections follow one another */
+function secHere(){
+  /* the section at the top of what is in view */
+  const S = sectionsOf(); if (S.length < 2) return null;
+  const vr = viewerEl.getBoundingClientRect();
+  let t = null;
+  for (const r of pagesEl.querySelectorAll('rect.stafhit')) {
+    const b = r.getBoundingClientRect();
+    if (b.bottom < vr.top + 10 || b.top > vr.bottom) continue;
+    const tx = (r.dataset.tx || '').split(',').map(Number).filter(x => isFinite(x));
+    if (tx.length) { t = tx[0]; break; }
+  }
+  if (t === null) return S[0];
+  return S.filter(q => q.a <= t + EPS).pop() || S[0];
+}
+function renderSections(){
+  const pod = $('#secPod'); if (!pod) return;
+  const S = piece ? sectionsOf() : [];
+  pod.hidden = S.length < 2;
+  if (pod.hidden) return;
+  const here = secHere();
+  const seg = (v, lab, tip) => `<button type="button" class="tb${(st.secBreak || 'same') === v ? ' on' : ''}" data-sbreak="${v}" aria-pressed="${(st.secBreak || 'same') === v}" title="${tip}">${lab}</button>`;
+  let h = `<div class="secopts"><span class="lab">Each section starts</span><div class="btns">${seg('same', 'Where it falls', 'Sections run on: a new section can start in the middle of a system (only where it shows the same voices)')}${seg('system', 'New system', 'Every section starts on a new system')}${seg('page', 'New page', 'Every section starts on a new page')}</div>`
+    + `<label class="secchk"><input type="checkbox" id="secAutoChk"${st.secAuto === 'on' ? ' checked' : ''}> Leave out voices that are silent in a section</label></div><ul class="seclist">`;
+  for (const sec of S) {
+    const b0 = barNumAt(sec.a), b1 = Math.max(b0, barNumAt(Math.max(sec.a, sec.b - 0.01)));
+    h += `<li class="secrow${here && here.key === sec.key ? ' here' : ''}" data-k="${sec.key}"><div class="sechd">`
+      + `<button type="button" class="secgo" data-go="${sec.key}" title="Go to this section">${String.fromCharCode(65 + (sec.i % 26))}</button>`
+      + `<input class="secname" data-k="${sec.key}" value="${esc(sec.label)}" placeholder="${esc(sec.name)}" aria-label="Name of this section" title="Name of this section (shown above its first system)">`
+      + `<span class="secbars">${b0 === b1 ? 'bar ' + b0 : 'bars ' + b0 + '–' + b1}${here && here.key === sec.key ? ' · in view' : ''}</span></div><div class="secvoices">`;
+    for (const v of piece.voices) {
+      if (v.subOf >= 0) continue;
+      const sil = secSilent(sec, v), on = secShown(sec, v);
+      h += `<label class="secv${sil ? ' sil' : ''}"><input type="checkbox" data-sv="${sec.key}" data-vi="${v.idx}"${on ? ' checked' : ''}${vis(v.idx).on ? '' : ' disabled title="Hidden in Voices"'}> ${esc(v.name)}${sil ? ' <i>silent</i>' : ''}</label>`;
+    }
+    h += `</div><button type="button" class="tb secopen" data-open="${sec.key}" title="Open this section on its own, as a score of its own (the whole piece stays in Recent scores)">Open on its own</button></li>`;
+  }
+  $('#secBody').innerHTML = h + '</ul>';
+  if (window.__fitMenus) window.__fitMenus();
+}
+/* a section as a score of its own: its music from bar 1, with the clefs, signs and keys in force where it starts */
+function sectionPiece(sec){
+  const P = parseKern(writeKern(piece));
+  const keep = [];
+  P.voices.forEach((v, i) => {
+    const w = piece.voices[i];
+    if (!w || w.subOf >= 0 || !secShown(sec, w) || !vis(w.idx).on) return;
+    const ev = v.events;
+    let i0 = ev.findIndex(e => e.t >= sec.a - EPS); if (i0 < 0) i0 = ev.length;
+    let i1 = ev.findIndex(e => e.t >= sec.b - EPS); if (i1 < 0) i1 = ev.length;
+    for (const k of ['mets', 'keys', 'clefs']) {
+      const arr = v[k];
+      let g = null; for (const q of arr) if (q.ei <= i0) g = q;
+      const nw = arr.filter(q => q.ei >= i0 && q.ei < i1).map(q => Object.assign({}, q, {ei: q.ei - i0}));
+      if (g && !nw.some(q => q.ei === 0)) nw.unshift(Object.assign({}, g, {ei: 0}));
+      v[k] = nw;
+    }
+    v.events = ev.slice(i0, i1);
+    if (v.events[0]) { v.events[0].tieEnd = false; if (v.events[0].tieMid) { v.events[0].tieMid = false; v.events[0].tieStart = true; } }
+    const lst = v.events[v.events.length - 1]; if (lst) { lst.tieStart = false; if (lst.tieMid) { lst.tieMid = false; lst.tieEnd = true; } }
+    retime(v);
+    keep.push(v);
+  });
+  if (!keep.length) return null;
+  P.voices = keep;
+  P.end = Math.max(...keep.map(v => v.end));
+  P.bars = P.bars.filter(b => b.t > sec.a + EPS && b.t < sec.b - EPS).map(b => Object.assign({}, b, {t: rt(b.t - sec.a)}));
+  P.sections = P.sections.filter(q => q.t >= sec.a - EPS && q.t < sec.b - EPS).map(q => Object.assign({}, q, {t: rt(q.t - sec.a)}));
+  P.ext = parseKern('**kern\n1c\n*-\n').ext;
+  const nm = sec.label || sec.name;
+  P.title = (piece.title || 'Untitled') + ' – ' + nm;
+  if (P.meta) P.meta.OTL = P.title;
+  return P;
+}
+$('#secBody').addEventListener('pointerdown', e => e.stopPropagation());
+$('#secBody').addEventListener('click', e => {
+  e.stopPropagation();
+  const pop = $('#popSect'); if (pop && !canHover()) pop.classList.add('open');
+  const sb = e.target.closest('[data-sbreak]');
+  if (sb) { st.secBreak = sb.dataset.sbreak; save(); render(); renderSections(); return; }
+  const go = e.target.closest('[data-go]');
+  if (go) {
+    const sec = sectionsOf().find(q => q.key === go.dataset.go); if (!sec) return;
+    for (const r of pagesEl.querySelectorAll('rect.stafhit')) {
+      const tx = (r.dataset.tx || '').split(',').map(Number).filter(x => isFinite(x));
+      if (tx.some(t => t >= sec.a - EPS && t < sec.b - EPS)) { r.scrollIntoView({block: 'start', behavior: 'smooth'}); break; }
+    }
+    closePops(); return;
+  }
+  const op = e.target.closest('[data-open]');
+  if (op) {
+    const sec = sectionsOf().find(q => q.key === op.dataset.open); if (!sec) return;
+    const P = sectionPiece(sec); if (!P) { toast('This section shows no voices.'); return; }
+    closePops();
+    loadText(P.title.replace(/[\\/:*?"<>|]+/g, ' ').trim() + '.krn', writeKern(P));
+    toast('Opened “' + (sec.label || sec.name) + '” on its own. The whole piece is in Open › Recent scores.');
+  }
+});
+$('#secBody').addEventListener('change', e => {
+  const t = e.target;
+  if (t.id === 'secAutoChk') { st.secAuto = t.checked ? 'on' : 'off'; save(); render(); renderSections(); return; }
+  if (t.dataset.sv !== undefined) { setSecShown(t.dataset.sv, +t.dataset.vi, t.checked); save(); render(); renderSections(); return; }
+  if (t.classList.contains('secname')) {
+    const a = +t.dataset.k, val = t.value.trim();
+    commit(() => {
+      const q = piece.sections.find(x => eq(x.t, a));
+      const kept = a < EPS || piece.bars.some(br => eq(br.t, a) && (br.type === 'double' || br.type === 'sec'));
+      if (val) { if (q) q.label = val; else { piece.sections.push({t: a, label: val}); piece.sections.sort((x, y) => x.t - y.t); } }
+      else if (q) { if (kept) piece.sections = piece.sections.filter(x => x !== q); else q.label = ''; }   /* a section made only by its name keeps its place */
+    });
+    renderSections();
+  }
+});
+$('#secBody').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter' && e.target.classList.contains('secname')) e.target.blur(); });
+$('#popSect').addEventListener('pointerenter', () => renderSections());
+$('#popSect > button').addEventListener('click', () => renderSections());
+
 function openStaffCombine(on){
   const pop = $('#popVoices');
   if (pop) {
@@ -6062,9 +6276,9 @@ function meiToKern(txt, fileName){
    of the old version into the new one before it is read. */
 const CB_VERSION = 1;
 /* the settings of the layout and look that go into the file (not personal choices such as dark mode, window transparency, volume or tempo) */
-const CB_SETTINGS = ['chAlign', 'chStyle', 'size', 'noteSize', 'sizeLock', 'thick', 'thickL', 'eq', 'nota', 'heads', 'stems', 'accStyle', 'clefs', 'bars', 'mens', 'bnum', 'bunit', 'bpos', 'staff', 'noteCol', 'colLock', 'dashes', 'ed', 'lig', 'lines', 'paperCol', 'lyrFont', 'lyrPt', 'titleFont', 'vnameFont', 'stextFont', 'titlePt', 'vnamePt', 'stextPt', 'hs', 'vs', 'ss', 'measAcross', 'origText', 'ann', 'ossia', 'verse', 'view', 'paper', 'printPaper', 'orient', 'flow', 'webScroll'];
+const CB_SETTINGS = ['chAlign', 'chStyle', 'secBreak', 'secAuto', 'size', 'noteSize', 'sizeLock', 'thick', 'thickL', 'eq', 'nota', 'heads', 'stems', 'accStyle', 'clefs', 'bars', 'mens', 'bnum', 'bunit', 'bpos', 'staff', 'noteCol', 'colLock', 'dashes', 'ed', 'lig', 'lines', 'paperCol', 'lyrFont', 'lyrPt', 'titleFont', 'vnameFont', 'stextFont', 'titlePt', 'vnamePt', 'stextPt', 'hs', 'vs', 'ss', 'measAcross', 'origText', 'ann', 'ossia', 'verse', 'view', 'paper', 'printPaper', 'orient', 'flow', 'webScroll'];
 /* what belongs to one piece: kept in st under the key of the piece */
-const CB_PIECE_ITEMS = ['vis', 'inc', 'incClef', 'staves', 'black', 'bounds', 'amb'];
+const CB_PIECE_ITEMS = ['vis', 'inc', 'incClef', 'staves', 'black', 'bounds', 'amb', 'secVis'];
 /* from an older version of the file to the next: {from: object} where the object is {settings, items} (nothing yet: this is version 1) */
 const CB_MIGRATE = {};
 const xmlEsc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');

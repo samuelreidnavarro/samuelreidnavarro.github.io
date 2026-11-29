@@ -1436,3 +1436,21 @@ html.sticky-tools.embedded .tools{top:var(--toolsShift,0px)}
 .divrow{display:flex;align-items:center;gap:4px;flex-wrap:nowrap}
 .divrow span{flex:1;white-space:nowrap;padding-left:2px}
 .divrow .tb{min-width:34px;padding:0 6px;font-weight:700}
+/* Sections menu (2026-11-29) */
+#secBody{min-width:300px;max-width:min(440px,92vw);max-height:min(70vh,620px);overflow:auto;padding:2px 2px 4px}
+#secBody .secopts{display:flex;flex-direction:column;gap:6px;padding:4px 6px 8px;border-bottom:1px solid color-mix(in srgb,var(--line,#ccc) 70%,transparent)}
+#secBody .secopts .btns{display:flex;flex-wrap:nowrap;gap:2px}
+#secBody .secopts .tb.on{background:var(--accent,#8B2E22);color:#fff}
+#secBody .secchk{display:flex;align-items:center;gap:6px;font-size:14px}
+#secBody .seclist{list-style:none;margin:0;padding:0}
+#secBody .secrow{padding:7px 6px;border-bottom:1px solid color-mix(in srgb,var(--line,#ccc) 45%,transparent)}
+#secBody .secrow.here{background:color-mix(in srgb,var(--accent,#8B2E22) 8%,transparent);border-radius:8px}
+#secBody .sechd{display:flex;align-items:center;gap:6px}
+#secBody .secgo{flex:none;width:28px;height:28px;border-radius:50%;border:1.5px solid var(--accent,#8B2E22);background:none;color:var(--accent,#8B2E22);font-weight:700;cursor:pointer;font-family:inherit}
+#secBody .secname{flex:1;min-width:0;font:inherit;font-size:15px;padding:2px 6px;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--ink,#2A2218)}
+#secBody .secname:hover,#secBody .secname:focus{border-color:var(--line,#ccc);background:var(--surface,#FFFDF8)}
+#secBody .secbars{flex:none;font-size:13px;opacity:.7;white-space:nowrap}
+#secBody .secvoices{display:flex;flex-wrap:wrap;gap:2px 12px;padding:5px 0 4px 34px;font-size:14px}
+#secBody .secv{display:flex;align-items:center;gap:4px;white-space:nowrap}
+#secBody .secv.sil i{opacity:.6;font-size:12px}
+#secBody .secopen{margin-left:34px;font-size:13px;padding:2px 10px}
