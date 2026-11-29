@@ -35,14 +35,29 @@
   function toast(m) { const el = $('#jgToast'); el.textContent = m; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, 2800); }
 
   /* ---------- server ---------- */
+  /* some networks drop the first connection to the server now and then: try again a few times before giving up */
+  async function net(url, opts, tries = 4) {
+    for (let i = 0; ; i++) {
+      try { return await fetch(url, opts); }
+      catch (e) { if (i >= tries - 1) throw e; await new Promise(r => setTimeout(r, [600, 1500, 3000][i] || 3000)); }
+    }
+  }
+  /* the last articles that loaded are kept in this browser, so they still show if the server cannot be reached (read only) */
+  let offline = false;
   async function load() {
-    try { const r = await fetch(API + '/data', { cache: 'no-store' }); if (!r.ok) throw 0; D = await r.json(); D.terms = D.terms || {}; D.weeks = D.weeks || {}; }
-    catch (e) { $('#jgList').innerHTML = '<p class="jg-none">The articles could not be loaded. Please try again later.</p>'; return false; }
+    try { const r = await net(API + '/data', { cache: 'no-store' }); if (!r.ok) throw 0; const txt = await r.text(); D = JSON.parse(txt); try { localStorage.setItem('jargon-cache', txt); } catch (e) {} offline = false; }
+    catch (e) {
+      let c = null; try { c = JSON.parse(localStorage.getItem('jargon-cache')); } catch (x) {}
+      if (!c) { $('#jgList').innerHTML = '<p class="jg-none">The articles could not be loaded. Please try again later.</p>'; return false; }
+      D = c; offline = true; setTimeout(() => toast('The server could not be reached: showing the articles saved in this browser.'), 300);
+    }
+    D.terms = D.terms || {}; D.weeks = D.weeks || {};
     return true;
   }
   async function save(msg) {
+    if (offline) { toast('Not saved: the server could not be reached. Reload the page and try again.'); return false; }
     try {
-      const r = await fetch(API + '/data', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Admin': pw }, body: JSON.stringify(D) });
+      const r = await net(API + '/data', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Admin': pw }, body: JSON.stringify(D) });
       if (!r.ok) throw new Error(r.status === 401 ? 'The password was not accepted.' : 'Saving failed (' + r.status + ').');
       if (msg) toast(msg);
       return true;
