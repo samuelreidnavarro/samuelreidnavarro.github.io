@@ -132,7 +132,7 @@ ${APP.popsBeforeVoices || ''}
           <button class="tb" id="addSignum" title="A signum congruentiae over the selected note (visual alignment mark, no effect on playback)">Signum congruentiae</button>
           <button class="tb" id="addCustos" title="Add or remove an explicit custos at the selected note">Custos</button>
           <button class="tb" id="addLacuna" title="Mark a lacuna (missing passage) at the selected note or range">Lacuna</button>
-          <button class="tb" id="addSec" title="A section line through all the staves at the selected note or the caret, apart from the barlines; click it to make it double or take it off">Section line</button>
+          <button class="tb" id="addSec" title="A section line through all the staves at the selected note or the caret, apart from the barlines; click it to make it double or take it off">Section line</button><button class="tb" id="addDbl" title="A double barline through all the staves before the selected notes (or at the caret): it ends a section">Double barline</button>
           <button class="tb" id="addMark" title="A rehearsal mark, [A], [B] and so on, over the selected note (again to take it off)">Rehearsal mark</button>
           <button class="tb" id="addText" title="Text above the staff at the selected note or caret (e.g. Prima pars, Patrem omnipotentem); click existing staff text to edit or clear it">Staff text</button>
           <button class="tb" id="addOrigBtn" title="Type original-orthography syllables inline under the selected note (Shift+L)">Original text</button>
@@ -4854,14 +4854,13 @@ function renderSections(){
     h += `<li class="secrow${here && here.key === sec.key ? ' here' : ''}" data-k="${sec.key}"><div class="sechd">`
       + `<button type="button" class="secgo" data-go="${sec.key}" title="Go to this section">${String.fromCharCode(65 + (sec.i % 26))}</button>`
       + `<input class="secname" data-k="${sec.key}" value="${esc(sec.label)}" placeholder="${esc(sec.name)}" aria-label="Name of this section" title="Name of this section (shown above its first system)">`
-      + `<span class="secbars">${b0 === b1 ? 'bar ' + b0 : 'bars ' + b0 + '–' + b1}${here && here.key === sec.key ? ' · in view' : ''}</span></div><div class="secvoices">`;
+      + `<span class="secbars">${b0 === b1 ? 'bar ' + b0 : 'bars ' + b0 + '–' + b1}${here && here.key === sec.key ? ' · in view' : ''}</span><button type="button" class="secout" data-open="${sec.key}" title="Open this section in a new ChoirBook tab" aria-label="Open this section in a new ChoirBook tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h6v2H6v12h12v-5h2v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Zm9 0h6v6h-2V7.4l-6.3 6.3-1.4-1.4L16.6 6H14Z"/></svg></button></div><div class="secvoices">`;
     for (const v of piece.voices) {
       if (v.subOf >= 0) continue;
       const sil = secSilent(sec, v), on = secShown(sec, v);
       h += `<label class="secv${sil ? ' sil' : ''}"><input type="checkbox" data-sv="${sec.key}" data-vi="${v.idx}"${on ? ' checked' : ''}${vis(v.idx).on ? '' : ' disabled title="Hidden in Voices"'}> ${esc(v.name)}${sil ? ' <i>silent</i>' : ''}</label>`;
     }
-    h += `</div><div class="secacts"><button type="button" class="tb secopen" data-open="${sec.key}" title="Opens only this section as a new score; the whole piece stays in Open › Recent scores">Open as new score</button>`
-      + `<button type="button" class="tb secopen" data-export="${sec.key}" title="Downloads only this section as a ChoirBook file (.choirbook.xml)">Export section</button></div></li>`;
+    h += `</div></li>`;
   }
   $('#secBody').innerHTML = h + '</ul>';
   if (window.__fitMenus) window.__fitMenus();
@@ -4915,28 +4914,20 @@ $('#secBody').addEventListener('click', e => {
     }
     closePops(); return;
   }
-  const ex = e.target.closest('[data-export]');
-  if (ex) {
-    const sec = sectionsOf().find(q => q.key === ex.dataset.export); if (!sec) return;
-    const P = sectionPiece(sec); if (!P) { toast('This section shows no voices.'); return; }
-    closePops();
-    /* the section's own file: the layout settings go with it, the per-piece items (voice numbers of the whole piece) do not */
-    const keep = pieceKey; let xml;
-    try { pieceKey = '\u0000section'; xml = exportChoirbook(P); } finally { pieceKey = keep; }
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([xml], {type: 'application/xml'}));
-    a.download = P.title.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\u2013/g, '-').trim() + '.choirbook.xml';
-    document.body.appendChild(a); a.click(); a.remove();
-    toast('Exported “' + (sec.label || sec.name) + '” as a ChoirBook file.');
-    return;
-  }
   const op = e.target.closest('[data-open]');
   if (op) {
     const sec = sectionsOf().find(q => q.key === op.dataset.open); if (!sec) return;
     const P = sectionPiece(sec); if (!P) { toast('This section shows no voices.'); return; }
     closePops();
-    loadText(P.title.replace(/[\\/:*?"<>|]+/g, ' ').trim() + '.krn', writeKern(P));
-    toast('Opened “' + (sec.label || sec.name) + '” as a new score. The whole piece is in Open › Recent scores.');
+    /* handed to a new ChoirBook tab, which keeps it in My scores (takeHandoff) */
+    try { localStorage.setItem(HANDOFF, JSON.stringify({to: 'choirbook', from: APP.name, title: P.title, kern: writeKern(P), at: Date.now()})); }
+    catch (er) { toast('This browser would not pass the section on.'); return; }
+    let base = location.href;
+    try { if (EMBED && window.top.location.host === location.host) base = window.top.location.href; } catch (er) {}
+    const ab = APPS.find(x => x.id === 'choirbook');
+    const url = new URL(EMBED ? ab.page : 'choirbook.html', base).href;
+    const w = window.open(url, '_blank');
+    if (!w) toast('The browser blocked the new tab. Allow pop-ups for this site and try again.');
   }
 });
 $('#secBody').addEventListener('change', e => {
@@ -8139,6 +8130,17 @@ $('#addSec').addEventListener('click', () => {
   if (had && had.type !== 'single') { toast('There is a section line there already: click it to change it.'); return; }
   commit(() => { if (had) had.type = 'sec'; else { piece.bars.push({t: rt(t), type: 'sec'}); piece.bars.sort((a, b) => a.t - b.t); } });
 });
+/* Add > Double barline: the same, double straight away (it starts a new section in the Sections menu) */
+$('#addDbl').addEventListener('click', () => {
+  if (!piece) return;
+  const t = secTime();
+  if (t === null) { toast('Select a note first (in one voice or several), or put the caret where the line goes.'); return; }
+  if (t < EPS || t > piece.end - EPS) { toast('A double barline goes between notes, not at the very start or end.'); return; }
+  const had = piece.bars.find(b => eq(b.t, t));
+  if (had && had.type === 'double') { toast('There is a double barline there already.'); return; }
+  commit(() => { if (had) had.type = 'double'; else { piece.bars.push({t: rt(t), type: 'double'}); piece.bars.sort((a, b) => a.t - b.t); } });
+  toast('Double barline added through all the staves.');
+});
 const secMenu = document.createElement('ul');
 secMenu.id = 'secMenu'; secMenu.className = 'menu'; secMenu.setAttribute('role', 'listbox'); secMenu.hidden = true;
 secMenu.setAttribute('aria-label', 'Section line');
@@ -11018,7 +11020,7 @@ const FIND_NAME = {tonup:'Transpose up a tone', tondn:'Transpose down a tone', o
   advBtn:'Advanced transposition', advGo:'Transpose by the chosen interval', selPrev:'Select the previous note', selNext:'Select the next note', stepUp:'Move the note up a step', stepDown:'Move the note down a step',
   del:'Delete the selected note', restBtn:'Rests', ovrBtn:'Insert / Overwrite', edAccFl:'Editorial flat (ficta)', edAccNa:'Editorial natural (ficta)', edAccSh:'Editorial sharp (ficta)', divisiBtn:'Chord (divisi)', v2Btn:'Second voice (+v)', dotBtn:'Punctus additionis', pdivBtn:'Punctus divisionis',
   colBtn:'Coloration', ligBtn:'Ligature', editBtn:'Note input', editMore:'Editing tools', addMens:'Mensuration sign', addClef:'Clef change', addKey:'Key signature change', addFerm:'Fermata', addSignum:'Signum congruentiae',
-  addCustos:'Custos', addLacuna:'Lacuna', addSec:'Section line', addMark:'Rehearsal mark', addText:'Text above the staff', addOrigBtn:'Original text', addAnnBtn:'Commentary note', addVarBtn:'Variant reading (ossia)',
+  addCustos:'Custos', addLacuna:'Lacuna', addSec:'Section line', addDbl:'Double barline', addMark:'Rehearsal mark', addText:'Text above the staff', addOrigBtn:'Original text', addAnnBtn:'Commentary note', addVarBtn:'Variant reading (ossia)',
   addLyr:'Lyrics', addVerse:'Another verse', addInc:'Incipit', addAmb:'Ambitus', addChantBtn:'Plainchant section', cbBtn:'Save as .choirbook.xml (everything)', saveBtn:'Save as .krn', cmmeBtn:'Export CMME XML', mxlBtn:'Export MusicXML', mscBtn:'Export MuseScore', lyBtn:'Export LilyPond',
   midBtn:'Export MIDI', gabcBtn:'Export GABC', keepBtn:'Keep a copy in this browser', printBtn:'Print / save as PDF', svgBtn:'Export SVG picture', pngBtn:'Export PNG picture', linkBtn:'Share a link to this score',
   openBtn:'Open a file', newBtn:'New score', libBtn:'Repertoire', myBtn:'My scores', play:'Play / pause', loop:'Loop', metro:'Metronome', tap:'Tap tempo', tempoUp:'Faster', tempoDown:'Slower', heart:'Resting pulse (60)',

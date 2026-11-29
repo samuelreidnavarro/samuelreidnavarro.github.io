@@ -1455,3 +1455,6 @@ html.sticky-tools.embedded .tools{top:var(--toolsShift,0px)}
 #secBody .secv.sil i{opacity:.6;font-size:12px}
 #secBody .secacts{display:flex;gap:6px;padding-left:34px;flex-wrap:wrap}
 #secBody .secopen{font-size:13px;padding:2px 10px;border:1px solid var(--line,#ccc);border-radius:8px}
+#secBody .secout{flex:0 0 30px;width:30px;height:30px;min-width:30px;padding:0;margin:0;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line,#ccc);border-radius:8px;background:none;color:var(--ink,#2A2218);cursor:pointer}
+#secBody .secout:hover{background:color-mix(in srgb,var(--accent,#8B2E22) 12%,transparent);color:var(--accent,#8B2E22)}
+#secBody .secout svg{width:17px;height:17px;fill:currentColor}
