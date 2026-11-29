@@ -5076,7 +5076,26 @@ async function newScore(){
   ed.on = true; ed.sel = null; ed.ins = {vi: 0, ei: 0, off: 0, pad: 0}; syncEdit(); showSel(true);
   toast('A new score. Click on a staff to write a note where you point, or type the letters A to G. Notes written over rests take their place. Voices adds, names and orders the voices.');
 }
-$('#newBtn').addEventListener('click', () => { (H.newScore || newScore)().catch(err => toast(err.message)); });
+/* New score opens in a new tab (Samuel 2026-11-29), so the score you are in stays open; the new tab finds NEW_TAB and writes the
+   empty score there. CAT Melodia's "New melody" only clears its query staff, so it stays in place. */
+const NEW_TAB = 'scriptorium:newtab:v1';
+function appUrl(){
+  let base = location.href;
+  try { if (EMBED && window.top.location.host === location.host) base = window.top.location.href; } catch (e) {}
+  const a = APPS.find(x => x.id === APP.id);
+  return new URL(EMBED && a ? a.page : location.pathname.split('/').pop(), base).href.replace(/[?#].*$/, '');
+}
+$('#newBtn').addEventListener('click', () => {
+  if (APP.id !== 'cat-melodia' && piece) {
+    try { localStorage.setItem(NEW_TAB, JSON.stringify({app: APP.id, at: Date.now()})); } catch (e) {}
+    closePops();
+    const w = window.open(appUrl(), '_blank');
+    if (w) return;
+    try { localStorage.removeItem(NEW_TAB); } catch (e) {}
+    toast('The browser blocked the new tab, so the new score opens here.');
+  }
+  (H.newScore || newScore)().catch(err => toast(err.message));
+});
 
 /* ---------------- between the apps: the square with the arrow opens the score (or one voice) in another one ---------------- */
 const APPS = [{id: 'choirbook', name: 'ChoirBook', page: 'choirbook.html', whole: true},
@@ -12208,6 +12227,13 @@ if (H.start) H.start(); else (async () => {
   try { minePrune(pieceKey); } catch (e) {}
   syncUI(); sizeViewer();
   if (await takeHandoff().catch(() => false)) { buildPieceList().then(syncUI); return; }
+  {
+    let nt = null; try { nt = JSON.parse(localStorage.getItem(NEW_TAB) || 'null'); } catch (e) {}
+    if (nt && nt.app === APP.id && Date.now() - (nt.at || 0) < 60 * 1000) {
+      try { localStorage.removeItem(NEW_TAB); } catch (e) {}
+      try { await (H.newScore || newScore)(); buildPieceList().then(syncUI); return; } catch (e) {}
+    }
+  }
   try {
     if (pieceKey.startsWith('file:')) { const k = fileKept(); if (k && 'file:' + k.name === pieceKey) loadText(k.name, k.text); else throw new Error('x'); }
     else await loadPiece(pieceKey);
