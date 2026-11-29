@@ -4847,8 +4847,8 @@ function renderSections(){
   if (pod.hidden) return;
   const here = secHere();
   const seg = (v, lab, tip) => `<button type="button" class="tb${(st.secBreak || 'same') === v ? ' on' : ''}" data-sbreak="${v}" aria-pressed="${(st.secBreak || 'same') === v}" title="${tip}">${lab}</button>`;
-  let h = `<div class="secopts"><span class="lab">Each section starts</span><div class="btns">${seg('same', 'Where it falls', 'Sections run on: a new section can start in the middle of a system (only where it shows the same voices)')}${seg('system', 'New system', 'Every section starts on a new system')}${seg('page', 'New page', 'Every section starts on a new page')}</div>`
-    + `<label class="secchk"><input type="checkbox" id="secAutoChk"${st.secAuto === 'on' ? ' checked' : ''}> Leave out voices that are silent in a section</label></div><ul class="seclist">`;
+  let h = `<div class="secopts"><span class="lab">Start each section on</span><div class="btns">${seg('same', 'The same system', 'Right after the previous section, on the same system (a section that shows other voices still starts a new system)')}${seg('system', 'A new system', 'Every section starts on a new system')}${seg('page', 'A new page', 'Every section starts on a new page')}</div>`
+    + `<label class="secchk"><input type="checkbox" id="secAutoChk"${st.secAuto === 'on' ? ' checked' : ''}> Hide voices that have nothing to sing in a section</label></div><ul class="seclist">`;
   for (const sec of S) {
     const b0 = barNumAt(sec.a), b1 = Math.max(b0, barNumAt(Math.max(sec.a, sec.b - 0.01)));
     h += `<li class="secrow${here && here.key === sec.key ? ' here' : ''}" data-k="${sec.key}"><div class="sechd">`
@@ -4860,7 +4860,8 @@ function renderSections(){
       const sil = secSilent(sec, v), on = secShown(sec, v);
       h += `<label class="secv${sil ? ' sil' : ''}"><input type="checkbox" data-sv="${sec.key}" data-vi="${v.idx}"${on ? ' checked' : ''}${vis(v.idx).on ? '' : ' disabled title="Hidden in Voices"'}> ${esc(v.name)}${sil ? ' <i>silent</i>' : ''}</label>`;
     }
-    h += `</div><button type="button" class="tb secopen" data-open="${sec.key}" title="Open this section on its own, as a score of its own (the whole piece stays in Recent scores)">Open on its own</button></li>`;
+    h += `</div><div class="secacts"><button type="button" class="tb secopen" data-open="${sec.key}" title="Opens only this section as a new score; the whole piece stays in Open › Recent scores">Open as new score</button>`
+      + `<button type="button" class="tb secopen" data-export="${sec.key}" title="Downloads only this section as a ChoirBook file (.choirbook.xml)">Export section</button></div></li>`;
   }
   $('#secBody').innerHTML = h + '</ul>';
   if (window.__fitMenus) window.__fitMenus();
@@ -4914,13 +4915,28 @@ $('#secBody').addEventListener('click', e => {
     }
     closePops(); return;
   }
+  const ex = e.target.closest('[data-export]');
+  if (ex) {
+    const sec = sectionsOf().find(q => q.key === ex.dataset.export); if (!sec) return;
+    const P = sectionPiece(sec); if (!P) { toast('This section shows no voices.'); return; }
+    closePops();
+    /* the section's own file: the layout settings go with it, the per-piece items (voice numbers of the whole piece) do not */
+    const keep = pieceKey; let xml;
+    try { pieceKey = '\u0000section'; xml = exportChoirbook(P); } finally { pieceKey = keep; }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([xml], {type: 'application/xml'}));
+    a.download = P.title.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\u2013/g, '-').trim() + '.choirbook.xml';
+    document.body.appendChild(a); a.click(); a.remove();
+    toast('Exported “' + (sec.label || sec.name) + '” as a ChoirBook file.');
+    return;
+  }
   const op = e.target.closest('[data-open]');
   if (op) {
     const sec = sectionsOf().find(q => q.key === op.dataset.open); if (!sec) return;
     const P = sectionPiece(sec); if (!P) { toast('This section shows no voices.'); return; }
     closePops();
     loadText(P.title.replace(/[\\/:*?"<>|]+/g, ' ').trim() + '.krn', writeKern(P));
-    toast('Opened “' + (sec.label || sec.name) + '” on its own. The whole piece is in Open › Recent scores.');
+    toast('Opened “' + (sec.label || sec.name) + '” as a new score. The whole piece is in Open › Recent scores.');
   }
 });
 $('#secBody').addEventListener('change', e => {

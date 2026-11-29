@@ -1446,11 +1446,12 @@ html.sticky-tools.embedded .tools{top:var(--toolsShift,0px)}
 #secBody .secrow{padding:7px 6px;border-bottom:1px solid color-mix(in srgb,var(--line,#ccc) 45%,transparent)}
 #secBody .secrow.here{background:color-mix(in srgb,var(--accent,#8B2E22) 8%,transparent);border-radius:8px}
 #secBody .sechd{display:flex;align-items:center;gap:6px}
-#secBody .secgo{flex:none;width:28px;height:28px;border-radius:50%;border:1.5px solid var(--accent,#8B2E22);background:none;color:var(--accent,#8B2E22);font-weight:700;cursor:pointer;font-family:inherit}
+#secBody .secgo{flex:0 0 28px;width:28px;height:28px;min-width:28px;max-width:28px;min-height:28px;max-height:28px;padding:0;margin:0;aspect-ratio:1;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;line-height:1;font-size:15px;border-radius:50%;border:1.5px solid var(--accent,#8B2E22);background:none;color:var(--accent,#8B2E22);font-weight:700;cursor:pointer;font-family:inherit}
 #secBody .secname{flex:1;min-width:0;font:inherit;font-size:15px;padding:2px 6px;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--ink,#2A2218)}
 #secBody .secname:hover,#secBody .secname:focus{border-color:var(--line,#ccc);background:var(--surface,#FFFDF8)}
 #secBody .secbars{flex:none;font-size:13px;opacity:.7;white-space:nowrap}
 #secBody .secvoices{display:flex;flex-wrap:wrap;gap:2px 12px;padding:5px 0 4px 34px;font-size:14px}
 #secBody .secv{display:flex;align-items:center;gap:4px;white-space:nowrap}
 #secBody .secv.sil i{opacity:.6;font-size:12px}
-#secBody .secopen{margin-left:34px;font-size:13px;padding:2px 10px}
+#secBody .secacts{display:flex;gap:6px;padding-left:34px;flex-wrap:wrap}
+#secBody .secopen{font-size:13px;padding:2px 10px;border:1px solid var(--line,#ccc);border-radius:8px}
