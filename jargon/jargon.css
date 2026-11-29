@@ -96,6 +96,8 @@
 .jg-board-body { display: none; padding: 0 .9rem .8rem; max-height: 50vh; overflow: auto; }
 .jg-board.open .jg-board-body { display: block; }
 .jg-board-item { display: flex; justify-content: space-between; gap: .5rem; border-top: 1px solid var(--line); padding: .3rem 0; font-size: 1rem; }
+.jg-board-item > span { display: flex; gap: .3rem; align-items: center; flex: none; }
+.jg-mini { font-size: .85rem; padding: .05rem .5rem; }
 .jg-board-item .x { border: 0; background: none; cursor: pointer; color: var(--soft); font-size: 1.1rem; }
 .jg-board.flash { animation: jgflash .6s; }
 @keyframes jgflash { 40% { transform: scale(1.08); } }
