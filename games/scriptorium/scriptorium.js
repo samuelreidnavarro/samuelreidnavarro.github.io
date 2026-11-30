@@ -1152,16 +1152,21 @@ function notate(piece, v, mode){
   for (let i = 0; i < evs.length; i++) {
     const e = evs[i];
     const sign = metAt(v, e.t);
-    let mens = null;
+    let mens = null, mensT;
     if (sign !== curSign) {
       const changed = v.mets.find(m => eq(m.t, e.t) || (m.t > (i ? evs[i - 1].t : -1) + EPS && m.t <= e.t + EPS));
-      if (changed && changed.sign) mens = changed.sign;
+      if (changed && changed.sign) { mens = changed.sign; mensT = changed.t; }
       /* Modern notation prints the sign's modern equivalent, when it has one, as a time signature */
       if (mode === 'fake' && changed && changed.mod && /^[^/]{1,4}\/[^/]{1,4}$/.test(changed.mod)) mens = 'M:' + changed.mod;
       curSign = sign; segStart = e.t;
+    } else if (mode !== 'fake') {
+      /* the same sign written again (a copy at a line break in the source, or on purpose) is shown too, so it can be seen and removed
+         (Samuel 2026-11-30); the count of the values goes on, it does not start over */
+      const again = v.mets.find(m => m.t > (i ? evs[i - 1].t : -1) + EPS && m.t <= e.t + EPS && m.t > EPS);
+      if (again && again.sign) { mens = again.sign; mensT = again.t; }
     }
     const mi = mensInfo(sign);
-    const base = {t: e.t, d: e.d, rest: !!e.rest, step: e.step, alt: e.alt, ed: e.ed, sg: e.rest ? null : e.sg || null, chord: !e.rest && e.chord && e.chord.length ? e.chord.map(c => ({step: c.step, alt: c.alt, ed: c.ed, sg: c.sg || null, look: c.look})) : null, look: e.rest ? null : e.look || null, syl: e.syl, ferm: e.ferm, signum: !!e.signum, stemDirOvr: e.stemDirOvr || '', stemSideOvr: e.stemSideOvr || '', mens, sign, src: e.src, lig: e.rest ? 0 : (e.lig || 0), div: e.div || ''};
+    const base = {mt: mensT, t: e.t, d: e.d, rest: !!e.rest, step: e.step, alt: e.alt, ed: e.ed, sg: e.rest ? null : e.sg || null, chord: !e.rest && e.chord && e.chord.length ? e.chord.map(c => ({step: c.step, alt: c.alt, ed: c.ed, sg: c.sg || null, look: c.look})) : null, look: e.rest ? null : e.look || null, syl: e.syl, ferm: e.ferm, signum: !!e.signum, stemDirOvr: e.stemDirOvr || '', stemSideOvr: e.stemSideOvr || '', mens, sign, src: e.src, lig: e.rest ? 0 : (e.lig || 0), div: e.div || ''};
     /* plainchant: every note the same square note, whatever its length; one held longer has the mora dot */
     if (e.ch) {
       Object.assign(base, {chant: true, chClef: e.chClef || '', neu: e.rest ? '' : e.neu || '', mens: null, g: e.rest ? 'S' : 'B', dot: !e.rest && e.d > 1 + EPS});
@@ -2051,7 +2056,7 @@ function markSvg(s, X, top){
       `<g class="ksarr" data-ks="-1"><rect x="${f(cx - 0.9)}" y="${f(top + 4.6)}" width="1.8" height="2" fill="transparent"/><path d="M${f(cx - 0.6)} ${f(top + 4.8)}L${f(cx + 0.6)} ${f(top + 4.8)}L${f(cx)} ${f(top + 5.9)}Z"/></g></g>`;
     ox += s.keyN * 1.0 + 0.9;
   }
-  if (s.mens) o += `<g class="menshit" data-t="${s.t}"><rect x="${f(ox - 0.2)}" y="${f(top - 0.5)}" width="${f(X - ox - 0.1)}" height="5" fill="transparent"/>${mensSvg(s.mens, ox, top)}</g>`;
+  if (s.mens) o += `<g class="menshit" data-t="${s.t}"${s.mt !== undefined ? ` data-mt="${s.mt}"` : ''}><rect x="${f(ox - 0.2)}" y="${f(top - 0.5)}" width="${f(X - ox - 0.1)}" height="5" fill="transparent"/>${mensSvg(s.mens, ox, top)}</g>`;
   return o;
 }
 function symSvg(s, X, top, showNotes, suppressMark, rdy){
@@ -8305,7 +8310,7 @@ pagesEl.addEventListener('click', e => {
   const g = mh.closest('g[class^="n"]'); const m = g && g.classList[0].match(/^n(\d+)-(\d+)$/);
   if (!m) return;
   e.stopImmediatePropagation(); e.preventDefault();
-  openMensMenu(+m[1], +mh.dataset.t, e);
+  openMensMenu(+m[1], mh.dataset.mt !== undefined ? +mh.dataset.mt : +mh.dataset.t, e);
 }, true);
 
 /* key signature: one step up (towards sharps) or down (towards flats), in every voice that can be written */
