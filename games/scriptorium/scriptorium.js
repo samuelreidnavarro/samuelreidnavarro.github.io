@@ -12175,7 +12175,9 @@ for (const a of (APP.addons || [])) eval('(' + a + ')')();
     document.documentElement.style.setProperty('--popabs', Math.round(r.bottom + 6) + 'px');
     document.documentElement.style.setProperty('--win', window.innerHeight + 'px');
   };
-  const popBtn = e => e.target.closest && e.target.closest('.bar .popbtn, .transport .pop > button');
+  /* the flat, natural and sharp buttons open their editorial menu by hovering or holding: that menu too opens right under its button
+     (Samuel 2026-11-30: in a narrower Chrome window it opened far off at the left, and the pointer lost it on the way there) */
+  const popBtn = e => e.target.closest && e.target.closest('.bar .popbtn, .bar .accpop > button, .transport .pop > button');
   document.addEventListener('click', e => { const b = popBtn(e); if (b) place(b); }, true);
   document.addEventListener('pointerenter', e => { const b = popBtn(e); if (b) place(b); }, true);
 }
