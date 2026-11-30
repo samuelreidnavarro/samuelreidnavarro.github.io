@@ -1813,7 +1813,17 @@ function columns(vlist, a, b, withLyrics){
    squares of the room left over on each line is smallest. Null when one measure is wider than a line (the lines are then broken as usual). */
 function breakLinesBars(cols, avail, firstAvail){
   const CUST = 2.2, n = cols.length;
-  const stops = [0]; for (let i = 1; i < n; i++) if (cols[i].bar) stops.push(i); stops.push(n);
+  const bars = [0]; for (let i = 1; i < n; i++) if (cols[i].bar) bars.push(i); bars.push(n);
+  /* where the barlines stop (a stretch far longer than the piece's usual measure, e.g. Dufay's Ave maris stella barred only in its
+     first six measures, Samuel 2026-11-30), the lines there may break wherever no voice holds a note across, as with no barlines */
+  const tAt = i => i < n ? cols[i].t : cols[n - 1].t + 1e-6;
+  const lens = []; for (let k = 1; k < bars.length; k++) lens.push(tAt(bars[k]) - tAt(bars[k - 1]));
+  const usual = lens.length > 2 ? lens.slice().sort((a, b) => a - b)[Math.floor(lens.length / 2)] : Infinity;
+  const stops = [0];
+  for (let k = 1; k < bars.length; k++) {
+    if (lens[k - 1] > 2.5 * usual) for (let i = bars[k - 1] + 1; i < bars[k]; i++) if (cols[i].clean) stops.push(i);
+    stops.push(bars[k]);
+  }
   const last = stops.length - 1;
   const wid = (i, k) => cols[k - 1].x - cols[i].x + cols[i].left + cols[k - 1].right + CUST;
   const best = new Array(stops.length).fill(Infinity), from = new Array(stops.length).fill(-1);
@@ -1853,6 +1863,12 @@ function breakLines(cols, avail, firstAvail){
     /* with Allow measures across systems off, a line ends at a barline (a column where a bar stands), the last one that fits */
     let barEnd = -1;
     if (st.measAcross === 'off' && j < cols.length) for (let k = j; k > i; k--) if (cols[k].bar) { barEnd = k; break; }
+    /* ...but not before a measure too long for any line (a piece whose barlines stop, Samuel's Ave maris stella 2026-11-30): it is
+       broken across lines anyway, so this line is filled with its start instead of ending early at an invisible break */
+    if (barEnd > 0) {
+      let nb = barEnd + 1; while (nb < cols.length && !cols[nb].bar) nb++;
+      if (cols[nb - 1].x - cols[barEnd].x + cols[barEnd].left + cols[nb - 1].right + CUST > avail) barEnd = -1;
+    }
     if (barEnd > 0) { lines.push({from: i, to: barEnd}); i = barEnd; continue; }
     /* a line ends where no voice holds a note across, unless that would leave it well short of the margin (a long note in one voice must not make the whole line stretch to fill the space) */
     if (j < cols.length && lastClean > i && cols[lastClean].x - cols[i].x + cols[i].left + cols[lastClean].right + CUST >= 0.72 * W) end = lastClean;
@@ -3973,6 +3989,13 @@ function setAddress(key, extra){
   try { history.replaceState(null, '', location.pathname + q); } catch (e) {}
   if (EMBED) try { parent.postMessage({[APP.msg + 'Query']: q}, '*'); } catch (e) {}
 }
+/* a score of your own (a dropped or opened file, an edited or new score) has no address to share: the address is cleared, so that
+   a reload opens that score again (it is kept in this browser) and not the piece the tab was first opened with (Samuel 2026-11-30) */
+function clearAddress(){
+  if (!new URLSearchParams(location.search).has('piece')) return;
+  try { history.replaceState(null, '', location.pathname); } catch (e) {}
+  if (EMBED) try { parent.postMessage({[APP.msg + 'Query']: '?'}, '*'); } catch (e) {}
+}
 /* marked bars (e.g. from a ReDiX Progressio search result) */
 let mark = null;
 function barTime(n){
@@ -4050,6 +4073,7 @@ async function loadPiece(file){
   pieceKey = file;
   if (typeof ed !== 'undefined') { ed.sel = null; ed.undo = []; ed.redo = []; ed.warned = false; ed.colArm = false; ed.xf = "all"; ed.range = null; ed.picks = null; }
   st.piece = file; save();
+  if (/^(mine|file):/.test(file)) clearAddress();
   st.verse = 0;
   if (H.afterLoad) H.afterLoad();
   showSource(file);
@@ -4092,7 +4116,7 @@ function loadText(name, text){
   try {
     stopPlay(); heldAt = null;
     piece = parseKern(text);
-    pieceKey = 'file:' + name; fileKeep(name, text); st.piece = pieceKey; save();
+    pieceKey = 'file:' + name; fileKeep(name, text); st.piece = pieceKey; save(); clearAddress();
     if (typeof ed !== 'undefined') { ed.sel = null; ed.undo = []; ed.redo = []; ed.warned = false; ed.colArm = false; ed.xf = "all"; ed.range = null; ed.picks = null; }
     if (H.afterLoad) H.afterLoad();
     syncUI(); render(); incipitSnap();
@@ -6770,7 +6794,7 @@ function adoptPiece(text){
   for (const k of CB_PIECE_ITEMS) if (st[k] && typeof st[k] === 'object' && st[k][old] !== undefined) st[k][id] = JSON.parse(JSON.stringify(st[k][old]));
   const prev = prevAll(); if (prev[old]) { prev[id] = prev[old]; prevPut(prev); }
   if (INC.key === old) INC.key = id;
-  pieceKey = id; st.piece = id; save();
+  pieceKey = id; st.piece = id; save(); clearAddress();
   if (typeof refreshMine === 'function') refreshMine();
   if (!ed.warned) { ed.warned = true; toast('Your changes are kept: the edited piece is in Recent scores and opens again after a reload.'); }
 }
