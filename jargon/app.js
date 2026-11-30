@@ -35,14 +35,29 @@
   function toast(m) { const el = $('#jgToast'); el.textContent = m; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, 2800); }
 
   /* ---------- server ---------- */
+  /* some networks drop the first connection to the server now and then: try again a few times before giving up */
+  async function net(url, opts, tries = 4) {
+    for (let i = 0; ; i++) {
+      try { return await fetch(url, opts); }
+      catch (e) { if (i >= tries - 1) throw e; await new Promise(r => setTimeout(r, [600, 1500, 3000][i] || 3000)); }
+    }
+  }
+  /* the last articles that loaded are kept in this browser, so they still show if the server cannot be reached (read only) */
+  let offline = false;
   async function load() {
-    try { const r = await fetch(API + '/data', { cache: 'no-store' }); if (!r.ok) throw 0; D = await r.json(); D.terms = D.terms || {}; D.weeks = D.weeks || {}; }
-    catch (e) { $('#jgList').innerHTML = '<p class="jg-none">The articles could not be loaded. Please try again later.</p>'; return false; }
+    try { const r = await net(API + '/data', { cache: 'no-store' }); if (!r.ok) throw 0; const txt = await r.text(); D = JSON.parse(txt); try { localStorage.setItem('jargon-cache', txt); } catch (e) {} offline = false; }
+    catch (e) {
+      let c = null; try { c = JSON.parse(localStorage.getItem('jargon-cache')); } catch (x) {}
+      if (!c) { $('#jgList').innerHTML = '<p class="jg-none">The articles could not be loaded. Please try again later.</p>'; return false; }
+      D = c; offline = true; setTimeout(() => toast('The server could not be reached: showing the articles saved in this browser.'), 300);
+    }
+    D.terms = D.terms || {}; D.weeks = D.weeks || {};
     return true;
   }
   async function save(msg) {
+    if (offline) { toast('Not saved: the server could not be reached. Reload the page and try again.'); return false; }
     try {
-      const r = await fetch(API + '/data', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Admin': pw }, body: JSON.stringify(D) });
+      const r = await net(API + '/data', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Admin': pw }, body: JSON.stringify(D) });
       if (!r.ok) throw new Error(r.status === 401 ? 'The password was not accepted.' : 'Saving failed (' + r.status + ').');
       if (msg) toast(msg);
       return true;
@@ -67,6 +82,17 @@
   }
 
   /* ---------- weeks ---------- */
+  /* every article shows in every group's timeline: a new one (not yet in any week of a group) goes into the current week */
+  const thisWeek = () => { const d = new Date(); return monday(d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')); };
+  function ensureAll() {
+    GROUPS.forEach(g => {
+      const W = D.weeks[g] = D.weeks[g] || {};
+      const seen = new Set(Object.values(W).flat().map(x => x[0]));
+      const miss = Object.keys(D.terms).filter(k => !seen.has(k)); if (!miss.length) return;
+      const wk = thisWeek();
+      W[wk] = (W[wk] || []).concat(miss.map(k => [k]));
+    });
+  }
   const weeksOf = g => Object.entries(D.weeks[g] || {}).filter(([, l]) => l.length).sort((a, b) => b[0].localeCompare(a[0]));
   const markedIn = (g, wk, id) => (D.weeks[g] && D.weeks[g][wk] || []).find(x => x[0] === id);
   function toggleMark(g, id) {
@@ -166,7 +192,7 @@
           <div class="jg-row">${GROUPS.map(g => `<button class="jg-chip${markedIn(g, monday(markDate), id) ? ' on' : ''}" data-mark="${esc(g)}">${esc(g)}</button>`).join('')}</div>
           ${all.length ? `<p class="jg-soft" style="font-size:1rem;margin-top:.4rem">${all.join('<br>')}</p>` : ''}`); }
       h += sec('Comments<span class="jg-ccount"></span>', `<div class="jg-comments jg-noprint" data-term="${id}"></div>`, true);
-      h += `<div class="jg-tools"><button class="jg-btn" data-act="board">${onBoard(id) ? 'On the board' : 'Add to board'}</button><button class="jg-btn danger" data-act="del">${delArm === id ? 'Click again to delete' : 'Delete article'}</button></div>`;
+      h += `<div class="jg-tools"><button class="jg-btn" data-act="board">${onBoard(id) ? 'In the print queue' : 'Print'}</button><button class="jg-btn danger" data-act="del">${delArm === id ? 'Click again to delete' : 'Delete article'}</button></div>`;
       return `<div class="jg-art">${h}</div>`;
     }
     if (ok(t, 'syn')) h += sec('Synonyms and other spellings', rich(t.syn));
@@ -176,7 +202,7 @@
     const links = see.filter(k => D.terms[k]).concat(from.filter(k => !see.includes(k)));
     if (links.length) h += sec('See also', `<p>${links.map(lk).join(', ')}</p>`);
     h += sec('Comments<span class="jg-ccount"></span>', `<div class="jg-comments jg-noprint" data-term="${id}"></div>`, true);
-    h += `<div class="jg-tools"><button class="jg-btn" data-act="board">${onBoard(id) ? 'On the board' : 'Add to board'}</button></div>`;
+    h += `<div class="jg-tools"><button class="jg-btn" data-act="board">${onBoard(id) ? 'In the print queue' : 'Print'}</button></div>`;
     return `<div class="jg-art">${h}</div>`;
   }
 
@@ -197,6 +223,7 @@
         <label>Marking week <input type="date" id="jgDate" value="${markDate}"></label>
         <label><input type="checkbox" id="jgUnpl" ${markUnplanned ? 'checked' : ''}> unplanned</label>`;
     }
+    ensureAll();
     const open = [...document.querySelectorAll('.jg-card[open]')].map(c => c.id);
     const q = $('#jgQ').value.trim().toLowerCase();
     let html = '';
@@ -357,9 +384,9 @@
     BOARD = BOARD.filter(k => D.terms[k]);
     const el = $('#jgBoard'); el.hidden = !BOARD.length;
     const open = el.classList.contains('open');
-    el.innerHTML = `<button class="jg-board-tab" data-bact="toggle" aria-expanded="${open}">Board <span>${BOARD.length}</span></button>
-      <div class="jg-board-body">${BOARD.map(k => `<div class="jg-board-item"><a href="#${k}" data-go="${k}">${esc(D.terms[k].title)}</a><button class="x" data-bdel="${k}" aria-label="Take off the board">×</button></div>`).join('')}
-      <div class="jg-row"><button class="jg-btn solid" data-bact="print">Print as PDF</button><button class="jg-btn" data-bact="clear">Clear</button></div></div>`;
+    el.innerHTML = `<button class="jg-board-tab" data-bact="toggle" aria-expanded="${open}">Print queue <span>${BOARD.length}</span></button>
+      <div class="jg-board-body">${BOARD.map(k => `<div class="jg-board-item"><a href="#${k}" data-go="${k}">${esc(D.terms[k].title)}</a><span><button class="jg-btn jg-mini" data-bone="${k}">Print</button><button class="x" data-bdel="${k}" aria-label="Take out of the print queue">×</button></span></div>`).join('')}
+      <div class="jg-row"><button class="jg-btn solid" data-bact="print">Print all in one</button><button class="jg-btn" data-bact="clear">Clear</button></div></div>`;
     if (flash) { el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
   }
   /* one clean sheet per card: title, synonyms, definition, example, origin and source; nothing to click */
@@ -374,23 +401,25 @@
     if (mine(t, 'origin') || t.originLink) h.push(`<h3>Historical origin of the terminus</h3>${rich(mine(t, 'origin')).replace(/<a [^>]*>|<\/a>/g, '')}${t.originLink ? `<p class="ps-link">${esc(t.originLink)}</p>` : ''}`);
     return `<article class="ps-card">${h.join('')}</article>`;
   }
-  async function printBoard() {
-    const el = $('#jgPrint'); el.innerHTML = BOARD.map(sheet).join('');
+  async function printBoard(only) {
+    const list = only ? [only] : BOARD;
+    const el = $('#jgPrint'); el.innerHTML = list.map(sheet).join('');
     fillSvgs(el);
     const waitImgs = [...el.querySelectorAll('img')].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; }));
     const t0 = Date.now(); while (el.querySelector('[data-svg]:not(.jg-done)') && Date.now() - t0 < 8000) await new Promise(r => setTimeout(r, 100));
     await Promise.all(waitImgs);
     el.querySelectorAll('.ps-ex svg').forEach(sv => { sv.removeAttribute('height'); });
-    const old = document.title; document.title = BOARD.length === 1 ? D.terms[BOARD[0]].title : "Samuel's Musical Lexicon";
+    const old = document.title; document.title = list.length === 1 ? D.terms[list[0]].title : "Samuel's Musical Lexicon";
     document.body.classList.add('jg-printing'); window.print();
     document.body.classList.remove('jg-printing'); document.title = old;
   }
   document.addEventListener('click', e => {
-    const b = e.target.closest('[data-bact],[data-bdel]'); if (!b) return;
+    const b = e.target.closest('[data-bact],[data-bdel],[data-bone]'); if (!b) return;
+    if (b.dataset.bone) { printBoard(b.dataset.bone); return; }
     const el = $('#jgBoard');
-    if (b.dataset.bdel) { boardToggle(b.dataset.bdel); document.querySelectorAll(`#${b.dataset.bdel} [data-act=board]`).forEach(x => x.textContent = 'Add to board'); return; }
+    if (b.dataset.bdel) { boardToggle(b.dataset.bdel); document.querySelectorAll(`#${b.dataset.bdel} [data-act=board]`).forEach(x => x.textContent = 'Print'); return; }
     if (b.dataset.bact === 'toggle') { el.classList.toggle('open'); drawBoard(); }
-    if (b.dataset.bact === 'clear') { BOARD = []; store.set('jargon-board', '[]'); el.classList.remove('open'); drawBoard(); document.querySelectorAll('[data-act=board]').forEach(x => x.textContent = 'Add to board'); }
+    if (b.dataset.bact === 'clear') { BOARD = []; store.set('jargon-board', '[]'); el.classList.remove('open'); drawBoard(); document.querySelectorAll('[data-act=board]').forEach(x => x.textContent = 'Print'); }
     if (b.dataset.bact === 'print') printBoard();
   });
 
@@ -418,7 +447,7 @@
     const card = b.closest('.jg-card'), id = card && card.dataset.id;
     if (!id) return;
     const act = b.dataset.act;
-    if (act === 'board') { boardToggle(id); b.textContent = onBoard(id) ? 'On the board' : 'Add to board'; return; }
+    if (act === 'board') { boardToggle(id); b.textContent = onBoard(id) ? 'In the print queue' : 'Print'; return; }
     if (user !== 'Samuel') return;
     if (act === 'addex') { collect(id); const t = D.terms[id]; t.more = (t.more || []).concat({ ex: '' }); redrawCard(id); const ins = document.querySelectorAll(`#${id} [data-k="more"]`); if (ins.length) ins[ins.length - 1].focus(); return; }
     if (b.dataset.unlink) { collect(id); const t = D.terms[id]; t.see = (t.see || []).filter(k => k !== b.dataset.unlink); redrawCard(id); save('Link removed.'); return; }
@@ -457,7 +486,7 @@
       let id = title.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'term';
       while (D.terms[id]) id += '-2';
       D.terms[id] = { title };
-      if (GROUPS.includes(viewGroup)) toggleMark(viewGroup, id);
+      ensureAll();   /* into the current week of every group */
       if (await save(`${title} created.`)) { $('#jgQ').value = ''; render(); go(id); }
     }
     if (e.target.id === 'jgLogin') {
