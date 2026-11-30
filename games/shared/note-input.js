@@ -173,7 +173,7 @@ function fill(A, iconSVG){
   Object.entries(ACC).forEach(([a, X]) => {
     const b = document.createElement('button');
     b.className = 'ib'; b.dataset.a = a;
-    b.title = `${X.name} (${a === 'n' && A.toggleEdit ? (A.repeat ? 'Q' : '0') : X.key})` + (A.toggleAccEd ? '. Hover (or hold) for the editorial one' : '');
+    b.title = `${X.name} (${a === 'n' && A.toggleEdit ? (A.repeat ? 'Q' : '0') : X.key})` + (A.toggleAccEd ? '. Hover, hold, right-click or Shift-click for the editorial one' : '');
     b.setAttribute('aria-label', X.name);
     b.innerHTML = iconSVG(X.g, 2.9);
     b.addEventListener('click', () => A.toggleAcc(a));
@@ -208,7 +208,14 @@ function fill(A, iconSVG){
     });
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => b.addEventListener(t, stop));
     b.addEventListener('click', e => { if (held) { held = false; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
-    b.addEventListener('contextmenu', e => { if (e.pointerType !== 'mouse' && window.matchMedia('(hover:none)').matches) e.preventDefault(); });
+    /* a long press with a finger or pen must not open the browser's own menu (Chrome on a touch laptop reports hover:hover, so this cannot depend on hover:none); a right-click or Shift-click writes the editorial sign at once (Samuel 2026-11-30: a friend in Chrome could not reach it) */
+    b.addEventListener('contextmenu', e => {
+      e.preventDefault();
+      if (e.pointerType && e.pointerType !== 'mouse') return;
+      if (held) return;
+      A.toggleAccEd(a); pop.classList.remove('open');
+    });
+    b.addEventListener('click', e => { if (e.shiftKey) { e.stopImmediatePropagation(); e.preventDefault(); A.toggleAccEd(a); pop.classList.remove('open'); } }, true);
   });
   const db = document.createElement('button');
   db.className = 'ib'; db.id = 'dotBtn';

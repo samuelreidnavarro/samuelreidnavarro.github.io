@@ -670,6 +670,8 @@ html.playing #pages .caret{display:none}
 #accBtns .edv i{font:italic 13px/1 "IM Fell English",Georgia,serif}
 #accBtns .accpop > button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
 #accBtns .accpop .popbody{padding:4px}
+/* the menu a long press opens shows whatever the device says about hovering (a touch laptop in Chrome says it can hover) */
+#accBtns .accpop.open .popbody{display:block}
 /* Info, and Download PDF / MXL side by side */
 #popInfo .popbody{left:auto;right:-6px}
 .pagemeta.infobox{margin-top:0;padding-top:0;border-top:0;min-width:min(420px,calc(100vw - 48px))}
