@@ -16,13 +16,24 @@ const L = Object.assign({lib: 'Repertoire', newScore: 'New score', newTitle: 'A 
 const escH = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 {
   const esc = escH;
+  /* Open menu icons (Samuel 2026-12-01): one plain line icon per choice, the same size and stroke, in the text's colour */
+  const IC = d => `<svg class="of-i" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+  const ICO = {
+    lib: IC('<path d="M4 4.5h3.2v15H4zM8.6 4.5h3.2v15H8.6z"/><path d="m13.4 5.6 3.1-.8 3.6 14.1-3.1.8z"/><path d="M4 8h3.2M8.6 8h3.2M4 16h3.2M8.6 16h3.2"/>'),
+    open: IC('<path d="M3.5 7V5.5a1 1 0 0 1 1-1h4.3l2 2.2h7.7a1 1 0 0 1 1 1V9"/><path d="M3.5 7v11.5h15.2l2.3-8.6a.7.7 0 0 0-.7-.9H7.2a1 1 0 0 0-1 .7L3.5 18.5"/>'),
+    neu: IC('<path d="M13.5 3.5H6.5a1 1 0 0 0-1 1v15a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1V8.5z"/><path d="M13.5 3.5v5h5"/><path d="M12 11.5v6M9 14.5h6"/>'),
+    mine: IC('<path d="M6.5 3.5h11a1 1 0 0 1 1 1v16l-6.5-4.2-6.5 4.2v-16a1 1 0 0 1 1-1z"/><path d="M13.6 7.2v5.1"/><ellipse cx="12.1" cy="12.4" rx="1.7" ry="1.25" fill="currentColor" stroke="none" transform="rotate(-20 12.1 12.4)"/><path d="M13.6 7.2c.9.3 1.6.9 1.8 1.9"/>'),
+    trash: IC('<path d="M4 6.5h16M9.5 6.5V4.8a.8.8 0 0 1 .8-.8h3.4a.8.8 0 0 1 .8.8v1.7"/><path d="M6 6.5l1 13a1 1 0 0 0 1 .9h8a1 1 0 0 0 1-.9l1-13"/><path d="M10 10.5v6M14 10.5v6"/>'),
+    recent: IC('<circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/>')
+  };
+  window.__openIcons = ICO;
   const LIBSUB = L.libSub !== undefined ? L.libSub : L.lib === 'Repertoire' ? 'Digitized corpus' : '';
   const LIBBTN = LIBSUB
-    ? `<button class="tb openfile" id="libBtn" aria-haspopup="true" aria-expanded="false" aria-controls="library"><span class="of-t">${esc(L.lib)}</span><span class="of-f">${esc(LIBSUB)}</span></button>`
-    : `<button class="tb" id="libBtn" aria-haspopup="true" aria-expanded="false" aria-controls="library">${esc(L.lib)}</button>`;
+    ? `<button class="tb openfile" id="libBtn" aria-haspopup="true" aria-expanded="false" aria-controls="library">${ICO.lib}<span class="of-t">${esc(L.lib)}</span><span class="of-f">${esc(LIBSUB)}</span></button>`
+    : `<button class="tb" id="libBtn" aria-haspopup="true" aria-expanded="false" aria-controls="library">${ICO.lib}${esc(L.lib)}</button>`;
   /* Open menu order (Samuel 2026-11-14): Repertoire, Open file, New score, then Recent scores and My scores */
-  const OPENBTN = `<button class="tb openfile" id="openBtn"${APP.openFile === false ? ' hidden' : ''}><span class="of-t">Open file</span><span class="of-f">.choirbook.xml · .mxl · MuseScore · MEI · MIDI · LilyPond · .krn · .gabc · CMME</span></button>`;
-  const NEWBTN = `<button class="tb" id="newBtn" title="${esc(L.newTitle)}">${esc(L.newScore)}</button>`;
+  const OPENBTN = `<button class="tb openfile" id="openBtn"${APP.openFile === false ? ' hidden' : ''}>${ICO.open}<span class="of-t">Open file</span><span class="of-f">.choirbook.xml · .mxl · MuseScore · MEI · MIDI · LilyPond · .krn · .gabc · CMME</span></button>`;
+  const NEWBTN = `<button class="tb" id="newBtn" title="${esc(L.newTitle)}">${ICO.neu}${esc(L.newScore)}</button>`;
   document.body.insertAdjacentHTML('afterbegin', `<main class="wrap">
   <header class="top"><h1>${esc(APP.name)}</h1></header>
 
@@ -152,7 +163,7 @@ ${APP.popsBeforeVoices || ''}
         <div class="podg" id="libPod"><div class="libwrap"><div class="pop" id="popOpen">
           <button class="tb popbtn" aria-haspopup="true" aria-expanded="false">Open<svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4.2 6 8.4 10 4.2 8.9 3.1 6 6.1 3.1 3.1Z"/></svg></button>
           <div class="popbody"><div class="btns col" id="openList">
-${APP.catalogue ? LIBBTN + OPENBTN + NEWBTN + '<div class="rhead" id="recentHead" hidden>Recent scores</div><div id="openRecent"></div><button class="tb openfile" id="myBtn"><span class="of-t">' + esc(L.mine) + '</span><span class="of-f">Everything you have kept</span></button>' : APP.newFirst ? NEWBTN + LIBBTN + OPENBTN : LIBBTN + OPENBTN + NEWBTN}
+${APP.catalogue ? LIBBTN + OPENBTN + NEWBTN + '<div class="rhead" id="recentHead" hidden>' + ICO.recent + 'Recent scores</div><div id="openRecent"></div><button class="tb openfile" id="myBtn">' + ICO.mine + '<span class="of-t">' + esc(L.mine) + '</span><span class="of-f">Everything you have kept</span></button><button class="tb openfile" id="trashBtn">' + ICO.trash + '<span class="of-t">Trash</span><span class="of-f" id="trashSub">Scores you deleted (the newest 20 are kept)</span></button>' : APP.newFirst ? NEWBTN + LIBBTN + OPENBTN : LIBBTN + OPENBTN + NEWBTN}
           </div></div>
         </div>
           <div id="library" class="library" role="dialog" aria-label="Pieces" hidden></div>
@@ -4224,8 +4235,8 @@ function mineRows(){
   ].sort((a, b) => b.at - a.at);
 }
 function mineHtml(){
-  const rows = mineRows(), tr = trashAll();
-  if (!rows.length && !L.mineHint && !tr.length) return '';
+  const rows = mineRows(), tr = [];
+  if (!rows.length && !L.mineHint) return '';
   return `<h2>${esc(L.mine)}</h2>` + (rows.length + tr.length > 1 ? `<input type="search" id="mineQ" class="mineq" placeholder="Search ${esc(L.mine)}" aria-label="Search ${esc(L.mine)}" value="${esc(mineQ)}" autocomplete="off">` : '') + (rows.length ? rows.map(r => r.html).join('')
     : L.mineHint ? `<p class="libhint">${esc(L.mineHint)}</p>` : '') + trashHtml(tr);
 }
@@ -4243,9 +4254,9 @@ function mineFilter(){
   else if (none) none.remove();
   const th = box.querySelector('.trashh'); if (th) { const any = [...box.querySelectorAll('.mine.trashed')].some(r => !r.hidden); th.hidden = !any; if (th.nextElementSibling) th.nextElementSibling.hidden = !any; }
 }
-/* under My scores: the Trash, newest first, each with Restore */
+/* the Trash, its own choice in the Open menu (next to My scores), newest first, each with Restore */
 function trashHtml(tr){
-  if (!tr.length) return '';
+  if (!tr.length) return !APP.catalogue ? '' : '<h2 class="trashh">Trash</h2><p class="libhint">The Trash is empty. A score you delete with its × comes here.</p>';
   return `<h2 class="trashh">Trash</h2><p class="libhint">The last ${TRASH_MAX} scores you deleted. When another one comes in, the oldest is deleted for good.</p>` +
     tr.map(x => { const t = (x.entry && x.entry.title) || 'Untitled';
       return `<div class="mine trashed">${prevSlot(x.id)}<button class="pc" data-restore="${esc(x.id)}" title="Restore to ${esc(L.mine)}"><span class="t">${esc(t)}</span><span class="c">Deleted ${esc(whenEdited(x.gone))}</span></button><button class="tb mrest" data-restore="${esc(x.id)}">Restore</button></div>`; }).join('');
@@ -4325,6 +4336,8 @@ function recentSync(){
 function refreshMine(){
   recentSync();
   const box = $('#libMine'); if (box) { box.innerHTML = mineHtml(); mineFilter(); prevWatch(box); }
+  const tb = $('#libTrash'); if (tb) { tb.innerHTML = trashHtml(trashAll()); prevWatch(tb); }
+  const ts = $('#trashSub'); if (ts) { const n = trashAll().length; ts.textContent = n ? `${n} deleted score${n > 1 ? 's' : ''} (the newest ${TRASH_MAX} are kept)` : 'Empty'; }
   const favs = favAll();
   document.querySelectorAll('#libList .fav').forEach(b => {
     const on = !!favs[b.dataset.fav], t = b.closest('.lrow').querySelector('.t').textContent;
@@ -4363,7 +4376,7 @@ async function buildPieceList(){
       <select id="libVoices" aria-label="Voices"><option value="">Any number of voices</option><option value="2">2 voices</option><option value="3">3 voices</option><option value="4">4 voices</option><option value="5">5 voices</option><option value="6">6 or more</option></select>
       <select id="libSort" aria-label="Sort"><option value="composer">Sort by composer</option><option value="title">Sort by title</option><option value="voices">Sort by voices</option></select>
     </div>
-    <div id="libFeat"><div id="libMine">${mineHtml()}</div><h2>Links to machine-readable files</h2><p class="linksub">Download any format but PDF and open in ChoirBook</p><details class="morelinks"><summary>+ Show the links</summary><ul><li><a href="https://gregobase.selapa.net/" target="_blank" rel="noopener">GregoBase</a> <span>Gregorian chant</span></li><li><a href="https://1520s-project.org/" target="_blank" rel="noopener">1520s Project</a> <span>Music of the 1520s</span></li><li><a href="https://victoria.uma.es/scores.html" target="_blank" rel="noopener">Victoria</a> <span>Victoria, Morales, Guerrero and others</span></li><li><a href="https://www.cpdl.org/" target="_blank" rel="noopener">CPDL</a> <span>Choral Public Domain Library</span></li><li><a href="https://www.tassomusic.org/" target="_blank" rel="noopener">Tasso</a> <span>Scores</span></li><li><a href="https://josquin.stanford.edu" target="_blank" rel="noopener">Josquin Research Project</a> <span>Josquin and his contemporaries</span></li></ul></details><h2>Library</h2>
+    <div id="libFeat"><div id="libMine">${mineHtml()}</div><div id="libTrash">${trashHtml(trashAll())}</div><h2>Links to machine-readable files</h2><p class="linksub">Download any format but PDF and open in ChoirBook</p><details class="morelinks"><summary>+ Show the links</summary><ul><li><a href="https://gregobase.selapa.net/" target="_blank" rel="noopener">GregoBase</a> <span>Gregorian chant</span></li><li><a href="https://1520s-project.org/" target="_blank" rel="noopener">1520s Project</a> <span>Music of the 1520s</span></li><li><a href="https://victoria.uma.es/scores.html" target="_blank" rel="noopener">Victoria</a> <span>Victoria, Morales, Guerrero and others</span></li><li><a href="https://www.cpdl.org/" target="_blank" rel="noopener">CPDL</a> <span>Choral Public Domain Library</span></li><li><a href="https://www.tassomusic.org/" target="_blank" rel="noopener">Tasso</a> <span>Scores</span></li><li><a href="https://josquin.stanford.edu" target="_blank" rel="noopener">Josquin Research Project</a> <span>Josquin and his contemporaries</span></li></ul></details><h2>Library</h2>
     <p class="gnote">From the <a href="https://josquin.stanford.edu" target="_blank" rel="noopener">Josquin Research Project</a>, <a href="https://1520s-project.org" target="_blank" rel="noopener">the 1520s Project</a> and the <a href="https://github.com/cuthbertLab/music21" target="_blank" rel="noopener">music21</a> Palestrina masses, as collected by <a href="https://github.com/ugobindini/redix" target="_blank" rel="noopener">ReDiX</a> (Ugo Bindini), and the editions of Victoria, Morales, Guerrero and others by Nancho Álvarez on <a href="https://victoria.uma.es/scores.html" target="_blank" rel="noopener">victoria.uma.es</a>, read from that site when opened. Search their sonorities with <a href="../redix-progressio.html" target="_top">ReDiX Progressio</a>.</p></div>
     <div id="libList"></div>`;
   const upd = () => { lib.shown = 150; $('#libFeat').hidden = !!(lib.q || lib.comp || lib.genre || lib.voices); libList(); };
@@ -5307,6 +5320,8 @@ function setLib(open, mode){ if (mode !== undefined) libEl.dataset.mode = mode; 
 $('#markClear').addEventListener('click', () => { mark = null; document.querySelectorAll('#pages g.mark').forEach(g => g.classList.remove('mark')); $('#markBar').hidden = true; setAddress(pieceKey); postHeight(); });
 const libMode = () => APP.catalogue ? 'rep' : '';
 libBtn.addEventListener('click', e => { e.stopPropagation(); const open = libEl.hidden || (libEl.dataset.mode || '') !== libMode(); closePops(); setLib(open, libMode()); if (open) shutPop($('#popOpen')); });
+if ($('#trashBtn')) $('#trashBtn').addEventListener('click', e => { e.stopPropagation(); const open = libEl.hidden || (libEl.dataset.mode || '') !== 'trash'; closePops(); refreshMine(); setLib(open, 'trash'); if (open) shutPop($('#popOpen')); });
+{ const ts = $('#trashSub'), n = trashAll().length; if (ts) ts.textContent = n ? `${n} deleted score${n > 1 ? 's' : ''} (the newest ${TRASH_MAX} are kept)` : 'Empty'; }
 if ($('#myBtn')) $('#myBtn').addEventListener('click', e => { e.stopPropagation(); const open = libEl.hidden || (libEl.dataset.mode || '') !== 'mine'; closePops(); setLib(open, 'mine'); if (open) shutPop($('#popOpen')); });
 /* Repertoire opens on click (not hover), and closes without delay once the pointer leaves it. */
 {
@@ -5319,7 +5334,7 @@ if ($('#myBtn')) $('#myBtn').addEventListener('click', e => { e.stopPropagation(
   libEl.addEventListener('click', e => { if (!e.target.closest('.pc:not(.cbtn)')) libNavAt = performance.now(); }, true);
   /* passing over the other choices of the Open menu (New score, Open file) closes the panel */
   $('#openList').addEventListener('mouseover', e => {
-    const b = e.target.closest('button'); if (!mouse() || !b || b === libBtn || b.id === 'myBtn') return;
+    const b = e.target.closest('button'); if (!mouse() || !b || b === libBtn || b.id === 'myBtn' || b.id === 'trashBtn') return;
     if (!libEl.hidden) setLib(false);
   });
   const ssOpenHere = () => window.StyledSelect && StyledSelect.isOpen() && libEl.contains(StyledSelect.owner());
@@ -5356,7 +5371,7 @@ if ($('#openRecent')) $('#openRecent').addEventListener('click', e => {
     if (!all[id]) { toggleFav(id); return; }
     const entry = mineTrash(id);
     refreshMine();
-    toast(`“${(entry && entry.title) || 'Untitled'}” moved to the Trash (under ${L.mine}).`, {label: 'Undo', fn: () => { trashRestore(id); refreshMine(); }});
+    toast(`“${(entry && entry.title) || 'Untitled'}” moved to the Trash (Open → Trash).`, {label: 'Undo', fn: () => { trashRestore(id); refreshMine(); }});
     return;
   }
   const b = e.target.closest('.pc'); if (!b) return;
@@ -11004,7 +11019,7 @@ const HELP_ENTRIES = [
    desc:'The Export menu lists the other apps. Whole scores open in ChoirBook and CAT Contrapunctus; CantusFirmus and CAT Melodia take one voice, which you choose from the list. The score is passed on directly from this browser and is kept in the other app under My scores.'},
   {id:'my-scores', cat:'Export & Share', title:'My scores: keeping your work', keys:'', tags:'save keep my scores browser storage recent local autosave save as trash delete restore search',
    where:'Export → Save to My scores; Open → My scores', sel:'#popExport .popbtn', openPop:'#popExport',
-   desc:'Your scores are kept in this browser, not on a server: Save to My scores keeps a copy, Save as… keeps it as a new score under a new name (you go on in the new one), and Open → My scores brings it back. The search box there looks only through what is kept here, not the Repertoire. The × moves a score to the Trash at once (under My scores), which keeps the newest 20 and gives each a Restore button. Clearing the browser’s data removes them, so download a file (.krn or .cmme.xml) of anything you want to keep for good.'},
+   desc:'Your scores are kept in this browser, not on a server: Save to My scores keeps a copy, Save as… keeps it as a new score under a new name (you go on in the new one), and Open → My scores brings it back. The search box there looks only through what is kept here, not the Repertoire. The × moves a score to the Trash at once (Open → Trash), which keeps the newest 20 and gives each a Restore button. Clearing the browser’s data removes them, so download a file (.krn or .cmme.xml) of anything you want to keep for good.'},
   {id:'version-history', cat:'Getting started', title:'Version history', keys:'', tags:'version history changes new fixed release notes what is new about github',
    where:'Help (?) → Version history (bottom right of this window)', sel:'#helpBtn',
    desc:'What is new in each version of the apps and what was fixed, with a link to the project on GitHub and the name of the maker.'},

@@ -905,7 +905,15 @@ html.dark .tools .podg,html.dark .editbar .podg,html.dark .transport .podg{backd
 
 /* ChoirBook's Open menu: My scores and the Repertoire are two views of one panel */
 .library[data-mode="mine"] .libtools,.library[data-mode="mine"] #libList,.library[data-mode="mine"] #libFeat>:not(#libMine){display:none}
-.library[data-mode="rep"] #libMine{display:none}
+.library[data-mode="rep"] #libMine,.library[data-mode="rep"] #libTrash,.library[data-mode="mine"] #libTrash{display:none}
+.library[data-mode="trash"] .libtools,.library[data-mode="trash"] #libList,.library[data-mode="trash"] #libFeat>:not(#libTrash){display:none}
+/* Open menu icons: one column for the icon, the name and its line under it beside it */
+#openList .of-i{width:22px;height:22px;flex:none;opacity:.85}
+#openList .tb.openfile:has(> .of-i){display:grid;grid-template-columns:22px 1fr;column-gap:11px;row-gap:3px;align-items:center}
+#openList .tb.openfile > .of-i{grid-row:1 / span 2}
+#openList .tb:not(.openfile):has(> .of-i){gap:11px;justify-content:flex-start}
+#openList .rhead{display:flex;align-items:center;gap:7px}
+#openList .rhead .of-i{width:15px;height:15px}
 #openRecent .pc{display:block;width:100%;text-align:left;height:auto;min-height:0;line-height:1.3;padding:6px 10px;border:0;background:transparent;border-radius:6px}
 #openRecent .pc:hover{background:var(--ground)}
 #openRecent .pc .t{display:block;font-size:16px}
