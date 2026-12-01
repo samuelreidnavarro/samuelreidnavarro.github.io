@@ -913,10 +913,18 @@ html.dark .tools .podg,html.dark .editbar .podg,html.dark .transport .podg{backd
 #openList .tb:not(.openfile):has(> .of-i){gap:11px;justify-content:flex-start}
 #openList .rhead{display:flex;align-items:center;gap:7px}
 #openList .rhead .of-i{width:15px;height:15px}
-#openRecent .pc{display:block;width:100%;text-align:left;height:auto;min-height:0;line-height:1.3;padding:6px 10px;border:0;background:transparent;border-radius:6px}
-#openRecent .pc:hover{background:var(--ground)}
-#openRecent .pc .t{display:block;font-size:16px}
-#openRecent .pc .c{display:block;font-size:13px;color:var(--muted);font-style:italic}
+#openList .osearch{display:flex;align-items:center;gap:8px;margin:4px 6px 2px;padding:0 10px;height:34px;border:1px solid var(--line);border-radius:8px;background:var(--ground);color:var(--muted);cursor:text}
+#openList .osearch[hidden]{display:none}
+#openList .osearch .of-i{width:16px;height:16px}
+#openList .osearch input{flex:1;min-width:0;height:100%;border:0;background:transparent;color:var(--text);font:inherit;font-size:15px;outline:none;padding:0}
+#openFound .rrow{display:flex;align-items:center;gap:2px}
+#openFound .rrow .pc{flex:1;min-width:0}
+#openFound .rdel{flex:none;width:28px;height:28px;min-height:0;padding:0;border:0;background:transparent;color:var(--muted);font-size:18px;line-height:1;border-radius:6px;display:grid;place-items:center}
+#openFound .ofmore{margin:4px 12px 2px;color:var(--muted);font-style:italic;font-size:13.5px}
+:is(#openRecent,#openFound) .pc{display:block;width:100%;text-align:left;height:auto;min-height:0;line-height:1.3;padding:6px 10px;border:0;background:transparent;border-radius:6px}
+:is(#openRecent,#openFound) .pc:hover{background:var(--ground)}
+:is(#openRecent,#openFound) .pc .t{display:block;font-size:16px}
+:is(#openRecent,#openFound) .pc .c{display:block;font-size:13px;color:var(--muted);font-style:italic}
 
 /* Everything that can be changed by clicking turns the same red as the clefs when the pointer is over it (not on touch screens, where a tap shows it instead) */
 @media (hover:hover){
@@ -1160,11 +1168,11 @@ html.site-s .tools .bar:not(.editbar){padding-left:calc(4px + var(--site-s,0px))
 /* Open menu: the Recent scores heading, and a small × on each recent score */
 #openList .rhead{font-size:13px;color:var(--muted);padding:8px 10px 2px;border-top:1px solid var(--line);margin-top:4px;cursor:default;user-select:none}
 #openList .rhead[hidden]{display:none}
-#openRecent .rrow{display:flex;align-items:center;gap:2px}
-#openRecent .rrow .pc{flex:1;min-width:0}
-#openRecent .rdel{flex:none;width:28px;height:28px;min-height:0;padding:0;border:0;background:transparent;color:var(--muted);font-size:18px;line-height:1;border-radius:6px;display:grid;place-items:center}
-#openRecent .rdel:hover{background:var(--ground);color:var(--text)}
-@media (hover:hover){ #openRecent .rdel{opacity:.35} #openRecent .rrow:hover .rdel{opacity:1} }
+:is(#openRecent,#openFound) .rrow{display:flex;align-items:center;gap:2px}
+:is(#openRecent,#openFound) .rrow .pc{flex:1;min-width:0}
+:is(#openRecent,#openFound) .rdel{flex:none;width:28px;height:28px;min-height:0;padding:0;border:0;background:transparent;color:var(--muted);font-size:18px;line-height:1;border-radius:6px;display:grid;place-items:center}
+:is(#openRecent,#openFound) .rdel:hover{background:var(--ground);color:var(--text)}
+@media (hover:hover){ :is(#openRecent,#openFound) .rdel{opacity:.35} :is(#openRecent,#openFound) .rrow:hover .rdel{opacity:1} }
 #toast.act{pointer-events:auto;display:flex;align-items:center;gap:14px}
 #toast .toastact{background:transparent;border:1px solid currentColor;color:inherit;border-radius:5px;padding:3px 10px;font:inherit;font-size:15px;cursor:pointer;min-height:0;height:auto}
 /* the key signature menu: All voices | Only this voice, then the signatures */
@@ -1340,7 +1348,7 @@ html.dark .popbody,html.dark .menu,html.dark .library,html.dark #library,html.da
   html.dark .tools .bar .podg,html.dark .tools .bar .pop,html.dark .editbar .podg,html.dark .transport .podg,html.dark .transport .pop{-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
   html.dark .tools .bar .podg,html.dark .transport .podg{background:color-mix(in srgb,var(--surface) 92%,transparent)}
 }
-html.dark #openRecent .rdel{opacity:.8}
+html.dark :is(#openRecent,#openFound) .rdel{opacity:.8}
 html.dark .rng-val,html.dark .crit-cat{color:#E8A090}
 /* Dark mode: red text on a dark ground is too faint, so links and the outline buttons use a lighter red */
 html.dark a{color:#E8A090}
@@ -1434,9 +1442,9 @@ html.sysfont .tb,html.sysfont .lab,html.sysfont .ctl{letter-spacing:0}
 html.sticky-tools:not(.embedded) .tools{position:sticky;top:0}
 html.sticky-tools.embedded .tools{top:var(--toolsShift,0px)}
 /* Recent scores: a small incipit before each title (Samuel 2026-11-25) */
-#openRecent .rprev{flex:none;width:auto;height:40px;max-width:96px;margin:0 4px 0 2px;color:var(--ink,#2A2218);opacity:.85}
-#openRecent .rprev line{stroke:currentColor}
-#openRecent .rprev use,#openRecent .rprev path,#openRecent .rprev rect{fill:currentColor}
+:is(#openRecent,#openFound) .rprev{flex:none;width:auto;height:40px;max-width:96px;margin:0 4px 0 2px;color:var(--ink,#2A2218);opacity:.85}
+:is(#openRecent,#openFound) .rprev line{stroke:currentColor}
+:is(#openRecent,#openFound) .rprev use,:is(#openRecent,#openFound) .rprev path,:is(#openRecent,#openFound) .rprev rect{fill:currentColor}
 /* Repertoire: the incipit before each piece, filled in as the rows come into sight */
 .library .lprev{flex:none;width:112px;height:46px;display:flex;align-items:center;justify-content:flex-start;color:var(--ink,#2A2218);opacity:.85}
 .library .lprev:not(.done){background:linear-gradient(transparent 46%,color-mix(in srgb,var(--line,#ccc) 60%,transparent) 46%,color-mix(in srgb,var(--line,#ccc) 60%,transparent) 54%,transparent 54%);opacity:.35}

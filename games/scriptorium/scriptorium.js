@@ -24,7 +24,8 @@ const escH = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>'
     neu: IC('<path d="M13.5 3.5H6.5a1 1 0 0 0-1 1v15a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1V8.5z"/><path d="M13.5 3.5v5h5"/><path d="M12 11.5v6M9 14.5h6"/>'),
     mine: IC('<path d="M6.5 3.5h11a1 1 0 0 1 1 1v16l-6.5-4.2-6.5 4.2v-16a1 1 0 0 1 1-1z"/><path d="M13.6 7.2v5.1"/><ellipse cx="12.1" cy="12.4" rx="1.7" ry="1.25" fill="currentColor" stroke="none" transform="rotate(-20 12.1 12.4)"/><path d="M13.6 7.2c.9.3 1.6.9 1.8 1.9"/>'),
     trash: IC('<path d="M4 6.5h16M9.5 6.5V4.8a.8.8 0 0 1 .8-.8h3.4a.8.8 0 0 1 .8.8v1.7"/><path d="M6 6.5l1 13a1 1 0 0 0 1 .9h8a1 1 0 0 0 1-.9l1-13"/><path d="M10 10.5v6M14 10.5v6"/>'),
-    recent: IC('<circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/>')
+    recent: IC('<circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/>'),
+    search: IC('<circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/>')
   };
   window.__openIcons = ICO;
   const LIBSUB = L.libSub !== undefined ? L.libSub : L.lib === 'Repertoire' ? 'Digitized corpus' : '';
@@ -163,7 +164,7 @@ ${APP.popsBeforeVoices || ''}
         <div class="podg" id="libPod"><div class="libwrap"><div class="pop" id="popOpen">
           <button class="tb popbtn" aria-haspopup="true" aria-expanded="false">Open<svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4.2 6 8.4 10 4.2 8.9 3.1 6 6.1 3.1 3.1Z"/></svg></button>
           <div class="popbody"><div class="btns col" id="openList">
-${APP.catalogue ? LIBBTN + OPENBTN + NEWBTN + '<div class="rhead" id="recentHead" hidden>' + ICO.recent + 'Recent scores</div><div id="openRecent"></div><button class="tb openfile" id="myBtn">' + ICO.mine + '<span class="of-t">' + esc(L.mine) + '</span><span class="of-f">Everything you have kept</span></button><button class="tb openfile" id="trashBtn">' + ICO.trash + '<span class="of-t">Trash</span><span class="of-f" id="trashSub">Scores you deleted (the newest 20 are kept)</span></button>' : APP.newFirst ? NEWBTN + LIBBTN + OPENBTN : LIBBTN + OPENBTN + NEWBTN}
+${APP.catalogue ? LIBBTN + OPENBTN + NEWBTN + '<div class="rhead" id="recentHead" hidden>' + ICO.recent + 'Recent scores</div><div id="openRecent"></div><label class="osearch" id="openSearch" hidden>' + ICO.search + '<input type="search" id="openQ" placeholder="Search ' + esc(L.mine) + '" aria-label="Search ' + esc(L.mine) + '" autocomplete="off"></label><div id="openFound"></div><button class="tb openfile" id="myBtn">' + ICO.mine + '<span class="of-t">' + esc(L.mine) + '</span><span class="of-f">Everything you have kept</span></button><button class="tb openfile" id="trashBtn">' + ICO.trash + '<span class="of-t">Trash</span><span class="of-f" id="trashSub">Scores you deleted (the newest 20 are kept)</span></button>' : APP.newFirst ? NEWBTN + LIBBTN + OPENBTN : LIBBTN + OPENBTN + NEWBTN}
           </div></div>
         </div>
           <div id="library" class="library" role="dialog" aria-label="Pieces" hidden></div>
@@ -4335,6 +4336,18 @@ function recentSync(){
   const rows = mineRows().slice(0, 5);
   box.innerHTML = rows.map(r => `<div class="rrow">${prevSvg(r.key)}${r.pc}<button class="rdel" data-del="${esc(r.key)}" aria-label="Remove ${esc(r.title)}" title="${r.own ? 'Move to the Trash' : 'Take it off My scores'}">×</button></div>`).join('');
   const hd = $('#recentHead'); if (hd) hd.hidden = !rows.length;
+  const os = $('#openSearch'); if (os) os.hidden = !rows.length;
+  openFind();
+}
+/* Search my scores, right in the Open menu under Recent scores (Samuel 2026-12-01): the matches show under the box, the same
+   rows as Recent scores; only what is kept here is searched (not the Repertoire) */
+function openFind(){
+  const box = $('#openFound'), q = $('#openQ'); if (!box || !q) return;
+  const words = fold(q.value).split(/\s+/).filter(Boolean);
+  if (!words.length) { box.innerHTML = ''; return; }
+  const rows = mineRows().filter(r => { const t = fold(r.title + ' ' + r.pc.replace(/<[^>]+>/g, ' ')); return words.every(w => t.includes(w)); });
+  box.innerHTML = rows.length ? rows.slice(0, 12).map(r => `<div class="rrow">${prevSvg(r.key)}${r.pc}<button class="rdel" data-del="${esc(r.key)}" aria-label="Remove ${esc(r.title)}" title="${r.own ? 'Move to the Trash' : 'Take it off My scores'}">×</button></div>`).join('') + (rows.length > 12 ? `<p class="ofmore">${rows.length - 12} more in ${esc(L.mine)}</p>` : '')
+    : `<p class="ofmore">Nothing in ${esc(L.mine)} matches.</p>`;
 }
 function refreshMine(){
   recentSync();
@@ -5366,7 +5379,7 @@ if ($('#myBtn')) $('#myBtn').addEventListener('click', e => { e.stopPropagation(
   libEl.addEventListener('click', e => { const s = e.target.closest && e.target.closest('details.morelinks > summary'); if (s && mouse()) e.preventDefault(); }, true);
 }
 /* a piece chosen in the recent list opens at once */
-if ($('#openRecent')) $('#openRecent').addEventListener('click', e => {
+function recentClick(e){
   const x = e.target.closest('.rdel');
   if (x) {
     e.stopPropagation(); e.preventDefault();
@@ -5379,7 +5392,10 @@ if ($('#openRecent')) $('#openRecent').addEventListener('click', e => {
   }
   const b = e.target.closest('.pc'); if (!b) return;
   mark = null; loadPiece(b.dataset.p).catch(err => { pagesEl.innerHTML = `<p class="msg">${err.html || esc(err.message)}</p>`; });
-});
+}
+if ($('#openRecent')) $('#openRecent').addEventListener('click', recentClick);
+if ($('#openFound')) $('#openFound').addEventListener('click', recentClick);
+if ($('#openQ')) $('#openQ').addEventListener('input', openFind);
 /* the Open menu closes once a choice is made */
 $('#openList').addEventListener('click', e => { if (e.target.closest('button')) { closePops(); if (document.activeElement) document.activeElement.blur(); } });
 libEl.addEventListener('input', e => { if (e.target.id === 'mineQ') { mineQ = e.target.value; mineFilter(); } });
