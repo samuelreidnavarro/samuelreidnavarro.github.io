@@ -3545,7 +3545,10 @@ function layoutScore(G){
   const indent = Math.max(...names.map(n => textW(n, ptU('vnamePt'), true))) + 1.4 + inc;
   /* Web, scrolling sideways: the whole score as one line, as long as the music */
   if (G.web && st.webScroll === 'horizontal') {
-    const items = buildScoreItems(vlist, 1e6, {indent, ragged: true});
+    /* one long system: the sections go one after another along it, every voice on its staff all the way (as in a galley view),
+       never a second system under the first (Samuel 2026-12-01: two sections drew one above the other) */
+    let li = 0;
+    const items = buildLines(vlist, 0, piece.end + 1, 1e6, {indent, ragged: true}).map(line => ({kind: 'poly', line, li: line.chant ? -1 : li++}));
     const maxX1 = Math.max(0, ...items.filter(it => it.kind === 'poly').map(it => it.line.x1));
     if (items.length) {
       const need = Math.max(G.W, maxX1 + 2 * G.M + 1);
@@ -11907,6 +11910,9 @@ function startPlay(from, again){
     }
     playZones.push({t0: lastT, p0: acc, scale});
   }
+  /* the other way, for the sideways view that follows the music: playing time (minims) back to the score's time (semibreves), so
+     after a sign with an Equivalent the view stays with the music (Samuel 2026-12-01: it fell back toward the start) */
+  playToScore = pm => { let z = playZones[0]; for (const q of playZones) if (pm >= q.p0 - EPS) z = q; return z.t0 + (pm - z.p0) / (z.scale || 2); };
   const toPlayT = t => {
     let z = playZones[0];
     for (const q of playZones) if (t >= q.t0 - EPS) z = q;
@@ -12011,6 +12017,7 @@ viewerEl.addEventListener('pointerdown', holdFollow, {passive: true});
    place on the line (between the columns, so it moves evenly through a note's width), led a little ahead and smoothed
    with a low-pass filter, and drawn in steps of whole pixels for the scroll plus the remaining fraction as a transform,
    so the motion has no stepping at any pixel ratio. */
+let playToScore = null;
 function wideStop(){ wideFx = null; wideCache = null; pagesEl.style.transform = ''; }
 function wideBuild(){
   const rect = pagesEl.querySelector('rect.stafhit'); if (!rect) return null;
@@ -12023,7 +12030,8 @@ function wideBuild(){
 function wideFollow(tNow, T, dt){
   const c = wideCache || (wideCache = wideBuild()); if (!c || !T) return;
   const tau = 0.5;
-  const ts = (tNow - T.origin) / T.spm / 2 + tau / T.spm / 2;          /* in semibreves, a little ahead */
+  const pm = (tNow - T.origin) / T.spm + tau / T.spm;                   /* in minims of playing time, a little ahead */
+  const ts = playToScore ? playToScore(pm) : pm / 2;                     /* in the score's semibreves */
   const P = c.pairs; let x;
   if (ts <= P[0][0]) x = P[0][1];
   else if (ts >= P[P.length - 1][0]) x = P[P.length - 1][1];
