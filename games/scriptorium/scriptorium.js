@@ -165,6 +165,7 @@ ${APP.catalogue ? LIBBTN + OPENBTN + NEWBTN + '<div class="rhead" id="recentHead
                 <button class="tb" id="linkBtn" title="A link that opens this score, with your changes, for anyone">Copy link</button>
                 <button class="tb" id="printBtn" title="A PDF of the whole score, at the paper size chosen in Layout (A3, A4, A5)">Download PDF</button>
                 <button class="tb" id="keepBtn" title="Keep a copy of this piece, with your changes, in ${esc(L.mine)}"${APP.keep === false ? ' hidden' : ''}>Save to ${esc(L.mine)}</button>
+                <button class="tb" id="saveAsBtn" title="Keep this piece, with your changes, as a new score in ${esc(L.mine)} under a new name, and go on in the new one (the one you were in stays as it is)"${APP.keep === false ? ' hidden' : ''}>Save as…</button>
               </div>
               <div class="exph">Open in</div>
               <div class="btns col" id="sendList"></div>
@@ -4052,6 +4053,29 @@ function minePrune(keep){
   const all = mineAll();
   for (const id of Object.keys(all)) if (id !== keep && mineEmpty(id, all)) mineDrop(id);
 }
+/* the Trash (Samuel 2026-12-01): a score of your own taken off My scores (its ×) goes here at once, with no question. The Trash
+   keeps the newest 20; when a 21st comes in, the one that went in first is deleted for good. Restore puts it back in My scores
+   as it was (same score, same per-piece settings). */
+const TRASH_KEY = APP.store + ':trash:v1', TRASH_MAX = 20;
+function trashAll(){ try { const a = JSON.parse(localStorage.getItem(TRASH_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+function trashSave(a){ try { localStorage.setItem(TRASH_KEY, JSON.stringify(a.slice(0, TRASH_MAX))); } catch (e) {} }
+function mineTrash(id){
+  const all = mineAll(), entry = all[id]; if (!entry) return null;
+  let text = null; try { text = localStorage.getItem(EKEY(id)); } catch (e) {}
+  const tr = trashAll().filter(x => x.id !== id);
+  tr.unshift({id, entry, text, gone: Date.now()});
+  trashSave(tr);
+  delete all[id]; mineSave(all); try { localStorage.removeItem(EKEY(id)); } catch (e) {}
+  if (H.mineRemoved) H.mineRemoved(id);
+  return entry;
+}
+function trashRestore(id){
+  const tr = trashAll(), x = tr.find(q => q.id === id); if (!x) return false;
+  const all = mineAll(); all[id] = x.entry; mineSave(all);
+  if (x.text !== null && x.text !== undefined) { try { localStorage.setItem(EKEY(id), x.text); } catch (e) {} }
+  trashSave(tr.filter(q => q.id !== id));
+  return true;
+}
 const whenEdited = at => { try { return new Date(at).toLocaleString([], {day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit'}); } catch (e) { return new Date(at).toLocaleDateString(); } };
 async function loadPiece(file){
   if (typeof gabcPanel === 'function') gabcPanel(false);
@@ -4195,15 +4219,36 @@ function favBtn(key, on, title){
 function mineRows(){
   const all = mineAll(), favs = favAll();
   return [
-    ...Object.keys(all).filter(id => !mineEmpty(id, all)).map(id => ({key: id, own: true, title: all[id].title || 'Untitled', at: all[id].at, pc: itemHtml(id, all[id].title || 'Untitled', (L.mineSub ? L.mineSub + 'last edited ' : 'Last edited ') + whenEdited(all[id].at)), html: `<div class="mine">${prevSlot(id)}${itemHtml(id, all[id].title || 'Untitled', (L.mineSub ? L.mineSub + 'last edited ' : 'Last edited ') + whenEdited(all[id].at))}<button class="mdel" data-del="${esc(id)}" aria-label="Remove ${esc(all[id].title || 'this score')}" title="Remove from ${esc(L.mine)}">×</button></div>`})),
+    ...Object.keys(all).filter(id => !mineEmpty(id, all)).map(id => ({key: id, own: true, title: all[id].title || 'Untitled', at: all[id].at, pc: itemHtml(id, all[id].title || 'Untitled', (L.mineSub ? L.mineSub + 'last edited ' : 'Last edited ') + whenEdited(all[id].at)), html: `<div class="mine">${prevSlot(id)}${itemHtml(id, all[id].title || 'Untitled', (L.mineSub ? L.mineSub + 'last edited ' : 'Last edited ') + whenEdited(all[id].at))}<button class="mdel" data-del="${esc(id)}" aria-label="Remove ${esc(all[id].title || 'this score')}" title="Move to the Trash">×</button></div>`})),
     ...Object.keys(favs).map(k => ({key: k, own: false, title: favs[k].t || k, at: favs[k].at, pc: itemHtml(k, favs[k].t, favs[k].c), html: `<div class="mine">${prevSlot(k)}${itemHtml(k, favs[k].t, favs[k].c)}${favBtn(k, true, favs[k].t)}</div>`}))
   ].sort((a, b) => b.at - a.at);
 }
 function mineHtml(){
-  const rows = mineRows();
-  if (!rows.length && !L.mineHint) return '';
-  return `<h2>${esc(L.mine)}</h2>` + (rows.length ? rows.map(r => r.html).join('')
-    : L.mineHint ? `<p class="libhint">${esc(L.mineHint)}</p>` : '');
+  const rows = mineRows(), tr = trashAll();
+  if (!rows.length && !L.mineHint && !tr.length) return '';
+  return `<h2>${esc(L.mine)}</h2>` + (rows.length + tr.length > 1 ? `<input type="search" id="mineQ" class="mineq" placeholder="Search ${esc(L.mine)}" aria-label="Search ${esc(L.mine)}" value="${esc(mineQ)}" autocomplete="off">` : '') + (rows.length ? rows.map(r => r.html).join('')
+    : L.mineHint ? `<p class="libhint">${esc(L.mineHint)}</p>` : '') + trashHtml(tr);
+}
+/* Search in My scores (Samuel 2026-12-01): only what is kept here (your own scores, starred pieces, the Trash), apart from the
+   Repertoire's search. It looks at the text each row shows (title, composer, dates), so scores from an online account, shown
+   as rows of the same kind later, are searched the same way. */
+let mineQ = '';
+function mineFilter(){
+  const box = $('#libMine'); if (!box) return;
+  const words = fold(mineQ).split(/\s+/).filter(Boolean);
+  let shown = 0;
+  box.querySelectorAll('.mine').forEach(r => { const ok = words.every(w => fold(r.textContent).includes(w)); r.hidden = !ok; if (ok) shown++; });
+  let none = box.querySelector('.mineNone');
+  if (words.length && !shown) { if (!none) { none = document.createElement('p'); none.className = 'libhint mineNone'; box.appendChild(none); } none.textContent = 'Nothing kept here matches “' + mineQ + '”.'; }
+  else if (none) none.remove();
+  const th = box.querySelector('.trashh'); if (th) { const any = [...box.querySelectorAll('.mine.trashed')].some(r => !r.hidden); th.hidden = !any; if (th.nextElementSibling) th.nextElementSibling.hidden = !any; }
+}
+/* under My scores: the Trash, newest first, each with Restore */
+function trashHtml(tr){
+  if (!tr.length) return '';
+  return `<h2 class="trashh">Trash</h2><p class="libhint">The last ${TRASH_MAX} scores you deleted. When another one comes in, the oldest is deleted for good.</p>` +
+    tr.map(x => { const t = (x.entry && x.entry.title) || 'Untitled';
+      return `<div class="mine trashed">${prevSlot(x.id)}<button class="pc" data-restore="${esc(x.id)}" title="Restore to ${esc(L.mine)}"><span class="t">${esc(t)}</span><span class="c">Deleted ${esc(whenEdited(x.gone))}</span></button><button class="tb mrest" data-restore="${esc(x.id)}">Restore</button></div>`; }).join('');
 }
 /* the five most recent scores, listed in the Open menu itself (ChoirBook) */
 /* each with a small × that takes it off: a starred piece is unstarred; a score of your own is removed from My scores,
@@ -4274,12 +4319,12 @@ function prevSvg(key){
 function recentSync(){
   const box = $('#openRecent'); if (!box) return;
   const rows = mineRows().slice(0, 5);
-  box.innerHTML = rows.map(r => `<div class="rrow">${prevSvg(r.key)}${r.pc}<button class="rdel" data-del="${esc(r.key)}" aria-label="Remove ${esc(r.title)}" title="${r.own ? 'Delete this score' : 'Take it off My scores'}">×</button></div>`).join('');
+  box.innerHTML = rows.map(r => `<div class="rrow">${prevSvg(r.key)}${r.pc}<button class="rdel" data-del="${esc(r.key)}" aria-label="Remove ${esc(r.title)}" title="${r.own ? 'Move to the Trash' : 'Take it off My scores'}">×</button></div>`).join('');
   const hd = $('#recentHead'); if (hd) hd.hidden = !rows.length;
 }
 function refreshMine(){
   recentSync();
-  const box = $('#libMine'); if (box) { box.innerHTML = mineHtml(); prevWatch(box); }
+  const box = $('#libMine'); if (box) { box.innerHTML = mineHtml(); mineFilter(); prevWatch(box); }
   const favs = favAll();
   document.querySelectorAll('#libList .fav').forEach(b => {
     const on = !!favs[b.dataset.fav], t = b.closest('.lrow').querySelector('.t').textContent;
@@ -5309,15 +5354,9 @@ if ($('#openRecent')) $('#openRecent').addEventListener('click', e => {
     e.stopPropagation(); e.preventDefault();
     const id = x.dataset.del, all = mineAll();
     if (!all[id]) { toggleFav(id); return; }
-    const entry = all[id]; let text = null; try { text = localStorage.getItem(EKEY(id)); } catch (err) {}
-    delete all[id]; mineSave(all); try { localStorage.removeItem(EKEY(id)); } catch (err) {}
+    const entry = mineTrash(id);
     refreshMine();
-    if (H.mineRemoved) H.mineRemoved(id);
-    toast(`“${entry.title || 'Untitled'}” deleted.`, {label: 'Undo', fn: () => {
-      const a = mineAll(); a[id] = entry; mineSave(a);
-      if (text !== null) { try { localStorage.setItem(EKEY(id), text); } catch (err) {} }
-      refreshMine();
-    }});
+    toast(`“${(entry && entry.title) || 'Untitled'}” moved to the Trash (under ${L.mine}).`, {label: 'Undo', fn: () => { trashRestore(id); refreshMine(); }});
     return;
   }
   const b = e.target.closest('.pc'); if (!b) return;
@@ -5325,17 +5364,22 @@ if ($('#openRecent')) $('#openRecent').addEventListener('click', e => {
 });
 /* the Open menu closes once a choice is made */
 $('#openList').addEventListener('click', e => { if (e.target.closest('button')) { closePops(); if (document.activeElement) document.activeElement.blur(); } });
+libEl.addEventListener('input', e => { if (e.target.id === 'mineQ') { mineQ = e.target.value; mineFilter(); } });
 libEl.addEventListener('click', e => {
+  if (e.target.id === 'mineQ') { e.stopPropagation(); return; }
   const fv = e.target.closest('.fav');
   if (fv) { e.stopPropagation(); toggleFav(fv.dataset.fav); return; }
+  const rs = e.target.closest('[data-restore]');
+  if (rs) {
+    e.stopPropagation();
+    if (trashRestore(rs.dataset.restore)) { refreshMine(); toast(`Restored to ${L.mine}.`); }
+    return;
+  }
   const del = e.target.closest('.mdel');
   if (del) {
     e.stopPropagation();
-    const id = del.dataset.del, all = mineAll(), name = (all[id] && all[id].title) || 'This score';
-    if (!confirm(`Remove “${name}” from ${L.mine}? It cannot be brought back.`)) return;
-    delete all[id]; mineSave(all); try { localStorage.removeItem(EKEY(id)); } catch (err) {}
+    mineTrash(del.dataset.del);
     refreshMine();
-    if (H.mineRemoved) H.mineRemoved(id);
     return;
   }
   e.stopPropagation();
@@ -10958,9 +11002,9 @@ const HELP_ENTRIES = [
   {id:'open-in', cat:'Export & Share', title:'Open in another app', keys:'', tags:'open in send cantus firmus cat redix melodia contrapunctus canon choirbook transfer app',
    where:'Export → Open in', sel:'#popExport .popbtn', openPop:'#popExport',
    desc:'The Export menu lists the other apps. Whole scores open in ChoirBook and CAT Contrapunctus; CantusFirmus and CAT Melodia take one voice, which you choose from the list. The score is passed on directly from this browser and is kept in the other app under My scores.'},
-  {id:'my-scores', cat:'Export & Share', title:'My scores: keeping your work', keys:'', tags:'save keep my scores browser storage recent local autosave',
+  {id:'my-scores', cat:'Export & Share', title:'My scores: keeping your work', keys:'', tags:'save keep my scores browser storage recent local autosave save as trash delete restore search',
    where:'Export → Save to My scores; Open → My scores', sel:'#popExport .popbtn', openPop:'#popExport',
-   desc:'Your scores are kept in this browser, not on a server: Save to My scores keeps a copy, and Open → My scores brings it back. Clearing the browser’s data removes them, so download a file (.krn or .cmme.xml) of anything you want to keep for good.'},
+   desc:'Your scores are kept in this browser, not on a server: Save to My scores keeps a copy, Save as… keeps it as a new score under a new name (you go on in the new one), and Open → My scores brings it back. The search box there looks only through what is kept here, not the Repertoire. The × moves a score to the Trash at once (under My scores), which keeps the newest 20 and gives each a Restore button. Clearing the browser’s data removes them, so download a file (.krn or .cmme.xml) of anything you want to keep for good.'},
   {id:'version-history', cat:'Getting started', title:'Version history', keys:'', tags:'version history changes new fixed release notes what is new about github',
    where:'Help (?) → Version history (bottom right of this window)', sel:'#helpBtn',
    desc:'What is new in each version of the apps and what was fixed, with a link to the project on GitHub and the name of the maker.'},
@@ -11640,6 +11684,24 @@ $('#keepBtn').addEventListener('click', () => {
   const id = mineAdd(piece.title, text);
   try { localStorage.setItem(EKEY(id), text); } catch (e) {}
   loadPiece(id).then(() => { ed.undo = undo; ed.redo = redo; syncEdit(); refreshMine(); toast('Saved to My scores. Changes to this copy are kept.'); });
+});
+/* Save as (Samuel 2026-12-01): a new score in My scores under a name you give it, with the per-piece settings; you go on in the new one */
+if ($('#saveAsBtn')) $('#saveAsBtn').addEventListener('click', () => {
+  if (!piece) return;
+  closePops();
+  const name = (prompt('Save as a new score, named:', (piece.title || 'Untitled') + ' (copy)') || '').trim();
+  if (!name) return;
+  const old = pieceKey, text = piece.text || writeKern(piece);
+  const id = mineAdd(name, text);
+  try { localStorage.setItem(EKEY(id), text); } catch (e) {}
+  for (const k of CB_PIECE_ITEMS) if (st[k] && typeof st[k] === 'object' && st[k][old] !== undefined) st[k][id] = JSON.parse(JSON.stringify(st[k][old]));
+  const prev = prevAll(); if (prev[old]) { prev[id] = prev[old]; prevPut(prev); }
+  save();
+  loadPiece(id).then(() => {
+    setTitle(name);
+    ed.undo = []; ed.redo = []; syncEdit(); refreshMine();
+    toast(`Saved as “${name}” in ${L.mine}. You are now working in it.`);
+  });
 });
 /* Ctrl/Cmd or Alt with Left/Right move the selection: CBA.key (moveSelection) */
 syncEdit();

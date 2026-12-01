@@ -1355,6 +1355,15 @@ html.dark .cat-btn.light:hover:not(:disabled){color:#F2B5A6}
 #exportList .expfiles .tb.xf{height:auto;min-height:46px;flex-direction:column;gap:1px;padding:5px 6px;line-height:1.15}
 #exportList .expfiles .tb.xf b{font-weight:600;font-size:16px}
 #exportList .expfiles .tb.xf i{font-style:normal;font-size:12px;color:var(--muted)}
+/* the ChoirBook file is the main way to save a piece as a file: red, as Repertoire is in Open (Samuel 2026-12-01) */
+#exportList #cbBtn{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+#exportList #cbBtn i{color:inherit;opacity:.85}
+#exportList #cbBtn:hover:not(:disabled){background:#6F2017;color:var(--accent-ink)}
+/* the Trash under My scores */
+.library .mine.trashed .pc .t{opacity:.8}
+.library .mineq{display:block;box-sizing:border-box;width:calc(100% - 16px);margin:4px 8px 8px;height:34px;padding:0 10px;border:1px solid var(--line);border-radius:7px;background:var(--ground);color:var(--text);font:inherit;font-size:15px}
+.library .mine[hidden],.library [hidden]{display:none !important}
+.library .mine .mrest{flex:none;height:32px;min-height:32px;padding:0 10px;font-size:14px}
 .helpfoot{display:flex;justify-content:flex-end;padding-top:6px;border-top:1px solid var(--line)}
 /* a menu of the top bar opens over the editing bar under it, not behind it */
 @media (min-width:701px){
