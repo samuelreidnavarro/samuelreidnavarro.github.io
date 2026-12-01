@@ -100,7 +100,7 @@
     const text = lilypond(P);
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([text], {type: 'text/plain;charset=utf-8'}));
-    a.download = ((piece.title || '').replace(/[\\/:*?"<>|]+/g, '').trim() || APP.store) + '.ly';
+    a.download = fileBase() + '.ly';
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   });

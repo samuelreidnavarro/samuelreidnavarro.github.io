@@ -6512,6 +6512,15 @@ $('#printBtn').addEventListener('click', () => {
   window.print();
 });
 /* ------------------------------------------------------------------ */
+/* the name of a saved or exported file (Samuel 2026-12-01): "Title - Composer", from the piece itself; only the title, or the
+   app's name, when the rest is missing; characters a file name cannot hold are left out */
+function fileBase(){
+  if (H.fileName) return H.fileName();
+  const clean = x => String(x || '').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s*\.\.\.\s*/g, ' … ').replace(/\s+/g, ' ').trim().replace(/^[.\s]+|[.\s]+$/g, '');
+  const t = clean(piece && (piece.title || (piece.meta && piece.meta.OTL))), c = clean(piece && piece.composer);
+  const name = t && c ? t + ' - ' + c : t || c;
+  return (name || APP.store).slice(0, 150);
+}
 /* Writing **kern back out (for edits, and to download)                */
 /* ------------------------------------------------------------------ */
 function recipOf(d){
@@ -9922,7 +9931,7 @@ $('#saveBtn').addEventListener('click', () => {
   const text = piece.text || writeKern(piece);
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([text], {type: 'text/plain'}));
-  a.download = (H.fileName ? H.fileName() : (pieceKey.replace(/^file:/, '').replace(/\.(krn|kern|txt)$/i, '') || APP.store)) + '.krn';
+  a.download = fileBase() + '.krn';
   document.body.appendChild(a); a.click(); a.remove();
 });
 if ($('#cbBtn')) $('#cbBtn').addEventListener('click', () => {
@@ -9931,7 +9940,7 @@ if ($('#cbBtn')) $('#cbBtn').addEventListener('click', () => {
   const xml = exportChoirbook(piece);
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([xml], {type: 'application/xml'}));
-  a.download = (H.fileName ? H.fileName() : (pieceKey.replace(/^file:/, '').replace(/\.(krn|kern|cmme|choirbook|xml|txt)$/gi, '') || APP.store)) + '.choirbook.xml';
+  a.download = fileBase() + '.choirbook.xml';
   document.body.appendChild(a); a.click(); a.remove();
   toast('Saved a ChoirBook file (.choirbook.xml) with the music, the layout and the staves.');
 });
@@ -9941,7 +9950,7 @@ if ($('#cmmeBtn')) $('#cmmeBtn').addEventListener('click', () => {
   const xml = exportCMME(piece);
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([xml], {type: 'application/xml'}));
-  a.download = (H.fileName ? H.fileName() : (pieceKey.replace(/^file:/, '').replace(/\.(krn|kern|cmme|xml|txt)$/i, '') || APP.store)) + '.cmme.xml';
+  a.download = fileBase() + '.cmme.xml';
   document.body.appendChild(a); a.click(); a.remove();
   toast('Exported CMME XML (.cmme.xml).');
 });

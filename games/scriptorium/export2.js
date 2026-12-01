@@ -12,7 +12,7 @@
     return e.alt !== null && e.alt !== undefined ? e.alt : (keyAt(v, e.t)[L] || 0);
   };
   const midiOf = (v, e) => 12 * (Math.floor(e.step / 7) + 1) + PC[((e.step % 7) + 7) % 7] + altOf(v, e);
-  const base = () => (piece.title || '').replace(/[\\/:*?"<>|]+/g, '').trim() || APP.store;
+  const base = () => fileBase();
   const save = (blob, name) => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = name;

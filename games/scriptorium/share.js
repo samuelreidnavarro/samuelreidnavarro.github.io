@@ -83,7 +83,7 @@
     out.removeAttribute('style');
     return {svg: new XMLSerializer().serializeToString(out), w: r.width, h: r.height};
   }
-  const baseName = () => (H.fileName ? H.fileName() : ((piece && piece.title) || APP.store).replace(/[\\/:*?"<>|]+/g, '').trim()) || APP.store;
+  const baseName = () => fileBase();
   function download(blob, name){
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
     document.body.appendChild(a); a.click(); a.remove();

@@ -125,7 +125,7 @@
     const blob = zip([['META-INF/container.xml', '<?xml version="1.0" encoding="UTF-8"?><container><rootfiles><rootfile full-path="score.musicxml" media-type="application/vnd.recordare.musicxml+xml"/></rootfiles></container>'], ['score.musicxml', xml]]);
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = ((piece.title || '').replace(/[\\/:*?"<>|]+/g, '').trim() || APP.store) + '.mxl';
+    a.download = fileBase() + '.mxl';
     document.body.appendChild(a); a.click(); a.remove();
   });
   window.__mxl = {musicXml, values, zip};
