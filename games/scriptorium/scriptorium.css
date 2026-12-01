@@ -469,11 +469,11 @@ html.dark .popbody,html.dark .menu,html.dark .library{box-shadow:0 14px 34px -10
 /* pages below each other: an invisible frame, as wide as a page and as tall as the window, that scrolls through
    the pages when the pointer is on the music; beside it, the website scrolls (to the controls below) */
 @media (min-width:701px){
-  .viewer.frame{height:var(--vh,calc(100vh - 220px));max-height:var(--vh,calc(100vh - 220px));min-height:120px;overflow-y:auto;overflow-x:hidden;margin:0 auto;padding:14px 0 40px;scrollbar-width:none}
-  .viewer.frame::-webkit-scrollbar{display:none}
+  .viewer.frame{height:var(--vh,calc(100vh - 220px));max-height:var(--vh,calc(100vh - 220px));min-height:120px;overflow-y:auto;overflow-x:hidden;margin:0 auto;padding:14px 0 40px}
+  /* the score shows the system's own scroll bars (on a Mac they appear while scrolling and fade away) (Samuel 2026-12-01) */
 }
 /* pages side by side: the row scrolls sideways, the page itself still scrolls up and down */
-.viewer.horiz{overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:thin;padding:22px 20px 40px}
+.viewer.horiz{overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;padding:22px 20px 40px}
 .viewer.horiz #pages{flex-direction:row;align-items:flex-start;width:max-content;gap:34px}
 .viewer.horiz #pages>.page,.viewer.horiz #pages>.opening{scroll-snap-align:center}
 .pagenav{position:absolute;top:50%;z-index:4;width:46px;height:46px;min-height:0;padding:0;border-radius:50%;transform:translateY(-50%);
@@ -537,8 +537,7 @@ html.flatpaper .opening .page + .page{box-shadow:inset 16px 0 20px -18px rgba(0,
 .fsbtn svg{width:18px;height:18px;fill:currentColor}
 .fsctl{display:none}
 .viewwrap.fs{position:fixed;inset:0;z-index:1000;background:var(--ground);overflow:hidden}
-.viewwrap.fs .viewer{width:auto !important;height:100% !important;max-width:none;margin:0;padding:24px 0 90px;overflow:auto;scrollbar-width:none}
-.viewwrap.fs .viewer::-webkit-scrollbar{display:none}
+.viewwrap.fs .viewer{width:auto !important;height:100% !important;max-width:none;margin:0;padding:24px 0 90px;overflow:auto}
 .viewwrap.fs .viewer.horiz{padding:24px 64px}
 .viewwrap.fs .fsbtn{right:20px;bottom:84px}
 .viewwrap.fs .fsctl{display:flex;position:absolute;left:50%;bottom:22px;transform:translateX(-50%);z-index:6;gap:10px;transition:opacity .4s}
