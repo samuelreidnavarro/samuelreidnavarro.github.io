@@ -4849,18 +4849,9 @@ const VOICE_OPS = {
     if (c && !writable(v)) { render(); return; }
     if (c) commit(() => {
       if (dStep) v.events.forEach(e => { if (!e.rest) e.step += dStep; });
-      /* the new clef holds for the whole voice, through every section (Samuel 2026-12-01): a clef written again further on
-         that only repeats the clef in force (a new section, a new staff in the source) follows it; the first real change
-         of clef (one that shows as another clef) stays, and so does everything after it */
-      {
-        const look = k => { const ck = KERN_CLEF[k]; return !ck ? null : st.clefs === 'modern' ? modernClefOf(ck, null) : ck; };
-        const k0 = v.clefs.length && eq(v.clefs[0].t, 0) ? v.clefs[0].c : (v.kclef || CLEF_KERN[oldC]);
-        const cur = look(k0) || oldC;
-        for (const m of v.clefs.filter(q => q.t > EPS && KERN_CLEF[q.c]).sort((a, b) => a.t - b.t)) {
-          if (look(m.c) !== cur) break;
-          m.c = CLEF_KERN[c];
-        }
-      }
+      /* the new clef holds for the whole voice, in every section (Samuel 2026-12-01/02): the clefs written further on in the
+         voice (a new section, a new staff in the source) take it too; a clef change added afterwards stays where it is put */
+      for (const m of v.clefs) if (m.t > EPS && KERN_CLEF[m.c]) m.c = CLEF_KERN[c];
       v.kclef = CLEF_KERN[c];
       if (v.clefs.length && eq(v.clefs[0].t, 0)) v.clefs[0].c = CLEF_KERN[c]; else v.clefs.unshift({t: 0, c: CLEF_KERN[c], ei: 0});
     });
