@@ -83,7 +83,7 @@ ${APP.popsBeforeVoices || ''}
           <span class="lab" id="headLab">Note heads</span><div class="btns" id="headSeg" role="group" aria-label="Note heads in modern notation"><button class="tb" data-v="modern" title="Round modern note heads (in modern notation)">Modern</button><button class="tb" data-v="old" title="Lozenge note heads (in modern notation)">Old</button></div>
           <span class="lab">Ligatures</span><div class="btns" id="ligSeg" role="group" aria-label="Ligatures"><button class="tb" data-v="on" title="Ligatures drawn as ligatures (in mensural notation)">On</button><button class="tb" data-v="off" title="The notes of a ligature written one by one, under a bracket">Off</button></div>
           <span class="lab">Stem direction</span><div class="btns" id="stemSeg" role="group" aria-label="Stem direction"><button class="tb" data-v="adaptive" title="Stems flip automatically near the top or bottom of the staff">Adaptive</button><button class="tb" data-v="strict" title="Historical mensural stem directions: minima, semiminima and fusa stems always point up; longa and maxima tails always point down (on single-voice staves)">Strict</button></div>
-          <span class="lab">Clefs</span><div class="btns" id="clefSeg" role="group" aria-label="Clefs"><button class="tb" data-v="modern">Modern</button><button class="tb" data-v="mens">Old</button></div>
+          <span class="lab" hidden>Clefs</span><div class="btns" id="clefSeg" role="group" aria-label="Clefs" hidden><button class="tb" data-v="modern">Modern</button><button class="tb" data-v="mens">Old</button></div>
           <span class="lab">Staff lines</span><div class="btns lines-ctl" id="linesSeg" role="group" aria-label="Staff lines"><button class="tb" data-v="5">Five</button><button class="tb" data-v="4">Four</button><input type="number" id="linesNum" min="1" max="15" step="1" inputmode="numeric" title="Custom number of staff lines (1–15)" aria-label="Number of staff lines"></div>
           <div class="subhead">Bars &amp; Accidentals</div>
           <span class="lab">Barlines</span><div class="btns" id="barSeg" role="group" aria-label="Barlines"><button class="tb" data-v="none">None</button><button class="tb" data-v="tick">Ticks</button><button class="tb" data-v="out" title="Short ticks above and below the staff, nothing across it">Outside ticks</button><button class="tb" data-v="full">Through the staff</button></div>
@@ -1388,6 +1388,10 @@ function presetPut(o){ try { localStorage.setItem(PKEY, JSON.stringify(o)); } ca
 const presetAll = () => [...BUILTIN, ...presetStore().custom];
 function presetApply(pr){ for (const k of PRESET_KEYS) if (pr.s[k] !== undefined) st[k] = pr.s[k]; if (pr.s.noteSize === undefined || st.sizeLock !== 'off') st.noteSize = st.size; if (pr.s.noteCol === undefined) st.noteCol = 'black'; if (pr.s.colLock === undefined) st.colLock = st.staff === st.noteCol ? 'on' : 'off'; }
 { const P = presetAll().find(q => q.name === presetStore().active); if (P) { presetApply(P); st.barsV = 2; } if (IS_CF) { st.view = 'score'; st.paper = 'web'; } if (IS_CAT) { st.paperCol = 'white'; st.staff = 'black'; st.noteCol = 'black'; st.colLock = 'on'; st.clefs = 'modern'; if (APP.id === 'cat-melodia') { st.view = 'score'; st.paper = 'web'; } } }
+/* no Modern/Old clefs choice any more (Samuel 2026-12-02): the clefs are the ones written in the piece, and you change them
+   yourself by clicking a clef. The setting stays readable in old files and presets, but it no longer changes anything
+   (the CAT apps keep their modern clefs). */
+if (!IS_CAT) Object.defineProperty(st, 'clefs', {get: () => 'mens', set: () => {}, enumerable: true, configurable: true});
 /* an app may open at a staff size of its own, whatever the preset says (CAT Melodia: a big staff for the query melody, Samuel 2026-11-24) */
 if (APP.startSize) { st.size = st.noteSize = APP.startSize; }
 /* changing an engraving setting unticks the ticked preset: the settings are now "current settings" of their own */
@@ -1395,7 +1399,7 @@ const LOOK_KEYS = ['thick', 'thickL', 'eq', 'nota', 'heads', 'stems', 'accStyle'
 function presetDrift(){
   const S = presetStore(); if (!S.active) return;
   const P = presetAll().find(q => q.name === S.active);
-  if (P && LOOK_KEYS.every(k => P.s[k] === undefined || P.s[k] === st[k])) return;
+  if (P && LOOK_KEYS.every(k => P.s[k] === undefined || P.s[k] === st[k] || k === 'clefs')) return;
   S.active = ''; presetPut(S); if (typeof presetList === 'function' && document.getElementById('presetList')) presetList();
 }
 /* Undo and redo cover the look of the score as well as the notes: engraving settings, staff size, spacing, paper, which voices show,
@@ -10939,9 +10943,9 @@ const HELP_ENTRIES = [
   {id:'notation-style', cat:'Mensural', title:'White, Black & Modern notation', keys:'', tags:'white black modern mensural notation transcription',
    where:'Engraving → Notation', sel:'#notaSeg', openPop:'#popLook',
    desc:'Switch instantly between White mensural notation (Renaissance void), Black mensural notation (Ars Nova filled notes with red coloration), and Modern transcription (ties and triplets).'},
-  {id:'clefs', cat:'Mensural', title:'Old vs Modern clefs', keys:'', tags:'clef c1 c2 c3 c4 f3 f4 treble bass treble8 modern historical',
-   where:'Engraving → Clefs', sel:'#clefSeg', openPop:'#popLook',
-   desc:'Old keeps historical C/F/G clefs as written. Modern replaces every voice’s clef (including encoded historical C clefs) with the best-fitting modern G, G8vb, or F clef. Click any clef on the score to choose a specific clef.'},
+  {id:'clefs', cat:'Mensural', title:'Clefs', keys:'', tags:'clef c1 c2 c3 c4 f3 f4 treble bass treble8 modern historical change',
+   where:'Click a clef on the score', sel:'#pages .clefhit',
+   desc:'The clefs are the ones written in the piece. Click a voice’s first clef to choose another (treble, treble 8, bass, or a C or F clef): it holds for the whole voice, in every section. Click a clef further on to change only that one.'},
   {id:'acc-style', cat:'Mensural', title:'Old vs Modern accidentals', keys:'', tags:'diesis sharp natural quadratum old accidental style',
    where:'Engraving → Accidentals', sel:'#accSeg', openPop:'#popLook',
    desc:'Choose between modern vertical sharps/naturals and Renaissance diagonal double-cross sharps (diesis) and square b quadratum naturals.'},
