@@ -442,7 +442,9 @@ const gw = k => { const g = accGlyph(k); return (GLY[g].b[2] - GLY[g].b[0]) * (g
 const f = n => (Math.round(n * 1000) / 1000).toString();
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const EPS = 1e-6, eq = (a, b) => Math.abs(a - b) < 1e-4;
-const rt = x => Math.round(x * 5040) / 5040;
+/* times are kept on a grid fine enough for every value: thirds, fifths, sevenths, and halvings down to 1/512 (a semiminima
+   or a dotted minima under a proportion such as 8/5 needs 1/32 or finer; the old 1/5040 grid broke them) */
+const rt = x => Math.round(x * 161280) / 161280;
 const $ = s => document.querySelector(s);
 
 /* Manuscript paper textures: selectable from the Paper swatch dropdown in Engraving */
