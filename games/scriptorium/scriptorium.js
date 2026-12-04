@@ -238,7 +238,7 @@ ${APP.catalogue ? LIBBTN + OPENBTN + NEWBTN + '<div class="rhead" id="recentHead
       </div>
       <div class="helpcats" id="helpCats" role="tablist"></div>
       <div class="helplist" id="helpList"></div>
-      <form class="fbbox" id="fbBox" hidden><textarea id="fbText" rows="4" maxlength="5000" placeholder="Found a bug, or have an idea? Write it here and press Send." aria-label="Your feedback"></textarea><input type="text" name="_honey" id="fbHoney" tabindex="-1" autocomplete="off" aria-hidden="true" class="fbhoney"><div class="fbrow"><span class="fbmsg" id="fbMsg" role="status"></span><button type="submit" class="chbtn" id="fbSend">Send</button></div></form>
+      <form class="fbbox" id="fbBox" hidden><textarea id="fbText" rows="4" maxlength="5000" placeholder="Found a bug, or have an idea? Write it here and press Send. No name or email needed." aria-label="Your feedback"></textarea><input type="text" name="_honey" id="fbHoney" tabindex="-1" autocomplete="off" aria-hidden="true" class="fbhoney"><div class="fbrow"><span class="fbmsg" id="fbMsg" role="status"></span><button type="submit" class="chbtn" id="fbSend">Send</button></div></form>
       <div class="helpfoot"><button type="button" class="chbtn" id="fbBtn" aria-expanded="false" title="Tell us about a bug or an idea: just text, no email needed">Send feedback</button><button type="button" class="chbtn" id="verBtn" title="What is new in each version, and what was fixed">Version history</button><button type="button" class="chbtn" id="ackBtn" aria-haspopup="dialog" title="Who made the apps, and what they are built on">Acknowledgments</button></div>
     </div>
   </div>
@@ -11621,10 +11621,10 @@ function closeHelpOv(){
   if (ov) ov.hidden = true;
 }
 if ($('#helpBtn')) $('#helpBtn').addEventListener('click', openHelpOv);
-/* Feedback (Help → Send feedback): just a text, which becomes an issue on the site's GitHub page. Until a small helper
-   (FEEDBACK_WORKER: it holds the GitHub key, which can never sit in a public page) is set up, Send opens GitHub's own
-   New issue page with the text filled in, for the person to submit there */
-const FEEDBACK_WORKER = '';
+/* Feedback (Help → Send feedback): just a text, no account or address needed, sent by FormSubmit to Samuel's mailbox.
+   FEEDBACK_ID is FormSubmit's secret code for that mailbox (never the address itself). Until it is filled in, Send opens
+   GitHub's New issue page with the text instead */
+const FEEDBACK_ID = '';
 const FEEDBACK_REPO = 'https://github.com/samuelreidnavarro/samuelreidnavarro.github.io/issues/new';
 if ($('#fbBtn')) {
   const box = $('#fbBox'), txt = $('#fbText'), msg = $('#fbMsg'), send = $('#fbSend');
@@ -11640,15 +11640,17 @@ if ($('#fbBtn')) {
     if ($('#fbHoney').value) return;
     const title = APP.name + ' feedback: ' + text.split('\n')[0].slice(0, 70);
     const body = text + '\n\n---\n' + APP.name + (piece && piece.title ? ' · ' + piece.title : '');
-    if (!FEEDBACK_WORKER) {
+    if (!FEEDBACK_ID) {
       window.open(FEEDBACK_REPO + '?title=' + encodeURIComponent(title) + '&body=' + encodeURIComponent(body), '_blank', 'noopener');
       msg.textContent = 'GitHub opened in a new tab: press Create there to send it. Thank you!';
       return;
     }
     send.disabled = true; msg.textContent = 'Sending…';
     try {
-      const r = await fetch(FEEDBACK_WORKER, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({title, body})});
-      if (!r.ok) throw new Error(r.status);
+      const r = await fetch('https://formsubmit.co/ajax/' + FEEDBACK_ID, {method: 'POST', headers: {'Content-Type': 'application/json', Accept: 'application/json'},
+        body: JSON.stringify({_subject: title, _template: 'box', _captcha: 'false', app: APP.name, piece: (piece && piece.title) || '', message: text})});
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || String(j.success) !== 'true') throw new Error(j.message || r.status);
       txt.value = ''; msg.textContent = 'Thank you! Your message was sent.';
     } catch (err) { msg.textContent = 'It could not be sent. Please try again later.'; }
     send.disabled = false;
