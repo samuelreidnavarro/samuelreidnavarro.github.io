@@ -4215,6 +4215,20 @@ function applyMark(){
 }
 /* My scores: new scores, and cantus firmi brought over from the CantusFirmus app, kept in this browser */
 const MINE_KEY = APP.store + ':mine:v1';
+let mineTouchT = 0, mineTouchArgs = null;
+function mineTouchNow(){
+  clearTimeout(mineTouchT); mineTouchT = 0;
+  if (!mineTouchArgs) return;
+  const [key, title] = mineTouchArgs; mineTouchArgs = null;
+  const all = mineAll(); if (all[key]) { all[key].title = title; all[key].at = Date.now(); mineSave(all); }
+  recentSync();
+}
+function mineTouchSoon(key, title){
+  if (mineTouchArgs && mineTouchArgs[0] !== key) mineTouchNow();
+  mineTouchArgs = [key, title]; clearTimeout(mineTouchT); mineTouchT = setTimeout(mineTouchNow, 1200);
+}
+window.addEventListener('pagehide', mineTouchNow);
+document.addEventListener('visibilitychange', () => { if (document.hidden) mineTouchNow(); });
 function mineAll(){ try { return JSON.parse(localStorage.getItem(MINE_KEY) || '{}'); } catch (e) { return {}; } }
 function mineSave(all){ try { localStorage.setItem(MINE_KEY, JSON.stringify(all)); } catch (e) {} }
 function mineAdd(title, text){
@@ -7135,7 +7149,9 @@ function applyText(text){
   piece.text = text;
   if (pieceKey && pieceKey.startsWith('mine:')) { try { localStorage.setItem(EKEY(pieceKey), text); } catch (e) {} }
   else if (pieceKey) adoptPiece(text);
-  if (pieceKey && pieceKey.startsWith('mine:')) { const all = mineAll(); if (all[pieceKey]) { all[pieceKey].title = piece.title; all[pieceKey].at = Date.now(); mineSave(all); } recentSync(); }
+  /* the list of my scores (its title, date and the Recent rows with their pictures) is brought up to date a moment after
+     the last change, not after every note: reading and rewriting every kept score on each edit made editing slow on an iPad */
+  if (pieceKey && pieceKey.startsWith('mine:')) mineTouchSoon(pieceKey, piece.title);
   if (sel) { const v = piece.voices[sel.vi]; if (!v || sel.ei >= v.events.length) ed.sel = v && v.events.length ? {vi: sel.vi, ei: v.events.length - 1} : null; }
   if (ed.ins) { const v = piece.voices[ed.ins.vi]; if (!v) ed.ins = null; else ed.ins.ei = Math.min(ed.ins.ei, v.events.length); }
   if (H.applyEnd) H.applyEnd(ha);
@@ -12129,21 +12145,49 @@ if (window.ResizeObserver) { const ro = new ResizeObserver(() => overRoom()); ro
   /* one pinch keeps one spot: the anchor is held while the gesture goes on (a page narrower than the window stays centred
      and cannot follow it; once the page is wider, the spot comes back under the fingers) */
   let held = null, heldAt = 0;
+  /* On Web the staves themselves grow, which means drawing the whole piece again: far too slow to do on every step of a
+     pinch (an iPad stuttered). So while the fingers move, the drawn music is only magnified as a picture around the spot
+     under them, and it is drawn once, at its new size, when the pinch ends (or the wheel rests a moment). */
+  let live = null, liveT = 0, gesturing = false;
+  const settle = () => {
+    clearTimeout(liveT); liveT = 0;
+    if (!live) return;
+    live = null;
+    pagesEl.style.transform = ''; pagesEl.style.transformOrigin = ''; pagesEl.style.willChange = '';
+    const a = held;
+    applyZoomFast();
+    if (a && !a.el.isConnected) { const n = navItems()[a.i]; if (n) a.el = n; }
+    try { keepAnchor(a); } catch (e) {}
+    save();
+  };
   const zoomBy = (k, cx, cy) => {
     if (!piece || !isFinite(k) || k <= 0) return;
     const now = performance.now();
-    if (!held || now - heldAt > 450 || (isFinite(cx) && Math.hypot(cx - held.cx, cy - held.cy) > 40)) held = takeAnchor(cx, cy);
+    const web = st.paper === 'web';
+    if (!live && (!held || now - heldAt > 450 || (isFinite(cx) && Math.hypot(cx - held.cx, cy - held.cy) > 40))) held = takeAnchor(cx, cy);
     heldAt = now; anchor = held;
-    if (st.paper === 'web') { const sb = st.bounds && st.bounds.size; const mn = sb ? sb[0] : 1, mx = sb ? sb[1] : 7; st.size = Math.max(mn, Math.min(mx, Math.round(st.size * k * 100) / 100)); if (st.sizeLock !== 'off') st.noteSize = st.size; rngSync('size'); rngSync('noteSize'); }
-    else st.zoom = Math.max(0.5, Math.min(3, (st.zoom || 1) * k));
+    if (web) {
+      const sb = st.bounds && st.bounds.size; const mn = sb ? sb[0] : 1, mx = sb ? sb[1] : 7;
+      if (!live) {
+        const r = pagesEl.getBoundingClientRect();
+        const ax = held ? held.cx : r.left + r.width / 2, ay = held ? held.cy : r.top + r.height / 2;
+        live = {size0: st.size, ox: ax - r.left, oy: ay - r.top};
+        pagesEl.style.transformOrigin = live.ox + 'px ' + live.oy + 'px'; pagesEl.style.willChange = 'transform';
+      }
+      st.size = Math.max(mn, Math.min(mx, Math.round(st.size * k * 100) / 100)); if (st.sizeLock !== 'off') st.noteSize = st.size; rngSync('size');
+      if (!zRaf) zRaf = requestAnimationFrame(() => { zRaf = 0; if (live) pagesEl.style.transform = 'scale(' + (st.size / live.size0) + ')'; });
+      clearTimeout(liveT); if (!gesturing) liveT = setTimeout(settle, 220);
+      return;
+    }
+    st.zoom = Math.max(0.5, Math.min(3, (st.zoom || 1) * k));
     save();
     if (!zRaf) zRaf = requestAnimationFrame(() => { zRaf = 0; const a = anchor; anchor = null; applyZoomFast(); if (a && held === a && !a.el.isConnected) { const n = navItems()[a.i]; if (n) a.el = n; } try { keepAnchor(a); } catch (e) {} });
   };
   document.addEventListener('wheel', e => { if (!e.ctrlKey) return; e.preventDefault(); zoomBy(Math.exp(-Math.max(-25, Math.min(25, e.deltaY)) * 0.006), e.clientX, e.clientY); }, {passive: false});
   let g0 = 1;
-  document.addEventListener('gesturestart', e => { e.preventDefault(); g0 = e.scale || 1; });
+  document.addEventListener('gesturestart', e => { e.preventDefault(); g0 = e.scale || 1; gesturing = true; });
   document.addEventListener('gesturechange', e => { e.preventDefault(); const sc = e.scale || 1; zoomBy(sc / g0, e.clientX, e.clientY); g0 = sc; });
-  document.addEventListener('gestureend', e => e.preventDefault());
+  document.addEventListener('gestureend', e => { e.preventDefault(); gesturing = false; if (live) { clearTimeout(liveT); liveT = setTimeout(settle, 60); } });
   /* scrolling sideways with an ordinary mouse wheel, when the music is one long line */
   viewerEl.addEventListener('wheel', e => {
     if (e.ctrlKey || !viewerEl.classList.contains('wide') || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
@@ -12648,6 +12692,9 @@ for (const a of (APP.addons || [])) eval('(' + a + ')')();
     return {top, bottom: Math.max(bottom, top + 80)};
   }
   function fit(el){
+    /* a closed menu is left alone: writing to every closed one and then measuring it forced the browser to lay the page out
+       again for each of them, many times a second while scrolling */
+    if (!vis(el)) return;
     const st = el.scrollTop;
     el.style.removeProperty('max-height'); el.style.removeProperty('max-width'); el.style.removeProperty('overflow-y'); el.style.removeProperty('overflow-x'); el.classList.remove('pop-scroll-y'); el.style.translate = ''; el.style.removeProperty('--bridge');
     if (!vis(el)) return;
@@ -12683,7 +12730,7 @@ for (const a of (APP.addons || [])) eval('(' + a + ')')();
   document.addEventListener('pointerenter', e => { if (e.target && e.target.closest && e.target.closest('.popbody, .library') && !e.target.matches('.popbody, .library')) return; later(); }, true);
   for (const t of ['pointerdown', 'focusin', 'click', 'toggle', 'transitionend']) document.addEventListener(t, later, true);
   window.addEventListener('resize', later);
-  window.addEventListener('scroll', e => { if (e.target && e.target.closest && e.target.closest('.popbody, .menu, .library')) return; later(); }, true);
+  window.addEventListener('scroll', e => { if (e.target === viewerEl || (e.target && e.target.closest && e.target.closest('.popbody, .menu, .library'))) return; later(); }, true);
   new MutationObserver(ms => { if (ms.some(m => !(m.target.closest && m.target.closest('#pages')))) later(); })
     .observe(document.body, {subtree: true, attributes: true, attributeFilter: ['class', 'hidden', 'open', 'aria-expanded']});
   window.__fitMenus = fitAll;

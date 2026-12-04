@@ -361,7 +361,13 @@
     const v = piece.voices[+m[1]], q = v && v.syms[+m[2]]; return q && q.src ? {vi: +m[1], ei: q.src[0]} : null;
   };
   /* the pointer is the text cursor over a syllable */
-  pagesEl.addEventListener('pointermove', e => { const on = !!(e.target.closest && !e.target.closest('g[class^="n"]') && lyricAt(e)); pagesEl.classList.toggle('overlyr', on); }, {passive: true});
+  /* (only for a mouse, and at most once a frame: looking at every syllable on each move made scrolling heavy on an iPad) */
+  let ovE = null, ovRaf = 0;
+  pagesEl.addEventListener('pointermove', e => {
+    if (e.pointerType !== 'mouse') return;
+    ovE = e; if (ovRaf) return;
+    ovRaf = requestAnimationFrame(() => { ovRaf = 0; const q = ovE; ovE = null; if (!q) return; const on = !!(q.target.closest && !q.target.closest('g[class^="n"]') && lyricAt(q)); pagesEl.classList.toggle('overlyr', on); });
+  }, {passive: true});
   for (const type of ['pointerdown', 'mousedown']) document.addEventListener(type, e => { if (lyrHit(e)) { e.stopImmediatePropagation(); } }, true);
   document.addEventListener('click', e => {
     const h = lyrHit(e); if (!h) return;
