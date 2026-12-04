@@ -1105,12 +1105,17 @@ function mensurate(v){
    goes one value up or down (brevis to longa, ...) and the rules count it under the sign: halving then gives back
    exactly what doubling took (Samuel 2026-12-04: halving after doubling sometimes did nothing) */
 const SH_UP = {Sf: 'F', F: 'Sm', Sm: 'M', M: 'S', S: 'B', B: 'L', L: 'Mx'}, SH_DN = {F: 'Sf', Sm: 'F', M: 'Sm', S: 'M', B: 'S', L: 'B', Mx: 'L'};
-/* what stands at a time moves with the music: the barlines (when every voice changes), and the custodes, lacunae,
-   commentary notes, variants and the per-note items of the voices that change. Without this the barlines stayed where
-   they were and cut the notes into ties, so halving after doubling did not give the same notes back */
+/* what stands at a time moves with the music: the double bars and section lines (when every voice changes), the custodes, lacunae,
+   commentary notes, variants and the per-note items of the voices that change. The single barlines stay where the sign
+   puts them: notes are cut at them and tied, and joined again before the next change (scaleVoice) */
 function scaleTimes(vs, k){
   const all = vs.length === piece.voices.length, on = new Set(vs.map(v => v.idx));
-  if (all) for (const b of piece.bars) b.t = rt(b.t * k);
+  /* the barlines stay with the mensuration sign (Samuel 2026-12-04: "drawn by the mensuration sign. Period."); only a
+     double bar or a section line, which ends a passage of the music, moves with it */
+  if (all) for (const b of piece.bars) if (b.type !== 'single') b.t = rt(b.t * k);
+  if (all) piece.bars.sort((a, b) => a.t - b.t);
+  /* and the single barlines are laid again from the signs over the whole (now longer or shorter) piece */
+  if (all && piece.voices.some(v => v.mets.some(m => m.sign))) { for (const v of piece.voices) retime(v); autoRebar(piece, true, Math.max(...piece.voices.map(v => v.events.reduce((t, e) => rt(t + e.d), 0)))); }
   const ext = ensureExt(piece);
   for (const key of ['rests', 'origText', 'ligKind']) {
     const o = ext[key], n = {};
@@ -6858,12 +6863,13 @@ function modZones(P){
 /* Scores written here (New score) keep their barlines by themselves (Samuel 2026-11-15): one at every perfection of the
    mensuration sign, as in the repertoire (a breve under C, three semibreves under O). A section line or a double bar
    put in by hand stays; the single barlines are laid again from the signs each time the score is written. */
-function autoRebar(P){
-  if (!P.meta || P.meta.BARS !== 'auto') return;
-  const cuts = [...new Set([0, ...P.voices.flatMap(v => v.mets.map(m => rt(m.t)))])].filter(t => t < P.end - EPS).sort((a, b) => a - b);
+function autoRebar(P, force, endT){
+  if (!force && (!P.meta || P.meta.BARS !== 'auto')) return;
+  const END = endT !== undefined ? endT : P.end;
+  const cuts = [...new Set([0, ...P.voices.flatMap(v => v.mets.map(m => rt(m.t)))])].filter(t => t < END - EPS).sort((a, b) => a - b);
   const grid = [];
   cuts.forEach((a, i) => {
-    const b = i + 1 < cuts.length ? cuts[i + 1] : P.end;
+    const b = i + 1 < cuts.length ? cuts[i + 1] : END;
     /* the highest voice that has a sign there */
     let m = null;
     for (const v of P.voices) { for (const q of v.mets) if (q.t <= a + EPS && q.sign) m = q; if (m) break; }
@@ -6874,7 +6880,7 @@ function autoRebar(P){
     for (let k = Math.max(1, Math.ceil((a - m.t) / len - 1e-6)); ; k++) { const t = rt(m.t + k * len); if (t >= b - EPS) break; if (t > a - EPS) grid.push(t); }
   });
   const bars = P.bars.filter(br => br.type !== 'single');
-  for (const t of grid) if (t > EPS && t < P.end - EPS && !bars.some(br => eq(br.t, t))) bars.push({t, type: 'single'});
+  for (const t of grid) if (t > EPS && t < END - EPS && !bars.some(br => eq(br.t, t))) bars.push({t, type: 'single'});
   P.bars = bars.sort((a, b) => a.t - b.t);
 }
 function modRebar(P){
