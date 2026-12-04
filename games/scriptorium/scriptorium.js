@@ -4691,7 +4691,7 @@ presetList();
 segInit('#eqSeg', 'eq'); segInit('#viewList', 'view'); $('#notaSeg').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (!st.black || typeof st.black !== 'object') st.black = {};
-  if (b.dataset.v === 'fake') st.nota = 'fake';
+  if (b.dataset.v === 'fake') { if (st.nota !== 'fake') st.heads = 'modern'; st.nota = 'fake'; }   /* Modern notation starts with modern note heads (Old can still be chosen after) */
   else { st.nota = 'real'; if (pieceKey) { if (b.dataset.v === 'black') st.black[pieceKey] = 1; else delete st.black[pieceKey]; } }
   save(); syncUI(); render();
 }); segInit('#headSeg', 'heads'); segInit('#stemSeg', 'stems'); segInit('#clefSeg', 'clefs'); segInit('#barSeg', 'bars'); segInit('#bposSeg', 'bpos'); segInit('#chAlignSeg', 'chAlign'); segInit('#chStyleSeg', 'chStyle');
