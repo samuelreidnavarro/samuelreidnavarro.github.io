@@ -10,7 +10,20 @@
   const list = $('#addList'); if (!list) return;
   list.insertAdjacentHTML('beforeend',
     '<button class="tb" id="addLyr" title="Type the words under the selected note: Space goes on to the next note, a hyphen joins the syllables of a word, underscore leaves a note without one; paste a whole text to fill the notes (L, or click a syllable)">Lyrics</button>' +
-    '<button class="tb" id="addVerse" title="A further verse: another line of words under the same notes">New verse</button>');
+    '<button class="tb" id="addVerse" title="A further verse: another line of words under the same notes">New verse</button>' +
+    '<button class="tb" id="addCopyLyr" aria-expanded="false" title="Give one voice the words of another: each syllable goes to the note that sounds with it, or else to the nearest note">Copy lyrics to another voice</button>' +
+    '<div class="moreset lyrcopy" id="lyrCopySet" hidden><label><span>From</span><select id="lyrFrom" aria-label="Voice that has the words"></select></label>' +
+    '<label><span>To</span><select id="lyrTo" aria-label="Voice that gets them"></select></label>' +
+    '<button class="tb" id="lyrCopyGo">Copy</button></div>');
+  /* the pictures beside the entries, as for the engine's own */
+  {
+    const {L5, note, T, W, put} = addPvKit;
+    const ital = 'font-size="1.7"';
+    put('addLyr', L5(0, W, -1.6) + note('S', 1.2, 4, -1.6) + note('S', 4.6, 5, -1.6) + note('S', 8, 3, -1.6) + T(1.1, 4.6, 'Ky', ital) + T(4.3, 4.6, '-', ital) + T(4.9, 4.6, 'ri', ital) + T(7.9, 4.6, 'e', ital));
+    put('addVerse', L5(0, W, -2) + note('S', 1.2, 4, -2) + note('S', 4.6, 5, -2) + note('S', 8, 3, -2) + T(1.1, 3.5, 'Ky', ital) + T(4.9, 3.5, 'ri', ital) + T(7.9, 3.5, 'e', ital) + T(1.1, 5.6, 'Chri', ital) + T(4.9, 5.6, 'ste', ital) + T(7.9, 5.6, 'e', ital));
+    const mini = (y, words) => `<g transform="translate(0 ${y}) scale(0.5)">${L5(0, 11, 0)}${note('S', 2, 4)}${note('S', 6, 5)}${note('S', 9.4, 3)}${words ? T(1.8, 6.4, 'Ky', 'font-size="2.8"') + T(5.6, 6.4, 'ri', 'font-size="2.8"') + T(9.2, 6.4, 'e', 'font-size="2.8"') : ''}</g>`;
+    put('addCopyLyr', mini(-2, true) + mini(2.4, true) + `<path d="M10.6 -0.4v3.2m-.5 -.6l.5 .7l.5 -.7" fill="none" stroke="currentColor" stroke-width="0.14"/>`);
+  }
 
   const L = {inp: null, vi: -1, ei: -1, verse: 0, busy: false};
   /* the notes a syllable can go on: a note's start, not a rest, nor the later parts of a tied note */
@@ -54,6 +67,67 @@
   }
   const okVoice = v => { if (!CBA.guard()) return false; if (!writable(v)) { refuse(); return false; } return true; };
 
+  const rawSyl = (e, verse) => { const s = e && e.syl && e.syl[verse]; return s && s !== '.' ? s : ''; };
+  /* ◀ ▶ under the field, Shift+arrow or Cmd/Ctrl+arrow: the syllable moves to the previous or next note of this voice
+     (a note, never a rest or the middle of a tied note). If that note has a syllable, it and the ones after it move on too,
+     up to the first note without one, so the words keep their order */
+  function nudge(dir){
+    if (!L.inp || !piece) return;
+    save();
+    const vi = L.vi, verse = L.verse, v = piece.voices[vi];
+    const N = []; v.events.forEach((e, i) => { if (sylNote(e)) N.push(i); });
+    const p = N.indexOf(L.ei); if (p < 0) return;
+    if (!rawSyl(v.events[L.ei], verse)) { toast('Type a syllable first, then move it.'); return; }
+    let q = p + dir;
+    while (q >= 0 && q < N.length && rawSyl(v.events[N[q]], verse)) q += dir;
+    if (q < 0 || q >= N.length) { toast(dir > 0 ? 'No free note after it: the voice ends.' : 'No free note before it: the voice begins.'); return; }
+    L.busy = true;
+    commit(() => {
+      const w = piece.voices[vi];
+      const vals = N.map(i => rawSyl(w.events[i], verse).replace(/^-+/, ''));
+      for (let j = q; j !== p; j -= dir) setSyl(w, N[j], vals[j - dir], verse);
+      setSyl(w, N[p], '', verse);
+      relink(w, verse); trimVerses();
+    });
+    L.busy = false;
+    go(vi, N[p + dir]);
+  }
+  /* the words of one voice given to another: each syllable to the note of that voice that starts with it, else to the
+     nearest note start, in order (never two on one note, never on the middle of a held note). Every verse; the
+     other voice's own words in those verses are replaced (Undo brings them back) */
+  function copyLyrics(from, to){
+    const S = piece.voices[from], D = piece.voices[to];
+    if (!S || !D || from === to) return;
+    if (!okVoice(D)) return;
+    const nv = S.verses || 0;
+    let put = 0, lost = 0;
+    commit(() => {
+      const d = piece.voices[to], s = piece.voices[from];
+      const N = []; d.events.forEach((e, i) => { if (sylNote(e)) N.push(i); });
+      for (let verse = 0; verse < nv; verse++) {
+        for (const i of N) if (rawSyl(d.events[i], verse)) setSyl(d, i, '', verse);
+        let last = -1;
+        const src = s.events.filter(e => sylNote(e) && rawSyl(e, verse));
+        src.forEach((e, k) => {
+          const left = src.length - k - 1;           /* leave room for the syllables still to come */
+          let best = -1, bd = Infinity;
+          for (let j = last + 1; j < N.length - left; j++) {
+            const dt = Math.abs(d.events[N[j]].t - e.t);
+            if (dt < bd - 1e-9) { bd = dt; best = j; }
+            if (d.events[N[j]].t > e.t + 1e-9) break;   /* later notes are only further away */
+          }
+          if (best < 0) { lost++; return; }
+          setSyl(d, N[best], rawSyl(e, verse).replace(/^-+/, ''), verse);
+          last = best; put++;
+        });
+        relink(d, verse);
+      }
+      trimVerses();
+    });
+    if (!put) toast('Nothing copied: ' + (nv ? S.name + ' has no notes to match.' : S.name + ' has no words.'));
+    else toast(put + ' syllable' + (put > 1 ? 's' : '') + ' copied from ' + S.name + ' to ' + D.name + (lost ? '; ' + lost + ' left over (too few notes)' : '') + '. Undo takes them back.');
+  }
+
   /* where the field goes: under the note, on its voice's line of words */
   function place(){
     const inp = L.inp; if (!inp || !piece) return;
@@ -78,6 +152,7 @@
     inp.style.width = w + 'px';
     inp.style.left = Math.max(2, c.x - wr.left - w / 2) + 'px';
     inp.style.top = (c.y - wr.top - inp.offsetHeight / 2) + 'px';
+    if (L.nb) { L.nb.style.left = (c.x - wr.left - L.nb.offsetWidth / 2) + 'px'; L.nb.style.top = (c.y - wr.top + inp.offsetHeight / 2 + 4) + 'px'; }
   }
   function go(vi, ei){
     const v = piece.voices[vi];
@@ -117,6 +192,7 @@
     const inp = L.inp; if (!inp) return;
     if (keep) save();
     L.inp = null; inp.remove();
+    if (L.nb) { L.nb.remove(); L.nb = null; }
     viewerEl.removeEventListener('scroll', place); window.removeEventListener('resize', place);
     showSel();
   }
@@ -163,10 +239,19 @@
     inp.setAttribute('autocapitalize', 'off'); inp.setAttribute('aria-label', 'Syllable under the note');
     wrapEl.appendChild(inp);
     L.inp = inp;
+    /* ◀ ▶: move the syllable to the previous / next note (a tap or click keeps the field open) */
+    const nb = document.createElement('div');
+    nb.className = 'lyrnudge';
+    nb.innerHTML = '<button type="button" data-d="-1" aria-label="Move the syllable to the previous note" title="Move to the previous note (Shift+←)">◀</button><button type="button" data-d="1" aria-label="Move the syllable to the next note" title="Move to the next note (Shift+→)">▶</button>';
+    nb.addEventListener('pointerdown', e => e.preventDefault());
+    nb.addEventListener('mousedown', e => { e.preventDefault(); e.stopPropagation(); });
+    nb.addEventListener('click', e => { const b = e.target.closest('button[data-d]'); if (!b) return; e.stopPropagation(); nudge(+b.dataset.d); if (L.inp) L.inp.focus({preventScroll: true}); });
+    wrapEl.appendChild(nb); L.nb = nb;
     inp.addEventListener('keydown', e => {
       e.stopPropagation();
       const k = e.key, mod = e.ctrlKey || e.metaKey, atStart = inp.selectionStart === 0 && inp.selectionEnd === 0, atEnd = inp.selectionStart === inp.value.length;
       if (mod && (k === 'z' || k === 'Z' || k === 'y' || k === 'Y')) { e.preventDefault(); const vi = L.vi, ei = L.ei; save(); close(false); (k === 'z' || k === 'Z') && !e.shiftKey ? undo() : redo(); open(vi, ei); return; }
+      if ((k === 'ArrowLeft' || k === 'ArrowRight') && (e.shiftKey || mod) && !e.altKey) { e.preventDefault(); nudge(k === 'ArrowRight' ? 1 : -1); return; }
       if (k === 'Enter' || k === 'Escape') { e.preventDefault(); close(k === 'Enter'); return; }
       if ((k === ' ' && !e.shiftKey) || (k === 'Tab' && !e.shiftKey)) { e.preventDefault(); save(); step(1); return; }
       if ((k === 'Tab' || k === ' ') && e.shiftKey) { e.preventDefault(); save(); step(-1); return; }
@@ -206,6 +291,33 @@
       return {vi: v.idx, ei: Math.max(0, Math.min(ed.ins.ei, v.events.length - 1))};
     }
     const vs = visibleVoices(); return vs.length ? {vi: vs[0].idx, ei: 0} : null;
+  }
+  /* Add > Copy lyrics to another voice: From / To, then Copy */
+  {
+    const set = $('#lyrCopySet'), btn = $('#addCopyLyr'), fromS = $('#lyrFrom'), toS = $('#lyrTo');
+    const words = v => v.events.filter(e => sylNote(e) && rawSyl(e, 0)).length;
+    btn.addEventListener('click', () => {
+      if (!piece) { toast('Open a score first.'); return; }
+      const open = set.hidden;
+      set.hidden = !open; btn.setAttribute('aria-expanded', String(open));
+      if (!open) return;
+      const vs = piece.voices, opt = v => `<option value="${v.idx}">${esc(v.name)}${words(v) ? '' : ' (no words)'}</option>`;
+      fromS.innerHTML = vs.map(opt).join(''); toS.innerHTML = vs.map(opt).join('');
+      /* from: the selected voice if it has words, else the one with most; to: the selected voice, else the first without words */
+      const p = startAt(), selV = p ? vs[p.vi] : null;
+      const most = vs.slice().sort((a, b) => words(b) - words(a))[0];
+      const src = selV && words(selV) ? selV : most;
+      const dst = selV && selV !== src && !words(selV) ? selV : (vs.find(v => v !== src && !words(v)) || vs.find(v => v !== src) || src);
+      fromS.value = src.idx; toS.value = dst.idx;
+    });
+    $('#lyrCopyGo').addEventListener('click', () => {
+      if (!piece) return;
+      const a = +fromS.value, b = +toS.value;
+      if (a === b) { toast('Choose two different voices.'); return; }
+      copyLyrics(a, b);
+      const lab = (sel, v) => { const o = sel.querySelector('option[value="' + v.idx + '"]'); if (o) o.textContent = v.name + (words(v) ? '' : ' (no words)'); };
+      for (const v of piece.voices) { lab(fromS, v); lab(toS, v); }
+    });
   }
   $('#addLyr').addEventListener('click', () => { const p = startAt(); if (!p) { toast('Select a note first.'); return; } open(p.vi, p.ei); });
   $('#addVerse').addEventListener('click', () => {

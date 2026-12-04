@@ -57,18 +57,26 @@ function markup(o){
       </div>
       <div class="podg"><div class="btns" id="accBtns" role="group" aria-label="Accidental"></div></div>
       <div class="podg"><div class="pop" id="popXform">
-        <button class="tb popbtn" id="xfSum" aria-haspopup="true">Transform ${o.what}${CHEV}</button>
+        <button class="tb popbtn" id="xfSum" aria-haspopup="true">Transform${CHEV}</button>
         <div class="popbody">
           <div class="btns col">
             <button class="tb" id="xfWho" data-keep aria-expanded="false" aria-controls="xfList" title="Which voices the changes below act on" hidden>All voices${CHEV}</button>
             <div id="xfList" class="advt xflist" role="group" aria-label="Voices to transform" hidden></div>
-            <button class="tb" id="octup" title="Move ${o.whole} up an octave">Octave up</button>
-            <button class="tb" id="octdn" title="Move ${o.whole} down an octave">Octave down</button>
-            <button class="tb" id="tonup" title="Move ${o.whole} up to the next key on C D E F G A B♭, adding sharps and flats to the notes where needed">Tone up</button>
-            <button class="tb" id="tondn" title="Move ${o.whole} down to the previous key on C D E F G A B♭, adding sharps and flats to the notes where needed">Tone down</button>
+            <div class="xfrow"><button class="tb xfgrp" data-keep aria-haspopup="true" aria-expanded="false">Octave${SUBCHEV}</button><div class="xfsub" role="group" aria-label="Octave">
+              <button class="tb" id="octup" title="Move ${o.whole} up an octave">Octave up</button>
+              <button class="tb" id="octdn" title="Move ${o.whole} down an octave">Octave down</button></div></div>
+            <div class="xfrow"><button class="tb xfgrp" data-keep aria-haspopup="true" aria-expanded="false">Fifth${SUBCHEV}</button><div class="xfsub" role="group" aria-label="Fifth">
+              <button class="tb" id="fifup" title="Move ${o.whole} up a perfect fifth, with every interval kept exactly">Fifth up</button>
+              <button class="tb" id="fifdn" title="Move ${o.whole} down a perfect fifth, with every interval kept exactly">Fifth down</button></div></div>
+            <div class="xfrow"><button class="tb xfgrp" data-keep aria-haspopup="true" aria-expanded="false">Fourth${SUBCHEV}</button><div class="xfsub" role="group" aria-label="Fourth">
+              <button class="tb" id="fouup" title="Move ${o.whole} up a perfect fourth, with every interval kept exactly">Fourth up</button>
+              <button class="tb" id="foudn" title="Move ${o.whole} down a perfect fourth, with every interval kept exactly">Fourth down</button></div></div>
+            <div class="xfrow"><button class="tb xfgrp" data-keep aria-haspopup="true" aria-expanded="false">Tone${SUBCHEV}</button><div class="xfsub" role="group" aria-label="Tone">
+              <button class="tb" id="tonup" title="Move ${o.whole} up to the next key on C D E F G A B♭, adding sharps and flats to the notes where needed">Tone up</button>
+              <button class="tb" id="tondn" title="Move ${o.whole} down to the previous key on C D E F G A B♭, adding sharps and flats to the notes where needed">Tone down</button></div></div>
             <button class="tb" id="dbl" title="Doubles every note and rest: brevis becomes longa, and so on">Double all values</button>
             <button class="tb" id="hlv" title="Halves every note and rest: brevis becomes semibrevis, and so on">Halve all values</button>
-            <button class="tb" id="advBtn" data-keep aria-expanded="false" aria-controls="advT">Advanced transposition${CHEV}</button>
+            <button class="tb" id="advBtn" data-keep aria-expanded="false" aria-controls="advT">Advanced${CHEV}</button>
             <div id="advT" class="advt" hidden>
               <div class="seg" role="group" aria-label="Direction"><button class="tb" data-dir="1" data-keep aria-pressed="true">Up</button><button class="tb" data-dir="-1" data-keep aria-pressed="false">Down</button></div>
               <div class="ivrow"><select id="advQ" aria-label="Quality of the interval"></select><select id="advN" aria-label="Interval"></select></div>
@@ -80,7 +88,18 @@ function markup(o){
       </div></div>
       ${o.extra || ''}`;
 }
-const STYLE = `.editbar{margin-top:10px}.editbar[hidden]{display:none!important}`;
+const SUBCHEV = '<svg class="chev subchev" viewBox="0 0 12 12" aria-hidden="true"><path d="M4.2 2 8.4 6 4.2 10 3.1 8.9 6.1 6 3.1 3.1Z"/></svg>';
+/* Transform's Octave / Fifth / Fourth / Tone: each opens its Up and Down to the side when hovered (tapped on a touchscreen) */
+const STYLE = `.editbar{margin-top:10px}.editbar[hidden]{display:none!important}
+.xfrow{position:relative;display:flex;flex-direction:column}
+.xfrow>.xfgrp{justify-content:space-between}
+.xfrow>.xfsub{display:none;position:absolute;left:calc(100% + 4px);top:-7px;z-index:16;flex-direction:column;gap:4px;padding:6px;min-width:max-content;background:var(--surface);border:1px solid var(--line);border-radius:8px;box-shadow:0 12px 28px -12px rgba(0,0,0,.4)}
+.xfrow>.xfsub::before{content:'';position:absolute;left:-10px;top:0;bottom:0;width:10px}
+.xfrow.flip>.xfsub{left:auto;right:calc(100% + 4px)}.xfrow.flip>.xfsub::before{left:auto;right:-10px}
+@media (hover:hover){.xfrow:hover>.xfsub{display:flex}}
+.xfrow.open>.xfsub{display:flex}
+@media (max-width:700px){.xfrow>.xfsub{position:static;box-shadow:none;border:0;padding:4px 0 2px 14px;background:none}.xfrow:not(.open)>.xfsub{display:none!important}}
+#xfWho{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}`;
 
 /* ---------------- transposition (works on {s, alter}, so on any app's notes) ---------------- */
 const KEYS = [0, 2, 4, 5, 7, 9, 10];
@@ -131,6 +150,18 @@ function spellAs(A, h, target){
     A.setPitch(h, s, want);
     return;
   }
+}
+function ivTranspose(A, steps, semis, dir, exact){
+  const pn = A.pitched();
+  if (!pn.length) return;
+  if (pn.some(x => x.s + dir * steps < A.range[0] + 1 || x.s + dir * steps > A.range[1] - 1)) { A.toast('That would take the notes out of range.'); return; }
+  A.mutate(() => {
+    for (const h of A.pitched()) {
+      const target = midiOf(h) + dir * semis;
+      if (exact) spellAs(A, Object.assign({}, h, {s: h.s + dir * steps}), target);
+      else A.setPitch(h, h.s + dir * steps, null);
+    }
+  });
 }
 function advTranspose(A){
   const steps = adv.n, semis = ivSemis(adv.n, adv.q), dir = adv.dir;
@@ -288,6 +319,23 @@ function wire(A){
   $('#octup').addEventListener('click', () => A.shiftOctave(1));
   $('#tonup').addEventListener('click', () => transposeTone(A, 1));
   $('#tondn').addEventListener('click', () => transposeTone(A, -1));
+  $('#fifup').addEventListener('click', () => ivTranspose(A, 4, 7, 1, true));
+  $('#fifdn').addEventListener('click', () => ivTranspose(A, 4, 7, -1, true));
+  $('#fouup').addEventListener('click', () => ivTranspose(A, 3, 5, 1, true));
+  $('#foudn').addEventListener('click', () => ivTranspose(A, 3, 5, -1, true));
+  /* the Up and Down open on the left instead when there is no room on the right */
+  document.querySelectorAll('#popXform .xfrow').forEach(row => row.addEventListener('pointerenter', () => {
+    row.classList.toggle('flip', row.getBoundingClientRect().right + 150 > window.innerWidth);
+  }));
+  /* a tap (or click) on Octave, Fifth, Fourth or Tone opens its Up and Down, and closes the others; choosing one closes it */
+  document.querySelectorAll('#popXform .xfgrp').forEach(g => g.addEventListener('click', () => {
+    const row = g.parentNode, open = !row.classList.contains('open');
+    document.querySelectorAll('#popXform .xfrow.open').forEach(r => { r.classList.remove('open'); r.firstElementChild.setAttribute('aria-expanded', 'false'); });
+    row.classList.toggle('open', open); g.setAttribute('aria-expanded', String(open));
+  }));
+  document.querySelectorAll('#popXform .xfsub button').forEach(b => b.addEventListener('click', () => {
+    const row = b.closest('.xfrow'); row.classList.remove('open'); row.firstElementChild.setAttribute('aria-expanded', 'false');
+  }));
   fillAdvIntervals();
   $('#advBtn').addEventListener('click', () => { const t = $('#advT'); t.hidden = !t.hidden; $('#advBtn').setAttribute('aria-expanded', t.hidden ? 'false' : 'true'); });
   document.querySelectorAll('#advT [data-dir]').forEach(b => b.addEventListener('click', () => {
@@ -426,13 +474,17 @@ function sync(A){
     $('#xfWho').hidden = !many || !!X.range;
     if (!many) $('#xfList').hidden = true;
     $('#xfWho').innerHTML = (who || 'All voices').replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';') + CHEV;
-    $('#xfSum').innerHTML = (X.range ? 'Transform selection' : !many ? 'Transform voice' : who ? 'Transform ' + who.replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';') : 'Transform all voices') + CHEV;
+    $('#xfSum').innerHTML = 'Transform' + CHEV;
   }
   const pn = A.pitched();
   $('#octdn').disabled = !pn.length || pn.some(x => x.s - 7 < A.range[0]);
   $('#octup').disabled = !pn.length || pn.some(x => x.s + 7 > A.range[1]);
   $('#tonup').disabled = tonePlan(A, 1) === null;
   $('#tondn').disabled = tonePlan(A, -1) === null;
+  $('#fifup').disabled = !pn.length || pn.some(x => x.s + 4 > A.range[1] - 1);
+  $('#fifdn').disabled = !pn.length || pn.some(x => x.s - 4 < A.range[0] + 1);
+  $('#fouup').disabled = !pn.length || pn.some(x => x.s + 3 > A.range[1] - 1);
+  $('#foudn').disabled = !pn.length || pn.some(x => x.s - 3 < A.range[0] + 1);
   $('#advGo').disabled = !pn.length;
 }
 window.NoteInput = {DKEYS, DNAME, ACC, build, fill, wire, sync};

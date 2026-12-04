@@ -1140,6 +1140,17 @@ html.site-s .tools .bar:not(.editbar){padding-left:calc(4px + var(--site-s,0px))
 /* lyrics (lyrics.js): the field under a note, and the syllables open to a click while editing */
 .vrename.lyrin{font-family:"IM Fell English","Palatino Linotype",Palatino,Georgia,serif;font-style:normal;text-align:center;padding:0 6px;min-width:0;box-shadow:0 2px 8px rgba(60,40,20,.18)}
 .vrename.lyrin::placeholder{color:var(--muted,#9a8a74);font-style:italic}
+/* ◀ ▶ under the lyric field: the syllable to the previous / next note; big enough for a finger */
+.lyrnudge{position:absolute;z-index:26;display:flex;gap:6px}
+.lyrnudge button{width:34px;height:28px;padding:0;border:1px solid var(--line);border-radius:6px;background:var(--surface,#fff);color:var(--text);font-size:12px;line-height:1;cursor:pointer;box-shadow:0 2px 6px rgba(60,40,20,.15);touch-action:manipulation}
+.lyrnudge button:hover{border-color:var(--accent);color:var(--accent)}
+@media (hover:none){.lyrnudge button{width:42px;height:34px}}
+/* Add > Copy lyrics to another voice */
+#addList .lyrcopy{display:grid;grid-template-columns:1fr 1fr auto;gap:6px;align-items:end;padding:4px 2px 8px}
+#addList .lyrcopy[hidden]{display:none}
+#addList .lyrcopy label{display:flex;flex-direction:column;gap:2px;font-size:12px;min-width:0}
+#addList .lyrcopy select{min-width:0;width:100%}
+#addList .lyrcopy .tb{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600}
 #pages.overlyr,#pages.overlyr *{cursor:text}
 @media (hover:hover){ #pages text.lyr:hover{fill:var(--accent)} }
 /* Edit: the pen enters and leaves Edit mode; the arrow beside it shows or hides the editing tools row */
@@ -1499,3 +1510,11 @@ html.sticky-tools.embedded .tools{top:var(--toolsShift,0px)}
 .staffset .moreset{display:contents}
 .staffset .moreset[hidden]{display:none}
 #pages svg .tie.tiered{stroke:#A12C1C}
+/* Add menu: the small picture beside each entry */
+#addList .tb:has(.addpv){display:flex;align-items:center;gap:10px;justify-content:flex-start}
+#addList .addpv{flex:none;width:64px;height:44px;color:var(--text);overflow:visible}
+#addList .addpv use,#addList .addpv .pvn,#addList .addpv .ink{fill:currentColor}
+#addList .addpv .pvl{fill:currentColor;opacity:.7}
+
+#addList .addpv .ms{stroke:currentColor}
+#addList .divrow .addpv{margin-right:4px}

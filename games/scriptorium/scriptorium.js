@@ -1631,7 +1631,7 @@ function prepare(){
     if (!syms.length) { const m0 = v.mets.find(q => q.t < EPS); syms.push({t: 0, d: 2, rest: true, phantom: true, g: 'B', alt: null, syl: [], src: [], lig: 0, mens: m0 ? m0.sign : null, sign: m0 ? m0.sign : null}); }
     const ext = ensureExt(piece);
     chantClefs(v, syms);
-    let prevS = null;
+    let prevS = null, ligFirst = null;
     for (const s of syms) {
       const ek = i + ':' + rt(s.t);
       s.restOvr = s.rest && ext.rests[ek] ? ext.rests[ek] : null;
@@ -1664,6 +1664,9 @@ function prepare(){
       }
       prevS = s;
       s.left = (s.acc ? (gw(s.acc) + 0.35) * Math.max(1, ns) : 0) + nsExtra;
+      /* a sign for a later note of a drawn ligature stands before the whole ligature (Samuel 2026-12-04): room for it there */
+      if (!s.rest && s.lig && ligFirst && ligFirst.lig === s.lig) { if (s.acc && st.lig !== 'off' && st.nota === 'real') ligFirst.left += (gw(s.acc) + 0.25) * Math.max(1, ns); }
+      else ligFirst = !s.rest && s.lig ? s : null;
       if (s.chord && s.chord.length) {
         const key = keyAt(v, s.t);
         for (const c of s.chord) {
@@ -2130,7 +2133,7 @@ function symInner(s, X, top, suppressMark, rdy){
   if (s.chClefc) o += `<g class="clefhit" data-v="${s.vi}" data-chant="${s.src && s.src.length ? s.src[0] : ''}"><rect x="${f(X - s.left - 0.1)}" y="${f(top - 0.5)}" width="${f(chClefW(s.chClefc) + 0.4)}" height="6" fill="transparent"/>${chantClefSvg(s.chClefc, X - s.left + 0.1, top + 1)}</g>`;
   if (s.ligSvg) {
     if (!s.chant) o += ledgers(s.pos, hx - s.hw * (ns - 1) * 0.5, s.hw * ns, top);
-    if (s.acc) body += use(s.acc, hx - gw(s.acc) - 0.3, y);
+    if (s.acc) body += use(s.acc, s.ligAccX != null ? s.ligAccX : hx - gw(s.acc) - 0.3, y);
     o += s.ligSvg;
   } else if (s.chord && s.chord.length) {
     const all = [{pos: s.pos, acc: s.acc, main: true, look: s.look}, ...s.chord.map(c => ({pos: c.pos, acc: c.acc, main: false, look: c.look}))].sort((a, b) => a.pos - b.pos);
@@ -2326,7 +2329,11 @@ function ligShape(G, top){
     if (gs[L] === 'L' && !down(L)) parts[L] += ligV(R[L] - 0.12, Y[L], Y[L] + TL);
     if (gs[L] === 'B' && down(L) && !finalObl) return false;
   }
-  G.forEach(([q], i) => { q.ligSvg = parts[i] || '<g/>'; q.ligX = X[i]; });
+  G.forEach(([q], i) => { q.ligSvg = parts[i] || '<g/>'; q.ligX = X[i]; q.ligAccX = null; });
+  /* the signs of the later notes stand before the ligature, on their own line or space, leftwards from the first note's sign:
+     before a note inside the ligature they would cut into the note before it */
+  let ax = X[0] - (G[0][0].acc ? gw(G[0][0].acc) + 0.3 + 0.25 : 0.3);
+  for (let i = 1; i < n; i++) { const q = G[i][0]; if (q.acc) { ax -= gw(q.acc); q.ligAccX = ax; ax -= 0.25; } }
   return true;
 }
 function ligBracket(G, top, open0, open1){
@@ -2829,7 +2836,8 @@ function ambitusSvg(v, x, top, clef){
   }
   return `<g class="ambitus" data-v="${v.idx}">${o}</g>`;
 }
-function ambSync(){ $('#addAmb').textContent = ambOn() ? 'Remove ambitus' : 'Ambitus'; }
+function addLabel(id, text){ const b = $(id); if (!b) return; const l = b.querySelector('.addlab'); if (l) l.textContent = text; else b.textContent = text; }
+function ambSync(){ addLabel('#addAmb', ambOn() ? 'Remove ambitus' : 'Ambitus'); }
 $('#addAmb').addEventListener('click', () => {
   if (!piece) return;
   st.amb = st.amb || {}; if (st.amb[pieceKey]) delete st.amb[pieceKey]; else st.amb[pieceKey] = true;
@@ -8411,7 +8419,47 @@ secMenu.addEventListener('click', e => {
 });
 document.addEventListener('pointerdown', e => { if (!secMenu.hidden && !e.target.closest('#secMenu') && !e.target.closest('.sechit')) secMenu.hidden = true; });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') secMenu.hidden = true; }, true);
-function incSync(){ const on = !!(st.inc || {})[pieceKey]; $('#addInc').textContent = on ? 'Remove incipit' : 'Incipit'; }
+function incSync(){ const on = !!(st.inc || {})[pieceKey]; addLabel('#addInc', on ? 'Remove incipit' : 'Incipit'); }
+/* Add menu: a small fixed picture beside every entry, so it shows what each thing is (Samuel 2026-12-04). Drawn once, with
+   the app's own glyphs, and the same for every piece */
+/* addPvKit.put(id, svg) also gives the add-ons' own entries (Lyrics, ...) their picture */
+const addPvKit = (function addPreviews(){
+  const L5 = (x0, x1, top, n = 5) => Array.from({length: n}, (_, i) => `<rect class="pvl" x="${x0}" y="${f(top + i)}" width="${f(x1 - x0)}" height="0.09"/>`).join('');
+  const note = (g, x, pos, top = 0) => use(g, x, top + 4 - pos * 0.5);
+  const T = (x, y, txt, o = '') => `<text x="${f(x)}" y="${f(y)}" ${o} font-family="IM Fell English,Georgia,serif" fill="currentColor">${txt}</text>`;
+  const W = 11;
+  const PV = {
+    addInc: L5(0, 6.5, 0) + clefSvg('c3', 0.3, 0) + mensSvg('O', 2.5, 0) + note('S', 5, 6) + `<rect class="pvl" x="7.4" y="-0.5" width="0.1" height="5"/>` + L5(8, W, 0),
+    addAmb: L5(0, W, 0) + clefSvg('c3', 0.3, 0) + note('S', 4.2, 1) + note('S', 4.2, 7) + `<rect class="pvl" x="3.85" y="${f(4 - 7 * 0.5)}" width="0.12" height="3"/>` + note('S', 7.3, 4),
+    addChantBtn: L5(0, W, 0.5, 4) + use('c4', 0.4, 2.5) + `<rect class="pvn" x="3.4" y="2.1" width="0.95" height="0.8"/><rect class="pvn" x="5" y="1.6" width="0.95" height="0.8"/><rect class="pvn" x="6.6" y="2.6" width="0.95" height="0.8"/><rect class="pvn" x="8.2" y="1.1" width="0.95" height="0.8"/>`,
+    gabcTextBtn: T(0, 1.4, '(c4) Al(f)', 'font-size="1.75" font-family="ui-monospace,Menlo,monospace"') + T(0, 4, 'le(gh)lu(g)', 'font-size="1.75" font-family="ui-monospace,Menlo,monospace"'),
+    addDivRow: L5(0, W, 0) + note('S', 1.3, 4) + `<rect class="pvn" x="3.6" y="-0.3" width="0.14" height="1.6"/>` + note('S', 4.6, 5) + `<rect class="pvn" x="6.8" y="1" width="0.14" height="2"/>` + note('S', 7.7, 3) + `<rect class="pvn" x="10" y="0" width="0.14" height="4"/>`,
+    addMens: L5(0, W, 0) + note('S', 1.2, 4) + mensSvg('O', 3.6, 0) + note('S', 7, 5) + note('S', 9, 6),
+    addClef: L5(0, W, 0) + note('S', 1, 4) + clefSvg('c1', 3.4, 0) + note('S', 6.6, 2) + note('S', 8.6, 3),
+    addKey: L5(0, W, 0) + note('S', 1, 4) + use('fl', 4, 4 - 4 * 0.5) + note('S', 6.4, 3) + note('S', 8.6, 4),
+    addFerm: L5(0, W, 0) + note('B', 3.5, 4) + fermata(4.15, -0.9),
+    addSignum: L5(0, W, 0) + note('S', 4.5, 4) + signumSvg(4.85, -0.6),
+    addCustos: L5(0, W, 0) + note('S', 1.6, 4) + note('S', 4, 3) + use('cu', 8.6, 4 - 5 * 0.5 + 0.4) + `<rect class="pvl" x="10.6" y="0" width="0.1" height="4"/>`,
+    addLacuna: L5(0, W, 0) + note('S', 0.8, 4) + T(5.5, 3, '[ … ]', 'font-size="2.6" text-anchor="middle" font-style="italic"') + note('S', 9.4, 3),
+    addSec: L5(0, W, 0) + note('S', 1.6, 4) + note('S', 3.8, 5) + `<rect class="pvn" x="6" y="-0.4" width="0.16" height="4.8"/>` + note('S', 8, 4),
+    addDbl: L5(0, W, 0) + note('S', 1.6, 4) + note('S', 3.8, 5) + `<rect class="pvn" x="6" y="0" width="0.14" height="4"/><rect class="pvn" x="6.55" y="0" width="0.4" height="4"/>` + note('S', 8.4, 4),
+    addMark: L5(0, W, 1.2) + `<rect x="3.6" y="-1.6" width="3.4" height="2.4" fill="none" stroke="currentColor" stroke-width="0.14"/>` + T(5.3, 0.3, 'A', 'font-size="2" text-anchor="middle"') + note('S', 4.6, 4, 1.2),
+    addText: T(0.2, -0.3, 'Prima pars', 'font-size="1.9" font-style="italic"') + L5(0, W, 0.6) + note('S', 1, 4, 0.6) + note('S', 4, 5, 0.6) + note('S', 7, 3, 0.6),
+    addOrigBtn: L5(0, W, -1) + note('S', 1.4, 4, -1) + note('S', 5.4, 5, -1) + T(1.2, 5.6, 'Ky', 'font-size="1.8"') + T(5.2, 5.6, 'rie', 'font-size="1.8"') + T(1.2, 7.4, 'Ki', 'font-size="1.6" font-style="italic" opacity=".7"') + T(5.2, 7.4, 'rye', 'font-size="1.6" font-style="italic" opacity=".7"'),
+    addAnnBtn: L5(0, W, 0) + note('S', 3, 4) + `<path d="M5.6 -1.6h4.6v2.6h-3l-1 1v-1h-.6z" fill="none" stroke="currentColor" stroke-width="0.15"/>` + T(7.9, 0.3, '*', 'font-size="2" text-anchor="middle"'),
+    addVarBtn: `<g transform="translate(5.2 -2.3) scale(0.5)">${L5(0, 11, 0)}${note('S', 2, 6)}${note('S', 5, 4)}${note('S', 8, 5)}</g>` + L5(0, W, 1.4) + note('S', 1.6, 4, 1.4) + note('S', 7, 5, 1.4),
+  };
+  function put(id, svg){
+    const b = document.getElementById(id);
+    if (!b || b.querySelector('.addpv')) return;
+    const pv = `<svg class="addpv" viewBox="-0.3 -2.2 ${W + 0.6} 8" aria-hidden="true">${svg}</svg>`;
+    if (id === 'addDivRow') { const sp = b.querySelector('span'); if (sp) sp.insertAdjacentHTML('beforebegin', pv); return; }
+    const txt = b.textContent;
+    b.innerHTML = pv + `<span class="addlab">${esc(txt)}</span>`;
+  }
+  for (const [id, svg] of Object.entries(PV)) put(id, svg);
+  return {L5, note, T, W, put};
+})();
 $('#addInc').addEventListener('click', () => {
   if (!piece || !INC.snap || INC.key !== pieceKey) { toast('Open a score first.'); return; }
   st.inc = st.inc || {}; if (st.inc[pieceKey]) delete st.inc[pieceKey]; else st.inc[pieceKey] = true;
@@ -10961,7 +11009,7 @@ const HELP_ENTRIES = [
    desc:'Divisi lets you stack chord notes on a single stem. +v writes a second independent rhythmic layer (stems down) on the same staff.'},
   {id:'transform', cat:'Note Input', title:'Transform & Transposition', keys:'', tags:'transpose octave tone double halve diminution augmentation scale',
    where:'Editing bar → Transform', sel:'#xfSum', openEditBar:true,
-   desc:'Transpose a selection, a single voice, or the entire piece by octave, tone, or exact/diatonic interval, or double/halve all rhythmic values (augmentation / diminution).'},
+   desc:'Transform: first choose which voices with the red button (All voices, or one voice; with notes selected, just those). Then Octave, Fifth, Fourth or Tone, each up or down (hover it, or tap it on a touchscreen); Double or Halve all values (augmentation / diminution); or Advanced, for any interval, exact or along the scale.'},
 
   /* Mensural Notation */
   {id:'ligature', cat:'Mensural', title:'Ligatures & Ligature kind', keys:'L', tags:'ligature ligatura recta obliqua cop cum opposita proprietate sp sine proprietate join neume',
@@ -11255,7 +11303,7 @@ const FIND_PATH = {popAccFl:'Note input', popAccNa:'Note input', popAccSh:'Note 
   popAdd:'Add', popLook:'Engraving', popPage:'Layout', popView:'View', popVoices:'Voices', popInfo:'Info', popOpen:'Open', popExport:'Export', popSend:'Send to another app', popReading:'Reading', popVol:'Volume', popCount:'Count-in'};
 /* nicer names where the button has only a long tooltip */
 const FIND_NAME = {tonup:'Transpose up a tone', tondn:'Transpose down a tone', octup:'Transpose up an octave', octdn:'Transpose down an octave', dbl:'Double the note values', hlv:'Halve the note values',
-  advBtn:'Advanced transposition', advGo:'Transpose by the chosen interval', selPrev:'Select the previous note', selNext:'Select the next note', stepUp:'Move the note up a step', stepDown:'Move the note down a step',
+  advBtn:'Advanced transposition (any interval)', advGo:'Transpose by the chosen interval', selPrev:'Select the previous note', selNext:'Select the next note', stepUp:'Move the note up a step', stepDown:'Move the note down a step',
   del:'Delete the selected note', restBtn:'Rests', ovrBtn:'Insert / Overwrite', edAccFl:'Editorial flat (ficta)', edAccNa:'Editorial natural (ficta)', edAccSh:'Editorial sharp (ficta)', divisiBtn:'Chord (divisi)', v2Btn:'Second voice (+v)', dotBtn:'Punctus additionis', pdivBtn:'Punctus divisionis',
   colBtn:'Coloration', ligBtn:'Ligature', editBtn:'Note input', editMore:'Editing tools', addMens:'Mensuration sign', addClef:'Clef change', addKey:'Key signature change', addFerm:'Fermata', addSignum:'Signum congruentiae',
   addCustos:'Custos', addLacuna:'Lacuna', addSec:'Section line', addDbl:'Double barline', addMark:'Rehearsal mark', addText:'Text above the staff', addOrigBtn:'Original text', addAnnBtn:'Commentary note', addVarBtn:'Variant reading (ossia)',
