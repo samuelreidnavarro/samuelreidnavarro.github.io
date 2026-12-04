@@ -91,7 +91,7 @@ ${APP.popsBeforeVoices || ''}
           <span class="lab">Rests in time</span><div class="btns" id="restTimeSeg" role="group" aria-label="Rests in time"><button class="tb" data-v="on" title="Every rest stands where it falls in time, in line with the other voices">In time</button><button class="tb" data-v="off" title="Rests that follow one another stand close together, as in the sources (old rests only)">Together</button></div>
           <span class="lab">Ties</span><div class="btns" id="tiesSeg" role="group" aria-label="Ties in white and black notation"><button class="tb" data-v="black" title="A note too long for one note value is written in pieces joined by a black tie, as in 16th-century sources">Black</button><button class="tb" data-v="red" title="The same ties in red: in 15th-century music such a note usually points to an error, so they mark a place to look at">Red</button></div>
           <span class="lab">Stem direction</span><div class="btns" id="stemSeg" role="group" aria-label="Stem direction"><button class="tb" data-v="adaptive" title="Stems flip automatically near the top or bottom of the staff">Adaptive</button><button class="tb" data-v="strict" title="Historical mensural stem directions: minima, semiminima and fusa stems always point up; longa and maxima tails always point down (on single-voice staves)">Strict</button></div>
-          <span class="lab" hidden>Clefs</span><div class="btns" id="clefSeg" role="group" aria-label="Clefs" hidden><button class="tb" data-v="modern">Modern</button><button class="tb" data-v="mens">Old</button></div>
+          <span class="lab">Clefs</span><div class="btns" id="clefSeg" role="group" aria-label="Clefs"><button class="tb" data-v="modern" title="Only treble, octave treble and bass clefs, chosen from each voice's original clef and range">Modern</button><button class="tb" data-v="orig" title="The clefs written in the file (C clefs and so on), as they were before any clef was changed by hand">Original</button></div>
           <span class="lab">Staff lines</span><div class="btns lines-ctl" id="linesSeg" role="group" aria-label="Staff lines"><button class="tb" data-v="5">Five</button><button class="tb" data-v="4">Four</button><input type="number" id="linesNum" min="1" max="15" step="1" inputmode="numeric" title="Custom number of staff lines (1–15)" aria-label="Number of staff lines"></div>
           <div class="subhead">Bars &amp; Accidentals</div>
           <span class="lab">Barlines</span><div class="btns" id="barSeg" role="group" aria-label="Barlines"><button class="tb" data-v="none">None</button><button class="tb" data-v="tick">Ticks</button><button class="tb" data-v="out" title="Short ticks above and below the staff, nothing across it">Outside ticks</button><button class="tb" data-v="full">Through the staff</button></div>
@@ -1404,8 +1404,9 @@ function modernClefOf(cKey, v){
 }
 function chooseClef(v, mode){
   if (mode === 'modern') return modernClefOf(KERN_CLEF[v.kclef], v);
-  /* the original clef, when the file gives one (*oclef, from CMME) */
+  /* the original clef, when the file gives one (*oclef, from CMME; also kept here the first time a clef is changed by hand) */
   if (v.oclef && CLEFS[KERN_CLEF[v.oclef]]) return KERN_CLEF[v.oclef];
+  /* a file with only modern clefs: the old clef that fits the voice's range, as since 2026-12-02 */
   /* tied continuations don't count, so a clef doesn't change because an edit split notes at the barlines */
   const steps = v.events.filter(e => !e.rest && !e.tieEnd && !e.tieMid).map(e => e.step);
   if (!steps.length) return 'c3';
@@ -1472,7 +1473,7 @@ if (st.bars === 'mstrich') st.bars = 'full';
 /* barlines now stand in each staff only; everyone starts again from those */
 if (st.barsV !== 2) { st.bars = 'full'; st.barsV = 2; }
 /* presets (shared by the apps through the browser): the two built-in ones and the ones Samuel saves; one of them opens every score */
-const PRESET_KEYS = ['thick', 'thickL', 'eq', 'nota', 'heads', 'stems', 'accStyle', 'clefs', 'bars', 'bnum', 'bunit', 'bpos', 'staff', 'noteCol', 'colLock', 'lines', 'paperCol', 'size', 'noteSize', 'sizeLock', 'lyrFont', 'lyrPt', 'titleFont', 'vnameFont', 'stextFont', 'titlePt', 'vnamePt', 'stextPt', 'hs', 'vs', 'ss', 'dashes', 'ed', 'lig', 'hideEmpty', 'ties', 'rests', 'restTime', 'view', 'paper', 'printPaper', 'orient', 'flow'];
+const PRESET_KEYS = ['clefMode', 'thick', 'thickL', 'eq', 'nota', 'heads', 'stems', 'accStyle', 'clefs', 'bars', 'bnum', 'bunit', 'bpos', 'staff', 'noteCol', 'colLock', 'lines', 'paperCol', 'size', 'noteSize', 'sizeLock', 'lyrFont', 'lyrPt', 'titleFont', 'vnameFont', 'stextFont', 'titlePt', 'vnamePt', 'stextPt', 'hs', 'vs', 'ss', 'dashes', 'ed', 'lig', 'hideEmpty', 'ties', 'rests', 'restTime', 'view', 'paper', 'printPaper', 'orient', 'flow'];
 const MENS1 = {eq: 'off', nota: 'real', stems: 'adaptive', accStyle: 'modern', clefs: 'modern', bars: 'out', bnum: 'line', bunit: 'bar', bpos: 'top', staff: 'black', noteCol: 'black', colLock: 'on', lines: '5', paperCol: 'white', size: 1.5, noteSize: 1.5, sizeLock: 'on', lyrFont: 'fell', lyrPt: 8.5, titlePt: 17, vnamePt: 9, stextPt: 9.5, hs: 0.47, vs: 0.6, ss: 0.8, dashes: 'on', ed: 'on', lig: 'on', view: 'score', paper: 'A4', printPaper: 'A4', orient: 'portrait', flow: 'vertical'};
 const MENS2 = {...MENS1, bars: 'none', bnum: 'off', clefs: 'mens', size: 1.65, noteSize: 1.65, dashes: 'off'};
 const CF1 = {eq: 'off', nota: 'real', stems: 'adaptive', accStyle: 'modern', clefs: 'modern', bars: 'none', bnum: 'off', bunit: 'bar', bpos: 'top', staff: 'red', noteCol: 'black', colLock: 'off', lines: '5', paperCol: 'parchment', size: 3.6, noteSize: 3.6, sizeLock: 'on', lyrFont: 'fell', lyrPt: 8.5, titlePt: 17, vnamePt: 9, stextPt: 9.5, hs: 0.47, vs: 0.6, ss: 0.85, dashes: 'on', ed: 'on', lig: 'on', view: 'score', paper: 'web', printPaper: 'A4'};
@@ -1489,11 +1490,16 @@ function presetApply(pr){ for (const k of PRESET_KEYS) if (pr.s[k] !== undefined
 /* no Modern/Old clefs choice any more (Samuel 2026-12-02): the clefs are the ones written in the piece, and you change them
    yourself by clicking a clef. The setting stays readable in old files and presets, but it no longer changes anything
    (the CAT apps keep their modern clefs). */
-if (!IS_CAT) Object.defineProperty(st, 'clefs', {get: () => 'mens', set: () => {}, enumerable: true, configurable: true});
+/* Engraving → Clefs is back as Modern / Original (Samuel 2026-12-04), kept under a new name (clefMode) so that the old
+   "clefs" values in presets and files written before 2026-12-02 do not come back to life */
+if (!IS_CAT) {
+  if (st.clefMode !== 'modern') st.clefMode = 'orig';
+  Object.defineProperty(st, 'clefs', {get: () => st.clefMode === 'modern' ? 'modern' : 'mens', set: () => {}, enumerable: true, configurable: true});
+}
 /* an app may open at a staff size of its own, whatever the preset says (CAT Melodia: a big staff for the query melody, Samuel 2026-11-24) */
 if (APP.startSize) { st.size = st.noteSize = APP.startSize; }
 /* changing an engraving setting unticks the ticked preset: the settings are now "current settings" of their own */
-const LOOK_KEYS = ['thick', 'thickL', 'eq', 'nota', 'heads', 'stems', 'accStyle', 'clefs', 'bars', 'bnum', 'bunit', 'bpos', 'staff', 'noteCol', 'colLock', 'lines', 'paperCol', 'size', 'noteSize', 'sizeLock', 'lyrFont', 'lyrPt', 'titleFont', 'vnameFont', 'stextFont', 'titlePt', 'vnamePt', 'stextPt', 'hs', 'vs', 'ss', 'dashes', 'ed', 'lig', 'hideEmpty', 'ties', 'rests', 'restTime'];
+const LOOK_KEYS = ['clefMode', 'thick', 'thickL', 'eq', 'nota', 'heads', 'stems', 'accStyle', 'clefs', 'bars', 'bnum', 'bunit', 'bpos', 'staff', 'noteCol', 'colLock', 'lines', 'paperCol', 'size', 'noteSize', 'sizeLock', 'lyrFont', 'lyrPt', 'titleFont', 'vnameFont', 'stextFont', 'titlePt', 'vnamePt', 'stextPt', 'hs', 'vs', 'ss', 'dashes', 'ed', 'lig', 'hideEmpty', 'ties', 'rests', 'restTime'];
 function presetDrift(){
   const S = presetStore(); if (!S.active) return;
   const P = presetAll().find(q => q.name === S.active);
@@ -4731,6 +4737,41 @@ function applyPaper(){
   if (custom) { $('#paperPickL').style.setProperty('--c', col); $('#paperPick').value = col; }
 }
 const VIEW_NAMES = {score: 'Score', parts: 'Parts', choir: 'Choirbook'};
+/* Engraving → Clefs: Modern or Original. Either one first gives every voice its file's own clef back (the clef chosen by hand
+   is forgotten); a clef changed by hand afterwards leaves neither button lit */
+function clefsTouched(){
+  if (!piece) return false;
+  const cfg = staffCfg();
+  if (cfg && cfg.clefs && Object.keys(cfg.clefs).length) return true;
+  return piece.voices.some((v, i) => !(v.subOf >= 0) && !!(vis(i).clef && CLEFS[vis(i).clef]));
+}
+function clefsRestore(){
+  if (!piece) return;
+  const cfg = staffCfg(); if (cfg && cfg.clefs) cfg.clefs = {};
+  /* only a voice whose clef was chosen by hand is written back to its own clef (the music of the others stays untouched) */
+  const back = piece.voices.filter((v, i) => !(v.subOf >= 0) && vis(i).clef && v.oclef && KERN_CLEF[v.oclef] && v.kclef !== v.oclef && writable(v));
+  piece.voices.forEach((v, i) => { if (!(v.subOf >= 0)) vis(i).clef = null; });
+  if (back.length) commit(() => { for (const v of back) {
+    v.kclef = v.oclef;
+    for (const m of v.clefs) if (KERN_CLEF[m.c]) m.c = v.oclef;
+    if (!v.clefs.length || !eq(v.clefs[0].t, 0)) v.clefs.unshift({t: 0, c: v.oclef, ei: 0});
+  } });
+}
+function clefSegSync(){
+  const seg = $('#clefSeg'); if (!seg) return;
+  const touched = clefsTouched();
+  seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(!touched && b.dataset.v === (st.clefMode === 'modern' ? 'modern' : 'orig'))));
+  seg.title = touched ? 'A clef was changed by hand: Modern or Original sets all of them again' : '';
+}
+function clefSegInit(){
+  const seg = $('#clefSeg'); if (!seg) return;
+  if (IS_CAT) { seg.hidden = true; if (seg.previousElementSibling) seg.previousElementSibling.hidden = true; return; }
+  seg.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    st.clefMode = b.dataset.v === 'modern' ? 'modern' : 'orig';
+    clefsRestore(); save(); syncUI(); render();
+  });
+}
 function segInit(id, key, after){
   $(id).addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
@@ -4741,13 +4782,14 @@ function syncUI(){
   try { sendList(); } catch (e) {}
   try { renderSections(); } catch (e) {}
   if (st.webWas) { st.webWas = false; if (st.paper === 'A4') st.paper = 'web'; save(); }   /* the old Web-to-A4 stand-in */
-  const segs = {'#viewList': 'view', '#headSeg': 'heads', '#stemSeg': 'stems', '#accSeg': 'accStyle', '#clefSeg': 'clefs', '#barSeg': 'bars', '#orientSeg': 'orient', '#flowSeg': 'flow', '#staffSeg': 'staff', '#noteColSeg': 'noteCol', '#dashSeg': 'dashes', '#edSeg': 'ed', '#linesSeg': 'lines', '#darkSeg': 'dark', '#ligSeg': 'lig', '#hideEmptySeg': 'hideEmpty', '#tiesSeg': 'ties', '#restTimeSeg': 'restTime', '#scrollSeg': 'webScroll', '#eqSeg': 'eq', '#evenSeg': 'even', '#measSeg': 'measAcross', '#bposSeg': 'bpos', '#chAlignSeg': 'chAlign', '#chStyleSeg': 'chStyle', '#sysFontSeg': 'sysFont'};
+  const segs = {'#viewList': 'view', '#headSeg': 'heads', '#stemSeg': 'stems', '#accSeg': 'accStyle', '#barSeg': 'bars', '#orientSeg': 'orient', '#flowSeg': 'flow', '#staffSeg': 'staff', '#noteColSeg': 'noteCol', '#dashSeg': 'dashes', '#edSeg': 'ed', '#linesSeg': 'lines', '#darkSeg': 'dark', '#ligSeg': 'lig', '#hideEmptySeg': 'hideEmpty', '#tiesSeg': 'ties', '#restTimeSeg': 'restTime', '#scrollSeg': 'webScroll', '#eqSeg': 'eq', '#evenSeg': 'even', '#measSeg': 'measAcross', '#bposSeg': 'bpos', '#chAlignSeg': 'chAlign', '#chStyleSeg': 'chStyle', '#sysFontSeg': 'sysFont'};
   $('#bnumSel').value = st.bnum || 'off'; $('#bunitSel').value = st.bunit || 'bar';
   $('#lyrFontSel').value = st.lyrFont || 'fell';
   for (const sel of ['#lyrFontSel', ...TEXT_FONTS.map(x => x[1])]) { const o = $(sel).selectedOptions[0]; $(sel).style.fontFamily = o ? o.dataset.font : ''; }
   for (const [k, sel, v, def] of TEXT_FONTS) { $(sel).value = st[k] || def; document.documentElement.style.setProperty(v, fontCss(st[k], def)); }
   document.documentElement.classList.toggle('sysfont', st.sysFont === 'on');
   if ($('#idleSec') && document.activeElement !== $('#idleSec')) $('#idleSec').value = String(st.idleSec);
+  clefSegSync();
   document.querySelectorAll('.txtpt').forEach(el => { if (document.activeElement !== el) el.value = String(+(+st[el.dataset.k]).toFixed(2)); });
   if ($('#lyrPt') && document.activeElement !== $('#lyrPt')) $('#lyrPt').value = String(+(+st.lyrPt || 8.5).toFixed(2));
   if ($('#linesNum') && document.activeElement !== $('#linesNum')) $('#linesNum').value = String(staffLinesN());
@@ -4925,7 +4967,7 @@ segInit('#eqSeg', 'eq'); segInit('#viewList', 'view'); $('#notaSeg').addEventLis
   if (b.dataset.v === 'fake') { if (st.nota !== 'fake') st.heads = 'modern'; st.nota = 'fake'; }   /* Modern notation starts with modern note heads (Old can still be chosen after) */
   else { st.nota = 'real'; if (pieceKey) { if (b.dataset.v === 'black') st.black[pieceKey] = 1; else delete st.black[pieceKey]; } }
   save(); syncUI(); render();
-}); segInit('#headSeg', 'heads', () => { if (st.rests !== 'auto') { st.rests = 'auto'; save(); syncUI(); render(); } }); segInit('#stemSeg', 'stems'); segInit('#clefSeg', 'clefs'); segInit('#barSeg', 'bars'); segInit('#bposSeg', 'bpos'); segInit('#chAlignSeg', 'chAlign'); segInit('#chStyleSeg', 'chStyle');
+}); segInit('#headSeg', 'heads', () => { if (st.rests !== 'auto') { st.rests = 'auto'; save(); syncUI(); render(); } }); segInit('#stemSeg', 'stems'); clefSegInit(); segInit('#barSeg', 'bars'); segInit('#bposSeg', 'bpos'); segInit('#chAlignSeg', 'chAlign'); segInit('#chStyleSeg', 'chStyle');
 [['#bnumSel', 'bnum'], ['#bunitSel', 'bunit'], ['#lyrFontSel', 'lyrFont'], ...TEXT_FONTS.map(([k, sel]) => [sel, k])].forEach(([id, k]) => $(id).addEventListener('change', e => { st[k] = e.target.value; save(); syncUI(); render(); }));
 segInit('#sysFontSeg', 'sysFont');
 $('#idleSec').addEventListener('change', e => { const v = Math.round(+e.target.value); st.idleSec = isFinite(v) && v >= 0 ? Math.min(600, v) : (TOUCH_DEV ? 0 : 3); st.idleOwn = 1; save(); syncUI(); document.dispatchEvent(new Event('idlesec')); });
@@ -5102,6 +5144,7 @@ const VOICE_OPS = {
       /* the new clef holds for the whole voice, in every section (Samuel 2026-12-01/02): the clefs written further on in the
          voice (a new section, a new staff in the source) take it too; a clef change added afterwards stays where it is put */
       for (const m of v.clefs) if (m.t > EPS && KERN_CLEF[m.c]) m.c = CLEF_KERN[c];
+      if (!v.oclef && v.kclef && KERN_CLEF[v.kclef]) v.oclef = v.kclef;   /* the file's own clef stays known, for Engraving → Clefs → Original */
       v.kclef = CLEF_KERN[c];
       if (v.clefs.length && eq(v.clefs[0].t, 0)) v.clefs[0].c = CLEF_KERN[c]; else v.clefs.unshift({t: 0, c: CLEF_KERN[c], ei: 0});
     });
@@ -6050,7 +6093,7 @@ function cmmeToKernRich(text, fileName){
             pendingAcc[L] = /^Bmol/i.test(app) ? -1 : /^(Diesis|Sharp)/i.test(app) ? 1 : 0;
           } else if (/^[CFG]$/.test(app) && loc % 2) {
             const cName = app + ((loc + 1) / 2);
-            if (!V.oclef && t < EPS) V.oclef = cName;
+            if (!V.oclef && (t < EPS || !V.events.some(x => !x.rest) && !evs.some(x => !x.rest))) V.oclef = cName;   /* a voice that comes in later: its first clef */
             if (KERN_CLEF[cName]) V.clefs.push({t: rt(t), c: cName, ei: V.events.length + evs.length});
           }
           continue;
@@ -6693,7 +6736,7 @@ function meiToKern(txt, fileName){
    of the old version into the new one before it is read. */
 const CB_VERSION = 1;
 /* the settings of the layout and look that go into the file (not personal choices such as dark mode, window transparency, volume or tempo) */
-const CB_SETTINGS = ['even', 'hideEmpty', 'ties', 'rests', 'restTime', 'chAlign', 'chStyle', 'secBreak', 'secAuto', 'size', 'noteSize', 'sizeLock', 'thick', 'thickL', 'eq', 'nota', 'heads', 'stems', 'accStyle', 'clefs', 'bars', 'mens', 'bnum', 'bunit', 'bpos', 'staff', 'noteCol', 'colLock', 'dashes', 'ed', 'lig', 'lines', 'paperCol', 'lyrFont', 'lyrPt', 'titleFont', 'vnameFont', 'stextFont', 'titlePt', 'vnamePt', 'stextPt', 'hs', 'vs', 'ss', 'measAcross', 'origText', 'ann', 'ossia', 'verse', 'view', 'paper', 'printPaper', 'orient', 'flow', 'webScroll'];
+const CB_SETTINGS = ['clefMode', 'even', 'hideEmpty', 'ties', 'rests', 'restTime', 'chAlign', 'chStyle', 'secBreak', 'secAuto', 'size', 'noteSize', 'sizeLock', 'thick', 'thickL', 'eq', 'nota', 'heads', 'stems', 'accStyle', 'clefs', 'bars', 'mens', 'bnum', 'bunit', 'bpos', 'staff', 'noteCol', 'colLock', 'dashes', 'ed', 'lig', 'lines', 'paperCol', 'lyrFont', 'lyrPt', 'titleFont', 'vnameFont', 'stextFont', 'titlePt', 'vnamePt', 'stextPt', 'hs', 'vs', 'ss', 'measAcross', 'origText', 'ann', 'ossia', 'verse', 'view', 'paper', 'printPaper', 'orient', 'flow', 'webScroll'];
 /* what belongs to one piece: kept in st under the key of the piece */
 const CB_PIECE_ITEMS = ['vis', 'inc', 'incClef', 'staves', 'black', 'bounds', 'amb', 'secVis'];
 /* from an older version of the file to the next: {from: object} where the object is {settings, items} (nothing yet: this is version 1) */
@@ -7755,6 +7798,7 @@ function pickClef(k){
     return;
   }
   if (k === 'flat') VOICE_OPS.flat(vi); else VOICE_OPS.clef(vi, k);
+  clefSegSync();
 }
 clefPick.addEventListener('click', e => { const li = e.target.closest('li'); if (li) pickClef(li.dataset.c); });
 clefPick.addEventListener('keydown', e => {
