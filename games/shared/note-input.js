@@ -336,6 +336,12 @@ function wire(A){
   $('#n3dn').addEventListener('click', () => ivTranspose(A, 2, 3, -1, true));
   $('#semup').addEventListener('click', () => ivTranspose(A, 1, 1, 1, true));
   $('#semdn').addEventListener('click', () => ivTranspose(A, 1, 1, -1, true));
+  /* the Transform menu shows what can be done with the piece as it is now, whenever it opens (a score just opened had
+     the choices of the empty page until something was selected: Samuel 2026-12-04) */
+  const xfFresh = () => { try { sync(A); } catch (e) {} };
+  $('#popXform').addEventListener('pointerenter', xfFresh);
+  $('#xfSum').addEventListener('pointerdown', xfFresh);
+  $('#xfSum').addEventListener('focus', xfFresh);
   /* the Up and Down open on the left instead when there is no room on the right */
   document.querySelectorAll('#popXform .xfrow').forEach(row => row.addEventListener('pointerenter', () => {
     row.classList.toggle('flip', row.getBoundingClientRect().right + 150 > window.innerWidth);

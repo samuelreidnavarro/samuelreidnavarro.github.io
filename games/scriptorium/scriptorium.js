@@ -4291,6 +4291,7 @@ async function loadPiece(file){
   syncUI();
   render();
   incipitSnap();
+  try { syncEdit(); } catch (e) {}   /* the tools (Transform, ...) show what this piece allows */
 }
 /* a piece from victoria.uma.es: its MuseScore, LilyPond or MIDI file, fetched from that site and read like an opened file */
 async function umaLoad(e){
@@ -4331,6 +4332,7 @@ function loadText(name, text){
     if (typeof ed !== 'undefined') { ed.sel = null; ed.undo = []; ed.redo = []; ed.warned = false; ed.colArm = false; ed.xf = "all"; ed.range = null; ed.picks = null; }
     if (H.afterLoad) H.afterLoad();
     syncUI(); render(); incipitSnap();
+    try { syncEdit(); } catch (e) {}   /* the tools (Transform, ...) show what this piece allows */
   } catch (e) { pagesEl.innerHTML = `<p class="msg">${esc(e.message)}</p>`; }
 }
 const meta = {};
@@ -7172,7 +7174,9 @@ function anyVoice(){ return !piece ? null : ed.sel ? piece.voices[ed.sel.vi] : e
 function xfTarget(){ return piece && typeof ed.xf === 'number' && ed.xf < piece.voices.length && piece.voices.length > 1 ? ed.xf : 'all'; }
 function xfVoices(){
   if (!piece) return [];
-  if (piece.voices.length < 2) { const v = curVoice(); return v ? [v] : []; }
+  /* one voice: that voice, also with nothing selected and no caret (Samuel 2026-12-04: with nothing selected Transform had
+     fewer choices than with everything selected) */
+  if (piece.voices.length < 2) return piece.voices.filter(v => writable(v));
   const t = xfTarget();
   return (t === 'all' ? piece.voices : [piece.voices[t]]).filter(v => v && writable(v));
 }
@@ -9227,7 +9231,7 @@ const CBA = {
       acc: ta && {r: ta.rest, a: accOf(ta), p: !!(ta.dot && !ta.dd), pd: !!ta.dd, ed: !!ta.edAcc}, canAcc: !!(ed.on || ed.sel || ed.range || ed.picks), armAcc: ed.accArm || '', armEd: !!ed.accEd, armDot: ed.dotArm === true || ed.dotArm === 'add', armDiv: ed.dotArm === 'div',
       target: t && {r: t.rest, a: accOf(t), p: !!(t.dot && !t.dd), pd: !!t.dd, ed: !!t.edAcc, lig: !!t.lig}, ligOn: ligSelOn(), edArm: !!ed.edArm, ovr: !!ed.ovr,
       col: s && !s.rest ? isColoured(s) : !!ed.colArm, canUndo: ed.undo.length > 0, canRedo: ed.redo.length > 0,
-      hasNotes: !!(piece && piece.voices.length), durs: ed.range || ed.picks ? ['B'] : xfVoices().flatMap(q => q.syms ? q.syms.map(valKey) : []),
+      hasNotes: !!(piece && piece.voices.length), durs: (ed.range || ed.picks ? selItems().map(x => x.e) : xfVoices().flatMap(q => q.events)).map(() => 'S'),
       /* the shortest value Transform would halve: halving stops only where a note would go below a semifusa. Doubling has no
          limit (what is longer than a maxima is drawn tied), so one maxima or fusa somewhere no longer blocks the other way */
       minD: (ed.range || ed.picks ? selItems().map(x => x.e) : xfVoices().flatMap(q => q.events)).reduce((m, e) => e.d > EPS ? Math.min(m, e.d) : m, Infinity), range: !!(ed.range || ed.picks)};
