@@ -2228,10 +2228,10 @@ const LIG_SHORT = ['S', 'M', 'Sm', 'F'];   /* the values of the pair cum opposit
 function ligBand(xa, ya, xb, yb, filled, red){
   const P = (d) => `<path class="ink${red ? ' red' : ''}" d="${d}"/>`;
   const dy = yb - ya, dx = xb - xa;
-  /* an oblique is drawn as the sources do, a thick band bowed upwards (a falling one bulges at the top right, a rising one at the top left);
-     a square note is a flat band */
+  /* an oblique is a straight slanted band, as printed sources and editions draw it (Samuel 2026-12-04: the slight bow of a
+     scribe's quill is handwriting, not part of the notation); a square note is a flat band */
   if (Math.abs(dy) > 0.3) {
-    const cx = xa + (dy > 0 ? 0.62 : 0.38) * dx, cy = ya + (dy > 0 ? 0.12 : 0.88) * dy;
+    const cx = (xa + xb) / 2, cy = (ya + yb) / 2;
     const E = (o1, o2) => `M${f(xa)} ${f(ya + o1)}Q${f(cx)} ${f(cy + o1)} ${f(xb)} ${f(yb + o1)}L${f(xb)} ${f(yb + o2)}Q${f(cx)} ${f(cy + o2)} ${f(xa)} ${f(ya + o2)}Z`;
     if (filled) return P(E(-0.544, 0.54));
     return P(E(-0.544, -0.296)) + P(E(0.296, 0.54));
