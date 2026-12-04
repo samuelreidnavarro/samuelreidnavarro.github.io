@@ -1459,7 +1459,10 @@ if (!st.titleFont) st.titleFont = 'pica'; if (!st.vnameFont) st.vnameFont = 'fel
 if (st.sysFont !== 'on') st.sysFont = 'off';
 /* the tactus hand is now the beige of the site's name box (Samuel 2026-11-24): a pale colour, so it is drawn fully opaque unless one changes that */
 if (!st.handBeige) { if (st.handOp === 0.3 || typeof st.handOp !== 'number') st.handOp = 1; st.handBeige = 1; }
-if (typeof st.idleSec !== 'number' || !isFinite(st.idleSec) || st.idleSec < 0) st.idleSec = 3;
+/* the controls fold away after a few seconds on a computer; on a phone or tablet they stay unless one sets a time oneself
+   (Samuel 2026-12-04: autohide off by default on mobile). idleOwn marks a time chosen in View, which is always kept */
+const TOUCH_DEV = (navigator.maxTouchPoints || 0) > 0 || !!(window.matchMedia && matchMedia('(hover:none)').matches);
+if (typeof st.idleSec !== 'number' || !isFinite(st.idleSec) || st.idleSec < 0 || (TOUCH_DEV && !st.idleOwn)) st.idleSec = TOUCH_DEV ? 0 : 3;
 if (!st.stems) st.stems = 'adaptive';
 if (st.accStyle !== 'old') st.accStyle = 'modern';
 if (typeof st.lyrPt !== 'number' || !isFinite(st.lyrPt)) st.lyrPt = typeof st.lyrSize === 'number' && isFinite(st.lyrSize) ? Math.round(st.lyrSize * 5 * 2) / 2 : 8.5;
@@ -4869,7 +4872,7 @@ segInit('#eqSeg', 'eq'); segInit('#viewList', 'view'); $('#notaSeg').addEventLis
 }); segInit('#headSeg', 'heads', () => { if (st.rests !== 'auto') { st.rests = 'auto'; save(); syncUI(); render(); } }); segInit('#stemSeg', 'stems'); segInit('#clefSeg', 'clefs'); segInit('#barSeg', 'bars'); segInit('#bposSeg', 'bpos'); segInit('#chAlignSeg', 'chAlign'); segInit('#chStyleSeg', 'chStyle');
 [['#bnumSel', 'bnum'], ['#bunitSel', 'bunit'], ['#lyrFontSel', 'lyrFont'], ...TEXT_FONTS.map(([k, sel]) => [sel, k])].forEach(([id, k]) => $(id).addEventListener('change', e => { st[k] = e.target.value; save(); syncUI(); render(); }));
 segInit('#sysFontSeg', 'sysFont');
-$('#idleSec').addEventListener('change', e => { const v = Math.round(+e.target.value); st.idleSec = isFinite(v) && v >= 0 ? Math.min(600, v) : 3; save(); syncUI(); document.dispatchEvent(new Event('idlesec')); });
+$('#idleSec').addEventListener('change', e => { const v = Math.round(+e.target.value); st.idleSec = isFinite(v) && v >= 0 ? Math.min(600, v) : (TOUCH_DEV ? 0 : 3); st.idleOwn = 1; save(); syncUI(); document.dispatchEvent(new Event('idlesec')); });
 /* Size: A3, A4, A5 (pages) or Web (the music fills the window); the last paper size is kept for the PDF */
 $('#paperSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.v === 'web') { if (st.paper !== 'web') st.printPaper = st.paper; st.paper = 'web'; } else { st.printPaper = st.paper = b.dataset.v; } save(); syncUI(); render(); });
 /* Engraving: each heading folds its section away (Samuel 2026-11-24); which ones are open is remembered */
