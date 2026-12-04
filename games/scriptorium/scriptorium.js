@@ -238,7 +238,8 @@ ${APP.catalogue ? LIBBTN + OPENBTN + NEWBTN + '<div class="rhead" id="recentHead
       </div>
       <div class="helpcats" id="helpCats" role="tablist"></div>
       <div class="helplist" id="helpList"></div>
-      <div class="helpfoot"><button type="button" class="chbtn" id="verBtn" title="What is new in each version, and what was fixed">Version history</button><button type="button" class="chbtn" id="ackBtn" aria-haspopup="dialog" title="Who made the apps, and what they are built on">Acknowledgments</button></div>
+      <form class="fbbox" id="fbBox" hidden><textarea id="fbText" rows="4" maxlength="5000" placeholder="Found a bug, or have an idea? Write it here and press Send. No name or email needed." aria-label="Your feedback"></textarea><input type="text" name="_honey" id="fbHoney" tabindex="-1" autocomplete="off" aria-hidden="true" class="fbhoney"><div class="fbrow"><span class="fbmsg" id="fbMsg" role="status"></span><button type="submit" class="chbtn" id="fbSend">Send</button></div></form>
+      <div class="helpfoot"><button type="button" class="chbtn" id="fbBtn" aria-expanded="false" title="Tell us about a bug or an idea: just text, no email needed">Send feedback</button><button type="button" class="chbtn" id="verBtn" title="What is new in each version, and what was fixed">Version history</button><button type="button" class="chbtn" id="ackBtn" aria-haspopup="dialog" title="Who made the apps, and what they are built on">Acknowledgments</button></div>
     </div>
   </div>
 
@@ -7454,7 +7455,7 @@ function openClefPick(vi, e, t, inc){
   const mid = t !== undefined, cm = mid ? piece.voices[vi].clefs.find(m => m.t > EPS && eq(m.t, t)) : null;
   /* at a clef change the last choice takes the change away again */
   const asis = clefPick.querySelector('.asis');
-  if (asis) { asis.querySelector('span').textContent = mid ? 'Take this clef away' : inc ? 'As in the source' : 'As written'; asis.title = mid ? 'No clef change here: the clef before it goes on' : inc ? 'The clef the voice had in the source' : 'The clef the piece has (or the old clef that fits, with Old clefs)'; }
+  if (asis) { asis.querySelector('span').textContent = mid ? 'Remove clef' : inc ? 'As in the source' : 'As written'; asis.title = mid ? 'No clef change here: the clef before it goes on' : inc ? 'The clef the voice had in the source' : 'The clef the piece has (or the old clef that fits, with Old clefs)'; }
   clefPick.querySelectorAll('li[data-c="flat"]').forEach(li => { li.hidden = !!inc; });
   clefActive = Math.max(0, CLEF_KEYS.indexOf(mid ? (cm && KERN_CLEF[cm.c]) || '' : inc ? (((st.incClef || {})[pieceKey] || {})[vi] || '') : vis(vi).clef || ''));
   markClef();
@@ -11620,6 +11621,33 @@ function closeHelpOv(){
   if (ov) ov.hidden = true;
 }
 if ($('#helpBtn')) $('#helpBtn').addEventListener('click', openHelpOv);
+/* Feedback (Help → Send feedback): just a text, sent by FormSubmit to Samuel's mailbox. FEEDBACK_ID is FormSubmit's
+   secret code for that mailbox (never the address itself) */
+const FEEDBACK_ID = '';
+if ($('#fbBtn')) {
+  const box = $('#fbBox'), txt = $('#fbText'), msg = $('#fbMsg'), send = $('#fbSend');
+  $('#fbBtn').addEventListener('click', () => {
+    box.hidden = !box.hidden; $('#fbBtn').setAttribute('aria-expanded', String(!box.hidden));
+    if (!box.hidden) { msg.textContent = ''; txt.focus(); }
+  });
+  txt.addEventListener('keydown', e => e.stopPropagation());
+  box.addEventListener('submit', async e => {
+    e.preventDefault();
+    const text = txt.value.trim();
+    if (!text) { msg.textContent = 'Write something first.'; return; }
+    if ($('#fbHoney').value) return;
+    if (!FEEDBACK_ID) { msg.textContent = 'Feedback is not switched on yet. Sorry!'; return; }
+    send.disabled = true; msg.textContent = 'Sending…';
+    try {
+      const r = await fetch('https://formsubmit.co/ajax/' + FEEDBACK_ID, {method: 'POST', headers: {'Content-Type': 'application/json', Accept: 'application/json'},
+        body: JSON.stringify({_subject: APP.name + ' feedback', _template: 'box', _captcha: 'false', app: APP.name, piece: (piece && piece.title) || '', message: text})});
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || String(j.success) !== 'true') throw new Error(j.message || r.status);
+      txt.value = ''; msg.textContent = 'Thank you! Your message was sent.';
+    } catch (err) { msg.textContent = 'It could not be sent. Please try again later.'; }
+    send.disabled = false;
+  });
+}
 if ($('#helpX')) $('#helpX').addEventListener('click', closeHelpOv);
 if ($('#helpOv')) $('#helpOv').addEventListener('click', e => { if (e.target === $('#helpOv')) closeHelpOv(); });
 if ($('#helpCats')) $('#helpCats').addEventListener('click', e => {

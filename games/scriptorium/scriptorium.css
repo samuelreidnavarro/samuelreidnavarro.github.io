@@ -1380,6 +1380,13 @@ html.dark .cat-btn.light:hover:not(:disabled){color:#F2B5A6}
 .library .mine[hidden],.library [hidden]{display:none !important}
 .library .mine .mrest{flex:none;height:32px;min-height:32px;padding:0 10px;font-size:14px}
 .helpfoot{display:flex;justify-content:flex-end;padding-top:6px;border-top:1px solid var(--line)}
+.helpfoot #fbBtn{margin-right:auto}
+.fbbox{display:flex;flex-direction:column;gap:6px;padding:8px 0 4px;border-top:1px solid var(--line)}
+.fbbox[hidden]{display:none}
+.fbbox textarea{box-sizing:border-box;width:100%;resize:vertical;min-height:84px;padding:8px 10px;border:1px solid var(--line);border-radius:7px;background:var(--ground);color:var(--text);font:inherit;font-size:15px}
+.fbbox .fbrow{display:flex;align-items:center;gap:10px}
+.fbbox .fbmsg{flex:1;font-size:14px;color:var(--muted)}
+.fbhoney{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
 /* a menu of the top bar opens over the editing bar under it, not behind it */
 @media (min-width:701px){
   .tools .bar.editbar{z-index:1}
