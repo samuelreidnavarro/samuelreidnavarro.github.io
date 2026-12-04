@@ -87,6 +87,8 @@ ${APP.popsBeforeVoices || ''}
           <span class="lab">Notation</span><div class="btns" id="notaSeg" role="group" aria-label="Notation"><button class="tb" data-v="real" title="White mensural notation">White</button><button class="tb" data-v="black" title="Black mensural notation, for this piece only: filled notes, the semiminima with a flag, coloration in red">Black</button><button class="tb" data-v="fake" title="Modern rhythm, with ties and triplets">Modern</button></div>
           <span class="lab" id="headLab">Note heads</span><div class="btns" id="headSeg" role="group" aria-label="Note heads in modern notation"><button class="tb" data-v="modern" title="Round modern note heads (in modern notation)">Modern</button><button class="tb" data-v="old" title="Lozenge note heads (in modern notation)">Old</button></div>
           <span class="lab">Ligatures</span><div class="btns" id="ligSeg" role="group" aria-label="Ligatures"><button class="tb" data-v="on" title="Ligatures drawn as ligatures (in mensural notation)">On</button><button class="tb" data-v="time" title="Ligatures keep their shape but are stretched: every note starts where it falls in time, in line with the other voices">In time</button><button class="tb" data-v="off" title="The notes of a ligature written one by one, under a bracket">Off</button></div>
+          <span class="lab">Rests</span><div class="btns" id="restSeg" role="group" aria-label="Rests"><button class="tb" data-v="modern" title="Modern rests: the whole rest hanging from a line, the half rest sitting on one, the quarter's zigzag, the eighth's hook">Modern</button><button class="tb" data-v="old" title="Mensural rests: short strokes, their length showing the value">Old</button></div>
+          <span class="lab">Rests in time</span><div class="btns" id="restTimeSeg" role="group" aria-label="Rests in time"><button class="tb" data-v="on" title="Every rest stands where it falls in time, in line with the other voices">In time</button><button class="tb" data-v="off" title="Rests that follow one another stand close together, as in the sources (old rests only)">Together</button></div>
           <span class="lab">Ties</span><div class="btns" id="tiesSeg" role="group" aria-label="Ties in white and black notation"><button class="tb" data-v="black" title="A note too long for one note value is written in pieces joined by a black tie, as in 16th-century sources">Black</button><button class="tb" data-v="red" title="The same ties in red: in 15th-century music such a note usually points to an error, so they mark a place to look at">Red</button></div>
           <span class="lab">Stem direction</span><div class="btns" id="stemSeg" role="group" aria-label="Stem direction"><button class="tb" data-v="adaptive" title="Stems flip automatically near the top or bottom of the staff">Adaptive</button><button class="tb" data-v="strict" title="Historical mensural stem directions: minima, semiminima and fusa stems always point up; longa and maxima tails always point down (on single-voice staves)">Strict</button></div>
           <span class="lab" hidden>Clefs</span><div class="btns" id="clefSeg" role="group" aria-label="Clefs" hidden><button class="tb" data-v="modern">Modern</button><button class="tb" data-v="mens">Old</button></div>
@@ -435,6 +437,19 @@ function shiftPath(d, dy){
   GLY.nX = {d: GLY.nE.d + shiftPath(flagU, 0.6), b: GLY.nE.b};
   GLY.nXd = {d: GLY.nEd.d + shiftPath(flagD, -0.6), b: GLY.nEd.b};
   GLY.rSf = {d: shiftPath(GLY.rF.d, -0.32) + GLY.rF.d, b: [GLY.rF.b[0], GLY.rF.b[1] - 0.32, GLY.rF.b[2], GLY.rF.b[3]]};
+}
+/* modern rests (Samuel 2026-12-04): drawn from the middle line (y 0); a staff space is 1 */
+{
+  const dot = (cx, cy, r) => `M${cx - r} ${cy}A${r} ${r} 0 1 1 ${cx + r} ${cy}A${r} ${r} 0 1 1 ${cx - r} ${cy}Z`;
+  GLY.mrS = {d: 'M0 -1H1.1V-0.5H0Z', b: [0, -1, 1.1, -0.5]};
+  GLY.mrM = {d: 'M0 -0.5H1.1V0H0Z', b: [0, -0.5, 1.1, 0]};
+  GLY.mrB = {d: 'M0 -1H0.48V0H0Z', b: [0, -1, 0.48, 0]};
+  GLY.mrL = {d: 'M0 -1H0.48V1H0Z', b: [0, -1, 0.48, 1]};
+  GLY.mrMx = {d: 'M0 -1H0.48V1H0Z M0.8 -1H1.28V1H0.8Z', b: [0, -1, 1.28, 1]};
+  GLY.mrQ = {d: 'M0.32 -1.45L0.98 -0.62C0.72 -0.38 0.6 -0.18 0.6 0.02C0.6 0.22 0.72 0.4 0.98 0.62L0.9 0.7C0.62 0.52 0.36 0.56 0.36 0.82C0.36 1 0.48 1.2 0.66 1.42L0.6 1.46C0.3 1.24 0.08 1 0.08 0.74C0.08 0.44 0.36 0.32 0.62 0.36L0.12 -0.22C0.38 -0.46 0.48 -0.68 0.48 -0.88C0.48 -1.08 0.36 -1.28 0.26 -1.4Z', b: [0.08, -1.45, 0.98, 1.46]};
+  const hook = (dx, dy) => `M${0.3 + dx} ${-0.32 + dy}C${0.55 + dx} ${-0.24 + dy} ${0.8 + dx} ${-0.34 + dy} ${0.98 + dx} ${-0.66 + dy}L${1.08 + dx} ${-0.6 + dy}C${0.86 + dx} ${-0.2 + dy} ${0.56 + dx} ${-0.12 + dy} ${0.3 + dx} ${-0.2 + dy}Z` + dot(0.32 + dx, -0.48 + dy, 0.2);
+  GLY.mrE = {d: hook(0, 0) + 'M0.98 -0.64L1.08 -0.6L0.6 1.05H0.48Z', b: [0.12, -0.68, 1.08, 1.05]};
+  GLY.mrX = {d: hook(0, 0) + hook(-0.2, 0.68) + 'M0.98 -0.64L1.08 -0.6L0.4 1.72H0.28Z', b: [-0.08, -0.68, 1.08, 1.72]};
 }
 
 const NATSC = 1.3;   /* the natural sign is drawn a little larger than its glyph (Samuel 2026-11-14) */
@@ -1085,6 +1100,73 @@ function mensurate(v){
   v.events = keep;
   return map;
 }
+/* Double or halve the values of a voice (dir -1: double, 1: halve), all its notes or those for which only(e) holds.
+   With the mensural rules on, the notes are counted again from their shapes after every change, so the shape itself
+   goes one value up or down (brevis to longa, ...) and the rules count it under the sign: halving then gives back
+   exactly what doubling took (Samuel 2026-12-04: halving after doubling sometimes did nothing) */
+const SH_UP = {Sf: 'F', F: 'Sm', Sm: 'M', M: 'S', S: 'B', B: 'L', L: 'Mx'}, SH_DN = {F: 'Sf', Sm: 'F', M: 'Sm', S: 'M', B: 'S', L: 'B', Mx: 'L'};
+/* what stands at a time moves with the music: the barlines (when every voice changes), and the custodes, lacunae,
+   commentary notes, variants and the per-note items of the voices that change. Without this the barlines stayed where
+   they were and cut the notes into ties, so halving after doubling did not give the same notes back */
+function scaleTimes(vs, k){
+  const all = vs.length === piece.voices.length, on = new Set(vs.map(v => v.idx));
+  if (all) for (const b of piece.bars) b.t = rt(b.t * k);
+  const ext = ensureExt(piece);
+  for (const key of ['rests', 'origText', 'ligKind']) {
+    const o = ext[key], n = {};
+    for (const [ek, val] of Object.entries(o || {})) { const m = /^(\d+):(.+)$/.exec(ek); n[m && on.has(+m[1]) ? m[1] + ':' + rt(+m[2] * k) : ek] = val; }
+    ext[key] = n;
+  }
+  for (const key of ['custos', 'lacunae', 'ann', 'variants']) for (const it of ext[key] || []) {
+    if (!on.has(it.vi)) continue;
+    if (typeof it.t === 'number') it.t = rt(it.t * k);
+    if (typeof it.endT === 'number') it.endT = rt(it.endT * k);
+    if (key === 'lacunae' && typeof it.d === 'number') it.d = rt(it.d * k);
+  }
+  if (all) for (const c of ext.chants || []) if (typeof c.t === 'number') c.t = rt(c.t * k);
+}
+function scaleVoice(v, dir, only){
+  const k = dir < 0 ? 2 : 0.5, step = dir < 0 ? SH_UP : SH_DN, rules = mensRulesOn();
+  /* tied parts become one note again first: the barlines cut it anew where they now stand */
+  if (!rules && !only) {
+    const ev = v.events, keep = [], map = new Array(ev.length + 1);
+    for (let i = 0; i < ev.length; i++) {
+      const e = ev[i]; map[i] = keep.length;
+      /* rests that follow each other are one rest again too (the barlines cut them anew), unless a sign stands between */
+      if (keep.length && e.rest && keep[keep.length - 1].rest && !e.ferm && !keep[keep.length - 1].ferm && !e.rational && !keep[keep.length - 1].rational && ![...v.mets, ...v.keys, ...v.clefs].some(m => m.ei === i)) {
+        const p = keep[keep.length - 1]; p.d = rt(p.d + e.d); p.kd = p.d; continue;
+      }
+      /* a part that goes on from the one before (its end, or a middle part) joins it; a middle part leaves it open */
+      if (keep.length && !e.rest && (e.tieEnd || e.tieMid) && !e.chord) {
+        const p = keep[keep.length - 1];
+        if (!p.rest && (p.tieStart || p._open) && p.step === e.step && !p.chord && !p.rational && !e.rational && !p.colH && !e.colH) {
+          p.d = rt(p.d + e.d); p.kd = p.d; p.ferm = p.ferm || e.ferm;
+          p._open = !!e.tieMid || (!!e.tieStart && !e.tieEnd);
+          p.tieStart = p._open && !p.tieEnd; p.tieMid = p._open && !!p.tieEnd;
+          continue;
+        }
+      }
+      keep.push(e);
+    }
+    map[ev.length] = keep.length;
+    for (const e of keep) delete e._open;
+    if (keep.length !== ev.length) {
+      for (const m of [...v.mets, ...v.keys, ...v.clefs]) m.ei = m.ei >= 0 && m.ei < map.length ? map[m.ei] : m.ei;
+      v.events = keep;
+    }
+  }
+  for (const it of rules ? logicalNotes(v) : v.events.map(e => ({e, d: e.d}))) {
+    const e = it.e;
+    if (only && !only(e)) continue;
+    if (rules && !e.ch) {
+      const sh = shapeOfEvent(Object.assign({}, e, {d: it.d}), mensInfo(metAt(v, e.t)));
+      if (sh && step[sh.g]) { e._sh = Object.assign({}, sh, {g: step[sh.g], altd: false}); e.altd = false; }
+      else delete e._sh;
+    }
+    if (rules && it.parts) for (const j of it.parts) v.events[j].d = rt(v.events[j].d * k);
+    else { e.d = rt(e.d * k); e.kd = e.d; }
+  }
+}
 /* the shapes of a voice, kept on its events for the moment before a sign changes (they are what the notes were written as) */
 function stashShapes(v){
   for (const it of logicalNotes(v)) { const mi = mensInfo(metAt(v, it.e.t)); it.e._sh = shapeOfEvent(Object.assign({}, it.e, {d: it.d}), mi); }
@@ -1342,7 +1424,7 @@ const KEY = APP.store + ':v1';
 const st = {
   inc: {}, thick: 0, thickL: 0, eq: 'off', piece: FIRST, view: 'score', nota: 'real', clefs: 'mens', bars: 'full', staff: 'red', noteCol: 'black', colLock: 'off', dashes: 'on', ed: 'on', heads: 'modern', stems: 'adaptive', accStyle: 'modern', origText: 'modern', ann: 'on', ossia: 'on',
   size: 1.75, noteSize: 1.75, sizeLock: 'on', lyrFont: 'fell', lyrPt: 8.5, printPaper: 'A4', bounds: {}, staves: {},
-  evenWrite: 'on', even: 'off', measAcross: 'on', hs: 0.6, vs: 1, tempo: 60, unit: 'S', beatHand: true, beatPend: false, beatTick: false, handOp: 1, handSize: 1, vol: 70, loop: false, verse: 0, paper: 'A4', orient: 'portrait', flow: 'vertical', paperCol: 'parchment', vis: {}, lines: '5', dark: 'auto', hideEmpty: 'off', ties: 'red', lig: 'on', mens: 'on', webScroll: 'vertical', zoom: 1, bnum: 'off', bunit: 'bar', bpos: 'top', chAlign: 'left', chStyle: 'classic', secBreak: 'same', secAuto: 'off',
+  evenWrite: 'on', even: 'off', measAcross: 'on', hs: 0.6, vs: 1, tempo: 60, unit: 'S', beatHand: true, beatPend: false, beatTick: false, handOp: 1, handSize: 1, vol: 70, loop: false, verse: 0, paper: 'A4', orient: 'portrait', flow: 'vertical', paperCol: 'parchment', vis: {}, lines: '5', dark: 'auto', hideEmpty: 'off', ties: 'red', rests: 'auto', restTime: 'on', lig: 'on', mens: 'on', webScroll: 'vertical', zoom: 1, bnum: 'off', bunit: 'bar', bpos: 'top', chAlign: 'left', chStyle: 'classic', secBreak: 'same', secAuto: 'off',
   ...(APP.defaults || {})
 };
 const HAD_SAVED = !!localStorage.getItem(KEY);
@@ -1382,7 +1464,7 @@ if (st.bars === 'mstrich') st.bars = 'full';
 /* barlines now stand in each staff only; everyone starts again from those */
 if (st.barsV !== 2) { st.bars = 'full'; st.barsV = 2; }
 /* presets (shared by the apps through the browser): the two built-in ones and the ones Samuel saves; one of them opens every score */
-const PRESET_KEYS = ['thick', 'thickL', 'eq', 'nota', 'heads', 'stems', 'accStyle', 'clefs', 'bars', 'bnum', 'bunit', 'bpos', 'staff', 'noteCol', 'colLock', 'lines', 'paperCol', 'size', 'noteSize', 'sizeLock', 'lyrFont', 'lyrPt', 'titleFont', 'vnameFont', 'stextFont', 'titlePt', 'vnamePt', 'stextPt', 'hs', 'vs', 'ss', 'dashes', 'ed', 'lig', 'hideEmpty', 'ties', 'view', 'paper', 'printPaper', 'orient', 'flow'];
+const PRESET_KEYS = ['thick', 'thickL', 'eq', 'nota', 'heads', 'stems', 'accStyle', 'clefs', 'bars', 'bnum', 'bunit', 'bpos', 'staff', 'noteCol', 'colLock', 'lines', 'paperCol', 'size', 'noteSize', 'sizeLock', 'lyrFont', 'lyrPt', 'titleFont', 'vnameFont', 'stextFont', 'titlePt', 'vnamePt', 'stextPt', 'hs', 'vs', 'ss', 'dashes', 'ed', 'lig', 'hideEmpty', 'ties', 'rests', 'restTime', 'view', 'paper', 'printPaper', 'orient', 'flow'];
 const MENS1 = {eq: 'off', nota: 'real', stems: 'adaptive', accStyle: 'modern', clefs: 'modern', bars: 'out', bnum: 'line', bunit: 'bar', bpos: 'top', staff: 'black', noteCol: 'black', colLock: 'on', lines: '5', paperCol: 'white', size: 1.5, noteSize: 1.5, sizeLock: 'on', lyrFont: 'fell', lyrPt: 8.5, titlePt: 17, vnamePt: 9, stextPt: 9.5, hs: 0.47, vs: 0.6, ss: 0.8, dashes: 'on', ed: 'on', lig: 'on', view: 'score', paper: 'A4', printPaper: 'A4', orient: 'portrait', flow: 'vertical'};
 const MENS2 = {...MENS1, bars: 'none', bnum: 'off', clefs: 'mens', size: 1.65, noteSize: 1.65, dashes: 'off'};
 const CF1 = {eq: 'off', nota: 'real', stems: 'adaptive', accStyle: 'modern', clefs: 'modern', bars: 'none', bnum: 'off', bunit: 'bar', bpos: 'top', staff: 'red', noteCol: 'black', colLock: 'off', lines: '5', paperCol: 'parchment', size: 3.6, noteSize: 3.6, sizeLock: 'on', lyrFont: 'fell', lyrPt: 8.5, titlePt: 17, vnamePt: 9, stextPt: 9.5, hs: 0.47, vs: 0.6, ss: 0.85, dashes: 'on', ed: 'on', lig: 'on', view: 'score', paper: 'web', printPaper: 'A4'};
@@ -1403,7 +1485,7 @@ if (!IS_CAT) Object.defineProperty(st, 'clefs', {get: () => 'mens', set: () => {
 /* an app may open at a staff size of its own, whatever the preset says (CAT Melodia: a big staff for the query melody, Samuel 2026-11-24) */
 if (APP.startSize) { st.size = st.noteSize = APP.startSize; }
 /* changing an engraving setting unticks the ticked preset: the settings are now "current settings" of their own */
-const LOOK_KEYS = ['thick', 'thickL', 'eq', 'nota', 'heads', 'stems', 'accStyle', 'clefs', 'bars', 'bnum', 'bunit', 'bpos', 'staff', 'noteCol', 'colLock', 'lines', 'paperCol', 'size', 'noteSize', 'sizeLock', 'lyrFont', 'lyrPt', 'titleFont', 'vnameFont', 'stextFont', 'titlePt', 'vnamePt', 'stextPt', 'hs', 'vs', 'ss', 'dashes', 'ed', 'lig', 'hideEmpty', 'ties'];
+const LOOK_KEYS = ['thick', 'thickL', 'eq', 'nota', 'heads', 'stems', 'accStyle', 'clefs', 'bars', 'bnum', 'bunit', 'bpos', 'staff', 'noteCol', 'colLock', 'lines', 'paperCol', 'size', 'noteSize', 'sizeLock', 'lyrFont', 'lyrPt', 'titleFont', 'vnameFont', 'stextFont', 'titlePt', 'vnamePt', 'stextPt', 'hs', 'vs', 'ss', 'dashes', 'ed', 'lig', 'hideEmpty', 'ties', 'rests', 'restTime'];
 function presetDrift(){
   const S = presetStore(); if (!S.active) return;
   const P = presetAll().find(q => q.name === S.active);
@@ -1483,10 +1565,16 @@ function blackSync(){
   const el = document.getElementById('notaSeg'); if (!el) return;
   const v = notaNow(); el.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === v)));
   const h = document.getElementById('headSeg'); if (h) h.classList.toggle('dim', st.nota !== 'fake');
+  const r = document.getElementById('restSeg'), rm = restsModern();
+  if (r) r.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === (rm ? 'modern' : 'old'))));
+  const rt2 = document.getElementById('restTimeSeg'); if (rt2) rt2.classList.toggle('dim', rm);
 }
 /* modern note heads (Samuel 2026-11-14), in modern notation */
 const MOD_G = {Mx: 'nL', L: 'nL', B: 'nB', S: 'nS', M: 'nM', Sm: 'nQ', F: 'nE', Sf: 'nX'};
-let MODERN = false;
+let MODERN = false, RESTMOD = false;
+/* modern rests: chosen in Engraving > Rests, or (not chosen) with modern note heads in modern notation */
+const restsModern = () => st.rests === 'modern' || (st.rests !== 'old' && st.nota === 'fake' && st.heads !== 'old');
+const MOD_REST = {Mx: 'mrMx', L: 'mrL', B: 'mrB', S: 'mrS', M: 'mrM', Sm: 'mrQ', F: 'mrE', Sf: 'mrX'};
 const cache = {};
 
 /* per-voice switches: in the layout, notes, lyrics, playback (heard even when not shown) */
@@ -1602,7 +1690,7 @@ function chooseGroupClef(voices, staffId){
 }
 function prepare(){
   const mode = st.nota, ls = lyrSize(), lf = lyrFontCss(), ns = noteScale();
-  BLACK = isBlack(); MODERN = st.nota === 'fake' && st.heads !== 'old'; blackSync();
+  BLACK = isBlack(); MODERN = st.nota === 'fake' && st.heads !== 'old'; RESTMOD = restsModern(); blackSync();
   try { iconsSync(); } catch (e) {}   /* the note value icons in the notation in use (defined with the edit tools, later) */
   piece.voices.forEach((v, i) => { v.idx = i; });
   const sharedMeta = new Map();
@@ -1640,11 +1728,11 @@ function prepare(){
       s.stemDir = sm ? (sm.onlyDivisi && sm.subV ? (subActiveAt(sm.subV, s.t) ? 1 : 0) : sm.dir) : 0;
       s.clef = s.chant ? s.chC : sm ? sm.clef : clefAt(v, s.t);
       s.pos = s.rest ? null : s.step - CLEFS[s.clef].bottom;
-      const g = s.rest ? SHAPE_REST[s.g] : BLACK ? BLACK_G[s.g] || s.g + 'c' : MODERN ? MOD_G[s.g] || s.g : s.g + (s.col ? 'c' : '');
+      const g = s.rest ? (RESTMOD ? MOD_REST[s.g] : SHAPE_REST[s.g]) : BLACK ? BLACK_G[s.g] || s.g + 'c' : MODERN ? MOD_G[s.g] || s.g : s.g + (s.col ? 'c' : '');
       s.glyph = g; s.red = BLACK && !s.rest && !!s.col;
       s.glyphAuto = s.glyph; s.redAuto = s.red;
       if (s.look && !s.rest) { const lk = lookGlyph(s, s.look); s.glyph = lk.g; s.red = lk.red; }
-      s.hw = s.phantom ? 1.2 : s.chant && !s.rest ? CH_PW : s.rest ? (s.g === 'Mx' ? 1.2 : s.g === 'Sm' || s.g === 'F' || s.g === 'Sf' ? gw(g) : 0.42) : gw(g);
+      s.hw = s.phantom ? 1.2 : s.chant && !s.rest ? CH_PW : s.rest && RESTMOD ? gw(g) : s.rest ? (s.g === 'Mx' ? 1.2 : s.g === 'Sm' || s.g === 'F' || s.g === 'Sf' ? gw(g) : 0.42) : gw(g);
       const nsExtra = ns > 1 ? s.hw * (ns - 1) * 0.5 : 0;
       /* accidental before the head (written ones only; key signature ones are implied) */
       s.acc = null; s.edAcc = null;
@@ -2021,6 +2109,8 @@ function ledgers(pos, x, w, top){
 const rrect = (x, y1, y2) => `<rect class="ink" x="${f(x)}" y="${f(y1)}" width="0.42" height="${f(y2 - y1)}"/>`;
 function restSvg(s, cx, top){
   const k = s.glyph, x = cx - 0.21;
+  /* a modern rest: its glyph, centred, on the middle line's height (whole rest under the 4th line, half on the 3rd) */
+  if (k && k.startsWith('mr')) return use(k, cx - gw(k) / 2, top + 2);
   if (s.restOvr && s.restOvr.sp > 0) {
     const bot = Math.max(1, Math.min(5, s.restOvr.bot || 2));
     const sp = Math.max(0.5, Math.min(3, s.restOvr.sp));
@@ -2091,6 +2181,7 @@ function symSvg(s, X, top, showNotes, suppressMark, rdy){
   /* with the notes hidden, the key change and mensuration sign stay, like the clef */
   if (!showNotes) return !suppressMark && (s.keyc || s.mens || s.clefc) ? markSvg(s, X, top) : '';
   if (s.ligSvg && s.ligX != null) X = s.ligX;   /* a note of a drawn ligature stands where the ligature puts it */
+  if (s.rest && s.restX != null) X = s.restX;    /* Rests together: close after the rest before it */
   const hy = s.rest ? top + (rdy || 0) + 0.5 : top + 4 - s.pos * 0.5 - 1;
   /* the place of a first note in an empty voice: nothing drawn but the sign before it and the cursor's place */
   if (s.phantom) return `<g class="${s.id} phantom"><rect class="selbg" x="${f(X - 0.5)}" y="${f(top - 1.4)}" width="${f(s.hw + 1)}" height="6.8" rx="0.35"/>${!suppressMark && s.mens ? markSvg(s, X, top) : ''}</g>`;
@@ -2345,6 +2436,23 @@ function ligBracket(G, top, open0, open1){
   if (!open1) o += `<rect class="ink" x="${f(xb - 0.12)}" y="${f(lo)}" width="0.12" height="0.7"/>`;
   return o;
 }
+/* Engraving > Rests in time: Together. Old rests that follow one another in a voice stand close together, from where the
+   first one falls, as in the sources (a rest of three breves: the longa's stroke and the brevis's side by side) */
+function restsTogether(v, list){
+  for (const [q] of list) q.restX = null;
+  if (st.restTime !== 'off' || RESTMOD) return;
+  for (let i = 0; i < list.length; i++) {
+    const [q, x] = list[i];
+    if (!q.rest || q.phantom) continue;
+    let px = x, prev = q, k = v.syms.indexOf(q);
+    while (i + 1 < list.length) {
+      const [q2] = list[i + 1];
+      if (!q2.rest || q2.phantom || v.syms.indexOf(q2) !== k + 1 || q2.mens || q2.clefc || q2.keyc) break;
+      px = Math.min(list[i + 1][1], px + prev.hw + 0.3);
+      q2.restX = px; prev = q2; k++; i++;
+    }
+  }
+}
 function ligatures(v, list, top){
   for (const [q] of list) { q.ligSvg = null; q.ligX = null; }
   let out = '';
@@ -2407,6 +2515,7 @@ function staffLine(o){
       const list = [];
       for (let i = o.from; i < o.to; i++) { const sym = o.cols[i].items.get(lv); if (sym && (!skipSet || !skipSet.has(sym))) list.push([sym, o.xs[i] + (dxMap ? (dxMap.get(sym) || 0) : 0)]); }
       ligOut = ligatures(lv, list, top);
+      restsTogether(lv, list);
     }
     const origMode = st.origText === 'orig' ? 'orig' : (st.origText === 'both' || st.origText === 'on') ? 'both' : 'modern';
     const drawModernLyr = lShowLyr && origMode !== 'orig';
@@ -2823,18 +2932,26 @@ function ambitusOf(v){
   }
   return lo ? {lo, hi} : null;
 }
+/* the two heads of an ambitus and the line between them, which stops half a space short of each head (Samuel 2026-12-04) */
+function ambPair(xa, ya, xb, yb){
+  const head = (cx, cy) => `<ellipse class="ink" cx="${f(cx)}" cy="${f(cy)}" rx="0.6" ry="0.42" transform="rotate(-20 ${f(cx)} ${f(cy)})"/>`;
+  let o = head(xa, ya);
+  if (xb === null) return o;
+  o += head(xb, yb);
+  const dx = xb - xa, dy = yb - ya, len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len;
+  /* from the edge of each head (an oval: wider than tall) half a space on */
+  const edge = 0.6 * 0.42 / Math.hypot(0.42 * ux, 0.6 * uy) + 0.5;
+  if (len > 2 * edge + 0.3) o += `<line class="ledger amb-line" x1="${f(xa + ux * edge)}" y1="${f(ya + uy * edge)}" x2="${f(xb - ux * edge)}" y2="${f(yb - uy * edge)}" stroke-width="0.13"/>`;
+  return o;
+}
 /* the ambitus drawn on the voice's own first staff, right after its clef (x: where it starts); AMB_IN wide */
 function ambitusSvg(v, x, top, clef){
   const a = ambitusOf(v), C = CLEFS[clef]; if (!a || !C) return '';
   const xa = x + 1.2, xb = x + AMB_IN - 1.0;
   const pa = a.lo.step - C.bottom, pb = a.hi.step - C.bottom, ya = top + 4 - pa * 0.5, yb = top + 4 - pb * 0.5;
-  const head = (cx, cy) => `<ellipse class="ink" cx="${f(cx)}" cy="${f(cy)}" rx="0.6" ry="0.42" transform="rotate(-20 ${f(cx)} ${f(cy)})"/>`;
-  let o = ledgers(pa, xa - 0.6, 1.2, top) + head(xa, ya);
-  if (pb !== pa) {
-    o += ledgers(pb, xb - 0.6, 1.2, top) + head(xb, yb);
-    o += `<line class="ledger amb-line" x1="${f(xa + 0.5)}" y1="${f(ya - 0.25)}" x2="${f(xb - 0.5)}" y2="${f(yb + 0.25)}" stroke-width="0.13"/>`;
-  }
-  return `<g class="ambitus" data-v="${v.idx}">${o}</g>`;
+  let o = ledgers(pa, xa - 0.6, 1.2, top);
+  if (pb !== pa) o += ledgers(pb, xb - 0.6, 1.2, top);
+  return `<g class="ambitus" data-v="${v.idx}">${o}${ambPair(xa, ya, pb !== pa ? xb : null, yb)}</g>`;
 }
 function addLabel(id, text){ const b = $(id); if (!b) return; const l = b.querySelector('.addlab'); if (l) l.textContent = text; else b.textContent = text; }
 function ambSync(){ addLabel('#addAmb', ambOn() ? 'Remove ambitus' : 'Ambitus'); }
@@ -4549,7 +4666,7 @@ function syncUI(){
   try { sendList(); } catch (e) {}
   try { renderSections(); } catch (e) {}
   if (st.webWas) { st.webWas = false; if (st.paper === 'A4') st.paper = 'web'; save(); }   /* the old Web-to-A4 stand-in */
-  const segs = {'#viewList': 'view', '#headSeg': 'heads', '#stemSeg': 'stems', '#accSeg': 'accStyle', '#clefSeg': 'clefs', '#barSeg': 'bars', '#orientSeg': 'orient', '#flowSeg': 'flow', '#staffSeg': 'staff', '#noteColSeg': 'noteCol', '#dashSeg': 'dashes', '#edSeg': 'ed', '#linesSeg': 'lines', '#darkSeg': 'dark', '#ligSeg': 'lig', '#hideEmptySeg': 'hideEmpty', '#tiesSeg': 'ties', '#scrollSeg': 'webScroll', '#eqSeg': 'eq', '#evenSeg': 'even', '#measSeg': 'measAcross', '#bposSeg': 'bpos', '#chAlignSeg': 'chAlign', '#chStyleSeg': 'chStyle', '#sysFontSeg': 'sysFont'};
+  const segs = {'#viewList': 'view', '#headSeg': 'heads', '#stemSeg': 'stems', '#accSeg': 'accStyle', '#clefSeg': 'clefs', '#barSeg': 'bars', '#orientSeg': 'orient', '#flowSeg': 'flow', '#staffSeg': 'staff', '#noteColSeg': 'noteCol', '#dashSeg': 'dashes', '#edSeg': 'ed', '#linesSeg': 'lines', '#darkSeg': 'dark', '#ligSeg': 'lig', '#hideEmptySeg': 'hideEmpty', '#tiesSeg': 'ties', '#restTimeSeg': 'restTime', '#scrollSeg': 'webScroll', '#eqSeg': 'eq', '#evenSeg': 'even', '#measSeg': 'measAcross', '#bposSeg': 'bpos', '#chAlignSeg': 'chAlign', '#chStyleSeg': 'chStyle', '#sysFontSeg': 'sysFont'};
   $('#bnumSel').value = st.bnum || 'off'; $('#bunitSel').value = st.bunit || 'bar';
   $('#lyrFontSel').value = st.lyrFont || 'fell';
   for (const sel of ['#lyrFontSel', ...TEXT_FONTS.map(x => x[1])]) { const o = $(sel).selectedOptions[0]; $(sel).style.fontFamily = o ? o.dataset.font : ''; }
@@ -4728,7 +4845,7 @@ segInit('#eqSeg', 'eq'); segInit('#viewList', 'view'); $('#notaSeg').addEventLis
   if (b.dataset.v === 'fake') { if (st.nota !== 'fake') st.heads = 'modern'; st.nota = 'fake'; }   /* Modern notation starts with modern note heads (Old can still be chosen after) */
   else { st.nota = 'real'; if (pieceKey) { if (b.dataset.v === 'black') st.black[pieceKey] = 1; else delete st.black[pieceKey]; } }
   save(); syncUI(); render();
-}); segInit('#headSeg', 'heads'); segInit('#stemSeg', 'stems'); segInit('#clefSeg', 'clefs'); segInit('#barSeg', 'bars'); segInit('#bposSeg', 'bpos'); segInit('#chAlignSeg', 'chAlign'); segInit('#chStyleSeg', 'chStyle');
+}); segInit('#headSeg', 'heads', () => { if (st.rests !== 'auto') { st.rests = 'auto'; save(); syncUI(); render(); } }); segInit('#stemSeg', 'stems'); segInit('#clefSeg', 'clefs'); segInit('#barSeg', 'bars'); segInit('#bposSeg', 'bpos'); segInit('#chAlignSeg', 'chAlign'); segInit('#chStyleSeg', 'chStyle');
 [['#bnumSel', 'bnum'], ['#bunitSel', 'bunit'], ['#lyrFontSel', 'lyrFont'], ...TEXT_FONTS.map(([k, sel]) => [sel, k])].forEach(([id, k]) => $(id).addEventListener('change', e => { st[k] = e.target.value; save(); syncUI(); render(); }));
 segInit('#sysFontSeg', 'sysFont');
 $('#idleSec').addEventListener('change', e => { const v = Math.round(+e.target.value); st.idleSec = isFinite(v) && v >= 0 ? Math.min(600, v) : 3; save(); syncUI(); document.dispatchEvent(new Event('idlesec')); });
@@ -4775,7 +4892,9 @@ $('#paperSeg').addEventListener('click', e => { const b = e.target.closest('butt
     s2.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const o = seg.querySelector(`button[data-v="${CSS.escape(b.dataset.v)}"]`); if (o) o.click(); });
   });
 }
-segInit('#evenSeg', 'even'); segInit('#hideEmptySeg', 'hideEmpty'); segInit('#tiesSeg', 'ties');
+segInit('#evenSeg', 'even'); segInit('#hideEmptySeg', 'hideEmpty'); segInit('#tiesSeg', 'ties'); segInit('#restTimeSeg', 'restTime');
+/* Rests: Modern or Old; until one is chosen they follow the note heads (Modern heads, modern rests) */
+segInit('#restSeg', 'rests');
 $('#stavesMore').addEventListener('click', e => { const set = $('#stavesMoreSet'), b = e.currentTarget; set.hidden = !set.hidden; b.setAttribute('aria-expanded', String(!set.hidden)); });
  segInit('#measSeg', 'measAcross'); segInit('#orientSeg', 'orient'); segInit('#flowSeg', 'flow', () => { viewerEl.scrollLeft = 0; syncNav(); });
 $('#staffSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; st.staff = b.dataset.v; if (st.colLock !== 'off') st.noteCol = st.staff; save(); syncUI(); render(); });
@@ -6465,7 +6584,7 @@ function meiToKern(txt, fileName){
    of the old version into the new one before it is read. */
 const CB_VERSION = 1;
 /* the settings of the layout and look that go into the file (not personal choices such as dark mode, window transparency, volume or tempo) */
-const CB_SETTINGS = ['even', 'hideEmpty', 'ties', 'chAlign', 'chStyle', 'secBreak', 'secAuto', 'size', 'noteSize', 'sizeLock', 'thick', 'thickL', 'eq', 'nota', 'heads', 'stems', 'accStyle', 'clefs', 'bars', 'mens', 'bnum', 'bunit', 'bpos', 'staff', 'noteCol', 'colLock', 'dashes', 'ed', 'lig', 'lines', 'paperCol', 'lyrFont', 'lyrPt', 'titleFont', 'vnameFont', 'stextFont', 'titlePt', 'vnamePt', 'stextPt', 'hs', 'vs', 'ss', 'measAcross', 'origText', 'ann', 'ossia', 'verse', 'view', 'paper', 'printPaper', 'orient', 'flow', 'webScroll'];
+const CB_SETTINGS = ['even', 'hideEmpty', 'ties', 'rests', 'restTime', 'chAlign', 'chStyle', 'secBreak', 'secAuto', 'size', 'noteSize', 'sizeLock', 'thick', 'thickL', 'eq', 'nota', 'heads', 'stems', 'accStyle', 'clefs', 'bars', 'mens', 'bnum', 'bunit', 'bpos', 'staff', 'noteCol', 'colLock', 'dashes', 'ed', 'lig', 'lines', 'paperCol', 'lyrFont', 'lyrPt', 'titleFont', 'vnameFont', 'stextFont', 'titlePt', 'vnamePt', 'stextPt', 'hs', 'vs', 'ss', 'measAcross', 'origText', 'ann', 'ossia', 'verse', 'view', 'paper', 'printPaper', 'orient', 'flow', 'webScroll'];
 /* what belongs to one piece: kept in st under the key of the piece */
 const CB_PIECE_ITEMS = ['vis', 'inc', 'incClef', 'staves', 'black', 'bounds', 'amb', 'secVis'];
 /* from an older version of the file to the next: {from: object} where the object is {settings, items} (nothing yet: this is version 1) */
@@ -7829,7 +7948,7 @@ pagesEl.addEventListener('pointermove', e => {
   const tp = timePlace(rect, tg); if (tp) tg.x = tp.x;
   const g = ed.val, w = ed.inRest ? 0.42 : gw(g), x = tg.x - w / 2, y = tg.top + 4 - tg.pos * 0.5;
   const flip = st.stems === 'strict' ? false : (STEMMED[g] && tg.pos >= 7) || (TAILED[g] && tg.pos <= -1);
-  let html = ed.inRest ? restSvg({g, glyph: SHAPE_REST[g]}, tg.x, tg.top) : ledgers(tg.pos, x, w, tg.top) + (flip ? useT(g, x, y, 1, -1) : use(g, x, y));
+  let html = ed.inRest ? restSvg({g, glyph: RESTMOD ? MOD_REST[g] : SHAPE_REST[g]}, tg.x, tg.top) : ledgers(tg.pos, x, w, tg.top) + (flip ? useT(g, x, y, 1, -1) : use(g, x, y));
   /* on a plainchant staff the note to come is a square */
   if (rect.dataset.chant && !ed.inRest) html = `<rect class="ink" x="${f(tg.x - CH_PW / 2)}" y="${f(y - CH_PH / 2)}" width="${f(CH_PW)}" height="${f(CH_PH)}" rx="0.06" style="fill:var(--accent)"/>`;
   /* past the end of the music: a faint piece of staff for the note to stand on, plus a rest-gap cue if clicking here adds a rest first */
@@ -8428,24 +8547,26 @@ const addPvKit = (function addPreviews(){
   const note = (g, x, pos, top = 0) => use(g, x, top + 4 - pos * 0.5);
   const T = (x, y, txt, o = '') => `<text x="${f(x)}" y="${f(y)}" ${o} font-family="IM Fell English,Georgia,serif" fill="currentColor">${txt}</text>`;
   const W = 11;
+  /* a small staff (scale k) at y with semibreves at [x, pos], for the entries that also show words */
+  const mini = (y, k, ns, w = W) => `<g transform="translate(0 ${f(y)}) scale(${k})">${L5(0, w / k, 0)}${ns.map(([x, p]) => note('S', x / k, p)).join('')}</g>`;
   const PV = {
     addInc: L5(0, 6.5, 0) + clefSvg('c3', 0.3, 0) + mensSvg('O', 2.5, 0) + note('S', 5, 6) + `<rect class="pvl" x="7.4" y="-0.5" width="0.1" height="5"/>` + L5(8, W, 0),
-    addAmb: L5(0, W, 0) + clefSvg('c3', 0.3, 0) + note('S', 4.2, 1) + note('S', 4.2, 7) + `<rect class="pvl" x="3.85" y="${f(4 - 7 * 0.5)}" width="0.12" height="3"/>` + note('S', 7.3, 4),
+    addAmb: L5(0, W, 0) + clefSvg('c3', 0.3, 0) + ambPair(3.6, 4 - 1 * 0.5, 8.6, 4 - 8 * 0.5),
     addChantBtn: L5(0, W, 0.5, 4) + use('c4', 0.4, 2.5) + `<rect class="pvn" x="3.4" y="2.1" width="0.95" height="0.8"/><rect class="pvn" x="5" y="1.6" width="0.95" height="0.8"/><rect class="pvn" x="6.6" y="2.6" width="0.95" height="0.8"/><rect class="pvn" x="8.2" y="1.1" width="0.95" height="0.8"/>`,
     gabcTextBtn: T(0, 1.4, '(c4) Al(f)', 'font-size="1.75" font-family="ui-monospace,Menlo,monospace"') + T(0, 4, 'le(gh)lu(g)', 'font-size="1.75" font-family="ui-monospace,Menlo,monospace"'),
     addDivRow: L5(0, W, 0) + note('S', 1.3, 4) + `<rect class="pvn" x="3.6" y="-0.3" width="0.14" height="1.6"/>` + note('S', 4.6, 5) + `<rect class="pvn" x="6.8" y="1" width="0.14" height="2"/>` + note('S', 7.7, 3) + `<rect class="pvn" x="10" y="0" width="0.14" height="4"/>`,
     addMens: L5(0, W, 0) + note('S', 1.2, 4) + mensSvg('O', 3.6, 0) + note('S', 7, 5) + note('S', 9, 6),
     addClef: L5(0, W, 0) + note('S', 1, 4) + clefSvg('c1', 3.4, 0) + note('S', 6.6, 2) + note('S', 8.6, 3),
     addKey: L5(0, W, 0) + note('S', 1, 4) + use('fl', 4, 4 - 4 * 0.5) + note('S', 6.4, 3) + note('S', 8.6, 4),
-    addFerm: L5(0, W, 0) + note('B', 3.5, 4) + fermata(4.15, -0.9),
-    addSignum: L5(0, W, 0) + note('S', 4.5, 4) + signumSvg(4.85, -0.6),
-    addCustos: L5(0, W, 0) + note('S', 1.6, 4) + note('S', 4, 3) + use('cu', 8.6, 4 - 5 * 0.5 + 0.4) + `<rect class="pvl" x="10.6" y="0" width="0.1" height="4"/>`,
+    addFerm: `<g transform="translate(5.5 3.2) scale(2.6)">${fermata(0, 0)}</g>`,
+    addSignum: `<g transform="translate(5.5 3.3) scale(2.2)">${signumSvg(0, 0)}</g>`,
+    addCustos: L5(0, W, 0) + use('cu', 4.3, 4 - 5 * 0.5 + 0.4),
     addLacuna: L5(0, W, 0) + note('S', 0.8, 4) + T(5.5, 3, '[ … ]', 'font-size="2.6" text-anchor="middle" font-style="italic"') + note('S', 9.4, 3),
     addSec: L5(0, W, 0) + note('S', 1.6, 4) + note('S', 3.8, 5) + `<rect class="pvn" x="6" y="-0.4" width="0.16" height="4.8"/>` + note('S', 8, 4),
     addDbl: L5(0, W, 0) + note('S', 1.6, 4) + note('S', 3.8, 5) + `<rect class="pvn" x="6" y="0" width="0.14" height="4"/><rect class="pvn" x="6.55" y="0" width="0.4" height="4"/>` + note('S', 8.4, 4),
     addMark: L5(0, W, 1.2) + `<rect x="3.6" y="-1.6" width="3.4" height="2.4" fill="none" stroke="currentColor" stroke-width="0.14"/>` + T(5.3, 0.3, 'A', 'font-size="2" text-anchor="middle"') + note('S', 4.6, 4, 1.2),
     addText: T(0.2, -0.3, 'Prima pars', 'font-size="1.9" font-style="italic"') + L5(0, W, 0.6) + note('S', 1, 4, 0.6) + note('S', 4, 5, 0.6) + note('S', 7, 3, 0.6),
-    addOrigBtn: L5(0, W, -1) + note('S', 1.4, 4, -1) + note('S', 5.4, 5, -1) + T(1.2, 5.6, 'Ky', 'font-size="1.8"') + T(5.2, 5.6, 'rie', 'font-size="1.8"') + T(1.2, 7.4, 'Ki', 'font-size="1.6" font-style="italic" opacity=".7"') + T(5.2, 7.4, 'rye', 'font-size="1.6" font-style="italic" opacity=".7"'),
+    addOrigBtn: mini(-2, 0.6, [[1.4, 4], [5.4, 5], [9, 3]]) + T(1.2, 2.5, 'Ky', 'font-size="1.7"') + T(5.2, 2.5, 'ri', 'font-size="1.7"') + T(8.8, 2.5, 'e', 'font-size="1.7"') + T(1.2, 4.9, 'Ki', 'font-size="1.6" font-style="italic" opacity=".7"') + T(5.2, 4.9, 'ry', 'font-size="1.6" font-style="italic" opacity=".7"') + T(8.8, 4.9, 'e', 'font-size="1.6" font-style="italic" opacity=".7"'),
     addAnnBtn: L5(0, W, 0) + note('S', 3, 4) + `<path d="M5.6 -1.6h4.6v2.6h-3l-1 1v-1h-.6z" fill="none" stroke="currentColor" stroke-width="0.15"/>` + T(7.9, 0.3, '*', 'font-size="2" text-anchor="middle"'),
     addVarBtn: `<g transform="translate(5.2 -2.3) scale(0.5)">${L5(0, 11, 0)}${note('S', 2, 6)}${note('S', 5, 4)}${note('S', 8, 5)}</g>` + L5(0, W, 1.4) + note('S', 1.6, 4, 1.4) + note('S', 7, 5, 1.4),
   };
@@ -8458,7 +8579,7 @@ const addPvKit = (function addPreviews(){
     b.innerHTML = pv + `<span class="addlab">${esc(txt)}</span>`;
   }
   for (const [id, svg] of Object.entries(PV)) put(id, svg);
-  return {L5, note, T, W, put};
+  return {L5, note, T, W, put, mini};
 })();
 $('#addInc').addEventListener('click', () => {
   if (!piece || !INC.snap || INC.key !== pieceKey) { toast('Open a score first.'); return; }
@@ -9106,7 +9227,10 @@ const CBA = {
       acc: ta && {r: ta.rest, a: accOf(ta), p: !!(ta.dot && !ta.dd), pd: !!ta.dd, ed: !!ta.edAcc}, canAcc: !!(ed.on || ed.sel || ed.range || ed.picks), armAcc: ed.accArm || '', armEd: !!ed.accEd, armDot: ed.dotArm === true || ed.dotArm === 'add', armDiv: ed.dotArm === 'div',
       target: t && {r: t.rest, a: accOf(t), p: !!(t.dot && !t.dd), pd: !!t.dd, ed: !!t.edAcc, lig: !!t.lig}, ligOn: ligSelOn(), edArm: !!ed.edArm, ovr: !!ed.ovr,
       col: s && !s.rest ? isColoured(s) : !!ed.colArm, canUndo: ed.undo.length > 0, canRedo: ed.redo.length > 0,
-      hasNotes: !!(piece && piece.voices.length), durs: ed.range || ed.picks ? ['B'] : xfVoices().flatMap(q => q.syms ? q.syms.map(valKey) : []), range: !!(ed.range || ed.picks)};
+      hasNotes: !!(piece && piece.voices.length), durs: ed.range || ed.picks ? ['B'] : xfVoices().flatMap(q => q.syms ? q.syms.map(valKey) : []),
+      /* the shortest value Transform would halve: halving stops only where a note would go below a semifusa. Doubling has no
+         limit (what is longer than a maxima is drawn tied), so one maxima or fusa somewhere no longer blocks the other way */
+      minD: (ed.range || ed.picks ? selItems().map(x => x.e) : xfVoices().flatMap(q => q.events)).reduce((m, e) => e.d > EPS ? Math.min(m, e.d) : m, Infinity), range: !!(ed.range || ed.picks)};
   },
   /* In note input with Insert on, a note value chosen is the value of the next note written: it never changes a note that is
      already there (a minim put between two semibreves leaves both semibreves as they are). With Overwrite, or outside note
@@ -9441,10 +9565,14 @@ const CBA = {
     if (ed.range || ed.picks) {
       const it = selItems().filter(x => writable(x.v));
       if (!it.length) return;
-      commit(() => { for (const {e} of it) e.d = rt(dir < 0 ? e.d * 2 : e.d / 2); });
+      const set = new Set(it.map(x => x.e));
+      commit(() => { for (const v of new Set(it.map(x => x.v))) scaleVoice(v, dir, e => set.has(e)); });
       return;
     }
-    const vs = xfVoices(); if (vs.length) commit(() => { for (const v of vs) for (const e of v.events) e.d = rt(dir < 0 ? e.d * 2 : e.d / 2); }); },
+    const vs = xfVoices(); if (!vs.length) return;
+    commit(() => { for (const v of vs) scaleVoice(v, dir); scaleTimes(vs, dir < 0 ? 2 : 0.5); });
+    if (ed.sel && !(piece.voices[ed.sel.vi] && piece.voices[ed.sel.vi].events[ed.sel.ei])) ed.sel = null;
+    showSel(); },
   shiftOctave(dir){ if (!CBA.guard()) return; if (ed.range || ed.picks) { rangeStep(7 * dir); return; } const vs = xfVoices(); if (vs.length) commit(() => { for (const v of vs) for (const e of v.events) if (!e.rest) e.step = clampStep(e.step + 7 * dir); }); },
   mutate: fn => { if (CBA.guard()) commit(fn); },
   pitched(){
@@ -11009,7 +11137,7 @@ const HELP_ENTRIES = [
    desc:'Divisi lets you stack chord notes on a single stem. +v writes a second independent rhythmic layer (stems down) on the same staff.'},
   {id:'transform', cat:'Note Input', title:'Transform & Transposition', keys:'', tags:'transpose octave tone double halve diminution augmentation scale',
    where:'Editing bar → Transform', sel:'#xfSum', openEditBar:true,
-   desc:'Transform: first choose which voices with the red button (All voices, or one voice; with notes selected, just those). Then Octave, Fifth, Fourth or Tone, each up or down (hover it, or tap it on a touchscreen); Double or Halve all values (augmentation / diminution); or Advanced, for any interval, exact or along the scale.'},
+   desc:'Transform: the red button says what it acts on: Transform selection (with notes selected), Transform all voices, or one voice chosen with it. Then Octave, Fifth, Fourth, Third (major or minor) or Second (a tone or a half tone), each up or down (hover it, or tap it on a touchscreen); Double or Halve all values (augmentation / diminution); or Advanced, for any interval, exact or along the scale.'},
 
   /* Mensural Notation */
   {id:'ligature', cat:'Mensural', title:'Ligatures & Ligature kind', keys:'L', tags:'ligature ligatura recta obliqua cop cum opposita proprietate sp sine proprietate join neume',
@@ -11302,7 +11430,7 @@ function scoreMatch(item, q){
 const FIND_PATH = {popAccFl:'Note input', popAccNa:'Note input', popAccSh:'Note input', popDot:'Dot', popLig:'Ligature', popKbd:'Keyboard', popSing:'Sing', popRec:'Record', popMetro:'Metronome', popXform:'Transform', popDur:'Note value', popNav:'Grid step',
   popAdd:'Add', popLook:'Engraving', popPage:'Layout', popView:'View', popVoices:'Voices', popInfo:'Info', popOpen:'Open', popExport:'Export', popSend:'Send to another app', popReading:'Reading', popVol:'Volume', popCount:'Count-in'};
 /* nicer names where the button has only a long tooltip */
-const FIND_NAME = {tonup:'Transpose up a tone', tondn:'Transpose down a tone', octup:'Transpose up an octave', octdn:'Transpose down an octave', dbl:'Double the note values', hlv:'Halve the note values',
+const FIND_NAME = {tonup:'Transpose up a tone', tondn:'Transpose down a tone', semup:'Transpose up a half tone', semdn:'Transpose down a half tone', m3up:'Transpose up a major third', m3dn:'Transpose down a major third', n3up:'Transpose up a minor third', n3dn:'Transpose down a minor third', fifup:'Transpose up a fifth', fifdn:'Transpose down a fifth', fouup:'Transpose up a fourth', foudn:'Transpose down a fourth', octup:'Transpose up an octave', octdn:'Transpose down an octave', dbl:'Double the note values', hlv:'Halve the note values',
   advBtn:'Advanced transposition (any interval)', advGo:'Transpose by the chosen interval', selPrev:'Select the previous note', selNext:'Select the next note', stepUp:'Move the note up a step', stepDown:'Move the note down a step',
   del:'Delete the selected note', restBtn:'Rests', ovrBtn:'Insert / Overwrite', edAccFl:'Editorial flat (ficta)', edAccNa:'Editorial natural (ficta)', edAccSh:'Editorial sharp (ficta)', divisiBtn:'Chord (divisi)', v2Btn:'Second voice (+v)', dotBtn:'Punctus additionis', pdivBtn:'Punctus divisionis',
   colBtn:'Coloration', ligBtn:'Ligature', editBtn:'Note input', editMore:'Editing tools', addMens:'Mensuration sign', addClef:'Clef change', addKey:'Key signature change', addFerm:'Fermata', addSignum:'Signum congruentiae',
@@ -11312,7 +11440,7 @@ const FIND_NAME = {tonup:'Transpose up a tone', tondn:'Transpose down a tone', o
   openBtn:'Open a file', newBtn:'New score', libBtn:'Repertoire', myBtn:'My scores', play:'Play / pause', loop:'Loop', metro:'Metronome', tap:'Tap tempo', tempoUp:'Faster', tempoDown:'Slower', heart:'Resting pulse (60)',
   unitBtn:'Beat unit', toggleSet:'Sound settings', mic:'Microphone', recGo:'Record', micNotate:'Record as notation', recAudio:'Record audio', kbdBtn:'Piano keyboard', kbdShow:'Show the key you play', fsBtn:'Full screen',
   durSum:'Note value', navSum:'Grid step', tempo:'Tempo (beats per minute)', countIn:'Count-in beats', ref:'Pitch of a′ (Hz)', vol:'Volume', bright:'Brightness', room:'Room (reverb)', reg:'Organ sound', temperRoot:'Temperament: key', audition:'Hear notes while editing', kbdW:'Keyboard width', kbdH:'Keyboard height', size:'Staff size', noteSize:'Note size', hs:'Horizontal spacing', vs:'Vertical spacing', ss:'Space between systems', thick:'Thicker notes', thickL:'Thicker staff lines', glassRange:'Menu transparency', metaTitle:'Title of the piece', metaComp:'Composer', metaEditor:'Editor', metaSource:'Source', metaLicence:'Licence', libQ:'Search the repertoire', linesNum:'Number of staff lines', lyrPt:'Lyrics size', lyrFontSel:'Lyrics font', bnumSel:'Bar numbers', bunitSel:'What one bar is when counting', micLat:'Microphone latency', chTitle:'Plainchant title', xfSum:'Transform', undo:'Undo', redo:'Redo', findBtn:'Find a feature', helpBtn:'Help and glossary', ackBtn:'Acknowledgments', markClear:'Clear the marking', xfWho:'Transform: which voices', openCritBtn:'Critical notes', readingBtn:'Reading (source)'};
-const FIND_ALIAS = {dotBtn:'dot punctus additionis augmentation point', pdivBtn:'dot of division punctus divisionis', editBtn:'note input mode write pen edit enter notes', colBtn:'coloration coloratio black red hemiola',
+const FIND_ALIAS = {semup:'transpose half tone semitone minor second up higher', semdn:'transpose half tone semitone minor second down lower', m3up:'transpose third major up', m3dn:'transpose third major down', n3up:'transpose third minor up', n3dn:'transpose third minor down', dotBtn:'dot punctus additionis augmentation point', pdivBtn:'dot of division punctus divisionis', editBtn:'note input mode write pen edit enter notes', colBtn:'coloration coloratio black red hemiola',
   restBtn:'rest pause pausa silence', ligBtn:'ligature ligatura join bind neume', del:'delete remove erase', tonup:'transpose up a tone higher raise step whole tone second', tondn:'transpose down a tone lower step',
   octup:'transpose up an octave higher', octdn:'transpose down an octave lower', dbl:'augmentation double values twice longer', hlv:'diminution halve values half shorter', addMens:'tempus prolatio prolation modus time signature proportion cut circle',
   addClef:'clef change c clef g clef f clef treble bass', addKey:'key signature flats sharps', addFerm:'fermata corona hold', printBtn:'pdf print', lyBtn:'ly lilypond', mxlBtn:'xml sibelius dorico musescore', play:'playback listen start stop pause',

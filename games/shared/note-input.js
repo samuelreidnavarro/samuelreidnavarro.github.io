@@ -71,9 +71,16 @@ function markup(o){
             <div class="xfrow"><button class="tb xfgrp" data-keep aria-haspopup="true" aria-expanded="false">Fourth${SUBCHEV}</button><div class="xfsub" role="group" aria-label="Fourth">
               <button class="tb" id="fouup" title="Move ${o.whole} up a perfect fourth, with every interval kept exactly">Fourth up</button>
               <button class="tb" id="foudn" title="Move ${o.whole} down a perfect fourth, with every interval kept exactly">Fourth down</button></div></div>
-            <div class="xfrow"><button class="tb xfgrp" data-keep aria-haspopup="true" aria-expanded="false">Tone${SUBCHEV}</button><div class="xfsub" role="group" aria-label="Tone">
-              <button class="tb" id="tonup" title="Move ${o.whole} up to the next key on C D E F G A B♭, adding sharps and flats to the notes where needed">Tone up</button>
-              <button class="tb" id="tondn" title="Move ${o.whole} down to the previous key on C D E F G A B♭, adding sharps and flats to the notes where needed">Tone down</button></div></div>
+            <div class="xfrow"><button class="tb xfgrp" data-keep aria-haspopup="true" aria-expanded="false">Third${SUBCHEV}</button><div class="xfsub" role="group" aria-label="Third">
+              <button class="tb" id="m3up" title="Move ${o.whole} up a major third, with every interval kept exactly">Major third up</button>
+              <button class="tb" id="m3dn" title="Move ${o.whole} down a major third, with every interval kept exactly">Major third down</button>
+              <button class="tb" id="n3up" title="Move ${o.whole} up a minor third, with every interval kept exactly">Minor third up</button>
+              <button class="tb" id="n3dn" title="Move ${o.whole} down a minor third, with every interval kept exactly">Minor third down</button></div></div>
+            <div class="xfrow"><button class="tb xfgrp" data-keep aria-haspopup="true" aria-expanded="false">Second${SUBCHEV}</button><div class="xfsub" role="group" aria-label="Second">
+              <button class="tb" id="tonup" title="Move ${o.whole} up a tone, to the next key on C D E F G A B♭, adding sharps and flats to the notes where needed">Tone up</button>
+              <button class="tb" id="tondn" title="Move ${o.whole} down a tone, to the previous key on C D E F G A B♭, adding sharps and flats to the notes where needed">Tone down</button>
+              <button class="tb" id="semup" title="Move ${o.whole} up a half tone (a minor second), with every interval kept exactly">Half tone up</button>
+              <button class="tb" id="semdn" title="Move ${o.whole} down a half tone (a minor second), with every interval kept exactly">Half tone down</button></div></div>
             <button class="tb" id="dbl" title="Doubles every note and rest: brevis becomes longa, and so on">Double all values</button>
             <button class="tb" id="hlv" title="Halves every note and rest: brevis becomes semibrevis, and so on">Halve all values</button>
             <button class="tb" id="advBtn" data-keep aria-expanded="false" aria-controls="advT">Advanced${CHEV}</button>
@@ -89,7 +96,7 @@ function markup(o){
       ${o.extra || ''}`;
 }
 const SUBCHEV = '<svg class="chev subchev" viewBox="0 0 12 12" aria-hidden="true"><path d="M4.2 2 8.4 6 4.2 10 3.1 8.9 6.1 6 3.1 3.1Z"/></svg>';
-/* Transform's Octave / Fifth / Fourth / Tone: each opens its Up and Down to the side when hovered (tapped on a touchscreen) */
+/* Transform's Octave / Fifth / Fourth / Third / Second: each opens its Up and Down to the side when hovered (tapped on a touchscreen) */
 const STYLE = `.editbar{margin-top:10px}.editbar[hidden]{display:none!important}
 .xfrow{position:relative;display:flex;flex-direction:column}
 .xfrow>.xfgrp{justify-content:space-between}
@@ -99,7 +106,7 @@ const STYLE = `.editbar{margin-top:10px}.editbar[hidden]{display:none!important}
 @media (hover:hover){.xfrow:hover>.xfsub{display:flex}}
 .xfrow.open>.xfsub{display:flex}
 @media (max-width:700px){.xfrow>.xfsub{position:static;box-shadow:none;border:0;padding:4px 0 2px 14px;background:none}.xfrow:not(.open)>.xfsub{display:none!important}}
-#xfWho{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}`;
+#xfWho{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}#xfWho.xfonly{cursor:default}`;
 
 /* ---------------- transposition (works on {s, alter}, so on any app's notes) ---------------- */
 const KEYS = [0, 2, 4, 5, 7, 9, 10];
@@ -323,6 +330,12 @@ function wire(A){
   $('#fifdn').addEventListener('click', () => ivTranspose(A, 4, 7, -1, true));
   $('#fouup').addEventListener('click', () => ivTranspose(A, 3, 5, 1, true));
   $('#foudn').addEventListener('click', () => ivTranspose(A, 3, 5, -1, true));
+  $('#m3up').addEventListener('click', () => ivTranspose(A, 2, 4, 1, true));
+  $('#m3dn').addEventListener('click', () => ivTranspose(A, 2, 4, -1, true));
+  $('#n3up').addEventListener('click', () => ivTranspose(A, 2, 3, 1, true));
+  $('#n3dn').addEventListener('click', () => ivTranspose(A, 2, 3, -1, true));
+  $('#semup').addEventListener('click', () => ivTranspose(A, 1, 1, 1, true));
+  $('#semdn').addEventListener('click', () => ivTranspose(A, 1, 1, -1, true));
   /* the Up and Down open on the left instead when there is no room on the right */
   document.querySelectorAll('#popXform .xfrow').forEach(row => row.addEventListener('pointerenter', () => {
     row.classList.toggle('flip', row.getBoundingClientRect().right + 150 > window.innerWidth);
@@ -349,6 +362,7 @@ function wire(A){
   /* which voices Transform acts on: all of them, or one (only with more than one voice; A.xform() / A.setXform(v)) */
   if (A.xform) {
     $('#xfWho').addEventListener('click', () => {
+      if ($('#xfWho').classList.contains('xfonly')) return;
       const L = $('#xfList'), open = L.hidden;
       if (open) {
         const X = A.xform();
@@ -465,15 +479,22 @@ function sync(A){
   $('#redo').disabled = !S.canRedo;
   const d = S.durs || [];
   const dbl = $('#dbl'), hlv = $('#hlv');
-  dbl.disabled = !d.length || d.includes('Mx');
-  hlv.disabled = !d.length || d.includes('F');
-  dbl.title = d.includes('Mx') ? 'A maxima has no larger value, so nothing can be doubled' : 'Doubles every note and rest: brevis becomes longa, and so on';
-  hlv.title = d.includes('F') ? 'A fusa is the smallest value here, so nothing can be halved' : 'Halves every note and rest: brevis becomes semibrevis, and so on';
+  /* doubling always works (beyond a maxima a note is drawn tied); halving stops only below the semifusa */
+  const tooShort = S.minD !== undefined ? S.minD / 2 < 0.0625 - 1e-6 : d.includes('F');
+  const tooLong = S.minD === undefined && d.includes('Mx');   /* apps without minD keep the old rule */
+  dbl.disabled = !d.length || tooLong;
+  hlv.disabled = !d.length || tooShort;
+  dbl.title = tooLong ? 'A maxima has no larger value, so nothing can be doubled' : 'Doubles every note and rest: brevis becomes longa, and so on';
+  hlv.title = tooShort ? 'A note here is already a semifusa (or shorter), so nothing can be halved' : 'Halves every note and rest: brevis becomes semibrevis, and so on';
   if (A.xform) {
     const X = A.xform(), many = X.names.length > 1, who = X.target === 'all' ? null : X.names[X.target];
-    $('#xfWho').hidden = !many || !!X.range;
-    if (!many) $('#xfList').hidden = true;
-    $('#xfWho').innerHTML = (who || 'All voices').replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';') + CHEV;
+    /* the red button says what Transform acts on: the selection, all the voices, or the one voice chosen in it (Samuel 2026-12-04) */
+    const label = X.range ? 'Transform selection' : who ? 'Transform ' + who : 'Transform all voices', pick = many && !X.range;
+    $('#xfWho').hidden = false;
+    if (!pick) $('#xfList').hidden = true;
+    $('#xfWho').classList.toggle('xfonly', !pick);
+    $('#xfWho').title = X.range ? 'The changes below act on the selected notes. Click away the selection to transform whole voices' : pick ? 'Which voices the changes below act on: click to choose one' : 'The changes below act on all the voices';
+    $('#xfWho').innerHTML = label.replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';') + (pick ? CHEV : '');
     $('#xfSum').innerHTML = 'Transform' + CHEV;
   }
   const pn = A.pitched();
@@ -485,6 +506,10 @@ function sync(A){
   $('#fifdn').disabled = !pn.length || pn.some(x => x.s - 4 < A.range[0] + 1);
   $('#fouup').disabled = !pn.length || pn.some(x => x.s + 3 > A.range[1] - 1);
   $('#foudn').disabled = !pn.length || pn.some(x => x.s - 3 < A.range[0] + 1);
+  $('#m3up').disabled = $('#n3up').disabled = !pn.length || pn.some(x => x.s + 2 > A.range[1] - 1);
+  $('#m3dn').disabled = $('#n3dn').disabled = !pn.length || pn.some(x => x.s - 2 < A.range[0] + 1);
+  $('#semup').disabled = !pn.length || pn.some(x => x.s + 1 > A.range[1] - 1);
+  $('#semdn').disabled = !pn.length || pn.some(x => x.s - 1 < A.range[0] + 1);
   $('#advGo').disabled = !pn.length;
 }
 window.NoteInput = {DKEYS, DNAME, ACC, build, fill, wire, sync};

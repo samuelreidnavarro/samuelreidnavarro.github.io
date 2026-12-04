@@ -17,12 +17,14 @@
     '<button class="tb" id="lyrCopyGo">Copy</button></div>');
   /* the pictures beside the entries, as for the engine's own */
   {
-    const {L5, note, T, W, put} = addPvKit;
-    const ital = 'font-size="1.7"';
-    put('addLyr', L5(0, W, -1.6) + note('S', 1.2, 4, -1.6) + note('S', 4.6, 5, -1.6) + note('S', 8, 3, -1.6) + T(1.1, 4.6, 'Ky', ital) + T(4.3, 4.6, '-', ital) + T(4.9, 4.6, 'ri', ital) + T(7.9, 4.6, 'e', ital));
-    put('addVerse', L5(0, W, -2) + note('S', 1.2, 4, -2) + note('S', 4.6, 5, -2) + note('S', 8, 3, -2) + T(1.1, 3.5, 'Ky', ital) + T(4.9, 3.5, 'ri', ital) + T(7.9, 3.5, 'e', ital) + T(1.1, 5.6, 'Chri', ital) + T(4.9, 5.6, 'ste', ital) + T(7.9, 5.6, 'e', ital));
-    const mini = (y, words) => `<g transform="translate(0 ${y}) scale(0.5)">${L5(0, 11, 0)}${note('S', 2, 4)}${note('S', 6, 5)}${note('S', 9.4, 3)}${words ? T(1.8, 6.4, 'Ky', 'font-size="2.8"') + T(5.6, 6.4, 'ri', 'font-size="2.8"') + T(9.2, 6.4, 'e', 'font-size="2.8"') : ''}</g>`;
-    put('addCopyLyr', mini(-2, true) + mini(2.4, true) + `<path d="M10.6 -0.4v3.2m-.5 -.6l.5 .7l.5 -.7" fill="none" stroke="currentColor" stroke-width="0.14"/>`);
+    const {T, put, mini, W} = addPvKit;
+    const fs = 'font-size="1.7"', N3 = [[1.4, 4], [5.2, 5], [9, 3]];
+    put('addLyr', mini(-2, 0.75, N3) + T(1.2, 4, 'Ky', fs) + T(5.1, 4, 'ri', fs) + T(8.9, 4, 'e', fs));
+    put('addVerse', mini(-2, 0.6, N3) + T(1.2, 2.5, 'Ky', fs) + T(5.1, 2.5, 'ri', fs) + T(8.9, 2.5, 'e', fs) + T(0.9, 4.9, 'Chri', fs) + T(5, 4.9, 'ste', fs) + T(8.9, 4.9, 'e', fs));
+    const sm = 'font-size="1.25"', w = W - 1.6;
+    put('addCopyLyr', mini(-2.1, 0.42, N3, w) + T(1.2, 0.9, 'Ky', sm) + T(5, 0.9, 'ri', sm) + T(8.8, 0.9, 'e', sm) +
+      mini(1.6, 0.42, N3, w) + T(1.2, 4.6, 'Ky', sm) + T(5, 4.6, 'ri', sm) + T(8.8, 4.6, 'e', sm) +
+      `<path d="M10.3 -0.6V2.6M9.8 2L10.3 2.7L10.8 2" fill="none" stroke="currentColor" stroke-width="0.16"/>`);
   }
 
   const L = {inp: null, vi: -1, ei: -1, verse: 0, busy: false};
@@ -152,7 +154,12 @@
     inp.style.width = w + 'px';
     inp.style.left = Math.max(2, c.x - wr.left - w / 2) + 'px';
     inp.style.top = (c.y - wr.top - inp.offsetHeight / 2) + 'px';
-    if (L.nb) { L.nb.style.left = (c.x - wr.left - L.nb.offsetWidth / 2) + 'px'; L.nb.style.top = (c.y - wr.top + inp.offsetHeight / 2 + 4) + 'px'; }
+    /* ◀ just left of the field, ▶ just right of it, on its line */
+    if (L.nb) {
+      const [bl, br] = L.nb.children, il = parseFloat(inp.style.left), it = parseFloat(inp.style.top), ih = inp.offsetHeight;
+      bl.style.left = (il - bl.offsetWidth - 3) + 'px'; br.style.left = (il + w + 3) + 'px';
+      bl.style.top = br.style.top = (it + (ih - bl.offsetHeight) / 2) + 'px';
+    }
   }
   function go(vi, ei){
     const v = piece.voices[vi];
@@ -241,7 +248,7 @@
     L.inp = inp;
     /* ◀ ▶: move the syllable to the previous / next note (a tap or click keeps the field open) */
     const nb = document.createElement('div');
-    nb.className = 'lyrnudge';
+    nb.className = 'lyrnudge'; nb.style.display = 'contents';
     nb.innerHTML = '<button type="button" data-d="-1" aria-label="Move the syllable to the previous note" title="Move to the previous note (Shift+←)">◀</button><button type="button" data-d="1" aria-label="Move the syllable to the next note" title="Move to the next note (Shift+→)">▶</button>';
     nb.addEventListener('pointerdown', e => e.preventDefault());
     nb.addEventListener('mousedown', e => { e.preventDefault(); e.stopPropagation(); });
