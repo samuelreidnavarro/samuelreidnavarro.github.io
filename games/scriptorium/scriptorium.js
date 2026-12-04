@@ -166,7 +166,7 @@ ${APP.popsBeforeVoices || ''}
       <div class="grow">
         <div class="podg"><div class="pop" id="popInfo">
           <button class="tb popbtn" aria-haspopup="true" aria-expanded="false">Info<svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4.2 6 8.4 10 4.2 8.9 3.1 6 6.1 3.1 3.1Z"/></svg></button>
-          <div class="popbody"><div class="pagemeta infobox"><label class="lab" for="metaTitle">Title</label><input id="metaTitle" type="text" autocomplete="off"><label class="lab" for="metaComp">Composer</label><input id="metaComp" type="text" autocomplete="off"><label class="lab" for="metaEditor">Editor</label><input id="metaEditor" type="text" autocomplete="off" placeholder="Editor name"><label class="lab" for="metaSource">Source</label><input id="metaSource" type="text" autocomplete="off" placeholder="Manuscript / print"><label class="lab" for="metaLicence">Licence</label><input id="metaLicence" type="text" autocomplete="off" placeholder="e.g. CC BY 4.0"><label class="lab" for="metaNotes">Notes</label><textarea id="metaNotes" rows="2" placeholder="Editorial or public notes"></textarea><span class="lab">Origin</span><div id="infoSrc"></div></div></div>
+          <div class="popbody"><div class="pagemeta infobox"><label class="lab" for="metaTitle">Title</label><input id="metaTitle" type="text" autocomplete="off"><label class="lab" for="metaComp">Composer</label><input id="metaComp" type="text" autocomplete="off"><label class="lab" for="metaEditor">Editor</label><input id="metaEditor" type="text" autocomplete="off" placeholder="Editor name"><label class="lab" for="metaSource">Source</label><input id="metaSource" type="text" autocomplete="off" placeholder="Manuscript / print"><label class="lab" for="metaLicence">Licence</label><input id="metaLicence" type="text" autocomplete="off" placeholder="e.g. CC BY 4.0"><label class="lab" for="metaNotes">Notes</label><textarea id="metaNotes" rows="2" placeholder="Editorial or public notes"></textarea><label class="lab" for="metaMe">Your name</label><input id="metaMe" type="text" autocomplete="name" placeholder="Shown in the credits of what you change"><span class="lab">Edition</span><div class="myed"><button class="tb" id="myEdBtn" type="button">Make this my edition</button></div><span class="lab">Origin</span><div id="infoSrc"></div></div></div>
         </div></div>
         <div class="podg" id="libPod"><div class="libwrap"><div class="pop" id="popOpen">
           <button class="tb popbtn" aria-haspopup="true" aria-expanded="false">Open<svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4.2 6 8.4 10 4.2 8.9 3.1 6 6.1 3.1 3.1Z"/></svg></button>
@@ -3204,7 +3204,8 @@ function footLines(G){
 /* how far up the first page's credits reach, so the music stops above them */
 function footTop(G, first){
   const fs = footFont(G), lh = fs * 1.35, base = G.H - G.M * 0.42;
-  const n = first ? Math.max(1, footLines(G).length) : 1;
+  /* every printed page carries what the first one says (Samuel 2026-12-04), with the title and page number above it */
+  const n = first ? Math.max(1, footLines(G).length) : G.web ? 1 : footLines(G).length + 1;
   return Math.min(G.H - G.M, base - (n - 1) * lh - fs * 1.2);
 }
 /* Web: the page ends just below the music */
@@ -3217,13 +3218,17 @@ function footSvg(G, first, num){
   const fs = footFont(G), lh = fs * 1.35, base = G.H - G.M * 0.42;
   let s = '';
   if (APP.noFoot) return '';
-  if (first) {
-    const L = footLines(G);
-    L.forEach((t, i) => { s += `<text class="foot" x="${f((G.titleW || G.W) / 2)}" y="${f(base - (L.length - 1 - i) * lh)}" font-size="${f(fs)}" text-anchor="middle"${t === creditText().made ? ' font-style="italic"' : ''}>${esc(t)}</text>`; });
-  } else {
+  const credits = () => {
+    const L = footLines(G), made = creditText().made;
+    L.forEach((t, i) => { s += `<text class="foot" x="${f((first ? G.titleW || G.W : G.W) / 2)}" y="${f(base - (L.length - 1 - i) * lh)}" font-size="${f(fs)}" text-anchor="middle"${t === made ? ' font-style="italic"' : ''}>${esc(t)}</text>`; });
+    return L.length;
+  };
+  if (first) credits();
+  else {
+    const n = G.web ? 0 : credits(), y = base - n * lh;
     const who = piece.composer ? `${piece.title}, ${piece.composer}` : piece.title;
-    s += `<text class="foot" x="${f(G.M)}" y="${f(base)}" font-size="${f(fs)}" font-style="italic">${esc(who)}</text>`;
-    s += `<text class="foot" x="${f(G.W - G.M)}" y="${f(base)}" font-size="${f(fs)}" text-anchor="end">${num}</text>`;
+    s += `<text class="foot" x="${f(G.M)}" y="${f(y)}" font-size="${f(fs)}" font-style="italic">${esc(who)}</text>`;
+    s += `<text class="foot" x="${f(G.W - G.M)}" y="${f(y)}" font-size="${f(fs)}" text-anchor="end">${num}</text>`;
   }
   return s;
 }
@@ -4128,10 +4133,34 @@ function creditText(){
   else if (s && mine) parts.push(`Based on a score from ${SRC_FROM[s]}.`);
   if (m.SMS) parts.push(`Source: ${m.SMS}.`);
   if (m.YOR) parts.push(`After ${m.YOR.replace(/\.$/, '')}.`);
-  if (m.EED) parts.push(`Edited by ${m.EED.replace(/\.$/, '')}.`);
-  else if (m.ENC) parts.push(`Encoded by ${m.ENC.replace(/\.$/, '')}.`);
+  /* who made it (Samuel 2026-12-04, after the call with Clemens Goldberg): as opened, the edition of whoever transcribed it;
+     once its music is changed, "Transcription by …, modified by …"; and one's own edition, made with Info → Make this my edition */
+  const cut = x => String(x).replace(/\.$/, '').trim();
+  const T = m.EED || m.ENC ? cut(m.EED || m.ENC) : '';
+  const mods = credMods(m).filter(x => x !== m.XED), by = mods.length ? ` by ${andList(mods)}` : '';
+  if (m.XED) { if (T) parts.push(`Transcription by ${T}.`); parts.push(`Edition: ${cut(m.XED)}${mods.length ? ', modified' + by : ''}.`); }
+  else if (T && (m.XMD || mods.length)) parts.push(`Transcription by ${T}, modified${by}.`);
+  else if (m.EED) parts.push(`Edition: ${cut(m.EED)}.`);
+  else if (m.ENC) parts.push(`Encoded by ${cut(m.ENC)}.`);
   if (m.YEC) parts.push(m.YEC.replace(/\.?$/, '.'));
   return {about: parts.join(' '), made: `Made with ${APP_NAME}, ${APP_URL}`};
+}
+function credMods(m){ return String((m && m.XMB) || '').split(';').map(x => x.trim()).filter(Boolean); }
+function andList(a){ return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]; }
+/* the music of a score changed by someone who is not its editor: their name goes on the list (XMB) and the score counts as
+   modified (XMD), once per person; titles, credits and layout are not "the music" */
+const kernBody = t => String(t).split('\n').filter(l => !l.startsWith('!!!')).join('\n');
+function markModified(before, after){
+  const m = piece && piece.meta; if (!m || !(m.EED || m.ENC || m.XED)) return false;
+  const me = String(st.userName || '').trim();
+  if (m.XED && me && m.XED === me) return false;
+  const list = credMods(m);
+  if (me ? list.includes(me) && m.XMD : m.XMD) return false;
+  if (kernBody(before) === kernBody(after)) return false;
+  if (me && !list.includes(me)) { list.push(me); m.XMB = list.join('; '); }
+  m.XMD = '1';
+  if (!me && !ed.nameAsked) { ed.nameAsked = true; setTimeout(() => toast('The credits now say this transcription was modified. Write your name under Info → Your name, and they say by whom.'), 400); }
+  return true;
 }
 const SRC_NAMES = {jrp: ['Josquin Research Project', 'https://josquin.stanford.edu', ''],
   '1520': ['The 1520s Project', 'https://1520s-project.org', ''],
@@ -4358,7 +4387,10 @@ function loadText(name, text){
   } catch (e) { pagesEl.innerHTML = `<p class="msg">${esc(e.message)}</p>`; }
 }
 const meta = {};
-const lib = {q: '', comp: '', genre: '', voices: '', sort: 'composer', shown: 150};
+const lib = {q: '', comp: '', genre: '', voices: '', src: '', sort: 'composer', shown: 150};
+/* a piece's source: the collection it comes from, and the manuscript or print when the catalogue knows it (field m) */
+const COLL_SHORT = {jrp: 'Josquin Research Project', '1520': 'The 1520s Project', pal: 'music21 corpus (Palestrina)', uma: 'Victoria website (victoria.uma.es)'};
+const collOf = e => COLL_SHORT[e.s] || (SRC_NAMES[e.s] || [e.s || ''])[0];
 const GENRES = {Mass: 'Mass movements', Motet: 'Motets', Song: 'Songs', Other: 'Other'};
 function nameOf(c){ const i = c.indexOf(', '); return i > 0 ? c.slice(i + 2) + ' ' + c.slice(0, i) : c; }
 function itemHtml(key, title, sub){
@@ -4381,7 +4413,7 @@ function libGenres(box){
 }
 function libList(){
   const box = $('#libList'); if (!box || !CAT) return;
-  const filtering = !!(lib.q || lib.genre || lib.voices);
+  const filtering = !!(lib.q || lib.genre || lib.voices || lib.src);
   if (!filtering && !lib.comp) { libBrowse(box); return; }
   if (!filtering && lib.comp) {
     const gs = new Set(CAT.pieces.filter(e => e.c === lib.comp).map(e => e.g));
@@ -4393,7 +4425,8 @@ function libList(){
     if (lib.comp && e.c !== lib.comp) return false;
     if (lib.genre && e.g !== lib.genre) return false;
     if (lib.voices && (lib.voices === '6' ? e.v < 6 : String(e.v) !== lib.voices)) return false;
-    if (words.length) { const h = e._f || (e._f = fold(e.t + ' ' + e.c + ' ' + nameOf(e.c) + ' ' + e.k)); if (!words.every(w => h.includes(w))) return false; }
+    if (lib.src && !(lib.src === 'c:' + e.s || lib.src === 'm:' + (e.m || ''))) return false;
+    if (words.length) { const h = e._f || (e._f = fold(e.t + ' ' + e.c + ' ' + nameOf(e.c) + ' ' + e.k + ' ' + (e.m || '') + ' ' + collOf(e))); if (!words.every(w => h.includes(w))) return false; }
     return true;
   });
   const by = {composer: (a, b) => a.c.localeCompare(b.c) || a.t.localeCompare(b.t),
@@ -4575,17 +4608,26 @@ async function buildPieceList(){
   const comps = {};
   CAT.pieces.forEach(e => { comps[e.c] = (comps[e.c] || 0) + 1; });
   const compOpts = Object.keys(comps).sort((a, b) => a.localeCompare(b)).map(c => `<option value="${esc(c)}">${esc(c)} (${comps[c]})</option>`).join('');
+  const cols = [...new Set(CAT.pieces.map(e => e.s))].filter(Boolean);
+  const mss = {}; CAT.pieces.forEach(e => { if (e.m) mss[e.m] = (mss[e.m] || 0) + 1; });
+  const srcOpts = cols.map(c => `<option value="c:${esc(c)}">${esc(collOf({s: c}))} (${CAT.pieces.filter(e => e.s === c).length})</option>`).join('') +
+    (Object.keys(mss).length ? `<optgroup label="Manuscripts and prints">${Object.keys(mss).sort((a, b) => a.localeCompare(b)).map(m => `<option value="m:${esc(m)}">${esc(m)} (${mss[m]})</option>`).join('')}</optgroup>` : '');
   libEl.innerHTML = `<div class="libtools">
-      <input type="search" id="libQ" placeholder="Search title or composer" aria-label="Search">
+      <input type="search" id="libQ" placeholder="Search title, composer or source" aria-label="Search">
+      <button type="button" class="tb libpin" id="libPin" aria-pressed="false" title="Keep the Repertoire open beside the music, also when the pointer leaves it">Keep open</button>
       <select id="libComp" aria-label="Composer"><option value="">All composers</option>${compOpts}</select>
       <select id="libGenre" aria-label="Genre"><option value="">All genres</option>${Object.entries(GENRES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
+      <select id="libSrc" aria-label="Source"><option value="">All sources</option>${srcOpts}</select>
       <select id="libVoices" aria-label="Voices"><option value="">Any number of voices</option><option value="2">2 voices</option><option value="3">3 voices</option><option value="4">4 voices</option><option value="5">5 voices</option><option value="6">6 or more</option></select>
       <select id="libSort" aria-label="Sort"><option value="composer">Sort by composer</option><option value="title">Sort by title</option><option value="voices">Sort by voices</option></select>
     </div>
     <div id="libFeat"><div id="libMine">${mineHtml()}</div><div id="libTrash">${trashHtml(trashAll())}</div><h2>Links to machine-readable files</h2><p class="linksub">Download any format but PDF and open in ChoirBook</p><details class="morelinks"><summary>+ Show the links</summary><ul><li><a href="https://gregobase.selapa.net/" target="_blank" rel="noopener">GregoBase</a> <span>Gregorian chant</span></li><li><a href="https://1520s-project.org/" target="_blank" rel="noopener">1520s Project</a> <span>Music of the 1520s</span></li><li><a href="https://victoria.uma.es/scores.html" target="_blank" rel="noopener">Victoria</a> <span>Victoria, Morales, Guerrero and others</span></li><li><a href="https://www.cpdl.org/" target="_blank" rel="noopener">CPDL</a> <span>Choral Public Domain Library</span></li><li><a href="https://www.tassomusic.org/" target="_blank" rel="noopener">Tasso</a> <span>Scores</span></li><li><a href="https://josquin.stanford.edu" target="_blank" rel="noopener">Josquin Research Project</a> <span>Josquin and his contemporaries</span></li></ul></details><h2>Library</h2>
     <p class="gnote">From the <a href="https://josquin.stanford.edu" target="_blank" rel="noopener">Josquin Research Project</a>, <a href="https://1520s-project.org" target="_blank" rel="noopener">the 1520s Project</a> and the <a href="https://github.com/cuthbertLab/music21" target="_blank" rel="noopener">music21</a> Palestrina masses, as collected by <a href="https://github.com/ugobindini/redix" target="_blank" rel="noopener">ReDiX</a> (Ugo Bindini), and the editions of Victoria, Morales, Guerrero and others by Nancho Álvarez on <a href="https://victoria.uma.es/scores.html" target="_blank" rel="noopener">victoria.uma.es</a>, read from that site when opened. Search their sonorities with <a href="../redix-progressio.html" target="_top">ReDiX Progressio</a>.</p></div>
     <div id="libList"></div>`;
-  const upd = () => { lib.shown = 150; $('#libFeat').hidden = !!(lib.q || lib.comp || lib.genre || lib.voices); libList(); };
+  const upd = () => { lib.shown = 150; $('#libFeat').hidden = !!(lib.q || lib.comp || lib.genre || lib.voices || lib.src); libList(); };
+  $('#libSrc').addEventListener('change', e => { lib.src = e.target.value; upd(); });
+  $('#libPin').addEventListener('click', e => { e.stopPropagation(); pinLib(!libPinned); });
+  if (libPinned) pinLib(true);
   $('#libQ').addEventListener('input', e => { lib.q = e.target.value; upd(); });
   $('#libComp').addEventListener('change', e => { lib.comp = e.target.value; upd(); });
   $('#libGenre').addEventListener('change', e => { lib.genre = e.target.value; upd(); });
@@ -4756,6 +4798,11 @@ function syncUI(){
     if (document.activeElement !== $('#metaComp')) $('#metaComp').value = piece.meta.COM || piece.meta.COA || '';
     { const cr = ensureExt(piece).credits;
       if ($('#metaEditor') && document.activeElement !== $('#metaEditor')) $('#metaEditor').value = cr.editor || piece.meta.ENC || '';
+      if ($('#metaMe') && document.activeElement !== $('#metaMe')) $('#metaMe').value = st.userName || '';
+      if ($('#myEdBtn')) { const x = piece.meta.XED, me = String(st.userName || '').trim(), mine = !!x && !!me && x === me;
+        $('#myEdBtn').textContent = mine ? 'Your edition · undo' : x ? `Edition of ${x} · make it mine` : 'Make this my edition';
+        $('#myEdBtn').setAttribute('aria-pressed', String(mine));
+        $('#myEdBtn').title = mine ? 'The credits read “Edition: ' + x + '”. Click to give the edition back to the transcriber' : 'The credits will read “Transcription by …. Edition: (your name).”'; }
       if ($('#metaSource') && document.activeElement !== $('#metaSource')) $('#metaSource').value = cr.source || piece.meta.SMS || '';
       if ($('#metaLicence') && document.activeElement !== $('#metaLicence')) $('#metaLicence').value = cr.licence || piece.meta.YEC || '';
       if ($('#metaNotes') && document.activeElement !== $('#metaNotes')) $('#metaNotes').value = cr.publicNotes || cr.notes || piece.meta.ONB || '';
@@ -5351,15 +5398,31 @@ function setCredit(field, metaKey, val){
   val = String(val || '').trim();
   commit(() => {
     const cr = ensureExt(piece).credits;
-    if (val) { cr[field] = val; if (metaKey) piece.meta[metaKey] = val; }
-    else { delete cr[field]; if (metaKey) delete piece.meta[metaKey]; }
+    const sameEd = metaKey === 'ENC' && piece.meta.EED && piece.meta.EED === piece.meta.ENC;   /* a CMME file's Editor is both */
+    if (val) { cr[field] = val; if (metaKey) piece.meta[metaKey] = val; if (sameEd) piece.meta.EED = val; }
+    else { delete cr[field]; if (metaKey) delete piece.meta[metaKey]; if (sameEd) delete piece.meta.EED; }
   });
 }
 if ($('#metaEditor')) $('#metaEditor').addEventListener('change', e => setCredit('editor', 'ENC', e.target.value));
+/* the person's own name (kept in this browser, for every score) and their own edition of this one */
+if ($('#metaMe')) $('#metaMe').addEventListener('change', e => { st.userName = String(e.target.value || '').trim(); save(); syncUI(); });
+if ($('#myEdBtn')) $('#myEdBtn').addEventListener('click', () => {
+  if (!piece) return;
+  const me = String(st.userName || '').trim(), m = piece.meta;
+  if (m.XED && me && m.XED === me) {
+    commit(() => { const pre = String(m.XPRE || '').split(';').map(x => x.trim()).filter(Boolean); delete m.XED; delete m.XPRE;
+      const list = [...new Set([...pre, ...credMods(m)])]; if (list.length) m.XMB = list.join('; '); m.XMD = '1'; });
+    toast('It is no longer your edition: the credits say who transcribed it and who changed it.'); return;
+  }
+  if (!me) { toast('Write your name under Your name first.'); const f = $('#metaMe'); if (f) f.focus(); return; }
+  commit(() => { const list = credMods(m); if (list.length) m.XPRE = [...new Set([...String(m.XPRE || '').split(';').map(x => x.trim()).filter(Boolean), ...list])].join('; ');
+    delete m.XMB; delete m.XMD; m.XED = me; });
+  toast(`The credits now read “Edition: ${me}”, with the transcriber named before it.`);
+});
 if ($('#metaSource')) $('#metaSource').addEventListener('change', e => setCredit('source', 'SMS', e.target.value));
 if ($('#metaLicence')) $('#metaLicence').addEventListener('change', e => setCredit('licence', 'YEC', e.target.value));
 if ($('#metaNotes')) $('#metaNotes').addEventListener('change', e => setCredit('notes', 'ONB', e.target.value));
-['#metaTitle', '#metaComp', '#metaEditor', '#metaSource', '#metaLicence'].forEach(id => { const el = $(id); if (el) el.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') e.target.blur(); }); });
+['#metaTitle', '#metaComp', '#metaEditor', '#metaSource', '#metaLicence', '#metaMe'].forEach(id => { const el = $(id); if (el) el.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') e.target.blur(); }); });
 if ($('#metaNotes')) $('#metaNotes').addEventListener('keydown', e => e.stopPropagation());
 
 /* a new score: four empty voices, ready to write in */
@@ -5529,7 +5592,20 @@ $('#voiceTable').addEventListener('change', e => {
 });
 /* pieces */
 const libEl = $('#library'), libBtn = $('#libBtn');
-function setLib(open, mode){ if (mode !== undefined) libEl.dataset.mode = mode; if (open && libEl.hidden) libEl.dataset.entered = ''; libEl.hidden = !open; libBtn.setAttribute('aria-expanded', String(open)); postHeight(); if (open) { const q = $('#libQ'); if (q) setTimeout(() => q.focus(), 0); } }
+/* Keep open: the Repertoire stands as a panel of its own beside the music (Samuel 2026-12-04), and stays while one opens
+   pieces, moves the pointer away or clicks elsewhere, until Close (or Escape) */
+let libPinned = false, libHome = null;
+function pinLib(on){
+  libPinned = !!on;
+  if (!libHome) libHome = {parent: libEl.parentNode, next: libEl.nextSibling};
+  if (on && libEl.parentNode !== document.body) document.body.appendChild(libEl);
+  if (!on && libEl.parentNode === document.body) libHome.parent.insertBefore(libEl, libHome.next);
+  libEl.classList.toggle('pinned', libPinned);
+  const b = $('#libPin'); if (b) { b.setAttribute('aria-pressed', String(libPinned)); b.textContent = libPinned ? 'Close' : 'Keep open'; b.title = libPinned ? 'Close the Repertoire panel' : 'Keep the Repertoire open beside the music, also when the pointer leaves it'; }
+  if (!on) setLib(false, undefined, true);
+  else if (libEl.hidden) setLib(true);
+}
+function setLib(open, mode, force){ if (!open && libPinned && !force) return; if (mode !== undefined) libEl.dataset.mode = mode; if (open && libEl.hidden) libEl.dataset.entered = ''; libEl.hidden = !open; libBtn.setAttribute('aria-expanded', String(open)); postHeight(); if (open) { const q = $('#libQ'); if (q) setTimeout(() => q.focus(), 0); } }
 $('#markClear').addEventListener('click', () => { mark = null; document.querySelectorAll('#pages g.mark').forEach(g => g.classList.remove('mark')); $('#markBar').hidden = true; setAddress(pieceKey); postHeight(); });
 const libMode = () => APP.catalogue ? 'rep' : '';
 libBtn.addEventListener('click', e => { e.stopPropagation(); const open = libEl.hidden || (libEl.dataset.mode || '') !== libMode(); closePops(); setLib(open, libMode()); if (open) shutPop($('#popOpen')); });
@@ -5652,7 +5728,7 @@ document.querySelectorAll('.pop > button:not(#mic):not(#recGo)').forEach(b => b.
 }));
 document.addEventListener('click', e => { if (!e.target.closest('.pop, #findPop')) closePops(); if (!e.target.closest('.libwrap')) { if (!libEl.hidden) setLib(false); } });
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') { closePops(); setLib(false); }
+  if (e.key === 'Escape') { closePops(); if (libPinned && !libEl.contains(document.activeElement)) return; if (libPinned) pinLib(false); else setLib(false); }
 });
 /* open a file from the computer, or drop one on the page */
 $('#openBtn').addEventListener('click', () => $('#fileIn').click());
@@ -6109,7 +6185,7 @@ function cmmeToKernRich(text, fileName){
   if (!activeVoices.length) return null;
   const meta = {OTL: title};
   if (composer) meta[attributed ? 'COA' : 'COM'] = composer;
-  if (editor) meta.ENC = editor;
+  if (editor) { meta.ENC = editor; if (!/^editor$/i.test(editor.trim())) meta.EED = editor; }
   if (source) meta.SMS = source;
   if (pubNotes || notes) meta.ONB = [pubNotes, notes].filter(Boolean).join(' | ');
   meta['RDF**kern'] = '@ = coloured (black) note; N = shown black only (no effect on the value)';
@@ -7115,7 +7191,8 @@ function commit(mutate, noAlign){
     if (ed.sel && maps[ed.sel.vi]) ed.sel = {vi: ed.sel.vi, ei: Math.min(maps[ed.sel.vi][Math.min(ed.sel.ei, maps[ed.sel.vi].length - 1)], Math.max(0, piece.voices[ed.sel.vi].events.length - 1))};
     if (ed.ins && maps[ed.ins.vi]) ed.ins = Object.assign({}, ed.ins, {ei: maps[ed.ins.vi][Math.min(ed.ins.ei, maps[ed.ins.vi].length - 1)]});
   }
-  const text = writeKern(piece);
+  let text = writeKern(piece);
+  if (markModified(before, text)) text = writeKern(piece);
   /* writing cuts a note that crosses a barline into two tied notes: what is selected, and the caret, move on by those */
   const cut = (vi, ei) => {
     const v = piece.voices[vi]; if (!v) return ei;

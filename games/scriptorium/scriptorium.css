@@ -1517,3 +1517,11 @@ html.sticky-tools.embedded .tools{top:var(--toolsShift,0px)}
 
 #addList .addpv .ms{stroke:currentColor}
 #addList .divrow .addpv{margin-right:4px}
+/* Repertoire kept open: a panel of its own at the right of the music (Samuel 2026-12-04) */
+.libtools .libpin{flex:0 0 auto;min-height:34px;font-size:15px}
+.libtools .libpin[aria-pressed=true]{background:var(--text);color:var(--ground);border-color:var(--text)}
+.library.pinned{position:fixed;right:12px;left:auto;top:72px;bottom:calc(var(--tph,56px) + 18px);width:min(460px,calc(100vw - 24px));max-height:none;z-index:45}
+.library.pinned[data-mode="mine"] .libtools,.library.pinned[data-mode="trash"] .libtools{display:flex}
+.library.pinned[data-mode="mine"] .libtools>:not(#libPin),.library.pinned[data-mode="trash"] .libtools>:not(#libPin){display:none}
+@media (max-width:700px){.library.pinned{left:8px;right:8px;width:auto;top:auto;height:52vh}}
+.infobox .myed{display:flex;gap:6px;align-items:center}
