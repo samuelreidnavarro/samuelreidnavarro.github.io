@@ -4121,7 +4121,8 @@ window.addEventListener('afterprint', () => {
 let CAT = null, CATBY = {};
 const APP_NAME = APP.name, APP_URL = 'samuelreidnavarro.github.io/' + APP.page;
 const SRC_FROM = {jrp: 'the Josquin Research Project, josquin.stanford.edu', '1520': 'the 1520s Project, 1520s-project.org',
-  pal: 'the music21 corpus, github.com/cuthbertLab/music21', uma: 'the Victoria website of Nancho Álvarez, victoria.uma.es'};
+  pal: 'the music21 corpus, github.com/cuthbertLab/music21', uma: 'the Victoria website of Nancho Álvarez, victoria.uma.es',
+  tmp: 'the Tasso in Music Project, tassomusic.org'};
 /* what the first page says about where the score comes from, who made it and its copyright */
 function creditText(){
   const m = (piece && piece.meta) || {};
@@ -4165,17 +4166,25 @@ function markModified(before, after){
 const SRC_NAMES = {jrp: ['Josquin Research Project', 'https://josquin.stanford.edu', ''],
   '1520': ['The 1520s Project', 'https://1520s-project.org', ''],
   pal: ['music21 corpus (Palestrina, encoded by John Miller)', 'https://github.com/cuthbertLab/music21', ''],
+  tmp: ['Tasso in Music Project (Emiliano Ricciardi, Craig Sapp and others)', 'https://www.tassomusic.org', ''],
   uma: ['Tomás Luis de Victoria website (Nancho Álvarez, Universidad de Málaga)', 'https://victoria.uma.es/scores.html', '']};
 /* the scores of victoria.uma.es are not copied here: choirbook/victoria.json only lists them (built from the site's data.json),
    and each piece is read from that site when opened, through a small Cloudflare Worker that adds the CORS header the site lacks */
+const TMP_RAW = 'https://raw.githubusercontent.com/TassoInMusicProject/tasso-scores/HEAD/';
+/* the Tasso scores carry "Copyright 2018 Emiliano Ricciardi, All Rights Reserved": until the project allows it, they are offered only
+   on Samuel's own computer (localhost), not on the website. With permission: set TMP_ON = true (and drop the local-only mark in the
+   Acknowledgments page) */
+const TMP_ON = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 const UMA = 'https://victoria.uma.es/', UMA_PROXY = 'https://victoria-proxy.samreidn.workers.dev/f/';
 const UMA_EXT = {msc: 'mscz', ly: 'ly', mid: 'mid'};
 function umaPath(e){ const p = e.k.slice(4), i = p.lastIndexOf('/'); return (i >= 0 ? p.slice(0, i + 1) : '') + e.f + '/' + p.slice(i + 1) + '.' + UMA_EXT[e.f]; }
 let catPromise = null;
 function loadCatalogue(){
   if (!catPromise) catPromise = Promise.all([fetch('choirbook/catalogue.json').then(r => r.json()),
-    fetch('choirbook/victoria.json').then(r => r.ok ? r.json() : []).catch(() => [])]).then(([j, uma]) => {
-    CAT = j; CAT.pieces = CAT.pieces.concat(uma); CAT.pieces.forEach(e => { CATBY[e.k] = e; });
+    fetch('choirbook/victoria.json').then(r => r.ok ? r.json() : []).catch(() => []),
+    TMP_ON ? fetch('choirbook/tasso.json?v=1').then(r => r.ok ? r.json() : []).catch(() => []) : []]).then(([j, uma, tmp]) => {
+    /* the Tasso in Music Project: madrigals on Tasso's poems, read from its own GitHub repository when opened (choirbook/tasso.json lists them) */
+    CAT = j; CAT.sources.tmp = TMP_RAW; CAT.pieces = CAT.pieces.concat(uma, tmp); CAT.pieces.forEach(e => { CATBY[e.k] = e; });
     return CAT;
   });
   return catPromise;
@@ -4389,9 +4398,9 @@ function loadText(name, text){
 const meta = {};
 const lib = {q: '', comp: '', genre: '', voices: '', src: '', sort: 'composer', shown: 150};
 /* a piece's source: the collection it comes from, and the manuscript or print when the catalogue knows it (field m) */
-const COLL_SHORT = {jrp: 'Josquin Research Project', '1520': 'The 1520s Project', pal: 'music21 corpus (Palestrina)', uma: 'Victoria website (victoria.uma.es)'};
+const COLL_SHORT = {jrp: 'Josquin Research Project', '1520': 'The 1520s Project', pal: 'music21 corpus (Palestrina)', uma: 'Victoria website (victoria.uma.es)', tmp: 'Tasso in Music Project'};
 const collOf = e => COLL_SHORT[e.s] || (SRC_NAMES[e.s] || [e.s || ''])[0];
-const GENRES = {Mass: 'Mass movements', Motet: 'Motets', Song: 'Songs', Other: 'Other'};
+const GENRES = {Mass: 'Mass movements', Motet: 'Motets', Song: 'Songs', Madrigal: 'Madrigals', Other: 'Other'};
 function nameOf(c){ const i = c.indexOf(', '); return i > 0 ? c.slice(i + 2) + ' ' + c.slice(0, i) : c; }
 function itemHtml(key, title, sub){
   return `<button class="pc" data-p="${esc(key)}" aria-current="${key === pieceKey}"><span class="t">${esc(title)}</span><span class="c">${esc(sub)}</span></button>`;
@@ -4622,7 +4631,7 @@ async function buildPieceList(){
       <select id="libSort" aria-label="Sort"><option value="composer">Sort by composer</option><option value="title">Sort by title</option><option value="voices">Sort by voices</option></select>
     </div>
     <div id="libFeat"><div id="libMine">${mineHtml()}</div><div id="libTrash">${trashHtml(trashAll())}</div><h2>Links to machine-readable files</h2><p class="linksub">Download any format but PDF and open in ChoirBook</p><details class="morelinks"><summary>+ Show the links</summary><ul><li><a href="https://gregobase.selapa.net/" target="_blank" rel="noopener">GregoBase</a> <span>Gregorian chant</span></li><li><a href="https://1520s-project.org/" target="_blank" rel="noopener">1520s Project</a> <span>Music of the 1520s</span></li><li><a href="https://victoria.uma.es/scores.html" target="_blank" rel="noopener">Victoria</a> <span>Victoria, Morales, Guerrero and others</span></li><li><a href="https://www.cpdl.org/" target="_blank" rel="noopener">CPDL</a> <span>Choral Public Domain Library</span></li><li><a href="https://www.tassomusic.org/" target="_blank" rel="noopener">Tasso</a> <span>Scores</span></li><li><a href="https://josquin.stanford.edu" target="_blank" rel="noopener">Josquin Research Project</a> <span>Josquin and his contemporaries</span></li></ul></details><h2>Library</h2>
-    <p class="gnote">From the <a href="https://josquin.stanford.edu" target="_blank" rel="noopener">Josquin Research Project</a>, <a href="https://1520s-project.org" target="_blank" rel="noopener">the 1520s Project</a> and the <a href="https://github.com/cuthbertLab/music21" target="_blank" rel="noopener">music21</a> Palestrina masses, as collected by <a href="https://github.com/ugobindini/redix" target="_blank" rel="noopener">ReDiX</a> (Ugo Bindini), and the editions of Victoria, Morales, Guerrero and others by Nancho Álvarez on <a href="https://victoria.uma.es/scores.html" target="_blank" rel="noopener">victoria.uma.es</a>, read from that site when opened. Search their sonorities with <a href="../redix-progressio.html" target="_top">ReDiX Progressio</a>.</p></div>
+    <p class="gnote">From the <a href="https://josquin.stanford.edu" target="_blank" rel="noopener">Josquin Research Project</a>, <a href="https://1520s-project.org" target="_blank" rel="noopener">the 1520s Project</a> and the <a href="https://github.com/cuthbertLab/music21" target="_blank" rel="noopener">music21</a> Palestrina masses, as collected by <a href="https://github.com/ugobindini/redix" target="_blank" rel="noopener">ReDiX</a> (Ugo Bindini), and the editions of Victoria, Morales, Guerrero and others by Nancho Álvarez on <a href="https://victoria.uma.es/scores.html" target="_blank" rel="noopener">victoria.uma.es</a>, read from that site when opened${TMP_ON ? ', and the madrigals on poems of Torquato Tasso of the <a href="https://www.tassomusic.org" target="_blank" rel="noopener">Tasso in Music Project</a>' : ''}. Search their sonorities with <a href="../redix-progressio.html" target="_top">ReDiX Progressio</a>.</p></div>
     <div id="libList"></div>`;
   const upd = () => { lib.shown = 150; $('#libFeat').hidden = !!(lib.q || lib.comp || lib.genre || lib.voices || lib.src); libList(); };
   $('#libSrc').addEventListener('change', e => { lib.src = e.target.value; upd(); });
@@ -12860,10 +12869,11 @@ window.__cb = Object.assign({st, get ed(){ return ed; }, noteAt, loadText, addCh
   const fill = async () => {
     if (loaded === cur) return; loaded = cur;
     try {
-      const t = await (await fetch(PAGES[cur] + '?v=1')).text();
+      const t = await (await fetch(PAGES[cur] + '?v=2')).text();
       const m = new DOMParser().parseFromString(t, 'text/html').querySelector('main.ack');
       if (!m) throw 0;
       m.querySelectorAll('a').forEach(a => { a.target = '_blank'; a.rel = 'noopener'; });
+      if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) m.querySelectorAll('.local-only').forEach(x => { x.hidden = false; });
       body.innerHTML = m.innerHTML;
     } catch (e) { loaded = ''; body.innerHTML = '<p>This page could not be loaded just now. <a href="' + PAGES[cur] + '" target="_top">Open the page</a>.</p>'; }
   };
