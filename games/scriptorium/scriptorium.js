@@ -9494,6 +9494,17 @@ const CBA = {
     if (ed.range || ed.picks) { rangeClear(); return; }
     const t = targetSym(), v = curVoice(); if (!t) return;
     const vi = v.idx, first = t.src[0];
+    /* Overwrite: the note becomes a rest of its length, so nothing after it moves and the voices stay in step (Samuel
+       2026-12-04). Insert, or a rest already: it goes and the music after it closes up */
+    if (ed.ovr && !t.rest) {
+      commit(() => {
+        for (const i of t.src) { const e = v.events[i]; if (!e) continue; e.rest = true; e.tieStart = e.tieEnd = e.tieMid = false; e.syl = []; e.lig = 0; e.alt = null; e.ed = false; e.long = false; e.chord = undefined; }
+        ed.sel = null; ed.ins = {vi, ei: first, off: 0, pad: 0};
+      });
+      showSel(true);
+      return;
+    }
+    if (ed.ovr && t.rest && ed.on) { toast('Overwrite keeps the rest, so the voices stay in step. To take it out and close up the music, switch to Insert (I).'); return; }
     commit(() => { dropEvents(v, t.src); ed.sel = null; ed.ins = {vi, ei: first}; });
   },
   typeNote(L){
