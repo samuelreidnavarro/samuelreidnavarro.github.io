@@ -1834,7 +1834,11 @@ function clefAt(v, t){
   return c;
 }
 /* the clef a line starts with: where a clef change stands at the very start of a line, the line starts with the old clef and the change is drawn as such */
-function lineClef(v, t){ if (v.sharedStaff) return v.clef; return t > EPS && v.clefs.some(m => m.t > EPS && Math.abs(m.t - t) < EPS) ? clefAt(v, t - 0.01) : clefAt(v, t); }
+/* a system that begins where the clef changes (a new section, most often) shows the new clef at its start, and only that one:
+   no second clef right after it (Samuel 2026-12-04) */
+function lineClef(v, t){ if (v.sharedStaff) return v.clef; return clefAt(v, t); }
+let MARK_T0 = null;   /* the time a system begins at, while its staves are drawn: a clef change there is the system's own clef */
+const clefcAtStart = s => s.clefc && MARK_T0 !== null && Math.abs(s.t - MARK_T0) < EPS;
 /* the clef change that governs time t, if there is one (the clef is then edited there, not at the start of the voice) */
 function clefChangeAt(v, t){ let g = null; for (const m of v.clefs) if (m.t > EPS && m.t <= t + EPS && KERN_CLEF[m.c]) g = m; return g; }
 function keyAt(v, t){
@@ -2173,7 +2177,8 @@ function keyChangeGlyphs(v, kc){
 }
 function markSvg(s, X, top){
   let o = '', ox = X - s.left;
-  if (s.clefc) {
+  if (clefcAtStart(s)) ox += clefW(s.clef) + 0.9;
+  else if (s.clefc) {
     const cw = clefW(s.clef);
     o += `<g class="clefhit" data-v="${s.vi}" data-t="${s.t}"><rect x="${f(ox - 0.2)}" y="${f(top - 1.5)}" width="${f(cw + 0.4)}" height="7" fill="transparent"/>${clefSvg(s.clef, ox, top)}</g>`;
     ox += cw + 0.9;
@@ -2497,7 +2502,7 @@ function staffLine(o){
   /* a plainchant line: the chant clef of its first note (a click opens the chant clefs) */
   const ch0 = o.chant ? (() => { for (let i = o.from; i < o.to; i++) { const q = o.cols[i].items.get(v); if (q && q.chCl) return q; } return null; })() : null;
   const chCl = o.chant ? (ch0 ? ch0.chCl : autoChantClef([])) : null;
-  const clef = o.chant ? chCl.k : lineClef(v, t0), govC = o.chant ? null : clefChangeAt(v, t0 > EPS && v.clefs.some(m => m.t > EPS && Math.abs(m.t - t0) < EPS) ? t0 - 0.01 : t0);
+  const clef = o.chant ? chCl.k : lineClef(v, t0), govC = o.chant ? null : clefChangeAt(v, t0);
   /* where the mouse writes notes; on the last line it reaches on to the margin, for adding at the end */
   const hx1 = o.tail ? Math.max(x1, o.tail) : x1;
   /* the times of the line's columns and where they stand, so a click can be turned into a time */
@@ -2712,10 +2717,14 @@ function staffLine(o){
           lShowLyr = true; ly = o.lyrY; sharedLyrDrawn = true;
         }
       }
+      MARK_T0 = o.chant ? null : t0;
       s += drawLayer(gv, sh.notes, lShowLyr, ly, dxMap, restDyMap, skipSet, gi === 0, gi > 0);
+      MARK_T0 = null;
     });
   } else {
+    MARK_T0 = o.chant ? null : t0;
     s += drawLayer(v, o.showNotes, o.showLyr, o.lyrY, null, null, null, true, false);
+    MARK_T0 = null;
   }
   return s;
 }
@@ -2768,19 +2777,22 @@ function buildLines0(vlist, a, b, W, opts = {}){
   if (!cols.length) return [];
   const hw = Math.max(...vlist.map(headerW));
   const emptyAll = vlist.every(v => !v.events.length);   /* nothing written yet: the staves run the whole width */
-  const indent = opts.indent || 0;
+  const indent = opts.indent || 0, indent2 = opts.indent2 || 0;
   const avail = W - hw;
   /* the ambitus stands after the clef on the piece's first line */
   const amb = ambOn() && a < EPS && !opts.chant ? AMB_IN : 0;
-  const br = breakLines(cols, avail, avail - indent - amb);
+  const br = breakLines(cols, avail - indent2, avail - indent - amb);
   const allEnd = b >= piece.end - EPS;
+  /* the first column of a system: a clef change there is drawn as the system's clef, so its room is not kept */
+  const leftAt = c => { const its = [...c.items.values()].filter(q => q && isFinite(q.left)); if (!its.length || !its.some(q => q.clefc)) return c.left;
+    return Math.min(c.left, Math.max(0, ...its.map(q => q.left - (q.clefc ? clefW(q.clef) + 0.9 : 0)))); };
   return br.map((L, li) => {
-    const ind = li === 0 ? indent : 0, ab = li === 0 ? amb : 0;
-    const startX = ind + ab + hw + cols[L.from].left;
+    const ind = li === 0 ? indent : indent2, ab = li === 0 ? amb : 0;
+    const lf = leftAt(cols[L.from]), startX = ind + ab + hw + lf;
     const last = li === br.length - 1;
     const lastCol = cols[L.to - 1];
     const natural = lastCol.x - cols[L.from].x;
-    const room = W - ind - ab - hw - cols[L.from].left - lastCol.right - (last && allEnd ? 1.6 : 2.4);
+    const room = W - ind - ab - hw - lf - lastCol.right - (last && allEnd ? 1.6 : 2.4);
     let k = natural > 0 ? room / natural : 1;
     if (last && (k > 1.3 || opts.ragged)) k = 1;
     if (last && (opts.raggedLast || opts.chant || opts.segLast)) k = Math.min(k, 1);
@@ -3114,13 +3126,13 @@ function drawSystem0(vlist, line, y, opts = {}){
       const nX = line.x0 - 0.8 - (opts.inc || 0);
       if (grp.voices.length === 1) {
         const vi = vlist.indexOf(v);
-        if (vi >= 0 && opts.names[vi]) s += `<text class="vnamehit" data-v="${v.idx}" x="${f(nX)}" y="${f(tops[k] + 2.6)}" font-size="${f(ptU('vnamePt'))}" text-anchor="end" font-style="italic">${esc(opts.names[vi])}</text>`;
+        if (vi >= 0 && opts.names[vi]) s += `<text class="vnamehit"${opts.short ? ' data-short="1"' : ''} data-v="${v.idx}" x="${f(nX)}" y="${f(tops[k] + 2.6)}" font-size="${f(ptU('vnamePt'))}" text-anchor="end" font-style="italic">${esc(opts.names[vi])}</text>`;
       } else {
         const gn = grp.voices.filter(gv => !(gv.subOf >= 0)).map(gv => ({v: gv, name: opts.names[vlist.indexOf(gv)] || ''})).filter(x => x.name);
         const step = Math.min(2.1, 4.4 / Math.max(1, gn.length));
         const y0 = tops[k] + 2.6 - (gn.length - 1) * step * 0.5;
         gn.forEach((item, idx) => {
-          s += `<text class="vnamehit" data-v="${item.v.idx}" x="${f(nX)}" y="${f(y0 + idx * step)}" font-size="${f(ptU('vnamePt') * 0.92)}" text-anchor="end" font-style="italic">${esc(item.name)}</text>`;
+          s += `<text class="vnamehit"${opts.short ? ' data-short="1"' : ''} data-v="${item.v.idx}" x="${f(nX)}" y="${f(y0 + idx * step)}" font-size="${f(ptU('vnamePt') * 0.92)}" text-anchor="end" font-style="italic">${esc(item.name)}</text>`;
         });
       }
     }
@@ -3426,7 +3438,7 @@ function buildLines(vlist, a, b, W, opts = {}){
   const push = (vl, x, y, chant) => {
     if (y <= x + EPS) return;
     /* the polyphony before a chant passage ends with its music, as the passage does (no custos into the chant) */
-    const o = chant ? Object.assign({}, opts, {indent: 0, chant: true}) : Object.assign({}, opts, poly1 ? {} : {indent: 0}, y < b - EPS ? {segLast: true} : {});
+    const o = chant ? Object.assign({}, opts, {indent: 0, indent2: 0, chant: true}) : Object.assign({}, opts, poly1 ? {} : {indent: opts.indent2 || 0}, y < b - EPS ? {segLast: true} : {});
     const L = buildLines0(vl, x, y, W, o);
     if (chant) L.forEach(l => { l.chant = true; l.vlist = vl; l.amb = 0; });
     else if (L.length) poly1 = false;
@@ -3689,11 +3701,37 @@ function sectionGroups(vlist){
   return G;
 }
 
+/* Short voice names (Samuel 2026-12-04): S, A, T, Ct, B…, written before the staves of every system after the first. Taken from
+   the name unless one is written in the Voices panel or on the page (kept in the file as *I', the Humdrum abbreviation) */
+const ABBR_OF = {superius: 'S', supremus: 'S', cantus: 'C', canto: 'C', discantus: 'D', soprano: 'S', altus: 'A', alto: 'A', contratenor: 'Ct', contra: 'Ct',
+  tenor: 'T', tenore: 'T', bassus: 'B', basso: 'B', bass: 'B', quintus: 'Q', quinto: 'Q', sextus: 'Sx', sesto: 'Sx', septimus: 'Sp', vagans: 'V',
+  triplum: 'Tr', motetus: 'M', duplum: 'D', quadruplum: 'Q', 'basso continuo': 'Bc', continuo: 'Bc', 'bassus generalis': 'Bg', medius: 'M', primus: 'P', secundus: 'Sc'};
+function autoAbbr(name){
+  const n = String(name || '').trim(); if (!n) return '';
+  const m = /^(.*?)(?:\s+(\d+|[ivx]+))?$/i.exec(n), base = m[1].toLowerCase().replace(/\s+/g, ' '), num = m[2] ? m[2].toUpperCase() : '';
+  const one = w => ABBR_OF[w] || (w[0] ? w[0].toUpperCase() + (w.length > 1 && /^[^aeiou]/i.test(w[1]) ? '' : '') : '');
+  const ab = ABBR_OF[base] || base.split(' ').filter(Boolean).map(one).join(' ');
+  return ab + num;
+}
+function shortName(v){ return APP.voiceNames === false || !v ? '' : String(v.abbr || '').trim() || autoAbbr(v.name); }
 function buildScoreItems(vlist, W, opts){
   /* the poly lines are numbered on their own: the first of them carries the voice names (a piece may open with chant) */
   let li = 0;
   const G = sectionGroups(vlist);
   if (!G) return buildLines(vlist, 0, piece.end + 1, W, opts).map(line => ({kind: 'poly', line, li: line.chant ? -1 : li++}));
+  /* "Start each section on the same system" (Samuel 2026-12-04): the music runs on as one, and each system shows the voices that
+     are shown in a section it touches, so a voice coming in at the very end of a system has its staff there already */
+  if (st.secBreak !== 'system' && st.secBreak !== 'page') {
+    const S = sectionsOf();
+    const L = buildLines(vlist, 0, piece.end + 1, W, opts);
+    for (const line of L) {
+      if (line.chant) continue;
+      const secs = S.filter(sec => sec.a < line.tEnd - EPS && sec.b > line.t0 + EPS);
+      const keep = vlist.filter(v => secs.some(sec => secShown(sec, v)));
+      if (keep.length && keep.length < vlist.length) line.vlist = keep;
+    }
+    return L.map(line => ({kind: 'poly', line, li: line.chant ? -1 : li++}));
+  }
   const out = [];
   G.forEach((g, k) => {
     if (!g.vs.length) return;
@@ -3733,7 +3771,8 @@ function layoutScore(G){
   /* a section with other voices than the first system names its voices again on its first line */
   const nameOf = v => APP.voiceNames === false ? '' : v.name;
   const secIndent = (vs, first) => first ? indent : Math.max(...vs.map(v => textW(nameOf(v), ptU('vnamePt'), true))) + 1.4;
-  const items = buildScoreItems(vlist, W, {indent, secIndent});
+  const shorts = vlist.map(shortName), indent2 = shorts.some(Boolean) ? Math.max(...shorts.map(n => textW(n, ptU('vnamePt'), true))) + 1.4 : 0;
+  const items = buildScoreItems(vlist, W, {indent, secIndent, indent2});
   /* Hide empty staves (Samuel 2026-12-04): after the first system, a voice with nothing to sing in a system is left out of it */
   if (st.hideEmpty === 'on') {
     let first = true;
@@ -3748,7 +3787,8 @@ function layoutScore(G){
     }
   }
   return paginate(G, items, vlist, (line, li) => li === 0 ? {names: line.vlist ? line.vlist.map(nameOf) : names, join: true, inc}
-    : line.secFirst && line.vlist ? {names: line.vlist.map(nameOf), join: true} : {join: true}, null);
+    : line.secFirst && line.vlist ? {names: line.vlist.map(nameOf), join: true}
+    : indent2 && !line.chant ? {names: (line.vlist || vlist).map(shortName), short: true, join: true} : {join: true}, null);
 }
 function paginate(G, lines, vlist, optsFor, sub){
   const pages = [];
@@ -4833,7 +4873,7 @@ function syncUI(){
       const s = vis(v.idx);
       const cb = (k, label) => `<td><input type="checkbox" data-i="${v.idx}" data-k="${k}" aria-label="${esc(v.name)}: ${label}"${s[k] ? ' checked' : ''}${(k === 'notes' || k === 'lyr') && !s.on ? ' disabled' : ''}></td>`;
       return `<tr data-i="${v.idx}"><td><span class="drag" data-i="${v.idx}" title="Drag to change the order" aria-hidden="true">⠿</span></td>` +
-        `<td><input class="vname" data-i="${v.idx}" value="${esc(v.name)}" aria-label="Name of the voice" title="Click to rename"></td>${cb('on', 'shown')}${cb('notes', 'notes')}${cb('lyr', 'lyrics')}${playCell(v.idx, v.name)}` +
+        `<td><input class="vname" data-i="${v.idx}" value="${esc(v.name)}" aria-label="Name of the voice" title="Click to rename"><input class="vabbr" data-i="${v.idx}" value="${esc(v.abbr || '')}" placeholder="${esc(autoAbbr(v.name))}" aria-label="Short name of ${esc(v.name)}" title="Short name, before the staves after the first system (empty: made from the name)"></td>${cb('on', 'shown')}${cb('notes', 'notes')}${cb('lyr', 'lyrics')}${playCell(v.idx, v.name)}` +
         `<td><button class="vbtn vdel" data-op="del" data-i="${v.idx}" aria-label="Remove ${esc(v.name)}" title="Remove this voice">×</button></td></tr>`;
     };
     const mainVoices = piece.voices.filter((v, i) => { v.idx = i; return !(v.subOf >= 0); });
@@ -5123,6 +5163,8 @@ function shiftVis(at, by){
 }
 const VOICE_OPS = {
   rename(i, name){ name = name.trim().slice(0, 40); if (piece.voices[i].name === name) return; commit(() => { piece.voices[i].name = name; }); },
+  /* the short name: empty (or the same as the one made from the name) goes back to the automatic one */
+  abbr(i, ab){ const v = piece.voices[i]; ab = String(ab || '').trim().slice(0, 12); if (ab === autoAbbr(v.name)) ab = ''; if ((v.abbr || '') === ab) { syncUI(); return; } commit(() => { v.abbr = ab; }); },
   clef(i, c){
     const v = piece.voices[i];
     if (v && v.sharedStaff && st.view === 'score') {
@@ -5408,6 +5450,7 @@ $('#voiceTable').addEventListener('click', e => {
 });
 $('#voiceTable').addEventListener('change', e => {
   if (e.target.classList.contains('vname')) { VOICE_OPS.rename(+e.target.dataset.i, e.target.value); return; }
+  if (e.target.classList.contains('vabbr')) { VOICE_OPS.abbr(+e.target.dataset.i, e.target.value); return; }
   if (e.target.classList.contains('vclef')) { VOICE_OPS.clef(+e.target.dataset.i, e.target.value); return; }
 });
 {
@@ -5439,7 +5482,7 @@ $('#voiceTable').addEventListener('change', e => {
   $('#voiceTable').addEventListener('pointerup', end);
   $('#voiceTable').addEventListener('pointercancel', end);
 }
-$('#voiceTable').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.classList.contains('vname')) e.target.blur(); e.stopPropagation(); });
+$('#voiceTable').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.target.classList.contains('vname') || e.target.classList.contains('vabbr'))) e.target.blur(); e.stopPropagation(); });
 /* title and composer */
 function setTitle(t){ t = String(t).trim(); if (!piece || !t) return; commit(() => { for (const k of Object.keys(piece.meta)) if (k.startsWith('OTL') || k === 'OPR') delete piece.meta[k]; piece.meta.OTL = t; }); }
 function setComposer(c){ if (!piece) return; c = String(c).trim(); commit(() => { delete piece.meta.COA; if (c) piece.meta.COM = c; else delete piece.meta.COM; }); }
@@ -8147,6 +8190,7 @@ function editInPlace(el, value, label, commitFn, opts = {}){
 }
 function renameInPlace(el){
   const vi = +el.dataset.v, v = piece && piece.voices[vi]; if (!v) return;
+  if (el.dataset.short) { editInPlace(el, shortName(v), 'Short name of the voice', val => VOICE_OPS.abbr(vi, val)); return; }
   editInPlace(el, v.name, 'Name of the voice', val => VOICE_OPS.rename(vi, val));
 }
 pagesEl.addEventListener('click', e => {

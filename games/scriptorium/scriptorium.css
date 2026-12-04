@@ -554,6 +554,8 @@ html.flatpaper .opening .page + .page{box-shadow:inset 16px 0 20px -18px rgba(0,
 .voices{border-collapse:collapse;margin:2px 4px}
 .voices input.vname{font:inherit;font-size:16px;width:9em;padding:3px 6px;min-height:30px;height:30px;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--text)}
 .voices input.vname:hover,.voices input.vname:focus{border-color:var(--line);background:var(--ground)}
+.voices input.vabbr{font:inherit;font-size:15px;width:3.2em;padding:3px 5px;min-height:30px;height:30px;margin-left:4px;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--text);text-align:center}
+.voices input.vabbr:focus{background:var(--ground)}
 .voices select.vclef{font:inherit;font-size:15px;min-height:30px;height:30px;padding:0 4px;border:1px solid var(--line);border-radius:6px;background:var(--ground);color:var(--text)}
 .voices .vbtn{height:30px;min-height:30px;padding:0 8px;font-size:15px}
 .voices .vdel{width:30px;padding:0;color:var(--muted)}
