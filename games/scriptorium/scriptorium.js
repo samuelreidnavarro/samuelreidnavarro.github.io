@@ -81,7 +81,7 @@ ${APP.popsBeforeVoices || ''}
           <div class="subhead">Notation</div>
           <span class="lab">Notation</span><div class="btns" id="notaSeg" role="group" aria-label="Notation"><button class="tb" data-v="real" title="White mensural notation">White</button><button class="tb" data-v="black" title="Black mensural notation, for this piece only: filled notes, the semiminima with a flag, coloration in red">Black</button><button class="tb" data-v="fake" title="Modern rhythm, with ties and triplets">Modern</button></div>
           <span class="lab" id="headLab">Note heads</span><div class="btns" id="headSeg" role="group" aria-label="Note heads in modern notation"><button class="tb" data-v="modern" title="Round modern note heads (in modern notation)">Modern</button><button class="tb" data-v="old" title="Lozenge note heads (in modern notation)">Old</button></div>
-          <span class="lab">Ligatures</span><div class="btns" id="ligSeg" role="group" aria-label="Ligatures"><button class="tb" data-v="on" title="Ligatures drawn as ligatures (in mensural notation)">On</button><button class="tb" data-v="off" title="The notes of a ligature written one by one, under a bracket">Off</button></div>
+          <span class="lab">Ligatures</span><div class="btns" id="ligSeg" role="group" aria-label="Ligatures"><button class="tb" data-v="on" title="Ligatures drawn as ligatures (in mensural notation)">On</button><button class="tb" data-v="time" title="Ligatures keep their shape but are stretched: every note starts where it falls in time, in line with the other voices">In time</button><button class="tb" data-v="off" title="The notes of a ligature written one by one, under a bracket">Off</button></div>
           <span class="lab">Stem direction</span><div class="btns" id="stemSeg" role="group" aria-label="Stem direction"><button class="tb" data-v="adaptive" title="Stems flip automatically near the top or bottom of the staff">Adaptive</button><button class="tb" data-v="strict" title="Historical mensural stem directions: minima, semiminima and fusa stems always point up; longa and maxima tails always point down (on single-voice staves)">Strict</button></div>
           <span class="lab" hidden>Clefs</span><div class="btns" id="clefSeg" role="group" aria-label="Clefs" hidden><button class="tb" data-v="modern">Modern</button><button class="tb" data-v="mens">Old</button></div>
           <span class="lab">Staff lines</span><div class="btns lines-ctl" id="linesSeg" role="group" aria-label="Staff lines"><button class="tb" data-v="5">Five</button><button class="tb" data-v="4">Four</button><input type="number" id="linesNum" min="1" max="15" step="1" inputmode="numeric" title="Custom number of staff lines (1–15)" aria-label="Number of staff lines"></div>
@@ -2264,16 +2264,26 @@ function ligShape(G, top){
   const units = [];
   for (let i = 0; i < n; i++) { if (pairAt[i]) { units.push([i, i + 1]); i++; } else units.push([i]); }
   const X = new Array(n);
+  /* Ligatures "In time" (st.lig 'time'): each note starts where it falls in time, at its own column like the other voices',
+     and the shape is stretched between them (an oblique runs on to the next note, however long) */
+  const inTime = st.lig === 'time';
   let x = G[0][1];
   /* the notes stay joined whatever their dots (a dot never opens a ligature: Samuel 2026-11-15) */
   for (const u of units) {
     if (u.length === 2) { X[u[0]] = x; X[u[1]] = x + 1.3; x += 2.6; }
     else { X[u[0]] = x; x += LIG_W[gs[u[0]]]; }
   }
+  if (inTime) for (let i = 0; i < n; i++) X[i] = Math.max(G[i][1], i ? X[i - 1] + (units.some(u => u[0] === i - 1 && u.length === 2) ? 0.8 : LIG_W[gs[i - 1]]) : -Infinity);
+  /* where each unit ends: at the next unit's first note, the last one after its note */
+  const R = new Array(n);
+  units.forEach((u, k) => {
+    const j = u[u.length - 1], xb = k < units.length - 1 ? X[units[k + 1][0]] : X[j] + (u.length === 2 ? 1.3 : LIG_W[gs[j]]);
+    for (const q of u) R[q] = xb;
+  });
   const parts = G.map(() => '');
   const TL = 3.548;
   units.forEach((u, k) => {
-    const i = u[0], j = u[u.length - 1], xa = X[i], xb = xa + (u.length === 2 ? 2.6 : LIG_W[gs[i]]);
+    const i = u[0], j = u[u.length - 1], xa = X[i], xb = R[i];
     const col = u.some(q => G[q][0].col);
     parts[i] += ligBand(xa, Y[i], xb, Y[j], col || BLACK, BLACK && col);
     /* the left side: the first note's, or the joint with the note before (both pitches) */
@@ -2286,26 +2296,26 @@ function ligShape(G, top){
   G.forEach(([q], i) => {
     if (!q.dot) return;
     const line = q.pos % 2 === 0, last = i === n - 1;
-    const u = units.find(w => w.includes(i)), w = u.length === 2 ? 1.3 : LIG_W[gs[i]];
+    const u = units.find(w => w.includes(i)), w = u.length === 2 ? 1.3 : R[i] - X[i];
     /* over the joint: the space above the higher of the two notes there */
     const hi = !last && Y[i + 1] < Y[i] ? i + 1 : i, hiLine = G[hi][0].pos % 2 === 0;
     const dy = last ? (line ? Y[i] - 0.5 : Y[i]) : (hiLine ? Y[hi] - 0.5 : Y[hi] - 1);
-    const dx = last ? X[i] + w + 0.4 : X[i] + w - 0.35, dk = q.dd ? 'D' : 'A';   /* inside: just left of the joint, clear of the next note */
+    const dx = last ? R[i] + 0.4 : X[i + 1] - 0.35, dk = q.dd ? 'D' : 'A';   /* inside: just left of the joint, clear of the next note */
     parts[i] += `<g class="dothit"><title>Punctus ${q.dd ? 'divisionis' : 'additionis'}</title><circle class="hit" cx="${f(dx)}" cy="${f(dy)}" r="0.55" fill="transparent"/><circle class="ink" cx="${f(dx)}" cy="${f(dy)}" r="0.2"/><text class="dotkind hit" x="${f(dx + 0.34)}" y="${f(dy + 0.24)}" font-size="0.85" font-style="normal">${dk}</text></g>`;
   });
   /* stems */
   if (cop) parts[0] += ligV(X[0], Y[0] - TL, Y[0]);
   else if (lk === 'sp') { /* sine proprietate: no initial left stem */ }
   else if (gs[0] === 'B' && down(1)) parts[0] += ligV(X[0], Y[0], Y[0] + TL);
-  else if (gs[0] === 'L' && !down(1)) parts[0] += ligV(X[0] + LIG_W.L - 0.12, Y[0], Y[0] + TL);
+  else if (gs[0] === 'L' && !down(1)) parts[0] += ligV(R[0] - 0.12, Y[0], Y[0] + TL);
   else if (!(gs[0] === 'Mx' || (gs[0] === 'L' && down(1)) || (gs[0] === 'B' && !down(1)))) return false;
   for (let i = 1; i < n - 1; i++) {
     if (cop && i === 1) continue;
-    if (gs[i] === 'L') parts[i] += ligV(X[i] + LIG_W.L - 0.12, Y[i], Y[i] + TL);
+    if (gs[i] === 'L') parts[i] += ligV(R[i] - 0.12, Y[i], Y[i] + TL);
   }
   const L = n - 1;
   if (!(cop && L === 1)) {
-    if (gs[L] === 'L' && !down(L)) parts[L] += ligV(X[L] + LIG_W.L - 0.12, Y[L], Y[L] + TL);
+    if (gs[L] === 'L' && !down(L)) parts[L] += ligV(R[L] - 0.12, Y[L], Y[L] + TL);
     if (gs[L] === 'B' && down(L) && !finalObl) return false;
   }
   G.forEach(([q], i) => { q.ligSvg = parts[i] || '<g/>'; q.ligX = X[i]; });
@@ -10927,7 +10937,7 @@ const HELP_ENTRIES = [
   /* Mensural Notation */
   {id:'ligature', cat:'Mensural', title:'Ligatures & Ligature kind', keys:'L', tags:'ligature ligatura recta obliqua cop cum opposita proprietate sp sine proprietate join neume',
    where:'Editing bar → Ligature (hover for kind)', sel:'#ligBtn', openEditBar:true, openPop:'#popLig',
-   desc:'Select 2 or more notes (Shift+Click or Shift+Arrows) and press L (or click Ligature) to join them into a mensural ligature (or split an existing one). Hover or open the dropdown under Ligature to choose Auto, Recta, Obliqua, c.o.p., or s.p. In plainchant, L joins the selected notes into a neume.'},
+   desc:'Select 2 or more notes (Shift+Click or Shift+Arrows) and press L (or click Ligature) to join them into a mensural ligature (or split an existing one). Hover or open the dropdown under Ligature to choose Auto, Recta, Obliqua, c.o.p., or s.p. In plainchant, L joins the selected notes into a neume. How ligatures are shown is set in Engraving → Ligatures: On (drawn compact, as in the sources), In time (the same shape, stretched so every note starts where it falls in time, in line with the other voices) or Off (single notes under a bracket).'},
   {id:'coloration', cat:'Mensural', title:'Coloration (Black / Red notes)', keys:'K', tags:'coloration coloratio hemiolia sesquialtera blackened third imperfect',
    where:'Editing bar → Coloration', sel:'#colBtn', openEditBar:true,
    desc:'Toggles true rhythmic coloration on the selected note(s): blackened in white mensural notation (or red in black mensural notation), reducing a perfect value to two-thirds (hemiola / sesquialtera).'},
