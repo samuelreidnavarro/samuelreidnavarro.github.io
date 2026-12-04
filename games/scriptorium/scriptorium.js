@@ -57,22 +57,27 @@ ${APP.popsBeforeVoices || ''}
           <span class="lab">Format</span><div class="btns" id="viewList" role="group" aria-label="Format"><button class="tb" data-v="score">Score</button><button class="tb" data-v="parts">Parts</button><button class="tb" data-v="choir">Choirbook</button></div>
           <span class="lab">Size</span><div class="btns" id="paperSeg" role="group" aria-label="Size"><button class="tb" data-v="A3">A3</button><button class="tb" data-v="A4">A4</button><button class="tb" data-v="A5">A5</button><button class="tb" data-v="web" title="The music fills the window, without pages">Web</button></div>
           <span class="lab pageonly">Orientation</span><div class="btns pageonly" id="orientSeg" role="group" aria-label="Orientation"><button class="tb" data-v="portrait">Portrait</button><button class="tb" data-v="landscape">Landscape</button></div>
-          <div class="subhead">Plainchant</div>
-          <span class="lab">Chant lines</span><div class="btns" id="chAlignSeg" role="group" aria-label="Plainchant alignment"><button class="tb" data-v="left" title="Chant lines start at the left margin">Left</button><button class="tb" data-v="center" title="Chant lines centred on the page">Center</button><button class="tb" data-v="right" title="Chant lines end at the right margin">Right</button></div>
-          <span class="lab">Chant notes</span><div class="btns" id="chStyleSeg" role="group" aria-label="Plainchant note style"><button class="tb" data-v="classic" title="Light square notes">Classic</button><button class="tb" data-v="solid" title="Bigger, blockier notes of an older look">Solid</button></div>
           <div class="subhead">Staves &amp; Notes</div>
           <label class="ctl" for="size">Staff size</label><div class="rng-wrap" data-for="size"><input type="range" id="size" min="1" max="7" step="0.05"><div class="rng-meta"><button type="button" class="rng-bound" data-end="min" title="Click to change minimum"></button><span class="rng-val" title="Current value"></span><button type="button" class="rng-bound" data-end="max" title="Click to change maximum"></button></div></div>
           <span class="lab-lock"><label class="ctl" for="noteSize">Note size</label><button type="button" class="lockbtn" id="sizeLock" aria-pressed="true" aria-label="Lock note size to staff size" title="Locked to staff size — click to adjust independently"></button></span><div class="rng-wrap" data-for="noteSize"><input type="range" id="noteSize" min="1" max="7" step="0.05"><div class="rng-meta"><button type="button" class="rng-bound" data-end="min" title="Click to change minimum"></button><span class="rng-val" title="Current value"></span><button type="button" class="rng-bound" data-end="max" title="Click to change maximum"></button></div></div>
+          <span class="lab">Hide empty staves</span><div class="btns" id="hideEmptySeg" role="group" aria-label="Hide empty staves"><button class="tb" data-v="on" title="A staff with nothing to sing in a system is left out of that system (never in the first system)">On</button><button class="tb" data-v="off" title="Every voice has its staff in every system">Off</button></div>
+          <button type="button" class="tb morebtn" id="stavesMore" aria-expanded="false" title="Staff and note colours and thickness">More<svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4.2 6 8.4 10 4.2 8.9 3.1 6 6.1 3.1 3.1Z"/></svg></button>
+          <div class="moreset" id="stavesMoreSet" hidden>
           <span class="lab">Staff colour</span><div class="swatches" id="staffSeg" role="group" aria-label="Staff colour"></div>
           <span class="lab-lock"><span class="lab">Note colour</span><button type="button" class="lockbtn" id="colLock" aria-pressed="true" aria-label="Lock note colour to staff colour" title="Locked to staff colour — click to adjust independently"></button></span><div class="swatches" id="noteColSeg" role="group" aria-label="Note colour"></div>
           <label class="ctl" for="thickL" title="Thicker staff lines, barlines and ledger lines">Staff line thickness</label><div class="rng-wrap" data-for="thickL"><input type="range" id="thickL" min="0" max="0.16" step="0.005"><div class="rng-meta"><button type="button" class="rng-bound" data-end="min" title="Click to change minimum"></button><span class="rng-val" title="Current value"></span><button type="button" class="rng-bound" data-end="max" title="Click to change maximum"></button></div></div>
           <label class="ctl" for="thick" title="Thicker notes, rests, clefs, signs, stems and ties">Note thickness</label><div class="rng-wrap" data-for="thick"><input type="range" id="thick" min="0" max="0.16" step="0.005"><div class="rng-meta"><button type="button" class="rng-bound" data-end="min" title="Click to change minimum"></button><span class="rng-val" title="Current value"></span><button type="button" class="rng-bound" data-end="max" title="Click to change maximum"></button></div></div>
+          </div>
           <div class="subhead">Spacing</div>
           <label class="ctl" for="hs">Horizontal spacing</label><div class="rng-wrap" data-for="hs"><input type="range" id="hs" min="-0.4" max="1.2" step="0.01"><div class="rng-meta"><button type="button" class="rng-bound" data-end="min" title="Click to change minimum"></button><span class="rng-val" title="Current value"></span><button type="button" class="rng-bound" data-end="max" title="Click to change maximum"></button></div></div>
+          <span class="lab">Even spacing</span><div class="btns" id="evenSeg" role="group" aria-label="Even spacing"><button class="tb" data-v="on" title="Every note takes room in proportion to its length, in reading and in note input alike">On</button><button class="tb" data-v="off" title="The music keeps its engraved spacing">Off</button></div>
           <label class="ctl" for="vs">Vertical spacing</label><div class="rng-wrap" data-for="vs"><input type="range" id="vs" min="0" max="2" step="0.02"><div class="rng-meta"><button type="button" class="rng-bound" data-end="min" title="Click to change minimum"></button><span class="rng-val" title="Current value"></span><button type="button" class="rng-bound" data-end="max" title="Click to change maximum"></button></div></div>
           <span class="lab">Allow measures across systems</span><div class="btns" id="measSeg" role="group" aria-label="Allow measures across systems"><button class="tb" data-v="on" title="A line of music may end in the middle of a measure, wherever it is full">Yes</button><button class="tb" data-v="off" title="A line of music always ends at a barline, so a measure is never split between two lines (unless one measure is longer than a whole line)">No</button></div>
           <span class="lab">Equal staff distances</span><div class="btns" id="eqSeg" role="group" aria-label="Equal staff distances"><button class="tb" data-v="on" title="All staves of a system the same distance apart">On</button><button class="tb" data-v="off" title="Each staff as close to the one above as its notes, stems and words allow">Off</button></div>
           <label class="ctl" for="ss">Space between systems</label><div class="rng-wrap" data-for="ss"><input type="range" id="ss" min="0" max="3" step="0.05"><div class="rng-meta"><button type="button" class="rng-bound" data-end="min" title="Click to change minimum"></button><span class="rng-val" title="Current value"></span><button type="button" class="rng-bound" data-end="max" title="Click to change maximum"></button></div></div>
+          <div class="subhead">Plainchant</div>
+          <span class="lab">Chant lines</span><div class="btns" id="chAlignSeg" role="group" aria-label="Plainchant alignment"><button class="tb" data-v="left" title="Chant lines start at the left margin">Left</button><button class="tb" data-v="center" title="Chant lines centred on the page">Center</button><button class="tb" data-v="right" title="Chant lines end at the right margin">Right</button></div>
+          <span class="lab">Chant notes</span><div class="btns" id="chStyleSeg" role="group" aria-label="Plainchant note style"><button class="tb" data-v="classic" title="Light square notes">Classic</button><button class="tb" data-v="solid" title="Bigger, blockier notes of an older look">Solid</button></div>
         </div></div>
       </div></div>
       <div class="podg"><div class="pop" id="popLook">
@@ -118,12 +123,11 @@ ${APP.popsBeforeVoices || ''}
           <span class="lab" id="flowLab">Pages</span><div class="btns" id="flowSeg" role="group" aria-label="Pages"><button class="tb" data-v="vertical">Vertical</button><button class="tb" data-v="horizontal">Horizontal</button></div>
           <span class="lab" id="scrollLab">Scroll</span><div class="btns" id="scrollSeg" role="group" aria-label="Scroll"><button class="tb" data-v="vertical" title="Systems below each other">Vertical</button><button class="tb" data-v="horizontal" title="The score as one long line, scrolling sideways">Horizontal</button></div>
           <span class="lab">Paper colour</span><div class="swatches" id="paperColSeg" role="group" aria-label="Paper colour"></div>
-          <span class="lab">Dark mode</span><div class="btns" id="darkSeg" role="group" aria-label="Dark mode"><button class="tb" data-v="on">On</button><button class="tb" data-v="off">Off</button></div>
+          <span class="lab">Dark mode</span><div class="btns" id="darkSeg" role="group" aria-label="Dark mode"><button class="tb" data-v="auto" title="Light or dark as your device is set (many devices turn dark in the evening)">Auto</button><button class="tb" data-v="on">On</button><button class="tb" data-v="off">Off</button></div>
           <span class="lab">Interface font</span><div class="btns" id="sysFontSeg" role="group" aria-label="Interface font"><button class="tb" data-v="off" title="Menus, buttons and panels in IM Fell English, like the music">Serif</button><button class="tb" data-v="on" title="Menus, buttons and panels in a plain sans-serif (Helvetica, or a free look-alike); the music is not changed">Sans-serif</button></div>
           <label class="ctl" for="idleSec" title="How long the controls wait, after the mouse stops, before they fold away (0 = never)">Hide controls after</label><span class="pt-field"><input type="number" id="idleSec" min="0" max="600" step="1" inputmode="numeric" aria-label="Hide controls after, in seconds (0 = never)"><span>s (0 = never)</span></span>
           <label class="ctl" for="glassRange" title="How transparent the menus and buttons are">Window transparency</label><input type="range" id="glassRange" min="0" max="0.95" step="0.01" data-num-scale="100" data-num-unit="%">
           <label class="ctl" for="gridRange" title="How strongly the grid lines show in Note input">Grid intensity</label><input type="range" id="gridRange" min="0.3" max="5" step="0.05">
-          <span class="lab">Even spacing</span><div class="btns" id="evenSeg" role="group" aria-label="Even spacing"><button class="tb" data-v="on" title="Every note takes room in proportion to its length, in reading and in note input alike">On</button><button class="tb" data-v="off" title="The music keeps its engraved spacing">Off</button></div>
           <div class="subhead">Critical apparatus</div>
           <span class="lab">Commentary</span><div class="btns" id="annSeg" role="group" aria-label="Editorial commentary"><button class="tb" data-v="on">Show</button><button class="tb" data-v="off">Hide</button><button class="tb" id="openCritBtn" type="button" title="Open the Critical Notes drawer">Notes…</button></div>
           <span class="lab">Ossias</span><div class="btns" id="ossiaSeg" role="group" aria-label="Variant ossias"><button class="tb" data-v="on">Show</button><button class="tb" data-v="off">Hide</button></div>
@@ -1337,7 +1341,7 @@ const KEY = APP.store + ':v1';
 const st = {
   inc: {}, thick: 0, thickL: 0, eq: 'off', piece: FIRST, view: 'score', nota: 'real', clefs: 'mens', bars: 'full', staff: 'red', noteCol: 'black', colLock: 'off', dashes: 'on', ed: 'on', heads: 'modern', stems: 'adaptive', accStyle: 'modern', origText: 'modern', ann: 'on', ossia: 'on',
   size: 1.75, noteSize: 1.75, sizeLock: 'on', lyrFont: 'fell', lyrPt: 8.5, printPaper: 'A4', bounds: {}, staves: {},
-  evenWrite: 'on', even: 'off', measAcross: 'on', hs: 0.6, vs: 1, tempo: 60, unit: 'S', beatHand: true, beatPend: false, beatTick: false, handOp: 1, handSize: 1, vol: 70, loop: false, verse: 0, paper: 'A4', orient: 'portrait', flow: 'vertical', paperCol: 'parchment', vis: {}, lines: '5', dark: 'off', lig: 'on', mens: 'on', webScroll: 'vertical', zoom: 1, bnum: 'off', bunit: 'bar', bpos: 'top', chAlign: 'left', chStyle: 'classic', secBreak: 'same', secAuto: 'off',
+  evenWrite: 'on', even: 'off', measAcross: 'on', hs: 0.6, vs: 1, tempo: 60, unit: 'S', beatHand: true, beatPend: false, beatTick: false, handOp: 1, handSize: 1, vol: 70, loop: false, verse: 0, paper: 'A4', orient: 'portrait', flow: 'vertical', paperCol: 'parchment', vis: {}, lines: '5', dark: 'auto', hideEmpty: 'off', lig: 'on', mens: 'on', webScroll: 'vertical', zoom: 1, bnum: 'off', bunit: 'bar', bpos: 'top', chAlign: 'left', chStyle: 'classic', secBreak: 'same', secAuto: 'off',
   ...(APP.defaults || {})
 };
 const HAD_SAVED = !!localStorage.getItem(KEY);
@@ -1377,7 +1381,7 @@ if (st.bars === 'mstrich') st.bars = 'full';
 /* barlines now stand in each staff only; everyone starts again from those */
 if (st.barsV !== 2) { st.bars = 'full'; st.barsV = 2; }
 /* presets (shared by the apps through the browser): the two built-in ones and the ones Samuel saves; one of them opens every score */
-const PRESET_KEYS = ['thick', 'thickL', 'eq', 'nota', 'heads', 'stems', 'accStyle', 'clefs', 'bars', 'bnum', 'bunit', 'bpos', 'staff', 'noteCol', 'colLock', 'lines', 'paperCol', 'size', 'noteSize', 'sizeLock', 'lyrFont', 'lyrPt', 'titleFont', 'vnameFont', 'stextFont', 'titlePt', 'vnamePt', 'stextPt', 'hs', 'vs', 'ss', 'dashes', 'ed', 'lig', 'view', 'paper', 'printPaper', 'orient', 'flow'];
+const PRESET_KEYS = ['thick', 'thickL', 'eq', 'nota', 'heads', 'stems', 'accStyle', 'clefs', 'bars', 'bnum', 'bunit', 'bpos', 'staff', 'noteCol', 'colLock', 'lines', 'paperCol', 'size', 'noteSize', 'sizeLock', 'lyrFont', 'lyrPt', 'titleFont', 'vnameFont', 'stextFont', 'titlePt', 'vnamePt', 'stextPt', 'hs', 'vs', 'ss', 'dashes', 'ed', 'lig', 'hideEmpty', 'view', 'paper', 'printPaper', 'orient', 'flow'];
 const MENS1 = {eq: 'off', nota: 'real', stems: 'adaptive', accStyle: 'modern', clefs: 'modern', bars: 'out', bnum: 'line', bunit: 'bar', bpos: 'top', staff: 'black', noteCol: 'black', colLock: 'on', lines: '5', paperCol: 'white', size: 1.5, noteSize: 1.5, sizeLock: 'on', lyrFont: 'fell', lyrPt: 8.5, titlePt: 17, vnamePt: 9, stextPt: 9.5, hs: 0.47, vs: 0.6, ss: 0.8, dashes: 'on', ed: 'on', lig: 'on', view: 'score', paper: 'A4', printPaper: 'A4', orient: 'portrait', flow: 'vertical'};
 const MENS2 = {...MENS1, bars: 'none', bnum: 'off', clefs: 'mens', size: 1.65, noteSize: 1.65, dashes: 'off'};
 const CF1 = {eq: 'off', nota: 'real', stems: 'adaptive', accStyle: 'modern', clefs: 'modern', bars: 'none', bnum: 'off', bunit: 'bar', bpos: 'top', staff: 'red', noteCol: 'black', colLock: 'off', lines: '5', paperCol: 'parchment', size: 3.6, noteSize: 3.6, sizeLock: 'on', lyrFont: 'fell', lyrPt: 8.5, titlePt: 17, vnamePt: 9, stextPt: 9.5, hs: 0.47, vs: 0.6, ss: 0.85, dashes: 'on', ed: 'on', lig: 'on', view: 'score', paper: 'web', printPaper: 'A4'};
@@ -1398,7 +1402,7 @@ if (!IS_CAT) Object.defineProperty(st, 'clefs', {get: () => 'mens', set: () => {
 /* an app may open at a staff size of its own, whatever the preset says (CAT Melodia: a big staff for the query melody, Samuel 2026-11-24) */
 if (APP.startSize) { st.size = st.noteSize = APP.startSize; }
 /* changing an engraving setting unticks the ticked preset: the settings are now "current settings" of their own */
-const LOOK_KEYS = ['thick', 'thickL', 'eq', 'nota', 'heads', 'stems', 'accStyle', 'clefs', 'bars', 'bnum', 'bunit', 'bpos', 'staff', 'noteCol', 'colLock', 'lines', 'paperCol', 'size', 'noteSize', 'sizeLock', 'lyrFont', 'lyrPt', 'titleFont', 'vnameFont', 'stextFont', 'titlePt', 'vnamePt', 'stextPt', 'hs', 'vs', 'ss', 'dashes', 'ed', 'lig'];
+const LOOK_KEYS = ['thick', 'thickL', 'eq', 'nota', 'heads', 'stems', 'accStyle', 'clefs', 'bars', 'bnum', 'bunit', 'bpos', 'staff', 'noteCol', 'colLock', 'lines', 'paperCol', 'size', 'noteSize', 'sizeLock', 'lyrFont', 'lyrPt', 'titleFont', 'vnameFont', 'stextFont', 'titlePt', 'vnamePt', 'stextPt', 'hs', 'vs', 'ss', 'dashes', 'ed', 'lig', 'hideEmpty'];
 function presetDrift(){
   const S = presetStore(); if (!S.active) return;
   const P = presetAll().find(q => q.name === S.active);
@@ -3579,6 +3583,19 @@ function layoutScore(G){
   const nameOf = v => APP.voiceNames === false ? '' : v.name;
   const secIndent = (vs, first) => first ? indent : Math.max(...vs.map(v => textW(nameOf(v), ptU('vnamePt'), true))) + 1.4;
   const items = buildScoreItems(vlist, W, {indent, secIndent});
+  /* Hide empty staves (Samuel 2026-12-04): after the first system, a voice with nothing to sing in a system is left out of it */
+  if (st.hideEmpty === 'on') {
+    let first = true;
+    for (const it of items) {
+      const line = it.line;
+      if (!line || line.chant) continue;
+      if (first) { first = false; continue; }
+      const base = line.vlist || vlist;
+      const sings = v => v.syms.some(q => !q.rest && !q.phantom && q.t < line.tEnd - EPS && q.t + q.d > line.t0 + EPS);
+      const keep = base.filter(v => sings(v) || (v.subOf >= 0 ? false : base.some(w => w.subOf === v.idx && sings(w))));
+      if (keep.length && keep.length < base.length) line.vlist = keep;
+    }
+  }
   return paginate(G, items, vlist, (line, li) => li === 0 ? {names: line.vlist ? line.vlist.map(nameOf) : names, join: true, inc}
     : line.secFirst && line.vlist ? {names: line.vlist.map(nameOf), join: true} : {join: true}, null);
 }
@@ -4517,7 +4534,7 @@ function syncUI(){
   try { sendList(); } catch (e) {}
   try { renderSections(); } catch (e) {}
   if (st.webWas) { st.webWas = false; if (st.paper === 'A4') st.paper = 'web'; save(); }   /* the old Web-to-A4 stand-in */
-  const segs = {'#viewList': 'view', '#headSeg': 'heads', '#stemSeg': 'stems', '#accSeg': 'accStyle', '#clefSeg': 'clefs', '#barSeg': 'bars', '#orientSeg': 'orient', '#flowSeg': 'flow', '#staffSeg': 'staff', '#noteColSeg': 'noteCol', '#dashSeg': 'dashes', '#edSeg': 'ed', '#linesSeg': 'lines', '#darkSeg': 'dark', '#ligSeg': 'lig', '#scrollSeg': 'webScroll', '#eqSeg': 'eq', '#evenSeg': 'even', '#measSeg': 'measAcross', '#bposSeg': 'bpos', '#chAlignSeg': 'chAlign', '#chStyleSeg': 'chStyle', '#sysFontSeg': 'sysFont'};
+  const segs = {'#viewList': 'view', '#headSeg': 'heads', '#stemSeg': 'stems', '#accSeg': 'accStyle', '#clefSeg': 'clefs', '#barSeg': 'bars', '#orientSeg': 'orient', '#flowSeg': 'flow', '#staffSeg': 'staff', '#noteColSeg': 'noteCol', '#dashSeg': 'dashes', '#edSeg': 'ed', '#linesSeg': 'lines', '#darkSeg': 'dark', '#ligSeg': 'lig', '#hideEmptySeg': 'hideEmpty', '#scrollSeg': 'webScroll', '#eqSeg': 'eq', '#evenSeg': 'even', '#measSeg': 'measAcross', '#bposSeg': 'bpos', '#chAlignSeg': 'chAlign', '#chStyleSeg': 'chStyle', '#sysFontSeg': 'sysFont'};
   $('#bnumSel').value = st.bnum || 'off'; $('#bunitSel').value = st.bunit || 'bar';
   $('#lyrFontSel').value = st.lyrFont || 'fell';
   for (const sel of ['#lyrFontSel', ...TEXT_FONTS.map(x => x[1])]) { const o = $(sel).selectedOptions[0]; $(sel).style.fontFamily = o ? o.dataset.font : ''; }
@@ -4743,7 +4760,9 @@ $('#paperSeg').addEventListener('click', e => { const b = e.target.closest('butt
     s2.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const o = seg.querySelector(`button[data-v="${CSS.escape(b.dataset.v)}"]`); if (o) o.click(); });
   });
 }
-segInit('#evenSeg', 'even'); segInit('#measSeg', 'measAcross'); segInit('#orientSeg', 'orient'); segInit('#flowSeg', 'flow', () => { viewerEl.scrollLeft = 0; syncNav(); });
+segInit('#evenSeg', 'even'); segInit('#hideEmptySeg', 'hideEmpty');
+$('#stavesMore').addEventListener('click', e => { const set = $('#stavesMoreSet'), b = e.currentTarget; set.hidden = !set.hidden; b.setAttribute('aria-expanded', String(!set.hidden)); });
+ segInit('#measSeg', 'measAcross'); segInit('#orientSeg', 'orient'); segInit('#flowSeg', 'flow', () => { viewerEl.scrollLeft = 0; syncNav(); });
 $('#staffSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; st.staff = b.dataset.v; if (st.colLock !== 'off') st.noteCol = st.staff; save(); syncUI(); render(); });
 $('#staffPick').addEventListener('input', e => { st.staff = e.target.value; if (st.colLock !== 'off') st.noteCol = st.staff; save(); syncUI(); });
 $('#noteColSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; st.noteCol = b.dataset.v; if (st.colLock !== 'off') st.staff = st.noteCol; save(); syncUI(); render(); });
@@ -6431,7 +6450,7 @@ function meiToKern(txt, fileName){
    of the old version into the new one before it is read. */
 const CB_VERSION = 1;
 /* the settings of the layout and look that go into the file (not personal choices such as dark mode, window transparency, volume or tempo) */
-const CB_SETTINGS = ['even', 'chAlign', 'chStyle', 'secBreak', 'secAuto', 'size', 'noteSize', 'sizeLock', 'thick', 'thickL', 'eq', 'nota', 'heads', 'stems', 'accStyle', 'clefs', 'bars', 'mens', 'bnum', 'bunit', 'bpos', 'staff', 'noteCol', 'colLock', 'dashes', 'ed', 'lig', 'lines', 'paperCol', 'lyrFont', 'lyrPt', 'titleFont', 'vnameFont', 'stextFont', 'titlePt', 'vnamePt', 'stextPt', 'hs', 'vs', 'ss', 'measAcross', 'origText', 'ann', 'ossia', 'verse', 'view', 'paper', 'printPaper', 'orient', 'flow', 'webScroll'];
+const CB_SETTINGS = ['even', 'hideEmpty', 'chAlign', 'chStyle', 'secBreak', 'secAuto', 'size', 'noteSize', 'sizeLock', 'thick', 'thickL', 'eq', 'nota', 'heads', 'stems', 'accStyle', 'clefs', 'bars', 'mens', 'bnum', 'bunit', 'bpos', 'staff', 'noteCol', 'colLock', 'dashes', 'ed', 'lig', 'lines', 'paperCol', 'lyrFont', 'lyrPt', 'titleFont', 'vnameFont', 'stextFont', 'titlePt', 'vnamePt', 'stextPt', 'hs', 'vs', 'ss', 'measAcross', 'origText', 'ann', 'ossia', 'verse', 'view', 'paper', 'printPaper', 'orient', 'flow', 'webScroll'];
 /* what belongs to one piece: kept in st under the key of the piece */
 const CB_PIECE_ITEMS = ['vis', 'inc', 'incClef', 'staves', 'black', 'bounds', 'amb', 'secVis'];
 /* from an older version of the file to the next: {from: object} where the object is {settings, items} (nothing yet: this is version 1) */

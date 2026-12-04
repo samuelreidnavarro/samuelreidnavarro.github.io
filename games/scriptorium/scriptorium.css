@@ -1491,3 +1491,10 @@ html.sticky-tools.embedded .tools{top:var(--toolsShift,0px)}
 #secBody .secout{flex:0 0 30px;width:30px;height:30px;min-width:30px;padding:0;margin:0;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line,#ccc);border-radius:8px;background:none;color:var(--ink,#2A2218);cursor:pointer}
 #secBody .secout:hover{background:color-mix(in srgb,var(--accent,#8B2E22) 12%,transparent);color:var(--accent,#8B2E22)}
 #secBody .secout svg{width:17px;height:17px;fill:currentColor}
+
+/* Layout → Staves & Notes: the colours and thickness folded under More */
+.staffset .morebtn{grid-column:1/-1;justify-self:start;display:inline-flex;align-items:center;gap:4px}
+.staffset .morebtn .chev{width:12px;height:12px;transition:transform .15s}
+.staffset .morebtn[aria-expanded="true"] .chev{transform:rotate(180deg)}
+.staffset .moreset{display:contents}
+.staffset .moreset[hidden]{display:none}

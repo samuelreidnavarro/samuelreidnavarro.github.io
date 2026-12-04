@@ -443,12 +443,15 @@
   $('#linkBtn').addEventListener('click', () => { copyLink().catch(() => toast('The link could not be made.')); });
 
   /* ---------------- the dark room: around the parchment, and the website page with it ---------------- */
+  /* Auto (Samuel 2026-12-04): follow the device's own light or dark setting, and change with it */
+  const darkMQ = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
   H.dark = () => {
-    const on = st.dark === 'on';
+    const on = st.dark === 'on' || (st.dark === 'auto' && !!darkMQ && darkMQ.matches);
     document.documentElement.classList.toggle('dark', on);
     if (EMBED) try { parent.postMessage({[APP.msg + 'Dark']: on}, '*'); } catch (e) {}
   };
   H.dark();
+  if (darkMQ) { const f = () => { if (st.dark === 'auto') H.dark(); }; darkMQ.addEventListener ? darkMQ.addEventListener('change', f) : darkMQ.addListener(f); }
   window.__share = {pack, unpack, pageSvg, pdf: makePdf, buildPdf, pageOps};
 
   /* ---------------- ?example=1: only the music, for another page (Samuel's Musical Lexicon) ----------------
