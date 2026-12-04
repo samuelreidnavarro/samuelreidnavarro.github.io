@@ -87,6 +87,7 @@ ${APP.popsBeforeVoices || ''}
           <span class="lab">Notation</span><div class="btns" id="notaSeg" role="group" aria-label="Notation"><button class="tb" data-v="real" title="White mensural notation">White</button><button class="tb" data-v="black" title="Black mensural notation, for this piece only: filled notes, the semiminima with a flag, coloration in red">Black</button><button class="tb" data-v="fake" title="Modern rhythm, with ties and triplets">Modern</button></div>
           <span class="lab" id="headLab">Note heads</span><div class="btns" id="headSeg" role="group" aria-label="Note heads in modern notation"><button class="tb" data-v="modern" title="Round modern note heads (in modern notation)">Modern</button><button class="tb" data-v="old" title="Lozenge note heads (in modern notation)">Old</button></div>
           <span class="lab">Ligatures</span><div class="btns" id="ligSeg" role="group" aria-label="Ligatures"><button class="tb" data-v="on" title="Ligatures drawn as ligatures (in mensural notation)">On</button><button class="tb" data-v="time" title="Ligatures keep their shape but are stretched: every note starts where it falls in time, in line with the other voices">In time</button><button class="tb" data-v="off" title="The notes of a ligature written one by one, under a bracket">Off</button></div>
+          <span class="lab">Ties</span><div class="btns" id="tiesSeg" role="group" aria-label="Ties in white and black notation"><button class="tb" data-v="black" title="A note too long for one note value is written in pieces joined by a black tie, as in 16th-century sources">Black</button><button class="tb" data-v="red" title="The same ties in red: in 15th-century music such a note usually points to an error, so they mark a place to look at">Red</button></div>
           <span class="lab">Stem direction</span><div class="btns" id="stemSeg" role="group" aria-label="Stem direction"><button class="tb" data-v="adaptive" title="Stems flip automatically near the top or bottom of the staff">Adaptive</button><button class="tb" data-v="strict" title="Historical mensural stem directions: minima, semiminima and fusa stems always point up; longa and maxima tails always point down (on single-voice staves)">Strict</button></div>
           <span class="lab" hidden>Clefs</span><div class="btns" id="clefSeg" role="group" aria-label="Clefs" hidden><button class="tb" data-v="modern">Modern</button><button class="tb" data-v="mens">Old</button></div>
           <span class="lab">Staff lines</span><div class="btns lines-ctl" id="linesSeg" role="group" aria-label="Staff lines"><button class="tb" data-v="5">Five</button><button class="tb" data-v="4">Four</button><input type="number" id="linesNum" min="1" max="15" step="1" inputmode="numeric" title="Custom number of staff lines (1–15)" aria-label="Number of staff lines"></div>
@@ -1341,7 +1342,7 @@ const KEY = APP.store + ':v1';
 const st = {
   inc: {}, thick: 0, thickL: 0, eq: 'off', piece: FIRST, view: 'score', nota: 'real', clefs: 'mens', bars: 'full', staff: 'red', noteCol: 'black', colLock: 'off', dashes: 'on', ed: 'on', heads: 'modern', stems: 'adaptive', accStyle: 'modern', origText: 'modern', ann: 'on', ossia: 'on',
   size: 1.75, noteSize: 1.75, sizeLock: 'on', lyrFont: 'fell', lyrPt: 8.5, printPaper: 'A4', bounds: {}, staves: {},
-  evenWrite: 'on', even: 'off', measAcross: 'on', hs: 0.6, vs: 1, tempo: 60, unit: 'S', beatHand: true, beatPend: false, beatTick: false, handOp: 1, handSize: 1, vol: 70, loop: false, verse: 0, paper: 'A4', orient: 'portrait', flow: 'vertical', paperCol: 'parchment', vis: {}, lines: '5', dark: 'auto', hideEmpty: 'off', lig: 'on', mens: 'on', webScroll: 'vertical', zoom: 1, bnum: 'off', bunit: 'bar', bpos: 'top', chAlign: 'left', chStyle: 'classic', secBreak: 'same', secAuto: 'off',
+  evenWrite: 'on', even: 'off', measAcross: 'on', hs: 0.6, vs: 1, tempo: 60, unit: 'S', beatHand: true, beatPend: false, beatTick: false, handOp: 1, handSize: 1, vol: 70, loop: false, verse: 0, paper: 'A4', orient: 'portrait', flow: 'vertical', paperCol: 'parchment', vis: {}, lines: '5', dark: 'auto', hideEmpty: 'off', ties: 'red', lig: 'on', mens: 'on', webScroll: 'vertical', zoom: 1, bnum: 'off', bunit: 'bar', bpos: 'top', chAlign: 'left', chStyle: 'classic', secBreak: 'same', secAuto: 'off',
   ...(APP.defaults || {})
 };
 const HAD_SAVED = !!localStorage.getItem(KEY);
@@ -1381,7 +1382,7 @@ if (st.bars === 'mstrich') st.bars = 'full';
 /* barlines now stand in each staff only; everyone starts again from those */
 if (st.barsV !== 2) { st.bars = 'full'; st.barsV = 2; }
 /* presets (shared by the apps through the browser): the two built-in ones and the ones Samuel saves; one of them opens every score */
-const PRESET_KEYS = ['thick', 'thickL', 'eq', 'nota', 'heads', 'stems', 'accStyle', 'clefs', 'bars', 'bnum', 'bunit', 'bpos', 'staff', 'noteCol', 'colLock', 'lines', 'paperCol', 'size', 'noteSize', 'sizeLock', 'lyrFont', 'lyrPt', 'titleFont', 'vnameFont', 'stextFont', 'titlePt', 'vnamePt', 'stextPt', 'hs', 'vs', 'ss', 'dashes', 'ed', 'lig', 'hideEmpty', 'view', 'paper', 'printPaper', 'orient', 'flow'];
+const PRESET_KEYS = ['thick', 'thickL', 'eq', 'nota', 'heads', 'stems', 'accStyle', 'clefs', 'bars', 'bnum', 'bunit', 'bpos', 'staff', 'noteCol', 'colLock', 'lines', 'paperCol', 'size', 'noteSize', 'sizeLock', 'lyrFont', 'lyrPt', 'titleFont', 'vnameFont', 'stextFont', 'titlePt', 'vnamePt', 'stextPt', 'hs', 'vs', 'ss', 'dashes', 'ed', 'lig', 'hideEmpty', 'ties', 'view', 'paper', 'printPaper', 'orient', 'flow'];
 const MENS1 = {eq: 'off', nota: 'real', stems: 'adaptive', accStyle: 'modern', clefs: 'modern', bars: 'out', bnum: 'line', bunit: 'bar', bpos: 'top', staff: 'black', noteCol: 'black', colLock: 'on', lines: '5', paperCol: 'white', size: 1.5, noteSize: 1.5, sizeLock: 'on', lyrFont: 'fell', lyrPt: 8.5, titlePt: 17, vnamePt: 9, stextPt: 9.5, hs: 0.47, vs: 0.6, ss: 0.8, dashes: 'on', ed: 'on', lig: 'on', view: 'score', paper: 'A4', printPaper: 'A4', orient: 'portrait', flow: 'vertical'};
 const MENS2 = {...MENS1, bars: 'none', bnum: 'off', clefs: 'mens', size: 1.65, noteSize: 1.65, dashes: 'off'};
 const CF1 = {eq: 'off', nota: 'real', stems: 'adaptive', accStyle: 'modern', clefs: 'modern', bars: 'none', bnum: 'off', bunit: 'bar', bpos: 'top', staff: 'red', noteCol: 'black', colLock: 'off', lines: '5', paperCol: 'parchment', size: 3.6, noteSize: 3.6, sizeLock: 'on', lyrFont: 'fell', lyrPt: 8.5, titlePt: 17, vnamePt: 9, stextPt: 9.5, hs: 0.47, vs: 0.6, ss: 0.85, dashes: 'on', ed: 'on', lig: 'on', view: 'score', paper: 'web', printPaper: 'A4'};
@@ -1402,7 +1403,7 @@ if (!IS_CAT) Object.defineProperty(st, 'clefs', {get: () => 'mens', set: () => {
 /* an app may open at a staff size of its own, whatever the preset says (CAT Melodia: a big staff for the query melody, Samuel 2026-11-24) */
 if (APP.startSize) { st.size = st.noteSize = APP.startSize; }
 /* changing an engraving setting unticks the ticked preset: the settings are now "current settings" of their own */
-const LOOK_KEYS = ['thick', 'thickL', 'eq', 'nota', 'heads', 'stems', 'accStyle', 'clefs', 'bars', 'bnum', 'bunit', 'bpos', 'staff', 'noteCol', 'colLock', 'lines', 'paperCol', 'size', 'noteSize', 'sizeLock', 'lyrFont', 'lyrPt', 'titleFont', 'vnameFont', 'stextFont', 'titlePt', 'vnamePt', 'stextPt', 'hs', 'vs', 'ss', 'dashes', 'ed', 'lig', 'hideEmpty'];
+const LOOK_KEYS = ['thick', 'thickL', 'eq', 'nota', 'heads', 'stems', 'accStyle', 'clefs', 'bars', 'bnum', 'bunit', 'bpos', 'staff', 'noteCol', 'colLock', 'lines', 'paperCol', 'size', 'noteSize', 'sizeLock', 'lyrFont', 'lyrPt', 'titleFont', 'vnameFont', 'stextFont', 'titlePt', 'vnamePt', 'stextPt', 'hs', 'vs', 'ss', 'dashes', 'ed', 'lig', 'hideEmpty', 'ties'];
 function presetDrift(){
   const S = presetStore(); if (!S.active) return;
   const P = presetAll().find(q => q.name === S.active);
@@ -2456,12 +2457,18 @@ function staffLine(o){
     if (lShow) {
       for (let k = 0; k < syms.length; k++) {
         const [sym, X] = syms[k];
-        if (sym.tieNext && !sym.rest && st.nota !== 'real') {
+        /* a note too long for one value is written in pieces joined by a tie, in modern and in white or black notation alike.
+           Ties (Samuel 2026-12-04): Black, a plain tie (as in 16th-century sources); Red, the same tie marked as a place to look
+           at (in 15th-century music such a note usually points to an error in the piece) */
+        if (sym.tieNext && !sym.rest) {
           const nx = syms[k + 1];
-          const xa = X + sym.hw + 0.15, xb = nx ? nx[1] - 0.15 : o.lineEnd - 1.4;
-          const dir = sym.stemDir === 1 ? -1 : sym.stemDir === -1 ? 1 : (sym.pos >= 4 ? -1 : 1);
+          const mens = st.nota === 'real';
+          /* in white or black notation the notes stand close: the tie arches from head to head, over them (under them when a stem
+             goes up), clear of the longa's tail */
+          const xa = mens ? X + sym.hw * 0.5 : X + sym.hw + 0.15, xb = nx ? (mens ? nx[1] + nx[0].hw * 0.5 : nx[1] - 0.15) : o.lineEnd - 1.4;
+          const dir = mens ? (sym.stemDir === 1 && !TAILED[sym.g] ? 1 : -1) : sym.stemDir === 1 ? -1 : sym.stemDir === -1 ? 1 : (sym.pos >= 4 ? -1 : 1);
           const y = top + 4 - sym.pos * 0.5 + dir * 0.9;
-          out += `<path class="tie" fill="none" stroke-width="0.13" d="M${f(xa)} ${f(y)}Q${f((xa + xb) / 2)} ${f(y + dir * 0.9)} ${f(xb)} ${f(y)}"/>`;
+          out += `<path class="tie${st.nota === 'real' && st.ties === 'red' ? ' tiered' : ''}" fill="none" stroke-width="0.13" d="M${f(xa)} ${f(y)}Q${f((xa + xb) / 2)} ${f(y + dir * 0.9)} ${f(xb)} ${f(y)}"/>`;
         }
         if (sym.tup === 'start') {
           let k2 = k;
@@ -4534,7 +4541,7 @@ function syncUI(){
   try { sendList(); } catch (e) {}
   try { renderSections(); } catch (e) {}
   if (st.webWas) { st.webWas = false; if (st.paper === 'A4') st.paper = 'web'; save(); }   /* the old Web-to-A4 stand-in */
-  const segs = {'#viewList': 'view', '#headSeg': 'heads', '#stemSeg': 'stems', '#accSeg': 'accStyle', '#clefSeg': 'clefs', '#barSeg': 'bars', '#orientSeg': 'orient', '#flowSeg': 'flow', '#staffSeg': 'staff', '#noteColSeg': 'noteCol', '#dashSeg': 'dashes', '#edSeg': 'ed', '#linesSeg': 'lines', '#darkSeg': 'dark', '#ligSeg': 'lig', '#hideEmptySeg': 'hideEmpty', '#scrollSeg': 'webScroll', '#eqSeg': 'eq', '#evenSeg': 'even', '#measSeg': 'measAcross', '#bposSeg': 'bpos', '#chAlignSeg': 'chAlign', '#chStyleSeg': 'chStyle', '#sysFontSeg': 'sysFont'};
+  const segs = {'#viewList': 'view', '#headSeg': 'heads', '#stemSeg': 'stems', '#accSeg': 'accStyle', '#clefSeg': 'clefs', '#barSeg': 'bars', '#orientSeg': 'orient', '#flowSeg': 'flow', '#staffSeg': 'staff', '#noteColSeg': 'noteCol', '#dashSeg': 'dashes', '#edSeg': 'ed', '#linesSeg': 'lines', '#darkSeg': 'dark', '#ligSeg': 'lig', '#hideEmptySeg': 'hideEmpty', '#tiesSeg': 'ties', '#scrollSeg': 'webScroll', '#eqSeg': 'eq', '#evenSeg': 'even', '#measSeg': 'measAcross', '#bposSeg': 'bpos', '#chAlignSeg': 'chAlign', '#chStyleSeg': 'chStyle', '#sysFontSeg': 'sysFont'};
   $('#bnumSel').value = st.bnum || 'off'; $('#bunitSel').value = st.bunit || 'bar';
   $('#lyrFontSel').value = st.lyrFont || 'fell';
   for (const sel of ['#lyrFontSel', ...TEXT_FONTS.map(x => x[1])]) { const o = $(sel).selectedOptions[0]; $(sel).style.fontFamily = o ? o.dataset.font : ''; }
@@ -4760,7 +4767,7 @@ $('#paperSeg').addEventListener('click', e => { const b = e.target.closest('butt
     s2.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const o = seg.querySelector(`button[data-v="${CSS.escape(b.dataset.v)}"]`); if (o) o.click(); });
   });
 }
-segInit('#evenSeg', 'even'); segInit('#hideEmptySeg', 'hideEmpty');
+segInit('#evenSeg', 'even'); segInit('#hideEmptySeg', 'hideEmpty'); segInit('#tiesSeg', 'ties');
 $('#stavesMore').addEventListener('click', e => { const set = $('#stavesMoreSet'), b = e.currentTarget; set.hidden = !set.hidden; b.setAttribute('aria-expanded', String(!set.hidden)); });
  segInit('#measSeg', 'measAcross'); segInit('#orientSeg', 'orient'); segInit('#flowSeg', 'flow', () => { viewerEl.scrollLeft = 0; syncNav(); });
 $('#staffSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; st.staff = b.dataset.v; if (st.colLock !== 'off') st.noteCol = st.staff; save(); syncUI(); render(); });
@@ -6450,7 +6457,7 @@ function meiToKern(txt, fileName){
    of the old version into the new one before it is read. */
 const CB_VERSION = 1;
 /* the settings of the layout and look that go into the file (not personal choices such as dark mode, window transparency, volume or tempo) */
-const CB_SETTINGS = ['even', 'hideEmpty', 'chAlign', 'chStyle', 'secBreak', 'secAuto', 'size', 'noteSize', 'sizeLock', 'thick', 'thickL', 'eq', 'nota', 'heads', 'stems', 'accStyle', 'clefs', 'bars', 'mens', 'bnum', 'bunit', 'bpos', 'staff', 'noteCol', 'colLock', 'dashes', 'ed', 'lig', 'lines', 'paperCol', 'lyrFont', 'lyrPt', 'titleFont', 'vnameFont', 'stextFont', 'titlePt', 'vnamePt', 'stextPt', 'hs', 'vs', 'ss', 'measAcross', 'origText', 'ann', 'ossia', 'verse', 'view', 'paper', 'printPaper', 'orient', 'flow', 'webScroll'];
+const CB_SETTINGS = ['even', 'hideEmpty', 'ties', 'chAlign', 'chStyle', 'secBreak', 'secAuto', 'size', 'noteSize', 'sizeLock', 'thick', 'thickL', 'eq', 'nota', 'heads', 'stems', 'accStyle', 'clefs', 'bars', 'mens', 'bnum', 'bunit', 'bpos', 'staff', 'noteCol', 'colLock', 'dashes', 'ed', 'lig', 'lines', 'paperCol', 'lyrFont', 'lyrPt', 'titleFont', 'vnameFont', 'stextFont', 'titlePt', 'vnamePt', 'stextPt', 'hs', 'vs', 'ss', 'measAcross', 'origText', 'ann', 'ossia', 'verse', 'view', 'paper', 'printPaper', 'orient', 'flow', 'webScroll'];
 /* what belongs to one piece: kept in st under the key of the piece */
 const CB_PIECE_ITEMS = ['vis', 'inc', 'incClef', 'staves', 'black', 'bounds', 'amb', 'secVis'];
 /* from an older version of the file to the next: {from: object} where the object is {settings, items} (nothing yet: this is version 1) */

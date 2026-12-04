@@ -1498,3 +1498,4 @@ html.sticky-tools.embedded .tools{top:var(--toolsShift,0px)}
 .staffset .morebtn[aria-expanded="true"] .chev{transform:rotate(180deg)}
 .staffset .moreset{display:contents}
 .staffset .moreset[hidden]{display:none}
+#pages svg .tie.tiered{stroke:#A12C1C}
