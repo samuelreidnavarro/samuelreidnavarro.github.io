@@ -15,22 +15,43 @@
     const st2 = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
     return await new Response(st2).text();
   }
-  /* the link: the website's page for this app, with the score after #k= */
+  /* the link (Samuel 2026-12-05): always the whole score in the link itself, after #c=, so it opens anywhere (on a phone, on the
+     website, for anyone) without a file and without the piece having to be online: the music (its **kern), every setting of the
+     layout and look, and the sound (tempo, temperament, organ), each only where it differs from the usual, and what belongs to this
+     piece (voices shown, clefs, staves, incipit, black notation), as in the .choirbook.xml file */
+  const SOUND_KEYS = ['tempo', 'unit', 'countIn', 'ref', 'temper', 'temperRoot', 'reg', 'bright', 'room', 'atk', 'rel', 'chiff', 'ens', 'wind', 'scoop', 'draw'];
+  const LINK_KEYS = [...new Set([...CB_SETTINGS, ...STYLE_KEYS, ...SOUND_KEYS])];
+  const usual = k => (window.Organ && Organ.DEFAULTS && k in Organ.DEFAULTS && SOUND_KEYS.includes(k)) ? Organ.DEFAULTS[k] : ST_DEFAULT[k];
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   async function copyLink(){
     if (!piece) return;
     closePops();
-    let url = 'https://' + APP_URL;
-    /* the look goes with the link: engraving settings, and each voice's clef and visibility */
-    const look = {s: {}, vis: (st.vis || {})[pieceKey] || {}, black: !!(st.black && st.black[pieceKey])};
-    for (const k of STYLE_KEYS) if (st[k] !== undefined) look.s[k] = st[k];
-    const l = await pack(JSON.stringify(look));
-    if (pieceKey && !pieceKey.startsWith('mine:') && !pieceKey.startsWith('file:') && !piece.text) url += '?piece=' + encodeURIComponent(pieceKey) + '#l=' + l;
-    else url += '#k=' + await pack(piece.text || writeKern(piece)) + '&l=' + l;
-    try { await navigator.clipboard.writeText(url); toast(url.length > 6000 ? 'Link copied. It is long, since it carries the whole score.' : 'Link copied.'); }
+    const o = {k: piece.text || writeKern(piece), s: {}, i: {}};
+    for (const k of LINK_KEYS) { const v = st[k]; if (v === undefined || v === null || (typeof v === 'object' && !Array.isArray(v))) continue; if (!same(v, usual(k))) o.s[k] = v; }
+    for (const k of CB_PIECE_ITEMS) { const v = st[k] && typeof st[k] === 'object' ? st[k][pieceKey] : undefined; if (v !== undefined && v !== null) o.i[k] = v; }
+    const url = 'https://' + APP_URL + '#c=' + await pack(JSON.stringify(o));
+    try { await navigator.clipboard.writeText(url); toast(url.length > 8000 ? 'Link copied. It is long, since it carries the whole score and its settings.' : 'Link copied.'); }
     catch (e) { window.prompt('Copy this link:', url); }
   }
-  /* a link opened: the score goes into My scores and opens */
+  /* a link opened: the score goes into My scores and opens, with its settings */
   H.preStart = async () => {
+    const mc = /[#&]c=([zu][A-Za-z0-9_-]+)/.exec(location.hash);
+    if (mc) {
+      try {
+        const o = JSON.parse(await unpack(mc[1]));
+        const P = parseKern(o.k);
+        const key = st.piece = mineAdd(P.title || 'Score', o.k);
+        for (const k of LINK_KEYS) { if (!o.s || !(k in o.s)) continue; const v = o.s[k], u = st[k] !== undefined ? st[k] : usual(k);
+          if (u !== undefined && u !== null && (Array.isArray(u) !== Array.isArray(v) || typeof u !== typeof v)) continue; st[k] = v; }
+        /* what the link does not mention is the usual (not this browser's own choice), so the score looks and sounds as it was sent */
+        for (const k of LINK_KEYS) if (!o.s || !(k in o.s)) { const u = usual(k); if (u !== undefined) st[k] = Array.isArray(u) ? u.slice() : u; }
+        for (const k of CB_PIECE_ITEMS) { const v = o.i && o.i[k]; if (v === undefined || v === null) continue; if (!st[k] || typeof st[k] !== 'object') st[k] = {}; st[k][key] = v; }
+        save(); try { if (window.Organ && Organ.saveShared) Organ.saveShared(); } catch (e) {}
+      } catch (e) {}
+      try { history.replaceState(null, '', location.href.split('#')[0]); } catch (e) {}
+      return;
+    }
+    /* the older links: #k= the score, #l= its look */
     const m = /[#&]k=([zu][A-Za-z0-9_-]+)/.exec(location.hash), ml = /[#&]l=([zu][A-Za-z0-9_-]+)/.exec(location.hash);
     if (!m && !ml) return;
     let key = null;
