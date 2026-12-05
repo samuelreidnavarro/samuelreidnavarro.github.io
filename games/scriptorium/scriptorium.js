@@ -128,6 +128,7 @@ ${APP.popsBeforeVoices || ''}
           <span class="lab">Paper colour</span><div class="swatches" id="paperColSeg" role="group" aria-label="Paper colour"></div>
           <span class="lab">Dark mode</span><div class="btns" id="darkSeg" role="group" aria-label="Dark mode"><button class="tb" data-v="auto" title="Light or dark as your device is set (many devices turn dark in the evening)">Auto</button><button class="tb" data-v="on">On</button><button class="tb" data-v="off">Off</button></div>
           <span class="lab">Interface font</span><div class="btns" id="sysFontSeg" role="group" aria-label="Interface font"><button class="tb" data-v="off" title="Menus, buttons and panels in IM Fell English, like the music">Serif</button><button class="tb" data-v="on" title="Menus, buttons and panels in a plain sans-serif (Helvetica, or a free look-alike); the music is not changed">Sans-serif</button></div>
+          <span class="lab">Interface colour</span><div class="btns" id="uiColSeg" role="group" aria-label="Interface colour"><button class="tb" data-v="default" title="The red of the apps">Default</button><button class="tb" data-v="own" title="A colour of your own for buttons, menus and highlights">Your own<span class="uiswatch" aria-hidden="true"></span></button><input type="color" id="uiColPick" class="uicolpick" aria-label="Interface colour of your own" title="Choose the colour"></div>
           <label class="ctl" for="idleSec" title="How long the controls wait, after the mouse stops, before they fold away (0 = never)">Hide controls after</label><span class="pt-field"><input type="number" id="idleSec" min="0" max="600" step="1" inputmode="numeric" aria-label="Hide controls after, in seconds (0 = never)"><span>s (0 = never)</span></span>
           <label class="ctl" for="glassRange" title="How transparent the menus and buttons are">Window transparency</label><input type="range" id="glassRange" min="0" max="0.95" step="0.01" data-num-scale="100" data-num-unit="%">
           <label class="ctl" for="gridRange" title="How strongly the grid lines show in Note input">Grid intensity</label><input type="range" id="gridRange" min="0.3" max="5" step="0.05">
@@ -5069,7 +5070,34 @@ segInit('#dashSeg', 'dashes'); segInit('#linesSeg', 'lines');
 $('#linesNum').addEventListener('input', e => { const n = parseInt(e.target.value, 10); if (isFinite(n) && n >= 1 && n <= 15) { st.lines = String(n); save(); syncUI(); later(); } });
 $('#linesNum').addEventListener('change', e => { const n = Math.max(1, Math.min(15, parseInt(e.target.value, 10) || 5)); st.lines = String(n); e.target.value = String(n); save(); syncUI(); render(); });
 $('#linesNum').addEventListener('keydown', e => { e.stopPropagation(); });
-segInit('#darkSeg', 'dark', () => { if (H.dark) H.dark(); }); segInit('#edSeg', 'ed'); segInit('#accSeg', 'accStyle');
+segInit('#darkSeg', 'dark', () => { if (H.dark) H.dark(); });
+/* View → Interface colour (Samuel 2026-12-05): Default (the red) or a colour of one's own, for buttons, menus and highlights */
+function uiColApply(){
+  const root = document.documentElement, c = /^#[0-9a-f]{6}$/i.test(st.uiCol || '') ? st.uiCol : '';
+  if (!c) { root.style.removeProperty('--accent'); root.style.removeProperty('--accent-ink'); }
+  else {
+    const n = parseInt(c.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+    const lum = (.2126 * r + .7152 * g + .0722 * b) / 255;
+    root.style.setProperty('--accent', c); root.style.setProperty('--accent-ink', lum > .62 ? '#2A2218' : '#F7F2E6');
+  }
+  const seg = $('#uiColSeg'); if (!seg) return;
+  seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === (c ? 'own' : 'default'))));
+  const sw = seg.querySelector('.uiswatch'); if (sw) sw.style.background = st.uiColOwn || c || '#2E5E8E';
+  const pk = $('#uiColPick'); if (pk && document.activeElement !== pk) pk.value = st.uiColOwn || c || '#2E5E8E';
+}
+if ($('#uiColSeg')) {
+  $('#uiColSeg').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.v === 'default') st.uiCol = '';
+    else { st.uiCol = st.uiColOwn || $('#uiColPick').value || '#2E5E8E'; const pk = $('#uiColPick'); try { if (pk.showPicker) pk.showPicker(); else pk.click(); } catch (err) {} }
+    save(); uiColApply();
+  });
+  const pk = $('#uiColPick');
+  const set = done => { st.uiCol = st.uiColOwn = pk.value; uiColApply(); if (done) save(); };
+  pk.addEventListener('input', () => set(false));
+  pk.addEventListener('change', () => set(true));
+}
+uiColApply(); segInit('#edSeg', 'ed'); segInit('#accSeg', 'accStyle');
  segInit('#ligSeg', 'lig'); segInit('#scrollSeg', 'webScroll', () => { viewerEl.scrollLeft = 0; });
 $('#verseSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; st.verse = +b.dataset.v; save(); syncUI(); render(); });
 let rq = 0;
@@ -11726,6 +11754,8 @@ function findBuild(){
     const isMenu = /^(durSum|navSum|xfSum|xfWho)$/.test(id) || (!!popEl && popEl.querySelector(':scope > .popbody') && popEl.firstElementChild === el && !/^(dotBtn|ligBtn|recGo|mic)$/.test(id));
     const grp = el.closest('.btns[aria-label], .swatches[aria-label]');
     let gk = null, gname = '', chip = '';
+    const rg = el.type === 'radio' && el.closest('[role="radiogroup"][aria-label]');
+    if (rg && rg.querySelectorAll('input[type="radio"]').length > 1) { gk = rg; gname = rg.getAttribute('aria-label'); chip = findClean((el.closest('label') || el).textContent) || name; }
     if (grp && !FIND_NAME[id] && el.tagName === 'BUTTON' && (/Seg$/.test(grp.id) || (grp.previousElementSibling && /\blab\b/.test(grp.previousElementSibling.className || ''))) && grp.querySelectorAll('button').length > 1) {
       const g = grp.getAttribute('aria-label');
       if (g) { gk = grp; gname = g; chip = name.toLowerCase().startsWith(g.toLowerCase() + ': ') ? name.slice(g.length + 2) : name; }
@@ -11737,6 +11767,12 @@ function findBuild(){
     else if (el.closest('.transport')) path = 'Playback';
     else if (el.closest('#editBar') && !isMenu) path = 'Note input';
     else if (el.closest('.chbar')) path = 'Plainchant';
+    /* a setting in a folded section of Engraving: the section is part of where it is, and of a name like "Size" */
+    const secEl = el.closest('[data-sec]');
+    if (secEl && path && !isMenu) {
+      const sn = secEl.dataset.sec; path = path + ' › ' + sn;
+      if (/^(size|font|style|colou?r|weight|position|spacing|shape)$/i.test(name)) name = sn + ' ' + name.toLowerCase();
+    }
     const kind = isMenu ? 'menu' : el.tagName === 'SELECT' ? 'focus' : (el.tagName === 'INPUT' && /^(range|number|text|search)$/.test(el.type)) ? 'focus' : 'click';
     const valIdx = path === 'Note value' || path === 'Grid step' ? FIND_VALS.indexOf(name.toLowerCase()) : -1;
     const accWord = /^(flat|natural|sharp)$/i.test(name);
@@ -11766,7 +11802,10 @@ function findBuild(){
   HELP_ENTRIES.forEach(h => {
     let hel = null; try { hel = h.sel ? document.querySelector(h.sel) : null; } catch (e) {}
     const hit = hel && cmds.find(c => c.el() === hel);
+    const hbox = hel && hel.matches && hel.matches('[role="radiogroup"], [role="group"]') && hel.parentElement ? hel.parentElement : hel;   /* a group of choices: with what stands beside it (Temperament: and its key) */
+    const inner = hel && !hit && hel.closest && !hel.closest('#pages') ? cmds.filter(c => { const e = c.el(); return e && e !== hel && hbox.contains(e); }) : [];
     if (hit) { const add = []; for (const w of fzWordsOf(h.tags + ' ' + h.title)) add.push({w, k: .85}); hit.words = hit.words.concat(add); if (!hit.hint) hit.hint = h.desc.split(/(?<=[.!?]) /)[0]; if (!hit.keys && h.keys && h.keys.length < 10) hit.keys = h.keys; }
+    else if (inner.length) { const add = []; for (const w of fzWordsOf(h.tags + ' ' + h.title)) add.push({w, k: .85}); inner.forEach(c => { c.words = c.words.concat(add); }); }
     else {
       const c = {name: h.title, path: h.cat, hint: h.where, kind: 'help', el: () => null, help: h, id: '', keys: h.keys && h.keys.length < 14 ? h.keys : '', prio: -14, acts: 0, words: []};
       for (const w of fzWordsOf(h.title)) c.words.push({w, k: 1}); for (const w of fzWordsOf(h.tags)) c.words.push({w, k: .9}); for (const w of fzWordsOf(h.cat + ' ' + h.where)) c.words.push({w, k: .5});
@@ -11795,7 +11834,7 @@ function findAvail(c){ /* null when it can be used now, else why not */
   if (!el) return 'not available now';
   if (el.disabled) return c.acts ? 'select a note first' : 'not available right now';
   const hh = el.closest('[hidden]');
-  if (hh && !el.closest('#tpSide, #editBar') && !hh.classList.contains('sendvoices')) return el.closest('.pop, .transport') ? 'not available in this view' : 'open it first (' + (c.path || 'its panel') + ')';
+  if (hh && !el.closest('#tpSide, #editBar') && !hh.classList.contains('sendvoices') && !FIND_MORE[hh.id]) return el.closest('.pop, .transport') ? 'not available in this view' : 'open it first (' + (c.path || 'its panel') + ')';
   return null;
 }
 const grpOf = el => { const g = el.closest('.btns'); return g && g.querySelectorAll('button').length > 1; };
@@ -11803,6 +11842,7 @@ function findState(c){
   const el = c.el(); if (!el) return '';
   if (el.tagName === 'BUTTON' && el.hasAttribute('aria-pressed')) return el.getAttribute('aria-pressed') === 'true' ? (grpOf(el) ? 'current' : 'on') : (grpOf(el) ? '' : 'off');
   if (el.tagName === 'INPUT' && el.type === 'checkbox') return el.checked ? 'on' : 'off';
+  if (el.tagName === 'INPUT' && el.type === 'radio') return el.checked ? 'current' : '';
   if (c.kind === 'option') return el.value === c.opt.value ? 'current' : '';
   return '';
 }
@@ -11830,8 +11870,15 @@ function findRing(el){ document.querySelectorAll('.spot-ring').forEach(x => { if
 const findHov = () => window.matchMedia && matchMedia('(hover:hover)').matches;
 function findSoundOpen(){ const tg = $('#toggleSet'); if (window.__soundPanel) window.__soundPanel.open(); else if (tg && $('#tpSide').hidden) tg.click(); }
 function findSoundShut(){ const tg = $('#toggleSet'); if (window.__soundPanel) window.__soundPanel.shut(); else if (tg && !$('#tpSide').hidden) tg.click(); }
-function findReveal(el){ /* make the control visible: open its menu, the editing bar, the Sound panel */
+const FIND_MORE = {stavesMoreSet: 'stavesMore'};   /* boxes opened by a "More" button */
+function findReveal(el){ /* make the control visible: open its menu, the editing bar, the Sound panel, its folded section */
   if (!el) return;
+  if (document.documentElement.matches('.ctl-top-idle, .ctl-bot-idle')) document.dispatchEvent(new Event('idlesec'));   /* folded-away controls come back */
+  const shut = el.closest('.sec-shut');
+  if (shut) { const tog = [...document.querySelectorAll('.sectog')].find(b => b.dataset.sec === shut.dataset.sec);
+    if (tog) { tog.click(); findUndo.push(keep => { if (!keep && tog.getAttribute('aria-expanded') === 'true') tog.click(); }); } }
+  const mh = el.closest('[hidden]'), mb = mh && FIND_MORE[mh.id] && $('#' + FIND_MORE[mh.id]);
+  if (mb) { mb.click(); findUndo.push(keep => { if (!keep && !mh.hidden) mb.click(); }); }
   const eb = el.closest('#editBar');
   if (eb && !barOpen()) {
     const was = ed.bar; ed.bar = true; syncEdit(); postHeight();
@@ -11839,7 +11886,8 @@ function findReveal(el){ /* make the control visible: open its menu, the editing
   }
   const p = el.closest('.pop');
   if (p && !p.classList.contains('open')) {
-    closePops(p); p.classList.add('open', 'find-open'); const b = p.querySelector('button'); if (b) b.setAttribute('aria-expanded', 'true');
+    closePops(p); const b = p.querySelector('button'); if (b && window.__placePop) try { window.__placePop(b); } catch (e) {}
+    p.classList.add('open', 'find-open'); if (b) b.setAttribute('aria-expanded', 'true');
     findUndo.push(keep => { if (keep) return; p.classList.remove('open', 'find-open'); if (b) b.setAttribute('aria-expanded', 'false'); });
   }
   const sp = $('#tpSide');
@@ -11888,7 +11936,7 @@ if (window.visualViewport) window.visualViewport.addEventListener('resize', () =
 /* ---- using a command ---- */
 function findFire(key){ document.body.dispatchEvent(new KeyboardEvent('keydown', Object.assign({bubbles: true, cancelable: true}, key))); }
 /* a setting (a choice of a row, an on/off switch, a menu choice) is set and then shown where it lives: its menu stays open, the control lit */
-const findIsSetting = c => { const el = c.el(); return !!el && (c.kind === 'option' || !!c.gk || (el.tagName === 'INPUT' && el.type === 'checkbox') || (el.tagName === 'BUTTON' && el.hasAttribute('aria-pressed'))); };
+const findIsSetting = c => { const el = c.el(); return !!el && (c.kind === 'option' || !!c.gk || (el.tagName === 'INPUT' && (el.type === 'checkbox' || el.type === 'radio')) || (el.tagName === 'BUTTON' && el.hasAttribute('aria-pressed'))); };
 function findLight(el){ if (!el) return; findRing(el); clearTimeout(spotTimer); spotTimer = setTimeout(clearSpotlight, 2600); }
 /* the name of a row: only show where it is */
 function findGoTo(row){
@@ -11962,6 +12010,41 @@ function findRank(q){
     return {c, s};
   }).filter(x => x.s > 0).sort((a, b) => b.s - a.s).filter((x, i, all) => x.s >= all[0].s * .45).slice(0, 40).map(x => x.c)).slice(0, 10);
 }
+/* the control a result carries in the list itself (Samuel 2026-12-05: every setting can be changed in the search) */
+function findCtrlOf(c){
+  if (!c || c.members || c.kind === 'option') return '';
+  const el = c.el(); if (!el) return '';
+  /* a button that is simply on or off */
+  if (el.tagName === 'BUTTON' && el.hasAttribute('aria-pressed') && !grpOf(el) && !c.acts && findIsSetting(c)) return 'check';
+  if (el.tagName !== 'INPUT') return '';
+  if (el.type === 'range') return 'range';
+  if (el.type === 'color') return 'color';
+  if (el.type === 'number') return 'number';
+  if (el.type === 'checkbox') return 'check';
+  if ((el.type === 'text' || el.type === 'search') && !/^libQ|openQ$/.test(el.id)) return 'text';
+  return '';
+}
+const isOn = el => el.type === 'checkbox' ? el.checked : el.getAttribute('aria-pressed') === 'true';
+const fmtNum = v => { const n = +v; return isFinite(n) ? String(Math.round(n * 100) / 100) : String(v); };
+function findCtrlHtml(c, i){
+  const el = c.el(), k = findCtrlOf(c), a = n => el.getAttribute(n) != null ? ` ${n}="${esc(el.getAttribute(n))}"` : '';
+  if (k === 'range') return `<div class="fi-ctrl"><input type="range" class="fi-in" data-fi="${i}"${a('min')}${a('max')}${a('step')} value="${esc(el.value)}" aria-label="${esc(c.name)}"><output class="fi-val">${esc(fmtNum(el.value))}</output></div>`;
+  if (k === 'number') return `<div class="fi-ctrl"><button type="button" class="fi-chip fi-step" data-fi="${i}" data-step="-1" aria-label="Less">−</button><input type="number" class="fi-in fi-num" data-fi="${i}"${a('min')}${a('max')}${a('step')}${a('placeholder')} value="${esc(el.value)}" aria-label="${esc(c.name)}"><button type="button" class="fi-chip fi-step" data-fi="${i}" data-step="1" aria-label="More">+</button></div>`;
+  if (k === 'color') return `<div class="fi-ctrl"><input type="color" class="fi-in fi-color" data-fi="${i}" value="${esc(el.value)}" aria-label="${esc(c.name)}"></div>`;
+  if (k === 'text') return `<div class="fi-ctrl"><input type="text" class="fi-in fi-text" data-fi="${i}" value="${esc(el.value)}"${a('placeholder')} aria-label="${esc(c.name)}"></div>`;
+  if (k === 'check') { const on = isOn(el); return `<div class="fi-chips"><button type="button" class="fi-chip" data-fi="${i}" data-chk="1" aria-pressed="${String(on)}">On</button><button type="button" class="fi-chip" data-fi="${i}" data-chk="0" aria-pressed="${String(!on)}">Off</button></div>`; }
+  return '';
+}
+/* a change made in the list goes to the control itself, as if it were moved there */
+function findSetCtrl(c, v, done){
+  const el = c.el(); if (!el) return;
+  if (findAvail(c) && !/^open it first/.test(findAvail(c))) { toast(c.name + ': ' + findAvail(c) + '.'); return; }
+  if (el.type === 'number' && v !== '') { const n = +v, mn = el.min !== '' ? +el.min : -Infinity, mx = el.max !== '' ? +el.max : Infinity; if (isFinite(n)) v = String(Math.min(mx, Math.max(mn, n))); }
+  el.value = v;
+  el.dispatchEvent(new Event('input', {bubbles: true}));
+  if (done) el.dispatchEvent(new Event('change', {bubbles: true}));
+  findRing(el);
+}
 function renderFindList(keep){
   const inp = $('#findInput'), list = $('#findList');
   if (!inp || !list) return;
@@ -11982,6 +12065,15 @@ function renderFindList(keep){
             return `<button type="button" class="fi-chip${j === c.pick && i === findIdx ? ' pick' : ''}${off ? ' off' : ''}" data-fi="${i}" data-ch="${j}" aria-pressed="${String(on)}">${esc(m.chip)}</button>`;
           }).join('') + `</div>` +
           (i === findIdx ? `<div class="fi-do">${c.members.length > 1 ? '← → choose · ' : ''}↵ ${esc(findDoes(pk))} · the name shows where it is</div>` : '') +
+        `</div>`;
+      }
+      const ck = findCtrlOf(c);
+      if (ck) {
+        const off = !!findAvail(c) && !/^open it first/.test(findAvail(c));
+        return `<div class="finditem fgroup${i === findIdx ? ' active' : ''}${off ? ' off' : ''}" data-fi="${i}" role="option" aria-selected="${String(i === findIdx)}">` +
+          `<button type="button" class="fi-name" data-go="${i}" title="Show where it is"><span class="fi-title">${esc(c.name)}</span><span class="fi-where">${esc(c.path || 'Anywhere')} ›</span>${c.keys ? `<kbd>${esc(c.keys)}</kbd>` : ''}</button>` +
+          findCtrlHtml(c, i) +
+          (i === findIdx ? `<div class="fi-do">${off ? 'Not available: ' + esc(findAvail(c)) : ck === 'check' ? '↵ ' + (isOn(c.el()) ? 'Turn it off' : 'Turn it on') + ' · the name shows where it is' : '↵ or Tab: change it here · the name shows where it is'}</div>` : '') +
         `</div>`;
       }
       const st = findState(c), off = !!findAvail(c);
@@ -12023,18 +12115,51 @@ if ($('#findInput')) {
   $('#findInput').addEventListener('keydown', e => {
     e.stopPropagation();
     if (e.key === 'Escape') { e.preventDefault(); closeFindPop(); return; }
+    if (e.key === 'Tab' && !e.shiftKey && findCtrlOf(findMatches[findIdx]) && findCtrlOf(findMatches[findIdx]) !== 'check') { e.preventDefault(); const box = $('#findList').querySelector(`.fi-in[data-fi="${findIdx}"]`); if (box) box.focus(); return; }
     if (e.key === 'ArrowDown' || (e.key === 'Tab' && !e.shiftKey)) { e.preventDefault(); if (findMatches.length) { findIdx = (findIdx + 1) % findMatches.length; renderFindList(); } return; }
     if (e.key === 'ArrowUp' || (e.key === 'Tab' && e.shiftKey)) { e.preventDefault(); if (findMatches.length) { findIdx = (findIdx + findMatches.length - 1) % findMatches.length; renderFindList(); } return; }
     const row = findMatches[findIdx];
     if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && row && row.members && inp0().selectionStart === inp0().value.length && inp0().selectionEnd === inp0().value.length) {
       e.preventDefault(); const n = row.members.length; row.pick = (row.pick + (e.key === 'ArrowRight' ? 1 : n - 1)) % n; renderFindList(true); findShow(row); return;
     }
-    if (e.key === 'Enter' && row) { e.preventDefault(); findRun(row); }
+    if (e.key === 'Enter' && row) {
+      e.preventDefault();
+      const ck = findCtrlOf(row);
+      if (ck === 'check') { row.el().click(); findRing(row.el()); renderFindList(true); return; }
+      if (ck) { const box = $('#findList').querySelector(`.fi-in[data-fi="${findIdx}"]`); if (box) { box.focus(); if (box.select && box.type !== 'range') box.select(); } return; }
+      findRun(row);
+    }
   });
 }
 if ($('#findList')) {
-  $('#findList').addEventListener('mousemove', e => { const b = e.target.closest('[data-fi]'); if (b && +b.dataset.fi !== findIdx && e.movementX + e.movementY !== 0) { findIdx = +b.dataset.fi; renderFindList(); } });
+  $('#findList').addEventListener('mousemove', e => { if (e.buttons || (document.activeElement && document.activeElement.closest && document.activeElement.closest('#findList .fi-in'))) return; const b = e.target.closest('[data-fi]'); if (b && +b.dataset.fi !== findIdx && e.movementX + e.movementY !== 0) { findIdx = +b.dataset.fi; renderFindList(); } });
+  const L = $('#findList');
+  /* the controls in the list: their keys stay theirs (no shortcuts of the app), Escape goes back to the search */
+  L.addEventListener('keydown', e => {
+    const box = e.target.closest('.fi-in'); if (!box) return;
+    e.stopPropagation();
+    if (e.key === 'Escape' || (e.key === 'Enter' && box.type !== 'range')) { e.preventDefault(); if (e.key === 'Enter') { const c = findMatches[+box.dataset.fi]; if (c) findSetCtrl(c, box.value, true); } $('#findInput').focus(); }
+  });
+  L.addEventListener('input', e => {
+    const box = e.target.closest('.fi-in'); if (!box) return; const c = findMatches[+box.dataset.fi]; if (!c) return;
+    if (box.type === 'range') { findSetCtrl(c, box.value, false); const o = box.parentNode.querySelector('.fi-val'); if (o) o.textContent = fmtNum(c.el().value); }
+    else if ((box.type === 'number' && box.value !== '') || box.type === 'color') findSetCtrl(c, box.value, false);
+  });
+  L.addEventListener('change', e => {
+    const box = e.target.closest('.fi-in'); if (!box) return; const c = findMatches[+box.dataset.fi]; if (!c) return;
+    findSetCtrl(c, box.value, true);
+    if (box.type === 'number') box.value = c.el().value;
+  });
+  L.addEventListener('click', e => {
+    const sb = e.target.closest('[data-step]');
+    if (sb) { const c = findMatches[+sb.dataset.fi]; if (!c) return; const el = c.el(), box = L.querySelector(`.fi-in[data-fi="${sb.dataset.fi}"]`);
+      const stp = +el.step || 1, cur = +(el.value !== '' ? el.value : (el.placeholder || el.min || 0));
+      findSetCtrl(c, String(Math.round((cur + stp * +sb.dataset.step) * 1000) / 1000), true); if (box) box.value = el.value; return; }
+    const ck = e.target.closest('[data-chk]');
+    if (ck) { const c = findMatches[+ck.dataset.fi]; if (!c) return; const el = c.el(); if (isOn(el) !== (ck.dataset.chk === '1')) { findReveal(el); el.click(); } findRing(el); findIdx = +ck.dataset.fi; renderFindList(true); $('#findInput').focus({preventScroll: true}); return; }
+  });
   $('#findList').addEventListener('click', e => {
+    if (e.target.closest('[data-step], [data-chk], .fi-in')) return;
     const ch = e.target.closest('[data-ch]');
     if (ch) { const row = findMatches[+ch.dataset.fi]; if (row && row.members) { findIdx = +ch.dataset.fi; findChip(row, +ch.dataset.ch); } return; }
     const go = e.target.closest('[data-go]');
@@ -12054,6 +12179,10 @@ document.head.insertAdjacentHTML('beforeend', '<style>' +
   '.fi-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}' +
   '.fi-chip{padding:4px 11px;min-height:30px;height:auto;border-radius:999px;border:1px solid var(--line,rgba(42,34,24,.22));background:transparent;color:inherit;font:inherit;font-size:14px;line-height:1.2;cursor:pointer}' +
   '.fi-chip:hover{border-color:var(--accent,#8B2E22)}.fi-chip.pick{outline:2px solid var(--accent,#8B2E22);outline-offset:1px}' +
+  '.fi-ctrl{display:flex;align-items:center;gap:8px;margin-top:5px}.fi-ctrl input[type=range]{flex:1;min-width:0;accent-color:var(--accent,#8B2E22)}.fi-val{min-width:3em;text-align:right;font-variant-numeric:tabular-nums;font-size:14px}' +
+  '.fi-ctrl .fi-num{width:5.5em;height:32px;text-align:center;font:inherit;font-size:15px;border:1px solid var(--line,rgba(42,34,24,.22));border-radius:8px;background:var(--ground,#FFFDF8);color:inherit}.fi-step{min-width:34px;font-size:17px;padding:2px 8px}' +
+  '.fi-ctrl .fi-text{flex:1;min-width:0;height:32px;font:inherit;font-size:15px;padding:3px 8px;border:1px solid var(--line,rgba(42,34,24,.22));border-radius:8px;background:var(--ground,#FFFDF8);color:inherit}html.dark .fi-ctrl .fi-num,html.dark .fi-ctrl .fi-text{background:#1A1510}' +
+  '.finditem.fgroup.off .fi-title{opacity:.55}.fi-ctrl .fi-color{width:64px;height:32px;padding:2px;border:1px solid var(--line,rgba(42,34,24,.22));border-radius:8px;background:none}' +
   '.fi-chip[aria-pressed="true"]{background:var(--accent,#8B2E22);border-color:var(--accent,#8B2E22);color:#FAF5EA}.fi-chip.off{opacity:.5}' +
   '.findpop .finditem{text-align:left;align-items:stretch;height:auto;min-height:0;font-size:15px;line-height:1.3;gap:1px}.findpop .fi-title{font-size:15px}.findpop .fi-where{font-size:12.5px;line-height:1.3}.findpop .fi-do{font-size:13px}.findpop .findhead input{height:34px;font-size:16px}.findpop .findx{height:auto;min-height:0}' +
   '.findtip{padding:8px 12px 4px;font-size:12.5px;color:var(--muted,#6B5E4E);line-height:1.5}.findtip b{font-weight:600;color:var(--ink,#2A2218)}html.dark .findtip b{color:#EFE7D8}' +
@@ -12721,7 +12850,7 @@ $('#fsPlay').addEventListener('click', () => { togglePlayHold(); fsWake(); });
   let touchMode = !!(window.matchMedia && matchMedia('(hover:none)').matches);
   const wide = () => window.innerWidth > 700;
   const hold = () => {
-    if (!$('#handPop').hidden || document.querySelector('.pop.open, .pop:hover') || document.querySelector('.pop:has(:focus-visible)') || !libEl.hidden || !$('#tpSide').hidden || ($('#chantBar') && !$('#chantBar').hidden)) return true;
+    if (!$('#handPop').hidden || !$('#findPop').hidden || document.querySelector('.pop.open, .pop:hover, .spot-ring') || document.querySelector('.pop:has(:focus-visible)') || !libEl.hidden || !$('#tpSide').hidden || ($('#chantBar') && !$('#chantBar').hidden)) return true;
     const a = document.activeElement;
     return !!(a && /INPUT|SELECT|TEXTAREA/.test(a.tagName) && a.closest('.tools,.transport,#chantBar'));
   };
@@ -12849,6 +12978,7 @@ for (const a of (APP.addons || [])) eval('(' + a + ')')();
   const popBtn = e => e.target.closest && e.target.closest('.bar .popbtn, .bar .accpop > button, .transport .pop > button');
   document.addEventListener('click', e => { const b = popBtn(e); if (b) place(b); }, true);
   document.addEventListener('pointerenter', e => { const b = popBtn(e); if (b) place(b); }, true);
+  window.__placePop = place;   /* the search opens a menu without the pointer: it is put under its own button too */
 }
 /* phones: while a menu of a sideways-scrolling row is open, the row stops being a scroll box (Safari on the iPhone cuts off, or hides,
    fixed menus inside one); the buttons keep their place, and the row scrolls again, where it was, once the menu closes */

@@ -310,7 +310,7 @@ label.ctl{display:inline-flex;align-items:center;gap:8px;color:var(--muted);font
 button,select,input[type=number]{height:var(--h);min-height:var(--h)}
 button{background:transparent;border:0;border-radius:9px;padding:0 13px;font-size:17px}
 button:hover:not(:disabled){background:rgba(255,255,255,.72);border-color:transparent}
-button[aria-pressed="true"]:hover:not(:disabled){background:#6F2017;color:var(--accent-ink)}
+button[aria-pressed="true"]:hover:not(:disabled){background:color-mix(in srgb,var(--accent) 78%,#000);color:var(--accent-ink)}
 .podg{display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:11px;background:rgba(42,34,24,.075);flex-wrap:nowrap}
 .podg .ib{width:var(--h);height:var(--h)}
 .podg .ib svg{width:20px;height:22px}
@@ -1527,3 +1527,7 @@ html.sticky-tools.embedded .tools{top:var(--toolsShift,0px)}
 .library.pinned[data-mode="mine"] .libtools>:not(#libPin),.library.pinned[data-mode="trash"] .libtools>:not(#libPin){display:none}
 @media (max-width:700px){.library.pinned{left:8px;right:8px;width:auto;top:auto;height:52vh}}
 .infobox .myed{display:flex;gap:6px;align-items:center}
+
+/* View → Interface colour */
+.uiswatch{display:inline-block;width:12px;height:12px;border-radius:50%;margin-left:6px;vertical-align:-1px;border:1px solid rgba(0,0,0,.25)}
+.uicolpick{width:40px;height:30px;padding:1px;border:1px solid var(--line);border-radius:6px;background:none;cursor:pointer;margin-left:6px;vertical-align:middle}
