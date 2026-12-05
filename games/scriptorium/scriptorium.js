@@ -11725,8 +11725,11 @@ function findBuild(){
     const popEl = el.closest('.pop');
     const isMenu = /^(durSum|navSum|xfSum|xfWho)$/.test(id) || (!!popEl && popEl.querySelector(':scope > .popbody') && popEl.firstElementChild === el && !/^(dotBtn|ligBtn|recGo|mic)$/.test(id));
     const grp = el.closest('.btns[aria-label], .swatches[aria-label]');
+    let gk = null, gname = '', chip = '';
     if (grp && !FIND_NAME[id] && el.tagName === 'BUTTON' && (/Seg$/.test(grp.id) || (grp.previousElementSibling && /\blab\b/.test(grp.previousElementSibling.className || ''))) && grp.querySelectorAll('button').length > 1) {
-      const g = grp.getAttribute('aria-label'); if (g && !name.toLowerCase().startsWith(g.toLowerCase())) name = g + ': ' + name;
+      const g = grp.getAttribute('aria-label');
+      if (g) { gk = grp; gname = g; chip = name.toLowerCase().startsWith(g.toLowerCase() + ': ') ? name.slice(g.length + 2) : name; }
+      if (g && !name.toLowerCase().startsWith(g.toLowerCase())) name = g + ': ' + name;
     }
     let path = '';
     if (popEl && !isMenu) path = FIND_PATH[popEl.id] || findShortTitle(findPieces(popEl.firstElementChild)[0] || popEl.firstElementChild.title);
@@ -11737,7 +11740,7 @@ function findBuild(){
     const kind = isMenu ? 'menu' : el.tagName === 'SELECT' ? 'focus' : (el.tagName === 'INPUT' && /^(range|number|text|search)$/.test(el.type)) ? 'focus' : 'click';
     const valIdx = path === 'Note value' || path === 'Grid step' ? FIND_VALS.indexOf(name.toLowerCase()) : -1;
     const accWord = /^(flat|natural|sharp)$/i.test(name);
-    const c = {name, path, hint: desc, kind, el: () => el, id, keys: FIND_KEY[id] || (valIdx >= 0 && path === 'Note value' ? String(valIdx + 1) : accWord ? ({flat:'-', natural:'Q', sharp:'='})[name.toLowerCase()] : ''),
+    const c = {name, path, hint: desc, kind, el: () => el, id, gk, gname, chip, keys: FIND_KEY[id] || (valIdx >= 0 && path === 'Note value' ? String(valIdx + 1) : accWord ? ({flat:'-', natural:'Q', sharp:'='})[name.toLowerCase()] : ''),
       prio: path === 'Grid step' ? -8 : path === 'Note value' ? 14 : /^(Note input|Dot|Ligature|Transform)$/.test(path) ? 4 : /^dark mode/i.test(name) ? 7 : path === 'Plainchant' ? -24 : 0,
       acts: /^(dotBtn|pdivBtn|colBtn|ligBtn|restBtn|edAccFl|edAccNa|edAccSh|del|stepUp|stepDown)$/.test(id) || path === 'Note value' || accWord ? 1 : 0};
     const aliasStr = (FIND_ALIAS[id] || '') + ' ' + (valIdx >= 0 ? 'note value duration ' + (path === 'Grid step' ? 'grid step snap' : '') : '');
@@ -11750,9 +11753,10 @@ function findBuild(){
     push(c);
     /* each choice of a menu-select is a command of its own: Bar numbers: Every bar */
     if (el.tagName === 'SELECT' && el.options.length <= 24 && !el.closest('.mxr')) {
+      c.gk = el; c.gname = name;
       [...el.options].forEach(o => {
         const on = findClean(o.textContent); if (!on) return;
-        const oc = {name: name + ': ' + on, path, hint: '', kind: 'option', el: () => el, opt: o, id: '', keys: '', prio: -8, acts: 0, words: []};
+        const oc = {name: name + ': ' + on, path, hint: '', kind: 'option', el: () => el, opt: o, id: '', keys: '', prio: -8, acts: 0, words: [], gk: el, gname: name, chip: on};
         for (const w of fzWordsOf(name)) oc.words.push({w, k: .8}); for (const w of fzWordsOf(on)) oc.words.push({w, k: 1}); for (const w of fzWordsOf(path)) oc.words.push({w, k: .5});
         push(oc);
       });
@@ -11848,63 +11852,72 @@ function findReveal(el){ /* make the control visible: open its menu, the editing
 function findShow(c){
   findTmpDone(false); closePops();
   findShown = c || null;
-  const pop = $('#findPop');
-  if (!c) { findRing(null); findPlace(null); return; }
-  const el = c.el();
-  if (!el || c.kind === 'help') { findRing(null); findPlace(null); return; }
+  if (c && c.members) c = c.members[c.pick];
+  const el = c && c.el();
+  if (!el || c.kind === 'help') { findRing(null); findPlace(); return; }
   findReveal(el);
-  findRing(el);
+  findRing(c.gk || el);
   try { el.scrollIntoView({block: 'nearest', inline: 'nearest'}); } catch (e) {}
-  requestAnimationFrame(() => {
-    const rs = [el.getBoundingClientRect()];
-    const p = el.closest('.pop'); const pb = p && p.querySelector(':scope > .popbody'); if (pb && p.classList.contains('open')) rs.push(pb.getBoundingClientRect());
-    const sp = el.closest('#tpSide'); if (sp) rs.push(sp.getBoundingClientRect());
-    findPlace(rs);
-    setTimeout(() => { if (findShown === c) findPlace(rs.map((_, i) => i === 0 ? el.getBoundingClientRect() : rs[i])); }, 90);
-  });
+  findPlace();
 }
-/* the search box stays out of the way: top middle, or to the right, to the left, or at the bottom, wherever it covers neither the control nor its menu */
-function findPlace(rects){
+/* the search box stays where it is (Samuel 2026-12-05): in the middle, a third of the way down the screen, so it never jumps about;
+   the menus and panels it shows open under it */
+function findPlace(){
   const pop = $('#findPop'); if (!pop || pop.hidden) return;
   const emb = EMBED && DOCK;
   const vTop = emb ? Math.max(0, -DOCK.top) : 0;
   const vH = emb ? Math.max(320, DOCK.vh - Math.max(0, DOCK.top)) : window.innerHeight;
   const tph = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--tph')) || 56;
   pop.style.position = emb ? 'absolute' : 'fixed';
-  /* on a phone the page can be wider than the screen: go by what is really in view */
+  /* on a phone the page can be wider than the screen, and the keyboard takes the lower half: go by what is really in view */
   const vv = !emb && window.visualViewport ? window.visualViewport : null;
-  const vL = vv ? vv.offsetLeft : 0, vW = vv ? vv.width : window.innerWidth, vT2 = vv ? vv.offsetTop : 0;
-  const vH2 = vv ? vv.height : vH;
-  pop.style.maxWidth = Math.min(480, vW - 24) + 'px';
-  const spot = (h, bottom) => {
-    pop.style.bottom = 'auto'; pop.style.right = 'auto'; pop.style.transform = 'none';
-    const w = pop.offsetWidth;
-    pop.style.left = (h === 'c' ? vL + (vW - w) / 2 : h === 'r' ? vL + vW - w - 14 : vL + 14) + 'px';
-    pop.style.top = (bottom ? Math.max(vTop + vT2 + 8, vTop + vT2 + vH2 - pop.offsetHeight - tph - 22) : vTop + vT2 + 58) + 'px';
-    return pop.getBoundingClientRect();
-  };
-  const hit = (a, b) => !(a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom);
-  const tries = [['c', 0], ['r', 0], ['l', 0], ['c', 1], ['r', 1], ['l', 1]];
-  if (!rects || !rects.length) { spot('c', 0); return; }
-  const target = rects[0];
-  let bestFree = null;
-  for (const [h, bt] of tries) {
-    const r = spot(h, bt);
-    if (hit(r, target)) continue;
-    if (!rects.slice(1).some(x => hit(r, x))) { return; }
-    if (!bestFree) bestFree = [h, bt];
-  }
-  if (bestFree) spot(bestFree[0], bestFree[1]); else spot('c', 0);
+  const vL = vv ? vv.offsetLeft : 0, vW = vv ? vv.width : window.innerWidth, vT = vTop + (vv ? vv.offsetTop : 0), vH2 = vv ? vv.height : vH;
+  const kbd = vv && vv.height < window.innerHeight - 120;   /* the on-screen keyboard is up */
+  pop.style.maxWidth = Math.min(560, vW - 24) + 'px';
+  pop.style.bottom = 'auto'; pop.style.right = 'auto'; pop.style.transform = 'none';
+  const w = pop.offsetWidth;
+  pop.style.left = Math.round(vL + (vW - w) / 2) + 'px';
+  const top = kbd ? vT + 8 : vT + Math.max(64, Math.round(vH2 / 3));
+  pop.style.top = top + 'px';
+  const list = $('#findList'), head = pop.querySelector('.findhead');
+  if (list) list.style.maxHeight = Math.max(150, vT + vH2 - top - (head ? head.offsetHeight : 44) - (kbd ? 12 : tph + 18)) + 'px';
 }
+window.addEventListener('resize', () => findPlace());
+if (window.visualViewport) window.visualViewport.addEventListener('resize', () => findPlace());
 
 /* ---- using a command ---- */
 function findFire(key){ document.body.dispatchEvent(new KeyboardEvent('keydown', Object.assign({bubbles: true, cancelable: true}, key))); }
+/* a setting (a choice of a row, an on/off switch, a menu choice) is set and then shown where it lives: its menu stays open, the control lit */
+const findIsSetting = c => { const el = c.el(); return !!el && (c.kind === 'option' || !!c.gk || (el.tagName === 'INPUT' && el.type === 'checkbox') || (el.tagName === 'BUTTON' && el.hasAttribute('aria-pressed'))); };
+function findLight(el){ if (!el) return; findRing(el); clearTimeout(spotTimer); spotTimer = setTimeout(clearSpotlight, 2600); }
+/* the name of a row: only show where it is */
+function findGoTo(row){
+  const c = row.members ? row.members[row.pick] : row, el = c && c.el();
+  if (!el || c.kind === 'help' || c.kind === 'key' || c.kind === 'fn') { findRun(c); return; }
+  const why = findAvail(c); if (why && !/^open it first/.test(why)) { toast(c.name + ': ' + why + '.'); return; }
+  findReveal(el); findUndo = [];
+  closeFindPop(true);
+  try { el.scrollIntoView({block: 'nearest', inline: 'nearest'}); } catch (e) {}
+  findLight(c.gk || el);
+}
+/* one choice of a row: set it; the search stays open, so the next choice can be tried */
+function findChip(row, j){
+  const c = row.members[j]; if (!c) return;
+  const why = findAvail(c); if (why) { toast(c.name + ': ' + why + '.'); return; }
+  row.pick = j;
+  const el = c.el();
+  findReveal(el);
+  if (c.kind === 'option') { el.value = c.opt.value; el.dispatchEvent(new Event('input', {bubbles: true})); el.dispatchEvent(new Event('change', {bubbles: true})); }
+  else el.click();
+  setTimeout(() => { const pop = $('#findPop'); if (!pop || pop.hidden) return; findRing(c.gk || el); renderFindList(true); const inp = $('#findInput'); if (inp) inp.focus({preventScroll: true}); }, 30);
+}
 function findRun(c){
   if (!c) return;
+  if (c.members) c = c.members[c.pick];
   const why = findAvail(c);
   if (why) { toast(c.name + ': ' + why + '.'); return; }
   const el = c.el();
-  const keepOpen = c.kind === 'menu' || c.kind === 'focus';
+  const keepOpen = c.kind === 'menu' || c.kind === 'focus' || findIsSetting(c);
   if (c.kind === 'help') { closeFindPop(); spotlightFeature(c.help); return; }
   if (c.kind === 'fn') { closeFindPop(); c.run(); return; }
   if (keepOpen && el) { findReveal(el); }
@@ -11916,39 +11929,71 @@ function findRun(c){
   else if (c.kind === 'focus') { try { el.focus({preventScroll: false}); if (el.select && el.type !== 'range') el.select(); if (el.tagName === 'SELECT' && el.showPicker) el.showPicker(); } catch (e) {} }
   else if (c.kind === 'menu') { /* stays open, lit for a moment */ el.classList.add('spot-ring'); clearTimeout(spotTimer); spotTimer = setTimeout(clearSpotlight, 2600); }
   else { el.click(); if (document.activeElement && document.activeElement !== document.body && document.activeElement.blur) document.activeElement.blur(); }
+  if (findIsSetting(c)) findLight(c.gk || el);
 }
 
 /* ---- the search box ---- */
 const FIND_EMPTY = ['editBtn', 'restBtn', 'dotBtn', 'colBtn', 'ligBtn', 'play', 'undo', 'libBtn', 'toggleSet'];
+/* a row of the list: a single command, or one setting with all its choices ({members, pick}) */
+function findRows(scored){
+  const rows = [], byKey = new Map();
+  for (const c of scored) {
+    if (!c.gk) { rows.push(c); continue; }
+    let row = byKey.get(c.gk);
+    if (!row) {
+      const members = findCmds.filter(x => x.gk === c.gk && x.chip);
+      if (members.length < 2) { rows.push(c); continue; }
+      const cur = members.findIndex(x => findState(x) === 'current' || findState(x) === 'on');
+      row = {members, name: c.gname, path: c.path, keys: '', pick: c.chip ? members.indexOf(c) : Math.max(0, cur), cur};
+      byKey.set(c.gk, row); rows.push(row);
+    }
+  }
+  return rows;
+}
 function findRank(q){
-  if (!q) return FIND_EMPTY.map(id => findCmds.find(c => c.id === id)).filter(Boolean);
+  if (!q) return findRows(FIND_EMPTY.map(id => findCmds.find(c => c.id === id)).filter(Boolean));
   const qn = fzNorm(q);
-  return findCmds.map(c => {
+  return findRows(findCmds.map(c => {
     let s = fzScore(q, c.words); if (!s) return {c, s: 0};
     const nn = fzNorm(c.name);
     if (nn === qn) s += 30; else if (nn.startsWith(qn)) s += 14; else if (nn.includes(qn)) s += 7;
     s += c.prio - nn.length * .08;
     if (findAvail(c)) s -= 14;
     return {c, s};
-  }).filter(x => x.s > 0).sort((a, b) => b.s - a.s).slice(0, 10).map(x => x.c);
+  }).filter(x => x.s > 0).sort((a, b) => b.s - a.s).filter((x, i, all) => x.s >= all[0].s * .45).slice(0, 40).map(x => x.c)).slice(0, 10);
 }
-function renderFindList(){
+function renderFindList(keep){
   const inp = $('#findInput'), list = $('#findList');
   if (!inp || !list) return;
   const q = inp.value.trim();
+  const was = findMatches;
   findMatches = findRank(q);
+  /* after a choice is set the rows stay as they were, with the new state */
+  if (keep) findMatches.forEach(r => { if (!r.members) return; const o = was.find(x => x.members && x.members[0] === r.members[0]); if (o) r.pick = o.pick; });
   if (findIdx >= findMatches.length) findIdx = 0;
   list.innerHTML = (q ? '' : `<div class="findtip">Type what you want to do: <b>punctus ad</b> · <b>brevis</b> · <b>flat</b> · <b>barlines</b> · <b>transpose up a tone</b> · <b>export pdf</b></div>`) +
     (findMatches.length ? findMatches.map((c, i) => {
+      if (c.members) {
+        const pk = c.members[c.pick];
+        return `<div class="finditem fgroup${i === findIdx ? ' active' : ''}" data-fi="${i}" role="option" aria-selected="${String(i === findIdx)}">` +
+          `<button type="button" class="fi-name" data-go="${i}" title="Show where it is"><span class="fi-title">${esc(c.name)}</span><span class="fi-where">${esc(c.path || 'Anywhere')} ›</span></button>` +
+          `<div class="fi-chips" role="group" aria-label="${esc(c.name)}">` + c.members.map((m, j) => {
+            const on = findState(m) === 'current' || findState(m) === 'on', off = !!findAvail(m);
+            return `<button type="button" class="fi-chip${j === c.pick && i === findIdx ? ' pick' : ''}${off ? ' off' : ''}" data-fi="${i}" data-ch="${j}" aria-pressed="${String(on)}">${esc(m.chip)}</button>`;
+          }).join('') + `</div>` +
+          (i === findIdx ? `<div class="fi-do">${c.members.length > 1 ? '← → choose · ' : ''}↵ ${esc(findDoes(pk))} · the name shows where it is</div>` : '') +
+        `</div>`;
+      }
       const st = findState(c), off = !!findAvail(c);
       return `<button type="button" class="finditem${i === findIdx ? ' active' : ''}${off ? ' off' : ''}" data-fi="${i}" role="option" aria-selected="${String(i === findIdx)}">` +
         `<div class="fi-top"><span class="fi-title">${esc(c.name)}${st ? ` <span class="fi-state">${esc(st)}</span>` : ''}</span>${c.keys ? `<kbd>${esc(c.keys)}</kbd>` : ''}</div>` +
         `<div class="fi-where">${esc(c.path || 'Anywhere')}</div>` +
-        (i === findIdx ? `<div class="fi-do">↵ ${esc(findDoes(c))}</div>` : '') +
+        (i === findIdx ? `<div class="fi-do">↵ ${esc(findDoes(c))}${!findAvail(c) && (findIsSetting(c) || c.kind === 'menu') ? ' and show where it is' : ''}</div>` : '') +
       `</button>`;
     }).join('') : `<div class="findempty">Nothing matches “${esc(q)}”. Try a word like <b>rest</b>, <b>dot</b>, <b>clef</b>, <b>export</b> or <b>tempo</b>.</div>`);
   const act = list.querySelector('.finditem.active'); if (act) act.scrollIntoView({block: 'nearest'});
-  findShow(!q || q.length >= 2 ? findMatches[findIdx] : null);
+  if (!keep) findShow(!q || q.length >= 2 ? findMatches[findIdx] : null);
+  findPlace();
 }
 function openFindPop(){
   const pop = $('#findPop'), inp = $('#findInput');
@@ -11971,6 +12016,7 @@ if ($('#findBtn')) $('#findBtn').addEventListener('click', () => {
   if (pop && !pop.hidden) closeFindPop(); else openFindPop();
 });
 if ($('#findX')) $('#findX').addEventListener('click', () => closeFindPop());
+const inp0 = () => $('#findInput');
 if ($('#findInput')) {
   $('#findInput').setAttribute('placeholder', 'What do you want to do? (punctus ad, brevis, flat, barlines …)');
   $('#findInput').addEventListener('input', () => { findIdx = 0; renderFindList(); });
@@ -11979,12 +12025,20 @@ if ($('#findInput')) {
     if (e.key === 'Escape') { e.preventDefault(); closeFindPop(); return; }
     if (e.key === 'ArrowDown' || (e.key === 'Tab' && !e.shiftKey)) { e.preventDefault(); if (findMatches.length) { findIdx = (findIdx + 1) % findMatches.length; renderFindList(); } return; }
     if (e.key === 'ArrowUp' || (e.key === 'Tab' && e.shiftKey)) { e.preventDefault(); if (findMatches.length) { findIdx = (findIdx + findMatches.length - 1) % findMatches.length; renderFindList(); } return; }
-    if (e.key === 'Enter' && findMatches[findIdx]) { e.preventDefault(); findRun(findMatches[findIdx]); }
+    const row = findMatches[findIdx];
+    if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && row && row.members && inp0().selectionStart === inp0().value.length && inp0().selectionEnd === inp0().value.length) {
+      e.preventDefault(); const n = row.members.length; row.pick = (row.pick + (e.key === 'ArrowRight' ? 1 : n - 1)) % n; renderFindList(true); findShow(row); return;
+    }
+    if (e.key === 'Enter' && row) { e.preventDefault(); findRun(row); }
   });
 }
 if ($('#findList')) {
   $('#findList').addEventListener('mousemove', e => { const b = e.target.closest('[data-fi]'); if (b && +b.dataset.fi !== findIdx && e.movementX + e.movementY !== 0) { findIdx = +b.dataset.fi; renderFindList(); } });
   $('#findList').addEventListener('click', e => {
+    const ch = e.target.closest('[data-ch]');
+    if (ch) { const row = findMatches[+ch.dataset.fi]; if (row && row.members) { findIdx = +ch.dataset.fi; findChip(row, +ch.dataset.ch); } return; }
+    const go = e.target.closest('[data-go]');
+    if (go) { const row = findMatches[+go.dataset.go]; if (row) findGoTo(row); return; }
     const b = e.target.closest('[data-fi]');
     if (b && findMatches[+b.dataset.fi]) findRun(findMatches[+b.dataset.fi]);
   });
@@ -11994,7 +12048,13 @@ document.addEventListener('pointerdown', e => {
   if (fp && !fp.hidden && !e.target.closest('#findPop, #findBtn')) { closeFindPop(true); findTmpDone(!!e.target.closest('#tpSide, .pop')); }
 });
 document.head.insertAdjacentHTML('beforeend', '<style>' +
-  '.findpop{top:58px}.pop.find-open>.popbody{display:block !important}' +
+  '.findpop{top:33vh;z-index:400}.pop.find-open>.popbody{display:block !important}' +
+  '.finditem.fgroup{cursor:default;padding:6px 10px 8px}.fgroup .fi-name{display:flex;align-items:baseline;justify-content:flex-start;width:100%;gap:8px;flex-wrap:wrap;border:none;background:none;padding:2px 0;margin:0;font:inherit;color:inherit;cursor:pointer;text-align:left;height:auto;min-height:0}' +
+  '.fgroup .fi-name:hover .fi-title{text-decoration:underline;text-underline-offset:3px}.fgroup .fi-name .fi-where{color:var(--accent,#8B2E22)}html.dark .fgroup .fi-name .fi-where{color:#E8A090}' +
+  '.fi-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}' +
+  '.fi-chip{padding:4px 11px;min-height:30px;height:auto;border-radius:999px;border:1px solid var(--line,rgba(42,34,24,.22));background:transparent;color:inherit;font:inherit;font-size:14px;line-height:1.2;cursor:pointer}' +
+  '.fi-chip:hover{border-color:var(--accent,#8B2E22)}.fi-chip.pick{outline:2px solid var(--accent,#8B2E22);outline-offset:1px}' +
+  '.fi-chip[aria-pressed="true"]{background:var(--accent,#8B2E22);border-color:var(--accent,#8B2E22);color:#FAF5EA}.fi-chip.off{opacity:.5}' +
   '.findpop .finditem{text-align:left;align-items:stretch;height:auto;min-height:0;font-size:15px;line-height:1.3;gap:1px}.findpop .fi-title{font-size:15px}.findpop .fi-where{font-size:12.5px;line-height:1.3}.findpop .fi-do{font-size:13px}.findpop .findhead input{height:34px;font-size:16px}.findpop .findx{height:auto;min-height:0}' +
   '.findtip{padding:8px 12px 4px;font-size:12.5px;color:var(--muted,#6B5E4E);line-height:1.5}.findtip b{font-weight:600;color:var(--ink,#2A2218)}html.dark .findtip b{color:#EFE7D8}' +
   '.finditem.off .fi-title{opacity:.55}.finditem.off .fi-where{opacity:.6}' +
@@ -12153,7 +12213,7 @@ document.head.insertAdjacentHTML('beforeend', '<style>' +
   '.crit-cat{margin-left:auto;font-size:11px;padding:1px 6px;border-radius:999px;background:rgba(139,46,34,.12);color:var(--accent,#8B2E22)}' +
   '.crit-txt{font-size:13.5px;line-height:1.4}.crit-empty{font-size:13.5px;color:var(--muted);text-align:center;padding:24px 8px;line-height:1.5}' +
   /* Feature Finder Popover & Spotlight */
-  '.findpop{position:fixed;top:58px;left:50%;transform:translateX(-50%);width:480px;max-width:calc(100vw - 24px);z-index:95;border-radius:12px;border:1px solid var(--line,rgba(42,34,24,.24));background:var(--surface,#FAF5EA);color:var(--ink,#2A2218);box-shadow:0 18px 44px -10px rgba(42,34,24,.45);overflow:hidden}' +
+  '.findpop{position:fixed;top:58px;left:50%;transform:translateX(-50%);width:480px;max-width:calc(100vw - 24px);z-index:400;border-radius:12px;border:1px solid var(--line,rgba(42,34,24,.24));background:var(--surface,#FAF5EA);color:var(--ink,#2A2218);box-shadow:0 18px 44px -10px rgba(42,34,24,.45);overflow:hidden}' +
   '.findhead{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid var(--line,rgba(42,34,24,.15))}' +
   '.findhead svg{width:18px;height:18px;color:var(--muted);flex:none}' +
   '.findhead input{flex:1;border:none;background:transparent;color:inherit;font:inherit;font-size:15px;outline:none}' +
