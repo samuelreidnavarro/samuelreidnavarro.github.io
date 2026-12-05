@@ -1529,3 +1529,4 @@ html.sticky-tools.embedded .tools{top:var(--toolsShift,0px)}
 .infobox .myed{display:flex;gap:6px;align-items:center}
 
 /* View → Interface colour */
+.staffset .rnum-box:has(> .sec-shut){display:none !important}

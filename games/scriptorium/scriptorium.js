@@ -2414,7 +2414,13 @@ function ligShape(G, top){
   units.forEach((u, k) => {
     const i = u[0], j = u[u.length - 1], xa = X[i], xb = R[i];
     const col = u.some(q => G[q][0].col);
-    parts[i] += ligBand(xa, Y[i], xb, Y[j], col || BLACK, BLACK && col);
+    /* an oblique belongs half to each of its two notes (Samuel 2026-12-05): selected or sounding, the first note lights the first
+       half of the stroke and the second the rest, not just the closing line */
+    if (u.length === 2) {
+      const xm = (xa + xb) / 2, ym = (Y[i] + Y[j]) / 2;
+      parts[i] += ligBand(xa, Y[i], xm, ym, col || BLACK, BLACK && col);
+      parts[j] += ligBand(xm, ym, xb, Y[j], col || BLACK, BLACK && col);
+    } else parts[i] += ligBand(xa, Y[i], xb, Y[j], col || BLACK, BLACK && col);
     /* the left side: the first note's, or the joint with the note before (both pitches) */
     if (i === 0) parts[i] += ligV(xa, Y[0] - 0.686, Y[0] + 0.686);
     else parts[i] += ligV(xa, Math.min(Y[i], Y[i - 1]) - 0.686, Math.max(Y[i], Y[i - 1]) + 0.686);
