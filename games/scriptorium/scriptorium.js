@@ -902,8 +902,14 @@ function shapeReal(w, T, P, M = 2, X = 2){
   for (const [g, v] of tab) if (eq(w * 1.5, v)) return {g, col:true};
   /* last resort, before splitting into tied notes: a dot of addition even on a perfect value */
   for (const [g, v] of tab) if (eq(w, v * 1.5)) return {g, dot:true};
-  /* prolatio maior: a breve (longa, maxima) that the minim after it has imperfected is one minim short, five minims for a breve */
-  if (P === 3) for (const [g, v] of tab) if ((g === 'B' || g === 'L' || g === 'Mx') && eq(w, v - 0.5)) return {g, part:true};
+  /* a note imperfected by a part further down (ad partem remotam), still written as one note (Samuel 2026-12-05, O pia, "Tandem"):
+     in prolatio maior one minim short (five minims for a breve), in tempus perfectum one semibreve short (a longa of five
+     semibreves under O, made short by the semibreve after it), in modus perfectus one breve short */
+  const parts = [];
+  if (P === 3) parts.push(0.5);
+  if (T === 3) parts.push(S);
+  if (M === 3) parts.push(B);
+  for (const p of parts) for (const [g, v] of tab) if ((g === 'B' || g === 'L' || g === 'Mx') && v > 2 * p + EPS && eq(w, v - p)) return {g, part:true};
   return null;
 }
 /* a black dotted note: it sounds two thirds of its dotted value, which is the plain value of its shape */
