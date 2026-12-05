@@ -33,6 +33,8 @@
     try { await navigator.clipboard.writeText(url); toast(url.length > 8000 ? 'Link copied. It is long, since it carries the whole score and its settings.' : 'Link copied.'); }
     catch (e) { window.prompt('Copy this link:', url); }
   }
+  /* a link pasted into the tab while the app is open: only the # changes, so the page opens it afresh */
+  if (!EMBED) window.addEventListener('hashchange', () => { if (/[#&][ckl]=/.test(location.hash)) location.reload(); });
   /* a link opened: the score goes into My scores and opens, with its settings */
   H.preStart = async () => {
     const mc = /[#&]c=([zu][A-Za-z0-9_-]+)/.exec(location.hash);
@@ -41,6 +43,7 @@
         const o = JSON.parse(await unpack(mc[1]));
         const P = parseKern(o.k);
         const key = st.piece = mineAdd(P.title || 'Score', o.k);
+        window.__linkOpened = true;
         for (const k of LINK_KEYS) { if (!o.s || !(k in o.s)) continue; const v = o.s[k], u = st[k] !== undefined ? st[k] : usual(k);
           if (u !== undefined && u !== null && (Array.isArray(u) !== Array.isArray(v) || typeof u !== typeof v)) continue; st[k] = v; }
         /* what the link does not mention is the usual (not this browser's own choice), so the score looks and sounds as it was sent */

@@ -13185,7 +13185,7 @@ if (H.start) H.start(); else (async () => {
   try { await document.fonts.load('100px "IM Fell English"'); await document.fonts.load('italic 100px "IM Fell English"'); } catch (e) {}
   if (H.preStart) { try { await H.preStart(); } catch (e) {} }
   const qs = new URLSearchParams(location.search);
-  const want = qs.get('piece');
+  const want = window.__linkOpened ? null : qs.get('piece');   /* a score link (#c=) wins over ?piece= */
   pieceKey = MOVED[want || st.piece] || want || st.piece || FIRST;
   try { const fv = favAll(); let ch = false; for (const k of Object.keys(fv)) if (MOVED[k]) { if (!fv[MOVED[k]]) fv[MOVED[k]] = fv[k]; delete fv[k]; ch = true; } if (ch) favSave(fv); } catch (e) {}
   if (want && qs.get('bar')) {
