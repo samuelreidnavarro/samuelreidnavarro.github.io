@@ -53,7 +53,7 @@
       (function () {
         var f = document.getElementById("cb");
         var q = location.search ? location.search.slice(1) + "&" : "";
-        f.src = "games/choirbook.html?" + q + "v=297" + location.hash;
+        f.src = "games/choirbook.html?" + q + "v=298" + location.hash;
         /* a score link (#c=...) pasted into this tab while it is open: only the # changes, so open it afresh */
         window.addEventListener("hashchange", function () { if (/[#&][ckl]=/.test(location.hash)) location.reload(); });
         var full = false, lastH = 0;

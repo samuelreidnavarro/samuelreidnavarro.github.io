@@ -53,7 +53,7 @@
       (function () {
         var f = document.getElementById("cf");
         var q = location.search ? location.search.slice(1) + "&" : "";
-        f.src = "games/cantus-firmus.html?" + q + "v=330" + location.hash;
+        f.src = "games/cantus-firmus.html?" + q + "v=331" + location.hash;
         /* a score link (#c=...) pasted into this tab while it is open: only the # changes, so open it afresh */
         window.addEventListener("hashchange", function () { if (/[#&][ckl]=/.test(location.hash)) location.reload(); });
         var full = false, lastH = 0;

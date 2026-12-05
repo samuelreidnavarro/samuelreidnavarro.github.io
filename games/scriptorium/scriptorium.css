@@ -1544,3 +1544,5 @@ html.sticky-tools.embedded .tools{top:var(--toolsShift,0px)}
 .infobox .transrow{display:flex;align-items:center;gap:6px;min-width:0}
 .infobox .transrow input{flex:1 1 auto;min-width:0}
 #metaTransLock{white-space:nowrap;color:var(--text);font-weight:600}
+.libtools .libsearch select#libSort{flex:0 0 auto;min-height:40px;max-width:40%}
+.library h2.libsub{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:10px 4px 2px}

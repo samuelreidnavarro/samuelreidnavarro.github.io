@@ -4486,12 +4486,18 @@ function itemHtml(key, title, sub){
 }
 function fold(x){ return x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
 /* composers first, then the kinds of music of the one you open, then its pieces. Searching or filtering goes straight to the pieces. */
+/* composers in the order chosen under Sort by: Quantity (most pieces first), Oldest first, Newest first, or A–Z (for Voices and Title too) */
+function compSort(comps){
+  const alpha = (a, b) => a.localeCompare(b), unk = (a, b) => (yearOf(comps[a].d) === 9999) - (yearOf(comps[b].d) === 9999);
+  return lib.sort === 'count' ? (a, b) => isAnon(a) - isAnon(b) || comps[b].n - comps[a].n || alpha(a, b)
+    : lib.sort === 'chrono' ? (a, b) => yearOf(comps[a].d) - yearOf(comps[b].d) || alpha(a, b)
+    : lib.sort === 'chronoR' ? (a, b) => unk(a, b) || yearOf(comps[b].d) - yearOf(comps[a].d) || alpha(a, b) : alpha;
+}
+const compBtn = (c, o) => `<button class="pc cbtn" data-comp="${esc(c)}"><span class="t">${esc(nameOf(c))}</span><span class="c">${o.d ? esc(o.d.replace('-', '\u2013')) + ' \u00b7 ' : ''}${o.n} piece${o.n === 1 ? '' : 's'}</span></button>`;
+function compsOf(list){ const comps = {}; list.forEach(e => { const o = comps[e.c] || (comps[e.c] = {n: 0, d: e.d || ''}); o.n++; if (!o.d && e.d) o.d = e.d; }); return comps; }
 function libBrowse(box){
-  const comps = {};
-  CAT.pieces.forEach(e => { const o = comps[e.c] || (comps[e.c] = {n: 0, d: e.d || ''}); o.n++; if (!o.d && e.d) o.d = e.d; });
-  const alpha = (a, b) => a.localeCompare(b);
-  const names = Object.keys(comps).sort(lib.sort === 'count' ? (a, b) => isAnon(a) - isAnon(b) || comps[b].n - comps[a].n || alpha(a, b)
-    : lib.sort === 'chrono' ? (a, b) => yearOf(comps[a].d) - yearOf(comps[b].d) || alpha(a, b) : alpha);
+  const comps = compsOf(CAT.pieces);
+  const names = Object.keys(comps).sort(compSort(comps));
   box.innerHTML = `<p class="libhint">${names.length} composers</p>` + names.map(c => `<button class="pc cbtn" data-comp="${esc(c)}"><span class="t">${esc(nameOf(c))}</span><span class="c">${comps[c].d ? esc(comps[c].d.replace('-', '\u2013')) + ' \u00b7 ' : ''}${comps[c].n} piece${comps[c].n === 1 ? '' : 's'}</span></button>`).join('');
 }
 function libGenres(box){
@@ -4528,13 +4534,14 @@ function libList(){
     if (lib.voices && (lib.voices === '6' ? e.v < 6 : String(e.v) !== lib.voices)) return false;
     if (lib.src && !(lib.src === 'c:' + e.s || lib.src === 'm:' + (e.m || ''))) return false;
     if (lib.ed && edOf(e) !== lib.ed) return false;
-    if (words.length) { const h = e._f || (e._f = fold(e.t + ' ' + e.c + ' ' + nameOf(e.c) + ' ' + e.k + ' ' + (e.m || '') + ' ' + collOf(e) + ' ' + edOf(e) + ' ' + (e.a0 || '') + ' ' + (e.n || '') + (e.f ? ' f. ' + e.f : ''))); if (!words.every(w => h.includes(w))) return false; }
+    if (words.length) { const h = e._f || (e._f = fold(e.t + ' ' + e.c + ' ' + nameOf(e.c) + ' ' + e.k + ' ' + (e.m || '') + ' ' + collOf(e) + ' ' + edOf(e) + ' ' + (e.a0 || '') + ' ' + (e.n || '') + ' ' + nameOf(e.c).replace(/\s+/g, '') + (e.f ? ' f. ' + e.f : ''))); if (!words.every(w => h.includes(w))) return false; }
     return true;
   });
   catCounts();
   const by = {composer: (a, b) => a.c.localeCompare(b.c) || a.t.localeCompare(b.t),
     count: (a, b) => isAnon(a.c) - isAnon(b.c) || CAT_N[b.c] - CAT_N[a.c] || a.c.localeCompare(b.c) || a.t.localeCompare(b.t),
     chrono: (a, b) => yearOf(a.d || CAT_D[a.c]) - yearOf(b.d || CAT_D[b.c]) || a.c.localeCompare(b.c) || a.t.localeCompare(b.t),
+    chronoR: (a, b) => { const ya = yearOf(a.d || CAT_D[a.c]), yb = yearOf(b.d || CAT_D[b.c]); return (ya === 9999) - (yb === 9999) || yb - ya || a.c.localeCompare(b.c) || a.t.localeCompare(b.t); },
     title: (a, b) => a.t.localeCompare(b.t) || a.c.localeCompare(b.c),
     voices: (a, b) => a.v - b.v || a.c.localeCompare(b.c) || a.t.localeCompare(b.t)}[lib.sort] || ((a, b) => a.c.localeCompare(b.c));
   list.sort(by);
@@ -4543,6 +4550,11 @@ function libList(){
   if (lib.comp && !lib.q) {
     const multi = new Set(CAT.pieces.filter(e => e.c === lib.comp).map(e => e.g)).size > 1;
     html += `<div class="libnav"><button class="libback" type="button" data-back="${multi ? 'genres' : 'comps'}"><svg class="chev l" viewBox="0 0 12 12" aria-hidden="true"><path d="M7.8 2 3.6 6 7.8 10 8.9 8.9 5.9 6 8.9 3.1Z"/></svg>${multi ? esc(nameOf(lib.comp)) : 'All composers'}</button></div><h2>${esc(nameOf(lib.comp))}${lib.genre && multi ? ' \u00b7 ' + esc(GENRES[lib.genre] || lib.genre) : ''}</h2>`;
+  }
+  /* a search lists the composers it finds first (Samuel 2026-12-05): "dufay" → Guillaume Du Fay, then his pieces */
+  if (words.length && !lib.comp) {
+    const all = compsOf(CAT.pieces), hit = Object.keys(all).filter(c => { const h = fold(c + ' ' + nameOf(c) + ' ' + nameOf(c).replace(/\s+/g, '') + ' ' + c.replace(/\s+/g, '')); return words.every(w => h.includes(w)); }).sort(compSort(all));
+    if (hit.length) html += `<h2 class="libsub">Composer${hit.length === 1 ? '' : 's'}</h2>` + hit.slice(0, 12).map(c => compBtn(c, all[c])).join('') + `<h2 class="libsub">Pieces</h2>`;
   }
   html += `<p class="libhint">${n} piece${n === 1 ? '' : 's'}${n > show.length ? ` (showing ${show.length})` : ''}</p>`;
   const favs = favAll();
@@ -4720,13 +4732,12 @@ async function buildPieceList(){
   const eds = {}; CAT.pieces.forEach(e => { const n = edOf(e); if (n) eds[n] = (eds[n] || 0) + 1; });
   const edOpts = Object.keys(eds).sort((a, b) => a.split(' ').pop().localeCompare(b.split(' ').pop())).map(n => `<option value="${esc(n)}">${esc(n)} (${eds[n]})</option>`).join('');
   libEl.innerHTML = `<div class="libtools">
-      <div class="libsearch"><button type="button" class="tb libexp" id="libUp" hidden aria-label="Back" title="Back (one step up)"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M7.8 2 3.6 6 7.8 10 8.9 8.9 5.9 6 8.9 3.1Z"/></svg></button><input type="search" id="libQ" placeholder="Search title, composer or source" aria-label="Search"><button type="button" class="tb libexp" id="libExp" aria-expanded="false" aria-controls="libOpts" aria-label="Filter and sort" title="Filter and sort"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 3h13l-5 6v4.5l-3 1.5V9z"/></svg></button></div>
+      <div class="libsearch"><button type="button" class="tb libexp" id="libUp" hidden aria-label="Back" title="Back (one step up)"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M7.8 2 3.6 6 7.8 10 8.9 8.9 5.9 6 8.9 3.1Z"/></svg></button><input type="search" id="libQ" placeholder="Search title, composer or source" aria-label="Search"><select id="libSort" aria-label="Sort by" title="Sort by"><option value="count">Quantity</option><option value="chrono">Oldest first</option><option value="chronoR">Newest first</option><option value="voices">Voices</option><option value="composer">Composer A–Z</option><option value="title">Title A–Z</option></select><button type="button" class="tb libexp" id="libExp" aria-expanded="false" aria-controls="libOpts" aria-label="Filter and sort" title="Filter and sort"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 3h13l-5 6v4.5l-3 1.5V9z"/></svg></button></div>
       <div class="libopts" id="libOpts" hidden>
       <select id="libComp" aria-label="Composer"><option value="">All composers</option>${compOpts}</select>
       <select id="libGenre" aria-label="Genre"><option value="">All genres</option>${Object.entries(GENRES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
       <select id="libSrc" aria-label="Source"><option value="">All sources</option>${srcOpts}</select>
       <select id="libVoices" aria-label="Voices"><option value="">Any number of voices</option><option value="2">2 voices</option><option value="3">3 voices</option><option value="4">4 voices</option><option value="5">5 voices</option><option value="6">6 or more</option></select>
-      <select id="libSort" aria-label="Sort"><option value="count">Sort by number of pieces</option><option value="chrono">Sort by date</option><option value="voices">Sort by number of voices</option><option value="composer">Sort by composer A–Z</option><option value="title">Sort by title</option></select>
       </div>
     </div>
     <div id="libFeat"><div id="libMine">${mineHtml()}</div><div id="libTrash">${trashHtml(trashAll())}</div><div class="morelinks"><button type="button" class="tb linkplus" id="linkPlus" aria-expanded="false" aria-label="Links to websites with scores" title="Links to websites with scores">+</button><ul id="linkList" hidden><li><a href="https://gregobase.selapa.net/" target="_blank" rel="noopener">GregoBase</a> <span>Gregorian chant</span></li><li><a href="https://1520s-project.org/" target="_blank" rel="noopener">1520s Project</a> <span>Music of the 1520s</span></li><li><a href="https://victoria.uma.es/scores.html" target="_blank" rel="noopener">Victoria</a> <span>Victoria, Morales, Guerrero and others</span></li><li><a href="https://www.cpdl.org/" target="_blank" rel="noopener">CPDL</a> <span>Choral Public Domain Library</span></li><li><a href="https://www.tassomusic.org/" target="_blank" rel="noopener">Tasso</a> <span>Scores</span></li><li><a href="https://josquin.stanford.edu" target="_blank" rel="noopener">Josquin Research Project</a> <span>Josquin and his contemporaries</span></li></ul></div><h2>Library</h2>
@@ -5890,7 +5901,7 @@ libEl.addEventListener('click', e => {
   e.stopPropagation();
   const nav = e.target.closest('[data-comp],[data-genre],[data-back]');
   if (nav) {
-    if (nav.dataset.comp !== undefined) { lib.comp = nav.dataset.comp; lib.genre = ''; }
+    if (nav.dataset.comp !== undefined) { lib.comp = nav.dataset.comp; lib.genre = ''; if (lib.q) { lib.q = ''; const qi = $('#libQ'); if (qi) qi.value = ''; } }
     else if (nav.dataset.genre !== undefined) lib.genre = nav.dataset.genre;
     else if (nav.dataset.back === 'genres') lib.genre = '';
     else { lib.comp = ''; lib.genre = ''; }

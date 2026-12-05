@@ -49,7 +49,7 @@
       /* the app tells the page how tall it is, and asks for the whole window where the browser has no full screen */
       (function () {
         var f = document.getElementById("cb");
-        f.src = "games/canon-maker.html?v=280" + location.hash;
+        f.src = "games/canon-maker.html?v=281" + location.hash;
         /* a score link (#c=...) pasted into this tab while it is open: only the # changes, so open it afresh */
         window.addEventListener("hashchange", function () { if (/[#&][ckl]=/.test(location.hash)) location.reload(); });
         var full = false, lastH = 0;
