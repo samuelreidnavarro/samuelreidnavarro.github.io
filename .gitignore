@@ -1,3 +1,1 @@
-
-# Files that must never go to the public site (e.g. the Oxford 213 transcriptions of Clemens Goldberg)
-games/choirbook/private/
+.DS_Store

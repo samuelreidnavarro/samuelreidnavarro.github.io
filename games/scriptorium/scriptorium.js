@@ -4246,11 +4246,10 @@ function loadCatalogue(){
   if (!catPromise) catPromise = Promise.all([fetch('choirbook/catalogue.json').then(r => r.json()),
     fetch('choirbook/victoria.json').then(r => r.ok ? r.json() : []).catch(() => []),
     TMP_ON ? fetch('choirbook/tasso.json?v=1').then(r => r.ok ? r.json() : []).catch(() => []) : [],
-    /* Oxford, Canon. Misc. 213 in the transcriptions of Clemens Goldberg: kept on this computer only (choirbook/private is never
-       put on the public site), so offered only on localhost until there is a private place for them online */
-    TMP_ON ? fetch('choirbook/private/oxford.json').then(r => r.ok ? r.json() : []).catch(() => []) : []]).then(([j, uma, tmp, ox]) => {
+    /* Oxford, Canon. Misc. 213 in the transcriptions of Clemens Goldberg, put online with his permission (Samuel 2026-12-05) */
+    fetch('choirbook/oxford.json?v=1').then(r => r.ok ? r.json() : []).catch(() => [])]).then(([j, uma, tmp, ox]) => {
     /* the Tasso in Music Project: madrigals on Tasso's poems, read from its own GitHub repository when opened (choirbook/tasso.json lists them) */
-    CAT = j; CAT.sources.tmp = TMP_RAW; CAT.sources.ox = 'choirbook/private/oxford/'; CAT.pieces = CAT.pieces.concat(uma, tmp, ox); CAT.pieces.forEach(e => { CATBY[e.k] = e; });
+    CAT = j; CAT.sources.tmp = TMP_RAW; CAT.sources.ox = 'choirbook/oxford/'; CAT.pieces = CAT.pieces.concat(uma, tmp, ox); CAT.pieces.forEach(e => { CATBY[e.k] = e; });
     return CAT;
   });
   return catPromise;
