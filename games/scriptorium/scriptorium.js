@@ -126,9 +126,10 @@ ${APP.popsBeforeVoices || ''}
           <span class="lab" id="flowLab">Pages</span><div class="btns" id="flowSeg" role="group" aria-label="Pages"><button class="tb" data-v="vertical">Vertical</button><button class="tb" data-v="horizontal">Horizontal</button></div>
           <span class="lab" id="scrollLab">Scroll</span><div class="btns" id="scrollSeg" role="group" aria-label="Scroll"><button class="tb" data-v="vertical" title="Systems below each other">Vertical</button><button class="tb" data-v="horizontal" title="The score as one long line, scrolling sideways">Horizontal</button></div>
           <span class="lab">Paper colour</span><div class="swatches" id="paperColSeg" role="group" aria-label="Paper colour"></div>
+          <div class="subhead">Interface</div>
           <span class="lab">Dark mode</span><div class="btns" id="darkSeg" role="group" aria-label="Dark mode"><button class="tb" data-v="auto" title="Light or dark as your device is set (many devices turn dark in the evening)">Auto</button><button class="tb" data-v="on">On</button><button class="tb" data-v="off">Off</button></div>
           <span class="lab">Interface font</span><div class="btns" id="sysFontSeg" role="group" aria-label="Interface font"><button class="tb" data-v="off" title="Menus, buttons and panels in IM Fell English, like the music">Serif</button><button class="tb" data-v="on" title="Menus, buttons and panels in a plain sans-serif (Helvetica, or a free look-alike); the music is not changed">Sans-serif</button></div>
-          <span class="lab">Interface colour</span><div class="btns" id="uiColSeg" role="group" aria-label="Interface colour"><button class="tb" data-v="default" title="The red of the apps">Default</button><button class="tb" data-v="own" title="A colour of your own for buttons, menus and highlights">Your own<span class="uiswatch" aria-hidden="true"></span></button><input type="color" id="uiColPick" class="uicolpick" aria-label="Interface colour of your own" title="Choose the colour"></div>
+          <span class="lab">Background colour</span><div class="swatches" id="uiBgSeg" role="group" aria-label="Background colour"></div>
           <label class="ctl" for="idleSec" title="How long the controls wait, after the mouse stops, before they fold away (0 = never)">Hide controls after</label><span class="pt-field"><input type="number" id="idleSec" min="0" max="600" step="1" inputmode="numeric" aria-label="Hide controls after, in seconds (0 = never)"><span>s (0 = never)</span></span>
           <label class="ctl" for="glassRange" title="How transparent the menus and buttons are">Window transparency</label><input type="range" id="glassRange" min="0" max="0.95" step="0.01" data-num-scale="100" data-num-unit="%">
           <label class="ctl" for="gridRange" title="How strongly the grid lines show in Note input">Grid intensity</label><input type="range" id="gridRange" min="0.3" max="5" step="0.05">
@@ -5020,11 +5021,12 @@ segInit('#sysFontSeg', 'sysFont');
 $('#idleSec').addEventListener('change', e => { const v = Math.round(+e.target.value); st.idleSec = isFinite(v) && v >= 0 ? Math.min(600, v) : (TOUCH_DEV ? 0 : 3); st.idleOwn = 1; save(); syncUI(); document.dispatchEvent(new Event('idlesec')); });
 /* Size: A3, A4, A5 (pages) or Web (the music fills the window); the last paper size is kept for the PDF */
 $('#paperSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.v === 'web') { if (st.paper !== 'web') st.printPaper = st.paper; st.paper = 'web'; } else { st.printPaper = st.paper = b.dataset.v; } save(); syncUI(); render(); });
-/* Engraving: each heading folds its section away (Samuel 2026-11-24); which ones are open is remembered */
-{
-  const box = $('#popLook .staffset'); let sec = null;
-  if (!st.lookOpen || typeof st.lookOpen !== 'object') st.lookOpen = {Notation: true};
-  if (st.lookOpen.Plainchant === undefined) st.lookOpen.Plainchant = true;   /* a new section starts open, so it is found */
+/* Engraving and View: each heading folds its section away (Samuel 2026-11-24; View's Interface 2026-12-05); which ones are open is remembered */
+for (const [popId, okey, first] of [['#popLook', 'lookOpen', {Notation: true}], ['#popView', 'viewOpen', {'Critical apparatus': true}]]) {
+  const box = $(popId + ' .staffset'); if (!box) continue; let sec = null;
+  if (!st[okey] || typeof st[okey] !== 'object') st[okey] = first;
+  const OPEN = st[okey];
+  if (okey === 'lookOpen' && OPEN.Plainchant === undefined) OPEN.Plainchant = true;   /* a new section starts open, so it is found */
   for (const el of [...box.children]) {
     if (el.classList.contains('secline')) { sec = null; continue; }
     if (el.classList.contains('subhead')) {
@@ -5036,10 +5038,10 @@ $('#paperSeg').addEventListener('click', e => { const b = e.target.closest('butt
     if (sec) el.dataset.sec = sec;
   }
   const show = () => box.querySelectorAll('.sectog').forEach(b => {
-    const on = !!st.lookOpen[b.dataset.sec]; b.setAttribute('aria-expanded', String(on));
+    const on = !!OPEN[b.dataset.sec]; b.setAttribute('aria-expanded', String(on));
     box.querySelectorAll(`[data-sec="${CSS.escape(b.dataset.sec)}"]:not(.sectog)`).forEach(e => e.classList.toggle('sec-shut', !on));
   });
-  box.addEventListener('click', e => { const b = e.target.closest('.sectog'); if (!b) return; st.lookOpen[b.dataset.sec] = !st.lookOpen[b.dataset.sec]; save(); show(); });
+  box.addEventListener('click', e => { const b = e.target.closest('.sectog'); if (!b) return; OPEN[b.dataset.sec] = !OPEN[b.dataset.sec]; save(); show(); });
   show();
 }
 /* View offers Format, Size and Orientation too (Samuel 2026-11-24): copies of the Layout rows, kept in step with them; a click on a copy
@@ -5077,33 +5079,47 @@ $('#linesNum').addEventListener('input', e => { const n = parseInt(e.target.valu
 $('#linesNum').addEventListener('change', e => { const n = Math.max(1, Math.min(15, parseInt(e.target.value, 10) || 5)); st.lines = String(n); e.target.value = String(n); save(); syncUI(); render(); });
 $('#linesNum').addEventListener('keydown', e => { e.stopPropagation(); });
 segInit('#darkSeg', 'dark', () => { if (H.dark) H.dark(); });
-/* View → Interface colour (Samuel 2026-12-05): Default (the red) or a colour of one's own, for buttons, menus and highlights */
+/* View → Interface → Background colour (Samuel 2026-12-05): the beige of the page round the music and of the menus, panels and
+   buttons, as round swatches like Paper colour, with a picker for any colour. The red stays the red (no accent colour of one's own) */
+const UI_BGS = [['', '#FBF7EF', 'Beige (the usual)'], ['#FFFFFF', '#FFFFFF', 'White'], ['#EEEEEA', '#EEEEEA', 'Grey'], ['#E9EEF2', '#E9EEF2', 'Blue-grey']];
+const hexOk = c => /^#[0-9a-f]{6}$/i.test(c || '');
+const rgbOf = c => { const n = parseInt(c.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+const lumOf = c => { const [r, g, b] = rgbOf(c); return (.2126 * r + .7152 * g + .0722 * b) / 255; };
+const mixHex = (a, b, f) => { const A = rgbOf(a), B = rgbOf(b); return '#' + A.map((x, i) => Math.round(x * (1 - f) + B[i] * f).toString(16).padStart(2, '0')).join(''); };
+function uiSwatches(id, list, key){
+  const seg = $('#' + id); if (!seg) return;
+  seg.innerHTML = list.map(([v, c, n]) => `<button class="tb swatch" data-v="${v}" style="--c:${c}" aria-label="${n}" title="${n}"><i></i></button>`).join('') +
+    `<label class="tb swatch pick" title="Any colour" aria-label="Any colour"><i></i><input type="color" aria-label="Background colour of your own" value="${list[0][1]}"></label>`;
+  seg.addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (!b) return; st[key] = b.dataset.v; save(); uiColApply(); });
+  const pk = seg.querySelector('input[type=color]');
+  pk.addEventListener('input', () => { st[key] = pk.value; uiColApply(); });
+  pk.addEventListener('change', () => { st[key] = pk.value; save(); uiColApply(); });
+}
 function uiColApply(){
-  const root = document.documentElement, c = /^#[0-9a-f]{6}$/i.test(st.uiCol || '') ? st.uiCol : '';
-  if (!c) { root.style.removeProperty('--accent'); root.style.removeProperty('--accent-ink'); }
+  const root = document.documentElement, rs = root.style;
+  /* the background: the page round the music, and a shade darker for buttons, panels and lines; dark mode keeps its own */
+  const bg = hexOk(st.uiBg) && !root.classList.contains('dark') ? st.uiBg : '';
+  const BGV = ['--ground', '--surface', '--line', '--text', '--muted'];
+  if (!bg) BGV.forEach(k => rs.removeProperty(k));
   else {
-    const n = parseInt(c.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
-    const lum = (.2126 * r + .7152 * g + .0722 * b) / 255;
-    root.style.setProperty('--accent', c); root.style.setProperty('--accent-ink', lum > .62 ? '#2A2218' : '#F7F2E6');
+    const dark = lumOf(bg) < .45, ink = dark ? '#F2EBDD' : '#2A2218';
+    rs.setProperty('--ground', bg); rs.setProperty('--surface', mixHex(bg, ink, .045)); rs.setProperty('--line', mixHex(bg, ink, .2));
+    rs.setProperty('--text', ink); rs.setProperty('--muted', mixHex(bg, ink, .58));
   }
-  const seg = $('#uiColSeg'); if (!seg) return;
-  seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === (c ? 'own' : 'default'))));
-  const sw = seg.querySelector('.uiswatch'); if (sw) sw.style.background = st.uiColOwn || c || '#2E5E8E';
-  const pk = $('#uiColPick'); if (pk && document.activeElement !== pk) pk.value = st.uiColOwn || c || '#2E5E8E';
+  for (const [id, list, v] of [['uiBgSeg', UI_BGS, hexOk(st.uiBg) ? st.uiBg : '']]) {
+    const seg = $('#' + id); if (!seg) continue;
+    const named = list.some(x => x[0].toLowerCase() === v.toLowerCase());
+    seg.querySelectorAll('button[data-v]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v.toLowerCase() === v.toLowerCase())));
+    const pl = seg.querySelector('.pick'), pk = pl.querySelector('input');
+    pl.setAttribute('aria-pressed', String(!named));
+    if (!named) { pl.style.setProperty('--c', v); if (document.activeElement !== pk) pk.value = v; }
+  }
 }
-if ($('#uiColSeg')) {
-  $('#uiColSeg').addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.v === 'default') st.uiCol = '';
-    else { st.uiCol = st.uiColOwn || $('#uiColPick').value || '#2E5E8E'; const pk = $('#uiColPick'); try { if (pk.showPicker) pk.showPicker(); else pk.click(); } catch (err) {} }
-    save(); uiColApply();
-  });
-  const pk = $('#uiColPick');
-  const set = done => { st.uiCol = st.uiColOwn = pk.value; uiColApply(); if (done) save(); };
-  pk.addEventListener('input', () => set(false));
-  pk.addEventListener('change', () => set(true));
-}
-uiColApply(); segInit('#edSeg', 'ed'); segInit('#accSeg', 'accStyle');
+uiSwatches('uiBgSeg', UI_BGS, 'uiBg');
+uiColApply();
+{ let wasDark = document.documentElement.classList.contains('dark');   /* dark mode keeps its own background: follow it when it changes */
+  new MutationObserver(() => { const d = document.documentElement.classList.contains('dark'); if (d !== wasDark) { wasDark = d; uiColApply(); } }).observe(document.documentElement, {attributes: true, attributeFilter: ['class']}); }
+segInit('#edSeg', 'ed'); segInit('#accSeg', 'accStyle');
  segInit('#ligSeg', 'lig'); segInit('#scrollSeg', 'webScroll', () => { viewerEl.scrollLeft = 0; });
 $('#verseSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; st.verse = +b.dataset.v; save(); syncUI(); render(); });
 let rq = 0;
@@ -11881,7 +11897,7 @@ function findReveal(el){ /* make the control visible: open its menu, the editing
   if (!el) return;
   if (document.documentElement.matches('.ctl-top-idle, .ctl-bot-idle')) document.dispatchEvent(new Event('idlesec'));   /* folded-away controls come back */
   const shut = el.closest('.sec-shut');
-  if (shut) { const tog = [...document.querySelectorAll('.sectog')].find(b => b.dataset.sec === shut.dataset.sec);
+  if (shut) { const tog = [...(shut.closest('.staffset') || document).querySelectorAll('.sectog')].find(b => b.dataset.sec === shut.dataset.sec);
     if (tog) { tog.click(); findUndo.push(keep => { if (!keep && tog.getAttribute('aria-expanded') === 'true') tog.click(); }); } }
   const mh = el.closest('[hidden]'), mb = mh && FIND_MORE[mh.id] && $('#' + FIND_MORE[mh.id]);
   if (mb) { mb.click(); findUndo.push(keep => { if (!keep && !mh.hidden) mb.click(); }); }
@@ -11955,6 +11971,8 @@ function findGoTo(row){
   findLight(c.gk || el);
 }
 /* one choice of a row: set it; the search stays open, so the next choice can be tried */
+/* a colour choice shows its colour in the search too */
+const swDot = m => { const el = m.el(); const c = el && el.classList && el.classList.contains('swatch') ? el.style.getPropertyValue('--c') : ''; return c ? `<i class="fi-dot" style="background:${esc(c)}"></i>` : ''; };
 function findChip(row, j){
   const c = row.members[j]; if (!c) return;
   const why = findAvail(c); if (why) { toast(c.name + ': ' + why + '.'); return; }
@@ -12068,7 +12086,7 @@ function renderFindList(keep){
           `<button type="button" class="fi-name" data-go="${i}" title="Show where it is"><span class="fi-title">${esc(c.name)}</span><span class="fi-where">${esc(c.path || 'Anywhere')} ›</span></button>` +
           `<div class="fi-chips" role="group" aria-label="${esc(c.name)}">` + c.members.map((m, j) => {
             const on = findState(m) === 'current' || findState(m) === 'on', off = !!findAvail(m);
-            return `<button type="button" class="fi-chip${j === c.pick && i === findIdx ? ' pick' : ''}${off ? ' off' : ''}" data-fi="${i}" data-ch="${j}" aria-pressed="${String(on)}">${esc(m.chip)}</button>`;
+            return `<button type="button" class="fi-chip${j === c.pick && i === findIdx ? ' pick' : ''}${off ? ' off' : ''}" data-fi="${i}" data-ch="${j}" aria-pressed="${String(on)}">${swDot(m)}${esc(m.chip)}</button>`;
           }).join('') + `</div>` +
           (i === findIdx ? `<div class="fi-do">${c.members.length > 1 ? '← → choose · ' : ''}↵ ${esc(findDoes(pk))} · the name shows where it is</div>` : '') +
         `</div>`;
@@ -12185,6 +12203,7 @@ document.head.insertAdjacentHTML('beforeend', '<style>' +
   '.fi-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}' +
   '.fi-chip{padding:4px 11px;min-height:30px;height:auto;border-radius:999px;border:1px solid var(--line,rgba(42,34,24,.22));background:transparent;color:inherit;font:inherit;font-size:14px;line-height:1.2;cursor:pointer}' +
   '.fi-chip:hover{border-color:var(--accent,#8B2E22)}.fi-chip.pick{outline:2px solid var(--accent,#8B2E22);outline-offset:1px}' +
+  '.fi-dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.2)}' +
   '.fi-ctrl{display:flex;align-items:center;gap:8px;margin-top:5px}.fi-ctrl input[type=range]{flex:1;min-width:0;accent-color:var(--accent,#8B2E22)}.fi-val{min-width:3em;text-align:right;font-variant-numeric:tabular-nums;font-size:14px}' +
   '.fi-ctrl .fi-num{width:5.5em;height:32px;text-align:center;font:inherit;font-size:15px;border:1px solid var(--line,rgba(42,34,24,.22));border-radius:8px;background:var(--ground,#FFFDF8);color:inherit}.fi-step{min-width:34px;font-size:17px;padding:2px 8px}' +
   '.fi-ctrl .fi-text{flex:1;min-width:0;height:32px;font:inherit;font-size:15px;padding:3px 8px;border:1px solid var(--line,rgba(42,34,24,.22));border-radius:8px;background:var(--ground,#FFFDF8);color:inherit}html.dark .fi-ctrl .fi-num,html.dark .fi-ctrl .fi-text{background:#1A1510}' +

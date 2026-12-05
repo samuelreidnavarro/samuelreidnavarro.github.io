@@ -1529,5 +1529,3 @@ html.sticky-tools.embedded .tools{top:var(--toolsShift,0px)}
 .infobox .myed{display:flex;gap:6px;align-items:center}
 
 /* View → Interface colour */
-.uiswatch{display:inline-block;width:12px;height:12px;border-radius:50%;margin-left:6px;vertical-align:-1px;border:1px solid rgba(0,0,0,.25)}
-.uicolpick{width:40px;height:30px;padding:1px;border:1px solid var(--line);border-radius:6px;background:none;cursor:pointer;margin-left:6px;vertical-align:middle}
