@@ -169,7 +169,7 @@ ${APP.popsBeforeVoices || ''}
       <div class="grow">
         <div class="podg"><div class="pop" id="popInfo">
           <button class="tb popbtn" aria-haspopup="true" aria-expanded="false">Info<svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4.2 6 8.4 10 4.2 8.9 3.1 6 6.1 3.1 3.1Z"/></svg></button>
-          <div class="popbody"><div class="pagemeta infobox"><label class="lab" for="metaTitle">Title</label><input id="metaTitle" type="text" autocomplete="off"><label class="lab" for="metaComp">Composer</label><input id="metaComp" type="text" autocomplete="off"><label class="lab" for="metaTrans">Transcription</label><div class="transrow"><span id="metaTransLock" hidden></span><input id="metaTrans" type="text" autocomplete="off" placeholder="Who wrote the notes in"></div><label class="lab" for="metaEditor">Editor</label><input id="metaEditor" type="text" autocomplete="off" placeholder="Editor name"><label class="lab" for="metaSource">Source</label><input id="metaSource" type="text" autocomplete="off" placeholder="Manuscript / print"><label class="lab" for="metaLicence">Licence</label><input id="metaLicence" type="text" autocomplete="off" placeholder="e.g. CC BY 4.0"><label class="lab" for="metaNotes">Notes</label><textarea id="metaNotes" rows="2" placeholder="Editorial or public notes"></textarea><span class="lab">Origin</span><div id="infoSrc"></div></div></div>
+          <div class="popbody"><div class="pagemeta infobox"><label class="lab" for="metaTitle">Title</label><input id="metaTitle" type="text" autocomplete="off"><label class="lab" for="metaComp">Composer</label><input id="metaComp" type="text" autocomplete="off"><label class="lab" for="metaEditor">Editor</label><div class="transrow"><span id="metaEdLock" hidden></span><input id="metaEditor" type="text" autocomplete="off" placeholder="Editor name"></div><label class="lab" for="metaSource">Source</label><input id="metaSource" type="text" autocomplete="off" placeholder="Manuscript / print"><label class="lab" for="metaLicence">Licence</label><input id="metaLicence" type="text" autocomplete="off" placeholder="e.g. CC BY 4.0"><label class="lab" for="metaNotes">Notes</label><textarea id="metaNotes" rows="2" placeholder="Editorial or public notes"></textarea><span class="lab">Origin</span><div id="infoSrc"></div></div></div>
         </div></div>
         <div class="podg" id="libPod"><div class="libwrap"><div class="pop" id="popOpen">
           <button class="tb popbtn" aria-haspopup="true" aria-expanded="false">Open<svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4.2 6 8.4 10 4.2 8.9 3.1 6 6.1 3.1 3.1Z"/></svg></button>
@@ -4197,16 +4197,11 @@ function creditText(){
   else if (s && mine) parts.push(`Based on a score from ${SRC_FROM[s]}.`);
   if (m.SMS) parts.push(`Source: ${m.SMS}.`);
   if (m.YOR) parts.push(`After ${m.YOR.replace(/\.$/, '')}.`);
-  /* who made it (Samuel 2026-12-04, after the call with Clemens Goldberg): as opened, the edition of whoever transcribed it;
-     once its music is changed, "Transcription by …, modified by …"; and one's own edition, made with Info → Make this my edition */
-  const cut = x => String(x).replace(/\s+\d{1,4}[-\/.]\d{1,2}[-\/.]\d{1,4}\s*$/, '').replace(/\.$/, '').trim();   /* "Chris Gage 01-29-2015": the name */
-  const T = m.ENC && !/^editor$/i.test(m.ENC.trim()) ? cut(m.ENC) : m.EED ? cut(m.EED) : '';
-  const mods = credMods(m).filter(x => x !== m.XED), by = mods.length ? ` by ${andList(mods)}` : '';
-  if (m.XED) { if (T) parts.push(`Transcription by ${T}.`); parts.push(`Edition: ${cut(m.XED)}${mods.length ? ', modified' + by : ''}.`); }
-  else if (T && (m.XMD || mods.length)) parts.push(`Transcription by ${T}, modified${by}.`);
-  else if (m.EED && T && cut(m.EED) !== T) parts.push(`Transcription by ${T}. Edition: ${cut(m.EED)}.`);
-  else if (m.EED) parts.push(`Edition: ${cut(m.EED)}.`);
-  else if (m.ENC) parts.push(`Encoded by ${cut(m.ENC)}.`);
+  /* who made it (Samuel 2026-12-05): one Editor, as the file says, and the names added after it; a change to the music by someone
+     not named says "modified" */
+  const E = edName(m), mods = credMods(m).filter(x => x !== E);
+  if (E && mods.length) parts.push(`Editors: ${andList([E, ...mods])}.`);
+  else if (E) parts.push(`Editor: ${E}${m.XMD ? ' (modified)' : ''}.`);
   if (m.YEC) parts.push(m.YEC.replace(/\.?$/, '.'));
   return {about: parts.join(' '), made: `Made with ${APP_NAME}, ${APP_URL}`};
 }
@@ -4214,7 +4209,10 @@ function credMods(m){ return String((m && m.XMB) || '').split(';').map(x => x.tr
 function andList(a){ return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]; }
 /* the music of a score changed by someone who is not its editor: their name goes on the list (XMB) and the score counts as
    modified (XMD), once per person; titles, credits and layout are not "the music" */
-const ENC_AT_OPEN = new Map();   /* the transcriber a score came with, per score: that name stays */
+const ED_AT_OPEN = new Map();   /* the editor a score came with, per score: that name stays */
+const edCut = x => String(x || '').replace(/\s+\d{1,4}[-\/.]\d{1,2}[-\/.]\d{1,4}\s*$/, '').replace(/\.$/, '').trim();
+/* the one editor of a score: its own edition, else the file's Editor (a CMME file's Editor is read as both ENC and EED), else the encoder */
+const edName = m => { m = m || {}; for (const x of [m.XED, m.EED, m.ENC]) if (x && !/^editor$/i.test(String(x).trim())) return edCut(x); return ''; };
 const kernBody = t => String(t).split('\n').filter(l => !l.startsWith('!!!')).join('\n');
 function markModified(before, after){
   const m = piece && piece.meta; if (!m || !(m.EED || m.ENC || m.XED)) return false;
@@ -4225,7 +4223,7 @@ function markModified(before, after){
   if (kernBody(before) === kernBody(after)) return false;
   if (me && !list.includes(me)) { list.push(me); m.XMB = list.join('; '); }
   m.XMD = '1';
-  if (!me && !ed.nameAsked) { ed.nameAsked = true; setTimeout(() => toast('The credits now say this transcription was modified. Add your name under Info → Transcription, and they say by whom.'), 400); }
+  if (!me && !ed.nameAsked) { ed.nameAsked = true; setTimeout(() => toast('The credits now say this transcription was modified. Add your name under Info → Editor, and they say by whom.'), 400); }
   return true;
 }
 const SRC_NAMES = {jrp: ['Josquin Research Project', 'https://josquin.stanford.edu', ''],
@@ -4503,8 +4501,19 @@ function libGenres(box){
   box.innerHTML = `<div class="libnav"><button class="libback" type="button" data-back="comps"><svg class="chev l" viewBox="0 0 12 12" aria-hidden="true"><path d="M7.8 2 3.6 6 7.8 10 8.9 8.9 5.9 6 8.9 3.1Z"/></svg>All composers</button></div>` +
     `<h2>${esc(nameOf(lib.comp))}</h2>` + keys.map(k => `<button class="pc cbtn" data-genre="${esc(k)}"><span class="t">${esc(GENRES[k] || k)}</span><span class="c">${g[k]} piece${g[k] === 1 ? '' : 's'}</span></button>`).join('');
 }
+/* one step back up (Samuel 2026-12-05): from the pieces of a kind to the kinds of the composer, then to all composers; from a search
+   or filter to the start. The ‹ button beside the search, or Backspace in the empty search */
+function libUp(){
+  if (lib.comp) { const multi = new Set(CAT.pieces.filter(e => e.c === lib.comp).map(e => e.g)).size > 1;
+    if (lib.genre && multi && !lib.q) lib.genre = ''; else { lib.comp = ''; lib.genre = ''; } }
+  else { lib.q = ''; lib.genre = ''; lib.voices = ''; lib.src = ''; }
+  const set = (id, v) => { const el = $(id); if (el) el.value = v; };
+  set('#libQ', lib.q); set('#libComp', lib.comp); set('#libGenre', lib.genre); set('#libVoices', lib.voices); set('#libSrc', lib.src);
+  lib.shown = 150; $('#libFeat').hidden = !!(lib.q || lib.comp || lib.genre || lib.voices || lib.src); libList(); libEl.scrollTop = 0;
+}
 function libList(){
   const box = $('#libList'); if (!box || !CAT) return;
+  { const ub = $('#libUp'); if (ub) ub.hidden = !(lib.comp || lib.genre || lib.q || lib.voices || lib.src); }
   const filtering = !!(lib.q || lib.genre || lib.voices || lib.src || lib.ed);
   if (!filtering && !lib.comp) { libBrowse(box); return; }
   if (!filtering && lib.comp) {
@@ -4519,7 +4528,7 @@ function libList(){
     if (lib.voices && (lib.voices === '6' ? e.v < 6 : String(e.v) !== lib.voices)) return false;
     if (lib.src && !(lib.src === 'c:' + e.s || lib.src === 'm:' + (e.m || ''))) return false;
     if (lib.ed && edOf(e) !== lib.ed) return false;
-    if (words.length) { const h = e._f || (e._f = fold(e.t + ' ' + e.c + ' ' + nameOf(e.c) + ' ' + e.k + ' ' + (e.m || '') + ' ' + collOf(e) + ' ' + edOf(e) + ' ' + (e.a0 || '') + (e.f ? ' f. ' + e.f : ''))); if (!words.every(w => h.includes(w))) return false; }
+    if (words.length) { const h = e._f || (e._f = fold(e.t + ' ' + e.c + ' ' + nameOf(e.c) + ' ' + e.k + ' ' + (e.m || '') + ' ' + collOf(e) + ' ' + edOf(e) + ' ' + (e.a0 || '') + ' ' + (e.n || '') + (e.f ? ' f. ' + e.f : ''))); if (!words.every(w => h.includes(w))) return false; }
     return true;
   });
   catCounts();
@@ -4537,7 +4546,7 @@ function libList(){
   }
   html += `<p class="libhint">${n} piece${n === 1 ? '' : 's'}${n > show.length ? ` (showing ${show.length})` : ''}</p>`;
   const favs = favAll();
-  html += show.map(e => `<div class="lrow">${prevSlot(e.k)}${itemHtml(e.k, e.t, `${nameOf(e.c)}${e.a ? ' (attributed)' : ''}${e.d ? ', ' + e.d : ''} · ${e.v} voices · ${(GENRES[e.g] || e.g).replace(/s$/, '')}${e.m || collOf(e) ? ' · ' + (e.m || collOf(e)) : ''}`.replace(' · 0 voices', ''))}${favBtn(e.k, !!favs[e.k], e.t)}</div>`).join('');
+  html += show.map(e => `<div class="lrow">${prevSlot(e.k)}${itemHtml(e.k, e.t, `${e.n || nameOf(e.c)}${e.a ? ' (attributed)' : ''}${e.d ? ', ' + e.d : ''} · ${e.v} voices · ${(GENRES[e.g] || e.g).replace(/s$/, '')}${e.m || collOf(e) ? ' · ' + (e.m || collOf(e)) : ''}`.replace(' · 0 voices', ''))}${favBtn(e.k, !!favs[e.k], e.t)}</div>`).join('');
   if (n > show.length) html += `<button class="more" id="libMore">Show more</button>`;
   box.innerHTML = html;
   prevWatch(box);
@@ -4711,7 +4720,7 @@ async function buildPieceList(){
   const eds = {}; CAT.pieces.forEach(e => { const n = edOf(e); if (n) eds[n] = (eds[n] || 0) + 1; });
   const edOpts = Object.keys(eds).sort((a, b) => a.split(' ').pop().localeCompare(b.split(' ').pop())).map(n => `<option value="${esc(n)}">${esc(n)} (${eds[n]})</option>`).join('');
   libEl.innerHTML = `<div class="libtools">
-      <div class="libsearch"><input type="search" id="libQ" placeholder="Search title, composer or source" aria-label="Search"><button type="button" class="tb libexp" id="libExp" aria-expanded="false" aria-controls="libOpts" aria-label="Filter and sort" title="Filter and sort"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 3h13l-5 6v4.5l-3 1.5V9z"/></svg></button></div>
+      <div class="libsearch"><button type="button" class="tb libexp" id="libUp" hidden aria-label="Back" title="Back (one step up)"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M7.8 2 3.6 6 7.8 10 8.9 8.9 5.9 6 8.9 3.1Z"/></svg></button><input type="search" id="libQ" placeholder="Search title, composer or source" aria-label="Search"><button type="button" class="tb libexp" id="libExp" aria-expanded="false" aria-controls="libOpts" aria-label="Filter and sort" title="Filter and sort"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 3h13l-5 6v4.5l-3 1.5V9z"/></svg></button></div>
       <div class="libopts" id="libOpts" hidden>
       <select id="libComp" aria-label="Composer"><option value="">All composers</option>${compOpts}</select>
       <select id="libGenre" aria-label="Genre"><option value="">All genres</option>${Object.entries(GENRES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
@@ -4728,6 +4737,8 @@ async function buildPieceList(){
   $('#libExp').addEventListener('click', e => { const o = $('#libOpts'), on = o.hidden; o.hidden = !on; e.currentTarget.setAttribute('aria-expanded', String(on)); e.currentTarget.setAttribute('aria-pressed', String(on)); });
   $('#linkPlus').addEventListener('click', e => { const l = $('#linkList'), on = l.hidden; l.hidden = !on; e.currentTarget.setAttribute('aria-expanded', String(on)); e.currentTarget.textContent = on ? '−' : '+'; });
   $('#libQ').addEventListener('input', e => { lib.q = e.target.value; upd(); });
+  $('#libQ').addEventListener('keydown', e => { if (e.key === 'Backspace' && !e.target.value && !$('#libUp').hidden) { e.preventDefault(); libUp(); } });
+  $('#libUp').addEventListener('click', e => { e.stopPropagation(); libUp(); });
   $('#libComp').addEventListener('change', e => { lib.comp = e.target.value; upd(); });
   $('#libGenre').addEventListener('change', e => { lib.genre = e.target.value; upd(); });
   $('#libVoices').addEventListener('change', e => { lib.voices = e.target.value; upd(); });
@@ -4932,21 +4943,14 @@ function syncUI(){
     if (document.activeElement !== $('#metaTitle')) $('#metaTitle').value = (piece.meta.OTL || piece.title || '').replace(/\s*\.\.\.\s*/g, ' … ');
     if (document.activeElement !== $('#metaComp')) $('#metaComp').value = piece.meta.COM || piece.meta.COA || '';
     { const cr = ensureExt(piece).credits;
-      /* Transcription (Samuel 2026-12-05): whoever wrote the notes in, as the file says (its encoder; a CMME file's Editor). It cannot be
-         changed: someone went through the work of entering every note. Only a score without one can be given one. Editor: the edition */
-      /* (Samuel 2026-12-05) the name that came with the score cannot be removed or replaced; others can only add theirs after it
-         ("Clemens Goldberg + …", kept as the modified-by list XMB) */
-      if (!ENC_AT_OPEN.has(pieceKey)) ENC_AT_OPEN.set(pieceKey, piece.meta.ENC || '');
-      const enc = piece.meta.ENC || '', locked = !!enc && ENC_AT_OPEN.get(pieceKey) === enc;
-      if ($('#metaTrans')) { const t = $('#metaTrans'), lk = $('#metaTransLock');
-        if (lk) { lk.hidden = !locked; lk.textContent = locked ? enc + ' +' : ''; lk.title = locked ? 'The transcription of ' + enc + ': it stays theirs. Add your name after it' : ''; }
-        if (document.activeElement !== t) t.value = locked ? credMods(piece.meta).join('; ') : enc;
-        t.placeholder = locked ? 'Add your name' : 'Who wrote the notes in'; t.readOnly = false; t.classList.remove('locked'); t.title = ''; }
-      if ($('#metaEditor') && document.activeElement !== $('#metaEditor')) $('#metaEditor').value = piece.meta.XED || piece.meta.EED || cr.editor || '';
-      if ($('#myEdBtn')) { const x = piece.meta.XED, me = String(st.userName || '').trim(), mine = !!x && !!me && x === me;
-        $('#myEdBtn').textContent = mine ? 'Your edition · undo' : x ? `Edition of ${x} · make it mine` : 'Make this my edition';
-        $('#myEdBtn').setAttribute('aria-pressed', String(mine));
-        $('#myEdBtn').title = mine ? 'The credits read “Edition: ' + x + '”. Click to give the edition back to the transcriber' : 'The credits will read “Transcription by …. Edition: (your name).”'; }
+      /* Editor (Samuel 2026-12-05): a CMME file has one name, its Editor, and so has the score here: the name the score came with
+         cannot be removed or replaced; others can only add theirs after it ("Clemens Goldberg + …", kept as the list XMB) */
+      if (!ED_AT_OPEN.has(pieceKey)) ED_AT_OPEN.set(pieceKey, edName(piece.meta));
+      const en = edName(piece.meta), locked = !!en && ED_AT_OPEN.get(pieceKey) === en;
+      if ($('#metaEditor')) { const t = $('#metaEditor'), lk = $('#metaEdLock');
+        if (lk) { lk.hidden = !locked; lk.textContent = locked ? en + ' +' : ''; lk.title = locked ? 'The edition of ' + en + ': the name stays. Add your name after it' : ''; }
+        if (document.activeElement !== t) t.value = locked ? credMods(piece.meta).join('; ') : en || cr.editor || '';
+        t.placeholder = locked ? 'Add your name' : 'Editor name'; }
       if ($('#metaSource') && document.activeElement !== $('#metaSource')) $('#metaSource').value = cr.source || piece.meta.SMS || '';
       if ($('#metaLicence') && document.activeElement !== $('#metaLicence')) $('#metaLicence').value = cr.licence || piece.meta.YEC || '';
       if ($('#metaNotes') && document.activeElement !== $('#metaNotes')) $('#metaNotes').value = cr.publicNotes || cr.notes || piece.meta.ONB || '';
@@ -5594,20 +5598,19 @@ function setCredit(field, metaKey, val){
   val = String(val || '').trim();
   commit(() => {
     const cr = ensureExt(piece).credits;
-    const sameEd = false;   /* the transcription (ENC) and the edition (EED) are set apart now (Info → Transcription is its own row) */
+    const sameEd = false;   /* the editor is one name (Info → Editor) */
     if (val) { cr[field] = val; if (metaKey) piece.meta[metaKey] = val; if (sameEd) piece.meta.EED = val; }
     else { delete cr[field]; if (metaKey) delete piece.meta[metaKey]; if (sameEd) delete piece.meta.EED; }
   });
 }
-if ($('#metaEditor')) $('#metaEditor').addEventListener('change', e => { if (piece && piece.meta.XED) { const v = e.target.value.trim(); commit(() => { if (v) piece.meta.XED = v; else delete piece.meta.XED; }); } else setCredit('editor', 'EED', e.target.value); });
-if ($('#metaTrans')) $('#metaTrans').addEventListener('change', e => {
-  if (!piece) return; const v = e.target.value.trim(), lk = $('#metaTransLock');
-  if (lk && !lk.hidden) {   /* names added after the transcriber's */
-    const list = [...new Set(v.split(/\s*[;,+]\s*|\s+and\s+/).map(x => x.trim()).filter(x => x && x !== piece.meta.ENC))];
+if ($('#metaEditor')) $('#metaEditor').addEventListener('change', e => {
+  if (!piece) return; const v = e.target.value.trim(), lk = $('#metaEdLock');
+  if (lk && !lk.hidden) {   /* names added after the editor's */
+    const en = edName(piece.meta), list = [...new Set(v.split(/\s*[;,+]\s*|\s+and\s+/).map(x => x.trim()).filter(x => x && x !== en))];
     commit(() => { if (list.length) { piece.meta.XMB = list.join('; '); piece.meta.XMD = '1'; } else delete piece.meta.XMB; });
     return;
   }
-  commit(() => { if (v) piece.meta.ENC = v; else delete piece.meta.ENC; });
+  setCredit('editor', 'EED', v);
 });
 /* the person's own name (kept in this browser, for every score) and their own edition of this one */
 if ($('#metaMe')) $('#metaMe').addEventListener('change', e => { st.userName = String(e.target.value || '').trim(); save(); syncUI(); });
@@ -5627,7 +5630,7 @@ if ($('#myEdBtn')) $('#myEdBtn').addEventListener('click', () => {
 if ($('#metaSource')) $('#metaSource').addEventListener('change', e => setCredit('source', 'SMS', e.target.value));
 if ($('#metaLicence')) $('#metaLicence').addEventListener('change', e => setCredit('licence', 'YEC', e.target.value));
 if ($('#metaNotes')) $('#metaNotes').addEventListener('change', e => setCredit('notes', 'ONB', e.target.value));
-['#metaTitle', '#metaComp', '#metaTrans', '#metaEditor', '#metaSource', '#metaLicence', '#metaMe'].forEach(id => { const el = $(id); if (el) el.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') e.target.blur(); }); });
+['#metaTitle', '#metaComp', '#metaEditor', '#metaSource', '#metaLicence', '#metaMe'].forEach(id => { const el = $(id); if (el) el.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') e.target.blur(); }); });
 if ($('#metaNotes')) $('#metaNotes').addEventListener('keydown', e => e.stopPropagation());
 
 /* a new score: four empty voices, ready to write in */
