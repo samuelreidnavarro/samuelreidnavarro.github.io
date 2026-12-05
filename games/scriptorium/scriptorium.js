@@ -168,7 +168,7 @@ ${APP.popsBeforeVoices || ''}
       <div class="grow">
         <div class="podg"><div class="pop" id="popInfo">
           <button class="tb popbtn" aria-haspopup="true" aria-expanded="false">Info<svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4.2 6 8.4 10 4.2 8.9 3.1 6 6.1 3.1 3.1Z"/></svg></button>
-          <div class="popbody"><div class="pagemeta infobox"><label class="lab" for="metaTitle">Title</label><input id="metaTitle" type="text" autocomplete="off"><label class="lab" for="metaComp">Composer</label><input id="metaComp" type="text" autocomplete="off"><label class="lab" for="metaEditor">Editor</label><input id="metaEditor" type="text" autocomplete="off" placeholder="Editor name"><label class="lab" for="metaSource">Source</label><input id="metaSource" type="text" autocomplete="off" placeholder="Manuscript / print"><label class="lab" for="metaLicence">Licence</label><input id="metaLicence" type="text" autocomplete="off" placeholder="e.g. CC BY 4.0"><label class="lab" for="metaNotes">Notes</label><textarea id="metaNotes" rows="2" placeholder="Editorial or public notes"></textarea><label class="lab" for="metaMe">Your name</label><input id="metaMe" type="text" autocomplete="name" placeholder="Shown in the credits of what you change"><span class="lab">Edition</span><div class="myed"><button class="tb" id="myEdBtn" type="button">Make this my edition</button></div><span class="lab">Origin</span><div id="infoSrc"></div></div></div>
+          <div class="popbody"><div class="pagemeta infobox"><label class="lab" for="metaTitle">Title</label><input id="metaTitle" type="text" autocomplete="off"><label class="lab" for="metaComp">Composer</label><input id="metaComp" type="text" autocomplete="off"><label class="lab" for="metaTrans">Transcription</label><input id="metaTrans" type="text" autocomplete="off" placeholder="Who wrote the notes in"><label class="lab" for="metaEditor">Editor</label><input id="metaEditor" type="text" autocomplete="off" placeholder="Editor name"><label class="lab" for="metaSource">Source</label><input id="metaSource" type="text" autocomplete="off" placeholder="Manuscript / print"><label class="lab" for="metaLicence">Licence</label><input id="metaLicence" type="text" autocomplete="off" placeholder="e.g. CC BY 4.0"><label class="lab" for="metaNotes">Notes</label><textarea id="metaNotes" rows="2" placeholder="Editorial or public notes"></textarea><label class="lab" for="metaMe">Your name</label><input id="metaMe" type="text" autocomplete="name" placeholder="Shown in the credits of what you change"><span class="lab">Edition</span><div class="myed"><button class="tb" id="myEdBtn" type="button">Make this my edition</button></div><span class="lab">Origin</span><div id="infoSrc"></div></div></div>
         </div></div>
         <div class="podg" id="libPod"><div class="libwrap"><div class="pop" id="popOpen">
           <button class="tb popbtn" aria-haspopup="true" aria-expanded="false">Open<svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4.2 6 8.4 10 4.2 8.9 3.1 6 6.1 3.1 3.1Z"/></svg></button>
@@ -4182,7 +4182,8 @@ let CAT = null, CATBY = {};
 const APP_NAME = APP.name, APP_URL = 'samuelreidnavarro.github.io/' + APP.page;
 const SRC_FROM = {jrp: 'the Josquin Research Project, josquin.stanford.edu', '1520': 'the 1520s Project, 1520s-project.org',
   pal: 'the music21 corpus, github.com/cuthbertLab/music21', uma: 'the Victoria website of Nancho Álvarez, victoria.uma.es',
-  tmp: 'the Tasso in Music Project, tassomusic.org'};
+  tmp: 'the Tasso in Music Project, tassomusic.org',
+  ox: 'the transcriptions of Oxford 213 by Clemens Goldberg'};
 /* what the first page says about where the score comes from, who made it and its copyright */
 function creditText(){
   const m = (piece && piece.meta) || {};
@@ -4196,11 +4197,12 @@ function creditText(){
   if (m.YOR) parts.push(`After ${m.YOR.replace(/\.$/, '')}.`);
   /* who made it (Samuel 2026-12-04, after the call with Clemens Goldberg): as opened, the edition of whoever transcribed it;
      once its music is changed, "Transcription by …, modified by …"; and one's own edition, made with Info → Make this my edition */
-  const cut = x => String(x).replace(/\.$/, '').trim();
-  const T = m.EED || m.ENC ? cut(m.EED || m.ENC) : '';
+  const cut = x => String(x).replace(/\s+\d{1,4}[-\/.]\d{1,2}[-\/.]\d{1,4}\s*$/, '').replace(/\.$/, '').trim();   /* "Chris Gage 01-29-2015": the name */
+  const T = m.ENC && !/^editor$/i.test(m.ENC.trim()) ? cut(m.ENC) : m.EED ? cut(m.EED) : '';
   const mods = credMods(m).filter(x => x !== m.XED), by = mods.length ? ` by ${andList(mods)}` : '';
   if (m.XED) { if (T) parts.push(`Transcription by ${T}.`); parts.push(`Edition: ${cut(m.XED)}${mods.length ? ', modified' + by : ''}.`); }
   else if (T && (m.XMD || mods.length)) parts.push(`Transcription by ${T}, modified${by}.`);
+  else if (m.EED && T && cut(m.EED) !== T) parts.push(`Transcription by ${T}. Edition: ${cut(m.EED)}.`);
   else if (m.EED) parts.push(`Edition: ${cut(m.EED)}.`);
   else if (m.ENC) parts.push(`Encoded by ${cut(m.ENC)}.`);
   if (m.YEC) parts.push(m.YEC.replace(/\.?$/, '.'));
@@ -4227,6 +4229,7 @@ const SRC_NAMES = {jrp: ['Josquin Research Project', 'https://josquin.stanford.e
   '1520': ['The 1520s Project', 'https://1520s-project.org', ''],
   pal: ['music21 corpus (Palestrina, encoded by John Miller)', 'https://github.com/cuthbertLab/music21', ''],
   tmp: ['Tasso in Music Project (Emiliano Ricciardi, Craig Sapp and others)', 'https://www.tassomusic.org', ''],
+  ox: ['Oxford, Bodleian Library, Canon. Misc. 213, transcribed by Clemens Goldberg', '', ''],
   uma: ['Tomás Luis de Victoria website (Nancho Álvarez, Universidad de Málaga)', 'https://victoria.uma.es/scores.html', '']};
 /* the scores of victoria.uma.es are not copied here: choirbook/victoria.json only lists them (built from the site's data.json),
    and each piece is read from that site when opened, through a small Cloudflare Worker that adds the CORS header the site lacks */
@@ -4242,9 +4245,12 @@ let catPromise = null;
 function loadCatalogue(){
   if (!catPromise) catPromise = Promise.all([fetch('choirbook/catalogue.json').then(r => r.json()),
     fetch('choirbook/victoria.json').then(r => r.ok ? r.json() : []).catch(() => []),
-    TMP_ON ? fetch('choirbook/tasso.json?v=1').then(r => r.ok ? r.json() : []).catch(() => []) : []]).then(([j, uma, tmp]) => {
+    TMP_ON ? fetch('choirbook/tasso.json?v=1').then(r => r.ok ? r.json() : []).catch(() => []) : [],
+    /* Oxford, Canon. Misc. 213 in the transcriptions of Clemens Goldberg: kept on this computer only (choirbook/private is never
+       put on the public site), so offered only on localhost until there is a private place for them online */
+    TMP_ON ? fetch('choirbook/private/oxford.json').then(r => r.ok ? r.json() : []).catch(() => []) : []]).then(([j, uma, tmp, ox]) => {
     /* the Tasso in Music Project: madrigals on Tasso's poems, read from its own GitHub repository when opened (choirbook/tasso.json lists them) */
-    CAT = j; CAT.sources.tmp = TMP_RAW; CAT.pieces = CAT.pieces.concat(uma, tmp); CAT.pieces.forEach(e => { CATBY[e.k] = e; });
+    CAT = j; CAT.sources.tmp = TMP_RAW; CAT.sources.ox = 'choirbook/private/oxford/'; CAT.pieces = CAT.pieces.concat(uma, tmp, ox); CAT.pieces.forEach(e => { CATBY[e.k] = e; });
     return CAT;
   });
   return catPromise;
@@ -4393,7 +4399,10 @@ async function loadPiece(file){
   if (!text) {
     const r = await fetch(await pieceUrl(file));
     if (!r.ok) throw new Error('Could not load ' + file);
-    text = cache[file] = await r.text();
+    text = await r.text();
+    /* a CMME file (Oxford 213): read into **kern like an opened file */
+    if (/<Piece\b[^>]*cmme/i.test(text.slice(0, 800))) text = cmmeToKernRich(text, file.split('/').pop() + '.cmme.xml') || text;
+    cache[file] = text;
   }
   stopPlay(); heldAt = null;
   let saved = null; try { saved = localStorage.getItem(APP.store + ':edit:' + file); } catch (e) {}
@@ -4456,9 +4465,14 @@ function loadText(name, text){
   } catch (e) { pagesEl.innerHTML = `<p class="msg">${esc(e.message)}</p>`; }
 }
 const meta = {};
-const lib = {q: '', comp: '', genre: '', voices: '', src: '', sort: 'composer', shown: 150};
+const lib = {q: '', comp: '', genre: '', voices: '', src: '', ed: '', sort: 'composer', shown: 150};
 /* a piece's source: the collection it comes from, and the manuscript or print when the catalogue knows it (field m) */
-const COLL_SHORT = {jrp: 'Josquin Research Project', '1520': 'The 1520s Project', pal: 'music21 corpus (Palestrina)', uma: 'Victoria website (victoria.uma.es)', tmp: 'Tasso in Music Project'};
+const COLL_SHORT = {jrp: 'Josquin Research Project', '1520': 'The 1520s Project', pal: 'music21 corpus (Palestrina)', uma: 'Victoria website (victoria.uma.es)', tmp: 'Tasso in Music Project', ox: 'Oxford 213 (Clemens Goldberg)'};
+/* who made the score (Samuel 2026-12-05): the catalogue's field e, or the one editor of a whole collection */
+const EDITOR_OF = {pal: 'John Miller', uma: 'Nancho Álvarez', ox: 'Clemens Goldberg'};
+const edOf = e => e.e || EDITOR_OF[e.s] || '';
+/* "Jesse Rodin" → "J. Rodin" */
+const edShort = n => { const w = String(n || '').trim().split(/\s+/); return w.length > 1 ? w.slice(0, -1).map(x => x[0] + '.').join(' ') + ' ' + w[w.length - 1] : w[0] || ''; };
 const collOf = e => COLL_SHORT[e.s] || (SRC_NAMES[e.s] || [e.s || ''])[0];
 const GENRES = {Mass: 'Mass movements', Motet: 'Motets', Song: 'Songs', Madrigal: 'Madrigals', Other: 'Other'};
 function nameOf(c){ const i = c.indexOf(', '); return i > 0 ? c.slice(i + 2) + ' ' + c.slice(0, i) : c; }
@@ -4482,7 +4496,7 @@ function libGenres(box){
 }
 function libList(){
   const box = $('#libList'); if (!box || !CAT) return;
-  const filtering = !!(lib.q || lib.genre || lib.voices || lib.src);
+  const filtering = !!(lib.q || lib.genre || lib.voices || lib.src || lib.ed);
   if (!filtering && !lib.comp) { libBrowse(box); return; }
   if (!filtering && lib.comp) {
     const gs = new Set(CAT.pieces.filter(e => e.c === lib.comp).map(e => e.g));
@@ -4495,7 +4509,8 @@ function libList(){
     if (lib.genre && e.g !== lib.genre) return false;
     if (lib.voices && (lib.voices === '6' ? e.v < 6 : String(e.v) !== lib.voices)) return false;
     if (lib.src && !(lib.src === 'c:' + e.s || lib.src === 'm:' + (e.m || ''))) return false;
-    if (words.length) { const h = e._f || (e._f = fold(e.t + ' ' + e.c + ' ' + nameOf(e.c) + ' ' + e.k + ' ' + (e.m || '') + ' ' + collOf(e))); if (!words.every(w => h.includes(w))) return false; }
+    if (lib.ed && edOf(e) !== lib.ed) return false;
+    if (words.length) { const h = e._f || (e._f = fold(e.t + ' ' + e.c + ' ' + nameOf(e.c) + ' ' + e.k + ' ' + (e.m || '') + ' ' + collOf(e) + ' ' + edOf(e) + ' ' + (e.a0 || '') + (e.f ? ' f. ' + e.f : ''))); if (!words.every(w => h.includes(w))) return false; }
     return true;
   });
   const by = {composer: (a, b) => a.c.localeCompare(b.c) || a.t.localeCompare(b.t),
@@ -4510,7 +4525,7 @@ function libList(){
   }
   html += `<p class="libhint">${n} piece${n === 1 ? '' : 's'}${n > show.length ? ` (showing ${show.length})` : ''}</p>`;
   const favs = favAll();
-  html += show.map(e => `<div class="lrow">${prevSlot(e.k)}${itemHtml(e.k, e.t, `${nameOf(e.c)}${e.a ? ' (attributed)' : ''}${e.d ? ', ' + e.d : ''} · ${e.v} voices · ${(GENRES[e.g] || e.g).replace(/s$/, '')}`.replace(' · 0 voices', ''))}${favBtn(e.k, !!favs[e.k], e.t)}</div>`).join('');
+  html += show.map(e => `<div class="lrow">${prevSlot(e.k)}${itemHtml(e.k, e.t, `${nameOf(e.c)}${e.a ? ' (attributed)' : ''}${e.d ? ', ' + e.d : ''} · ${e.v} voices · ${(GENRES[e.g] || e.g).replace(/s$/, '')}${e.f ? ' · f. ' + e.f : ''}${edOf(e) ? ' · ed. ' + edShort(edOf(e)) : ''}`.replace(' · 0 voices', ''))}${favBtn(e.k, !!favs[e.k], e.t)}</div>`).join('');
   if (n > show.length) html += `<button class="more" id="libMore">Show more</button>`;
   box.innerHTML = html;
   prevWatch(box);
@@ -4681,20 +4696,24 @@ async function buildPieceList(){
   const mss = {}; CAT.pieces.forEach(e => { if (e.m) mss[e.m] = (mss[e.m] || 0) + 1; });
   const srcOpts = cols.map(c => `<option value="c:${esc(c)}">${esc(collOf({s: c}))} (${CAT.pieces.filter(e => e.s === c).length})</option>`).join('') +
     (Object.keys(mss).length ? `<optgroup label="Manuscripts and prints">${Object.keys(mss).sort((a, b) => a.localeCompare(b)).map(m => `<option value="m:${esc(m)}">${esc(m)} (${mss[m]})</option>`).join('')}</optgroup>` : '');
+  const eds = {}; CAT.pieces.forEach(e => { const n = edOf(e); if (n) eds[n] = (eds[n] || 0) + 1; });
+  const edOpts = Object.keys(eds).sort((a, b) => a.split(' ').pop().localeCompare(b.split(' ').pop())).map(n => `<option value="${esc(n)}">${esc(n)} (${eds[n]})</option>`).join('');
   libEl.innerHTML = `<div class="libtools">
-      <input type="search" id="libQ" placeholder="Search title, composer or source" aria-label="Search">
+      <input type="search" id="libQ" placeholder="Search title, composer, source or editor" aria-label="Search">
       <button type="button" class="tb libpin" id="libPin" aria-pressed="false" title="Keep the Repertoire open beside the music, also when the pointer leaves it">Keep open</button>
       <select id="libComp" aria-label="Composer"><option value="">All composers</option>${compOpts}</select>
       <select id="libGenre" aria-label="Genre"><option value="">All genres</option>${Object.entries(GENRES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
       <select id="libSrc" aria-label="Source"><option value="">All sources</option>${srcOpts}</select>
+      <select id="libEd" aria-label="Editor"><option value="">All editors</option>${edOpts}</select>
       <select id="libVoices" aria-label="Voices"><option value="">Any number of voices</option><option value="2">2 voices</option><option value="3">3 voices</option><option value="4">4 voices</option><option value="5">5 voices</option><option value="6">6 or more</option></select>
       <select id="libSort" aria-label="Sort"><option value="composer">Sort by composer</option><option value="title">Sort by title</option><option value="voices">Sort by voices</option></select>
     </div>
     <div id="libFeat"><div id="libMine">${mineHtml()}</div><div id="libTrash">${trashHtml(trashAll())}</div><h2>Links to machine-readable files</h2><p class="linksub">Download any format but PDF and open in ChoirBook</p><details class="morelinks"><summary>+ Show the links</summary><ul><li><a href="https://gregobase.selapa.net/" target="_blank" rel="noopener">GregoBase</a> <span>Gregorian chant</span></li><li><a href="https://1520s-project.org/" target="_blank" rel="noopener">1520s Project</a> <span>Music of the 1520s</span></li><li><a href="https://victoria.uma.es/scores.html" target="_blank" rel="noopener">Victoria</a> <span>Victoria, Morales, Guerrero and others</span></li><li><a href="https://www.cpdl.org/" target="_blank" rel="noopener">CPDL</a> <span>Choral Public Domain Library</span></li><li><a href="https://www.tassomusic.org/" target="_blank" rel="noopener">Tasso</a> <span>Scores</span></li><li><a href="https://josquin.stanford.edu" target="_blank" rel="noopener">Josquin Research Project</a> <span>Josquin and his contemporaries</span></li></ul></details><h2>Library</h2>
     <p class="gnote">From the <a href="https://josquin.stanford.edu" target="_blank" rel="noopener">Josquin Research Project</a>, <a href="https://1520s-project.org" target="_blank" rel="noopener">the 1520s Project</a> and the <a href="https://github.com/cuthbertLab/music21" target="_blank" rel="noopener">music21</a> Palestrina masses, as collected by <a href="https://github.com/ugobindini/redix" target="_blank" rel="noopener">ReDiX</a> (Ugo Bindini), and the editions of Victoria, Morales, Guerrero and others by Nancho Álvarez on <a href="https://victoria.uma.es/scores.html" target="_blank" rel="noopener">victoria.uma.es</a>, read from that site when opened${TMP_ON ? ', and the madrigals on poems of Torquato Tasso of the <a href="https://www.tassomusic.org" target="_blank" rel="noopener">Tasso in Music Project</a>' : ''}. Search their sonorities with <a href="../redix-progressio.html" target="_top">ReDiX Progressio</a>.</p></div>
     <div id="libList"></div>`;
-  const upd = () => { lib.shown = 150; $('#libFeat').hidden = !!(lib.q || lib.comp || lib.genre || lib.voices || lib.src); libList(); };
+  const upd = () => { lib.shown = 150; $('#libFeat').hidden = !!(lib.q || lib.comp || lib.genre || lib.voices || lib.src || lib.ed); libList(); };
   $('#libSrc').addEventListener('change', e => { lib.src = e.target.value; upd(); });
+  $('#libEd').addEventListener('change', e => { lib.ed = e.target.value; upd(); });
   $('#libPin').addEventListener('click', e => { e.stopPropagation(); pinLib(!libPinned); });
   if (libPinned) pinLib(true);
   $('#libQ').addEventListener('input', e => { lib.q = e.target.value; upd(); });
@@ -4902,7 +4921,12 @@ function syncUI(){
     if (document.activeElement !== $('#metaTitle')) $('#metaTitle').value = (piece.meta.OTL || piece.title || '').replace(/\s*\.\.\.\s*/g, ' … ');
     if (document.activeElement !== $('#metaComp')) $('#metaComp').value = piece.meta.COM || piece.meta.COA || '';
     { const cr = ensureExt(piece).credits;
-      if ($('#metaEditor') && document.activeElement !== $('#metaEditor')) $('#metaEditor').value = cr.editor || piece.meta.ENC || '';
+      /* Transcription (Samuel 2026-12-05): whoever wrote the notes in, as the file says (its encoder; a CMME file's Editor). It cannot be
+         changed: someone went through the work of entering every note. Only a score without one can be given one. Editor: the edition */
+      const enc = piece.meta.ENC || '', me0 = String(st.userName || '').trim(), locked = !!enc && enc !== me0;
+      if ($('#metaTrans')) { const t = $('#metaTrans'); if (document.activeElement !== t) t.value = enc; t.readOnly = locked; t.classList.toggle('locked', locked);
+        t.title = locked ? 'The transcription of ' + enc + ': it stays theirs. Changes you make are credited as “modified by” (Info → Your name), or make it your edition' : ''; }
+      if ($('#metaEditor') && document.activeElement !== $('#metaEditor')) $('#metaEditor').value = piece.meta.XED || piece.meta.EED || cr.editor || '';
       if ($('#metaMe') && document.activeElement !== $('#metaMe')) $('#metaMe').value = st.userName || '';
       if ($('#myEdBtn')) { const x = piece.meta.XED, me = String(st.userName || '').trim(), mine = !!x && !!me && x === me;
         $('#myEdBtn').textContent = mine ? 'Your edition · undo' : x ? `Edition of ${x} · make it mine` : 'Make this my edition';
@@ -5549,12 +5573,13 @@ function setCredit(field, metaKey, val){
   val = String(val || '').trim();
   commit(() => {
     const cr = ensureExt(piece).credits;
-    const sameEd = metaKey === 'ENC' && piece.meta.EED && piece.meta.EED === piece.meta.ENC;   /* a CMME file's Editor is both */
+    const sameEd = false;   /* the transcription (ENC) and the edition (EED) are set apart now (Info → Transcription is its own row) */
     if (val) { cr[field] = val; if (metaKey) piece.meta[metaKey] = val; if (sameEd) piece.meta.EED = val; }
     else { delete cr[field]; if (metaKey) delete piece.meta[metaKey]; if (sameEd) delete piece.meta.EED; }
   });
 }
-if ($('#metaEditor')) $('#metaEditor').addEventListener('change', e => setCredit('editor', 'ENC', e.target.value));
+if ($('#metaEditor')) $('#metaEditor').addEventListener('change', e => { if (piece && piece.meta.XED) { const v = e.target.value.trim(); commit(() => { if (v) piece.meta.XED = v; else delete piece.meta.XED; }); } else setCredit('editor', 'EED', e.target.value); });
+if ($('#metaTrans')) $('#metaTrans').addEventListener('change', e => { if (e.target.readOnly) return; const v = e.target.value.trim(); commit(() => { if (v) piece.meta.ENC = v; else delete piece.meta.ENC; }); });
 /* the person's own name (kept in this browser, for every score) and their own edition of this one */
 if ($('#metaMe')) $('#metaMe').addEventListener('change', e => { st.userName = String(e.target.value || '').trim(); save(); syncUI(); });
 if ($('#myEdBtn')) $('#myEdBtn').addEventListener('click', () => {
@@ -5573,7 +5598,7 @@ if ($('#myEdBtn')) $('#myEdBtn').addEventListener('click', () => {
 if ($('#metaSource')) $('#metaSource').addEventListener('change', e => setCredit('source', 'SMS', e.target.value));
 if ($('#metaLicence')) $('#metaLicence').addEventListener('change', e => setCredit('licence', 'YEC', e.target.value));
 if ($('#metaNotes')) $('#metaNotes').addEventListener('change', e => setCredit('notes', 'ONB', e.target.value));
-['#metaTitle', '#metaComp', '#metaEditor', '#metaSource', '#metaLicence', '#metaMe'].forEach(id => { const el = $(id); if (el) el.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') e.target.blur(); }); });
+['#metaTitle', '#metaComp', '#metaTrans', '#metaEditor', '#metaSource', '#metaLicence', '#metaMe'].forEach(id => { const el = $(id); if (el) el.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') e.target.blur(); }); });
 if ($('#metaNotes')) $('#metaNotes').addEventListener('keydown', e => e.stopPropagation());
 
 /* a new score: four empty voices, ready to write in */
@@ -6336,7 +6361,7 @@ function cmmeToKernRich(text, fileName){
   if (!activeVoices.length) return null;
   const meta = {OTL: title};
   if (composer) meta[attributed ? 'COA' : 'COM'] = composer;
-  if (editor) { meta.ENC = editor; if (!/^editor$/i.test(editor.trim())) meta.EED = editor; }
+  if (editor && !/^editor$/i.test(editor.trim())) { meta.ENC = editor; meta.EED = editor; }   /* CMME's one name: transcription and edition ("Editor" is CMME's empty placeholder) */
   if (source) meta.SMS = source;
   if (pubNotes || notes) meta.ONB = [pubNotes, notes].filter(Boolean).join(' | ');
   meta['RDF**kern'] = '@ = coloured (black) note; N = shown black only (no effect on the value)';

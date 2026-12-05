@@ -1530,3 +1530,4 @@ html.sticky-tools.embedded .tools{top:var(--toolsShift,0px)}
 
 /* View → Interface colour */
 .staffset .rnum-box:has(> .sec-shut){display:none !important}
+.infobox input.locked{background:transparent;border-style:dashed;color:var(--muted);cursor:default}
