@@ -9,10 +9,10 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+Double+Pica:ital@0;1&family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&display=swap">
   <link rel="stylesheet" href="style.css?v=26">
   <style>
-    .home .portrait-round { display: block; width: 11rem; height: 11rem; border-radius: 50%; object-fit: cover; border: 4px solid #fffdf8; box-shadow: 0 6px 22px rgba(80, 60, 30, .18); }
+    .home .home-photo { display: block; width: 13rem; height: 13rem; box-shadow: 0 6px 22px rgba(80, 60, 30, .16); }
     .apps { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 1.2rem 2rem; }
     .apps a { display: grid; justify-items: center; gap: .45rem; color: var(--text); text-decoration: none; font-size: 1.1rem; }
-    .apps img { width: 5rem; height: 5rem; border-radius: 1.15rem; box-shadow: 0 3px 12px rgba(80, 60, 30, .16); transition: transform .15s ease, box-shadow .15s ease; }
+    .apps img { width: 5rem; height: 5rem; border-radius: 1.15rem; border: 1px solid var(--line); box-shadow: 0 3px 12px rgba(80, 60, 30, .16); transition: transform .15s ease, box-shadow .15s ease; }
     .apps a:hover img { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(80, 60, 30, .22); }
     .panels .lead-panel { grid-column: 1 / -1; }
     .panel h2 img.ico { display: inline-block; aspect-ratio: auto; object-fit: fill; border: 0; width: 1.6em; height: 1.6em; border-radius: .38em; vertical-align: -.42em; margin-right: .45em; }
@@ -46,19 +46,20 @@
     </ul>
   </nav>
   <main class="home">
-    <img class="portrait-round" src="photo-face.jpg" alt="Samuel Reid Navarro" width="640" height="640">
+    <img class="home-photo" src="photo-face.jpg" alt="Samuel Reid Navarro" width="640" height="640">
     <div class="welcome">
       <p>Hi, welcome to my website.</p>
       <p>Here I share some of the projects I&rsquo;ve built, mostly with AI. My aim is to make useful tools for the study of early music.</p>
     </div>
     <ul class="apps">
+      <li><a href="music.html"><img src="icons/timelines.svg?v=1" alt="" width="80" height="80">Timelines</a></li>
       <li><a href="https://choirbook.org/"><img src="icons/choirbook.svg?v=1" alt="" width="80" height="80">ChoirBook</a></li>
       <li><a href="https://choirbook.org/cantus-firmus"><img src="icons/cantus-firmus.svg?v=1" alt="" width="80" height="80">CantusFirmus</a></li>
       <li><a href="mensurator.html"><img src="games/mensurator-icon-512.png" alt="" width="80" height="80">Mensurator</a></li>
     </ul>
     <ul class="panels">
       <li class="lead-panel"><a class="panel" href="https://choirbook.org/">
-        <img src="previews/choirbook.jpg?v=2" alt="" width="1440" height="900">
+        <img src="previews/choirbook.jpg?v=3" alt="" width="1440" height="900">
         <h2><img class="ico" src="icons/choirbook.svg?v=1" alt="">ChoirBook</h2>
       </a></li>
       <li><a class="panel" href="music.html">
