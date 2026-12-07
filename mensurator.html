@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mensurator | Samuel Reid Navarro</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+Double+Pica:ital@0;1&family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&display=swap">
+  <link rel="stylesheet" href="style.css?v=26">
+  <style>
+    /* A phone held upright: the frame reaches the bottom of the screen, so the controls under the game are on screen */
+    @media (orientation: portrait) and (pointer: coarse) {
+      .game-page .game { height: var(--fit-h, 85vh); }
+    }
+    /* A phone on its side, or full screen on a phone without it (iPhone): the game covers the whole window */
+    .game-page .game.cover {
+      position: fixed; inset: 0; z-index: 1000;
+      width: 100%; height: 100%; max-width: none; aspect-ratio: auto;
+      background: var(--bg);
+    }
+    html.game-covered, html.game-covered body { overflow: hidden; }
+    /* iPad: the touch rule above, for a screen that says it has a fine pointer */
+    .game-page .game.touch:not(.cover) { width: 100%; height: var(--fit-h, 85vh); aspect-ratio: auto; }
+  </style>
+</head>
+<body class="compact">
+  <header class="banner">
+    <a href="index.html"><p class="site-name">Samuel Reid Navarro</p></a>
+  </header>
+  <nav class="nav" aria-label="Main">
+    <a class="brand" href="index.html">Samuel Reid Navarro</a>
+    <ul>
+      <li><a href="index.html">Home</a></li>
+      <li><a href="music.html">Timelines</a></li>
+      <li><a href="https://choirbook.org/">ChoirBook</a></li>
+      <li><a href="https://choirbook.org/cantus-firmus">CantusFirmus</a></li>
+      <li><a href="about.html">About</a></li>
+      <li class="has-menu"><a href="mensurator.html" aria-current="page">More</a>
+        <ul class="menu">
+          <li><a href="mensurator.html">Mensurator</a></li>
+          <li><a href="canon.html">Canon Canonum</a></li>
+          <li><a href="https://choirbook.org/canon-maker">Canon Maker</a></li>
+          <li><a href="redix-progressio.html">ReDiX Progressio</a></li>
+          <li><a href="https://choirbook.org/cat-melodia">CAT Melodia</a></li>
+          <li><a href="https://choirbook.org/cat-contrapunctus">CAT Contrapunctus</a></li>
+          <li><a href="compressor.html">Magic black and white PDF compressor</a></li>
+          <li><a href="chants.html">Chant Sources</a></li>
+          <li><a href="jargon.html">Samuel's Musical Lexicon</a></li>
+          <li><a href="contact.html">Contact</a></li>
+        </ul>
+      </li>
+    </ul>
+  </nav>
+  <main class="wide game-page">
+    <iframe class="game" src="games/mensurator.html?v=22" title="Mensurator" allow="fullscreen; autoplay"></iframe>
+  </main>
+  <script>
+    // The game fills the window below the menu: as wide as fits, twice as wide as it is tall
+    const frame = document.querySelector('.game');
+    // A touch screen: told by the browser, or by the game once it is touched (iPad Safari can pass for a computer)
+    let touch = matchMedia('(pointer: coarse)').matches;
+    let userCover = false; // full screen asked for on a phone that has none (iPhone)
+    let playing = false;   // a game in progress on a phone
+    function fit() {
+        const vw = window.innerWidth, vh = window.innerHeight;
+        // On a phone, a game in progress (and anything on its side) plays over the whole window
+        const cover = userCover || (touch && (vw > vh || playing));
+        frame.classList.toggle('cover', cover);
+        frame.classList.toggle('touch', touch && vw <= vh);
+        document.documentElement.classList.toggle('game-covered', cover);
+        if (!cover) {
+            const top = frame.getBoundingClientRect().top + window.scrollY;
+            let h = vh - top - 12;
+            if (touch) {
+                // Upright, on the title page: down to the bottom of the screen
+                h = Math.max(h, vw / 2 + 70);
+            } else if (h < vh * 0.6) h = vh - 16;
+            frame.style.setProperty('--fit-h', Math.max(160, h) + 'px');
+        }
+        try { frame.contentWindow.postMessage({ mensurator: 'cover', cover, user: userCover }, '*'); } catch (e) {}
+    }
+    window.addEventListener('message', (e) => {
+        if (e.source !== frame.contentWindow || !e.data) return;
+        if (e.data.mensurator === 'toggle-cover') userCover = !userCover;
+        else if (e.data.mensurator === 'playing') { playing = !!e.data.on; if (playing) touch = true; }
+        else if (e.data.mensurator === 'touch') touch = true;
+        else return;
+        fit();
+    });
+    fit(); window.addEventListener('resize', fit); frame.addEventListener('load', fit);
+    document.fonts && document.fonts.ready.then(fit);
+  </script>
+  <script src="nav.js?v=3"></script>
+  <script src="menu.js?v=2"></script>
+</body>
+</html>

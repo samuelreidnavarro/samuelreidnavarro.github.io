@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Samuel Reid Navarro</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+Double+Pica:ital@0;1&family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&display=swap">
+  <link rel="stylesheet" href="style.css?v=26">
+  <style>
+    .home .portrait-round { display: block; width: 11rem; height: 11rem; border-radius: 50%; object-fit: cover; border: 4px solid #fffdf8; box-shadow: 0 6px 22px rgba(80, 60, 30, .18); }
+    .apps { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 1.2rem 2rem; }
+    .apps a { display: grid; justify-items: center; gap: .45rem; color: var(--text); text-decoration: none; font-size: 1.1rem; }
+    .apps img { width: 5rem; height: 5rem; border-radius: 1.15rem; box-shadow: 0 3px 12px rgba(80, 60, 30, .16); transition: transform .15s ease, box-shadow .15s ease; }
+    .apps a:hover img { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(80, 60, 30, .22); }
+    .panels .lead-panel { grid-column: 1 / -1; }
+    .panel h2 img.ico { display: inline-block; aspect-ratio: auto; object-fit: fill; border: 0; width: 1.6em; height: 1.6em; border-radius: .38em; vertical-align: -.42em; margin-right: .45em; }
+  </style>
+</head>
+<body>
+  <header class="banner">
+    <a href="index.html"><p class="site-name">Samuel Reid Navarro</p></a>
+  </header>
+  <nav class="nav" aria-label="Main">
+    <ul>
+      <li><a href="index.html" aria-current="page">Home</a></li>
+      <li><a href="music.html">Timelines</a></li>
+      <li><a href="https://choirbook.org/">ChoirBook</a></li>
+      <li><a href="https://choirbook.org/cantus-firmus">CantusFirmus</a></li>
+      <li><a href="about.html">About</a></li>
+      <li class="has-menu"><a href="mensurator.html">More</a>
+        <ul class="menu">
+          <li><a href="mensurator.html">Mensurator</a></li>
+          <li><a href="canon.html">Canon Canonum</a></li>
+          <li><a href="https://choirbook.org/canon-maker">Canon Maker</a></li>
+          <li><a href="redix-progressio.html">ReDiX Progressio</a></li>
+          <li><a href="https://choirbook.org/cat-melodia">CAT Melodia</a></li>
+          <li><a href="https://choirbook.org/cat-contrapunctus">CAT Contrapunctus</a></li>
+          <li><a href="compressor.html">Magic black and white PDF compressor</a></li>
+          <li><a href="chants.html">Chant Sources</a></li>
+          <li><a href="jargon.html">Samuel's Musical Lexicon</a></li>
+          <li><a href="contact.html">Contact</a></li>
+        </ul>
+      </li>
+    </ul>
+  </nav>
+  <main class="home">
+    <img class="portrait-round" src="photo-face.jpg" alt="Samuel Reid Navarro" width="640" height="640">
+    <div class="welcome">
+      <p>Hi, welcome to my website.</p>
+      <p>Here I share some of the projects I&rsquo;ve built, mostly with AI. My aim is to make useful tools for the study of early music.</p>
+    </div>
+    <ul class="apps">
+      <li><a href="https://choirbook.org/"><img src="icons/choirbook.svg?v=1" alt="" width="80" height="80">ChoirBook</a></li>
+      <li><a href="https://choirbook.org/cantus-firmus"><img src="icons/cantus-firmus.svg?v=1" alt="" width="80" height="80">CantusFirmus</a></li>
+      <li><a href="mensurator.html"><img src="games/mensurator-icon-512.png" alt="" width="80" height="80">Mensurator</a></li>
+    </ul>
+    <ul class="panels">
+      <li class="lead-panel"><a class="panel" href="https://choirbook.org/">
+        <img src="previews/choirbook.jpg?v=2" alt="" width="1440" height="900">
+        <h2><img class="ico" src="icons/choirbook.svg?v=1" alt="">ChoirBook</h2>
+      </a></li>
+      <li><a class="panel" href="music.html">
+        <img src="previews/timelines.jpg" alt="" width="960" height="600" loading="lazy">
+        <h2>Timelines</h2>
+        <p>An interactive timeline of composers.</p>
+      </a></li>
+      <li><a class="panel" href="https://choirbook.org/cantus-firmus">
+        <img src="previews/cantus-firmus.jpg?v=2" alt="" width="960" height="600" loading="lazy">
+        <h2>CantusFirmus</h2>
+        <p>A tool for practicing singing counterpoint.</p>
+      </a></li>
+      <li><a class="panel" href="canon.html">
+        <img src="previews/canon.jpg" alt="" width="960" height="600" loading="lazy">
+        <h2>Canon Canonum</h2>
+        <p>A cheat sheet for improvising canons.</p>
+      </a></li>
+      <li><a class="panel" href="redix-progressio.html">
+        <img src="previews/redix-progressio.jpg" alt="" width="960" height="600" loading="lazy">
+        <h2>ReDiX Progressio</h2>
+      </a></li>
+      <li><a class="panel" href="mensurator.html">
+        <img src="previews/mensurator.jpg?v=2" alt="" width="960" height="600" loading="lazy">
+        <h2>Mensurator</h2>
+        <p>A silly game on a musical staff.</p>
+      </a></li>
+    </ul>
+    <img class="email" src="email.png" alt="Email address" width="621" height="112">
+  </main>
+  <script src="menu.js?v=2"></script>
+</body>
+</html>
