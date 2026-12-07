@@ -7,9 +7,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+Double+Pica:ital@0;1&family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&display=swap">
-  <link rel="stylesheet" href="style.css?v=26">
+  <link rel="stylesheet" href="style.css?v=27">
   <style>
-    .home .home-photo { display: block; width: 13rem; height: 13rem; box-shadow: 0 6px 22px rgba(80, 60, 30, .16); }
+    .home-intro { display: grid; grid-template-columns: minmax(0, 1fr) 15rem; gap: 3rem; align-items: center; width: 100%; max-width: 54rem; }
+    .home-intro .welcome { text-align: left; max-width: none; }
+    .home-intro .portrait { width: 15rem; }
+    @media (max-width: 700px) { .home-intro { grid-template-columns: minmax(0, 1fr); gap: 1.8rem; justify-items: center; } .home-intro .portrait { order: -1; width: 14rem; } .home-intro .welcome { text-align: center; } }
     .apps { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 1.2rem 2rem; }
     .apps a { display: grid; justify-items: center; gap: .45rem; color: var(--text); text-decoration: none; font-size: 1.1rem; }
     .apps img { width: 5rem; height: 5rem; border-radius: 1.15rem; border: 1px solid var(--line); box-shadow: 0 3px 12px rgba(80, 60, 30, .16); transition: transform .15s ease, box-shadow .15s ease; }
@@ -22,39 +25,40 @@
   <header class="banner">
     <a href="index.html"><p class="site-name">Samuel Reid Navarro</p></a>
   </header>
-  <nav class="nav" aria-label="Main">
-    <ul>
+  <nav class="sitenav" aria-label="Main">
+    <a class="site-icon" href="index.html" title="Samuel Reid Navarro">S</a>
+    <ul class="site-menu">
       <li><a href="index.html" aria-current="page">Home</a></li>
-      <li><a href="music.html">Timelines</a></li>
+      <li><a href="about.html">About</a></li>
+      <li class="sep" role="separator"></li>
       <li><a href="https://choirbook.org/">ChoirBook</a></li>
       <li><a href="https://choirbook.org/cantus-firmus">CantusFirmus</a></li>
-      <li><a href="about.html">About</a></li>
-      <li class="has-menu"><a href="mensurator.html">More</a>
-        <ul class="menu">
-          <li><a href="mensurator.html">Mensurator</a></li>
-          <li><a href="canon.html">Canon Canonum</a></li>
-          <li><a href="https://choirbook.org/canon-maker">Canon Maker</a></li>
-          <li><a href="redix-progressio.html">ReDiX Progressio</a></li>
-          <li><a href="https://choirbook.org/cat-melodia">CAT Melodia</a></li>
-          <li><a href="https://choirbook.org/cat-contrapunctus">CAT Contrapunctus</a></li>
-          <li><a href="compressor.html">Magic black and white PDF compressor</a></li>
-          <li><a href="chants.html">Chant Sources</a></li>
-          <li><a href="jargon.html">Samuel's Musical Lexicon</a></li>
-          <li><a href="contact.html">Contact</a></li>
-        </ul>
-      </li>
+      <li><a href="music.html">Timelines</a></li>
+      <li><a href="mensurator.html">Mensurator</a></li>
+      <li><a href="canon.html">Canon Canonum</a></li>
+      <li><a href="https://choirbook.org/canon-maker">Canon Maker</a></li>
+      <li><a href="redix-progressio.html">ReDiX Progressio</a></li>
+      <li><a href="https://choirbook.org/cat-melodia">CAT Melodia</a></li>
+      <li><a href="https://choirbook.org/cat-contrapunctus">CAT Contrapunctus</a></li>
+      <li><a href="chants.html">Chant Sources</a></li>
+      <li><a href="jargon.html">Samuel's Musical Lexicon</a></li>
+      <li><a href="compressor.html">Magic black and white PDF compressor</a></li>
+      <li class="sep" role="separator"></li>
+      <li><a href="contact.html">Contact</a></li>
     </ul>
   </nav>
   <main class="home">
-    <img class="home-photo" src="photo-face.jpg" alt="Samuel Reid Navarro" width="640" height="640">
-    <div class="welcome">
-      <p>Hi, welcome to my website.</p>
-      <p>Here I share some of the projects I&rsquo;ve built, mostly with AI. My aim is to make useful tools for the study of early music.</p>
+    <div class="home-intro">
+      <div class="welcome">
+        <p>Hi, welcome to my website.</p>
+        <p>Here I share some of the projects I&rsquo;ve built, mostly with AI. My aim is to make useful tools for the study of early music.</p>
+      </div>
+      <img class="portrait" src="photo.jpg?v=2" alt="Samuel Reid Navarro" width="1024" height="1536">
     </div>
     <ul class="apps">
-      <li><a href="music.html"><img src="icons/timelines.svg?v=1" alt="" width="80" height="80">Timelines</a></li>
       <li><a href="https://choirbook.org/"><img src="icons/choirbook.svg?v=1" alt="" width="80" height="80">ChoirBook</a></li>
       <li><a href="https://choirbook.org/cantus-firmus"><img src="icons/cantus-firmus.svg?v=1" alt="" width="80" height="80">CantusFirmus</a></li>
+      <li><a href="music.html"><img src="icons/timelines.svg?v=2" alt="" width="80" height="80">Timelines</a></li>
       <li><a href="mensurator.html"><img src="games/mensurator-icon-512.png" alt="" width="80" height="80">Mensurator</a></li>
     </ul>
     <ul class="panels">
@@ -62,33 +66,57 @@
         <img src="previews/choirbook.jpg?v=3" alt="" width="1440" height="900">
         <h2><img class="ico" src="icons/choirbook.svg?v=1" alt="">ChoirBook</h2>
       </a></li>
-      <li><a class="panel" href="music.html">
-        <img src="previews/timelines.jpg" alt="" width="960" height="600" loading="lazy">
-        <h2>Timelines</h2>
-        <p>An interactive timeline of composers.</p>
-      </a></li>
       <li><a class="panel" href="https://choirbook.org/cantus-firmus">
         <img src="previews/cantus-firmus.jpg?v=3" alt="" width="960" height="600" loading="lazy">
         <h2>CantusFirmus</h2>
         <p>A tool for practicing singing counterpoint.</p>
       </a></li>
-      <li><a class="panel" href="canon.html">
-        <img src="previews/canon.jpg" alt="" width="960" height="600" loading="lazy">
-        <h2>Canon Canonum</h2>
-        <p>A cheat sheet for improvising canons.</p>
-      </a></li>
-      <li><a class="panel" href="redix-progressio.html">
-        <img src="previews/redix-progressio.jpg" alt="" width="960" height="600" loading="lazy">
-        <h2>ReDiX Progressio</h2>
+      <li><a class="panel" href="music.html">
+        <img src="previews/timelines.jpg" alt="" width="960" height="600" loading="lazy">
+        <h2>Timelines</h2>
+        <p>An interactive timeline of composers.</p>
       </a></li>
       <li><a class="panel" href="mensurator.html">
         <img src="previews/mensurator.jpg?v=2" alt="" width="960" height="600" loading="lazy">
         <h2>Mensurator</h2>
         <p>A silly game on a musical staff.</p>
       </a></li>
+      <li><a class="panel" href="canon.html">
+        <img src="previews/canon.jpg" alt="" width="960" height="600" loading="lazy">
+        <h2>Canon Canonum</h2>
+        <p>A cheat sheet for improvising canons.</p>
+      </a></li>
+      <li><a class="panel" href="https://choirbook.org/canon-maker">
+        <img src="previews/canon-maker.jpg?v=1" alt="" width="960" height="600" loading="lazy">
+        <h2>Canon Maker</h2>
+      </a></li>
+      <li><a class="panel" href="redix-progressio.html">
+        <img src="previews/redix-progressio.jpg" alt="" width="960" height="600" loading="lazy">
+        <h2>ReDiX Progressio</h2>
+      </a></li>
+      <li><a class="panel" href="https://choirbook.org/cat-melodia">
+        <img src="previews/cat-melodia.jpg?v=1" alt="" width="960" height="600" loading="lazy">
+        <h2>CAT Melodia</h2>
+      </a></li>
+      <li><a class="panel" href="https://choirbook.org/cat-contrapunctus">
+        <img src="previews/cat-contrapunctus.jpg?v=1" alt="" width="960" height="600" loading="lazy">
+        <h2>CAT Contrapunctus</h2>
+      </a></li>
+      <li><a class="panel" href="chants.html">
+        <img src="previews/chants.jpg?v=1" alt="" width="960" height="600" loading="lazy">
+        <h2>Chant Sources</h2>
+      </a></li>
+      <li><a class="panel" href="jargon.html">
+        <img src="previews/jargon.jpg?v=1" alt="" width="960" height="600" loading="lazy">
+        <h2>Samuel&rsquo;s Musical Lexicon</h2>
+      </a></li>
+      <li><a class="panel" href="compressor.html">
+        <img src="previews/compressor.jpg?v=1" alt="" width="960" height="600" loading="lazy">
+        <h2>Magic black and white PDF compressor</h2>
+      </a></li>
     </ul>
     <img class="email" src="email.png" alt="Email address" width="621" height="112">
   </main>
-  <script src="menu.js?v=2"></script>
+  <script src="nav.js?v=4"></script>
 </body>
 </html>
