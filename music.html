@@ -7,13 +7,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+Double+Pica:ital@0;1&family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&display=swap">
-  <link rel="stylesheet" href="style.css?v=27">
+  <link rel="stylesheet" href="style.css?v=28">
 </head>
-<body class="compact">
+<body class="compact full-app">
   <header class="banner">
     <a href="index.html"><p class="site-name">Samuel Reid Navarro</p></a>
   </header>
-  <nav class="sitenav" aria-label="Main">
+  <nav class="sitenav right" aria-label="Main">
     <a class="site-icon" href="index.html" title="Samuel Reid Navarro">S</a>
     <ul class="site-menu">
       <li><a href="index.html">Home</a></li>
@@ -35,18 +35,15 @@
       <li><a href="contact.html">Contact</a></li>
     </ul>
   </nav>
-  <main class="wide">
-    <div class="embed">
-      <button class="fs" type="button" id="fs">Full screen</button>
-      <iframe class="game" id="lifelines" src="games/music-lifelines.html?v=14" title="Timelines" allow="fullscreen"></iframe>
-    </div>
+  <main class="full-app-main">
+    <iframe class="game" id="lifelines" src="games/music-lifelines.html?v=14" title="Timelines" allow="fullscreen"></iframe>
     <script>
-      document.getElementById("fs").addEventListener("click", function () {
+      /* keep the app's top row clear of the S square in the corner */
+      (function () {
         var f = document.getElementById("lifelines");
-        if (f.requestFullscreen) f.requestFullscreen();
-        else if (f.webkitRequestFullscreen) f.webkitRequestFullscreen();
-        else window.location.href = f.src;
-      });
+        function room() { try { var d = f.contentDocument; if (d && d.head && !d.getElementById("s-room")) { var st = d.createElement("style"); st.id = "s-room"; st.textContent = ".top{padding-right:76px!important}@media (max-width:520px){.top{padding-right:62px!important}}"; d.head.appendChild(st); } } catch (e) {} }
+        f.addEventListener("load", room); room();
+      })();
     </script>
   </main>
   <script src="nav.js?v=4"></script>
