@@ -110,7 +110,7 @@ button{font:inherit;color:inherit}
 .info .lurow{margin-top:10px}
 
 /* lineup on the map panel: everyone on one time scale */
-.cmp{position:relative;margin:6px 0 4px;cursor:pointer}
+.cmp{position:relative;margin:6px 0 4px;cursor:ew-resize;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .cmp .row{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;margin-bottom:7px}
 .cmp .who{display:flex;justify-content:space-between;gap:8px;font-size:13.5px;line-height:1.2}
 .cmp .who b{color:var(--c);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -295,7 +295,7 @@ button{font:inherit;color:inherit}
 .mp-hits button.on{border-color:var(--ink);font-weight:700;box-shadow:inset 0 0 0 1px var(--ink)}
 .mp-hits .sw{width:8px;height:8px;border-radius:2px;display:inline-block}
 .mp-hits .nomap{color:var(--faint);font-size:12px}
-.life{position:relative;height:22px;margin:8px 0 2px;border-radius:4px;background:var(--wash);cursor:pointer;overflow:hidden}
+.life{position:relative;height:22px;margin:8px 0 2px;border-radius:4px;background:var(--wash);cursor:ew-resize;overflow:hidden;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .life .seg{position:absolute;top:0;bottom:0;background:var(--rc);opacity:.32;border-right:1px solid var(--surface)}
 .life .seg.alt{opacity:.5}
 .life .seg.unk{background:repeating-linear-gradient(45deg,var(--rule) 0 3px,transparent 3px 6px);opacity:1}
@@ -10389,7 +10389,7 @@ function compareBlock(){
     rows += `<div class="row" style="--c:var(--lu${p.lu})"><div class="who"><b>${esc(p.label)}</b><span>${esc(where)}</span></div>
       <div class="track"><div class="span" style="left:${pc(s)};width:calc(${pc(e)} - ${pc(s)})">${segs}</div>${cur}</div></div>`;
   }
-  return `<div class="mp-sec">Lineup</div><div class="cmp" data-cmp="1" title="Click to go to that year">${rows}</div>
+  return `<div class="mp-sec">Lineup</div><div class="cmp" data-cmp="1" title="Click or drag to go to a year">${rows}</div>
     <div class="cmp-ax"><span>${YS(Math.floor(S))}</span>${cur ? `<b>${YS(Math.floor(Y))}</b>` : ""}<span>${E >= MAX_Y - 1 ? "now" : YS(Math.ceil(E))}</span></div>`;
 }
 
@@ -10816,7 +10816,7 @@ function lifeStrip(p){
     segs += `<div class="seg${i % 2 ? " alt" : ""}${now ? " now" : ""}" style="left:${pc(a)};width:calc(${pc(b)} - ${pc(a)})" title="${esc(st.name)} ${YS(Math.floor(a))}–${YS(Math.floor(b))}"></div>`;
   });
   const cur = Y != null && Y >= s && Y <= e ? `<div class="cur" style="left:${pc(Y)}"></div>` : "";
-  return `<div class="mp-sec">Life</div><div class="life" style="--rc:${cssCol(p)}" data-life="1" title="Click to go to that year">${segs}${cur}</div>
+  return `<div class="mp-sec">Life</div><div class="life" style="--rc:${cssCol(p)}" data-life="1" title="Click or drag to go to a year">${segs}${cur}</div>
     <div class="life-ax"><span>${YS(Math.floor(s))}</span>${Y != null && cur ? `<b>${YS(Math.floor(Y))}</b>` : ""}<span>${p.d && p.d.alive ? "now" : YS(Math.floor(e))}</span></div>`;
 }
 function currentEntries(){
@@ -11237,7 +11237,41 @@ function renderPanel(){
     host.insertAdjacentHTML("afterend", itin);
   }
 }
+/* click AND drag along a person's life strip (or the lineup strip) to move through the years, as on the main timeline */
+let stripDrag = null, stripDragged = false;
+function stripYear(d, x){
+  const f = clamp((x - d.r.left) / d.r.width, 0, 1);
+  if (d.p) return Math.round(clamp(d.p.g.start + f * (d.p.g.end - d.p.g.start), Math.ceil(d.p.g.start), Math.floor(d.p.g.end)));
+  const [s, en] = cmpRange(); return Math.round(s + f * (en - s));
+}
+function stripApply(d, x){
+  const y = stripYear(d, x); if (y === d.last) return; d.last = y;
+  if (ymode.range) setRangeFlag(false);
+  setYears(y, 0); renderPanel();
+  if (d.p) centerOn(d.p, false);
+}
+mpBody.addEventListener("pointerdown", e => {
+  if (e.button > 0 || e.target.closest("button")) return;
+  const el = e.target.closest("[data-life]") || e.target.closest("[data-cmp]");
+  if (!el || (el.dataset.life && !mapSel)) return;
+  stripDrag = { r: el.getBoundingClientRect(), p: el.dataset.life ? mapSel : null, x0: e.clientX, last: null, id: e.pointerId, raf: 0, x: e.clientX };
+  stripDragged = false;
+});
+window.addEventListener("pointermove", e => {
+  const d = stripDrag; if (!d || e.pointerId !== d.id) return;
+  if (!stripDragged && Math.abs(e.clientX - d.x0) < 4) return;
+  stripDragged = true; e.preventDefault(); d.x = e.clientX;
+  if (!d.raf) d.raf = requestAnimationFrame(() => { d.raf = 0; if (stripDrag === d) stripApply(d, d.x); });
+});
+function stripEnd(e){
+  const d = stripDrag; if (!d || e.pointerId !== d.id) return;
+  stripDrag = null; if (d.raf) cancelAnimationFrame(d.raf);
+  if (stripDragged && e.type === "pointerup"){ stripApply(d, e.clientX); if (!d.p) fitLineupMap(false); }
+}
+window.addEventListener("pointerup", stripEnd);
+window.addEventListener("pointercancel", stripEnd);
 mpBody.addEventListener("click", e => {
+  if (stripDragged){ stripDragged = false; return; }
   const cm = e.target.closest("[data-cmp]");
   if (cm && !e.target.closest("button")){
     const r = cm.getBoundingClientRect(), [s, en] = cmpRange(), f = clamp((e.clientX - r.left) / r.width, 0, 1);
