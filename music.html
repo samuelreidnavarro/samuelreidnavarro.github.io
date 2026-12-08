@@ -7,13 +7,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+Double+Pica:ital@0;1&family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&display=swap">
-  <link rel="stylesheet" href="style.css?v=28">
+  <link rel="stylesheet" href="style.css?v=29">
 </head>
 <body class="compact full-app">
   <header class="banner">
     <a href="index.html"><p class="site-name">Samuel Reid Navarro</p></a>
   </header>
-  <nav class="sitenav right" aria-label="Main">
+  <nav class="sitenav corner" aria-label="Main">
     <a class="site-icon" href="index.html" title="Samuel Reid Navarro">S</a>
     <ul class="site-menu">
       <li><a href="index.html">Home</a></li>
@@ -41,7 +41,7 @@
       /* keep the app's top row clear of the S square in the corner */
       (function () {
         var f = document.getElementById("lifelines");
-        function room() { try { var d = f.contentDocument; if (d && d.head && !d.getElementById("s-room")) { var st = d.createElement("style"); st.id = "s-room"; st.textContent = ".top{padding-right:76px!important}@media (max-width:520px){.top{padding-right:62px!important}}"; d.head.appendChild(st); } } catch (e) {} }
+        function room() { try { var d = f.contentDocument; if (d && d.head && !d.getElementById("s-room")) { var st = d.createElement("style"); st.id = "s-room"; st.textContent = ".top{padding-left:76px!important}@media (max-width:520px){.top{padding-left:62px!important}}"; d.head.appendChild(st); } } catch (e) {} }
         f.addEventListener("load", room); room();
       })();
     </script>
