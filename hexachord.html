@@ -29,6 +29,18 @@
   .hexa-text.hint { color: var(--soft); }
   .hexa-result { min-height: 1.7em; display: flex; flex-wrap: wrap; justify-content: center; gap: .1rem 1.1rem; margin: 0; font-size: 1.1rem; font-variant-numeric: lining-nums; }
   .hexa-result .cf { color: #d21f1f; }
+  .hexa-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; }
+  .hexa-actions button, .hexa-stops button {
+    font: inherit; font-size: 1.05rem; color: var(--text); background: var(--band); border: 1px solid var(--line); border-radius: 4px;
+    padding: .4rem 1.2rem; cursor: pointer; touch-action: manipulation;
+  }
+  .hexa-actions button:hover:not(:disabled), .hexa-stops button:hover { border-color: var(--mark); }
+  .hexa-actions button:disabled { opacity: .5; cursor: default; }
+  .hexa-actions button:focus-visible, .hexa-stops button:focus-visible { outline: 2px solid var(--mark); outline-offset: 3px; }
+  .hexa-stops { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem; }
+  .hexa-stops button { font-size: .95rem; padding: .25rem .8rem; background: transparent; color: var(--soft); }
+  .hexa-stops button[aria-pressed="true"] { background: var(--band); color: var(--text); border-color: var(--mark); }
+  #openmsg:empty { display: none; }
   .hexa-credit { margin: .4rem 0 0; text-align: center; font-size: 1rem; color: var(--soft); }
   .hexa-credit a { color: var(--mark); }
   .hexa-sound {
@@ -87,11 +99,22 @@
       <button type="button" data-key="g"><b>sol</b><i>G</i></button>
       <button type="button" data-key="h"><b>la</b><i>H</i></button>
     </div>
+    <div class="hexa-stops" role="group" aria-label="Jeux d'orgue">
+      <button type="button" data-stop="bourdon" aria-pressed="true">Bourdon 8&prime;</button>
+      <button type="button" data-stop="fonds" aria-pressed="false">Bourdon 8&prime;, Fl&ucirc;te 4&prime;</button>
+      <button type="button" data-stop="principals" aria-pressed="false">Principals 8&prime; 4&prime; 2&prime;</button>
+      <button type="button" data-stop="pleinjeu" aria-pressed="false">Plein jeu</button>
+    </div>
     <p class="hexa-text">polyphonic result:</p>
     <p class="hexa-result" id="result" aria-live="polite"></p>
+    <div class="hexa-actions">
+      <button type="button" id="clear" disabled>Clear current selection</button>
+      <button type="button" id="open" disabled hidden>Open in ChoirBook</button>
+    </div>
+    <p class="hexa-text hint" id="openmsg" aria-live="polite"></p>
     <p class="hexa-credit">Programmed by Arthur Wilkins &middot; <a href="https://hello.processing.org/display/#@-L22Ub19YlqonLqeoEan" target="_blank" rel="noopener">original sketch</a></p>
   </main>
-  <script src="hexachord/hexachord.js?v=1"></script>
+  <script src="hexachord/hexachord.js?v=3"></script>
   <script src="nav.js?v=4"></script>
 </body>
 </html>
