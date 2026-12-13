@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hexachord | Samuel Reid Navarro</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+Double+Pica:ital@0;1&family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&display=swap">
+  <link rel="stylesheet" href="style.css?v=29">
+<!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "a226689417ef45feb249534e5fa3bafd"}'></script><!-- End Cloudflare Web Analytics -->
+<style>
+  main.hexa { max-width: 46rem; justify-items: stretch; gap: 1.2rem; }
+  .hexa-stage { position: relative; background: #fffdf8; border: 1px solid var(--line); border-radius: 6px; padding: .6rem .4rem .3rem; }
+  .hexa-stage canvas { display: block; width: 100%; touch-action: manipulation; }
+  .hexa-keys { display: grid; grid-template-columns: repeat(6, 1fr); gap: .5rem; }
+  .hexa-keys button {
+    font: inherit; color: var(--text); background: var(--band); border: 1px solid var(--line); border-radius: 6px;
+    padding: .55rem .2rem .45rem; cursor: pointer; display: grid; gap: .05rem; justify-items: center; line-height: 1.15;
+    touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none;
+    transition: background .12s, border-color .12s, transform .08s;
+  }
+  .hexa-keys button b { font-weight: 500; font-size: 1.35rem; font-family: var(--display); }
+  .hexa-keys button i { font-style: normal; font-size: .85rem; color: var(--soft); }
+  .hexa-keys button:hover { border-color: var(--mark); }
+  .hexa-keys button.on { background: #f6dede; border-color: #d21f1f; transform: translateY(1px); }
+  .hexa-keys button:focus-visible, .hexa-sound:focus-visible { outline: 2px solid var(--mark); outline-offset: 3px; }
+  .hexa-text { margin: 0; text-align: center; font-size: 1.05rem; color: var(--text); text-wrap: balance; }
+  .hexa-text.hint { color: var(--soft); }
+  .hexa-result { min-height: 1.7em; display: flex; flex-wrap: wrap; justify-content: center; gap: .1rem 1.1rem; margin: 0; font-size: 1.1rem; font-variant-numeric: lining-nums; }
+  .hexa-result .cf { color: #d21f1f; }
+  .hexa-credit { margin: .4rem 0 0; text-align: center; font-size: 1rem; color: var(--soft); }
+  .hexa-credit a { color: var(--mark); }
+  .hexa-sound {
+    position: absolute; top: .5rem; right: .5rem; width: 2.2rem; height: 2.2rem; display: grid; place-items: center; padding: 0;
+    background: transparent; border: 1px solid transparent; border-radius: 50%; cursor: pointer; color: var(--soft);
+  }
+  .hexa-sound:hover { border-color: var(--line); color: var(--text); }
+  .hexa-sound svg { width: 1.3rem; height: 1.3rem; }
+  .hexa-sound .x { display: none; }
+  .hexa-sound.off .x { display: inline; }
+  .hexa-sound.off .w { display: none; }
+  @media (max-width: 520px) { .hexa-keys { gap: .3rem; } .hexa-keys button b { font-size: 1.15rem; } .hexa-text { font-size: 1rem; } }
+</style>
+</head>
+<body class="compact">
+  <header class="banner">
+    <a href="index.html"><p class="site-name">Samuel Reid Navarro</p></a>
+  </header>
+  <nav class="sitenav" aria-label="Main">
+    <a class="site-icon" href="index.html" title="Samuel Reid Navarro">S</a>
+    <ul class="site-menu">
+      <li><a href="index.html">Home</a></li>
+      <li><a href="about.html">About</a></li>
+      <li class="sep" role="separator"></li>
+      <li><a href="https://choirbook.org/">ChoirBook</a></li>
+      <li><a href="https://choirbook.org/cantus-firmus">CantusFirmus</a></li>
+      <li><a href="music.html">Timelines</a></li>
+      <li><a href="mensurator.html">Mensurator</a></li>
+      <li><a href="canon.html">Canon Canonum</a></li>
+      <li><a href="https://choirbook.org/canon-maker">Canon Maker</a></li>
+      <li><a href="redix-progressio.html">ReDiX+Progressio</a></li>
+      <li><a href="https://choirbook.org/cat-melodia">CAT Melodia</a></li>
+      <li><a href="https://choirbook.org/cat-contrapunctus">CAT Contrapunctus</a></li>
+      <li><a href="chants.html">Chant Sources</a></li>
+      <li><a href="jargon.html">Samuel's Musical Lexicon</a></li>
+      <li><a href="compressor.html">Magic black and white PDF compressor</a></li>
+      <li><a href="hexachord.html" aria-current="page">Hexachord</a></li>
+      <li class="sep" role="separator"></li>
+      <li><a href="contact.html">Contact</a></li>
+    </ul>
+  </nav>
+  <main class="tool hexa">
+    <h1 class="page-title">Hexachord</h1>
+    <div class="hexa-stage">
+      <canvas id="staff" width="600" height="280" role="img" aria-label="Staff showing the chord"></canvas>
+      <button class="hexa-sound" id="sound" type="button" aria-label="Sound" aria-pressed="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="w" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.8a7.6 7.6 0 0 1 0 10.4"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
+      </button>
+    </div>
+    <p class="hexa-text">change cantus firmus note through the hexachord using the keyboard keys:</p>
+    <div class="hexa-keys" role="group" aria-label="Hexachord">
+      <button type="button" data-key="a"><b>ut</b><i>A</i></button>
+      <button type="button" data-key="s"><b>re</b><i>S</i></button>
+      <button type="button" data-key="d"><b>mi</b><i>D</i></button>
+      <button type="button" data-key="f"><b>fa</b><i>F</i></button>
+      <button type="button" data-key="g"><b>sol</b><i>G</i></button>
+      <button type="button" data-key="h"><b>la</b><i>H</i></button>
+    </div>
+    <p class="hexa-text">polyphonic result:</p>
+    <p class="hexa-result" id="result" aria-live="polite"></p>
+    <p class="hexa-credit">Programmed by Arthur Wilkins &middot; <a href="https://hello.processing.org/display/#@-L22Ub19YlqonLqeoEan" target="_blank" rel="noopener">original sketch</a></p>
+  </main>
+  <script src="hexachord/hexachord.js?v=1"></script>
+  <script src="nav.js?v=4"></script>
+</body>
+</html>

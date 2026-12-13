@@ -1,0 +1,4 @@
+Original sketch: "cantus firmus through the hexachord" by Arthur Wilkins (Processing, written for Hello Processing).
+Source: https://hello.processing.org/display/#@-L22Ub19YlqonLqeoEan
+Published here with Arthur Wilkins's permission. arthur-original.pde is his code, unchanged (fetched 2026-12-13).
+hexachord.js is a JavaScript rewrite that keeps his harmony rules and drawing, and adds sound.
