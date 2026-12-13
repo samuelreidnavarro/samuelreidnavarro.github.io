@@ -1,4 +1,4 @@
-/* Hexachord: a JavaScript version of Arthur Wilkins's Processing sketch (original in arthur-original.pde, see SOURCE.txt).
+/* Hexachord: a JavaScript version of Arthur Wilkens's Processing sketch (original in arthur-original.pde, see SOURCE.txt).
    His rules are kept exactly: each hexachord note (ut re mi fa sol la) is a cantus firmus in the tenor, the cantus sings a sixth
    above it (once in a hundred an octave), and the bass and contra alternate between two settings (bass a fifth below the tenor,
    then a third below).  Added: an organ sound (jeux d'orgue), clefs, the last chords kept on the staff, flats, touch buttons,
@@ -387,6 +387,11 @@
   var hsBtn = document.getElementById("hardsoft");
   function setSoft(v) {
     soft = !!v; buildKeys();
+    Object.keys(KEYS).forEach(function (k) { /* each key shows its syllable, the note it sounds as tenor, and the computer key */
+      var b = document.querySelector('[data-key="' + k + '"]'); if (!b) return;
+      var n = b.querySelector(".n"); if (!n) { n = document.createElement("span"); n.className = "n"; b.insertBefore(n, b.querySelector("i")); }
+      n.textContent = KEYS[k].tenor.replace(/^([A-G])b/, "$1\u266d");
+    });
     hsBtn.textContent = soft ? "soft" : "hard"; hsBtn.setAttribute("aria-pressed", soft ? "true" : "false");
   }
   buildKeys(); setSoft(false);
@@ -579,7 +584,7 @@
   }
   function kernText(list) {
     var voices = [["cantus", "Cantus", "*clefG2"], ["contra", "Contra", "*clefG2"], ["tenor", "Tenor", "*clefGv2"], ["bass", "Bassus", "*clefF4"]];
-    var rows = ["!!!OTL: Hexachord (Arthur Wilkins)"];
+    var rows = ["!!!OTL: Hexachord (Arthur Wilkens)"];
     rows.push(voices.map(function () { return "**kern"; }).join("\t"));
     rows.push(voices.map(function (v) { return '*I"' + v[1]; }).join("\t"));
     rows.push(voices.map(function (v) { return v[2]; }).join("\t"));
@@ -607,7 +612,7 @@
   var openMsg = document.getElementById("openmsg");
   openBtn.addEventListener("click", function () {
     if (!history.length) return;
-    var data = b64url(JSON.stringify({ title: "Hexachord (Arthur Wilkins)", from: "Hexachord", kern: kernText(history) }));
+    var data = b64url(JSON.stringify({ title: "Hexachord (Arthur Wilkens)", from: "Hexachord", kern: kernText(history) }));
     var w = window.open(CB + "/open#s=" + data, "_blank");
     openMsg.textContent = w ? "" : "The browser blocked the new tab. Allow pop-ups for this page and try again.";
   });

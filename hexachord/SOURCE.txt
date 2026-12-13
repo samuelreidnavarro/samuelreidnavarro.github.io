@@ -1,6 +1,6 @@
-Original sketch: "cantus firmus through the hexachord" by Arthur Wilkins (Processing, written for Hello Processing).
+Original sketch: "cantus firmus through the hexachord" by Arthur Wilkens (Processing, written for Hello Processing).
 Source: https://hello.processing.org/display/#@-L22Ub19YlqonLqeoEan
-Published here with Arthur Wilkins's permission. arthur-original.pde is his code, unchanged (fetched 2026-12-13).
+Published here with Arthur Wilkens's permission. arthur-original.pde is his code, unchanged (fetched 2026-12-13).
 hexachord.js is a JavaScript rewrite that keeps his harmony rules and drawing, and adds sound.
 Clef shapes: Bravura font, (c) Steinberg Media Technologies GmbH, SIL Open Font License 1.1.
 The organ is synthesised in the browser (no recordings are used on this site).
