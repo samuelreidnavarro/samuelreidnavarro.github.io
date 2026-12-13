@@ -393,7 +393,7 @@
     var H = last.cantus, out = { cantus: last.target, contra: last.contra };
     var dh = ((stepOf(H) - stepOf(last.bass)) % 7 + 7) % 7;
     if (dh === 1 || dh === 3 || dh === 6) {
-      var st = stepOf(H) - 1, letter = NAMES[((st % 7) + 7) % 7], oct = Math.floor(st / 7);
+      var st = stepOf(H) - 1, letter = NAMES[((st % 7) + 7) % 7], oct = Math.floor(st / 7) + 4; /* stepOf counts from C4 */
       var acc = "";
       if (dh === 1) acc = parse(last.bass).acc === "b" ? "b" : parse(last.bass).acc === "#" ? "#" : "";
       else if (dh === 3) { var k = (fifthsOf(last.bass) + 4 - FIFTHS[letter]) / 7; acc = k === 1 ? "#" : k === -1 ? "b" : ""; }
