@@ -33,8 +33,33 @@
   /* bass input: the key is the bass note. Plain: a root position triad on it. Comma: a first inversion, the key is the THIRD of the chord. */
   function bassChord(k, inv) {
     var X = stepOfName(KEYS[k].tenor) - 7; /* the note an octave below the hexachord note: ut = C3 ... la = A3 */
-    if (!inv) return { key: k, bass: noteAtStep(X), tenor: noteAtStep(X + 7), contra: noteAtStep(X + 9), cantus: noteAtStep(X + 11), cf: "bass", root: true };
-    return { key: k, bass: noteAtStep(X), tenor: noteAtStep(X + 2), contra: noteAtStep(X + 5), cantus: noteAtStep(X + 9), cf: "bass", inv: true };
+    var r = inv ? X - 2 : X;               /* root of the triad */
+    var prev = null;
+    for (var i = history.length - 1; i >= 0; i--) if (!history[i].rest) { prev = history[i]; break; }
+    var P = prev ? [prev.bass, prev.tenor, prev.contra, prev.cantus].map(stepOfName)
+                 : (inv ? [X, X + 2, X + 5, X + 9] : [X, X + 7, X + 9, X + 11]);
+    var best = null, bestCost = 1e9;
+    for (var t = X + 2; t <= X + 9; t++) { if (!triadHas(r, t)) continue;
+      for (var c2 = t + 1; c2 <= t + 7 && c2 <= 35; c2++) { if (!triadHas(r, c2)) continue;
+        for (var u = c2 + 1; u <= c2 + 7 && u <= 38; u++) { if (!triadHas(r, u) || u < 32) continue;
+          var N = [X, t, c2, u], tones = {};
+          N.forEach(function (n) { tones[(((n - r) % 7) + 7) % 7] = 1; });
+          if (!tones[0] || !tones[2]) continue;      /* root and third always present */
+          var cost = (tones[4] ? 0 : 2) + Math.abs(t - P[1]) + Math.abs(c2 - P[2]) + Math.abs(u - P[3]);
+          cost += 100 * parallels(P, N);
+          if (cost < bestCost) { bestCost = cost; best = N; }
+        } } }
+    var N0 = best || (inv ? [X, X + 2, X + 5, X + 9] : [X, X + 7, X + 9, X + 11]);
+    return { key: k, bass: noteAtStep(N0[0]), tenor: noteAtStep(N0[1]), contra: noteAtStep(N0[2]), cantus: noteAtStep(N0[3]), cf: "bass", root: !inv, inv: !!inv };
+  }
+  /* how many pairs of voices go from one perfect interval (fifth, octave, unison) to the same kind of interval: forbidden in this music */
+  function parallels(P, N) {
+    var n = 0, kind = function (d) { d = ((d % 7) + 7) % 7; return d === 0 ? 8 : d === 4 ? 5 : 0; };
+    for (var i = 0; i < 4; i++) for (var j = i + 1; j < 4; j++) {
+      var a = kind(P[j] - P[i]);
+      if (a && a === kind(N[j] - N[i]) && (P[i] !== N[i] || P[j] !== N[j])) n++;
+    }
+    return n;
   }
   /* cantus input: the key is the top note (ut = C5 ... la = A5). Plain: it is the fifth or the third of a triad, one after the other
      (Arthur's alternation). Comma: it is the root. The chord is a natural triad; B-D-F is left out. The three voices below sit in the
@@ -344,7 +369,6 @@
   function press(k) {
     if (!KEYS[k]) return;
     var root = armed;
-    if (!commaHeld) armed = false;
     var c = makeChord(k, root); c.t = performance.now();
     var holdVoice = null;
     if (dotOn && heldNote && heldNote !== c.cantus) { /* a suspension: the cantus stays on the note of the chord before */
@@ -423,8 +447,8 @@
     result.innerHTML = ""; cancelAnimationFrame(raf); draw(); sync();
   }
   function commaDown() { armed = true; commaHeld = true; mods(); }
-  function commaUp() { commaHeld = false; }
-  function letgoAll() { commaHeld = false; dotUp(); if (held) letgo(held.btn); }
+  function commaUp() { commaHeld = false; armed = false; mods(); }
+  function letgoAll() { commaUp(); dotUp(); if (held) letgo(held.btn); }
   function modKey(e) { return e.key === "," || e.code === "Comma" ? "comma" : e.key === "." || e.code === "Period" ? "dot" : null; }
   document.addEventListener("keydown", function (e) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -453,14 +477,15 @@
     b.addEventListener("contextmenu", function (e) { e.preventDefault(); });
   });
   /* the two modifier buttons for touch: comma is tapped (the next chord is in root position), dot is held down */
-  commaBtn.addEventListener("pointerdown", function (e) { e.preventDefault(); unlock(); armed = !armed; mods(); });
+  commaBtn.addEventListener("pointerdown", function (e) { e.preventDefault(); unlock(); try { commaBtn.setPointerCapture(e.pointerId); } catch (err) {} commaDown(); });
+  ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (ev) { commaBtn.addEventListener(ev, commaUp); });
   dotBtn.addEventListener("pointerdown", function (e) { e.preventDefault(); unlock(); try { dotBtn.setPointerCapture(e.pointerId); } catch (err) {} dotDown(); });
   ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (ev) { dotBtn.addEventListener(ev, dotUp); });
   [commaBtn, dotBtn].forEach(function (b) {
     b.addEventListener("click", function (e) { e.preventDefault(); });
     b.addEventListener("contextmenu", function (e) { e.preventDefault(); });
-    b.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); if (!e.repeat) { if (b === commaBtn) { armed = !armed; mods(); } else dotDown(); } } });
-    b.addEventListener("keyup", function (e) { if (b === dotBtn && e.key === "Enter") { e.stopPropagation(); dotUp(); } });
+    b.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); if (!e.repeat) { if (b === commaBtn) commaDown(); else dotDown(); } } });
+    b.addEventListener("keyup", function (e) { if (e.key === "Enter") { e.stopPropagation(); if (b === dotBtn) dotUp(); else commaUp(); } });
   });
 
   /* ---------- clear ---------- */
