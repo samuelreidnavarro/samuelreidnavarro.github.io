@@ -8,7 +8,7 @@
   "use strict";
 
   /* ---------- Arthur's harmony: key -> tenor, sixth, octave, and the two settings [bass, contra] ---------- */
-  var KEYS = {
+  var BASE = {
     a: { solm: "ut",  tenor: "C4", sixth: "A4",  octave: "C5", whenFifth: ["A3", "E4"],  otherwise: ["F3", "F4"] },
     s: { solm: "re",  tenor: "D4", sixth: "Bb4", octave: "D5", whenFifth: ["Bb3", "F4"], otherwise: ["G3", "G4"] },
     d: { solm: "mi",  tenor: "E4", sixth: "C5",  octave: "E5", whenFifth: ["C4", "G4"],  otherwise: ["A3", "A4"] },
@@ -16,6 +16,8 @@
     g: { solm: "sol", tenor: "G4", sixth: "Eb5", octave: "G5", whenFifth: ["Eb4", "Bb4"], otherwise: ["C4", "C5"] },
     h: { solm: "la",  tenor: "A4", sixth: "F5",  octave: "A5", whenFifth: ["F4", "C5"],  otherwise: ["D4", "D5"] }
   };
+  var KEYS = {}; /* all 18 keys, built by buildKeys(): qwerty = high C natural hexachord (Arthur's own table, C4), asdfgh = hard (G) or soft (F), zxcvbn = low C natural */
+  var soft = false; /* hard (G hexachord) or soft (F hexachord) on asdfgh; Caps Lock on = hard */
   var fifth = false; /* Arthur's flag, shared by all keys */
 
   function chordFor(k) {
@@ -32,6 +34,7 @@
   function triadHas(root, s) { var d = (((s - root) % 7) + 7) % 7; return d === 0 || d === 2 || d === 4; }
   /* bass input: the key is the bass note. Plain: a root position triad on it. Comma: a first inversion, the key is the THIRD of the chord. */
   function bassChord(k, inv) {
+    if (!inv && !KEYS[k].soft && ((stepOfName(KEYS[k].tenor) % 7) + 7) % 7 === 6) inv = true; /* a root position triad on B is diminished: take the first inversion on G */
     var X = stepOfName(KEYS[k].tenor) - 7; /* the note an octave below the hexachord note: ut = C3 ... la = A3 */
     var r = inv ? X - 2 : X;               /* root of the triad */
     var prev = null;
@@ -40,8 +43,8 @@
                  : (inv ? [X, X + 2, X + 5, X + 9] : [X, X + 7, X + 9, X + 11]);
     var best = null, bestCost = 1e9;
     for (var t = X + 2; t <= X + 9; t++) { if (!triadHas(r, t)) continue;
-      for (var c2 = t + 1; c2 <= t + 7 && c2 <= 35; c2++) { if (!triadHas(r, c2)) continue;
-        for (var u = c2 + 1; u <= c2 + 7 && u <= 38; u++) { if (!triadHas(r, u) || u < 32) continue;
+      for (var c2 = t + 1; c2 <= t + 7 && c2 <= X + 11; c2++) { if (!triadHas(r, c2)) continue;
+        for (var u = c2 + 1; u <= c2 + 7 && u <= X + 14; u++) { if (!triadHas(r, u) || u < X + 7) continue;
           var N = [X, t, c2, u], tones = {};
           N.forEach(function (n) { tones[(((n - r) % 7) + 7) % 7] = 1; });
           if (!tones[0] || !tones[2]) continue;      /* root and third always present */
@@ -77,16 +80,36 @@
     return { key: k, bass: noteAtStep(bass), tenor: noteAtStep(tenor), contra: noteAtStep(below[0]), cantus: noteAtStep(c), cf: "cantus", root: asRoot };
   }
   function makeChord(k, comma) {
-    if (inputVoice === "bass") return bassChord(k, comma);
-    if (inputVoice === "cantus") return cantusChord(k, comma);
-    var c = comma ? rootChord(k) : chordFor(k); c.cf = "tenor"; return c;
+    var c;
+    if (inputVoice === "bass") c = bassChord(k, comma);
+    else if (inputVoice === "cantus") c = cantusChord(k, comma);
+    else { c = comma ? rootChord(k) : chordFor(k); c.cf = "tenor"; }
+    if (KEYS[k].soft) ["bass", "tenor", "contra", "cantus"].forEach(function (v) { c[v] = c[v].replace(/^B(\d)/, "Bb$1"); }); /* the soft hexachord has B flat */
+    return c;
+  }
+  /* ---- the three rows of keys ---- */
+  function moveName(n, dstep, dfifths) { /* diatonic transposition of a note name, with its accidental from the circle of fifths */
+    var p = parse(n), step = LETTER[p.letter] + 7 * p.oct + dstep, letter = NAMES[((step % 7) + 7) % 7];
+    var fifths = fifthsOf(n) + dfifths, acc = (fifths - FIFTHS[letter]) / 7;
+    return letter + (acc === -1 ? "b" : acc === 1 ? "#" : "") + Math.floor(step / 7);
+  }
+  function buildKeys() {
+    var rows = [["qwerty", 0, 0, false], ["asdfgh", soft ? -4 : -3, soft ? -1 : 1, soft], ["zxcvbn", -7, 0, false]];
+    rows.forEach(function (r) {
+      "asdfgh".split("").forEach(function (bk, i) {
+        var B = BASE[bk], K = { solm: B.solm, soft: r[3] };
+        ["tenor", "sixth", "octave"].forEach(function (f) { K[f] = moveName(B[f], r[1], r[2]); });
+        ["whenFifth", "otherwise"].forEach(function (f) { K[f] = B[f].map(function (n) { return moveName(n, r[1], r[2]); }); });
+        KEYS[r[0][i]] = K;
+      });
+    });
   }
   /* comma + key: a root position triad on the cantus firmus: bass an octave below the tenor, the third (contra) and the fifth (cantus)
      above it, in the notes of the hexachord (no accidentals). Arthur's alternating flag is left alone. */
   var NAMES = "CDEFGAB";
   function noteAtStep(st) { return NAMES[((st % 7) + 7) % 7] + Math.floor(st / 7); }
   function rootChord(k) {
-    var K = KEYS[k], st = LETTER[K.tenor[0]] + 7 * (+K.tenor[1]);
+    var K = KEYS[k], st = stepOfName(K.tenor);
     return { key: k, bass: noteAtStep(st - 7), tenor: K.tenor, contra: noteAtStep(st + 2), cantus: noteAtStep(st + 4), root: true };
   }
 
@@ -356,6 +379,15 @@
   /* ---------- input ---------- */
   var buttons = {};
   [].forEach.call(document.querySelectorAll("[data-key]"), function (b) { buttons[b.dataset.key] = b; });
+  var hsBtn = document.getElementById("hardsoft");
+  function setSoft(v) {
+    soft = !!v; buildKeys();
+    hsBtn.textContent = soft ? "soft" : "hard"; hsBtn.setAttribute("aria-pressed", soft ? "true" : "false");
+  }
+  buildKeys(); setSoft(false);
+  hsBtn.addEventListener("pointerdown", function (e) { e.preventDefault(); unlock(); setSoft(!soft); });
+  hsBtn.addEventListener("click", function (e) { e.preventDefault(); });
+  function capsSync(e) { if (e.getModifierState && e.key !== "CapsLock") { var s = !e.getModifierState("CapsLock"); if (s !== soft) setSoft(s); } }
   var commaBtn = document.getElementById("comma"), dotBtn = document.getElementById("dot");
   var clearBtn = document.getElementById("clear"), openBtn = document.getElementById("open");
   var held = null;               /* the chord whose key is down */
@@ -451,6 +483,7 @@
   function letgoAll() { commaUp(); dotUp(); if (held) letgo(held.btn); }
   function modKey(e) { return e.key === "," || e.code === "Comma" ? "comma" : e.key === "." || e.code === "Period" ? "dot" : null; }
   document.addEventListener("keydown", function (e) {
+    capsSync(e);
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     var t = e.target && e.target.tagName; if (t === "INPUT" || t === "TEXTAREA" || t === "SELECT") return;
     if (e.key === " " || e.code === "Space") { e.preventDefault(); if (!e.repeat) pause(); return; }
@@ -461,6 +494,7 @@
     if (KEYS[k]) { e.preventDefault(); press(k); }
   });
   document.addEventListener("keyup", function (e) {
+    capsSync(e);
     if (e.key === " " || e.code === "Space") { e.preventDefault(); return; } /* a button must not be clicked by the Spacebar */
     var m = modKey(e);
     if (m) { if (m === "comma") commaUp(); else dotUp(); return; }

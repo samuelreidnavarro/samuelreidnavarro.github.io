@@ -15,6 +15,7 @@
   .hexa-stage canvas { display: block; width: 100%; touch-action: manipulation; }
   .hexa-keys { display: grid; grid-template-columns: repeat(6, 1fr) repeat(2, .55fr); gap: .5rem; }
   .hexa-keys .mod { background: transparent; }
+  #hardsoft b { font-size: .95rem; }
   .hexa-keys .mod b { line-height: 1; display: inline-flex; align-items: center; justify-content: center; }
   .hexa-keys button {
     font: inherit; color: var(--text); background: var(--band); border: 1px solid var(--line); border-radius: 6px;
@@ -115,6 +116,14 @@
       <button type="button" data-voice="cantus" aria-pressed="false">cantus</button>
     </div>
     <div class="hexa-keys" role="group" aria-label="Hexachord">
+      <button type="button" data-key="q"><b>ut</b><i>Q</i></button>
+      <button type="button" data-key="w"><b>re</b><i>W</i></button>
+      <button type="button" data-key="e"><b>mi</b><i>E</i></button>
+      <button type="button" data-key="r"><b>fa</b><i>R</i></button>
+      <button type="button" data-key="t"><b>sol</b><i>T</i></button>
+      <button type="button" data-key="y"><b>la</b><i>Y</i></button>
+      <button type="button" class="mod" id="hardsoft" aria-pressed="false" title="Caps Lock on = hard, off = soft"><b>hard</b></button>
+      <span></span>
       <button type="button" data-key="a"><b>ut</b><i>A</i></button>
       <button type="button" data-key="s"><b>re</b><i>S</i></button>
       <button type="button" data-key="d"><b>mi</b><i>D</i></button>
@@ -123,6 +132,14 @@
       <button type="button" data-key="h"><b>la</b><i>H</i></button>
       <button type="button" class="mod" id="comma" aria-label="Root position chord" aria-pressed="false"><b>8</b></button>
       <button type="button" class="mod" id="dot" aria-label="Hold the cantus" aria-pressed="false"><b><svg viewBox="0 0 40 16" width="34" height="14" aria-hidden="true"><path d="M3 4 Q20 20 37 4 Q20 13 3 4Z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg></b></button>
+      <button type="button" data-key="z"><b>ut</b><i>Z</i></button>
+      <button type="button" data-key="x"><b>re</b><i>X</i></button>
+      <button type="button" data-key="c"><b>mi</b><i>C</i></button>
+      <button type="button" data-key="v"><b>fa</b><i>V</i></button>
+      <button type="button" data-key="b"><b>sol</b><i>B</i></button>
+      <button type="button" data-key="n"><b>la</b><i>N</i></button>
+      <span></span>
+      <span></span>
     </div>
     <div class="hexa-stops" role="group" aria-label="Jeux d'orgue">
       <button type="button" data-stop="bourdon" aria-pressed="true">Bourdon 8&prime;</button>
@@ -139,7 +156,7 @@
     <p class="hexa-text hint" id="openmsg" aria-live="polite"></p>
     <p class="hexa-credit">Programmed by Arthur Wilkins &middot; <a href="https://hello.processing.org/display/#@-L22Ub19YlqonLqeoEan" target="_blank" rel="noopener">original sketch</a></p>
   </main>
-  <script src="hexachord/hexachord.js?v=9"></script>
+  <script src="hexachord/hexachord.js?v=10"></script>
   <script src="nav.js?v=4"></script>
 </body>
 </html>
