@@ -417,20 +417,18 @@
     return rows.join("\n") + "\n";
   }
   var openMsg = document.getElementById("openmsg");
+  /* the score travels in the address after the # (that part is never sent to a server), so it also works where the new tab has no link back */
+  function b64url(str) {
+    var bytes = new TextEncoder().encode(str), bin = "";
+    for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  var openMsg = document.getElementById("openmsg");
   openBtn.addEventListener("click", function () {
     if (!history.length) return;
-    var payload = { scriptoriumOpen: { title: "Hexachord (Arthur Wilkins)", from: "Hexachord", kern: kernText(history) } };
-    var w = window.open(CB + "/open", "_blank");
-    if (!w) { openMsg.textContent = "The browser blocked the new tab. Allow pop-ups for this page and try again."; return; }
-    openMsg.textContent = "";
-    var sent = false;
-    function onMsg(e) {
-      if (e.origin !== CB || !e.data || !e.data.scriptoriumReady || sent) return;
-      sent = true; window.removeEventListener("message", onMsg);
-      try { w.postMessage(payload, CB); } catch (err) {}
-    }
-    window.addEventListener("message", onMsg);
-    setTimeout(function () { window.removeEventListener("message", onMsg); }, 20000);
+    var data = b64url(JSON.stringify({ title: "Hexachord (Arthur Wilkins)", from: "Hexachord", kern: kernText(history) }));
+    var w = window.open(CB + "/open#s=" + data, "_blank");
+    openMsg.textContent = w ? "" : "The browser blocked the new tab. Allow pop-ups for this page and try again.";
   });
   window.__hexachordKern = function () { return kernText(history); };
 
