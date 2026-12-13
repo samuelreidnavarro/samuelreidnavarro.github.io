@@ -49,18 +49,48 @@
           N.forEach(function (n) { tones[(((n - r) % 7) + 7) % 7] = 1; });
           if (!tones[0] || !tones[2]) continue;      /* root and third always present */
           var cost = (tones[4] ? 0 : 2) + Math.abs(t - P[1]) + Math.abs(c2 - P[2]) + Math.abs(u - P[3]);
-          cost += 100 * parallels(P, N);
+          cost += (wheels ? 100 : 0) * parallels(P, N);
           if (cost < bestCost) { bestCost = cost; best = N; }
         } } }
     var N0 = best || (inv ? [X, X + 2, X + 5, X + 9] : [X, X + 7, X + 9, X + 11]);
     return { key: k, bass: noteAtStep(N0[0]), tenor: noteAtStep(N0[1]), contra: noteAtStep(N0[2]), cantus: noteAtStep(N0[3]), cf: "bass", root: !inv, inv: !!inv };
+  }
+  /* training wheels (Samuel): with them on, a chord that would make parallel fifths, octaves or unisons with the one before is
+     re-voiced: the voices you play (the input voice, and a held cantus) stay, the others take other notes of the same chord. */
+  var wheels = true;
+  try { if (localStorage.getItem("hexachord:wheels") === "0") wheels = false; } catch (e) {}
+  function lastChord() { for (var i = history.length - 1; i >= 0; i--) if (!history[i].rest) return history[i]; return null; }
+  function wheelsFix(c, fixed) {
+    var prev = lastChord(); if (!wheels || !prev) return;
+    var V = ["bass", "tenor", "contra", "cantus"], P = V.map(function (v) { return stepOfName(prev[v]); }), O = V.map(function (v) { return stepOfName(c[v]); });
+    if (!parallels(P, O)) return;
+    var names = {}; V.forEach(function (v) { var q = parse(c[v]); names[q.letter] = q.acc; });
+    var letters = Object.keys(names), best = null, bestCost = 1e9;
+    var cand = V.map(function (v, i) {
+      if (fixed.indexOf(v) >= 0) return [O[i]];
+      var r = []; for (var st = O[i] - 9; st <= O[i] + 9; st++) if (names[NAMES[((st % 7) + 7) % 7]] !== undefined) r.push(st);
+      return r;
+    });
+    cand[0].forEach(function (b) { cand[1].forEach(function (t) { if (t <= b) return;
+      cand[2].forEach(function (k) { if (k <= t || k - t > 7) return;
+        cand[3].forEach(function (u) { if (u <= k || u - k > 7) return;
+          var N = [b, t, k, u], cost = 200 * parallels(P, N), seen = {};
+          N.forEach(function (n, i) { if (fixed.indexOf(V[i]) < 0) cost += Math.abs(n - P[i]) + 3 * Math.abs(n - O[i]); seen[NAMES[((n % 7) + 7) % 7]] = 1; });
+          cost += 6 * (letters.length - Object.keys(seen).length);
+          if (cost < bestCost) { bestCost = cost; best = N; }
+        }); }); }); });
+    if (!best) return;
+    V.forEach(function (v, i) {
+      if (fixed.indexOf(v) >= 0 || best[i] === O[i]) return;
+      var l = NAMES[((best[i] % 7) + 7) % 7]; c[v] = l + names[l] + Math.floor(best[i] / 7);
+    });
   }
   /* how many pairs of voices go from one perfect interval (fifth, octave, unison) to the same kind of interval: forbidden in this music */
   function parallels(P, N) {
     var n = 0, kind = function (d) { d = ((d % 7) + 7) % 7; return d === 0 ? 8 : d === 4 ? 5 : 0; };
     for (var i = 0; i < 4; i++) for (var j = i + 1; j < 4; j++) {
       var a = kind(P[j] - P[i]);
-      if (a && a === kind(N[j] - N[i]) && (P[i] !== N[i] || P[j] !== N[j])) n++;
+      if (a && a === kind(N[j] - N[i]) && P[i] !== N[i] && P[j] !== N[j]) n++;
     }
     return n;
   }
@@ -442,6 +472,7 @@
       c.target = c.cantus; c.cantus = heldNote; c.held = true; c.tied = { cantus: true };
       holdVoice = current && current.voices && current.voices.cantus || null;
     }
+    wheelsFix(c, [c.cf || "tenor"].concat(c.held ? ["cantus"] : []));
     history.push(c); if (history.length > 64) history.shift();
     show(c); held = play(c, holdVoice); held.btn = k;
     cancelAnimationFrame(raf); draw(); sync(); mods();
@@ -590,6 +621,10 @@
     if (!sustainOn && ctx && current && current.released) relVoices(current); /* the chord whose key is up now lets go */
   });
   pauseBtn.addEventListener("click", function () { pause(); });
+  var wheelsBtn = document.getElementById("wheels");
+  function syncWheels() { wheelsBtn.classList.toggle("off", !wheels); wheelsBtn.setAttribute("aria-pressed", wheels ? "true" : "false"); }
+  wheelsBtn.addEventListener("click", function () { wheels = !wheels; try { localStorage.setItem("hexachord:wheels", wheels ? "1" : "0"); } catch (e) {} syncWheels(); });
+  syncWheels();
   var ivlBtn = document.getElementById("ivl");
   function syncIvl() { ivlBtn.textContent = realIvl ? "10 12" : "3 5"; ivlBtn.setAttribute("aria-pressed", realIvl ? "true" : "false"); }
   ivlBtn.addEventListener("click", function () {
