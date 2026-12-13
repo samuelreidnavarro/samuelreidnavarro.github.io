@@ -38,9 +38,11 @@
   var LETTER = { C: 0, D: 1, E: 2, F: 3, G: 4, A: 5, B: 6 };
   var FIFTHS = { C: 0, G: 1, D: 2, A: 3, E: 4, B: 5, F: -1 };
   function parse(n) {
-    var m = /^([A-G])(b?)(\d)$/.exec(n);
-    return { letter: m[1], flat: m[2] === "b", oct: +m[3] };
+    var m = /^([A-G])(b|#|n)?(\d)$/.exec(n);
+    return { letter: m[1], acc: m[2] || "", flat: m[2] === "b", oct: +m[3] };
   }
+  function fifthsOf(n) { var p = parse(n); return FIFTHS[p.letter] + (p.acc === "b" ? -7 : p.acc === "#" ? 7 : 0); } /* places on the circle of fifths */
+  function disp(n) { return n.replace(/^([A-G])n/, "$1\u266e"); }
   /* staff line position: Arthur's picture, middle C (C4) on the ledger line y=150, one step = 10 */
   function stepOf(n) { var p = parse(n); return LETTER[p.letter] + 7 * (p.oct - 4); }
   function yOf(n) { return 150 - 10 * stepOf(n); }
@@ -48,7 +50,7 @@
   function ratio(fifths) { var r = Math.pow(5, fifths / 4); return r / Math.pow(2, Math.floor(Math.log2(r))); }
   var C4 = 440 / ratio(3);
   function freq(n) {
-    var p = parse(n), f = FIFTHS[p.letter] - (p.flat ? 7 : 0); /* a flat is seven fifths down */
+    var p = parse(n), f = fifthsOf(n); /* a flat is seven fifths down, a sharp seven up */
     return C4 * ratio(f) * Math.pow(2, p.oct - 4);
   }
 
@@ -64,6 +66,8 @@
     pleinjeu: { name: "Plein jeu", ranks: [{ m: 1, h: H_PRINCIPAL, l: .7 }, { m: 2, h: H_PRINCIPAL, l: .5 }, { m: 3, h: H_PRINCIPAL, l: .3 }, { m: 4, h: H_PRINCIPAL, l: .4 }, { m: 6, h: H_PRINCIPAL, l: .2 }] }
   };
   var stopKey = "bourdon";
+  var sustainOn = true; /* the notes keep sounding until the next chord or the Spacebar (Samuel) */
+  try { if (localStorage.getItem("hexachord:sustain") === "0") sustainOn = false; } catch (e) {}
   var ctx = null, master = null, room = null, analyser = null, noiseBuf = null, soundOn = true, current = null;
   var waves = {};
 
@@ -169,7 +173,7 @@
         if (voice === "cantus" && holdVoice && !holdVoice.ended) { h.voices.cantus = holdVoice; holdVoice.dot = true; return; }
         h.voices[voice] = vStart(c, voice, chord[voice], now + i * 0.014); /* the pipes speak one after another, a few thousandths apart */
       });
-      if (h.released) relVoices(h);
+      if (h.released && !sustainOn) relVoices(h);
     };
     if (c.state === "running") go(); else c.resume().then(go, go);
     return h;
@@ -181,7 +185,7 @@
   function release(h) {
     if (!h || h.released) return;
     h.released = true;
-    if (ctx && h.since) relVoices(h);
+    if (ctx && h.since && !sustainOn) relVoices(h);
   }
   /* the dot is let go: the held cantus gives way to the note of its own chord */
   function resolve(h, note) {
@@ -190,7 +194,7 @@
     old.dot = false; vFade(old, now, 0.06);
     var nv = vStart(ctx, "cantus", note, now);
     h.voices.cantus = nv; h.keep = true;
-    if (h.released) vFade(nv, now + 0.9, 0.09);
+    if (h.released && !sustainOn) vFade(nv, now + 0.9, 0.09);
   }
   function silence() { if (current && ctx) chordVoices(current, function (v) { vFade(v, ctx.currentTime, 0.05); }); }
 
@@ -212,6 +216,18 @@
 
   function line(x1, y, x2, col) { g2.strokeStyle = col; g2.lineWidth = 1; g2.beginPath(); g2.moveTo(x1, y + 0.5); g2.lineTo(x2, y + 0.5); g2.stroke(); }
 
+  function sharp(x, y, col, a) {
+    g2.save(); g2.globalAlpha = a; g2.strokeStyle = col; g2.lineCap = "butt";
+    g2.lineWidth = 1.1; g2.beginPath(); g2.moveTo(x - 2.5, y - 11); g2.lineTo(x - 2.5, y + 9); g2.moveTo(x + 2.5, y - 9); g2.lineTo(x + 2.5, y + 11); g2.stroke();
+    g2.lineWidth = 2.4; g2.beginPath(); g2.moveTo(x - 6, y - 1.5); g2.lineTo(x + 6, y - 4.5); g2.moveTo(x - 6, y + 4.5); g2.lineTo(x + 6, y + 1.5); g2.stroke();
+    g2.restore();
+  }
+  function natural(x, y, col, a) {
+    g2.save(); g2.globalAlpha = a; g2.strokeStyle = col; g2.lineCap = "butt";
+    g2.lineWidth = 1.1; g2.beginPath(); g2.moveTo(x - 2.5, y - 11); g2.lineTo(x - 2.5, y + 5); g2.moveTo(x + 2.5, y - 5); g2.lineTo(x + 2.5, y + 11); g2.stroke();
+    g2.lineWidth = 2.2; g2.beginPath(); g2.moveTo(x - 2.5, y - 1); g2.lineTo(x + 2.5, y - 3); g2.moveTo(x - 2.5, y + 5); g2.lineTo(x + 2.5, y + 3); g2.stroke();
+    g2.restore();
+  }
   function flat(x, y, col, a) {
     g2.save(); g2.globalAlpha = a; g2.strokeStyle = col; g2.lineWidth = 1.3; g2.lineCap = "round";
     g2.beginPath(); g2.moveTo(x, y - 12); g2.lineTo(x, y + 5);
@@ -237,7 +253,7 @@
     var y = yOf(n) + 0.5, p = parse(n), h = 5 * s;
     ledgers(yOf(n)).forEach(function (ly) { g2.save(); g2.globalAlpha = a; line(x - 15, ly, x + 15, INK); g2.restore(); });
     g2.save(); g2.globalAlpha = a; g2.fillStyle = col; g2.fillRect(x - h, y - h, 2 * h, 2 * h); g2.restore();
-    if (p.flat) flat(x - 15, y, col, a);
+    if (p.acc === "b") flat(x - 15, y, col, a); else if (p.acc === "#") sharp(x - 12, y, col, a); else if (p.acc === "n") natural(x - 12, y, col, a);
   }
 
   function draw() {
@@ -260,6 +276,10 @@
         var glow = Math.max(0, 1 - (now - h.t) / 1600);
         if (glow > 0) { g2.save(); g2.fillStyle = "rgba(210,31,31," + (0.08 * glow).toFixed(3) + ")"; g2.fillRect(x - 22, 22, 44, 236); g2.restore(); }
       }
+      if (h.rest) { /* a pause: a whole rest hangs from the fourth line of each staff */
+        g2.save(); g2.globalAlpha = a; g2.fillStyle = INK; g2.fillRect(x - 7, 70.5, 14, 5); g2.fillRect(x - 7, 190.5, 14, 5); g2.restore();
+        return;
+      }
       note(x, h.bass, INK, a, s); note(x, h.contra, INK, a, s); note(x, h.cantus, INK, a, s);
       note(x, h.tenor, RED, a, s); /* the cantus firmus in red, as in Arthur's sketch */
       if (h.tied && i > 0 && x - DX >= 90) ["bass", "tenor", "contra", "cantus"].forEach(function (v) { if (h.tied[v]) tie(x - DX, x, h[v], a); });
@@ -272,7 +292,7 @@
   function show(c) {
     result.innerHTML = "";
     [["bassus", c.bass], ["tenor", c.tenor], ["contra", c.contra], ["cantus", c.cantus]].forEach(function (p, i) {
-      var s = document.createElement("span"); s.textContent = p[0] + ": " + p[1]; if (p[0] === "tenor") s.className = "cf";
+      var s = document.createElement("span"); s.textContent = p[0] + ": " + disp(p[1]); if (p[0] === "tenor") s.className = "cf";
       result.appendChild(s);
     });
   }
@@ -311,20 +331,53 @@
   }
   function dotDown() {
     if (dotOn) return;
-    dotOn = true; heldNote = history.length ? history[history.length - 1].cantus : null; mods();
+    var l = history[history.length - 1];
+    dotOn = true; heldNote = l && !l.rest ? l.cantus : null; mods();
   }
   function dotUp() {
     if (!dotOn) return;
     dotOn = false; mods();
     var last = history[history.length - 1];
     if (heldNote && last && last.held) { /* the cantus resolves to the note of its own chord, the other voices sound on */
-      var r = { key: last.key, bass: last.bass, tenor: last.tenor, contra: last.contra, cantus: last.target, t: performance.now(),
+      var res = resolution(last);
+      var r = { key: last.key, bass: last.bass, tenor: last.tenor, contra: res.contra, cantus: res.cantus, t: performance.now(),
         tied: { bass: true, tenor: true, contra: true }, resolved: true, root: last.root };
+      if (res.contra !== last.contra) r.tied.contra = false; /* a raised contra is a new note, not a tie */
       history.push(r); if (history.length > 64) history.shift();
       show(r); resolve(current, r.cantus);
       cancelAnimationFrame(raf); draw(); sync();
     }
     heldNote = null;
+  }
+  /* What the held cantus resolves to. Measured from the bass of the chord:
+       fourth (or 11th) falling to the third (or 10th)  ->  that third is raised to a major third (4-3 suspension with the leading note),
+       ninth (second) falling to the octave             ->  the octave, natural (no raising),
+       anything else (7-6, 4-5, ...)                    ->  the chord's own note, as it is.
+     The raised note is a sharp where the third was natural, a natural where it was flat. A contra that sounds the same third is raised
+     with it; if the tenor (the cantus firmus) sounds it, nothing is raised, so that the cantus firmus never changes. */
+  function resolution(last) {
+    var out = { cantus: last.target, contra: last.contra };
+    var mod7 = function (a, b) { return ((stepOf(a) - stepOf(b)) % 7 + 7) % 7; };
+    if (mod7(last.cantus, last.bass) !== 3 || mod7(last.target, last.bass) !== 2) return out;
+    var T = parse(last.target);
+    if (parse(last.tenor).letter === T.letter) return out;
+    var acc = (fifthsOf(last.bass) + 4 - FIFTHS[T.letter]) / 7; /* the accidental that makes it a major third above the bass */
+    if (acc !== -1 && acc !== 0 && acc !== 1) return out;
+    var want = acc === 1 ? "#" : acc === -1 ? "b" : (T.acc === "b" ? "n" : "");
+    if (want === T.acc || (want === "" && T.acc === "")) return out;
+    var mk = function (n) { var q = parse(n); return q.letter + want + q.oct; };
+    out.cantus = mk(last.target);
+    if (parse(last.contra).letter === T.letter) out.contra = mk(last.contra);
+    return out;
+  }
+  /* Spacebar: everything stops, and a rest is added */
+  function pause() {
+    silence(); held = null; heldNote = null;
+    Object.keys(buttons).forEach(function (x) { buttons[x].classList.remove("on"); });
+    var l = history[history.length - 1];
+    if (!l || l.rest) return;
+    history.push({ rest: true, t: performance.now() }); if (history.length > 64) history.shift();
+    result.innerHTML = ""; cancelAnimationFrame(raf); draw(); sync();
   }
   function commaDown() { armed = true; commaHeld = true; mods(); }
   function commaUp() { commaHeld = false; }
@@ -333,6 +386,7 @@
   document.addEventListener("keydown", function (e) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     var t = e.target && e.target.tagName; if (t === "INPUT" || t === "TEXTAREA" || t === "SELECT") return;
+    if (e.key === " " || e.code === "Space") { e.preventDefault(); if (!e.repeat) pause(); return; }
     var m = modKey(e);
     if (m) { e.preventDefault(); if (!e.repeat) { if (m === "comma") commaDown(); else dotDown(); } return; }
     if (e.repeat) return;
@@ -340,6 +394,7 @@
     if (KEYS[k]) { e.preventDefault(); press(k); }
   });
   document.addEventListener("keyup", function (e) {
+    if (e.key === " " || e.code === "Space") { e.preventDefault(); return; } /* a button must not be clicked by the Spacebar */
     var m = modKey(e);
     if (m) { if (m === "comma") commaUp(); else dotUp(); return; }
     letgo((e.key || "").toLowerCase());
@@ -349,8 +404,8 @@
     var k = b.dataset.key, down = false;
     b.addEventListener("pointerdown", function (e) { e.preventDefault(); down = true; press(k); });
     ["pointerup", "pointercancel", "pointerleave"].forEach(function (ev) { b.addEventListener(ev, function () { if (down) { down = false; letgo(k); } }); });
-    b.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); if (!e.repeat) press(k); } });
-    b.addEventListener("keyup", function (e) { if (e.key === "Enter" || e.key === " ") { e.stopPropagation(); letgo(k); } });
+    b.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); if (!e.repeat) press(k); } });
+    b.addEventListener("keyup", function (e) { if (e.key === "Enter") { e.stopPropagation(); letgo(k); } });
     b.addEventListener("click", function (e) { e.preventDefault(); }); /* pointerdown already acted */
     b.addEventListener("contextmenu", function (e) { e.preventDefault(); });
   });
@@ -361,8 +416,8 @@
   [commaBtn, dotBtn].forEach(function (b) {
     b.addEventListener("click", function (e) { e.preventDefault(); });
     b.addEventListener("contextmenu", function (e) { e.preventDefault(); });
-    b.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); if (!e.repeat) { if (b === commaBtn) { armed = !armed; mods(); } else dotDown(); } } });
-    b.addEventListener("keyup", function (e) { if (b === dotBtn && (e.key === "Enter" || e.key === " ")) { e.stopPropagation(); dotUp(); } });
+    b.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); if (!e.repeat) { if (b === commaBtn) { armed = !armed; mods(); } else dotDown(); } } });
+    b.addEventListener("keyup", function (e) { if (b === dotBtn && e.key === "Enter") { e.stopPropagation(); dotUp(); } });
   });
 
   /* ---------- clear ---------- */
@@ -379,6 +434,15 @@
     soundOn = !soundOn; soundBtn.setAttribute("aria-pressed", soundOn ? "true" : "false"); soundBtn.classList.toggle("off", !soundOn);
     if (soundOn) unlock(); else silence();
   });
+  var sustainBtn = document.getElementById("sustain"), pauseBtn = document.getElementById("pause");
+  function syncSustain() { sustainBtn.setAttribute("aria-pressed", sustainOn ? "true" : "false"); sustainBtn.classList.toggle("off", !sustainOn); }
+  syncSustain();
+  sustainBtn.addEventListener("click", function () {
+    sustainOn = !sustainOn; syncSustain();
+    try { localStorage.setItem("hexachord:sustain", sustainOn ? "1" : "0"); } catch (e) {}
+    if (!sustainOn && ctx && current && current.released) relVoices(current); /* the chord whose key is up now lets go */
+  });
+  pauseBtn.addEventListener("click", function () { pause(); });
   var stopBtns = [].slice.call(document.querySelectorAll("[data-stop]"));
   function setStop(k) {
     stopKey = k;
@@ -395,7 +459,7 @@
     var p = parse(n), step = LETTER[p.letter] + 7 * p.oct;
     var oct = Math.floor(step / 7), L = "cdefgab"[step % 7];
     var t = oct >= 4 ? L.repeat(oct - 3) : L.toUpperCase().repeat(4 - oct);
-    return (!from && to ? "[" : "") + dur + t + (p.flat ? "-" : "") + (from && to ? "_" : from ? "]" : "");
+    return (!from && to ? "[" : "") + dur + t + (p.acc === "b" ? "-" : p.acc) + (from && to ? "_" : from ? "]" : "");
   }
   function kernText(list) {
     var voices = [["cantus", "Cantus", "*clefG2"], ["contra", "Contra", "*clefG2"], ["tenor", "Tenor", "*clefGv2"], ["bass", "Bassus", "*clefF4"]];
@@ -406,7 +470,8 @@
     rows.push(voices.map(function () { return "*met(C)"; }).join("\t"));
     rows.push(voices.map(function () { return "=1-"; }).join("\t"));
     list.forEach(function (c, i) {
-      rows.push(voices.map(function (v) {
+      if (c.rest) rows.push(voices.map(function () { return "1r"; }).join("\t"));
+      else rows.push(voices.map(function (v) {
         var from = !!(c.tied && c.tied[v[0]]), nx = list[i + 1], to = !!(nx && nx.tied && nx.tied[v[0]]);
         return kernTok(c[v[0]], "1", from, to);
       }).join("\t"));
@@ -437,5 +502,5 @@
   document.addEventListener("visibilitychange", function () { if (document.hidden) silence(); });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
   sync(); fit();
-  window.__hexachord = { press: press, freq: freq, history: history, KEYS: KEYS };
+  window.__hexachord = { resolution: resolution, press: press, freq: freq, history: history, KEYS: KEYS };
 })();

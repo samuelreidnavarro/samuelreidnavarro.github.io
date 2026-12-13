@@ -45,8 +45,9 @@
   #openmsg:empty { display: none; }
   .hexa-credit { margin: .4rem 0 0; text-align: center; font-size: 1rem; color: var(--soft); }
   .hexa-credit a { color: var(--mark); }
+  .hexa-tools { position: absolute; top: .5rem; right: .5rem; display: flex; gap: .1rem; }
   .hexa-sound {
-    position: absolute; top: .5rem; right: .5rem; width: 2.2rem; height: 2.2rem; display: grid; place-items: center; padding: 0;
+    width: 2.2rem; height: 2.2rem; display: grid; place-items: center; padding: 0;
     background: transparent; border: 1px solid transparent; border-radius: 50%; cursor: pointer; color: var(--soft);
   }
   .hexa-sound:hover { border-color: var(--line); color: var(--text); }
@@ -88,9 +89,17 @@
     <h1 class="page-title">Hexachord</h1>
     <div class="hexa-stage">
       <canvas id="staff" width="600" height="280" role="img" aria-label="Staff showing the chord"></canvas>
-      <button class="hexa-sound" id="sound" type="button" aria-label="Sound" aria-pressed="true">
+      <div class="hexa-tools">
+        <button class="hexa-sound" id="sustain" type="button" title="Notes keep sounding until the Spacebar" aria-label="Notes keep sounding" aria-pressed="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="6.5" cy="16.5" rx="3.2" ry="2.4" transform="rotate(-20 6.5 16.5)"/><path d="M9.4 15.3V5.5"/><path d="M12 12.5h9" class="w"/><path d="M4 4l16 16" class="x"/></svg>
+        </button>
+        <button class="hexa-sound" id="pause" type="button" title="Pause (Spacebar)" aria-label="Pause">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="7" y="5.5" width="3.4" height="13" rx=".8"/><rect x="13.6" y="5.5" width="3.4" height="13" rx=".8"/></svg>
+        </button>
+      <button class="hexa-sound" id="sound" title="Sound" type="button" aria-label="Sound" aria-pressed="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="w" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.8a7.6 7.6 0 0 1 0 10.4"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
       </button>
+      </div>
     </div>
     <p class="hexa-text">change cantus firmus note through the hexachord using the keyboard keys:</p>
     <div class="hexa-keys" role="group" aria-label="Hexachord">
@@ -118,7 +127,7 @@
     <p class="hexa-text hint" id="openmsg" aria-live="polite"></p>
     <p class="hexa-credit">Programmed by Arthur Wilkins &middot; <a href="https://hello.processing.org/display/#@-L22Ub19YlqonLqeoEan" target="_blank" rel="noopener">original sketch</a></p>
   </main>
-  <script src="hexachord/hexachord.js?v=5"></script>
+  <script src="hexachord/hexachord.js?v=6"></script>
   <script src="nav.js?v=4"></script>
 </body>
 </html>
