@@ -39,6 +39,13 @@
   .hexa-actions button:hover:not(:disabled), .hexa-stops button:hover { border-color: var(--mark); }
   .hexa-actions button:disabled { opacity: .5; cursor: default; }
   .hexa-actions button:focus-visible, .hexa-stops button:focus-visible { outline: 2px solid var(--mark); outline-offset: 3px; }
+  .hexa-voices { display: flex; justify-content: center; gap: 0; margin-bottom: -.4rem; }
+  .hexa-voices button {
+    font: inherit; font-size: .95rem; color: var(--soft); background: transparent; border: 1px solid var(--line); padding: .2rem .9rem; cursor: pointer; touch-action: manipulation;
+  }
+  .hexa-voices button:first-child { border-radius: 4px 0 0 4px; } .hexa-voices button:last-child { border-radius: 0 4px 4px 0; } .hexa-voices button + button { border-left: 0; }
+  .hexa-voices button[aria-pressed="true"] { background: var(--band); color: #d21f1f; border-color: var(--mark); }
+  .hexa-voices button:focus-visible { outline: 2px solid var(--mark); outline-offset: 2px; }
   .hexa-stops { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem; }
   .hexa-stops button { font-size: .95rem; padding: .25rem .8rem; background: transparent; color: var(--soft); }
   .hexa-stops button[aria-pressed="true"] { background: var(--band); color: var(--text); border-color: var(--mark); }
@@ -102,6 +109,11 @@
       </div>
     </div>
     <p class="hexa-text">change cantus firmus note through the hexachord using the keyboard keys:</p>
+    <div class="hexa-voices" role="group" aria-label="Input voice">
+      <button type="button" data-voice="bass" aria-pressed="false">bassus</button>
+      <button type="button" data-voice="tenor" aria-pressed="true">tenor</button>
+      <button type="button" data-voice="cantus" aria-pressed="false">cantus</button>
+    </div>
     <div class="hexa-keys" role="group" aria-label="Hexachord">
       <button type="button" data-key="a"><b>ut</b><i>A</i></button>
       <button type="button" data-key="s"><b>re</b><i>S</i></button>
@@ -127,7 +139,7 @@
     <p class="hexa-text hint" id="openmsg" aria-live="polite"></p>
     <p class="hexa-credit">Programmed by Arthur Wilkins &middot; <a href="https://hello.processing.org/display/#@-L22Ub19YlqonLqeoEan" target="_blank" rel="noopener">original sketch</a></p>
   </main>
-  <script src="hexachord/hexachord.js?v=6"></script>
+  <script src="hexachord/hexachord.js?v=7"></script>
   <script src="nav.js?v=4"></script>
 </body>
 </html>

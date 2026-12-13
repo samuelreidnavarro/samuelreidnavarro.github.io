@@ -25,6 +25,37 @@
     fifth = !fifth;
     return { key: k, bass: pair[0], tenor: K.tenor, contra: pair[1], cantus: cantus };
   }
+  /* ---- the input voice (Samuel: "an option to input the bass or the cantus") ---- */
+  var inputVoice = "tenor"; /* tenor (Arthur's), bass or cantus */
+  try { var iv = localStorage.getItem("hexachord:input"); if (iv === "bass" || iv === "tenor" || iv === "cantus") inputVoice = iv; } catch (e) {}
+  var stepOfName = function (n) { return LETTER[n[0]] + 7 * (+n[n.length - 1]); };
+  function triadHas(root, s) { var d = (((s - root) % 7) + 7) % 7; return d === 0 || d === 2 || d === 4; }
+  /* bass input: the key is the bass note. Plain: a root position triad on it. Comma: a first inversion, the key is the THIRD of the chord. */
+  function bassChord(k, inv) {
+    var X = stepOfName(KEYS[k].tenor) - 7; /* the note an octave below the hexachord note: ut = C3 ... la = A3 */
+    if (!inv) return { key: k, bass: noteAtStep(X), tenor: noteAtStep(X + 7), contra: noteAtStep(X + 9), cantus: noteAtStep(X + 11), cf: "bass", root: true };
+    return { key: k, bass: noteAtStep(X), tenor: noteAtStep(X + 2), contra: noteAtStep(X + 5), cantus: noteAtStep(X + 9), cf: "bass", inv: true };
+  }
+  /* cantus input: the key is the top note (ut = C5 ... la = A5). Plain: it is the fifth or the third of a triad, one after the other
+     (Arthur's alternation). Comma: it is the root. The chord is a natural triad; B-D-F is left out. The three voices below sit in the
+     chord tones just under the cantus, the bass on the root. */
+  function cantusChord(k, asRoot) {
+    var c = stepOfName(KEYS[k].tenor) + 7, root;
+    if (asRoot) root = c; else { root = fifth ? c - 2 : c - 4; fifth = !fifth; }
+    if (((root % 7) + 7) % 7 === 6) root = c; /* a diminished triad on B: take the key as the root instead */
+    var below = [], s = c - 1;
+    while (below.length < 2) { if (triadHas(root, s)) below.push(s); s--; }
+    var tenor = below[1], bass = tenor - 7, best = 99;
+    for (var cand = tenor - 3; cand > tenor - 17; cand--) { /* the root note nearest to an octave below the tenor */
+      if (((cand - root) % 7 + 7) % 7 === 0 && Math.abs(cand - (tenor - 7)) < best) { best = Math.abs(cand - (tenor - 7)); bass = cand; }
+    }
+    return { key: k, bass: noteAtStep(bass), tenor: noteAtStep(tenor), contra: noteAtStep(below[0]), cantus: noteAtStep(c), cf: "cantus", root: asRoot };
+  }
+  function makeChord(k, comma) {
+    if (inputVoice === "bass") return bassChord(k, comma);
+    if (inputVoice === "cantus") return cantusChord(k, comma);
+    var c = comma ? rootChord(k) : chordFor(k); c.cf = "tenor"; return c;
+  }
   /* comma + key: a root position triad on the cantus firmus: bass an octave below the tenor, the third (contra) and the fifth (cantus)
      above it, in the notes of the hexachord (no accidentals). Arthur's alternating flag is left alone. */
   var NAMES = "CDEFGAB";
@@ -280,8 +311,8 @@
         g2.save(); g2.globalAlpha = a; g2.fillStyle = INK; g2.fillRect(x - 7, 70.5, 14, 5); g2.fillRect(x - 7, 190.5, 14, 5); g2.restore();
         return;
       }
-      note(x, h.bass, INK, a, s); note(x, h.contra, INK, a, s); note(x, h.cantus, INK, a, s);
-      note(x, h.tenor, RED, a, s); /* the cantus firmus in red, as in Arthur's sketch */
+      var cf = h.cf || "tenor"; /* the voice you input is the cantus firmus, in red as in Arthur's sketch */
+      ["bass", "contra", "cantus", "tenor"].forEach(function (v) { note(x, h[v], v === cf ? RED : INK, a, s); });
       if (h.tied && i > 0 && x - DX >= 90) ["bass", "tenor", "contra", "cantus"].forEach(function (v) { if (h.tied[v]) tie(x - DX, x, h[v], a); });
     });
     if (history.length && now - history[history.length - 1].t < 1700) raf = requestAnimationFrame(draw);
@@ -292,7 +323,7 @@
   function show(c) {
     result.innerHTML = "";
     [["bassus", c.bass], ["tenor", c.tenor], ["contra", c.contra], ["cantus", c.cantus]].forEach(function (p, i) {
-      var s = document.createElement("span"); s.textContent = p[0] + ": " + disp(p[1]); if (p[0] === "tenor") s.className = "cf";
+      var s = document.createElement("span"); s.textContent = p[0] + ": " + disp(p[1]); if (p[0] === ({ bass: "bassus", tenor: "tenor", cantus: "cantus" })[c.cf || "tenor"]) s.className = "cf";
       result.appendChild(s);
     });
   }
@@ -314,7 +345,7 @@
     if (!KEYS[k]) return;
     var root = armed;
     if (!commaHeld) armed = false;
-    var c = root ? rootChord(k) : chordFor(k); c.t = performance.now();
+    var c = makeChord(k, root); c.t = performance.now();
     var holdVoice = null;
     if (dotOn && heldNote && heldNote !== c.cantus) { /* a suspension: the cantus stays on the note of the chord before */
       c.target = c.cantus; c.cantus = heldNote; c.held = true; c.tied = { cantus: true };
@@ -340,7 +371,7 @@
     var last = history[history.length - 1];
     if (heldNote && last && last.held) { /* the cantus resolves to the note of its own chord, the other voices sound on */
       var res = resolution(last);
-      var r = { key: last.key, bass: last.bass, tenor: last.tenor, contra: res.contra, cantus: res.cantus, t: performance.now(),
+      var r = { key: last.key, cf: last.cf, bass: last.bass, tenor: last.tenor, contra: res.contra, cantus: res.cantus, t: performance.now(),
         tied: { bass: true, tenor: true, contra: true }, resolved: true, root: last.root };
       if (res.contra !== last.contra) r.tied.contra = false; /* a raised contra is a new note, not a tie */
       history.push(r); if (history.length > 64) history.shift();
@@ -349,25 +380,37 @@
     }
     heldNote = null;
   }
-  /* What the held cantus resolves to. Measured from the bass of the chord:
-       fourth (or 11th) falling to the third (or 10th)  ->  that third is raised to a major third (4-3 suspension with the leading note),
-       ninth (second) falling to the octave             ->  the octave, natural (no raising),
-       anything else (7-6, 4-5, ...)                    ->  the chord's own note, as it is.
-     The raised note is a sharp where the third was natural, a natural where it was flat. A contra that sounds the same third is raised
-     with it; if the tenor (the cantus firmus) sounds it, nothing is raised, so that the cantus firmus never changes. */
+  /* What the held cantus resolves to: a dissonance always goes DOWN by step (Samuel), never up. Measured from the bass of the chord:
+       ninth (second) over the bass    ->  the octave, the same note as the bass (no raising),
+       fourth (11th) over the bass     ->  the third (10th), raised to a major third above the bass (a sharp, or a natural where it was a flat),
+       seventh over the bass           ->  the sixth, natural,
+     and the note one step below the held note is the one that sounds (the chord's own cantus note is not used for these).
+     If the held note is not a dissonance over the new bass, nothing needs resolving: the cantus goes to the chord's own note, and if that
+     lies above the held note it is taken in the octave below, so the cantus never rises.
+     A contra that sounds the same note as the resolution gets the same accidental. If the tenor (the cantus firmus) sounds it, the
+     resolution takes the tenor's accidental, so that the cantus firmus is never contradicted. */
   function resolution(last) {
-    var out = { cantus: last.target, contra: last.contra };
-    var mod7 = function (a, b) { return ((stepOf(a) - stepOf(b)) % 7 + 7) % 7; };
-    if (mod7(last.cantus, last.bass) !== 3 || mod7(last.target, last.bass) !== 2) return out;
-    var T = parse(last.target);
-    if (parse(last.tenor).letter === T.letter) return out;
-    var acc = (fifthsOf(last.bass) + 4 - FIFTHS[T.letter]) / 7; /* the accidental that makes it a major third above the bass */
-    if (acc !== -1 && acc !== 0 && acc !== 1) return out;
-    var want = acc === 1 ? "#" : acc === -1 ? "b" : (T.acc === "b" ? "n" : "");
-    if (want === T.acc || (want === "" && T.acc === "")) return out;
-    var mk = function (n) { var q = parse(n); return q.letter + want + q.oct; };
-    out.cantus = mk(last.target);
-    if (parse(last.contra).letter === T.letter) out.contra = mk(last.contra);
+    var H = last.cantus, out = { cantus: last.target, contra: last.contra };
+    var dh = ((stepOf(H) - stepOf(last.bass)) % 7 + 7) % 7;
+    if (dh === 1 || dh === 3 || dh === 6) {
+      var st = stepOf(H) - 1, letter = NAMES[((st % 7) + 7) % 7], oct = Math.floor(st / 7);
+      var acc = "";
+      if (dh === 1) acc = parse(last.bass).acc === "b" ? "b" : parse(last.bass).acc === "#" ? "#" : "";
+      else if (dh === 3) { var k = (fifthsOf(last.bass) + 4 - FIFTHS[letter]) / 7; acc = k === 1 ? "#" : k === -1 ? "b" : ""; }
+      var tn = parse(last.tenor);
+      if (tn.letter === letter) acc = tn.acc === "n" ? "" : tn.acc;
+      if (acc === "") { /* a natural sign where the same letter was flat in the chord */
+        ["bass", "tenor", "contra", "cantus"].forEach(function (v) { var q = parse(last[v]); if (q.letter === letter && q.acc === "b") acc = "n"; });
+        var tq = parse(last.target); if (tq.letter === letter && tq.acc === "b") acc = "n";
+      }
+      out.cantus = letter + acc + oct;
+      var cq = parse(last.contra);
+      if (cq.letter === letter && cq.acc !== (acc === "n" ? "" : acc) && !(cq.acc === "" && acc === "n")) out.contra = letter + acc + cq.oct;
+      return out;
+    }
+    var q = parse(last.target), t = stepOf(last.target);
+    while (t > stepOf(H)) { q.oct--; t -= 7; } /* never up: an octave lower if the chord's note is above the held note */
+    out.cantus = q.letter + q.acc + q.oct;
     return out;
   }
   /* Spacebar: everything stops, and a rest is added */
@@ -434,6 +477,15 @@
     soundOn = !soundOn; soundBtn.setAttribute("aria-pressed", soundOn ? "true" : "false"); soundBtn.classList.toggle("off", !soundOn);
     if (soundOn) unlock(); else silence();
   });
+  /* ---------- which voice you input ---------- */
+  var voiceBtns = [].slice.call(document.querySelectorAll("[data-voice]"));
+  function setVoice(v) {
+    inputVoice = v;
+    voiceBtns.forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.voice === v ? "true" : "false"); });
+    try { localStorage.setItem("hexachord:input", v); } catch (e) {}
+  }
+  voiceBtns.forEach(function (b) { b.addEventListener("click", function () { setVoice(b.dataset.voice); unlock(); }); });
+  setVoice(inputVoice);
   var sustainBtn = document.getElementById("sustain"), pauseBtn = document.getElementById("pause");
   function syncSustain() { sustainBtn.setAttribute("aria-pressed", sustainOn ? "true" : "false"); sustainBtn.classList.toggle("off", !sustainOn); }
   syncSustain();
@@ -502,5 +554,5 @@
   document.addEventListener("visibilitychange", function () { if (document.hidden) silence(); });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
   sync(); fit();
-  window.__hexachord = { resolution: resolution, press: press, freq: freq, history: history, KEYS: KEYS };
+  window.__hexachord = { setVoice: setVoice, resolution: resolution, press: press, freq: freq, history: history, KEYS: KEYS };
 })();
