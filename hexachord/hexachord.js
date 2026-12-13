@@ -361,6 +361,11 @@
       }
       var cf = h.cf || "tenor"; /* the voice you input is the cantus firmus, in red as in Arthur's sketch */
       ["bass", "contra", "cantus", "tenor"].forEach(function (v) { note(x, h[v], v === cf ? RED : INK, a, s); });
+      /* the intervals above the bassus: cantus at the very top of the staff, tenor at the bottom */
+      g2.save(); g2.globalAlpha = a; g2.fillStyle = INK; g2.textAlign = "center"; g2.font = "15px 'EB Garamond', Garamond, 'Cormorant Garamond', serif";
+      g2.fillText(String(stepOf(h.cantus) - stepOf(h.bass) + 1), x, 20);
+      g2.fillText(String(stepOf(h.tenor) - stepOf(h.bass) + 1), x, 274);
+      g2.restore();
       if (h.tied && i > 0 && x - DX >= 90) ["bass", "tenor", "contra", "cantus"].forEach(function (v) { if (h.tied[v]) tie(x - DX, x, h[v], a); });
     });
     if (history.length && now - history[history.length - 1].t < 1700) raf = requestAnimationFrame(draw);
