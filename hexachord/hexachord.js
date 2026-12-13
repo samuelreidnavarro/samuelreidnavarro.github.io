@@ -25,6 +25,14 @@
     fifth = !fifth;
     return { key: k, bass: pair[0], tenor: K.tenor, contra: pair[1], cantus: cantus };
   }
+  /* comma + key: a root position triad on the cantus firmus: bass an octave below the tenor, the third (contra) and the fifth (cantus)
+     above it, in the notes of the hexachord (no accidentals). Arthur's alternating flag is left alone. */
+  var NAMES = "CDEFGAB";
+  function noteAtStep(st) { return NAMES[((st % 7) + 7) % 7] + Math.floor(st / 7); }
+  function rootChord(k) {
+    var K = KEYS[k], st = LETTER[K.tenor[0]] + 7 * (+K.tenor[1]);
+    return { key: k, bass: noteAtStep(st - 7), tenor: K.tenor, contra: noteAtStep(st + 2), cantus: noteAtStep(st + 4), root: true };
+  }
 
   /* ---------- notes ---------- */
   var LETTER = { C: 0, D: 1, E: 2, F: 3, G: 4, A: 5, B: 6 };
@@ -104,14 +112,22 @@
   var LEVEL = { bass: 0.2, tenor: 0.21, contra: 0.14, cantus: 0.14 };
   var PAN = { bass: -0.4, tenor: -0.12, contra: 0.12, cantus: 0.4 };
 
-  function fadeOut(chord, c, t, tau) {
-    if (!chord || chord.ended) return;
-    chord.ended = true;
-    chord.out.gain.cancelScheduledValues(t);
-    chord.out.gain.setValueAtTime(chord.out.gain.value, t);
-    chord.out.gain.setTargetAtTime(0, t, tau);
-    chord.parts.forEach(function (p) { try { p.stop(t + tau * 8 + 0.05); } catch (e) {} });
+  /* a voice is one note sounding on its own: it can be held over into the next chord and resolved later */
+  function vFade(v, t, tau) {
+    if (!v || v.ended) return;
+    v.ended = true;
+    v.out.gain.cancelScheduledValues(t);
+    v.out.gain.setValueAtTime(v.out.gain.value, t);
+    v.out.gain.setTargetAtTime(0, t, tau);
+    v.parts.forEach(function (p) { try { p.stop(t + tau * 8 + 0.05); } catch (e) {} });
   }
+  function vStart(c, voice, note, t) {
+    var out = c.createGain(); out.gain.value = 1;
+    var p = c.createStereoPanner ? c.createStereoPanner() : null;
+    if (p) { p.pan.value = PAN[voice]; out.connect(p); p.connect(master); } else out.connect(master);
+    return { out: out, parts: pipe(c, out, freq(note), LEVEL[voice], t, STOPS[stopKey].ranks), ended: false, dot: false };
+  }
+  function chordVoices(h, fn) { ["bass", "tenor", "contra", "cantus"].forEach(function (n) { if (h.voices[n]) fn(h.voices[n], n); }); }
 
   /* one pipe: its ranks, its breath of wind and the puff of air as it speaks */
   function pipe(c, dest, f, level, t0, ranks) {
@@ -137,35 +153,46 @@
     return parts;
   }
 
-  /* the chord sounds as long as its key is held (an organ does not fade), at least a moment */
-  function play(chord) {
+  /* the chord sounds as long as its key is held (an organ does not fade), at least a moment.
+     holdVoice: the cantus of the chord before, kept sounding (a suspension) instead of the chord's own cantus */
+  function play(chord, holdVoice) {
     var c = unlock();
     var prev = current;
-    var h = { key: chord.key, ended: false, parts: [], out: null, since: 0 };
+    var h = { key: chord.key, voices: {}, released: false, since: 0 };
     current = h;
     if (!soundOn || !c) return h;
     var go = function () {
-      if (h.ended && h !== current) return;
+      if (h !== current && !h.keep) return;
       var now = c.currentTime; h.since = now;
-      if (prev) fadeOut(prev, c, now, 0.05);
-      h.out = c.createGain(); h.out.gain.value = 1; h.out.connect(master);
+      if (prev) chordVoices(prev, function (v) { if (v !== holdVoice) vFade(v, now, 0.05); });
       ["bass", "tenor", "contra", "cantus"].forEach(function (voice, i) {
-        var p = c.createStereoPanner ? c.createStereoPanner() : null, dest = h.out;
-        if (p) { p.pan.value = PAN[voice]; p.connect(h.out); dest = p; }
-        var t = now + i * 0.014; /* the pipes speak one after another, a few thousandths apart */
-        h.parts = h.parts.concat(pipe(c, dest, freq(chord[voice]), LEVEL[voice], t, STOPS[stopKey].ranks));
+        if (voice === "cantus" && holdVoice && !holdVoice.ended) { h.voices.cantus = holdVoice; holdVoice.dot = true; return; }
+        h.voices[voice] = vStart(c, voice, chord[voice], now + i * 0.014); /* the pipes speak one after another, a few thousandths apart */
       });
-      if (h.wantRelease) fadeOut(h, c, Math.max(now, h.since + 0.7), 0.09);
+      if (h.released) relVoices(h);
     };
     if (c.state === "running") go(); else c.resume().then(go, go);
     return h;
   }
-  function release(h) {
-    if (!h || h.ended) return;
-    if (!h.out) { h.wantRelease = true; return; }
-    fadeOut(h, ctx, Math.max(ctx.currentTime, h.since + 0.7), 0.09);
+  function relVoices(h) {
+    var t = Math.max(ctx.currentTime, h.since + 0.7);
+    chordVoices(h, function (v) { if (!v.dot) vFade(v, t, 0.09); });
   }
-  function silence() { if (current && ctx) fadeOut(current, ctx, ctx.currentTime, 0.05); }
+  function release(h) {
+    if (!h || h.released) return;
+    h.released = true;
+    if (ctx && h.since) relVoices(h);
+  }
+  /* the dot is let go: the held cantus gives way to the note of its own chord */
+  function resolve(h, note) {
+    if (!soundOn || !ctx || !h || !h.voices.cantus) return;
+    var old = h.voices.cantus, now = ctx.currentTime;
+    old.dot = false; vFade(old, now, 0.06);
+    var nv = vStart(ctx, "cantus", note, now);
+    h.voices.cantus = nv; h.keep = true;
+    if (h.released) vFade(nv, now + 0.9, 0.09);
+  }
+  function silence() { if (current && ctx) chordVoices(current, function (v) { vFade(v, ctx.currentTime, 0.05); }); }
 
   /* ---------- the staff ---------- */
   var canvas = document.getElementById("staff"), g2 = canvas.getContext("2d");
@@ -192,9 +219,23 @@
     g2.stroke(); g2.restore();
   }
 
+  function ledgers(y) {
+    var out = [], l;
+    if (y < 50) for (l = 30; l >= y - 5; l -= 20) out.push(l);
+    else if (y > 250) for (l = 270; l <= y + 5; l += 20) out.push(l);
+    else if (y > 130 && y < 170) out.push(150);
+    return out;
+  }
+  /* a tie from one chord to the next (a note that is held over) */
+  function tie(x1, x2, n, a) {
+    var y = yOf(n), up = y <= 150;
+    g2.save(); g2.globalAlpha = a; g2.strokeStyle = INK; g2.lineWidth = 1.2; g2.lineCap = "round";
+    var d = up ? -9 : 9;
+    g2.beginPath(); g2.moveTo(x1 + 8, y + (up ? -6 : 6)); g2.bezierCurveTo(x1 + 16, y + d - (up ? 4 : -4) , x2 - 16, y + d - (up ? 4 : -4), x2 - 8, y + (up ? -6 : 6)); g2.stroke(); g2.restore();
+  }
   function note(x, n, col, a, s) {
     var y = yOf(n) + 0.5, p = parse(n), h = 5 * s;
-    if (yOf(n) === 150 || yOf(n) === 30) { g2.save(); g2.globalAlpha = a; line(x - 15, yOf(n), x + 15, INK); g2.restore(); }
+    ledgers(yOf(n)).forEach(function (ly) { g2.save(); g2.globalAlpha = a; line(x - 15, ly, x + 15, INK); g2.restore(); });
     g2.save(); g2.globalAlpha = a; g2.fillStyle = col; g2.fillRect(x - h, y - h, 2 * h, 2 * h); g2.restore();
     if (p.flat) flat(x - 15, y, col, a);
   }
@@ -221,6 +262,7 @@
       }
       note(x, h.bass, INK, a, s); note(x, h.contra, INK, a, s); note(x, h.cantus, INK, a, s);
       note(x, h.tenor, RED, a, s); /* the cantus firmus in red, as in Arthur's sketch */
+      if (h.tied && i > 0 && x - DX >= 90) ["bass", "tenor", "contra", "cantus"].forEach(function (v) { if (h.tied[v]) tie(x - DX, x, h[v], a); });
     });
     if (history.length && now - history[history.length - 1].t < 1700) raf = requestAnimationFrame(draw);
   }
@@ -238,29 +280,71 @@
   /* ---------- input ---------- */
   var buttons = {};
   [].forEach.call(document.querySelectorAll("[data-key]"), function (b) { buttons[b.dataset.key] = b; });
+  var commaBtn = document.getElementById("comma"), dotBtn = document.getElementById("dot");
   var clearBtn = document.getElementById("clear"), openBtn = document.getElementById("open");
-  var pulse = {}, held = null;
+  var held = null;               /* the chord whose key is down */
+  var armed = false, commaHeld = false;   /* comma: the next chord is a root position chord */
+  var dotOn = false, heldNote = null;     /* dot: the cantus of the chord before is held over, until the dot is let go */
   function sync() { clearBtn.disabled = openBtn.disabled = !history.length; }
+  function mods() {
+    commaBtn.classList.toggle("on", armed); commaBtn.setAttribute("aria-pressed", armed ? "true" : "false");
+    dotBtn.classList.toggle("on", dotOn); dotBtn.setAttribute("aria-pressed", dotOn ? "true" : "false");
+  }
   function press(k) {
     if (!KEYS[k]) return;
-    var c = chordFor(k); c.t = performance.now();
+    var root = armed;
+    if (!commaHeld) armed = false;
+    var c = root ? rootChord(k) : chordFor(k); c.t = performance.now();
+    var holdVoice = null;
+    if (dotOn && heldNote && heldNote !== c.cantus) { /* a suspension: the cantus stays on the note of the chord before */
+      c.target = c.cantus; c.cantus = heldNote; c.held = true; c.tied = { cantus: true };
+      holdVoice = current && current.voices && current.voices.cantus || null;
+    }
     history.push(c); if (history.length > 64) history.shift();
-    show(c); held = play(c); held.btn = k;
-    cancelAnimationFrame(raf); draw(); sync();
+    show(c); held = play(c, holdVoice); held.btn = k;
+    cancelAnimationFrame(raf); draw(); sync(); mods();
     Object.keys(buttons).forEach(function (x) { buttons[x].classList.toggle("on", x === k); });
   }
   function letgo(k) {
     if (held && held.btn === k) { release(held); held = null; }
     if (buttons[k]) buttons[k].classList.remove("on");
   }
+  function dotDown() {
+    if (dotOn) return;
+    dotOn = true; heldNote = history.length ? history[history.length - 1].cantus : null; mods();
+  }
+  function dotUp() {
+    if (!dotOn) return;
+    dotOn = false; mods();
+    var last = history[history.length - 1];
+    if (heldNote && last && last.held) { /* the cantus resolves to the note of its own chord, the other voices sound on */
+      var r = { key: last.key, bass: last.bass, tenor: last.tenor, contra: last.contra, cantus: last.target, t: performance.now(),
+        tied: { bass: true, tenor: true, contra: true }, resolved: true, root: last.root };
+      history.push(r); if (history.length > 64) history.shift();
+      show(r); resolve(current, r.cantus);
+      cancelAnimationFrame(raf); draw(); sync();
+    }
+    heldNote = null;
+  }
+  function commaDown() { armed = true; commaHeld = true; mods(); }
+  function commaUp() { commaHeld = false; }
+  function letgoAll() { commaHeld = false; dotUp(); if (held) letgo(held.btn); }
+  function modKey(e) { return e.key === "," || e.code === "Comma" ? "comma" : e.key === "." || e.code === "Period" ? "dot" : null; }
   document.addEventListener("keydown", function (e) {
-    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
     var t = e.target && e.target.tagName; if (t === "INPUT" || t === "TEXTAREA" || t === "SELECT") return;
+    var m = modKey(e);
+    if (m) { e.preventDefault(); if (!e.repeat) { if (m === "comma") commaDown(); else dotDown(); } return; }
+    if (e.repeat) return;
     var k = (e.key || "").toLowerCase();
     if (KEYS[k]) { e.preventDefault(); press(k); }
   });
-  document.addEventListener("keyup", function (e) { letgo((e.key || "").toLowerCase()); });
-  window.addEventListener("blur", function () { if (held) letgo(held.btn); });
+  document.addEventListener("keyup", function (e) {
+    var m = modKey(e);
+    if (m) { if (m === "comma") commaUp(); else dotUp(); return; }
+    letgo((e.key || "").toLowerCase());
+  });
+  window.addEventListener("blur", letgoAll);
   [].forEach.call(document.querySelectorAll("[data-key]"), function (b) {
     var k = b.dataset.key, down = false;
     b.addEventListener("pointerdown", function (e) { e.preventDefault(); down = true; press(k); });
@@ -270,10 +354,21 @@
     b.addEventListener("click", function (e) { e.preventDefault(); }); /* pointerdown already acted */
     b.addEventListener("contextmenu", function (e) { e.preventDefault(); });
   });
+  /* the two modifier buttons for touch: comma is tapped (the next chord is in root position), dot is held down */
+  commaBtn.addEventListener("pointerdown", function (e) { e.preventDefault(); unlock(); armed = !armed; mods(); });
+  dotBtn.addEventListener("pointerdown", function (e) { e.preventDefault(); unlock(); try { dotBtn.setPointerCapture(e.pointerId); } catch (err) {} dotDown(); });
+  ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (ev) { dotBtn.addEventListener(ev, dotUp); });
+  [commaBtn, dotBtn].forEach(function (b) {
+    b.addEventListener("click", function (e) { e.preventDefault(); });
+    b.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+    b.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); if (!e.repeat) { if (b === commaBtn) { armed = !armed; mods(); } else dotDown(); } } });
+    b.addEventListener("keyup", function (e) { if (b === dotBtn && (e.key === "Enter" || e.key === " ")) { e.stopPropagation(); dotUp(); } });
+  });
 
   /* ---------- clear ---------- */
   clearBtn.addEventListener("click", function () {
     silence(); held = null; history.length = 0; fifth = false; /* Arthur's start again */
+    armed = false; heldNote = null; dotOn = false; mods();
     result.innerHTML = ""; cancelAnimationFrame(raf); draw(); sync();
     Object.keys(buttons).forEach(function (x) { buttons[x].classList.remove("on"); });
   });
@@ -296,11 +391,11 @@
 
   /* ---------- Open in ChoirBook: the chords as **kern text, handed to choirbook.org (open.html there keeps it in My scores) ---------- */
   var CB = "https://choirbook.org";
-  function kernTok(n, dur) {
+  function kernTok(n, dur, from, to) {
     var p = parse(n), step = LETTER[p.letter] + 7 * p.oct;
     var oct = Math.floor(step / 7), L = "cdefgab"[step % 7];
     var t = oct >= 4 ? L.repeat(oct - 3) : L.toUpperCase().repeat(4 - oct);
-    return dur + t + (p.flat ? "-" : "");
+    return (!from && to ? "[" : "") + dur + t + (p.flat ? "-" : "") + (from && to ? "_" : from ? "]" : "");
   }
   function kernText(list) {
     var voices = [["cantus", "Cantus", "*clefG2"], ["contra", "Contra", "*clefG2"], ["tenor", "Tenor", "*clefGv2"], ["bass", "Bassus", "*clefF4"]];
@@ -311,7 +406,10 @@
     rows.push(voices.map(function () { return "*met(C)"; }).join("\t"));
     rows.push(voices.map(function () { return "=1-"; }).join("\t"));
     list.forEach(function (c, i) {
-      rows.push(voices.map(function (v) { return kernTok(c[v[0]], "1"); }).join("\t"));
+      rows.push(voices.map(function (v) {
+        var from = !!(c.tied && c.tied[v[0]]), nx = list[i + 1], to = !!(nx && nx.tied && nx.tied[v[0]]);
+        return kernTok(c[v[0]], "1", from, to);
+      }).join("\t"));
       if (i % 2 === 1 && i < list.length - 1) { rows.push(voices.map(function () { return "=" + ((i + 1) / 2 + 1); }).join("\t")); }
     });
     rows.push(voices.map(function () { return "=="; }).join("\t"));

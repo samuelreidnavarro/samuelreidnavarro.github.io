@@ -4,4 +4,4 @@ Published here with Arthur Wilkins's permission. arthur-original.pde is his code
 hexachord.js is a JavaScript rewrite that keeps his harmony rules and drawing, and adds sound.
 Clef shapes: Bravura font, (c) Steinberg Media Technologies GmbH, SIL Open Font License 1.1.
 The organ is synthesised in the browser (no recordings are used on this site).
-"Open in ChoirBook" (button hidden until choirbook.org has its receiving page): sends the chords as **kern text with postMessage to https://choirbook.org/open, see hexachord.js.
+"Open in ChoirBook": sends the chords as **kern text with postMessage to https://choirbook.org/open (receiver: public/open.html in the scriptorium repo), see hexachord.js.
