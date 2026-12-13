@@ -94,7 +94,13 @@
     return letter + (acc === -1 ? "b" : acc === 1 ? "#" : "") + Math.floor(step / 7);
   }
   function buildKeys() {
-    var rows = [["qwerty", 0, 0, false], ["asdfgh", soft ? -4 : -3, soft ? -1 : 1, soft], ["zxcvbn", -7, 0, false]];
+    /* tenor input: qwerty = C natural (C4), asdfgh = hard or soft, zxcvbn = C natural an octave lower.
+       bassus / cantus input: asdfgh = C natural, zxcvbn = the hard or soft hexachord below it, qwerty = the hard or soft one above it
+       (the cantus sounds an octave higher than the bassus, because the cantus chord is built above its key). */
+    var hs = function (lo) { return soft ? [lo ? -4 : 3, -1, true] : [lo ? -3 : 4, 1, false]; };
+    var rows;
+    if (inputVoice === "tenor") rows = [["qwerty", 0, 0, false], ["asdfgh", soft ? -4 : -3, soft ? -1 : 1, soft], ["zxcvbn", -7, 0, false]];
+    else { var up = hs(false), lo = hs(true); rows = [["qwerty", up[0], up[1], soft], ["asdfgh", 0, 0, false], ["zxcvbn", lo[0], lo[1], soft]]; }
     rows.forEach(function (r) {
       "asdfgh".split("").forEach(function (bk, i) {
         var B = BASE[bk], K = { solm: B.solm, soft: r[3] };
@@ -385,13 +391,17 @@
   var buttons = {};
   [].forEach.call(document.querySelectorAll("[data-key]"), function (b) { buttons[b.dataset.key] = b; });
   var hsBtn = document.getElementById("hardsoft");
-  function setSoft(v) {
-    soft = !!v; buildKeys();
+  function labels() {
+    var sh = inputVoice === "bass" ? -7 : inputVoice === "cantus" ? 7 : 0; /* the key sounds the bassus an octave down, the cantus an octave up from the tenor table */
     Object.keys(KEYS).forEach(function (k) { /* each key shows its syllable, the note it sounds as tenor, and the computer key */
       var b = document.querySelector('[data-key="' + k + '"]'); if (!b) return;
       var n = b.querySelector(".n"); if (!n) { n = document.createElement("span"); n.className = "n"; b.insertBefore(n, b.querySelector("i")); }
-      n.textContent = KEYS[k].tenor.replace(/^([A-G])b/, "$1\u266d");
+      n.textContent = moveName(KEYS[k].tenor, sh, 0).replace(/^([A-G])b/, "$1\u266d");
     });
+  }
+  function refreshKeys() { buildKeys(); labels(); }
+  function setSoft(v) {
+    soft = !!v; refreshKeys();
     hsBtn.textContent = soft ? "soft" : "hard"; hsBtn.setAttribute("aria-pressed", soft ? "true" : "false");
   }
   buildKeys(); setSoft(false);
@@ -552,6 +562,7 @@
     inputVoice = v;
     voiceBtns.forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.voice === v ? "true" : "false"); });
     try { localStorage.setItem("hexachord:input", v); } catch (e) {}
+    refreshKeys();
   }
   voiceBtns.forEach(function (b) { b.addEventListener("click", function () { setVoice(b.dataset.voice); unlock(); }); });
   setVoice(inputVoice);
