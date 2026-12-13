@@ -351,6 +351,8 @@
     /* clefs: treble (G on the second line from below) and bass (F on the second line from above); one staff space = 20 */
     g2.save(); g2.fillStyle = INK; g2.translate(L + 8, 110); g2.scale(0.08, -0.08); g2.fill(G_CLEF); g2.restore();
     g2.save(); g2.fillStyle = INK; g2.translate(L + 8, 190); g2.scale(0.08, -0.08); g2.fill(F_CLEF); g2.restore();
+    g2.save(); g2.fillStyle = "#8a7a66"; g2.textAlign = "left"; g2.font = "15px 'EB Garamond', Garamond, 'Cormorant Garamond', serif"; /* what the two rows of numbers are */
+    g2.fillText("C + B", L + 6, 20); g2.fillText("B + T", L + 6, 274); g2.restore();
     var now = performance.now(), n = history.length;
     history.forEach(function (h, i) {
       var age = n - 1 - i, x = X0 + (i - Math.max(0, n - COLS)) * DX;
