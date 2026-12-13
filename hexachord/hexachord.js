@@ -341,6 +341,13 @@
     if (p.acc === "b") flat(x - 15, y, col, a); else if (p.acc === "#") sharp(x - 12, y, col, a); else if (p.acc === "n") natural(x - 12, y, col, a);
   }
 
+  /* interval numbers: reduced to the octave (3, 5, 8) or the real ones (10, 12, 15) */
+  var realIvl = false;
+  try { if (localStorage.getItem("hexachord:realIvl") === "1") realIvl = true; } catch (e) {}
+  function ivl(d) {
+    var n = d + 1; if (realIvl || n <= 8) return n;
+    n = ((n - 1) % 7) + 1; return n === 1 ? 8 : n;
+  }
   function draw() {
     g2.clearRect(0, 0, W, H);
     var top = [50, 70, 90, 110, 130], bot = [170, 190, 210, 230, 250];
@@ -371,8 +378,8 @@
       ["bass", "contra", "cantus", "tenor"].forEach(function (v) { note(x, h[v], v === cf ? RED : INK, a, s); });
       /* the intervals above the bassus: cantus at the very top of the staff, tenor at the bottom */
       g2.save(); g2.globalAlpha = a; g2.fillStyle = INK; g2.textAlign = "center"; g2.font = "15px 'EB Garamond', Garamond, 'Cormorant Garamond', serif";
-      g2.fillText(String(stepOf(h.cantus) - stepOf(h.bass) + 1), x, 20);
-      g2.fillText(String(stepOf(h.tenor) - stepOf(h.bass) + 1), x, 274);
+      g2.fillText(String(ivl(stepOf(h.cantus) - stepOf(h.bass))), x, 20);
+      g2.fillText(String(ivl(stepOf(h.tenor) - stepOf(h.bass))), x, 274);
       g2.restore();
       if (h.tied && i > 0 && x - DX >= 90) ["bass", "tenor", "contra", "cantus"].forEach(function (v) { if (h.tied[v]) tie(x - DX, x, h[v], a); });
     });
@@ -583,6 +590,13 @@
     if (!sustainOn && ctx && current && current.released) relVoices(current); /* the chord whose key is up now lets go */
   });
   pauseBtn.addEventListener("click", function () { pause(); });
+  var ivlBtn = document.getElementById("ivl");
+  function syncIvl() { ivlBtn.textContent = realIvl ? "10 12" : "3 5"; ivlBtn.setAttribute("aria-pressed", realIvl ? "true" : "false"); }
+  ivlBtn.addEventListener("click", function () {
+    realIvl = !realIvl; try { localStorage.setItem("hexachord:realIvl", realIvl ? "1" : "0"); } catch (e) {}
+    syncIvl(); cancelAnimationFrame(raf); draw();
+  });
+  syncIvl();
   var restBtn = document.getElementById("rest");
   function flashRest() { restBtn.classList.add("on"); setTimeout(function () { restBtn.classList.remove("on"); }, 160); }
   restBtn.addEventListener("pointerdown", function (e) { e.preventDefault(); unlock(); pause(); flashRest(); });
