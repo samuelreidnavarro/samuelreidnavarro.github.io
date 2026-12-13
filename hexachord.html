@@ -15,7 +15,7 @@
   .hexa-stage canvas { display: block; width: 100%; touch-action: manipulation; }
   .hexa-keys { display: grid; grid-template-columns: repeat(6, 1fr) repeat(2, .55fr); gap: .5rem; }
   .hexa-keys .mod { background: transparent; }
-  .hexa-keys .mod b { font-size: 1.7rem; line-height: 1; }
+  .hexa-keys .mod b { line-height: 1; display: inline-flex; align-items: center; justify-content: center; }
   .hexa-keys button {
     font: inherit; color: var(--text); background: var(--band); border: 1px solid var(--line); border-radius: 6px;
     padding: .55rem .2rem .45rem; cursor: pointer; display: grid; gap: .05rem; justify-items: center; line-height: 1.15;
@@ -121,8 +121,8 @@
       <button type="button" data-key="f"><b>fa</b><i>F</i></button>
       <button type="button" data-key="g"><b>sol</b><i>G</i></button>
       <button type="button" data-key="h"><b>la</b><i>H</i></button>
-      <button type="button" class="mod" id="comma" aria-label="Root position chord" aria-pressed="false"><b>,</b></button>
-      <button type="button" class="mod" id="dot" aria-label="Hold the cantus" aria-pressed="false"><b>.</b></button>
+      <button type="button" class="mod" id="comma" aria-label="Root position chord" aria-pressed="false"><b>8</b></button>
+      <button type="button" class="mod" id="dot" aria-label="Hold the cantus" aria-pressed="false"><b><svg viewBox="0 0 40 16" width="34" height="14" aria-hidden="true"><path d="M3 4 Q20 20 37 4 Q20 13 3 4Z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg></b></button>
     </div>
     <div class="hexa-stops" role="group" aria-label="Jeux d'orgue">
       <button type="button" data-stop="bourdon" aria-pressed="true">Bourdon 8&prime;</button>
