@@ -397,6 +397,7 @@
       var b = document.querySelector('[data-key="' + k + '"]'); if (!b) return;
       var n = b.querySelector(".n"); if (!n) { n = document.createElement("span"); n.className = "n"; b.insertBefore(n, b.querySelector("i")); }
       n.textContent = moveName(KEYS[k].tenor, sh, 0).replace(/^([A-G])b/, "$1\u266d");
+      b.classList.toggle("cnote", n.textContent[0] === "C"); /* the C's are a darker brown */
     });
   }
   function refreshKeys() { buildKeys(); labels(); }

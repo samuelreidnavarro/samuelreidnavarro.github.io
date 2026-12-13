@@ -26,6 +26,8 @@
   .hexa-keys button b { font-weight: 500; font-size: 1.35rem; font-family: var(--display); }
   .hexa-keys button .n { font-size: .95rem; color: var(--text); }
   .hexa-keys button i { font-style: normal; font-size: .85rem; color: var(--soft); }
+  .hexa-keys button.cnote { background: #dcc6a0; border-color: #b8955e; }
+  .hexa-keys button.cnote .n, .hexa-keys button.cnote i { color: #4a3416; }
   .hexa-keys button:hover { border-color: var(--mark); }
   .hexa-keys button.on { background: #f6dede; border-color: #d21f1f; transform: translateY(1px); }
   .hexa-keys button:focus-visible, .hexa-sound:focus-visible { outline: 2px solid var(--mark); outline-offset: 3px; }
@@ -157,7 +159,7 @@
     <p class="hexa-text hint" id="openmsg" aria-live="polite"></p>
     <p class="hexa-credit">Started by Arthur Wilkens &middot; <a href="https://hello.processing.org/display/#@-L22Ub19YlqonLqeoEan" target="_blank" rel="noopener">original sketch</a></p>
   </main>
-  <script src="hexachord/hexachord.js?v=15"></script>
+  <script src="hexachord/hexachord.js?v=16"></script>
   <script src="nav.js?v=4"></script>
 </body>
 </html>
