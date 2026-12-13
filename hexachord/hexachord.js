@@ -129,7 +129,7 @@
        (the cantus sounds an octave higher than the bassus, because the cantus chord is built above its key). */
     var hs = function (lo) { return soft ? [lo ? -4 : 3, -1, true] : [lo ? -3 : 4, 1, false]; };
     var rows;
-    if (inputVoice === "tenor") rows = [["qwerty", 0, 0, false], ["asdfgh", soft ? -4 : -3, soft ? -1 : 1, soft], ["zxcvbn", -7, 0, false]];
+    if (inputVoice !== "bass") rows = [["qwerty", 0, 0, false], ["asdfgh", soft ? -4 : -3, soft ? -1 : 1, soft], ["zxcvbn", -7, 0, false]];
     else { var up = hs(false), lo = hs(true); rows = [["qwerty", up[0], up[1], soft], ["asdfgh", 0, 0, false], ["zxcvbn", lo[0], lo[1], soft]]; }
     rows.forEach(function (r) {
       "asdfgh".split("").forEach(function (bk, i) {
