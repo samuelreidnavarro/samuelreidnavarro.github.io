@@ -407,7 +407,12 @@
   buildKeys(); setSoft(false);
   hsBtn.addEventListener("pointerdown", function (e) { e.preventDefault(); unlock(); setSoft(!soft); });
   hsBtn.addEventListener("click", function (e) { e.preventDefault(); });
-  function capsSync(e) { if (e.getModifierState && e.key !== "CapsLock") { var s = !e.getModifierState("CapsLock"); if (s !== soft) setSoft(s); } }
+  var lastCaps = null; /* Caps Lock on = hard, off = soft; follows the key itself (Caps Lock key events and every other key) */
+  function capsSync(e) {
+    if (!e.getModifierState) return;
+    var on = e.getModifierState("CapsLock");
+    if (on !== lastCaps) { lastCaps = on; setSoft(!on); }
+  }
   var commaBtn = document.getElementById("comma"), dotBtn = document.getElementById("dot");
   var clearBtn = document.getElementById("clear"), openBtn = document.getElementById("open");
   var held = null;               /* the chord whose key is down */
