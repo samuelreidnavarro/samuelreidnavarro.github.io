@@ -402,7 +402,7 @@
   function refreshKeys() { buildKeys(); labels(); }
   function setSoft(v) {
     soft = !!v; refreshKeys();
-    hsBtn.textContent = soft ? "soft" : "hard"; hsBtn.setAttribute("aria-pressed", soft ? "true" : "false");
+    hsBtn.querySelector("b").textContent = soft ? "soft" : "hard"; hsBtn.setAttribute("aria-pressed", soft ? "true" : "false");
   }
   buildKeys(); setSoft(false);
   hsBtn.addEventListener("pointerdown", function (e) { e.preventDefault(); unlock(); setSoft(!soft); });
