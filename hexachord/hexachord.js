@@ -512,7 +512,7 @@
     capsSync(e);
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     var t = e.target && e.target.tagName; if (t === "INPUT" || t === "TEXTAREA" || t === "SELECT") return;
-    if (e.key === " " || e.code === "Space") { e.preventDefault(); if (!e.repeat) pause(); return; }
+    if (e.key === " " || e.code === "Space") { e.preventDefault(); if (!e.repeat) { pause(); flashRest(); } return; }
     var m = modKey(e);
     if (m) { e.preventDefault(); if (!e.repeat) { if (m === "comma") commaDown(); else dotDown(); } return; }
     if (e.repeat) return;
@@ -581,6 +581,10 @@
     if (!sustainOn && ctx && current && current.released) relVoices(current); /* the chord whose key is up now lets go */
   });
   pauseBtn.addEventListener("click", function () { pause(); });
+  var restBtn = document.getElementById("rest");
+  function flashRest() { restBtn.classList.add("on"); setTimeout(function () { restBtn.classList.remove("on"); }, 160); }
+  restBtn.addEventListener("pointerdown", function (e) { e.preventDefault(); unlock(); pause(); flashRest(); });
+  restBtn.addEventListener("click", function (e) { e.preventDefault(); });
   var stopBtns = [].slice.call(document.querySelectorAll("[data-stop]"));
   function setStop(k) {
     stopKey = k;
