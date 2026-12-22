@@ -1,14 +1,14 @@
 /* Olival: the clock, the fingers and the panels. The farm is in sim.js, the picture in world.js. */
-import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB } from "./sim.js?v=19";
-import { World } from "./world.js?v=19";
-import { TER, PLACE, STOP, VIL, level, slot, height } from "./map.js?v=19";
-import { U } from "./bigtree.js?v=19";
-import * as M from "./people.js?v=19";
-import * as D from "./models.js?v=19";
-import * as T from "./three.min.js?v=19";
-import { walker, moodWord } from "./walk.js?v=19";
-import { chart, NAMES } from "./chart.js?v=19";
-import { pressing, selling } from "./games.js?v=19";
+import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB } from "./sim.js?v=20";
+import { World } from "./world.js?v=20";
+import { TER, PLACE, STOP, VIL, level, slot, height } from "./map.js?v=20";
+import { U } from "./bigtree.js?v=20";
+import * as M from "./people.js?v=20";
+import * as D from "./models.js?v=20";
+import * as T from "./three.min.js?v=20";
+import { walker, moodWord } from "./walk.js?v=20";
+import { chart, NAMES } from "./chart.js?v=20";
+import { pressing, selling } from "./games.js?v=20";
 
 const $ = id => document.getElementById(id), KEY = "olival:save", eur = (x, d) => { const a = Math.abs(x), n = d === undefined ? (a < 100 ? 2 : 0) : d; return (x < 0 ? "−" : "") + "€" + a.toLocaleString("en", { minimumFractionDigits: n, maximumFractionDigits: n }); }, kg = x => Math.round(x) + " kg", li = x => (x < 10 ? x.toFixed(1) : Math.round(x)) + " L", pc = x => Math.round(x * 100) + "%", esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
 const S = new Sim(); try { const t = localStorage.getItem(KEY); if (t) S.load(t); } catch (e) { /* start again */ }
@@ -116,7 +116,7 @@ let way = null, find = null; const mark = p => { way = p; find = null; };
 let sure = 0; function done(ok, s = "buy") { play(ok ? s : "no"); W.dirty = true; W.beat = 0; ui(true); return ok; }
 const ACT = {
   tab: k => tab(k), sight: k => { S.s.set.sight = +k; W.dirty = true; ui(true); }, shut: () => tab(""), close: () => pickOut(null), book: k => { bookDay = k; ui(true); }, buypress: () => { if (done(S.buyPress())) { say("Your press stands. You can press there yourself, or let somebody do it."); pickOut(null); map.shoot(); } }, kid: () => done(!!S.haveKid(), "award"),
-  plantat: i => { if (done(S.plant(+i))) { W.shake[i] = 1; play("up"); } }, askfell: () => { if (sel) { sel.ask = 1; pickOut(sel); } }, spare: () => { if (sel) { sel.ask = 0; pickOut(sel); } }, fell: i => { done(S.fell(+i), "whack"); pickOut(null); }, terrace: k => { if (done(S.buyTerrace(+k))) { W.paint(); map.shoot(); pickOut(null); } }, house: k => done(S.buyHouse(k)), extra: k => done(S.extra(k)), see: (t, id) => pickOut({ t, id: +id }), join: (k, i) => { pickOut(null); walk.play(k, i); },
+  plantat: i => { if (done(S.plant(+i))) { W.shake[i] = 1; play("up"); } }, askfell: () => { if (sel) { sel.ask = 1; pickOut(sel); } }, spare: () => { if (sel) { sel.ask = 0; pickOut(sel); } }, fell: i => { done(S.fell(+i), "branch"); pickOut(null); }, terrace: k => { if (done(S.buyTerrace(+k))) { W.paint(); map.shoot(); pickOut(null); } }, house: k => done(S.buyHouse(k)), extra: k => done(S.extra(k)), see: (t, id) => pickOut({ t, id: +id }), join: (k, i) => { pickOut(null); walk.play(k, i); },
   find: (t, id) => { tab(""); pickOut(null); way = null; find = { t, id: +id }; map.show(true); }, comb: () => { if (done(S.buyComb()) && join) joinUI(); }, speed: n => { speed = +n; ui(true); }, order: () => map.show(true), goal: () => map.show(true), hag: (a, v) => join && join.act && join.act(a, v),
   reset: b => { if (Date.now() - sure > 4000) { sure = Date.now(); say("Press it once more to lose this farm and start again."); return; } localStorage.removeItem(KEY); gone = true; location.reload(); }
 }; let gone = false;
@@ -145,10 +145,10 @@ const aimR = () => (W.small ? .3 : .24) * (join && join.tool === "comb" ? .75 : 
 /* what your tool points at */
 function point(x, y) { const j = join; if (!j || !W.big) return; U.aim.value.set(x / W.w * 2 - 1, 1 - y / W.h * 2); const d = W.ray(x, y); j.aim = W.big.touch(W.cam.position, d, j.tool === "comb"); U.show.value = j.tool === "comb" && j.aim ? j.aim.limb : -9; j.want = (j.want || new T.Vector3()).copy(j.aim || W.cam.position.clone().addScaledVector(d, W.look.d)); j.xy = [x, y]; return j.aim; }
 function hit(x, y) {
-  const j = join; if (j.phase !== "beat") return; const a = point(x, y), p = a && a.clone(); if (j.wait > 0) { j.next = [x, y]; return; } j.next = null; j.wait = .36; j.swing = 0; j.last = [x, y]; setTimeout(() => { if (join !== j || j.phase !== "beat") return; play("whack"); if (!p) return; const n = W.big.strike(p, 1.7, .8); if (n) setTimeout(() => play("pick"), 330); joinUI(); }, 120);
+  const j = join; if (j.phase !== "beat") return; const a = point(x, y), p = a && a.clone(); if (j.wait > 0) { j.next = [x, y]; return; } j.next = null; j.wait = .36; j.swing = 0; j.last = [x, y]; setTimeout(() => { if (join !== j || j.phase !== "beat") return; play("branch"); if (!p) return; const n = W.big.strike(p, 1.7, .8); if (n) setTimeout(() => play("pick"), 330); joinUI(); }, 120);
 }
 function shakeIt(dt) {
-  const j = join, on = j.hold && j.phase === "beat" && j.aim && j.tool === "comb"; U.gripA.value += ((on ? 1 : 0) - U.gripA.value) * Math.min(1, dt * 14); if (!on) return; U.grip.value = j.aim.limb; j.buzz = (j.buzz || 0) - dt; if (j.buzz > 0) return; j.buzz = .11; const n = W.big.shake(j.aim.limb, .11); play("buzz"); j.fell = (j.fell || 0) + n; if (j.fell > 12) { j.fell = 0; setTimeout(() => play("pick"), 330); } joinUI();
+  const j = join, on = j.hold && j.phase === "beat" && j.aim && j.tool === "comb"; U.gripA.value += ((on ? 1 : 0) - U.gripA.value) * Math.min(1, dt * 14); if (!on) return; U.grip.value = j.aim.limb; j.buzz = (j.buzz || 0) - dt; if (j.buzz > 0) return; j.buzz = .11; const n = W.big.shake(j.aim.limb, .11); play("shake"); j.fell = (j.fell || 0) + n; if (j.fell > 12) { j.fell = 0; setTimeout(() => play("pick"), 330); } joinUI();
 }
 /* you, next to the tree, with the pole or the shaker in both hands, reaching for the spot that was touched */
 function reach(dt) {
@@ -236,7 +236,7 @@ const tags = {}; function tag(id, x, y, z, h, far = 200, a) { let n = tags[id]; 
 let tick = 0; function signs() {
   pointers(); tick++; const s = S.s, at = (p, h) => [p[0], height(p[0], p[1]) + h, p[1]], sel1 = id => () => pickOut({ t: "place", id }); tag("load", ...at([PLACE.load[0] + 3, PLACE.load[1] - 3.1], 3), `${kg(s.pile)}<small>waiting</small>`, 150, sel1("load")); for (const [k, id, h] of [["miller", "mill", 7.4], ["coop", "coop", 6], ["own", "own", 5]]) { const m = s.press[k]; if (s.set.press === k || m.kg > 1 || m.oil > 1) tag(id, ...at(PLACE[id], h), `${Math.round(m.kg)} kg<small>${li(m.oil)} oil</small>`, 200, sel1(id)); }
   tag("market", VIL[0] + 74, height(VIL[0] + 74, VIL[1]) + 4.2, VIL[1], `${eur(s.set.price)}<small>${Math.floor(s.market.stock)} bottles</small>`, 200, sel1("market")); tag("super", ...at(PLACE.super, 6), `${eur(S.bulk("super"))}<small>supermarket</small>`, 200, sel1("super")); tag("city", ...at([145, 4], 9), `${eur(S.bulk("city"))}<small>city</small>`, 200, sel1("city"));
-  for (const r of s.rides) { const m = W.rides.get(r.id); if (m && (r.load > .5 || r.ob > .5 || r.by)) tag("r" + r.id, m.position.x, m.position.y + 3.3, m.position.z, r.ob > .5 && r.load < .5 ? `${Math.round(r.ob)}/${RIDE[r.kind].oil} L` : `${Math.round(r.load)}/${RIDE[r.kind].cap} kg`, 85, () => pickOut({ t: "ride", id: r.id })); } for (const w of s.workers) if (w.st === "nap") tag("n" + w.id, w.x, height(w.x, w.z) + 1.6, w.z, "Zzz", 110, () => { S.wake(w.id); play("whack"); }); if (W.look.d < 48) for (const w of s.workers) if (w.st !== "home" && w.st !== "boss" && w.st !== "drive" && w.st !== "nap") tag("w" + w.id, w.x, height(w.x, w.z) + 2.7, w.z, `<small>${esc(w.name)}</small>`, 48, () => pickOut({ t: "person", id: w.id }));
+  for (const r of s.rides) { const m = W.rides.get(r.id); if (m && (r.load > .5 || r.ob > .5 || r.by)) tag("r" + r.id, m.position.x, m.position.y + 3.3, m.position.z, r.ob > .5 && r.load < .5 ? `${Math.round(r.ob)}/${RIDE[r.kind].oil} L` : `${Math.round(r.load)}/${RIDE[r.kind].cap} kg`, 85, () => pickOut({ t: "ride", id: r.id })); } for (const w of s.workers) if (w.st === "nap") tag("n" + w.id, w.x, height(w.x, w.z) + 1.6, w.z, "Zzz", 110, () => { S.wake(w.id); play("knock"); }); if (W.look.d < 48) for (const w of s.workers) if (w.st !== "home" && w.st !== "boss" && w.st !== "drive" && w.st !== "nap") tag("w" + w.id, w.x, height(w.x, w.z) + 2.7, w.z, `<small>${esc(w.name)}</small>`, 48, () => pickOut({ t: "person", id: w.id }));
   for (const k in tags) if (tags[k].seen !== tick) { tags[k].remove(); delete tags[k]; }
   if (sel) { const p = where(sel); W.ring.visible = !!p && sel.t !== "place" && sel.t !== "terrace"; if (p) W.ring.position.set(p[0], height(p[0], p[1]) + .25, p[1]); } else W.ring.visible = false;
 }

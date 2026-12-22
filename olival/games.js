@@ -1,7 +1,7 @@
 /* Olival: two pieces of work you can do yourself. Pressing: keep the stones turning, then hold the pressure.
    Selling: people come to your stall, make an offer, and you decide how far you go. */
-import * as M from "./people.js?v=19";
-import { VIL, height } from "./map.js?v=19";
+import * as M from "./people.js?v=20";
+import { VIL, height } from "./map.js?v=20";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], half = x => Math.round(x * 2) / 2;
 
@@ -13,15 +13,15 @@ export function pressing(c, k, body) {
   const shot = (lx, ly, lz, ax, ay, az) => { const a = room.world(lx, lz), b = room.world(ax, az); W.shot = { ...(W.shot || {}), from: [a[0], room.y + ly, a[1]], at: [b[0], room.y + ay, b[1]], room: room.id }; };
   function begin() { Object.assign(g, { phase: "grind", t: 0, v: .25, f: 0, good: [0, 0], burst: 0, hold: false, ui: "", kg: Math.min(60, S.s.press[k].kg), out: null }); room.busy = true; /* nobody else stands in your way */ W.alone = o => room.holds(o.position.x, o.position.z, .6); place(mx - .2, mz + 2, mx, mz); shot(mx + .6, 3.1, mz + (tall ? 8.6 : 6.6), mx + .15, tall ? .5 : 1, mz); }
   const band = () => g.phase === "grind" ? [.62, .13] : [.4 + .36 * clamp(g.t / 13, 0, 1) + .09 * Math.sin(g.t * 1.25) + .04 * Math.sin(g.t * 2.9), .105 - .03 * clamp(g.t / 16, 0, 1)];
-  g.down = () => { g.hold = true; if (g.phase === "grind") { g.v = Math.min(1, g.v + .15); play("up"); } }; g.up = () => { g.hold = false; };
+  g.down = () => { g.hold = true; if (g.phase === "grind") { g.v = Math.min(1, g.v + .15); play("knock"); } }; g.up = () => { g.hold = false; };
   g.step = (dt, t) => {
     if (g.phase === "done") { P.set(dt, 0, .2, 1, 0); M.pose(body, M.stand(t, body), Math.min(1, dt * 8)); return; } g.t += dt; const [m, w] = band(), x = g.phase === "grind" ? g.v : g.f, inside = Math.abs(x - m) < w;
     if (g.phase === "grind") {
-      g.v *= Math.exp(-dt * .62); g.good[0] += inside ? dt / 10 : 0; P.set(dt, g.v * 1.6, 0, 0, 0); const p = M.toil(body, t * (.6 + g.v)); M.pose(body, p, Math.min(1, dt * 9)); g.snd = (g.snd || 0) - dt * g.v; if (g.snd < 0) { g.snd = .42; play("pick"); }
+      g.v *= Math.exp(-dt * .62); g.good[0] += inside ? dt / 10 : 0; P.set(dt, g.v * 1.6, 0, 0, 0); const p = M.toil(body, t * (.6 + g.v)); M.pose(body, p, Math.min(1, dt * 9)); g.snd = (g.snd || 0) - dt * g.v; if (g.snd < 0) { g.snd = .4; play("grind"); }
       if (g.t > 10) { g.phase = "press"; g.t = 0; g.hold = false; place(mx + 1.55, mz + 1.15, mx + 2.9, mz); shot(mx + 3.5, 2.7, mz + (tall ? 8 : 6), mx + 2.7, tall ? .7 : 1.25, mz); play("press"); }
     } else {
       if (g.burst > 0) { g.burst -= dt; g.f = Math.max(0, g.f - dt * 1.6); } else { g.f = clamp(g.f + (g.hold ? .44 : -.36) * dt, 0, 1); if (g.f > .985) { g.burst = 1.3; g.oops = (g.oops || 0) + 1; play("whack"); c.say("A mat burst. Too much pressure."); } }
-      g.good[1] += inside ? dt / 16 : 0; P.set(dt, 0, g.f, clamp(g.t / 16, 0, 1) * .98, g.burst > 0 ? 0 : inside ? 1 : g.f * .45); const p = M.toil(body, t * (g.hold ? 1.5 : .2)); p[11] += .32; p[14] += .32; M.pose(body, p, Math.min(1, dt * 9)); if (g.hold && (g.snd = (g.snd || 0) - dt) < 0) { g.snd = .34; play("drive"); }
+      g.good[1] += inside ? dt / 16 : 0; P.set(dt, 0, g.f, clamp(g.t / 16, 0, 1) * .98, g.burst > 0 ? 0 : inside ? 1 : g.f * .45); const p = M.toil(body, t * (g.hold ? 1.5 : .2)); p[11] += .32; p[14] += .32; M.pose(body, p, Math.min(1, dt * 9)); if (g.hold && (g.snd = (g.snd || 0) - dt) < 0) { g.snd = .36; play("creak"); }
       if (g.t > 16) { const s = clamp(.34 * Math.min(1, g.good[0] / .75) + .66 * Math.min(1, g.good[1] / .72) - (g.oops || 0) * .06, 0, 1); g.score = s; g.out = S.pressBy(k, 60, s); g.oops = 0; g.phase = "done"; W.beat = 0; play("award"); }
     } g.draw();
   };
