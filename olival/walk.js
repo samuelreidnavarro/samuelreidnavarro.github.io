@@ -1,11 +1,11 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.min.js?v=25";
-import * as M from "./people.js?v=25";
-import * as D from "./models.js?v=25";
-import { keepers } from "./npc.js?v=25";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ROAD } from "./map.js?v=25";
-import { JOBS, FOLK, RIDE, KG, SAPLING, KID } from "./sim.js?v=25";
+import * as T from "./three.min.js?v=26";
+import * as M from "./people.js?v=26";
+import * as D from "./models.js?v=26";
+import { keepers } from "./npc.js?v=26";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ROAD } from "./map.js?v=26";
+import { JOBS, FOLK, RIDE, KG, SAPLING, KID } from "./sim.js?v=26";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -75,7 +75,8 @@ export function walker(c) {
   const late = () => S.hour > 19.5 || S.hour < 5.5;
   function move(dt) {
     const [f, s] = input(), l = Math.hypot(f, s), run = key.shift || (stick && l > .92), n = count(), want = talk || me.busy || l < .12 ? 0 : (run ? RUN : PACE)[n] * fit() * Math.min(1, l); me.v += (want - me.v) * Math.min(1, dt * 9); if (me.v < .05) me.v = 0;
-    if (l > .12 && want) { const fx = -Math.sin(me.yaw), fz = -Math.cos(me.yaw), dir = Math.atan2(fx * f - fz * s, fz * f + fx * s); me.a += angle(dir - me.a) * Math.min(1, dt * 11); me.go = dir; }
+    if (l > .12 && want) { const fx = -Math.sin(me.yaw), fz = -Math.cos(me.yaw), dir = Math.atan2(fx * f - fz * s, fz * f + fx * s), da = angle(dir - me.a); me.a += da * Math.min(1, dt * 11); me.bank = (me.bank || 0) + (clamp(da, -1, 1) * clamp((me.v - 3) / 5, 0, 1) - (me.bank || 0)) * Math.min(1, dt * 8); me.go = dir; }
+    else me.bank = (me.bank || 0) * Math.exp(-dt * 10);
     if (me.v) {
       const dx = Math.sin(me.go), dz = Math.cos(me.go), g0 = floor(me.x, me.z), slopeAt = (ax, az) => (floor(me.x + ax * .45, me.z + az * .45) - g0) / .45;
       let mx = dx, mz = dz, rise = slopeAt(dx, dz);
@@ -90,7 +91,8 @@ export function walker(c) {
       const u = body.userData, st0 = Math.floor(u.step * 2); u.step += M.paces(me.v) * dt;
       /* every time a foot comes down */ if (me.y < floor(me.x, me.z) + .12 && Math.floor(u.step * 2) !== st0 && me.v > .5) c.step(me.room ? "wood" : onRoad(me.x, me.z).d < 2.4 ? "road" : "grass", me.v);
     }
-    const g = floor(me.x, me.z); if (me.vy > 0 || me.y > g + .05) { me.vy -= 17 * dt; me.y = Math.max(g, me.y + me.vy * dt); if (me.y === g) { if (me.vy < -3) c.step(me.room ? "wood" : "land", 7); me.vy = 0; } } else { me.vy = 0; me.y += (g - me.y) * Math.min(1, dt * 14); }
+    const g = floor(me.x, me.z); if (me.vy > 0 || me.y > g + .05) { me.vy -= 17 * dt; me.y = Math.max(g, me.y + me.vy * dt); if (me.y === g) { if (me.vy < -2.5) { c.step(me.room ? "wood" : "land", 7); me.land = clamp(-me.vy / 8.5, .25, 1); } me.vy = 0; } } else { me.vy = 0; me.y += (g - me.y) * Math.min(1, dt * 14); }
+    if (me.land > 0) me.land = Math.max(0, me.land - dt * 4.2);
   }
 
   /* ---- riding and driving ---- */
@@ -98,15 +100,21 @@ export function walker(c) {
     if (hands()) return say("Put the buckets down first, or load them."); const o = W.rides.get(r.id); if (!o) return; if (!r.free) r.free = { x: o.position.x, z: o.position.z, a: o.rotation.y, v: 0 }; S.takeRide(r.id); Object.assign(r.free, { v: 0, y: o.position.y }); me.ride = r.id; me.v = 0; me.still = 9; me.room = ""; play("drive"); shown = "";
     if (!me.toldDrive) { me.toldDrive = 1; say(touch ? "Push the stick up to go, sideways to turn, down to brake." : "W to go, S to brake, A and D to turn."); }
   }
-  const horn = () => { const r = ridden(); if (!r) return; play(r.kind === "donkey" ? "bray" : "horn"); for (const w of S.s.workers) if (w.st === "nap" && Math.hypot(w.x - me.x, w.z - me.z) < 18) { S.wake(w.id); say(`${w.name} is awake again.`); } };
+  const horn = () => { const r = ridden(); if (!r) return; play(r.kind === "donkey" ? "bray" : "horn"); if (r.kind === "donkey") r.brayAt = W.t; for (const w of S.s.workers) if (w.st === "nap" && Math.hypot(w.x - me.x, w.z - me.z) < 18) { S.wake(w.id); say(`${w.name} is awake again.`); } };
   function getOff() {
     const r = ridden(); me.ride = 0; shown = ""; c.motor(); if (!r || !r.free) return; const f = r.free, w = r.kind === "donkey" ? 1.15 : 1.7; let best = null; for (const s of [1, -1]) { const x = f.x + Math.cos(f.a) * w * s, z = f.z - Math.sin(f.a) * w * s, [sx, sz] = solid(x, z), d = Math.hypot(sx - x, sz - z) + Math.abs(ground(x, z) - ground(f.x, f.z)); if (!best || d < best[2] - .3) best = [sx, sz, d]; } me.x = best[0]; me.z = best[1]; me.y = ground(me.x, me.z); me.a = f.a; me.v = 0; f.v = 0; S.parkRide(r); r.speed = 0;
   }
   function drive(dt) {
     const r = ridden(); if (!r) return getOff(); const f = r.free, [top, acc, turn, rough] = DRIVE[r.kind]; let [g, s] = me.busy ? [0, 0] : input(); if (Math.abs(g) < .15) g = 0; if (Math.abs(s) < .12) s = 0; if (stick && !g && s) g = .35;
     const road = onRoad(f.x, f.z).d < 3, fx = Math.sin(f.a), fz = Math.cos(f.a), y0 = ground(f.x, f.z), hill = (ground(f.x + fx * 1.2, f.z + fz * 1.2) - y0) / 1.2, load = r.load / RIDE[r.kind].cap, max = top * (road ? 1 : rough) * (1 - .14 * load) * clamp(1 - hill * .55, .35, 1.12);
+    const prevV = f.v;
     if (g > 0 && f.v > -.1) f.v += clamp(max * g - f.v, -acc * 1.6, acc) * dt * 1.2; else if (g < 0 && f.v > .3) f.v -= acc * 2.6 * dt; else if (g < 0) f.v += (Math.max(-top * .3, -4) - f.v) * dt * 2; else if (g > 0) f.v += acc * 2.4 * dt; else f.v *= Math.pow(r.kind === "donkey" ? .08 : .34, dt); if (!g && Math.abs(f.v) < .12) f.v = 0;
     const bite = r.kind === "donkey" ? .45 + .55 * clamp(Math.abs(f.v) / 3, 0, 1) : clamp(Math.abs(f.v) / 4.5, 0, 1) * (1 - .35 * clamp(f.v / 18, 0, 1)); f.a -= s * turn * bite * dt * (f.v < -.1 ? -1 : 1);
+    /* smooth steering angle & dynamic suspension pitch/roll */
+    f.steer = (f.steer || 0) + (-s * .44 - (f.steer || 0)) * Math.min(1, dt * 10);
+    const dv = dt > .001 ? clamp((f.v - prevV) / dt / 18, -1, 1) : 0;
+    f.pitchDyn = (f.pitchDyn || 0) + (-dv * (r.kind === "donkey" ? .02 : .065) - (f.pitchDyn || 0)) * Math.min(1, dt * 8);
+    f.rollDyn = (f.rollDyn || 0) + (s * clamp(f.v / top, -.5, 1) * (r.kind === "donkey" ? .03 : .08) - (f.rollDyn || 0)) * Math.min(1, dt * 7);
     if (f.v) {
       const w = Math.sign(f.v), dx = Math.sin(f.a), dz = Math.cos(f.a), n = r.kind === "donkey" ? .9 : 1.7, rad = r.kind === "donkey" ? .6 : 1.02;
       const step = ground(f.x + dx * w * n, f.z + dz * w * n) - y0;
@@ -126,7 +134,7 @@ export function walker(c) {
       if (ground(x, z) < .3) f.v = 0; else { const m = Math.hypot(x - f.x, z - f.z), d = RIDE[r.kind]; f.x = x; f.z = z; if (d.fuel && m) { const e = m * d.fuel * (.8 + .4 * load) * 1.7; r.fuel += e; S.pay("fuel", e); } }
     }
     /* what you hear and what you leave behind */ if (r.kind === "donkey") { if (f.v && (me.hoof = (me.hoof || 0) - Math.abs(f.v) * dt) < 0) { me.hoof = .62; c.step("hoof", 5); } } else { const q = Math.abs(f.v) / top; c.motor(r.kind, clamp(q, 0, 1), Math.abs(g)); if (Math.abs(f.v) > 3 && !road && (me.dust = (me.dust || 0) - dt * Math.abs(f.v)) < 0) { me.dust = .9; for (const s of [-.7, .7]) W.puff(f.x - Math.sin(f.a) * 1.5 + Math.cos(f.a) * s, f.y + .25, f.z - Math.cos(f.a) * 1.5 - Math.sin(f.a) * s, .22 + Math.min(18, Math.abs(f.v)) * .016); } }
-    const h = (a, b) => ground(f.x + Math.sin(f.a) * a + Math.cos(f.a) * b, f.z + Math.cos(f.a) * a - Math.sin(f.a) * b), k = Math.min(1, dt * 10), y = ground(f.x, f.z) + .02; f.y = f.y === undefined ? y : f.y + (y - f.y) * Math.min(1, dt * 16); f.tilt = (f.tilt || 0) + (-Math.atan2(h(1.2, 0) - h(-1.2, 0), 2.4) - (f.tilt || 0)) * k; f.roll = (f.roll || 0) + (Math.atan2(h(0, .7) - h(0, -.7), 1.4) - (f.roll || 0)) * k; r.speed = f.v; r.s = 0; if (r.kind === "donkey" && f.v) f.y += Math.abs(Math.sin(W.t * 8)) * .008;
+    const h = (a, b) => ground(f.x + Math.sin(f.a) * a + Math.cos(f.a) * b, f.z + Math.cos(f.a) * a - Math.sin(f.a) * b), k = Math.min(1, dt * 10), y = ground(f.x, f.z) + .02; f.y = f.y === undefined ? y : f.y + (y - f.y) * Math.min(1, dt * 16); f.tilt = (f.tilt || 0) + (-Math.atan2(h(1.2, 0) - h(-1.2, 0), 2.4) + (f.pitchDyn || 0) - (f.tilt || 0)) * k; f.roll = (f.roll || 0) + (Math.atan2(h(0, .7) - h(0, -.7), 1.4) + (f.rollDyn || 0) - (f.roll || 0)) * k; r.speed = f.v; r.s = 0; if (r.kind === "donkey" && f.v) f.y += Math.abs(Math.sin(W.t * 8)) * .008;
     const q = SEAT[r.kind] || [0, .5, 0]; me.x = f.x + Math.sin(f.a) * q[2]; me.z = f.z + Math.cos(f.a) * q[2]; me.y = f.y + q[1]; me.a = f.a; me.v = f.v; body.rotation.y = f.a;
     me.still += dt; if (me.still > 1.1 && Math.abs(f.v) > .8) me.yaw += angle(f.a + (f.v < -1 ? 0 : Math.PI) - me.yaw) * Math.min(1, dt * 2.6); else if (me.first) me.yaw += angle(f.a - (me.ra === undefined ? f.a : me.ra)); me.ra = f.a;
   }
@@ -157,6 +165,12 @@ export function walker(c) {
     if (me.busy) { const b = me.busy; b.t += dt; const k = Math.min(1, b.t / b.len); if (b.k === "lift") { p = M.bend(o, k); if (k > .5 && !b.done) { b.done = true; b.fn(); } if (n && k > .5) prop = "hands"; } else if (b.k === "tip") { prop = "tip"; const h = M.tip(o, k); p = h.p; tipping(o, h, k, b); } else if (b.k === "hack") { p = hacking(o, b, dt); prop = "hoe"; } else if (b.k === "sleep") p = dozing(o, b, dt); else if (b.k === "shift") { p = M.toil(o, t * 1.6); shifting(b, dt); } if (k >= 1) { if (!b.done && b.fn) b.fn(); if (me.busy === b) me.busy = null; shown = ""; } }
     else if (r) p = r.kind === "donkey" ? M.mount(o, t, me.v) : M.sit(o, t, 1); else if (n) { prop = "hands"; } else if (talk) p = M.talk(o, t, true); else if (me.y > floor(me.x, me.z) + .14) { p = M.stand(t, o); p[17] = .34; p[18] = .16; p[19] = -.1; p[21] = .22; p[22] = -.22; p[23] = .5; p[10] = -.42; p[13] = .42; p[11] = p[14] = 1.15; p[6] = .12; } else p = me.v > .3 ? M.walk(o, Math.min(6, me.v)) : M.stand(t, o);
     if (prop === "hands") { const v = talk || me.busy ? 0 : me.v; if (n > 2) { const g = W.prop(o, "yoke", D.yoke), q = p || M.yoke(o, v); g.position.set(0, 1.52 + (u.p[1] - .93), -.02); g.rotation.z = Math.sin(u.step * 6.283) * .05; g.userData.b.forEach((b, i) => { b.visible = i === 0 || i === 3 || n === 4 || i === 2; b.rotation.x = Math.sin(u.step * 12.566 + i) * (v > .3 ? .1 : .02); b.position.y = -.95 + (v > .3 ? Math.sin(u.step * 12.566 + i) * .03 : 0); }); p = q; } else { p = p || M.buckets(o, v, n); W.pails(o, load.kg / 20, v > .3, n); } } else if (prop !== "tip" && prop !== "hoe") W.prop(o, "");
+    /* landing cushion, turn banking, and subtle head-look toward nearby interest */
+    if (!me.busy && !r && p) {
+      if (me.land > 0) { const sq = Math.sin(me.land * Math.PI); p[1] -= sq * .12; p[3] += sq * .18; p[6] += sq * .12; }
+      if (me.bank) p[4] += me.bank * .16;
+      if (!talk && me.v < 1.2 && near && near.x !== undefined) { const da = clamp(angle(Math.atan2(near.x - me.x, near.z - me.z) - me.a), -.65, .65); p[9] = p[9] * .3 + da * .7; }
+    }
     W.hero = r ? null : o.position; if (W.rooms.house.swing(dt, me.x, me.z)) play("creak"); M.pose(o, p, Math.min(1, dt * 11)); o.position.set(me.x, me.y, me.z); if (r) { o.rotation.set(r.free.tilt || 0, me.a, r.free.roll || 0, "YXZ"); } else { o.rotation.x = o.rotation.z = 0; o.rotation.y += angle(me.a - o.rotation.y) * Math.min(1, dt * 14); } if (me.first && !me.v && !talk && !me.busy && !r) me.a += angle(me.yaw + Math.PI - me.a) * Math.min(1, dt * 6);
   }
   /* olives run out of the bucket: into the crates, or into a basket */

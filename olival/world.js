@@ -1,11 +1,11 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.min.js?v=25";
-import * as D from "./models.js?v=25";
-import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level } from "./map.js?v=25";
-import { RIDE, HOUSES, KID, KG } from "./sim.js?v=25";
-import * as M from "./people.js?v=25";
-import { Room, ROOMS } from "./rooms.js?v=25";
-import { BigTree, farTree, N, U } from "./bigtree.js?v=25";
+import * as T from "./three.min.js?v=26";
+import * as D from "./models.js?v=26";
+import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level } from "./map.js?v=26";
+import { RIDE, HOUSES, KID, KG } from "./sim.js?v=26";
+import * as M from "./people.js?v=26";
+import { Room, ROOMS } from "./rooms.js?v=26";
+import { BigTree, farTree, N, U } from "./bigtree.js?v=26";
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = 600; /* olives drawn on a full tree: far away, and within the render distance */
 export const SIGHT = [12, 28, 60, 1e4];
@@ -196,7 +196,9 @@ export class World {
     /* tufts of dry grass on the terraces and around the farm */
     const G = [], gc = new T.Color(), gp = [], blade = (a, l, b) => { const c = Math.cos(a), n = Math.sin(a), w = .022; gp.push(c * .04 - n * w, 0, n * .04 + c * w, c * .04 + n * w, 0, n * .04 - c * w, c * (.04 + b), l, n * (.04 + b)); }; for (let i = 0; i < 7; i++) blade(i * .9 + .3 * (i % 3), .2 + .11 * (i * 7 % 5) / 4, .05 + .05 * (i % 3)); const gg = new T.BufferGeometry(); gg.setAttribute("position", new T.BufferAttribute(new Float32Array(gp), 3)); gg.setAttribute("normal", new T.BufferAttribute(new Float32Array(gp.map((_, i) => i % 3 === 1 ? 1 : 0)), 3));
     for (let i = 0, want = this.small ? 3200 : 9000; i < want * 1.6 && G.length < want; i++) { const x = lerp(TER.x0 - 12, 30, h2(i, 301)), z = lerp(TER.z - TER.n * TER.step - 6, TER.z + 9, h2(i, 302)); if (Math.abs(x - LANE) < 2.6 || noise(x * .22, z * .3) < .42 || riverAt(x, z) < 13 || onRoad(x, z).d < 2.4) continue; const u = (TER.z - (z - bend(x))) / TER.step, f = u - Math.floor(u); if (x < LANE && u > -1 && u < TER.n && f > .78 && f < .99) continue; G.push([x, z]); }
-    const gm = new T.InstancedMesh(gg, new T.MeshToonMaterial({ gradientMap: D.toon.gradientMap, side: T.DoubleSide }), G.length), Oo = new T.Object3D(); G.forEach((q, i) => { Oo.position.set(q[0], height(q[0], q[1]) - .02, q[1]); Oo.rotation.set(0, h2(i, 5) * 6, 0); Oo.scale.setScalar(.75 + h2(i, 7) * .9); Oo.updateMatrix(); gm.setMatrixAt(i, Oo.matrix); gm.setColorAt(i, gc.set(["#b9b26a", "#a5a85c", "#cdbd7c", "#8f9c55"][Math.floor(h2(i, 8) * 4)])); }); gm.receiveShadow = true; this.scene.add(gm);
+    const gmMat = new T.MeshToonMaterial({ gradientMap: D.toon.gradientMap, side: T.DoubleSide });
+    gmMat.onBeforeCompile = sh => { sh.uniforms.uTime = U.time; sh.vertexShader = "uniform float uTime;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n  vec3 gp = (instanceMatrix * vec4(0., 0., 0., 1.)).xyz;\n  float sway = sin(uTime * 1.9 + gp.x * .45 + gp.z * .35) * .07 + sin(uTime * 3.1 + gp.x * .9) * .025;\n  transformed.x += sway * position.y * 2.4; transformed.z += sway * .5 * position.y * 2.4;"); };
+    const gm = new T.InstancedMesh(gg, gmMat, G.length), Oo = new T.Object3D(); G.forEach((q, i) => { Oo.position.set(q[0], height(q[0], q[1]) - .02, q[1]); Oo.rotation.set(0, h2(i, 5) * 6, 0); Oo.scale.setScalar(.75 + h2(i, 7) * .9); Oo.updateMatrix(); gm.setMatrixAt(i, Oo.matrix); gm.setColorAt(i, gc.set(["#b9b26a", "#a5a85c", "#cdbd7c", "#8f9c55"][Math.floor(h2(i, 8) * 4)])); }); gm.receiveShadow = true; this.scene.add(gm);
   }
   grove() {
     const O = new T.Object3D(); this.O = O; this.slots = []; for (let i = 0; i < SLOTS; i++) { const q = slot(i); q.y = height(q.x, q.z); q.v = i % 3; q.ry = h2(i, 44) * 6.28; this.slots.push(q); }
@@ -335,11 +337,34 @@ export class World {
       if (r.st === "tied" && Math.abs(r.s - STOP.stable) < 1) { const n = idle[r.kind] = (idle[r.kind] || 0) + 1; if (r.kind === "pickup") { x = YARD[0] + 7.6 + n * 2.6; z = YARD[1] - 2.6; a = Math.PI; } else if (r.kind === "donkey") { x = YARD[0] + 13.4 + (n - 1) % 4 * 1.4; z = YARD[1] - 5.8 + Math.floor((n - 1) / 4) * 3; a = 0; } else { x = YARD[0] - 4.5 + n * 2.6; z = YARD[1] - 13.8; a = 0; } y = height(x, z); } else if (r.st === "tied") { const n = idle[near(r.s)] = (idle[near(r.s)] || 0) + 1, sd = 3 + n * 1.5; x = q.x - q.dz * sd; z = q.z + q.dx * sd; y = height(x, z) + .02; }
       /* where you drove it, or where you left it */ if (r.free) { const e = r.free; x = e.x; z = e.z; a = e.a; y = e.y === undefined ? this.lie(x, z) : e.y; u.gl = 1; } else if (u.gl > 0) { u.gl -= dt * .8; const k = 1 - Math.pow(.02, dt); x = o.position.x + (x - o.position.x) * k; z = o.position.z + (z - o.position.z) * k; y = this.lie(x, z) + .08; }
       let da = a - (o.userData.ang === undefined ? a : o.userData.ang); da = Math.atan2(Math.sin(da), Math.cos(da)); u.ang = (u.ang === undefined ? a : u.ang) + da * Math.min(1, dt * 7); o.position.set(x, y, z); o.rotation.set(r.stuck > 0 ? .25 : 0, u.ang, r.stuck > 0 ? .3 : 0); if (r.free) { u.ang = r.free.a; o.rotation.set(r.free.tilt || 0, u.ang, r.free.roll || 0, "YXZ"); } const go = r.by === -7 ? Math.abs(r.speed) > .2 : run && r.speed > 0 && r.by, extra = u.crates ? 0 : r.ob || 0; if (extra > .3 && !u.more) { u.more = D.bottles(4); const at = { donkey: [0, 1.72, -.1, .55], pickup: [0, .82, -1.75, .9], tractor: [0, 1.02, -3.7, 1] }[r.kind]; if (at) { u.more.position.set(at[0], at[1], at[2]); u.more.scale.setScalar(at[3]); u.more.children.forEach((c, i) => c.position.set(i % 2 ? .3 : -.3, 0, Math.floor(i / 2) * .46)); o.add(u.more); } } if (u.more) u.more.children.forEach((c, i) => { c.visible = extra > .3 && extra > i * 12; });
-      if (u.legs) { u.legs.forEach((l, i) => l.rotation.x = go ? Math.sin(this.t * (r.by === -7 ? 6 + Math.abs(r.speed) : 8) + (i === 0 || i === 3 ? 0 : Math.PI)) * .5 : 0); u.loads.forEach(h => { h.visible = f > .02; h.position.y = -.5 * (1 - f); }); if (go) o.position.y += Math.abs(Math.sin(this.t * 8)) * .05; } if (u.wheels && go) for (const [w, k] of u.wheels) w.rotation.x += r.speed * dt / k; if (u.heap) { u.heap.visible = f > .01; u.heap.position.y = lerp(u.lift[0], u.lift[1], f); } if (u.crates) u.crates.forEach((c, i) => c.visible = (r.ob || 0) / RIDE[r.kind].oil * u.crates.length > i + .05);
+      if (u.legs) {
+        const sp = r.by === -7 ? Math.abs(r.speed) : (go ? 4.6 : 0), ph = this.t * (r.by === -7 ? 6 + sp : 8);
+        u.legs.forEach((l, i) => l.rotation.x = go ? Math.sin(ph + (i === 0 || i === 3 ? 0 : Math.PI)) * .5 : 0);
+        u.loads.forEach(h => { h.visible = f > .02; h.position.y = -.5 * (1 - f); });
+        if (go) o.position.y += Math.abs(Math.sin(ph)) * .05;
+        /* lively donkey neck, ears & tail */
+        if (u.neck) {
+          const br = r.brayAt !== undefined && this.t - r.brayAt < 2.2 ? Math.sin((this.t - r.brayAt) / 2.2 * Math.PI) : 0;
+          const graze = !go && !br ? Math.max(0, Math.sin(this.t * .32 + r.id * 2.1) - .35) * .65 : 0;
+          u.neck.rotation.x = br ? -.34 * br + Math.sin(this.t * 14) * .04 * br : go ? .06 + Math.sin(ph * 2) * .09 : graze + Math.sin(this.t * 1.4 + r.id) * .025;
+          u.neck.rotation.y = !go && !br ? Math.sin(this.t * .55 + r.id * 3) * .18 : (r.free ? (r.free.steer || 0) * .35 : 0);
+        }
+        if (u.ears) u.ears.forEach((e, i) => { const tw = Math.pow(Math.max(0, Math.sin(this.t * (1.7 + i * .6) + r.id * 4)), 14); e.rotation.x = (go ? -.16 : 0) + tw * .28; e.rotation.z = (i ? -1 : 1) * (.04 + tw * .18); });
+        if (u.tail) u.tail.rotation.z = Math.sin(this.t * (go ? 6 : 2.3) + r.id * 1.7) * (go ? .16 : .34 * Math.pow(Math.max(0, Math.sin(this.t * .7 + r.id)), 4) + .06);
+      }
+      if (u.wheels && go) for (const [w, k] of u.wheels) w.rotation.x += r.speed * dt / k;
+      if (u.steer) { const wantSt = r.free ? (r.free.steer || 0) : clamp(da * 2.2, -.42, .42); u.st = (u.st || 0) + (wantSt - (u.st || 0)) * Math.min(1, dt * 10); for (const piv of u.steer) piv.rotation.y = u.st; }
+      /* subtle engine rumble & AI dust/exhaust */
+      if (r.kind !== "donkey" && (r.by === -7 || (run && r.by))) {
+        if (r.kind === "tractor" || r.kind === "ape") o.position.y += Math.sin(this.t * 42 + r.id) * .006;
+        if (r.by > 0 && go && r.s < STOP.mill && (u.dust = (u.dust || 0) - dt * Math.abs(r.speed)) < 0) { u.dust = 1.6; this.puff(x - Math.sin(u.ang) * 1.6, y + .28, z - Math.cos(u.ang) * 1.6, .28); }
+        if (r.kind === "tractor" && (u.exh = (u.exh || 0) - dt) < 0) { u.exh = .36; this.smoke(x + Math.sin(u.ang) * .95 + Math.cos(u.ang) * .28, y + 2.4, z + Math.cos(u.ang) * .95 - Math.sin(u.ang) * .28, .18); }
+      }
+      if (u.heap) { u.heap.visible = f > .01; u.heap.position.y = lerp(u.lift[0], u.lift[1], f); } if (u.crates) u.crates.forEach((c, i) => c.visible = (r.ob || 0) / RIDE[r.kind].oil * u.crates.length > i + .05);
     } for (const [id, o] of this.rides) if (o.userData.seen !== this.frame) { this.scene.remove(o); this.rides.delete(id); }
-    for (const c of this.cars) { const u = c.userData; if (run) { const e = this.eye, f = road(u.s + u.d * 5.6), f2 = road(u.s + u.d * 2.8); const stop = (e && (Math.hypot(e.x - f.x, e.z - f.z) < 4.4 || Math.hypot(e.x - f2.x, e.z - f2.z) < 3.6)) || s.rides.some(r => { const o = this.rides.get(r.id); return o && (Math.hypot(o.position.x - f.x, o.position.z - f.z) < 4.2 || Math.hypot(o.position.x - f2.x, o.position.z - f2.z) < 3.4); }); u.now = (u.now || 0) + ((stop ? 0 : u.v) - (u.now || 0)) * Math.min(1, dt * 6); u.s += u.d * u.now * dt; for (const w of u.wheels) w[0].rotation.x += u.now * dt / .28; } if (u.s > STOP.city + 11) u.d = -1; if (u.s < STOP.mill + 5) u.d = 1; const q = road(u.s), sd = u.d > 0 ? .8 : -.8; c.position.set(q.x - q.dz * sd, q.h + .12, q.z + q.dx * sd); c.rotation.y = Math.atan2(q.dx * u.d, q.dz * u.d); }
+    for (const c of this.cars) { const u = c.userData; if (run) { const e = this.eye, f = road(u.s + u.d * 5.6), f2 = road(u.s + u.d * 2.8); const stop = (e && (Math.hypot(e.x - f.x, e.z - f.z) < 4.4 || Math.hypot(e.x - f2.x, e.z - f2.z) < 3.6)) || s.rides.some(r => { const o = this.rides.get(r.id); return o && (Math.hypot(o.position.x - f.x, o.position.z - f.z) < 4.2 || Math.hypot(o.position.x - f2.x, o.position.z - f2.z) < 3.4); }); u.now = (u.now || 0) + ((stop ? 0 : u.v) - (u.now || 0)) * Math.min(1, dt * 6); u.s += u.d * u.now * dt; for (const w of u.wheels) w[0].rotation.x += u.now * dt / .28; } if (u.s > STOP.city + 11) u.d = -1; if (u.s < STOP.mill + 5) u.d = 1; const q = road(u.s), sd = u.d > 0 ? .8 : -.8, na = Math.atan2(q.dx * u.d, q.dz * u.d), cda = Math.atan2(Math.sin(na - (u.ca === undefined ? na : u.ca)), Math.cos(na - (u.ca === undefined ? na : u.ca))); u.ca = na; if (u.steer) { u.st = (u.st || 0) + (clamp(cda * 4, -.35, .35) - (u.st || 0)) * Math.min(1, dt * 10); for (const piv of u.steer) piv.rotation.y = u.st; } c.position.set(q.x - q.dz * sd, q.h + .12, q.z + q.dx * sd); c.rotation.y = na; }
     for (const k of ["mill", "own"]) { const r = this.rooms[k], on = s.press[k === "mill" ? "miller" : "own"].on && run; if (!r.busy) r.press.userData.set(dt * (run || 0), on ? .8 : 0, on ? .5 + .4 * Math.sin(this.t * .4) : 0, on ? (this.t * .05) % 1 : 0, on ? .7 : 0); }
-    this.boats.forEach((b, i) => { b.position.y = .35 + Math.sin(this.t * 1.2 + i) * .05; b.rotation.z = Math.sin(this.t * .9 + i) * .02; });
+    this.boats.forEach((b, i) => { b.position.y = .35 + Math.sin(this.t * 1.2 + i) * .05; b.rotation.z = Math.sin(this.t * .9 + i) * .025; b.rotation.x = Math.cos(this.t * .7 + i * 2) * .018; });
   }
   /* ---- light ---- */
   light() {
@@ -383,9 +408,29 @@ export class World {
     for (let j = 0, i = 0; j <= NZ; j++) for (let m = 0; m <= NX; m++, i++) { const u = m / NX * 2 - 1, v = j / NZ, f = car ? 2.1 + v * v * 24 : -4.5 + v * 11, w = car ? u * (1.3 + f * .36) : u * 5.5, X = x + s * f + k * w, Z = z + k * f - s * w; p.setXYZ(i, X, this.lie(X, Z) + .09, Z); const e = car ? (Math.exp(-Math.pow((Math.abs(u) - .36) * 2.7, 2)) * (1 - u * u)) * (1 - v) * Math.min(1, v * 9 + .25) * .85 : Math.max(0, 1 - Math.hypot(w, f - .6) / 5) * .36, q = e * night; c.setXYZ(i, q, q * .82, q * .5); } p.needsUpdate = c.needsUpdate = true;
   }
   lie(x, z) { const h = height(x, z), q = onRoad(x, z); if (q.d > 2.4) return h; const a = ROAD[q.k], b = ROAD[q.k + 1]; return Math.max(h, a[2] + (b[2] - a[2]) * q.t + .1); }
-  /* clouds of dust behind the wheels */
+  /* clouds of dust behind the wheels, and soft wisps of chimney/exhaust smoke */
   puff(x, y, z, s) { const l = this.puffs || (this.puffs = []); if (l.length < 60) l.push({ x: x + (Math.random() - .5) * .5, y, z: z + (Math.random() - .5) * .5, s: s * (.7 + Math.random() * .6), t: 0 }); }
-  dusty(dt) { const l = this.puffs; if (!l) return; if (!this.pm) { this.pm = new T.InstancedMesh(new T.IcosahedronGeometry(.5, 1), new T.MeshBasicMaterial({ color: "#d9bd8c", transparent: true, opacity: .42, depthWrite: false }), 60); this.pm.frustumCulled = false; this.scene.add(this.pm); } this.puffs = l.filter(p => (p.t += dt) < 1.1); const O = this.O; this.puffs.forEach((p, i) => { const k = p.t / 1.1; O.position.set(p.x, p.y + k * .9, p.z); O.rotation.set(p.x, p.t, 0); O.scale.setScalar(p.s * (.35 + 1.5 * k) * Math.min(1, (1 - k) * 2.2)); O.updateMatrix(); this.pm.setMatrixAt(i, O.matrix); }); this.pm.count = this.puffs.length; this.pm.instanceMatrix.needsUpdate = true; this.pm.material.color.set("#4a4a58").lerp(this.col.set("#d9bd8c"), this.wm.uniforms.day.value); }
+  smoke(x, y, z, s = .35) { const l = this.smokes || (this.smokes = []); if (l.length < 44) l.push({ x: x + (Math.random() - .5) * .16, y, z: z + (Math.random() - .5) * .16, s: s * (.8 + Math.random() * .4), t: 0, max: 3.4 + Math.random() * 1.4 }); }
+  dusty(dt) {
+    const O = this.O;
+    if (this.puffs) {
+      if (!this.pm) { this.pm = new T.InstancedMesh(new T.IcosahedronGeometry(.5, 1), new T.MeshBasicMaterial({ color: "#d9bd8c", transparent: true, opacity: .42, depthWrite: false }), 60); this.pm.frustumCulled = false; this.scene.add(this.pm); }
+      this.puffs = this.puffs.filter(p => (p.t += dt) < 1.1); this.puffs.forEach((p, i) => { const k = p.t / 1.1; O.position.set(p.x, p.y + k * .9, p.z); O.rotation.set(p.x, p.t, 0); O.scale.setScalar(p.s * (.35 + 1.5 * k) * Math.min(1, (1 - k) * 2.2)); O.updateMatrix(); this.pm.setMatrixAt(i, O.matrix); }); this.pm.count = this.puffs.length; this.pm.instanceMatrix.needsUpdate = true; this.pm.material.color.set("#4a4a58").lerp(this.col.set("#d9bd8c"), this.wm.uniforms.day.value);
+    }
+    /* farmhouse & tavern chimney smoke */
+    this.smAt = (this.smAt || 0) - dt;
+    if (this.smAt < 0) {
+      this.smAt = .45;
+      const hx = PLACE.house[0] + 2.4, hz = PLACE.house[1] - .96; this.smoke(hx, height(hx, hz) + 6.4, hz, .36);
+      const tx = PLACE.tavern[0] + 1.8, tz = PLACE.tavern[1] - .55; this.smoke(tx, height(tx, tz) + 5.9, tz, .32);
+    }
+    if (this.smokes) {
+      if (!this.smMesh) { this.smMesh = new T.InstancedMesh(new T.IcosahedronGeometry(.48, 1), new T.MeshBasicMaterial({ color: "#f2efe8", transparent: true, opacity: .34, depthWrite: false }), 44); this.smMesh.frustumCulled = false; this.scene.add(this.smMesh); }
+      this.smokes = this.smokes.filter(p => (p.t += dt) < p.max);
+      this.smokes.forEach((p, i) => { const k = p.t / p.max; O.position.set(p.x + k * 2.4 + Math.sin(p.t * 1.4 + p.x) * .25, p.y + k * 5.2, p.z + k * .8); O.rotation.set(p.t * .5, p.t * .7, 0); O.scale.setScalar(p.s * (.4 + 2.6 * k) * Math.min(1, k * 5) * Math.min(1, (1 - k) * 1.8)); O.updateMatrix(); this.smMesh.setMatrixAt(i, O.matrix); });
+      this.smMesh.count = this.smokes.length; this.smMesh.instanceMatrix.needsUpdate = true; this.smMesh.material.color.set("#5c6780").lerp(this.col.set("#f2efe8"), this.wm.uniforms.day.value);
+    }
+  }
   /* ---- the camera ---- */
   camera(dt) {
     if (this.shot) return this.film(dt); if (this.eye) return this.sight(dt);
@@ -419,6 +464,6 @@ export class World {
     if (x > TER.x0 - 3 && x < LANE - 2.5) { const u = (TER.z - (z - bend(x))) / TER.step, ro = Math.floor(u); let k = ro; if (k >= 0 && k < TER.n) { k = level(k); if (!s.terr.includes(k)) return { t: "terrace", id: k }; let b = -1, d = 4.2; for (let i = k * TER.per; i < (k + 1) * TER.per; i++) { const q = this.slots[i], e = Math.hypot(q.x - x, q.z - z); if (!s.trees[i] && e < d) { d = e; b = i; } } return b >= 0 ? { t: "slot", id: b } : null; } }
     for (const [k, r] of [["own", 6], ["stable", 4.5], ["house", 5.5], ["shed", 4.5], ["mill", 7], ["coop", 8], ["shop", 4], ["super", 8], ["tavern", 5], ["blue", 4.5], ["school", 5.5], ["family", 5], ["manor", 6.5]]) if (near(PLACE[k], r)) return { t: "place", id: k }; if (near([76 + VIL[0], 1 + VIL[1]], 10)) return { t: "place", id: "market" }; if (near([146, 6], 24)) return { t: "place", id: "city" }; if (near(PLACE.load, 5)) return { t: "place", id: "load" }; return null;
   }
-  frameAt(dt, run) { this.frame = (this.frame || 0) + 1; this.t += dt; this.camera(dt); this.light(); this.closeup(dt * (run ? 1 : .0001)); if (this.look.pitch < .6 || this.only !== undefined) { const m = Object.keys(this.sim.s.trees).filter(i => this.blocks(i)).join(); if (m !== this.hid) { this.hid = m; this.dirty = true; } } this.trees(dt); if (run) this.fall(dt); this.dusty(dt); this.wheels(dt * (run || 0), run > 0); this.trainGo(dt * (run || 0)); this.folk(dt, run || 0); this.beat = (this.beat || 0) - dt; if (this.beat < 0) { this.beat = .25; this.heaps(); } /* a slow computer gets fewer pixels instead of a slow game */
+  frameAt(dt, run) { this.frame = (this.frame || 0) + 1; this.t += dt; U.time.value = this.t; this.camera(dt); this.light(); this.closeup(dt * (run ? 1 : .0001)); if (this.look.pitch < .6 || this.only !== undefined) { const m = Object.keys(this.sim.s.trees).filter(i => this.blocks(i)).join(); if (m !== this.hid) { this.hid = m; this.dirty = true; } } this.trees(dt); if (run) this.fall(dt); this.dusty(dt); this.wheels(dt * (run || 0), run > 0); this.trainGo(dt * (run || 0)); this.folk(dt, run || 0); this.beat = (this.beat || 0) - dt; if (this.beat < 0) { this.beat = .25; this.heaps(); } /* a slow computer gets fewer pixels instead of a slow game */
     this.slow = (this.slow || 0) * .97 + (dt > .034 ? .03 : 0) * 1; if (this.slow > .8 && (this.lessAt || 0) < this.t && (this.less || 0) < 3) { this.less = (this.less || 0) + 1; this.lessAt = this.t + 5; this.slow = 0; this.size(); } if (this.less > 1 && this.big && !this.big.lean) { this.big.lean = true; for (const m of this.big.g.children) if (m.geometry.attributes.along) m.castShadow = false; } this.r.render(this.scene, this.cam); }
 }
