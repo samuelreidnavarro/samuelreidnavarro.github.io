@@ -1,11 +1,11 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.min.js?v=9";
-import * as M from "./people.js?v=9";
-import * as D from "./models.js?v=9";
-import { keepers } from "./npc.js?v=9";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ROAD } from "./map.js?v=9";
-import { JOBS, FOLK, RIDE, KG, SAPLING, KID } from "./sim.js?v=9";
+import * as T from "./three.min.js?v=10";
+import * as M from "./people.js?v=10";
+import * as D from "./models.js?v=10";
+import { keepers } from "./npc.js?v=10";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ROAD } from "./map.js?v=10";
+import { JOBS, FOLK, RIDE, KG, SAPLING, KID } from "./sim.js?v=10";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -124,7 +124,7 @@ export function walker(c) {
     if (me.ride) { const r = ridden(); if (r && Math.abs(r.free.v) < 1.5) more = { k: "ridemenu", id: r.id, txt: "Load and unload" }; return { k: "off", txt: "Get off" }; } if (me.busy) return null;
     for (const w of s.workers) { const o = W.people.get(w.id); if (o && o.visible) add(o.position.x, o.position.z, w.st === "drive" ? 3.6 : REACH, 0, { k: "person", id: w.id, txt: w.st === "nap" ? `Wake ${w.name}` : `Talk to ${w.name}` }); }
     for (const q of s.seek) { const o = W.seekers.get(q.id); if (o && o.visible) add(o.position.x, o.position.z, REACH, 0, { k: "seek", id: q.id, txt: `Talk to ${q.name}` }); } for (const f of s.folk) add(f.x, f.z, 2.4, .8, { k: "folk", id: f.id, txt: "Say hello" }); s.kids.forEach((k, i) => { if (k.day >= KID.born && W.kids[i].visible) add(k.x, k.z, 3, 0, { k: "kid", id: k.id, txt: `Talk to ${k.name}` }); });
-    for (const n of W.npc) if (n.room === "hall" || n.room === me.room) add(n.x, n.z, n.room === "hall" ? 3.2 : 4.2, -.6, { k: "npc", id: n.id, txt: `Talk to ${n.name}` }); if (me.room === "own" && s.ownPress) { const q = W.rooms.own.world(-1, -1); add(q[0], q[1], 4.4, -1, { k: "npc", id: "own", txt: "Use the press" }); }
+    for (const n of W.npc) if (n.room === "hall" || n.room === "order" || n.room === me.room) add(n.x, n.z, n.room === "hall" ? 3.2 : 4.2, -.6, { k: "npc", id: n.id, txt: `Talk to ${n.name}` }); if (me.room === "own" && s.ownPress) { const q = W.rooms.own.world(-1, -1); add(q[0], q[1], 4.4, -1, { k: "npc", id: "own", txt: "Use the press" }); }
     if (me.room === "house") { const h = W.rooms.house, at = (a, b, r, o) => { const q = h.world(a, b); add(q[0], q[1], r, 0, o); }; at(2, -1.2, 2.2, { k: "home", txt: late() ? "Sleep until morning" : "Your bed" }); at(-2.2, .6, 2.1, { k: "table", txt: "Sit down and eat" }); at(3.3, 1.9, 1.7, { k: "chest", txt: "Count your money" }); }
     if (!me.room) {
       if (l) add(CRATES[0], CRATES[1], 4.2, -1.5, { k: "crates", txt: "Empty into the crates" }); else if (s.pile > 1) add(CRATES[0], CRATES[1], 3.4, 1.2, { k: "scoop", txt: "Fill a bucket from the crates" }); if (count() < 4) for (const b of s.buckets) add(b.x, b.z, 2.5, -.4, { k: "bucket", txt: l ? "Take another bucket" : `Take a bucket, ${Math.round(Math.min(10, b.kg))} kg` });

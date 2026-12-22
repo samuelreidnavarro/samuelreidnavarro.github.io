@@ -1,5 +1,5 @@
 /* Olival: the farm itself, with nothing drawn. Every tree, picker, donkey and litre is followed one by one. */
-import { bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along } from "./map.js?v=9";
+import { bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along } from "./map.js?v=10";
 
 export const DAY = 640;                /* seconds in a day at normal speed */
 export const KG = 36, CYCLE = 5, GROWN = 5;  /* a grown tree carries 36 kg, ripe after five days; a sapling needs five days to grow up */
@@ -62,6 +62,11 @@ export const SLIDERS = {
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)];
 const HOMES = { quinta: [PLACE.house[0], PLACE.house[1] + 4], village: [0, 0] };
 
+/* people who order oil and wait for it by the road: name, what for, x, z, the way they talk */
+export const ORDERS = [
+  ["Padre Anselmo", "for the church lamps and the kitchen", -73, -85, "The Lord provides, but today it is you."], ["Dona Olímpia", "for her daughter's wedding", -43, -87, "Two hundred guests, and my sister forgot the oil!"], ["Vasco Fontes", "for his picnic for forty cyclists", 49, -42, "They eat like horses, these cyclists."], ["Irmã Benedita", "for the pilgrims on the road", 27, -10, "Hungry feet, hungry people."],
+  ["Mateus Rolo", "for the grill by the river", 74, 5, "The sardines are already on the fire."], ["Dona Clotilde", "for her guest house", 99, 14, "The Germans want bread with oil for breakfast."], ["Capitão Brito", "for the river boat", 104, 6, "We leave with the tide. Well, there is no tide, but we leave."], ["Yara Lemos", "for her restaurant in the city", 144, 7, "The critic comes tonight. I need the good one."]
+];
 export class Sim {
   constructor() {
     this.on = () => {}; this.shut = -1;
@@ -378,6 +383,16 @@ export class Sim {
   /* you sell across the table */
   sellAt(n, price) { const s = this.s, m = s.market, x = Math.min(n, Math.floor(m.stock)); if (x <= 0) return 0; m.stock -= x; this.earn("market", x * price); this.pay("bottles", x * BOTTLE); this.page.sold += x; s.st.sold += x; s.mine.sold = 1; return x * price; }
 
+  /* once a day somebody needs oil quickly and pays well for it, if it is there in time. s.fame grows with every delivery */
+  orders() {
+    const s = this.s, o = s.order; if (o) { if (o.done ? s.t > o.done + 14 : s.t > o.end) { s.order = null; if (!o.done) this.on("late", o); } return; } const h = this.hour; if (h < 7.5 || h > 14 || s.orderDay === this.day || !s.mine.pressed && !s.mine.sold && this.day < 1) return;
+    const have = s.market.stock * .5 + Object.values(s.press).reduce((a, m) => a + m.oil, 0) + s.rides.reduce((a, r) => a + this.bottles(r), 0); if (have < 4) return; s.orderDay = this.day; let i = Math.floor(Math.random() * ORDERS.length); if (i === s.lastOrder) i = (i + 1) % ORDERS.length; s.lastOrder = i; const q = ORDERS[i], n = Math.round(clamp(have * (.35 + Math.random() * .4), 4, 12 + 4 * (s.fame || 0)));
+    s.order = { id: ++s.uid, i, name: q[0], x: q[2], z: q[3], n: Math.min(48, n), price: Math.round(9.3 * this.mult(.8) * (1.3 + Math.random() * .25 + Math.min(.3, (s.fame || 0) * .02)) * 2) / 2, from: s.t, end: s.t + DAY * (7 + Math.random() * 3) / 24, done: 0 }; this.on("order", s.order);
+  }
+  /* what the order still brings now: a fifth more if you are there in the first half of the time */
+  tip(o) { return this.s.t < (o.from + o.end) / 2 ? 1.2 : 1; }
+  bring(l) { const s = this.s, o = s.order; if (!o || o.done) return 0; let left = o.n, q = 0; for (const r of l) { const x = this.takeB(r, left); q += (r.q || .8) * x; left -= x; } const x = o.n - left; if (x < .5) return 0; const e = x * o.price * this.tip(o) * (q / x < .5 ? .7 : 1); this.earn("orders", e); this.pay("bottles", x * BOTTLE); this.page.sold += x; s.st.sold += x; if (left < 1) { o.done = s.t; s.fame = (s.fame || 0) + 1; } else o.n = left; return e; }
+
   /* ---- one step ---- */
   step(dt) { while (dt > 0) { const d = Math.min(.1, dt); this.tick(d); dt -= d; } }
   tick(dt) {
@@ -385,7 +400,7 @@ export class Sim {
     for (const i in s.trees) { const t = s.trees[i]; if (t.age < 1) t.age = Math.min(1, t.age + part / GROWN * (.5 + .5 * s.soil)); if (t.age < .35 || t.by) continue; if (t.r < 1) { const d = Math.min(1 - t.r, part / CYCLE * grow); t.r += d; t.kg += KG * d * t.age; } }
     s.soil = clamp(s.soil + (.35 - s.set.spray / 100) * .035 * part, .25, 1.25); s.pileAge += s.pile > 0 ? part : -s.pileAge; for (const k in s.press) { const m = s.press[k]; m.age += m.kg > 0 ? part : -m.age; }
     for (const w of s.workers) this.person(w, dt); for (const r of s.rides) if (!r.by) { r.speed = 0; r.why = r.mine ? "you left it here" : r.load > 1 || this.need(r) > 0 ? "waits for a driver" : ""; } this.press(dt); this.square(dt);
-    if (this.day !== d0) this.night();
+    this.orders(); if (this.day !== d0) this.night();
   }
   /* the boss calls people over: somebody strolls across the square, and comes to the stall when asked */
   stroll() { const s = this.s, l = Math.random() < .5 ? 1 : -1, z = VIL[1] - 5 + Math.random() * 10, X = VIL[0] + 74, c = { id: ++s.uid, x: X - l * 17, z, hx: X + l * 17, hz: z + Math.random() * 3, n: Math.floor(Math.random() * s.market.stalls), st: "stroll", t: 0, a: 0, path: [[X + l * 17, z]], to: -1, k: -1 }; s.folk.push(c); return c; }
