@@ -1,14 +1,14 @@
 /* Olival: the clock, the fingers and the panels. The farm is in sim.js, the picture in world.js. */
-import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB } from "./sim.js?v=22";
-import { World } from "./world.js?v=22";
-import { TER, PLACE, STOP, VIL, level, slot, height } from "./map.js?v=22";
-import { U } from "./bigtree.js?v=22";
-import * as M from "./people.js?v=22";
-import * as D from "./models.js?v=22";
-import * as T from "./three.min.js?v=22";
-import { walker, moodWord } from "./walk.js?v=22";
-import { chart, NAMES } from "./chart.js?v=22";
-import { pressing, selling } from "./games.js?v=22";
+import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB } from "./sim.js?v=23";
+import { World } from "./world.js?v=23";
+import { TER, PLACE, STOP, VIL, level, slot, height } from "./map.js?v=23";
+import { U } from "./bigtree.js?v=23";
+import * as M from "./people.js?v=23";
+import * as D from "./models.js?v=23";
+import * as T from "./three.min.js?v=23";
+import { walker, moodWord } from "./walk.js?v=23";
+import { chart, NAMES } from "./chart.js?v=23";
+import { pressing, selling } from "./games.js?v=23";
 
 const $ = id => document.getElementById(id), KEY = "olival:save", eur = (x, d) => { const a = Math.abs(x), n = d === undefined ? (a < 100 ? 2 : 0) : d; return (x < 0 ? "−" : "") + "€" + a.toLocaleString("en", { minimumFractionDigits: n, maximumFractionDigits: n }); }, kg = x => Math.round(x) + " kg", li = x => (x < 10 ? x.toFixed(1) : Math.round(x)) + " L", pc = x => Math.round(x * 100) + "%", esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
 const S = new Sim(); try { const t = localStorage.getItem(KEY); if (t) S.load(t); } catch (e) { /* start again */ }
@@ -97,7 +97,7 @@ function card() {
   if (c.t === "person") { const w = s.workers.find(w => w.id === c.id); if (!w) return ""; const st = FOLK[w.kind].stay; return top(esc(w.name), w.kid ? "Your child" : FOLK[w.kind].name + ", " + w.age, face(w)) + `<p>${doing(w)}</p>` + (w.job === "pick" || w.job === "carry" ? full("Buckets", w.load, w.job === "carry" ? 40 : 20, " kg") : "") + (w.kid ? "" : `<div class="kv"><span>Mood</span><b>${moodWord(S.mood(w))}${w.push > s.t ? ", hurrying" : ""}</b></div>${bar(S.mood(w), S.mood(w) < .42 ? "out" : "")}`) + row("Costs", S.wage(w) ? eur(S.wage(w)) + " a day" : "nothing") + (w.job === "pick" ? row("Picked today", kg(w.today)) : w.job === "drive" ? row("Moved today", Math.round(w.today)) : "") + row("Sleeps", w.home === "quinta" || w.kid ? "in the family house" : FOLK[w.kind].bed ? "in a bed you provide" : "at home in the village") + (st ? row("Stays", st - w.day + " more days") : "") + (S.boost(w.job) > 1 ? row("Spirits", "+" + pc(S.boost(w.job) - 1)) : "") + `<p class="q">${esc(w.about)}</p>${stats(w)}<div class="row2">${jobs(w)}${act("find:person:" + w.id, "Show on the map")}</div>`; }
   if (c.t === "ride") { const r = s.rides.find(r => r.id === c.id); if (!r) return ""; const d = RIDE[r.kind], by = s.workers.find(w => w.id === r.by), k = r.kind === "donkey" ? ["Left basket", "Right basket"] : null; return top(r.name, d.name, ridePic(r.kind)) + `<p>${riding(r)}</p>` + (k ? full(k[0], Math.min(20, r.load), 20, " kg") + full(k[1], Math.max(0, r.load - 20), 20, " kg") : full("Olives", r.load, d.cap, " kg")) + (r.ob > .5 || d.job === "oil" ? full("Bottles", r.ob || 0, d.oil, "") : "") + row("Driver", by ? esc(by.name) : "nobody") + row("Sleeps", r.kind === "donkey" ? "in the stable" : d.job === "oil" ? "at the press" : "in the shed") + row("Costs", eur(d.keep) + " a day" + (d.fuel ? " and fuel" : "")) + (d.fuel ? row("Fuel so far", eur(r.fuel)) : "") + row("Trips", r.trips) + ``; }
   if (c.t === "tree") { const t = s.trees[c.id]; if (!t) return ""; const by = s.workers.find(w => w.tree === t.i); return top(t.age < 1 ? "Young olive tree" : "Olive tree", `Terrace ${Math.floor(t.i / TER.per) + 1}, place ${t.i % TER.per + 1}`) + (t.age < 1 ? `<div class="kv"><span>Grown</span><b>${pc(t.age)}</b></div>${bar(t.age)}` : "") + full("Olives", t.kg, KG, " kg") + (t.net > .5 ? row("On the net", kg(t.net)) : "") + `<div class="kv"><span>Ripe</span><b>${pc(t.r)}</b></div>${bar(t.r, "ripe")}` + ripe(t) + (by ? `<p>${esc(by.name)} is working here.</p>` : "") + (c.ask ? `<p class="warn">Cut this tree down? ${t.age < 1 ? "It is still growing." : "It took days to grow, and it will not come back."}</p><div class="row2">${act("fell:" + t.i, "Yes, cut it down", false, "red")}${act("spare", "No, keep it", false, "quiet")}</div>` : `<div class="row2">${act("join:tree:" + t.i, "Harvest it", t.kg < 4 || !!t.by)}${act("askfell", "Cut down", !!t.by, "quiet")}</div>`); }
-  if (c.t === "slot") return top("An empty place", `Terrace ${Math.floor(c.id / TER.per) + 1}`) + `<p>A young tree bears its first olives after a few days and is grown after five days.</p>${act("plantat:" + c.id, `Plant a tree<small>${eur(SAPLING, 0)}</small>`, !S.can(SAPLING))}`;
+  if (c.t === "slot" && !S.free(c.id)) return top("Wild giestas", `Terrace ${Math.floor(c.id / TER.per) + 1}`) + `<p>Go there and cut them down. Then there is room for a tree.</p>`; if (c.t === "slot") return top("An empty place", `Terrace ${Math.floor(c.id / TER.per) + 1}`) + `<p>A young tree bears its first olives after a few days and is grown after five days.</p>${act("plantat:" + c.id, `Plant a tree<small>${eur(SAPLING, 0)}</small>`, !S.can(SAPLING))}`;
   if (c.t === "terrace") return top(`Terrace ${c.id + 1}`, "Not yours yet") + `<p>Overgrown, but the walls are good. Room for ${TER.per} trees.</p>${act("terrace:" + c.id, `Buy<small>${eur(TERRACE[c.id], 0)}</small>`, !S.can(TERRACE[c.id]))}`;
   if (c.t === "seek") { const p = s.seek.find(q => q.id === c.id); if (!p) return ""; const w = S.why(p); return top(esc(p.name), FOLK[p.kind].name + ", " + p.age, face(p)) + `<p>${esc(p.about)}</p>${stats(p)}${FOLK[p.kind].stay ? row("Stays", FOLK[p.kind].stay + " days") : ""}${w ? `<p class="warn">${w}</p>` : ""}${act("hire:" + p.id, `Hire<small>${eur(p.wage, 0)} a day${FOLK[p.kind].fee ? ", " + eur(FOLK[p.kind].fee, 0) + " first" : ""}</small>`, !!w)}`; }
   const id = c.id; if (id === "own") return top("A place for your own press", "At the quinta") + `<p>${PRESS.own.text}</p>${act("buypress", `Build it<small>${eur(PRESS.own.price, 0)}</small>`, !S.can(PRESS.own.price))}`;

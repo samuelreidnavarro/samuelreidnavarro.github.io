@@ -1,5 +1,5 @@
 /* Olival: the farm itself, with nothing drawn. Every tree, picker, donkey and litre is followed one by one. */
-import { bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along } from "./map.js?v=22";
+import { bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along } from "./map.js?v=23";
 
 export const DAY = 640;                /* seconds in a day at normal speed */
 export const KG = 36, CYCLE = 5, GROWN = 5;  /* a grown tree carries 36 kg, ripe after five days; a sapling needs five days to grow up */
@@ -367,8 +367,11 @@ export class Sim {
   buyPress() { if (this.s.ownPress || !this.can(PRESS.own.price)) return false; this.pay("invest", PRESS.own.price); this.s.ownPress = 1; this.s.set.press = "own"; return true; }
   usePress(k) { if (k === "own" && !this.s.ownPress) return false; this.s.set.press = k; return true; }
   /* ---- buying land, trees and houses ---- */
-  plant(i) { const k = Math.floor(i / TER.per); if (this.s.trees[i] || !this.s.terr.includes(k) || !this.can(SAPLING)) return false; this.pay("invest", SAPLING); this.s.trees[i] = { i, age: .02, kg: 0, r: 0, net: 0 }; return true; }
-  fell(i) { const t = this.s.trees[i]; if (!t) return false; delete this.s.trees[i]; for (const w of this.s.workers) if (w.tree === i) { w.tree = -1; if (w.st !== "nap") w.st = "seek"; } return true; }
+  /* wild broom, giesta, grows on every place that nobody has worked; it has to be cut down before a tree can go there */
+  free(i) { return !!(this.s.clear && this.s.clear[i]); }
+  clear(i) { if (this.s.trees[i] || !this.s.terr.includes(Math.floor(i / TER.per))) return false; (this.s.clear || (this.s.clear = {}))[i] = 1; return true; }
+  plant(i) { const k = Math.floor(i / TER.per); if (this.s.trees[i] || !this.s.terr.includes(k) || !this.free(i) || !this.can(SAPLING)) return false; this.pay("invest", SAPLING); this.s.trees[i] = { i, age: .02, kg: 0, r: 0, net: 0 }; return true; }
+  fell(i) { const t = this.s.trees[i]; if (!t) return false; delete this.s.trees[i]; (this.s.clear || (this.s.clear = {}))[i] = 1; for (const w of this.s.workers) if (w.tree === i) { w.tree = -1; if (w.st !== "nap") w.st = "seek"; } return true; }
   buyTerrace(k) { if (this.s.terr.includes(k) || !this.can(TERRACE[k])) return false; this.pay("invest", TERRACE[k]); this.s.terr.push(k); return true; }
   buyHouse(h) { if (this.s.house[h] || !this.can(HOUSES[h].price)) return false; this.pay("invest", HOUSES[h].price); this.s.house[h] = 1; return true; }
   extra(k) { const c = k === "stall" ? STALL * this.s.market.stalls : k === "stable" ? 320 : 550; if (!this.can(c) || (k === "stall" && this.s.market.stalls >= 4) || (k !== "stall" && this.s[k] >= 6)) return false; this.pay("invest", c); if (k === "stall") this.s.market.stalls++; else this.s[k] += 2; return true; }
@@ -444,7 +447,7 @@ export class Sim {
   goal() {
     const s = this.s, n = Object.keys(s.trees).length, y = s.mine, g = [
       ["beat", "Walk to a ripe tree and beat it", y.beat], ["up", "Take buckets up to the crates, or put them on the donkey", y.up], ["mill", "Load the pickup and bring the olives to a press", y.press], ["pressed", "Talk to the miller and press your olives yourself", y.pressed], ["stall", "Load the oil and bring it to your stall in the village", y.stall], ["sell", "Stand behind the stall and sell", y.sold],
-      ["hire", "Talk to somebody outside the tavern and hire them", s.workers.length >= 4], ["plant", "Plant four more trees on your terrace", n >= 8], ["carry", "Let one person only carry buckets", s.workers.some(w => w.job === "carry")], ["terr", "Buy a second terrace from Dona Amélia on the square", s.terr.length >= 2], ["donkey", "Buy a second donkey at the garage", s.rides.filter(r => r.kind === "donkey").length >= 2],
+      ["hire", "Talk to somebody outside the tavern and hire them", s.workers.length >= 4], ["plant", "Cut the giestas on your terrace and plant four trees there", n >= 8], ["carry", "Let one person only carry buckets", s.workers.some(w => w.job === "carry")], ["terr", "Buy a second terrace from Dona Amélia on the square", s.terr.length >= 2], ["donkey", "Buy a second donkey at the garage", s.rides.filter(r => r.kind === "donkey").length >= 2],
       ["super", "Drive oil to the supermarket and sell it there", y.super], ["house", "Buy a house, so that people from far away have a bed", !!(s.house.blue || s.house.school)], ["city", "Sell oil in the city, over the bridge", (s.done.city = s.done.city || s.sent.city > 0)], ["tractor", "Buy a tractor at the garage", s.rides.some(r => r.kind === "tractor")], ["forty", "Let 32 trees grow", n >= 32], ["kid", "Buy a bigger family house and have a child", this.family()[0] > 0], ["press", "Build your own press at the quinta", !!s.ownPress], ["all", "Let 64 trees grow", n >= 64]
     ]; const o = g.find(q => !q[2] && !s.done[q[0]]); for (const q of g) if (q[2]) s.done[q[0]] = 1; return o ? { id: o[0], text: o[1], n: g.indexOf(o) + 1, of: g.length } : null;
   }

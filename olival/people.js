@@ -1,7 +1,7 @@
 /* Olival: the people. One skinned body each, with a face, clothes and shoes. A pose says where hands, feet, hips and head
    should be, and the elbows and knees follow. Poses flow into each other. */
-import * as T from "./three.min.js?v=22";
-import { cloth, ink } from "./models.js?v=22";
+import * as T from "./three.min.js?v=23";
+import { cloth, ink } from "./models.js?v=23";
 const V = (x, y, z) => new T.Vector3(x, y, z), lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, sin = Math.sin, cos = Math.cos;
 
 /* bones: 0 hips 1 chest 2 head, then upper arm, forearm (left 3 4, right 5 6), then thigh, shin, foot (left 7 8 9, right 10 11 12) */
@@ -131,6 +131,8 @@ export function beat(o, t, k, feet) {
   p[2] = lerp(.075, -.085, hip); p[1] -= .045 * (1 - hip) + .015 * hit; p[0] = lerp(-.03, .035, hip); p[5] = lerp(.2, -.24, hip); p[3] = lerp(.13, -.1, up); p[6] = lerp(.13, -.15, up) + hit * .03; p[7] = lerp(.12, -.26, up); p[8] = -.6 + .1 * low + hit * .04; p[9] = lerp(-.2, .22, hip); p[24] = .7;
   if (!feet) { p[16] = -.15; p[18] = .22; p[20] = .18; p[22] = -.24; p[21] = lerp(.17, .1, hip); p[23] = lerp(.62, .05, hip); p[19] = lerp(0, -.12, hip); } return { p, b, d };
 }
+/* the hoe comes up over the shoulder and down into the roots */
+export function chop(o, t, k) { const p = stand(t, o, 0), up = k < .55 ? smooth(k / .5) : 1 - Math.pow(clamp01((k - .58) / .16), 1.8), a = lerp(-.62, 2.05, up), b = V(.04, lerp(.86, 1.36, up), lerp(.34, .3, up)), d = V(0, sin(a), cos(a)); grip(p, b, d, .06, .5); p[10] = -.05; p[13] = .08; p[1] -= .13 * (1 - up); p[2] = lerp(-.1, -.03, up); p[3] = lerp(.52, -.08, up); p[6] = lerp(.3, -.06, up); p[8] = lerp(-.12, .1, up); p[9] = 0; p[16] = -.17; p[18] = -.16; p[20] = .17; p[22] = .24; p[24] = .8; return { p, b, d }; }
 /* the shaker: legs apart, the machine at the hip, everything trembles */
 export function shaker(o, t, on, feet) { const p = feet || stand(t, o, 0), j = on ? .012 : 0, b = V(.24 + sin(t * 71) * j, .98 + sin(t * 83) * j, .05), d = V(-.1, 1, .5).normalize(); grip(p, b, d, .1, .62); p[1] -= .05; p[3] = .03; p[6] = -.05 + sin(t * 77) * j * .8; p[8] = -.6; if (!feet) { p[16] = -.2; p[18] = .2; p[20] = .2; p[22] = -.16; } p[24] = .8; return { p, b, d }; }
 /* bent over, pushing the rolled net along */

@@ -1,11 +1,11 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.min.js?v=22";
-import * as D from "./models.js?v=22";
-import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level } from "./map.js?v=22";
-import { RIDE, HOUSES, KID, KG } from "./sim.js?v=22";
-import * as M from "./people.js?v=22";
-import { Room, ROOMS } from "./rooms.js?v=22";
-import { BigTree, farTree, N, U } from "./bigtree.js?v=22";
+import * as T from "./three.min.js?v=23";
+import * as D from "./models.js?v=23";
+import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level } from "./map.js?v=23";
+import { RIDE, HOUSES, KID, KG } from "./sim.js?v=23";
+import * as M from "./people.js?v=23";
+import { Room, ROOMS } from "./rooms.js?v=23";
+import { BigTree, farTree, N, U } from "./bigtree.js?v=23";
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = 600; /* olives drawn on a full tree: far away, and within the render distance */
 export const SIGHT = [12, 28, 60, 1e4];
@@ -135,6 +135,15 @@ export class World {
   }
   knock(n) { const b = this.big; if (n > 0 && U.gripA.value > 0 && this.only === undefined) { const l = b.o.filter(o => !o.st && o.limb === U.grip.value).slice(0, n); for (const o of l) b.loose(o, .7); n -= l.length; if (n < 1) return; } const on = b.o.map((o, k) => k).filter(k => b.o[k].st === 0); if (!on.length || n < 1) return; const c = b.home[on[Math.floor(Math.random() * on.length)]], l = on.sort((x, y) => b.home[x].distanceTo(c) - b.home[y].distanceTo(c)).slice(0, n); U.hit.value.copy(b.world(l[0])); U.hitT.value = 0; U.power.value = .9; for (const k of l) b.loose(b.o[k]); }
   shown(t) { return Math.round(P * clamp(t.kg / KG, 0, 1)); }
+  /* giestas on every place that was never worked, a stake with a ribbon where you can plant. While somebody hacks at one it shakes and gets smaller */
+  broom() {
+    const s = this.sim.s, sig = s.terr.length + "|" + Object.keys(s.trees).join() + "|" + Object.keys(s.clear || {}).join() + "|" + (this.cut ? this.cut.i + this.cut.k.toFixed(3) + this.cut.w.toFixed(2) : ""); if (sig === this.broomed) return; this.broomed = sig;
+    if (!this.gi) { const g = D.giesta(), st = D.stake(), mk = (a, m) => { const q = new T.InstancedMesh(a, m, SLOTS * 3); q.frustumCulled = false; this.scene.add(q); return q; }; this.gi = mk(g, D.toon); this.gi.castShadow = this.gi.receiveShadow = true; this.st = [mk(st, D.toon), mk(D.hull(st, .016), D.ink)]; this.st[0].castShadow = true; }
+    const O = this.O; let n = 0, m = 0; for (let i = 0; i < SLOTS; i++) { if (s.trees[i]) continue; const q = this.slots[i], own = s.terr.includes(q.k), c = this.cut && this.cut.i === i ? this.cut : null;
+      if (!(s.clear && s.clear[i])) for (let j = 0; j < (own ? 3 : 1); j++) { const a = q.ry + j * 2.1, r = j ? .75 : .1, x = q.x + Math.cos(a) * r, z = q.z + Math.sin(a) * r, f = c ? clamp(1 - (c.k * 3 - j) , 0, 1) : 1; if (f <= 0) continue; O.position.set(x, height(x, z) - .04, z); O.rotation.set(c ? c.w * .16 : 0, a * 3, c ? (1 - f) * 1.1 + c.w * .1 : 0); O.scale.setScalar((own ? .72 : 1.05) * (1 + h2(i, 310 + j) * .5) * (.35 + .65 * f)); O.updateMatrix(); this.gi.setMatrixAt(n++, O.matrix); }
+      if (own) { const x = q.x + 1.25, z = q.z + .7; O.position.set(x, height(x, z) - .03, z); O.rotation.set(.04, q.ry, -.05); O.scale.setScalar(1); O.updateMatrix(); for (const e of this.st) e.setMatrixAt(m, O.matrix); m++; } }
+    this.gi.count = n; for (const e of this.st) e.count = m; for (const e of [this.gi, ...this.st]) e.instanceMatrix.needsUpdate = true;
+  }
   spot(i, k, out) { const q = this.slots[i], t = this.sim.s.trees[i], s = this.scale(t), p = this.kinds[q.v].t.spots[k % this.kinds[q.v].t.spots.length], c = Math.cos(q.ry), n = Math.sin(q.ry); out = out || new T.Vector3(); return out.set(q.x + (p[0] * c + p[2] * n) * s, q.y + p[1] * s, q.z + (-p[0] * n + p[2] * c) * s); }
   scale(t) { return 1.45 * (.26 + .74 * Math.pow(t.age, .8)); }
   tint(r, i) { return this.col.set("#7c9440").lerp(this.col2.set("#1f1b22"), clamp((r - .42) / .12 + (h2(i, 3) - .5) * 1.8, 0, 1)); }
@@ -162,7 +171,7 @@ export class World {
   heaps() {
     const s = this.sim.s, lay = (l, n, x, z, w, dx, dz, dy, m = 0) => l.forEach((o, i) => { o.visible = i < Math.max(n, m); if (m) o.children[1].visible = i < n; if (o.visible) { const c = i % w, r = Math.floor(i / w) % 2, y = Math.floor(i / (w * 2)); o.position.set(x + c * dx, height(x, z) + y * dy, z + r * dz); } }); lay(this.pile, Math.ceil(s.pile / 20), -4.8 + YARD[0], -5.2 + YARD[1], 4, 1.25, .95, .55, 8);
     for (const k in this.yard) { const m = s.press[k], [x, z, cx, cz] = this.yardAt(k); lay(this.yard[k].box, Math.ceil(m.kg / 20), x, z, 4, 1.25, .95, .55); lay(this.yard[k].can, Math.ceil(m.oil / 6), cx, cz, 6, .72, .8, 0); }
-    this.pairs.forEach((o, i) => { const b = s.buckets[i]; o.visible = !!b; if (b) { o.position.set(b.x, height(b.x, b.z), b.z); this.load(o, b.kg / 20); o.children[1].visible = b.kg > 10.2; } }); this.stalls.forEach((o, i) => { o.visible = i < s.market.stalls; const n = Math.ceil((s.market.stock - i * 45) / 3); o.userData.bottles.forEach((b, k) => b.visible = k < n); }); this.scrub.forEach((m, k) => m.visible = !s.terr.includes(k)); this.own.visible = !!s.ownPress; this.site.visible = !s.ownPress;
+    this.pairs.forEach((o, i) => { const b = s.buckets[i]; o.visible = !!b; if (b) { o.position.set(b.x, height(b.x, b.z), b.z); this.load(o, b.kg / 20); o.children[1].visible = b.kg > 10.2; } }); this.stalls.forEach((o, i) => { o.visible = i < s.market.stalls; const n = Math.ceil((s.market.stock - i * 45) / 3); o.userData.bottles.forEach((b, k) => b.visible = k < n); }); this.scrub.forEach((m, k) => m.visible = !s.terr.includes(k)); this.broom(); this.own.visible = !!s.ownPress; this.site.visible = !s.ownPress;
   }
 
   /* ---- people ---- */

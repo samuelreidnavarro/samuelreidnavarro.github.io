@@ -1,11 +1,11 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.min.js?v=22";
-import * as M from "./people.js?v=22";
-import * as D from "./models.js?v=22";
-import { keepers } from "./npc.js?v=22";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ROAD } from "./map.js?v=22";
-import { JOBS, FOLK, RIDE, KG, SAPLING, KID } from "./sim.js?v=22";
+import * as T from "./three.min.js?v=23";
+import * as M from "./people.js?v=23";
+import * as D from "./models.js?v=23";
+import { keepers } from "./npc.js?v=23";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ROAD } from "./map.js?v=23";
+import { JOBS, FOLK, RIDE, KG, SAPLING, KID } from "./sim.js?v=23";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -108,6 +108,10 @@ export function walker(c) {
     me.still += dt; if (me.still > 1.1 && Math.abs(f.v) > .8) me.yaw += angle(f.a + (f.v < -1 ? 0 : Math.PI) - me.yaw) * Math.min(1, dt * 2.6); else if (me.first) me.yaw += angle(f.a - (me.ra === undefined ? f.a : me.ra)); me.ra = f.a;
   }
 
+  /* ---- four blows with the hoe, and the giestas are gone ---- */
+  function hack(i) { const q = W.slots[i], d = Math.hypot(me.x - q.x, me.z - q.z) || 1, a = Math.atan2(q.x - me.x, q.z - me.z); free(); me.v = 0; me.busy = { k: "hack", t: 0, len: 3.5, i, n: 0, x: me.x, z: me.z, tx: q.x - Math.sin(a) * 1.35, tz: q.z - Math.cos(a) * 1.35, a, fn: () => { W.cut = null; S.clear(i); play("up"); W.dirty = true; } }; }
+  function hacking(o, b, dt) { const k = clamp((b.t - .3) / 3.1, 0, .9999) * 4, n = Math.floor(k + .26), m = clamp(b.t / .3, 0, 1); me.x = b.x + (b.tx - b.x) * m; me.z = b.z + (b.tz - b.z) * m; me.a = b.a; if (!me.first) { me.yaw += angle(b.a + Math.PI - 1 - me.yaw) * Math.min(1, dt * 2.5); me.still = 0; } if (n > b.n) { b.n = n; b.hit = W.t; play("branch"); c.step("grass", 5); } W.cut = { i: b.i, k: b.n / 4, w: b.hit ? Math.sin((W.t - b.hit) * 30) * Math.exp(-(W.t - b.hit) * 6) : 0 }; W.broom(); const h = M.chop(o, W.t, k % 1); W.held(o, "hoe", D.hoe, h); return h.p; }
+
   /* ---- going to sleep: outside you lie down where you are, at home you walk to the bed, sit on it and get in ---- */
   const BED = [1.62, -1.32, 2.7], HIGH = .69;
   function lie(bed, fn) { const h = W.rooms.house; free(); me.v = 0; me.busy = { k: "sleep", t: 0, len: 1e9, bed, fn, first: me.first, x: me.x, z: me.z, a: me.a, go: bed ? Math.max(.01, Math.hypot(h.world(...BED)[0] - me.x, h.world(...BED)[1] - me.z) / 1.7) : 0 }; view(false); if (bed) me.pitch = .55; else me.pitch = Math.max(.3, me.pitch); }
@@ -127,9 +131,9 @@ export function walker(c) {
   /* ---- your body ---- */
   function show(dt) {
     const o = body, u = o.userData, t = W.t, load = hands(), n = count(), r = ridden(); let p, prop = "";
-    if (me.busy) { const b = me.busy; b.t += dt; const k = Math.min(1, b.t / b.len); if (b.k === "lift") { p = M.bend(o, k); if (k > .5 && !b.done) { b.done = true; b.fn(); } if (n && k > .5) prop = "hands"; } else if (b.k === "tip") { prop = "tip"; const h = M.tip(o, k); p = h.p; tipping(o, h, k, b); } else if (b.k === "sleep") p = dozing(o, b, dt); else if (b.k === "shift") { p = M.toil(o, t * 1.6); shifting(b, dt); } if (k >= 1) { if (!b.done && b.fn) b.fn(); if (me.busy === b) me.busy = null; shown = ""; } }
+    if (me.busy) { const b = me.busy; b.t += dt; const k = Math.min(1, b.t / b.len); if (b.k === "lift") { p = M.bend(o, k); if (k > .5 && !b.done) { b.done = true; b.fn(); } if (n && k > .5) prop = "hands"; } else if (b.k === "tip") { prop = "tip"; const h = M.tip(o, k); p = h.p; tipping(o, h, k, b); } else if (b.k === "hack") { p = hacking(o, b, dt); prop = "hoe"; } else if (b.k === "sleep") p = dozing(o, b, dt); else if (b.k === "shift") { p = M.toil(o, t * 1.6); shifting(b, dt); } if (k >= 1) { if (!b.done && b.fn) b.fn(); if (me.busy === b) me.busy = null; shown = ""; } }
     else if (r) p = r.kind === "donkey" ? M.mount(o, t, me.v) : M.sit(o, t, 1); else if (n) { prop = "hands"; } else if (talk) p = M.talk(o, t, true); else if (me.y > floor(me.x, me.z) + .14) { p = M.stand(t, o); p[17] = .34; p[18] = .16; p[19] = -.1; p[21] = .22; p[22] = -.22; p[23] = .5; p[10] = -.42; p[13] = .42; p[11] = p[14] = 1.15; p[6] = .12; } else p = me.v > .3 ? M.walk(o, Math.min(6, me.v)) : M.stand(t, o);
-    if (prop === "hands") { const v = talk || me.busy ? 0 : me.v; if (n > 2) { const g = W.prop(o, "yoke", D.yoke), q = p || M.yoke(o, v); g.position.set(0, 1.52 + (u.p[1] - .93), -.02); g.rotation.z = Math.sin(u.step * 6.283) * .05; g.userData.b.forEach((b, i) => { b.visible = i === 0 || i === 3 || n === 4 || i === 2; b.rotation.x = Math.sin(u.step * 12.566 + i) * (v > .3 ? .1 : .02); b.position.y = -.95 + (v > .3 ? Math.sin(u.step * 12.566 + i) * .03 : 0); }); p = q; } else { p = p || M.buckets(o, v, n); W.pails(o, load.kg / 20, v > .3, n); } } else if (prop !== "tip") W.prop(o, "");
+    if (prop === "hands") { const v = talk || me.busy ? 0 : me.v; if (n > 2) { const g = W.prop(o, "yoke", D.yoke), q = p || M.yoke(o, v); g.position.set(0, 1.52 + (u.p[1] - .93), -.02); g.rotation.z = Math.sin(u.step * 6.283) * .05; g.userData.b.forEach((b, i) => { b.visible = i === 0 || i === 3 || n === 4 || i === 2; b.rotation.x = Math.sin(u.step * 12.566 + i) * (v > .3 ? .1 : .02); b.position.y = -.95 + (v > .3 ? Math.sin(u.step * 12.566 + i) * .03 : 0); }); p = q; } else { p = p || M.buckets(o, v, n); W.pails(o, load.kg / 20, v > .3, n); } } else if (prop !== "tip" && prop !== "hoe") W.prop(o, "");
     W.hero = r ? null : o.position; if (W.rooms.house.swing(dt, me.x, me.z)) play("creak"); M.pose(o, p, Math.min(1, dt * 11)); o.position.set(me.x, me.y, me.z); if (r) { o.rotation.set(r.free.tilt || 0, me.a, r.free.roll || 0, "YXZ"); } else { o.rotation.x = o.rotation.z = 0; o.rotation.y += angle(me.a - o.rotation.y) * Math.min(1, dt * 14); } if (me.first && !me.v && !talk && !me.busy && !r) me.a += angle(me.yaw + Math.PI - me.a) * Math.min(1, dt * 6);
   }
   /* olives run out of the bucket: into the crates, or into a basket */
@@ -153,7 +157,7 @@ export function walker(c) {
     if (!me.room) {
       if (l) add(CRATES[0], CRATES[1], 4.2, -1.5, { k: "crates", txt: "Empty into the crates" }); else if (s.pile > 1) add(CRATES[0], CRATES[1], 3.4, 1.2, { k: "scoop", txt: "Fill a bucket from the crates" }); if (count() < 4) for (const b of s.buckets) add(b.x, b.z, 2.5, -.4, { k: "bucket", txt: l ? "Take another bucket" : `Take a bucket, ${Math.round(Math.min(10, b.kg))} kg` });
       for (const r of s.rides) { const o = W.rides.get(r.id); if (!o || r.by > 0) continue; const p = o.position, R = { tractor: 5.4, pickup: 4.2, van: 4.1 }[r.kind] || 3.6; if (l && S.kgFree(r) > 1) add(p.x, p.z, R, -1, { k: "fill", id: r.id, txt: r.kind === "donkey" ? `Fill ${r.name}'s baskets` : `Tip into ${the(r)}` }); else if (!l) add(p.x, p.z, R, .4, { k: "ride", id: r.id, txt: `${r.kind === "donkey" ? "Ride" : "Drive"} ${the(r)}` }); add(p.x, p.z, R, 0, { k: "ridemenu", id: r.id, txt: "Load and unload" }, two); }
-      if (!l) for (let i = 0; i < SLOTS; i++) { const q = W.slots[i], t = s.trees[i]; if (Math.abs(q.x - me.x) > 5 || Math.abs(q.z - me.z) > 5) continue; if (t && !t.by && t.kg > 4 && t.r > .3) { add(q.x, q.z, 4.4, .5, { k: "tree", id: i, txt: "Harvest this tree" }); add(q.x, q.z, 4.4, 2, { k: "see", o: { t: "tree", id: i }, txt: "Look at it" }, two); } else if (t) add(q.x, q.z, 3, 2, { k: "see", o: { t: "tree", id: i }, txt: t.by ? "Look at the tree" : `Not ripe yet, look at it` }); else if (s.terr.includes(q.k)) add(q.x, q.z, 2.6, 1.6, { k: "plant", id: i, txt: `Plant a tree here, ${eur(SAPLING, 0)}` }); }
+      if (!l) for (let i = 0; i < SLOTS; i++) { const q = W.slots[i], t = s.trees[i]; if (Math.abs(q.x - me.x) > 5 || Math.abs(q.z - me.z) > 5) continue; if (t && !t.by && t.kg > 4 && t.r > .3) { add(q.x, q.z, 4.4, .5, { k: "tree", id: i, txt: "Harvest this tree" }); add(q.x, q.z, 4.4, 2, { k: "see", o: { t: "tree", id: i }, txt: "Look at it" }, two); } else if (t) add(q.x, q.z, 3, 2, { k: "see", o: { t: "tree", id: i }, txt: t.by ? "Look at the tree" : `Not ripe yet, look at it` }); else if (s.terr.includes(q.k)) add(q.x, q.z, 2.6, 1.6, S.free(i) ? { k: "plant", id: i, txt: `Plant a tree here, ${eur(SAPLING, 0)}` } : { k: "clear", id: i, txt: "Cut down the giestas" }); }
       if (s.market.stock >= 1 && !l) for (let i = 0; i < s.market.stalls; i++) add(PLACE.market[0] - 6.5 + i * 4.4, PLACE.market[1] - .3, 3.3, .7, { k: "market", id: i, txt: "Stand behind the stall and sell" }); 
       const P = { own: 6.5, stable: 4, shed: 5, shop: 4.2, blue: 4.4, school: 4.8, family: 4.8, manor: 5.4 }, N = { own: "a place for your own press", stable: "the stable", shed: "the shed", shop: "the corner shop", blue: "the blue house", school: "the old school", family: "the family house", manor: "the manor" }; for (const k in P) if (k !== "own" || !s.ownPress) add(PLACE[k][0], PLACE[k][1], P[k], 3, { k: "see", o: { t: "place", id: k }, txt: `Look at ${N[k]}` });
       const row = rowAt(me.x, me.z); if (!l && row >= 0 && !s.terr.includes(row)) out.push({ k: "see", o: { t: "terrace", id: row }, txt: "Look at this terrace", s: 9 });
@@ -169,7 +173,7 @@ export function walker(c) {
     if (n.k === "bucket") lift(() => { const l = S.grab(me.x, me.z); if (!l) return; const h = hands(); s.hands = h ? { kg: Math.min(40, h.kg + l.kg), r: (h.r * h.kg + l.r * l.kg) / (h.kg + l.kg) } : l; }); else if (n.k === "scoop") lift(() => { const x = Math.min(10, s.pile); s.pile -= x; s.hands = { kg: x, r: s.pileRipe || .8, old: 1 }; });
     else if (n.k === "crates") { me.a = Math.PI; empty(.35, () => { const l = hands(); S.toPile(l.kg, l.r); if (l.old) { S.s.st.kg -= l.kg; S.page.kg -= l.kg; } s.hands = null; W.beat = 0; s.mine.up = 1; S.cheer("carry", .3); play("sell"); say(`${Math.round(l.kg)} kg in the crates. The carriers saw it and walk faster for a while.`); }); }
     else if (n.k === "fill") empty(1, () => { const l = hands(), r = s.rides.find(r => r.id === n.id); if (!r) return; const x = S.fillRide(r.id, l); if (l.old) { S.s.st.kg -= x; S.page.kg -= x; } r.mine = 1; s.mine.up = 1; if (l.kg < .3) s.hands = null; play("sell"); });
-    else if (n.k === "ride") { const r = s.rides.find(r => r.id === n.id); if (r && r.by <= 0) mount(r); } else if (n.k === "off") { if (Math.abs(ridden() ? ridden().free.v : 0) > 6) return say("Slow down first."); getOff(); } else if (n.k === "tree" || n.k === "market") play_(n.k, n.id); else if (n.k === "plant") ACT.plantat(n.id); else if (n.k === "see") { free(); pickOut(n.o); play("up"); }
+    else if (n.k === "ride") { const r = s.rides.find(r => r.id === n.id); if (r && r.by <= 0) mount(r); } else if (n.k === "off") { if (Math.abs(ridden() ? ridden().free.v : 0) > 6) return say("Slow down first."); getOff(); } else if (n.k === "tree" || n.k === "market") play_(n.k, n.id); else if (n.k === "plant") ACT.plantat(n.id); else if (n.k === "clear") hack(n.id); else if (n.k === "see") { free(); pickOut(n.o); play("up"); }
   }
   /* a game takes over the picture, and gives it back afterwards */
   function play_(k, x) { if (hands()) putDown(); free(); me.v = 0; me.paused = true; W.eye = null; W.beam(0, 0, 0, ""); c.motor(); W.size(); $("walk").hidden = true; W.prop(body, ""); begin(k, x, body); if (!c.joined()) back(); }

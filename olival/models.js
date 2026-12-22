@@ -1,6 +1,6 @@
 /* Olival: every model, built from simple shapes with a colour on each. Drawn with three flat tones and an ink line. */
-import * as T from "./three.min.js?v=22";
-import { h2, height, bend, TER } from "./map.js?v=22";
+import * as T from "./three.min.js?v=23";
+import { h2, height, bend, TER } from "./map.js?v=23";
 
 const steps = new T.DataTexture(new Uint8Array([120, 120, 120, 255, 190, 190, 190, 255, 255, 255, 255, 255, 255, 255, 255, 255]), 4, 1); steps.minFilter = steps.magFilter = T.NearestFilter; steps.needsUpdate = true;
 /* ---- a surface for everything: no pictures, the graphics card works it out from the place on the object and from its colour.
@@ -88,6 +88,11 @@ export const olive = () => { const g = new T.SphereGeometry(.062, 6, 4); g.scale
 const fill = (r, h) => { const p = new Pile(); for (let i = 0; i < 14; i++) p.ball(r * .3, ["#26202a", "#1d191f", "#3a3c26", "#2f2733", "#221d26"][i % 5], Math.cos(i * 2.4) * r * .13 * Math.sqrt(i) * 1.6, h + (i < 5 ? r * .16 : 0), Math.sin(i * 2.4) * r * .13 * Math.sqrt(i) * 1.6, 1, 1.2, 1, 0); return mesh(p, 0, false); };
 export function bucket(r = .24) { const g = new T.Group(); g.add(mesh(new Pile().cyl(r, r * .8, r * 1.7, 9, "#33343a", 0, r * .85, 0).cyl(r * .9, r * .9, .02, 9, "#1c1c20", 0, r * 1.71, 0).box(r * 2, .04, .04, "#c9c9c9", 0, r * 2.3, 0), .025)); const f = fill(r, r * 1.68); g.add(f); g.userData.fill = f; return g; }
 export const pole = () => mesh(new Pile().cyl(.035, .045, 3.2, 5, "#c49a5e", 0, 1.3, 0), .02);
+/* a hoe, and wild broom: a sheaf of thin green rods full of yellow flowers */
+export const hoe = () => mesh(new Pile().cyl(.024, .028, 1.25, 6, "#b98a50", 0, .6, 0).box(.2, .035, .3, "#6f757b", 0, 1.2, .14).box(.07, .1, .07, "#4c5157", 0, 1.2, 0), .014);
+export function giesta() { const p = new Pile(); for (let i = 0; i < 36; i++) { const a = i * 2.4, r = .08 + .4 * h2(i, 301), t = .12 + r * 1.15 * (.6 + .5 * h2(i, 302)), l = 1 + .75 * h2(i, 303) - r * .5, x = Math.cos(a), z = Math.sin(a), sx = Math.sin(t) * l, sy = Math.cos(t) * l; p.add(new T.ConeGeometry(.034, l, 3, 1, true), ["#5d7a35", "#6f8c3c", "#4f6b31"][i % 3], x * (r + sx / 2), sy / 2, z * (r + sx / 2), t * z, 0, -t * x); for (let k = 0; k < 3; k++) { const q = .52 + k * .19 + h2(i * 5 + k, 304) * .06; p.add(new T.SphereGeometry(.056 + .026 * h2(i + k, 305), 3, 2), k % 2 ? "#f2c81e" : "#ffdf3d", x * (r + sx * q) + (h2(i, k + 306) - .5) * .09, sy * q, z * (r + sx * q) + (h2(k, i + 307) - .5) * .09, i, k * 2, 0); } } return p.geo(); }
+/* a stake with a ribbon: here is room for a tree */
+export const stake = () => new Pile().cyl(.035, .045, 1.25, 5, "#d9b77c", 0, .6, 0).box(.13, .13, .13, "#fffaf0", 0, 1.12, 0).box(.32, .11, .02, "#e0452f", .2, 1.12, 0, .3).geo();
 export const yoke = () => { const g = new T.Group(); g.add(mesh(new Pile().box(2.1, .08, .1, "#a5753f", 0, 0, 0), .02)); g.userData.b = [-.95, -.62, .62, .95].map(x => { const b = bucket(.21); b.add(mesh(new Pile().cyl(.012, .012, .5, 4, "#cdbb94", 0, .72, 0), 0, false)); b.position.set(x, -.95, 0); g.add(b); return b; }); return g; };
 /* the net: a big square cloth. It lies over the terrace, hangs down over the wall and goes on over the terrace below.
    k is how far it has been rolled out, pull how far it has been drawn together again */
