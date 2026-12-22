@@ -1,7 +1,7 @@
 /* Olival: the people. One skinned body each, with a face, clothes and shoes. A pose says where hands, feet, hips and head
    should be, and the elbows and knees follow. Poses flow into each other. */
-import * as T from "./three.min.js?v=21";
-import { cloth, ink } from "./models.js?v=21";
+import * as T from "./three.min.js?v=22";
+import { cloth, ink } from "./models.js?v=22";
 const V = (x, y, z) => new T.Vector3(x, y, z), lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, sin = Math.sin, cos = Math.cos;
 
 /* bones: 0 hips 1 chest 2 head, then upper arm, forearm (left 3 4, right 5 6), then thigh, shin, foot (left 7 8 9, right 10 11 12) */
@@ -121,9 +121,16 @@ export function walk(o, v = 4) {
   p[0] = -.034 * (1 - run * .55) * W(1); p[4] = .055 * W(1); p[3] = .035 + run * .17; p[5] = lerp(.17, .24, run) * cos(f * 6.283); p[7] = -lerp(.33, .52, run) * cos(f * 6.283); p[6] = .03 + run * .05 + .018 * W(2) + (u.old ? .2 : 0); p[8] = -.04 - run * .11 - .018 * W(2); p[24] = lerp(.2, .38, run); p.live = 1; return p;
 }
 /* both hands on a stick that starts at b and points along d: hands at a and c along it */
+const clamp01 = x => Math.max(0, Math.min(1, x));
 export const grip = (p, b, d, a, c) => { for (const [i, k] of [[13, a], [10, c]]) { p[i] = b.x + d.x * k; p[i + 1] = b.y + d.y * k; p[i + 2] = b.z + d.z * k; } return p; };
-/* beating: the stick goes up slowly, comes down fast. k runs from 0 to 1 in one blow */
-export function beat(o, t, k, feet) { const p = feet || stand(t, o, 0), up = k < .62 ? smooth(k / .62) : 1 - smooth((k - .62) / .16), b = V(.2 - .05 * up, 1.02 + .1 * up, .2 - .08 * up), d = V(-.12 + .1 * up, 1, .62 - .5 * up).normalize(); grip(p, b, d, .08, .6); p[3] = lerp(.12, -.09, up); p[6] = lerp(.1, -.12, up); p[7] = lerp(.16, -.28, up); p[8] = -.62; p[9] = 0; p[1] -= .03 * (1 - up); if (!feet) { p[16] = -.16; p[18] = .17; p[20] = .17; p[22] = -.14; p[23] = .05; } p[24] = .7; return { p, b, d }; }
+/* beating, k runs from 0 to 1 in one blow: the weight goes onto the back foot while the stick rises, hangs for a moment, then hips, shoulders and arms
+   follow each other into the blow, and the stick springs back a little from the branches */
+export function beat(o, t, k, feet) {
+  const p = feet || stand(t, o, 0), late = d => k < .52 + d ? smooth((k - d) / .5) : 1 - Math.pow(clamp01((k - .62 - d) / .13), 1.7), hip = late(-.045), up = late(.01), arm = late(.03), q = Math.max(0, k - .78), hit = q > 0 ? Math.exp(-q * 17) * sin(q * 62) * (1 - smooth(q / .22)) : 0, low = 1 - up;
+  const b = V(lerp(.21, .15, up), lerp(1.0, 1.15, up) + hit * .02, lerp(.25, .06, up)), d = V(lerp(-.13, -.02, arm), 1, lerp(.68, .05, arm) - hit * .07).normalize(); grip(p, b, d, .08, .6);
+  p[2] = lerp(.075, -.085, hip); p[1] -= .045 * (1 - hip) + .015 * hit; p[0] = lerp(-.03, .035, hip); p[5] = lerp(.2, -.24, hip); p[3] = lerp(.13, -.1, up); p[6] = lerp(.13, -.15, up) + hit * .03; p[7] = lerp(.12, -.26, up); p[8] = -.6 + .1 * low + hit * .04; p[9] = lerp(-.2, .22, hip); p[24] = .7;
+  if (!feet) { p[16] = -.15; p[18] = .22; p[20] = .18; p[22] = -.24; p[21] = lerp(.17, .1, hip); p[23] = lerp(.62, .05, hip); p[19] = lerp(0, -.12, hip); } return { p, b, d };
+}
 /* the shaker: legs apart, the machine at the hip, everything trembles */
 export function shaker(o, t, on, feet) { const p = feet || stand(t, o, 0), j = on ? .012 : 0, b = V(.24 + sin(t * 71) * j, .98 + sin(t * 83) * j, .05), d = V(-.1, 1, .5).normalize(); grip(p, b, d, .1, .62); p[1] -= .05; p[3] = .03; p[6] = -.05 + sin(t * 77) * j * .8; p[8] = -.6; if (!feet) { p[16] = -.2; p[18] = .2; p[20] = .2; p[22] = -.16; } p[24] = .8; return { p, b, d }; }
 /* bent over, pushing the rolled net along */
@@ -140,8 +147,11 @@ export function tip(o, k) { const p = stand(0, o, 0), up = smooth(k / .24) * (1 
 export function talk(o, t, mine) { const p = stand(t, o, 0), i = o.userData.ph, w = smooth(sin(t * .9 + i) * 1.6 + .2), g = sin(t * 5.2 + i) * .05 * w; p[4] = .05; p[0] = .03; p[6] += .02; p[8] = .05 * sin(t * 2.6 + i) - (mine ? .02 : 0); p[9] = .07 * sin(t * 1.1 + i); p[13] = lerp(.3, .26, w); p[14] = lerp(.92, 1.2, w) + g; p[15] = lerp(.07, .36, w) + g * .6; if (!mine) { p[10] = -.24; p[11] = lerp(.92, 1.05, w * .5); p[12] = lerp(.07, .22, w * .5); } return p; }
 /* on one knee, scooping olives into the bucket */
 export function scoop(o, t) { const p = stand(t, o, 0), f = (t * .8) % 1, k = f < .5 ? smooth(f * 2) : 1 - smooth(f * 2 - 1); p[1] = .52; p[2] = -.1; p[3] = .45 - .12 * k; p[6] = .3 - .1 * k; p[8] = .1; p[16] = -.15; p[18] = .3; p[20] = .15; p[21] = .16; p[22] = -.42; p[23] = 1.1; for (const i of [10, 13]) { const s = i === 10 ? -1 : 1; p[i] = s * .11; p[i + 1] = lerp(.14, .52, k); p[i + 2] = lerp(.62, .52, k) + .04 * k; } p[7] = lerp(-.25, .3, k); p[10] += lerp(-.18, .22, k); p[13] += lerp(-.18, .22, k); return p; }
-export function yoke(o, v) { const p = v > .2 ? walk(o, v) : stand(0, o, 0); p[10] = -.52; p[13] = .52; p[11] = p[14] = 1.5 + (p[1] - .93); p[12] = p[15] = .04; p[6] = .1; p[24] = 1; return p; }
-export function buckets(o, v) { const p = v > .2 ? walk(o, v) : stand(0, o, 0), s = v > .2 ? sin(o.userData.step * 6.283) : 0; p[10] = -.33; p[13] = .33; p[11] = p[14] = .9; p[12] = .03 + s * .06; p[15] = .03 - s * .06; p[6] = .12; return p; }
+/* walking under a load: lower, wider, rolling from foot to foot, the shoulders kept still */
+const laden = (o, v, w) => { const p = walk(o, v); p[1] -= .03 * w; p[0] *= 1 + .5 * w; p[4] *= 1 + .9 * w; p[5] *= 1 - .25 * w; p[7] *= 1 - .7 * w; p[16] -= .02 * w; p[20] += .02 * w; p[3] += .05 * w; return p; };
+export function yoke(o, v) { const p = v > .2 ? laden(o, v, 1) : stand(o.userData.ph, o, 0); p[10] = -.52; p[13] = .52; p[11] = 1.5 + (p[1] - .93) - p[4] * .4; p[14] = 1.5 + (p[1] - .93) + p[4] * .4; p[12] = p[15] = .04; p[6] = .1; p[8] = -.12; p[24] = 1; return p; }
+/* a bucket in each hand, or one: then you lean away from it and the free arm goes out for balance */
+export function buckets(o, v, n = 2) { const go = v > .2, p = go ? laden(o, v, .8) : stand(o.userData.ph, o, 0), s = go ? sin(o.userData.step * 6.283) : 0, c = go ? cos(o.userData.step * 12.566) : 0, f = n === 1 ? p[10] : 0, g = p[11], h = p[12]; p[10] = -.33 + p[0]; p[13] = .33 + p[0]; p[11] = p[14] = .89 + (p[1] - .92) * .8 - .012 * c; p[12] = .03 + s * .075; p[15] = .03 - s * .075; p[6] = .12; if (n === 1) { p[4] += .1; p[13] = .35; p[10] = f - .15; p[11] = g + .1; p[12] = h * .8; } return p; }
 export function bike(o, a) { const p = P0.slice(); p[1] = .93; p[2] = -.22; p[3] = .3; p[6] = .22; p[8] = -.3; p[10] = -.27; p[13] = .27; p[11] = p[14] = 1.03; p[12] = p[15] = .4; for (const s of [0, 1]) { const w = a + s * 3.1416, i = 16 + s * 4; p[i] = s ? .1 : -.1; p[i + 1] = .4 + cos(w) * .15; p[i + 2] = sin(w) * .15; p[i + 3] = .25 + .2 * sin(w); } return p; }
 export function sit(o, t, shake = 0) { const p = P0.slice(), j = sin(t * 31) * .008 * shake; p[1] = .52 + j; p[2] = -.1; p[3] = -.08; p[6] = .15; p[10] = -.18; p[13] = .18; p[11] = p[14] = .92 + j; p[12] = p[15] = .42; p[16] = -.19; p[20] = .19; p[17] = p[21] = .14; p[18] = p[22] = .42; p[9] = .3 * sin(t * .6); p[8] = -.05; return p; }
 /* going to sleep: k runs from 0 (standing) over 1 (sitting down) to 2 (flat on the back). On the ground, or on a bed that is h high */
