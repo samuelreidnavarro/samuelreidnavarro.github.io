@@ -1,11 +1,11 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.min.js?v=23";
-import * as D from "./models.js?v=23";
-import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level } from "./map.js?v=23";
-import { RIDE, HOUSES, KID, KG } from "./sim.js?v=23";
-import * as M from "./people.js?v=23";
-import { Room, ROOMS } from "./rooms.js?v=23";
-import { BigTree, farTree, N, U } from "./bigtree.js?v=23";
+import * as T from "./three.min.js?v=24";
+import * as D from "./models.js?v=24";
+import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level } from "./map.js?v=24";
+import { RIDE, HOUSES, KID, KG } from "./sim.js?v=24";
+import * as M from "./people.js?v=24";
+import { Room, ROOMS } from "./rooms.js?v=24";
+import { BigTree, farTree, N, U } from "./bigtree.js?v=24";
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = 600; /* olives drawn on a full tree: far away, and within the render distance */
 export const SIGHT = [12, 28, 60, 1e4];
@@ -13,14 +13,58 @@ export const SIGHT = [12, 28, 60, 1e4];
 export class World {
   constructor(canvas, sim) {
     this.cv = canvas; this.sim = sim; this.small = Math.min(innerWidth, innerHeight) < 600;
-    const r = this.r = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" }); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap;
-    this.scene = new T.Scene(); this.scene.background = new T.Color("#cfe0dc"); this.scene.fog = new T.Fog("#cfe0dc", 170, 560); this.cam = new T.PerspectiveCamera(34, 1, .25, 1100);
-    this.sky = new T.HemisphereLight("#fff6e4", "#9a9478", 1.5); this.sun = new T.DirectionalLight("#fff0d2", 2.3); this.sun.castShadow = true; this.sun.shadow.mapSize.set(this.small ? 2048 : 4096, this.small ? 2048 : 4096); this.sun.shadow.bias = -.0012; this.sun.shadow.normalBias = .12; this.scene.add(this.sky, this.sun, this.sun.target);
-    this.look = { x: this.small ? -42 : -38, z: this.small ? -50 : -53, d: this.small ? 50 : 54, yaw: .32, pitch: .74, lift: 1 }; this.to = { ...this.look }; this.t = 0; this.col = new T.Color(); this.col2 = new T.Color(); this.v = new T.Vector3(); this.people = new Map(); this.rides = new Map(); this.crowd = new Map(); this.shake = new Float32Array(SLOTS); this.dirty = true; this.spin = 0;
-    this.solid = []; this.land(); this.far(); this.water(); this.roads(); this.walls(); this.town(); this.across(); this.green(); this.grove(); this.things(); this.size();
+    const r = this.r = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" }); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; r.toneMapping = 4; r.toneMappingExposure = 1.06;
+    this.scene = new T.Scene(); this.scene.background = new T.Color("#cfe0dc"); this.scene.fog = new T.Fog("#cfe0dc", 175, 580); this.cam = new T.PerspectiveCamera(34, 1, .25, 1150);
+    this.sky = new T.HemisphereLight("#fff6e4", "#8e8a6f", 1.45); this.sun = new T.DirectionalLight("#fff0d2", 2.35); this.sun.castShadow = true; this.sun.shadow.mapSize.set(this.small ? 2048 : 4096, this.small ? 2048 : 4096); this.sun.shadow.bias = -.0007; this.sun.shadow.normalBias = .08;
+    this.fill = new T.DirectionalLight("#b8d4f4", .36); this.scene.add(this.sky, this.sun, this.sun.target, this.fill);
+    this.look = { x: this.small ? -42 : -38, z: this.small ? -50 : -53, d: this.small ? 50 : 54, yaw: .32, pitch: .74, lift: 1 }; this.to = { ...this.look }; this.t = 0; this.col = new T.Color(); this.col2 = new T.Color(); this.v = new T.Vector3(); this.sunDir = new T.Vector3(.5, .7, .4).normalize(); this.people = new Map(); this.rides = new Map(); this.crowd = new Map(); this.shake = new Float32Array(SLOTS); this.dirty = true; this.spin = 0;
+    this.solid = []; this.skyDome(); this.land(); this.far(); this.water(); this.roads(); this.walls(); this.town(); this.across(); this.green(); this.grove(); this.things(); this.size();
   }
   size() { const e = this.eye; const w = this.cv.clientWidth || innerWidth, h = this.cv.clientHeight || innerHeight; this.w = w; this.h = h; this.r.setPixelRatio(Math.min(devicePixelRatio || 1, this.small ? 1.75 : 2) * [1, .8, .64, .5][this.less || 0]); this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.fov = e ? (e.first ? (w < h ? 78 : 64) : w < h ? 62 : 48) : w < h ? 44 : 34; this.cam.updateProjectionMatrix(); }
 
+  /* ---- the sky: gradient, sun, moon, stars and slow clouds ---- */
+  skyDome() {
+    this.sm = new T.ShaderMaterial({
+      side: T.BackSide, depthWrite: false, fog: false,
+      uniforms: { t: { value: 0 }, day: { value: 1 }, low: { value: 0 }, sun: { value: new T.Vector3(.5, .6, .4) }, top: { value: new T.Color("#5a93c4") }, mid: { value: new T.Color("#9dc4d8") }, bot: { value: new T.Color("#d9e5dc") }, warm: { value: new T.Color("#f5a96b") } },
+      vertexShader: "varying vec3 d; void main(){ d = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
+      fragmentShader: `uniform float t, day, low; uniform vec3 sun, top, mid, bot, warm; varying vec3 d;
+        float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1., 0.)), f.x), mix(h(i + vec2(0., 1.)), h(i + vec2(1., 1.)), f.x), f.y); }
+        float fbm(vec2 p){ return n(p) * .54 + n(p * 2.1 + 4.3) * .28 + n(p * 4.4 - 1.7) * .18; }
+        void main(){
+          vec3 dir = normalize(d); float y = max(0., dir.y);
+          vec3 col = mix(bot, mid, smoothstep(.0, .28, y));
+          col = mix(col, top, smoothstep(.2, .82, y));
+          vec3 s = normalize(sun); float sd = max(0., dot(dir, s));
+          float hz = exp(-y * 4.2) * low * (.32 + .68 * pow(sd, 1.8));
+          col = mix(col, warm, clamp(hz * .58, 0., .72));
+          float sunVis = smoothstep(-.06, .08, s.y) * day;
+          col += mix(vec3(1., .95, .82), vec3(1., .74, .44), low) * (pow(sd, 12.) * .28 + pow(sd, 120.) * .55 + smoothstep(.9986, .9995, sd) * 1.1) * sunVis;
+          float night = 1. - smoothstep(.05, .45, day);
+          if(night > .01 && y > .02){
+            vec3 moon = normalize(vec3(-s.x * .85, max(.22, .52 - s.y * .4), -s.z * .85));
+            float md = max(0., dot(dir, moon));
+            col += vec3(.86, .91, 1.) * (pow(md, 40.) * .22 + smoothstep(.9991, .9996, md) * .9) * night;
+            vec2 sp = floor((dir.xz / (y + .35)) * 125.);
+            float r = h(sp); float st = step(.992, r) * (.55 + .45 * sin(t * (1.8 + r * 4.) + r * 62.)) * smoothstep(.06, .32, y);
+            col += vec3(.95, .97, 1.) * st * night * .85;
+          }
+          if(y > .03){
+            vec2 uv = dir.xz / (y + .18) * 1.15 + vec2(t * .0055, t * .0022);
+            float c1 = fbm(uv), c2 = fbm(uv * 1.6 - vec2(t * .003, -.002));
+            float cl = smoothstep(.52, .76, c1 * .72 + c2 * .28) * smoothstep(.03, .22, y) * (1. - smoothstep(.78, 1., y) * .35);
+            float lit = smoothstep(.35, .8, c1 + sd * .28);
+            vec3 cLo = mix(vec3(.22, .28, .42), mix(vec3(.78, .82, .84), vec3(.88, .66, .58), low), day);
+            vec3 cHi = mix(vec3(.38, .45, .62), mix(vec3(1., .98, .94), vec3(1., .86, .68), low), day);
+            col = mix(col, mix(cLo, cHi, lit), cl * mix(.42, .82, day));
+          }
+          col = mix(bot, col, smoothstep(.0, .14, y));
+          gl_FragColor = vec4(col, 1.);
+        }`
+    });
+    this.dome = new T.Mesh(new T.SphereGeometry(920, 32, 20), this.sm); this.dome.frustumCulled = false; this.dome.renderOrder = -10; this.scene.add(this.dome);
+  }
   /* ---- the ground ---- */
   land() {
     const sx = 1.3, sz = 1.1, nx = Math.round((X1 - X0) / sx), nz = Math.round((Z1 - Z0) / sz), p = new Float32Array((nx + 1) * (nz + 1) * 3), id = []; this.grid = { sx, sz, nx, nz };
@@ -49,9 +93,44 @@ export class World {
     } c.needsUpdate = true;
   }
   water() {
-    this.wm = new T.ShaderMaterial({ uniforms: { t: { value: 0 }, day: { value: 1 }, fogc: { value: new T.Color("#cfe0dc") } }, vertexShader: "varying vec3 w; varying float d; void main(){ w=(modelMatrix*vec4(position,1.)).xyz; vec4 v=viewMatrix*vec4(w,1.); d=-v.z; gl_Position=projectionMatrix*v; }",
-      fragmentShader: "uniform float t,day; uniform vec3 fogc; varying vec3 w; varying float d; float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);} float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);} void main(){ float a=n(w.xz*vec2(.16,.42)+vec2(t*.12,t*.05)), b=n(w.xz*vec2(.35,.9)-vec2(t*.2,0.)); vec3 c=mix(vec3(.23,.47,.53),vec3(.33,.58,.62),step(.5,a)); c=mix(c,vec3(.75,.88,.86),step(.83,b)*step(.45,a)); c*=mix(vec3(.28,.36,.55),vec3(1.),day); c=mix(c,fogc,smoothstep(120.,330.,d)); gl_FragColor=vec4(c,1.); }" });
-    const m = new T.Mesh(new T.PlaneGeometry(X1 - X0, Z1 - Z0), this.wm); m.rotation.x = -Math.PI / 2; m.position.set((X0 + X1) / 2, .35, (Z0 + Z1) / 2); this.scene.add(m); this.boats = [[-40, 50, .1], [40, 50, -.1], [118, -25, 1.6]].map(b => { const o = D.boat(); o.position.set(b[0], .35, b[1]); o.rotation.y = b[2]; this.scene.add(o); return o; });
+    this.wm = new T.ShaderMaterial({
+      uniforms: { t: { value: 0 }, day: { value: 1 }, low: { value: 0 }, fogc: { value: new T.Color("#cfe0dc") }, sun: { value: new T.Vector3(.5, .6, .4) } },
+      vertexShader: "attribute float aDepth; varying vec3 w; varying float d, dep; void main(){ dep = aDepth; w = (modelMatrix * vec4(position, 1.)).xyz; vec4 v = viewMatrix * vec4(w, 1.); d = -v.z; gl_Position = projectionMatrix * v; }",
+      fragmentShader: `uniform float t, day, low; uniform vec3 fogc, sun; varying vec3 w; varying float d, dep;
+        float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1., 0.)), f.x), mix(h(i + vec2(0., 1.)), h(i + vec2(1., 1.)), f.x), f.y); }
+        void main(){
+          vec2 flow = vec2(t * .16, t * .04);
+          float a = n(w.xz * vec2(.15, .36) + flow);
+          float b = n(w.xz * vec2(.34, .78) - vec2(t * .22, -t * .06));
+          float r = n(w.xz * vec2(.85, 1.45) + flow * 1.9);
+          float sh = 1. - smoothstep(.05, 1.35, dep);
+          vec3 deep = vec3(.18, .42, .50), midc = vec3(.28, .55, .60), shal = vec3(.42, .66, .63);
+          vec3 c = mix(deep, midc, smoothstep(.35, .68, a));
+          c = mix(c, shal, sh * .72);
+          c = mix(c, vec3(.66, .83, .84), smoothstep(.76, .88, b * .7 + r * .3) * .35);
+          vec3 V = normalize(cameraPosition - w);
+          vec3 N = normalize(vec3((a - .5) * .16 + (r - .5) * .08, 1., (b - .5) * .16));
+          float fres = pow(1. - max(0., dot(N, V)), 3.2);
+          c = mix(c, fogc * vec3(.96, 1., 1.04), fres * .46);
+          float lap = sin(t * 2.2 - dep * 14. + a * 5.) * .5 + .5;
+          float foam = (1. - smoothstep(.02, .26 + .08 * lap, dep)) * smoothstep(.25, .7, b + lap * .35);
+          c = mix(c, vec3(.93, .95, .91), clamp(foam * .78, 0., .82));
+          c *= mix(vec3(.24, .32, .48), vec3(1.), day);
+          vec3 S = normalize(sun); vec3 H = normalize(S + V);
+          float spec = pow(max(0., dot(N, H)), 64.) * smoothstep(.42, .85, r);
+          vec3 glint = mix(vec3(.65, .75, .95) * .45, mix(vec3(1., .96, .84), vec3(1., .72, .42), low), day);
+          c += glint * spec * (.55 + .45 * smoothstep(.05, .3, S.y));
+          c = mix(c, fogc, smoothstep(135., 420., d));
+          gl_FragColor = vec4(c, 1.);
+        }`
+    });
+    const wg = new T.PlaneGeometry(X1 - X0, Z1 - Z0, 140, 96); wg.rotateX(-Math.PI / 2);
+    const wp = wg.attributes.position, dep = new Float32Array(wp.count), cx = (X0 + X1) / 2, cz = (Z0 + Z1) / 2;
+    for (let i = 0; i < wp.count; i++) dep[i] = Math.max(0, .35 - height(wp.getX(i) + cx, wp.getZ(i) + cz));
+    wg.setAttribute("aDepth", new T.BufferAttribute(dep, 1));
+    const m = new T.Mesh(wg, this.wm); m.position.set(cx, .35, cz); this.scene.add(m);
+    this.boats = [[-40, 50, .1], [40, 50, -.1], [118, -25, 1.6]].map(b => { const o = D.boat(); o.position.set(b[0], .35, b[1]); o.rotation.y = b[2]; this.scene.add(o); return o; });
   }
   roads() {
     const p = new D.Pile(), n = 760, len = STOP.city + 13; const at = (s, o, up) => { const q = road(s); return [q.x - q.dz * o, q.h + up, q.z + q.dx * o]; };
@@ -258,10 +337,38 @@ export class World {
   }
   /* ---- light ---- */
   light() {
-    const h = this.sim.hour, day = ramp(5.8, 7.6, h) * (1 - ramp(18.8, 20.6, h)), low = 1 - ramp(6.500, 10, h) * (1 - ramp(15.500, 19, h)), a = this.a || (this.a = new T.Color()), b = this.b || (this.b = new T.Color()), l = clamp((h - 6) / 14, .06, .94) * Math.PI;
-    a.set("#26364f").lerp(b.set("#f0c79a"), day).lerp(b.set("#cfe0dc"), day * (1 - low * .75)); this.scene.background.copy(a); this.scene.fog.color.copy(a); this.wm.uniforms.fogc.value.copy(a); this.wm.uniforms.day.value = .15 + .85 * day; this.wm.uniforms.t.value = this.t;
-    this.sun.color.set("#8ea6d8").lerp(b.set("#ffc890"), day).lerp(b.set("#fff4e2"), day * (1 - low)); this.sun.intensity = lerp(.75, 2.35, day); this.sky.intensity = lerp(.75, 1.5, day); this.sky.color.set("#8fa6d6").lerp(b.set("#fff6e4"), day); D.glow.color.set("#ffd27a").lerp(b.set("#3d4f5c"), day);
-    for (const m of this.hills) m.material.color.set("#2c3a55").lerp(m.userData.c, day); const c = this.look, d = 90, R = this.eye ? 40 : clamp(c.d * .62 + (c.pitch < .5 ? 8 : 0), 13, 105); this.sun.position.set(c.x + Math.cos(l) * d * .8, c.y0 + Math.sin(l) * d * .75 + 28, c.z + d * .55); this.sun.target.position.set(c.x, c.y0, c.z); const q = this.sun.shadow.camera; if (q.right !== R) { q.left = q.bottom = -R; q.right = q.top = R; q.near = 1; q.far = 260; q.updateProjectionMatrix(); }
+    const h = this.sim.hour, day = ramp(5.6, 7.6, h) * (1 - ramp(18.6, 20.6, h)), low = 1 - ramp(6.4, 9.8, h) * (1 - ramp(15.6, 19.2, h)), night = 1 - day, a = this.a || (this.a = new T.Color()), b = this.b || (this.b = new T.Color()), l = clamp((h - 6) / 14, .04, .96) * Math.PI;
+    a.set("#1c2942").lerp(b.set("#ebb682"), day).lerp(b.set("#d3e2dc"), day * (1 - low * .78));
+    this.scene.background.copy(a); this.scene.fog.color.copy(a); this.scene.fog.near = lerp(110, 180, day); this.scene.fog.far = lerp(420, 620, day);
+    this.sunDir.set(Math.cos(l) * .8, Math.sin(l) * .76 + .16 * day, .54).normalize();
+    if (this.dome) {
+      this.dome.position.copy(this.cam.position);
+      const u = this.sm.uniforms; u.t.value = this.t; u.day.value = day; u.low.value = low * day; u.sun.value.copy(this.sunDir); u.bot.value.copy(a);
+      u.top.value.set("#0e182c").lerp(b.set("#3f6c9a"), day).lerp(b.set("#4c88be"), day * (1 - low * .7));
+      u.mid.value.set("#182744").lerp(b.set("#d89f82"), day * low).lerp(b.set("#9ec5d8"), day * (1 - low * .75));
+      u.warm.value.set("#f29252").lerp(b.set("#ffd096"), 1 - low * .4);
+    }
+    this.wm.uniforms.fogc.value.copy(a); this.wm.uniforms.day.value = .15 + .85 * day; this.wm.uniforms.low.value = low * day; this.wm.uniforms.t.value = this.t; this.wm.uniforms.sun.value.copy(this.sunDir);
+    this.sun.color.set("#8ea6d8").lerp(b.set("#ffb974"), day).lerp(b.set("#fff4e0"), day * (1 - low * .9));
+    this.sun.intensity = lerp(.68, 2.45, day); this.sky.intensity = lerp(.68, 1.45, day);
+    this.sky.color.set("#728bc4").lerp(b.set("#fff6e4"), day); this.sky.groundColor.set("#283044").lerp(b.set("#8f896c"), day);
+    this.fill.intensity = lerp(.22, .38, day); this.fill.color.set("#526da4").lerp(b.set("#b6d4f4"), day); this.fill.position.set(-this.sunDir.x * 60, 32, -this.sunDir.z * 60);
+    D.glow.color.set("#ffd174").lerp(b.set("#364856"), day);
+    D.lamp.color.set("#fff6cc").lerp(b.set("#e5d7a4"), day * .75);
+    D.tail.color.set("#ff3b28").lerp(b.set("#992820"), day * .8);
+    const hr = this.rooms && this.rooms.house;
+    if (hr && hr.g.userData.fire) { const fl = hr.g.userData.fire, f = 1 + .14 * Math.sin(this.t * 11) + .08 * Math.sin(this.t * 19.3); fl.scale.set(f, .9 + .25 * Math.sin(this.t * 14), f); }
+    const inId = (this.shot && this.shot.room) || (this.eye && this.eye.room) || "";
+    if (inId && this.rooms && this.rooms[inId]) {
+      const flk = inId === "house" ? 1 + .1 * Math.sin(this.t * 10.5) + .06 * Math.cos(this.t * 17.2) : 1;
+      const warm = inId === "house" ? "#ffad5c" : "#ffe0a8";
+      this.sky.color.lerp(b.set(warm), .22 + .5 * night); this.sky.intensity = Math.max(this.sky.intensity, lerp(1.25, 1.55, day) * flk);
+      this.fill.color.lerp(b.set(warm), .35 + .55 * night); this.fill.intensity = (.45 + .55 * night) * flk;
+    }
+    for (let i = 0; i < this.hills.length; i++) { const m = this.hills[i]; m.material.color.set("#1f2d47").lerp(m.userData.c, day).lerp(a, .18 + i * .16); }
+    const c = this.look, d = 92, R = this.eye ? 34 : clamp(c.d * .6 + (c.pitch < .5 ? 8 : 0), 13, 102);
+    this.sun.position.set(c.x + this.sunDir.x * d, c.y0 + Math.max(22, this.sunDir.y * d + 16), c.z + this.sunDir.z * d); this.sun.target.position.set(c.x, c.y0, c.z);
+    const q = this.sun.shadow.camera; if (q.right !== R) { q.left = q.bottom = -R; q.right = q.top = R; q.near = 1; q.far = 260; q.updateProjectionMatrix(); }
   }
   /* light on the ground in front of you at night: two headlights, or a lantern. A sheet that lies on the land */
   beam(x, z, a, kind) {
