@@ -1,14 +1,14 @@
 /* Olival: the clock, the fingers and the panels. The farm is in sim.js, the picture in world.js. */
-import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB } from "./sim.js?v=8";
-import { World } from "./world.js?v=8";
-import { TER, PLACE, STOP, VIL, level, slot, height } from "./map.js?v=8";
-import { U } from "./bigtree.js?v=8";
-import * as M from "./people.js?v=8";
-import * as D from "./models.js?v=8";
-import * as T from "./three.min.js?v=8";
-import { walker, moodWord } from "./walk.js?v=8";
-import { chart, NAMES } from "./chart.js?v=8";
-import { pressing, selling } from "./games.js?v=8";
+import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB } from "./sim.js?v=9";
+import { World } from "./world.js?v=9";
+import { TER, PLACE, STOP, VIL, level, slot, height } from "./map.js?v=9";
+import { U } from "./bigtree.js?v=9";
+import * as M from "./people.js?v=9";
+import * as D from "./models.js?v=9";
+import * as T from "./three.min.js?v=9";
+import { walker, moodWord } from "./walk.js?v=9";
+import { chart, NAMES } from "./chart.js?v=9";
+import { pressing, selling } from "./games.js?v=9";
 
 const $ = id => document.getElementById(id), KEY = "olival:save", eur = (x, d) => { const a = Math.abs(x), n = d === undefined ? (a < 100 ? 2 : 0) : d; return (x < 0 ? "−" : "") + "€" + a.toLocaleString("en", { minimumFractionDigits: n, maximumFractionDigits: n }); }, kg = x => Math.round(x) + " kg", li = x => (x < 10 ? x.toFixed(1) : Math.round(x)) + " L", pc = x => Math.round(x * 100) + "%", esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
 const S = new Sim(); try { const t = localStorage.getItem(KEY); if (t) S.load(t); } catch (e) { /* start again */ }
@@ -186,7 +186,7 @@ Object.assign(ACT, { stopjoin: () => endJoin(), pressmore: () => join.more(), ag
 /* ---- fingers and keys ---- */
 /* the night goes by behind a dark curtain */
 let resting = false; function rest(h, bed) { if (resting || join) return; resting = true; $("dark").classList.add("on"); setTimeout(() => { walk.keep(); let n = h / 24 * DAY; const go = () => { S.step(Math.min(n, 40)); n -= 40; if (n > 0) setTimeout(go, 0); else { S.s.slept = { t: S.s.t, bed: bed ? 1 : 0 }; say(bed ? "You slept in your own bed. You walk faster today." : "You slept on the ground. Your back hurts a little."); W.beat = 0; W.dirty = true; save(); ui(true); $("dark").classList.remove("on"); resting = false; } }; go(); }, 700); }
-const walk = walker({ S, W, $, say, play, begin, pickOut, face, doing, eur, esc, ACT, rest, joined: () => !!join });
+const walk = walker({ motor: (...a) => { try { snd.motor(...(sound ? a : [])); } catch (e) { /* silent */ } },  S, W, $, say, play, begin, pickOut, face, doing, eur, esc, ACT, rest, joined: () => !!join });
 const goalAt = () => { const g = S.goal(), p = PLACE, s = S.s; if (!g) return null; const pick = s.rides.find(r => r.kind === "pickup"), ride = r => { const o = r && W.rides.get(r.id); return o ? [o.position.x, o.position.z] : p.load; }, inside = k => W.rooms[k].doorAt, by = s.set.press === "miller" ? "mill" : s.set.press, t = best(), oil = Object.keys(s.press).find(k => s.press[k].oil >= 1);
   return { beat: () => { if (!t) return null; const q = slot(t.i); return [q.x, q.z]; }, up: () => s.hands || !s.buckets.length ? [p.load[0] + 2.8, p.load[1] - 1.6] : [s.buckets[0].x, s.buckets[0].z], mill: () => pick && pick.load > 20 && by !== "own" ? inside(by) : ride(pick), pressed: () => inside("mill"), stall: () => s.rides.some(r => S.bottles(r) >= 1) ? p.market : oil ? inside(oil === "miller" ? "mill" : oil) : inside("mill"), sell: () => p.market, hire: () => p.tavern, terr: () => p.hall, donkey: () => inside("garage"), super: () => inside("super"), house: () => p.hall, city: () => inside("city"), tractor: () => inside("garage"), kid: () => p.hall, press: () => p.own }[g.id]?.() || null; };
 const map = chart({ S, W, $, me: () => ({ x: walk.me.x, z: walk.me.z, a: walk.me.a, yaw: W.look.yaw, ride: walk.me.ride }), mark, free: () => { walk.free(); walk.clear(); }, target: () => { if (find) { const q = where(find); return q || (find = null); } if (way) { if (Math.hypot(way[0] - walk.me.x, way[1] - walk.me.z) < 6) way = null; else return way; } return goalAt(); } });

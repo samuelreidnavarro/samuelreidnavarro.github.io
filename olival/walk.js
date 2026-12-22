@@ -1,11 +1,11 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.min.js?v=8";
-import * as M from "./people.js?v=8";
-import * as D from "./models.js?v=8";
-import { keepers } from "./npc.js?v=8";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ROAD } from "./map.js?v=8";
-import { JOBS, FOLK, RIDE, KG, SAPLING, KID } from "./sim.js?v=8";
+import * as T from "./three.min.js?v=9";
+import * as M from "./people.js?v=9";
+import * as D from "./models.js?v=9";
+import { keepers } from "./npc.js?v=9";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ROAD } from "./map.js?v=9";
+import { JOBS, FOLK, RIDE, KG, SAPLING, KID } from "./sim.js?v=9";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -80,8 +80,9 @@ export function walker(c) {
     if (hands()) return say("Put the buckets down first, or load them."); const o = W.rides.get(r.id); if (!o) return; if (!r.free) r.free = { x: o.position.x, z: o.position.z, a: o.rotation.y, v: 0 }; S.takeRide(r.id); Object.assign(r.free, { v: 0, y: o.position.y }); me.ride = r.id; me.v = 0; me.still = 9; me.room = ""; play("drive"); shown = "";
     if (!me.toldDrive) { me.toldDrive = 1; say(touch ? "Push the stick up to go, sideways to turn, down to brake." : "W to go, S to brake, A and D to turn."); }
   }
+  const horn = () => { const r = ridden(); if (!r) return; play(r.kind === "donkey" ? "bray" : "horn"); for (const w of S.s.workers) if (w.st === "nap" && Math.hypot(w.x - me.x, w.z - me.z) < 18) { S.wake(w.id); say(`${w.name} is awake again.`); } };
   function getOff() {
-    const r = ridden(); me.ride = 0; shown = ""; if (!r || !r.free) return; const f = r.free, w = r.kind === "donkey" ? 1.15 : 1.7; let best = null; for (const s of [1, -1]) { const x = f.x + Math.cos(f.a) * w * s, z = f.z - Math.sin(f.a) * w * s, [sx, sz] = solid(x, z), d = Math.hypot(sx - x, sz - z) + Math.abs(ground(x, z) - ground(f.x, f.z)); if (!best || d < best[2] - .3) best = [sx, sz, d]; } me.x = best[0]; me.z = best[1]; me.y = ground(me.x, me.z); me.a = f.a; me.v = 0; f.v = 0; S.parkRide(r); r.speed = 0;
+    const r = ridden(); me.ride = 0; shown = ""; c.motor(); if (!r || !r.free) return; const f = r.free, w = r.kind === "donkey" ? 1.15 : 1.7; let best = null; for (const s of [1, -1]) { const x = f.x + Math.cos(f.a) * w * s, z = f.z - Math.sin(f.a) * w * s, [sx, sz] = solid(x, z), d = Math.hypot(sx - x, sz - z) + Math.abs(ground(x, z) - ground(f.x, f.z)); if (!best || d < best[2] - .3) best = [sx, sz, d]; } me.x = best[0]; me.z = best[1]; me.y = ground(me.x, me.z); me.a = f.a; me.v = 0; f.v = 0; S.parkRide(r); r.speed = 0;
   }
   function drive(dt) {
     const r = ridden(); if (!r) return getOff(); const f = r.free, [top, acc, turn, rough] = DRIVE[r.kind]; let [g, s] = me.busy ? [0, 0] : input(); if (Math.abs(g) < .15) g = 0; if (Math.abs(s) < .12) s = 0; if (stick && !g && s) g = .35;
@@ -93,6 +94,7 @@ export function walker(c) {
       const vx = f.x + dx * f.v * dt, vz = f.z + dz * f.v * dt; let [x, z] = solid(vx + dx * w * n * .5, vz + dz * w * n * .5, r.kind === "donkey" ? .6 : 1.05, .3); x -= dx * w * n * .5; z -= dz * w * n * .5; const push = Math.hypot(x - vx, z - vz); if (push > .02) { if (push > .12 && Math.abs(f.v) > 5) play("whack"); f.v *= Math.pow(.02, dt * 4); }
       x = clamp(x, X0 + 4, X1 - 4); z = clamp(z, Z0 + 4, Z1 - 4); if (ground(x, z) < .3) f.v = 0; else { const m = Math.hypot(x - f.x, z - f.z), d = RIDE[r.kind]; f.x = x; f.z = z; if (d.fuel && m) { const e = m * d.fuel * (.8 + .4 * load) * 1.7; r.fuel += e; S.pay("fuel", e); } }
     }
+    /* what you hear and what you leave behind */ if (r.kind === "donkey") { if (f.v && (me.hoof = (me.hoof || 0) - Math.abs(f.v) * dt) < 0) { me.hoof = 1.15; play("hoof"); } } else { const q = Math.abs(f.v) / top; c.motor(r.kind, clamp(q * 1.15 - .12 * Math.floor(q * 2.6) + .1 * Math.abs(g), 0, 1), Math.abs(g)); if (Math.abs(f.v) > 3 && !road && (me.dust = (me.dust || 0) - dt * Math.abs(f.v)) < 0) { me.dust = .9; for (const s of [-.7, .7]) W.puff(f.x - Math.sin(f.a) * 1.5 + Math.cos(f.a) * s, f.y + .25, f.z - Math.cos(f.a) * 1.5 - Math.sin(f.a) * s, .22 + Math.abs(f.v) * .016); } }
     const h = (a, b) => ground(f.x + Math.sin(f.a) * a + Math.cos(f.a) * b, f.z + Math.cos(f.a) * a - Math.sin(f.a) * b), k = Math.min(1, dt * 10), y = ground(f.x, f.z) + .02; f.y = f.y === undefined ? y : f.y + (y - f.y) * Math.min(1, dt * 16); f.tilt = (f.tilt || 0) + (-Math.atan2(h(1.2, 0) - h(-1.2, 0), 2.4) - (f.tilt || 0)) * k; f.roll = (f.roll || 0) + (Math.atan2(h(0, .7) - h(0, -.7), 1.4) - (f.roll || 0)) * k; r.speed = f.v; r.s = 0; if (r.kind === "donkey" && f.v) f.y += Math.abs(Math.sin(W.t * 8)) * .008;
     const q = SEAT[r.kind] || [0, .5, 0]; me.x = f.x + Math.sin(f.a) * q[2]; me.z = f.z + Math.cos(f.a) * q[2]; me.y = f.y + q[1]; me.a = f.a; me.v = f.v; body.rotation.y = f.a;
     me.still += dt; if (me.still > 1.1 && Math.abs(f.v) > .8) me.yaw += angle(f.a + (f.v < -1 ? 0 : Math.PI) - me.yaw) * Math.min(1, dt * 2.6); else if (me.first) me.yaw += angle(f.a - (me.ra === undefined ? f.a : me.ra)); me.ra = f.a;
@@ -146,7 +148,7 @@ export function walker(c) {
     else if (n.k === "ride") { const r = s.rides.find(r => r.id === n.id); if (r && r.by <= 0) mount(r); } else if (n.k === "off") { if (Math.abs(ridden() ? ridden().free.v : 0) > 6) return say("Slow down first."); getOff(); } else if (n.k === "tree" || n.k === "market") play_(n.k, n.id); else if (n.k === "plant") ACT.plantat(n.id); else if (n.k === "see") { free(); pickOut(n.o); play("up"); }
   }
   /* a game takes over the picture, and gives it back afterwards */
-  function play_(k, x) { if (hands()) putDown(); free(); me.v = 0; me.paused = true; W.eye = null; W.size(); $("walk").hidden = true; W.prop(body, ""); begin(k, x, body); if (!c.joined()) back(); }
+  function play_(k, x) { if (hands()) putDown(); free(); me.v = 0; me.paused = true; W.eye = null; W.beam(0, 0, 0, ""); c.motor(); W.size(); $("walk").hidden = true; W.prop(body, ""); begin(k, x, body); if (!c.joined()) back(); }
   function back() { me.paused = false; W.shot = null; S.boss(true); if (body.userData.left) { [me.x, me.z] = body.userData.left; body.userData.left = null; me.y = floor(me.x, me.z); me.a = body.rotation.y; me.yaw = angle(me.a + Math.PI); } me.room = inRoom(); body.visible = true; W.prop(body, ""); $("walk").hidden = false; shown = ""; eye(true); }
 
   /* ---- talking ---- */
@@ -180,11 +182,11 @@ export function walker(c) {
 
   /* ---- buttons, keys and fingers ---- */
   function ui() {
-    if (!me.on || me.paused) return; const l = hands(), quiet = talk || me.busy, txt = quiet ? "" : near ? near.txt : "", two = quiet ? "" : more ? more.txt : "", h = [me.first, txt, two, l ? Math.round(l.kg) : 0, talk ? 1 : 0, me.told].join("|"); if (h === shown) return; shown = h; const kb = k => touch ? "" : `<kbd>${k}</kbd>`;
+    if (!me.on || me.paused) return; const l = hands(), quiet = talk || me.busy, txt = quiet ? "" : near ? near.txt : "", two = quiet ? "" : more ? more.txt : "", h = [me.first, txt, two, l ? Math.round(l.kg) : 0, talk ? 1 : 0, me.told, me.ride].join("|"); if (h === shown) return; shown = h; const kb = k => touch ? "" : `<kbd>${k}</kbd>`;
     $("vw").textContent = me.first ? "First person" : "Third person";
-    $("wdo").innerHTML = `${txt ? `<button class="btn" data-w="use">${kb("E")}${esc(txt)}</button>` : ""}${two ? `<button class="btn quiet" data-w="more">${kb("F")}${esc(two)}</button>` : ""}${l && !quiet ? `<button class="btn quiet" data-w="down">${kb("Q")}Put down ${count() === 1 ? "the bucket" : count() + " buckets"}</button>` : ""}`; $("whelp").hidden = !!(txt || l || talk || touch || me.told);
+    $("wdo").innerHTML = `${me.ride && !quiet ? `<button class="btn quiet" data-w="horn">${kb("H")}${ridden() && ridden().kind === "donkey" ? "Hee-haw" : "Horn"}</button>` : ""}${txt ? `<button class="btn" data-w="use">${kb("E")}${esc(txt)}</button>` : ""}${two ? `<button class="btn quiet" data-w="more">${kb("F")}${esc(two)}</button>` : ""}${l && !quiet ? `<button class="btn quiet" data-w="down">${kb("Q")}Put down ${count() === 1 ? "the bucket" : count() + " buckets"}</button>` : ""}`; $("whelp").hidden = !!(txt || l || talk || touch || me.told);
   }
-  $("walk").addEventListener("click", e => { const b = e.target.closest("[data-w]"); if (!b) return; const k = b.dataset.w; if (k === "view") view(!me.first); else if (k === "use") use(); else if (k === "more") use(true); else if (k === "down") putDown(); b.blur(); });
+  $("walk").addEventListener("click", e => { const b = e.target.closest("[data-w]"); if (!b) return; const k = b.dataset.w; if (k === "view") view(!me.first); else if (k === "use") use(); else if (k === "more") use(true); else if (k === "down") putDown(); else if (k === "horn") horn(); b.blur(); });
   const pad = $("stick"), knob = pad.firstElementChild; function lever(e) { const r = pad.getBoundingClientRect(), R = r.width / 2; let x = (e.clientX - r.left - R) / R, y = (e.clientY - r.top - R) / R; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } stick = { x, y }; knob.style.transform = `translate(${x * R * .6}px,${y * R * .6}px)`; }
   pad.addEventListener("pointerdown", e => { e.preventDefault(); try { pad.setPointerCapture(e.pointerId); } catch (x) { /* fine */ } lever(e); }); pad.addEventListener("pointermove", e => { if (stick) lever(e); }); for (const n of ["pointerup", "pointercancel"]) pad.addEventListener(n, () => { stick = null; knob.style.transform = ""; });
   const turn = (dx, dy) => { me.yaw -= dx * .0045; me.still = 0; me.pitch = clamp(me.pitch + dy * .0038, me.first ? -1.25 : -.35, me.first ? 1.3 : 1.25); };
@@ -198,7 +200,7 @@ export function walker(c) {
     move(e) { if (fingers.has(e.pointerId)) fingers.set(e.pointerId, [e.offsetX, e.offsetY]); if (fingers.size > 1) { const [a, b] = [...fingers.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (gap) zoom(gap / d); gap = d; return; } if (!looking || looking.id !== e.pointerId || locked) return; const dx = e.offsetX - looking.x, dy = e.offsetY - looking.y; looking.m += Math.hypot(dx, dy); looking.x = e.offsetX; looking.y = e.offsetY; turn(dx * (touch ? 1.5 : 1.2), dy * (touch ? 1.4 : 1.2)); },
     up(e) { fingers.delete(e.pointerId); const l = looking; looking = null; if (!l || l.m > 8 || e.type !== "pointerup") return; if (!$("card").hidden) return pickOut(null); if (e.pointerType === "mouse" && !locked && !talk) { try { const p = $("view").requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (x) { /* dragging works too */ } if (!me.told) { me.told = 1; shown = ""; } return; } if (!talk && !me.ride) use(); },
     wheel(e) { if (!me.first) { zoom(Math.exp(e.deltaY * .0012)); if (me.d < 2.7 && e.deltaY < 0) { view(true); me.d = 3.4; } } else if (e.deltaY > 0) view(false); },
-    key(e, down) { const k = e.key.toLowerCase(); if (!down) { delete key[k]; return false; } if (talk) { if (k === "escape") { bye(); return true; } if (/^[1-9]$/.test(k)) { choose(+k - 1); return true; } if (k === "e" || k === "enter") return true; return false; } if (k === "e") { if (!e.repeat) use(); return true; } if (k === "f") { if (!e.repeat) use(true); return true; } if (k === "q") { if (hands() && !me.busy) putDown(); return true; } if (k === "v") { view(!me.first); return true; } if (k === "escape" && !$("card").hidden) { pickOut(null); return true; } if (/^(arrow|[wasd]$|shift)/.test(k)) { key[k] = 1; if (!me.told) { me.told = 1; shown = ""; } return true; } return false; }, clear() { for (const k in key) delete key[k]; },
+    key(e, down) { const k = e.key.toLowerCase(); if (!down) { delete key[k]; return false; } if (talk) { if (k === "escape") { bye(); return true; } if (/^[1-9]$/.test(k)) { choose(+k - 1); return true; } if (k === "e" || k === "enter") return true; return false; } if (k === "e") { if (!e.repeat) use(); return true; } if (k === "f") { if (!e.repeat) use(true); return true; } if (k === "q") { if (hands() && !me.busy) putDown(); return true; } if (k === "h" && me.ride) { if (!e.repeat) horn(); return true; } if (k === "v") { view(!me.first); return true; } if (k === "escape" && !$("card").hidden) { pickOut(null); return true; } if (/^(arrow|[wasd]$|shift)/.test(k)) { key[k] = 1; if (!me.told) { me.told = 1; shown = ""; } return true; } return false; }, clear() { for (const k in key) delete key[k]; },
     play: (k, x) => play_(k, x), drop(e) { fingers.delete(e.pointerId); looking = null; },
     keep() { if (me.on && !me.paused) S.s.me = { x: me.x, z: me.z, a: me.a, first: me.first ? 1 : 0 }; },
     step(dt) {
@@ -206,7 +208,7 @@ export function walker(c) {
       if (talk) { const w = talk.w, list = { worker: S.s.workers, seek: S.s.seek, folk: S.s.folk, kid: S.s.kids }[talk.k], o = who(); if (o && talk.step !== "gone") { me.a = Math.atan2(o.position.x - me.x, o.position.z - me.z); w.look = angle(me.a + Math.PI); if (Math.hypot(o.position.x - me.x, o.position.z - me.z) > 9) bye(); } else if (talk.step !== "gone" && list && !list.includes(w)) bye(); if (talk && $("tdo")) { const d = doing(w); if ($("tdo").textContent !== d) $("tdo").textContent = d; } }
       if (talk && me.aim !== undefined) { me.yaw += angle(me.aim - me.yaw) * Math.min(1, dt * 5); me.pitch += ((me.first ? .16 : me.room ? .3 : .14) - me.pitch) * Math.min(1, dt * 5); }
       if (me.ride) drive(dt); else { me.ra = undefined; move(dt); me.room = inRoom(); }
-      show(dt); eye(); nearAt -= dt; if (nearAt < 0) { nearAt = .12; near = look(); ui(); }
+      const rd = ridden(); W.beam(rd ? rd.free.x : me.x, rd ? rd.free.z : me.z, me.a, me.room ? "" : rd && rd.kind !== "donkey" ? "car" : "lamp"); show(dt); eye(); nearAt -= dt; if (nearAt < 0) { nearAt = .12; near = look(); ui(); }
     }
   };
   function zoom(f) { me.d = clamp(me.d * f, 2.6, 16); }

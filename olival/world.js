@@ -1,11 +1,11 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.min.js?v=8";
-import * as D from "./models.js?v=8";
-import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level } from "./map.js?v=8";
-import { RIDE, HOUSES, KID, KG } from "./sim.js?v=8";
-import * as M from "./people.js?v=8";
-import { Room, ROOMS } from "./rooms.js?v=8";
-import { BigTree, farTree, N, U } from "./bigtree.js?v=8";
+import * as T from "./three.min.js?v=9";
+import * as D from "./models.js?v=9";
+import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level } from "./map.js?v=9";
+import { RIDE, HOUSES, KID, KG } from "./sim.js?v=9";
+import * as M from "./people.js?v=9";
+import { Room, ROOMS } from "./rooms.js?v=9";
+import { BigTree, farTree, N, U } from "./bigtree.js?v=9";
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150; /* olives drawn on a full tree */
 
@@ -238,6 +238,16 @@ export class World {
     this.sun.color.set("#8ea6d8").lerp(b.set("#ffc890"), day).lerp(b.set("#fff4e2"), day * (1 - low)); this.sun.intensity = lerp(.75, 2.35, day); this.sky.intensity = lerp(.75, 1.5, day); this.sky.color.set("#8fa6d6").lerp(b.set("#fff6e4"), day); D.glow.color.set("#ffd27a").lerp(b.set("#3d4f5c"), day);
     for (const m of this.hills) m.material.color.set("#2c3a55").lerp(m.userData.c, day); const c = this.look, d = 90, R = this.eye ? 27 : clamp(c.d * .62 + (c.pitch < .5 ? 8 : 0), 13, 105); this.sun.position.set(c.x + Math.cos(l) * d * .8, c.y0 + Math.sin(l) * d * .75 + 28, c.z + d * .55); this.sun.target.position.set(c.x, c.y0, c.z); const q = this.sun.shadow.camera; if (q.right !== R) { q.left = q.bottom = -R; q.right = q.top = R; q.near = 1; q.far = 260; q.updateProjectionMatrix(); }
   }
+  /* light on the ground in front of you at night: two headlights, or a lantern. A sheet that lies on the land */
+  beam(x, z, a, kind) {
+    const NX = 12, NZ = 16; let b = this.lamp; if (!b) { const g = new T.PlaneGeometry(1, 1, NX, NZ), n = (NX + 1) * (NZ + 1); g.setAttribute("color", new T.BufferAttribute(new Float32Array(n * 3), 3)); b = this.lamp = new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, blending: 2, transparent: true, depthWrite: false, side: T.DoubleSide, fog: false })); b.frustumCulled = false; b.renderOrder = 3; this.scene.add(b); }
+    const h = this.sim.hour, night = 1 - ramp(5.8, 7.2, h) * (1 - ramp(18.6, 20.2, h)); b.visible = !!kind && night > .02; if (!b.visible) return; const p = b.geometry.attributes.position, c = b.geometry.attributes.color, s = Math.sin(a), k = Math.cos(a), car = kind === "car";
+    for (let j = 0, i = 0; j <= NZ; j++) for (let m = 0; m <= NX; m++, i++) { const u = m / NX * 2 - 1, v = j / NZ, f = car ? 2.1 + v * v * 24 : -4.5 + v * 11, w = car ? u * (1.3 + f * .36) : u * 5.5, X = x + s * f + k * w, Z = z + k * f - s * w; p.setXYZ(i, X, this.lie(X, Z) + .09, Z); const e = car ? (Math.exp(-Math.pow((Math.abs(u) - .36) * 2.7, 2)) * (1 - u * u)) * (1 - v) * Math.min(1, v * 9 + .25) * .85 : Math.max(0, 1 - Math.hypot(w, f - .6) / 5) * .36, q = e * night; c.setXYZ(i, q, q * .82, q * .5); } p.needsUpdate = c.needsUpdate = true;
+  }
+  lie(x, z) { const h = height(x, z), q = onRoad(x, z); if (q.d > 2.4) return h; const a = ROAD[q.k], b = ROAD[q.k + 1]; return Math.max(h, a[2] + (b[2] - a[2]) * q.t + .1); }
+  /* clouds of dust behind the wheels */
+  puff(x, y, z, s) { const l = this.puffs || (this.puffs = []); if (l.length < 60) l.push({ x: x + (Math.random() - .5) * .5, y, z: z + (Math.random() - .5) * .5, s: s * (.7 + Math.random() * .6), t: 0 }); }
+  dusty(dt) { const l = this.puffs; if (!l) return; if (!this.pm) { this.pm = new T.InstancedMesh(new T.IcosahedronGeometry(.5, 1), new T.MeshBasicMaterial({ color: "#d9bd8c", transparent: true, opacity: .42, depthWrite: false }), 60); this.pm.frustumCulled = false; this.scene.add(this.pm); } this.puffs = l.filter(p => (p.t += dt) < 1.1); const O = this.O; this.puffs.forEach((p, i) => { const k = p.t / 1.1; O.position.set(p.x, p.y + k * .9, p.z); O.rotation.set(p.x, p.t, 0); O.scale.setScalar(p.s * (.35 + 1.5 * k) * Math.min(1, (1 - k) * 2.2)); O.updateMatrix(); this.pm.setMatrixAt(i, O.matrix); }); this.pm.count = this.puffs.length; this.pm.instanceMatrix.needsUpdate = true; this.pm.material.color.set("#4a4a58").lerp(this.col.set("#d9bd8c"), this.wm.uniforms.day.value); }
   /* ---- the camera ---- */
   camera(dt) {
     if (this.shot) return this.film(dt); if (this.eye) return this.sight(dt);
@@ -268,6 +278,6 @@ export class World {
     if (x > TER.x0 - 3 && x < LANE - 2.5) { const u = (TER.z - (z - bend(x))) / TER.step, ro = Math.floor(u); let k = ro; if (k >= 0 && k < TER.n) { k = level(k); if (!s.terr.includes(k)) return { t: "terrace", id: k }; let b = -1, d = 4.2; for (let i = k * TER.per; i < (k + 1) * TER.per; i++) { const q = this.slots[i], e = Math.hypot(q.x - x, q.z - z); if (!s.trees[i] && e < d) { d = e; b = i; } } return b >= 0 ? { t: "slot", id: b } : null; } }
     for (const [k, r] of [["own", 6], ["stable", 4.5], ["house", 5.5], ["shed", 4.5], ["mill", 7], ["coop", 8], ["shop", 4], ["super", 8], ["tavern", 5], ["blue", 4.5], ["school", 5.5], ["family", 5], ["manor", 6.5]]) if (near(PLACE[k], r)) return { t: "place", id: k }; if (near([76 + VIL[0], 1 + VIL[1]], 10)) return { t: "place", id: "market" }; if (near([146, 6], 24)) return { t: "place", id: "city" }; if (near(PLACE.load, 5)) return { t: "place", id: "load" }; return null;
   }
-  frameAt(dt, run) { this.frame = (this.frame || 0) + 1; this.t += dt; this.camera(dt); this.light(); this.closeup(dt * (run ? 1 : .0001)); if (this.look.pitch < .6 || this.only !== undefined) { const m = Object.keys(this.sim.s.trees).filter(i => this.blocks(i)).join(); if (m !== this.hid) { this.hid = m; this.dirty = true; } } this.trees(dt); if (run) this.fall(dt); this.wheels(dt * (run || 0), run > 0); this.trainGo(dt * (run || 0)); this.folk(dt, run || 0); this.beat = (this.beat || 0) - dt; if (this.beat < 0) { this.beat = .25; this.heaps(); } /* a slow computer gets fewer pixels instead of a slow game */
+  frameAt(dt, run) { this.frame = (this.frame || 0) + 1; this.t += dt; this.camera(dt); this.light(); this.closeup(dt * (run ? 1 : .0001)); if (this.look.pitch < .6 || this.only !== undefined) { const m = Object.keys(this.sim.s.trees).filter(i => this.blocks(i)).join(); if (m !== this.hid) { this.hid = m; this.dirty = true; } } this.trees(dt); if (run) this.fall(dt); this.dusty(dt); this.wheels(dt * (run || 0), run > 0); this.trainGo(dt * (run || 0)); this.folk(dt, run || 0); this.beat = (this.beat || 0) - dt; if (this.beat < 0) { this.beat = .25; this.heaps(); } /* a slow computer gets fewer pixels instead of a slow game */
     this.slow = (this.slow || 0) * .97 + (dt > .034 ? .03 : 0) * 1; if (this.slow > .8 && (this.lessAt || 0) < this.t && (this.less || 0) < 3) { this.less = (this.less || 0) + 1; this.lessAt = this.t + 5; this.slow = 0; this.size(); } if (this.less > 1 && this.big && !this.big.lean) { this.big.lean = true; for (const m of this.big.g.children) if (m.geometry.attributes.along) m.castShadow = false; } this.r.render(this.scene, this.cam); }
 }
