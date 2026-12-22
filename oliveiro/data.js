@@ -17,7 +17,7 @@
       ["rake", "Electric rake", "Vareta elétrica", "Buzzes like a wasp with a job.", ["Carbon rods", "Backpack batteries", "Quiet mode", "Fifty fingers"]],
       ["shaker", "Trunk shaker", "Vibrador", "Grabs the trunk and says good morning.", ["Rubber jaws", "Umbrella catcher", "Second gear", "Earthquake permit"]],
       ["straddle", "Straddle harvester", "Máquina cavalgante", "Drives over the whole row, politely.", ["Night lights", "Wider hedgerows", "Row memory", "It hums fado"]],
-      ["alqueva", "Alqueva grove", "Olival de regadio", "Drip water and trees to the horizon.", ["Drip lines", "Soil probes", "Second reservoir", "Horizon extension"]],
+      ["alqueva", "Pocinho grove", "Olival de regadio", "Drip water and trees to the horizon.", ["Drip lines", "Soil probes", "Second reservoir", "Horizon extension"]],
       ["ancient", "Thousand-year tree", "Oliveira milenar", "It has seen Romans. It was not impressed.", ["Leave it alone", "Ask its advice", "Its older brother", "It remembers the sea"]],
       ["robots", "Robot swarm", "Enxame de robôs", "Each one has a name. They insisted.", ["Softer fingers", "Night vision", "Self-repair", "They hum in thirds"]],
       ["tower", "Vertical grove", "Olival vertical", "Forty floors of trees and one lift.", ["Sun mirrors", "Second lift", "Bees on every floor", "Above the clouds"]]
@@ -32,7 +32,7 @@
       ["train", "Olive train", "Comboio", "One line, one whistle, forty wagons.", ["More wagons", "Electrified line", "Skip the small stations", "On time, once"]],
       ["airship", "Olive airship", "Dirigível", "Shaped like the cargo.", ["Lighter crates", "Tailwind contract", "Rooftop landing", "Second moon"]],
       ["cargo", "Cargo drones", "Drones de carga", "The storks have filed a complaint.", ["Bigger rotors", "Formation flying", "Charging on chimneys", "Storks join the team"]],
-      ["tube", "Vacuum tube", "Tubo de vácuo", "Beja to Porto in nine minutes.", ["Smoother bends", "Double tube", "No stop in Entroncamento", "Arrives before it leaves"]]
+      ["tube", "Vacuum tube", "Tubo de vácuo", "Pinhão to Porto in nine minutes.", ["Smoother bends", "Double tube", "No stop in Entroncamento", "Arrives before it leaves"]]
     ],
     [
       ["mortar", "Stone mortar", "Pilão", "Arms, stone, patience.", ["Heavier pestle", "Taller stool", "Both cousins", "Patience, bottled"]],
@@ -56,7 +56,7 @@
       ["ship", "Export ship", "Exportação", "Next stop, São Paulo.", ["More containers", "Newark stop", "Macau stop", "The whole fleet"]],
       ["embassy", "Oil embassy", "Embaixada do azeite", "Diplomatic relations with butter are suspended.", ["Bread attaché", "Tasting summit", "Treaty of Moura", "Butter surrenders"]],
       ["printer", "Flavour printer", "Impressora de sabores", "Prints the oil your grandfather remembers.", ["Pepper cartridge", "Memory scanner", "Bread printer", "Prints grandfathers"]],
-      ["moon", "Moon tasca", "Tasca lunar", "The cod floats. So does the bill.", ["Magnetic plates", "View of the Alentejo", "Crater terrace", "Mars wants one too"]]
+      ["moon", "Moon tasca", "Tasca lunar", "The cod floats. So does the bill.", ["Magnetic plates", "View of the Douro", "Crater terrace", "Mars wants one too"]]
     ]
   ];
   var COST = [15, 170, 2100, 28e3, 4e5, 6e6, 9.5e7, 1.6e9, 3e10, 6e11];
@@ -144,20 +144,20 @@
     { id: "madural", name: "Madural", need: 1e12, text: "Ripens early, falls easily.", eff: "grove and road work 30% faster" }
   ];
 
-  /* The land: 4 x 3 plots, the hills at the top, the river at the bottom. You can buy a plot next to one you own.
+  /* The land: four across the valley and three deep, the far hills first, the river in the middle. You can buy a plot next to one you own.
      soil: how it is when you get it (1 = healthy). likes: the variety that gives a quarter more there. */
   var plots = [
     { id: "chapel", name: "Behind the chapel", cost: 5e4, size: .8, soil: .9, likes: "verdeal", note: "Cool evenings, one bell." },
     { id: "schist", name: "Schist terraces", cost: 8e6, size: 1.2, soil: .7, likes: "cobrancosa", note: "Walls built by great-grandparents." },
-    { id: "ridge", name: "Eagle ridge", cost: 4e10, size: 2, soil: .8, likes: "madural", note: "Steep. The eagles do not help." },
+    { id: "ridge", name: "Eagle cliff", cost: 4e10, size: 2, soil: .8, likes: "madural", note: "Steep. The eagles do not help." },
     { id: "mill", name: "Windmill top", cost: 3e15, size: 3.5, soil: .85, likes: "verdeal", note: "It never stops blowing." },
     { id: "home", name: "Grandmother's terrace", cost: 0, size: 1, soil: 1, likes: "galega", note: "Where it all began." },
     { id: "cousin", name: "The cousin's field", cost: 4e3, size: .6, soil: .85, likes: "galega", note: "Sold after a long lunch." },
     { id: "vineyard", name: "The old vineyard", cost: 1.2e8, size: 1.8, soil: .35, likes: "cordovil", note: "Sprayed for forty years. The soil needs help first." },
     { id: "cork", name: "Cork oak corner", cost: 1e12, size: 2.5, soil: 1.1, likes: "galega", note: "Pigs lived here. The ground is grateful." },
-    { id: "meadow", name: "River meadow", cost: 6e5, size: 1, soil: 1.1, likes: "cordovil", note: "Deep earth, loud frogs." },
-    { id: "plain", name: "The long plain", cost: 2e9, size: 2.4, soil: .75, likes: "madural", note: "You can see Sunday from here." },
-    { id: "lake", name: "Reservoir bank", cost: 4e13, size: 3.5, soil: .9, likes: "cobrancosa", note: "Water at the door." },
+    { id: "meadow", name: "The spring meadow", cost: 6e5, size: 1, soil: 1.1, likes: "cordovil", note: "Deep earth, loud frogs." },
+    { id: "plain", name: "The long bend", cost: 2e9, size: 2.4, soil: .75, likes: "madural", note: "The river takes its time here." },
+    { id: "lake", name: "The far quay", cost: 4e13, size: 3.5, soil: .9, likes: "cobrancosa", note: "The rabelos used to load here." },
     { id: "border", name: "The border estate", cost: 5e17, size: 6, soil: .6, likes: "cordovil", note: "Half the trees speak Spanish." }
   ];
   /* yield now, change of the soil per season, where the soil ends up */
@@ -219,7 +219,7 @@
     ["The cannery in Matosinhos", "sardines are in"], ["A cousin in Paris", "he says theirs has no taste"], ["The choir of Moura", "for their throats"],
     ["Hotel on the Douro", "breakfast for the tourists"], ["A grocer in São Paulo", "for the Christmas cod"], ["The school canteen", "vegetables need help"],
     ["A soap maker in Porto", "will not say how much is for soap"], ["Tia Lurdes", "five bottles, one for her knees"], ["The football club", "nobody asks why"],
-    ["A pharmacist in Beja", "one spoon every morning"], ["The village band", "valves and salads"], ["An inn near Marvão", "for the chestnut soup"]
+    ["A pharmacist in Régua", "one spoon every morning"], ["The village band", "valves and salads"], ["An inn near Marvão", "for the chestnut soup"]
   ];
 
   var A = [];
@@ -320,12 +320,12 @@
     ["Train leaves on time. Passengers unprepared.", function (g) { return g.s.n.train; }],
     ["Airship mistaken for a very large olive. It is a very large olive.", function (g) { return g.s.n.airship; }],
     ["Thousand-year tree declines interview.", function (g) { return g.s.n.ancient; }],
-    ["Satellite photograph of the Alentejo is now mostly green dots.", function (g) { return g.s.n.alqueva; }],
+    ["Satellite photograph of the Douro is now mostly green dots.", function (g) { return g.s.n.alqueva; }],
     ["Cooperative meeting ends after only five hours.", function (g) { return g.s.n.coop; }],
     ["Pilgrims arrive at the oil cathedral with bread.", function (g) { return g.s.n.cathedral; }],
     ["Butter issues statement.", function (g) { return g.s.n.embassy; }],
     ["Trunk shaker wakes the wrong tree. Tree apologises.", function (g) { return g.s.n.shaker; }],
-    ["Lorry driver knows every café between Beja and Bragança.", function (g) { return g.s.n.lorry; }],
+    ["Lorry driver knows every café between Régua and Bragança.", function (g) { return g.s.n.lorry; }],
     ["Taster detects apple, artichoke, and a little arrogance.", function (g) { return g.s.acid < .5; }],
     ["Inspector finds acidity so low he checks his glasses.", function (g) { return g.s.acid < .3; }],
     ["Oil sold as lamp oil. The lamps complain.", function (g) { return g.s.acid > 2; }],
@@ -377,5 +377,33 @@
     ["Boundary stone moves half a metre in the night. Again.", function (g) { return Object.keys(g.s.land).length > 2; }]
   );
 
-  root.OLV = { plots: plots, cares: cares, spacings: spacings, lab: lab, kits: kits, KITCOST: KITCOST, ages: ages, channels: channels, STAGES: STAGES, buildings: buildings, byId: byId, upgrades: upgrades, cultivars: cultivars, heirlooms: heirlooms, seasons: seasons, customers: customers, achievements: A, news: news };
+  /* People you can hire. fee: seconds of income (at least min); wage: share of what the market earns; power: how much faster their stage works. */
+  var folk = [
+    { id: "drunk", name: "The village drunkard", need: 300, fee: 15, min: 30, wage: .005, power: .3, names: ["Zé da Adega", "Tó Garrafão", "Chico Tinto", "Quim Aguardente"], text: "Cheap and strong. Falls asleep, stays home, and one day may run off with some of the cash." },
+    { id: "wwoof", name: "WWOOFer from Germany", need: 3e3, fee: 0, min: 0, wage: 0, power: .4, names: ["Finn", "Lena", "Jonas", "Leonie", "Malte", "Frieda"], text: "Just finished the Abitur and calls it agro-fitness. Works for a bed and soup, knows nothing at first, learns fast and leaves after four seasons. Works half as well again if most of your land is organic." },
+    { id: "aunt", name: "The widowed aunt", need: 1.5e4, fee: 40, min: 400, wage: .01, power: .12, names: ["Tia Lurdes", "Tia Graça", "Tia Fernanda"], text: "Not fast, but nobody sleeps or steals where she is watching." },
+    { id: "pro", name: "The professional", need: 6e4, fee: 150, min: 6e3, wage: .04, power: .7, names: ["Eng. Matos", "Eng. Salgado", "Eng. Pires"], text: "Comes on time, brings own tools, sends an invoice. Always does the work." },
+    { id: "cousin", name: "The cousin with a phone", need: 4e5, fee: 60, min: 2e4, wage: .02, power: .15, names: ["Fábio", "Cátia", "Rúben"], text: "Films everything. Of little use, except at the market: there four times as good." }
+  ];
+  /* The village: every house has beds for your people and something of its own. */
+  var village = [
+    { id: "shed", name: "The tool shed", cost: 1.5e3, beds: 1, text: "A bed between the ladders." },
+    { id: "widow", name: "The blue-edged house", cost: 3e4, beds: 2, kids: 1, text: "Room for a second child." },
+    { id: "school", name: "The old school", cost: 1.5e6, beds: 2, text: "Children grow up and WWOOFers learn twice as fast." },
+    { id: "tavern", name: "The tavern", cost: 5e7, beds: 1, text: "The drunkard drinks at your place now, so stolen money comes back. Oil sells for 10% more.", fx: { price: 1.1 } },
+    { id: "bakery", name: "The bakery", cost: 2e9, beds: 1, text: "Warm bread at seven. All your people work 25% better." },
+    { id: "priest", name: "The priest's house", cost: 1e11, beds: 3, kids: 1, text: "Room for a third child, and a very good wine cellar." },
+    { id: "guest", name: "The guesthouse", cost: 1e13, beds: 4, text: "WWOOFers like it so much that they stay twice as long." },
+    { id: "manor", name: "The manor", cost: 5e15, beds: 4, text: "You are the big house now. All wages are halved." }
+  ];
+  var kidNames = [["João", "son"], ["Maria", "daughter"], ["Tomás", "son"], ["Inês", "daughter"], ["Duarte", "son"], ["Leonor", "daughter"], ["Afonso", "son"], ["Matilde", "daughter"]];
+  function has(k) { return function (g) { return g.s.crew.some(function (w) { return w.k === k; }); }; }
+  news.push(
+    ["Drunkard found asleep in olive net. Weighed with the harvest.", has("drunk")], ["Tavern reports record evening. Your purse reports the opposite.", has("drunk")],
+    ["German volunteer discovers siesta, extends stay.", has("wwoof")], ["Volunteer asks whether the olives are vegan.", has("wwoof")], ["Volunteer proposes a rota for the rota.", has("wwoof")],
+    ["Aunt has opinions about the net. Net is moved.", has("aunt")], ["Professional finishes at five. Exactly at five.", has("pro")], ["Video of donkey gets two million views. Donkey unavailable for comment.", has("cousin")],
+    ["Child of the house asks why the olives cannot pick themselves.", function (g) { return g.s.kids.length > 0; }], ["Teenager says the quinta is cringe, asks for tractor keys.", function (g) { return g.s.kids.some(function (k) { return g.kidStage(k) === "teen"; }); }],
+    ["Half the village street now smells of olive oil.", function (g) { return Object.keys(g.s.village).length > 3; }]
+  );
+  root.OLV = { folk: folk, village: village, kidNames: kidNames, plots: plots, cares: cares, spacings: spacings, lab: lab, kits: kits, KITCOST: KITCOST, ages: ages, channels: channels, STAGES: STAGES, buildings: buildings, byId: byId, upgrades: upgrades, cultivars: cultivars, heirlooms: heirlooms, seasons: seasons, customers: customers, achievements: A, news: news };
 })(typeof window !== "undefined" ? window : globalThis);

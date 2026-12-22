@@ -118,6 +118,39 @@ var L = G.landInfo(); src(a.i, L.org > .5 ? "organic" : L.spray > .5 ? "spray" :
     fill(); var w = el("div", "btns"); w.append(button("Close", close)); c.append(w); dialog(c);
   }
 
+  /* ---- the people ---- */
+  var FO = $("p-folk"), foSig = "", foRows = [], street = null, stSig = "";
+  function person(w) { return "<b>" + w.name + "</b>"; }
+  function doing(w) {
+    if (!w.k) { var g = G.kidStage(w); return g === "egg" ? "On the way. Born in " + clock(G.kidLeft(w)) : g === "kid" ? "Plays between the trees. Grown up in " + clock(G.kidLeft(w)) : g === "teen" ? "Helps a little, sighs a lot. Grown up in " + clock(G.kidLeft(w)) : "Works for the family, +" + Math.round(G.power(w) * 100) + "%"; }
+    if (w.st === "nap") return "Asleep on the job"; if (w.st === "away") return "Did not show up today";
+    return "+" + Math.round(G.power(w) * 100) + "%" + (w.k === "wwoof" ? ", learning, leaves in " + clock((4 * (G.s.village.guest ? 2 : 1) - w.age) * 240) : "");
+  }
+  function people() {
+    var s = G.s, sig = [s.crew.map(function (w) { return w.id + "," + w.job + w.st; }).join("|"), s.kids.map(function (k) { return k.id + G.kidStage(k) + k.job; }).join("|"), Object.keys(s.village).join(), D.folk.filter(function (d) { return s.total >= d.need; }).length].join("/");
+    if (sig !== foSig || !FO.firstChild) {
+      foSig = sig; var top = FO.scrollTop; FO.innerHTML = ""; foRows = []; var full = s.crew.length >= G.beds(); FO.append(el("h2", "", "Your people")); var note = el("p", "soft"); FO.append(note); FO._note = note;
+      s.crew.concat(s.kids).forEach(function (w) {
+        var g = w.k ? w.k : G.kidStage(w), can = w.k || g === "teen" || g === "son", c = el("div", "mate" + (w.st ? " idle" : ""), "<img alt='' src='" + icon(w.st === "nap" ? "nap" : "f_" + g) + "'><div><div class=r>" + person(w) + "</div><span class=d></span><div class=jobs></div></div>"), j = c.querySelector(".jobs");
+        if (can) D.STAGES.forEach(function (t, k) { var b = el("button", w.job === k ? "on" : "", t.name); b.onclick = function () { w.job = k; G.calc(); S.play("buy"); refresh(); }; j.append(b); });
+        if (w.st === "nap") c.querySelector(".r").append(button("Wake", function () { G.wake(w); S.play("no"); refresh(); }, "main")); else if (w.k) c.querySelector(".r").append(button("Let go", function () { G.fire(w); refresh(); }));
+        FO.append(c); foRows.push({ w: w, d: c.querySelector(".d") });
+      });
+      var h = el("button", "row", "<img alt='' src='" + icon("f_egg") + "'><span><span class=n>Have a child</span><span class=d>Born after a season, grown up after five. Then works for nothing, gets better with the years, and may take over the quinta: 15% more roots.</span></span><span class=c></span>"); h.onclick = function () { if (G.haveKid()) { S.play("award"); toast("A child is on the way."); refresh(); } else S.play("no"); }; if (s.total >= 5e3 && s.kids.length < G.maxKids()) { FO.append(h); foRows.push({ kid: h, c: h.querySelector(".c") }); }
+      FO.append(el("h2", "", "Looking for work")); if (full) FO.append(el("p", "soft", "Every bed is taken. Buy a house in the village, or let somebody go."));
+      D.folk.forEach(function (d) { var open = s.total >= d.need, q = el("button", "row" + (open ? "" : " off"), open ? "<img alt='' src='" + icon("f_" + d.id) + "'><span><span class=n>" + d.name + "</span><span class=d>" + d.text + "</span></span><span class=c></span>" : "<span class=q>?</span><span><span class=n>Somebody else</span><span class=d>Earn " + eur(d.need) + " in all</span></span><span></span>"); if (open) { q.onclick = function () { var w = G.hire(d); if (w) { S.play("up"); toast(person(w) + " starts work in the " + D.STAGES[w.job].name.toLowerCase() + "."); refresh(); } else S.play("no"); }; foRows.push({ hire: d, r: q, c: q.querySelector(".c") }); } FO.append(q); });
+      FO.append(el("h2", "", "The village")); street = el("canvas", "map"); stSig = ""; FO.append(street, el("p", "soft", "Houses stay in the family when the quinta is handed down."));
+      D.village.forEach(function (d) { var own = s.village[d.id], q = el("button", "row house" + (own ? " can off" : ""), "<span class=beds>" + d.beds + "</span><span><span class=n>" + d.name + "</span><span class=d>" + (d.beds > 1 ? d.beds + " beds. " : "One bed. ") + d.text + "</span></span><span class=c>" + (own ? "Yours" : eur(d.cost)) + "</span>"); if (!own) { q.onclick = function () { if (G.buyHouse(d)) { S.play("up"); toast("<b>" + d.name + "</b> is yours."); refresh(); } else S.play("no"); }; foRows.push({ house: d, r: q }); } FO.append(q); });
+      FO.scrollTop = top;
+    }
+    var z = Object.keys(s.village).join() + set().plain + OlvLand.ready(); if (z !== stSig) { stSig = z; OlvLand.street(street, s.village); }
+    put(FO._note, s.crew.length + " of " + G.beds() + " beds taken. Wages take " + (Math.round((1 - G.f.keep) * 1000) / 10) + "% of what the market earns.");
+    foRows.forEach(function (q) {
+      if (q.w) put(q.d, doing(q.w)); if (q.kid) { var c = G.kidCost(); put(q.c, eur(c)); cls(q.kid, "can", c <= s.money); }
+      if (q.hire) { var f = G.fee(q.hire); put(q.c, f ? eur(f) : "free"); cls(q.r, "can", f <= s.money && s.crew.length < G.beds()); } if (q.house) cls(q.r, "can", q.house.cost <= s.money);
+    });
+  }
+
   /* ---- upgrades, orders, tiles, estate ---- */
   var UP = $("p-up"), upSig = "", upRows = [];
   function upgrades() {
@@ -178,7 +211,7 @@ var L = G.landInfo(); src(a.i, L.org > .5 ? "organic" : L.spray > .5 ? "spray" :
   function estate() {
     var s = G.s, g = G.rootsFor(), sig = [g, s.roots, s.spent, Object.keys(s.heir).join(), sure].join();
     if (sig !== esSig || !ES.firstChild) {
-      esSig = sig; ES.innerHTML = "<h2>Hand down the quinta</h2><p>Give it to the next generation. Money, helpers and upgrades start again. Land, tiles and heirlooms stay, and you gain <b>roots</b>: each of the first 60 makes everything work 5% faster, for ever, and later ones a little less.</p><p id=es-r></p>";
+      esSig = sig; ES.innerHTML = "<h2>Hand down the quinta</h2><p>Give it to the next generation. Money, helpers and upgrades start again. Land, village houses, tiles and heirlooms stay, and you gain <b>roots</b>: each of the first 60 makes everything work 5% faster, for ever, and later ones a little less.</p><p id=es-r></p>";
       var w = el("div", "btns"), b = el("button", "btn main", g < 1 ? "Not enough earned yet" : sure ? "Yes, hand it down for " + g + (g > 1 ? " roots" : " root") : "Hand it down: +" + g + (g > 1 ? " roots" : " root")); b.disabled = g < 1; w.append(b); if (sure) { var no = el("button", "btn", "Not yet"); no.onclick = function () { sure = false; estate(); }; w.append(no); } ES.append(w);
       b.onclick = function () { if (!sure) { sure = true; estate(); return; } sure = false; var got = G.handDown(); S.play("award"); save(); upSig = orSig = "?"; refresh(); toast("Generation <b>" + G.s.gen + "</b> takes over with " + got + " new roots."); };
       ES.append(el("h2", "", "Heirlooms")); ES.append(el("p", "soft", "You have " + G.rootsLeft() + " roots to spend. Spent roots keep their bonus."));
@@ -216,7 +249,7 @@ var L = G.landInfo(); src(a.i, L.org > .5 ? "organic" : L.spray > .5 ? "spray" :
       put(r.o, own ? String(own) : ""); put(r.c, eur(cost) + (n > 1 ? " ×" + n : "")); cls(r.r, "can", cost <= s.money); put(r.d, "+" + (b.stage < 2 ? kg(one) : b.stage === 2 ? lit(one * G.f.yield) : lit(one * .15)) + "/s each");
     });
     var ups = D.upgrades.filter(function (u) { return u.cost <= s.money && G.upVisible(u); }).length; put($("n-up"), ups ? String(ups) : ""); var wait = s.orders.filter(function (o) { return !o.on; }).length; put($("n-or"), wait ? String(wait) : ""); put($("n-es"), G.rootsLeft() && D.heirlooms.some(function (h) { return !s.heir[h.id] && h.cost <= G.rootsLeft(); }) ? "!" : "");
-    if (page === "up") upgrades(); if (page === "orders") orders(); if (page === "tiles") tiles(); if (page === "estate") estate(); if (page === "lab") lab(); if (page === "land") land(); put($("n-ld"), D.plots.some(function (d, i) { var p = s.land[d.id]; return p ? !p.v && p.soil >= .3 && G.plantCost(i) <= s.money : d.cost <= s.money && G.reach(i); }) ? "!" : ""); var free = !s.lab.on && s.total >= 5e4 && D.lab.filter(function (l) { return !s.lab.done[l.id]; }).slice(0, 4).some(function (l) { return l.cost <= s.money; }); put($("n-la"), free ? "!" : ""); if (s.lab.done.leaf) { var tip = G.advice(); D.buildings.forEach(function (b) { cls(rows[b.id].r, "best", b === tip); }); }
+    if (page === "up") upgrades(); if (page === "orders") orders(); if (page === "tiles") tiles(); if (page === "estate") estate(); if (page === "lab") lab(); if (page === "land") land(); if (page === "folk") people(); put($("n-fo"), s.crew.some(function (w) { return w.st === "nap"; }) ? "z" : D.village.some(function (h) { return !s.village[h.id] && h.cost <= s.money; }) || (s.total > 300 && !s.crew.length && s.step > 5) ? "!" : ""); put($("n-ld"), D.plots.some(function (d, i) { var p = s.land[d.id]; return p ? !p.v && p.soil >= .3 && G.plantCost(i) <= s.money : d.cost <= s.money && G.reach(i); }) ? "!" : ""); var free = !s.lab.on && s.total >= 5e4 && D.lab.filter(function (l) { return !s.lab.done[l.id]; }).slice(0, 4).some(function (l) { return l.cost <= s.money; }); put($("n-la"), free ? "!" : ""); if (s.lab.done.leaf) { var tip = G.advice(); D.buildings.forEach(function (b) { cls(rows[b.id].r, "best", b === tip); }); }
     var bf = s.buffs.map(function (b) { return "<span style='--p:" + Math.round(b.t / b.max * 100) + "%'>" + b.name + " " + Math.ceil(b.t) + "</span>"; }); if (s.fly > 0) bf.unshift("<span class=bad>Olive fly</span>"); html($("buffs"), bf.join(""));
     var m = $("hold"); m.hidden = s.total < 3000; put(m, s.broker && G.f.broker ? "Broker sells" : s.hold ? "Holding oil" : "Selling"); m.setAttribute("aria-pressed", !s.hold);
   }
@@ -234,13 +267,18 @@ var L = G.landInfo(); src(a.i, L.org > .5 ? "organic" : L.spray > .5 ? "spray" :
   /* ---- golden olives and flies ---- */
   var gold = null, fly = null;
   function spot(e, k) { var P = $("panels").getBoundingClientRect(), b = k == null ? P : panels[k].b.getBoundingClientRect(); e.style.left = b.left - P.left + 6 + Math.random() * Math.max(0, b.width - 90) + "px"; e.style.top = b.top - P.top + 4 + Math.random() * Math.max(0, b.height - 110) + "px"; }
-  function flyer(kind, k, hit) { var b = el("button", "flyer " + kind, "<img alt='' src='" + icon(kind) + "'>"); b.setAttribute("aria-label", kind === "gold" ? "Golden olive" : "Olive fly"); spot(b, k); b.addEventListener("pointerdown", function (e) { e.stopPropagation(); b._hit = 1; hit(); }); b.onclick = function () { if (!b._hit) hit(); }; $("panels").append(b); return b; }
+  function flyer(kind, k, hit) { var b = el("button", "flyer " + kind, "<img alt='' src='" + icon(kind) + "'>"); b.setAttribute("aria-label", kind === "gold" ? "Golden olive" : kind === "nap" ? "Wake up" : "Olive fly"); spot(b, k); b.addEventListener("pointerdown", function (e) { e.stopPropagation(); b._hit = 1; hit(); }); b.onclick = function () { if (!b._hit) hit(); }; $("panels").append(b); return b; }
   function visitors(dt) {
     var s = G.s; if (s.step < 6) return;
     if (gold) { gold.t -= dt; if (s.lab.done.magpie && gold.t < 6) gold.take(); else if (gold.t <= 0) { gold.e.remove(); gold = null; } }
     else { s.nextGold -= dt * G.f.luck; if (s.nextGold <= 0) { s.nextGold = 110 + Math.random() * 120; var take = function () { if (!gold) return; gold.e.remove(); gold = null; S.wake(); S.play("gold"); var g = G.golden(); toast("<b>" + g[0] + "</b><br>" + (typeof g[1] === "number" ? eur(g[1]) : g[1])); refresh(); }; gold = { t: 14, take: take, e: flyer("gold", null, take) }; } }
     if (s.fly > 0) { if (!fly) { fly = { t: 0, e: flyer("fly", 0, function () { if (!fly) return; fly.e.remove(); fly = null; G.s.fly = 0; G.s.st.flies++; S.wake(); S.play("buzz"); G.calc(); refresh(); }) }; } fly.t += dt; if (fly.t > 1.3 && !calm) { fly.t = 0; spot(fly.e, 0); } }
     else { if (fly) { fly.e.remove(); fly = null; } if (s.quality) { s.nextFly -= dt * (1 + G.landInfo().org - .9 * G.landInfo().spray); if (s.nextFly <= 0) { s.nextFly = 260 + Math.random() * 260; if (s.lab.done.scare) { s.st.flies++; toast("The scarecrow drone chased off an olive fly."); return; } s.fly = 60; toast("An olive fly. The grove works 30% slower until you chase it off."); } } }
+  }
+  var naps = {};
+  function sleepers() {
+    var on = {}; G.s.crew.forEach(function (w) { if (w.st !== "nap") return; on[w.id] = 1; if (!naps[w.id]) naps[w.id] = flyer("nap", w.job, function () { G.wake(w); S.wake(); S.play("whack"); sleepers(); refresh(); }); });
+    for (var k in naps) if (!on[k]) { naps[k].remove(); delete naps[k]; }
   }
   G.on = function (what, a) {
     if (what === "ach") { toast("New tile: <b>" + a.name + "</b>"); S.play("award"); }
@@ -249,6 +287,11 @@ var L = G.landInfo(); src(a.i, L.org > .5 ? "organic" : L.spray > .5 ? "spray" :
     if (what === "age") { toast("<b>" + D.ages[a] + "</b> begins. Everything works 15% faster."); S.play("award"); }
     if (what === "lab") { toast("Now known: <b>" + a.name + "</b>"); S.play("award"); }
     if (what === "label") { toast("<b>" + a.name + "</b> has the organic label. Its oil sells for 50% more."); S.play("award"); }
+    if (what === "nap") toast(person(a) + " fell asleep in the " + D.STAGES[a.job].name.toLowerCase() + ". Tap to wake.");
+    if (what === "away") toast(person(a) + " did not show up for work.");
+    if (what === "ran") { toast(a[1] > 0 ? person(a[0]) + " ran off with <b>" + eur(a[1]) + "</b>." : person(a[0]) + " ran off, but spent it all in your tavern."); S.play("no"); }
+    if (what === "bye") toast(person(a) + " goes home to study something with sustainability, and tells everyone about your oil.");
+    if (what === "kid") { toast(a[1] === "kid" ? "It is a " + a[0].sex + "! " + person(a[0]) + " is born." : a[1] === "teen" ? person(a[0]) + " is a teenager now. Good luck." : person(a[0]) + " is grown up and works for the family."); S.play(a[1] === "teen" ? "no" : "award"); }
     if (what === "tired") { toast("The soil of <b>" + a.name + "</b> is worn out. Trees are losing their leaves."); S.play("no"); }
     if (what === "dead") { toast("<b>" + a.name + "</b> is dead ground. The trees are gone, and only clover grows there now."); S.play("no"); }
     if (what === "subsidy") { toast("EU subsidy: <b>" + eur(a) + "</b><br>New season: " + G.harvest() + " harvest, " + Math.round(G.s.org.luck * 100) + "%"); S.play("sell"); }
@@ -283,6 +326,7 @@ var L = G.landInfo(); src(a.i, L.org > .5 ? "organic" : L.spray > .5 ? "spray" :
     S.wake(); var J = OlvJobs.list[k], c = el("div", "card play", "<div class=r><h2>" + J.info.title + "</h2></div><canvas></canvas><p>" + J.info.how + "</p><div class=btns></div>"), cv = c.querySelector("canvas"), bt = c.querySelector(".btns"); c.querySelector(".r").append(button("Leave", close)); dialog(c);
     var w = cv.clientWidth * Math.min(2.5, devicePixelRatio || 1); cv.width = w; cv.height = w * .75; var z = w / 400, j = new J(); job = { j: j, k: k, x: cv.getContext("2d"), z: z, bg: OlvJobs.backdrop(k, z), wait: true, bt: bt, p: c.querySelector("p") }; if (j.init) j.init(z);
     var go = button("Start", function () { bt.innerHTML = ""; job.wait = false; J.info.buttons.forEach(function (q) { var b = el("button", "hold", q[1]); b.type = "button"; function on(e) { e.preventDefault(); j[q[0]] = true; if (j.press) j.press(q[0]); b.classList.add("on"); } function off() { j[q[0]] = false; b.classList.remove("on"); } b.addEventListener("pointerdown", function (e) { try { b.setPointerCapture(e.pointerId); } catch (x) {} on(e); }); ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (n) { b.addEventListener(n, off); }); b.addEventListener("contextmenu", function (e) { e.preventDefault(); }); bt.append(b); }); }, "main"); bt.append(go); go.focus({ preventScroll: true });
+    if (j.move) { cv.addEventListener("pointermove", function (e) { var b = cv.getBoundingClientRect(); if (e.pointerType === "mouse") j.move((e.clientX - b.left) / b.width * 400, (e.clientY - b.top) / b.height * 300); }); cv.addEventListener("pointerleave", function () { j.hover = null; }); }
     cv.addEventListener("pointerdown", function (e) { e.preventDefault(); if (!job || job.wait || !j.down) return; var b = cv.getBoundingClientRect(); j.down((e.clientX - b.left) / b.width * 400, (e.clientY - b.top) / b.height * 300); });
     job.draw = function () { OlvArt.use(["leaf", "land", "metal", "town"][job.k]); var x = job.x; x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(job.bg, 0, 0, cv.width, cv.height); x.setTransform(z, 0, 0, z, 0, 0); x.lineJoin = x.lineCap = "round"; j.draw(x); OlvArt.use(""); }; job.draw();
   }
@@ -303,11 +347,13 @@ var L = G.landInfo(); src(a.i, L.org > .5 ? "organic" : L.spray > .5 ? "spray" :
   function frame(now) {
     requestAnimationFrame(frame); var dt = (now - last) / 1000; last = now; if (dt <= 0) return;
     if (dt > 60) { var x = G.away(dt); save(); if (x > 0) welcome(dt, x); dt = .1; } else if (dt > 1) { for (var i = 0; i < 60; i++) G.tick(dt / 60); dt = .05; } else G.tick(dt);
-    jobStep(Math.min(dt, .05)); visitors(dt); ui += dt; art += dt; if (ui > .12) { ticker(ui); ui = 0; refresh(); if (G.s.step < 6 || $("hint")._s) steps(); }
+    jobStep(Math.min(dt, .05)); visitors(dt); sleepers(); ui += dt; art += dt; if (ui > .12) { ticker(ui); ui = 0; refresh(); if (G.s.step < 6 || $("hint")._s) steps(); }
     if (art > .03 && !job) { panels.forEach(function (p) { p.draw(G, Math.min(art, .1)); }); art = 0; }
   }
   function welcome(secs, x) { if (!$("veil").hidden) return; var c = el("div", "card", "<h2>Welcome back</h2><p>You were away for " + long(secs) + ". The quinta kept going and earned</p><p class=big>" + eur(x) + "</p>"), w = el("div", "btns"); w.append(button("Thank you", close, "main")); c.append(w); dialog(c); }
   if (document.fonts && document.fonts.load) document.fonts.load("700 15px 'Alegreya Sans'");
+  if (set().plain === undefined) set().plain = true;
+  setTimeout(function () { OlvLand.prepare(); panels.forEach(function (p) { p.w = 0; }); }, 300);
   apply(); ["pointerup", "click", "keydown"].forEach(function (n) { addEventListener(n, function () { S.wake(); if (set().music) S.setMusic(true); }, true); }); pick(0); open(wide.matches ? "up" : "shop"); layout(); steps(); refresh(); if (back && back.got > 0) welcome(back.secs, back.got); requestAnimationFrame(frame);
   if (location.hostname === "localhost") window.OLVTEST = { G: G, refresh: refresh, open: open, play: play, job: function () { return job; } };
 })();
