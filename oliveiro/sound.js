@@ -3,7 +3,9 @@
 (function (root) {
   var ac = null, out = null, bus = null, S = { on: true, music: false, mat: 0 }, strings = {}, timer = 0, beat = 0, next = 0, mel = 69;
   function ready() {
-    if (!ac) { var K = root.AudioContext || root.webkitAudioContext; if (!K) return false; ac = new K(); out = ac.createGain(); out.gain.value = .5; out.connect(ac.destination); bus = ac.createGain(); bus.gain.value = .55; bus.connect(out);
+    if (!ac) { var K = root.AudioContext || root.webkitAudioContext; if (!K) return false; ac = new K(); out = ac.createGain(); out.gain.value = .5;
+      /* many sounds at once must never go over the top: a limiter catches the peaks, the gain after it undoes its own boost */
+      var lim = ac.createDynamicsCompressor(), end = ac.createGain(); lim.threshold.value = -12; lim.knee.value = 6; lim.ratio.value = 16; lim.attack.value = .002; lim.release.value = .12; end.gain.value = .48; out.connect(lim); lim.connect(end); end.connect(ac.destination); bus = ac.createGain(); bus.gain.value = .55; bus.connect(out);
       var d = ac.createDelay(1), f = ac.createGain(), lp = ac.createBiquadFilter(); d.delayTime.value = .29; f.gain.value = .28; lp.type = "lowpass"; lp.frequency.value = 1800; bus.connect(d); d.connect(lp); lp.connect(f); f.connect(d); f.connect(out); }
     if (ac.state !== "running" && !document.hidden) ac.resume(); return true;
   }
@@ -37,12 +39,15 @@
     var top = 0; for (i = 0; i < N; i++) { d[i] = Math.tanh(d[i] * 1.5); top = Math.max(top, Math.abs(d[i])); }
     for (i = 0; i < N; i++) d[i] *= .9 / top * Math.min(1, (N - i) / (sr * .03)); return d;
   }
-  var cups = {}, turn = 0;
+  var cups = {}, turn = 0, cupsOn = [];
   function cup(n, len, key) { var d = tumble(ac.sampleRate, n, len, S.mat), b = ac.createBuffer(1, d.length, ac.sampleRate); b.getChannelData(0).set(d); (cups[key] = cups[key] || []).push(b); }
   function olives(n, len, vol) {
     var key = n + "/" + S.mat, L = cups[key]; if (!L) { cup(n, len, key); L = cups[key]; for (var i = 0; i < 7; i++) setTimeout(function () { if (key === n + "/" + S.mat) cup(n, len, key); }, 60 + i * 70); }
     turn = (turn + 1 + Math.floor(Math.random() * 4)) % L.length;
-    var s = ac.createBufferSource(), g = ac.createGain(); s.buffer = L[turn]; s.playbackRate.value = .93 + Math.random() * .14; g.gain.value = vol; s.connect(g); g.connect(out); s.start();
+    var s = ac.createBufferSource(), g = ac.createGain(); s.buffer = L[turn]; s.playbackRate.value = .93 + Math.random() * .14; s.connect(g); g.connect(out);
+    /* fast tapping: at most three cupfuls sound together; the oldest fades out, and each new one is a little softer */
+    while (cupsOn.length > 2) { var o = cupsOn.shift(), t = ac.currentTime; o.g.gain.setValueAtTime(o.v, t); o.g.gain.linearRampToValueAtTime(0, t + .05); o.s.stop(t + .06); }
+    var v = vol / Math.sqrt(1 + cupsOn.length), me = { s: s, g: g, v: v }; g.gain.value = v; cupsOn.push(me); s.onended = function () { var k = cupsOn.indexOf(me); if (k >= 0) cupsOn.splice(k, 1); }; s.start();
   }
   S._tumble = tumble;
   var last = {}, scale = [69, 71, 72, 74, 76, 77, 80, 81], pick = 0;
@@ -71,7 +76,7 @@
     }
   }
   S.wake = function () { if (S.on || S.music) ready(); };
-  S.play = function (n) { if (!S.on || !ready()) return; var t = ac.currentTime; if (last[n] && t - last[n] < .045) return; last[n] = t; try { FX[n](); } catch (e) {} };
+  S.play = function (n) { if (!S.on || !ready()) return; var t = ac.currentTime; if (last[n] && t - last[n] < (n === "pick" ? .07 : .06)) return; last[n] = t; try { FX[n](); } catch (e) {} };
   S.setMusic = function (b) { S.music = b; if (b && ready() && !timer) timer = setInterval(play, 140); if (!b && timer) { clearInterval(timer); timer = 0; } };
   document.addEventListener("visibilitychange", function () { if (!ac) return; if (document.hidden) ac.suspend(); else if (S.on || S.music) ac.resume(); });
   root.OlvSound = S;

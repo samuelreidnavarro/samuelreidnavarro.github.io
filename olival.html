@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#fbf7ef">
+  <title>Olival | Samuel Reid Navarro</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&family=IM+Fell+Double+Pica:ital@0;1&family=IM+Fell+English:ital@0;1&display=swap">
+  <link rel="stylesheet" href="style.css?v=29">
+  <link rel="stylesheet" href="olival/olival.css?v=1">
+<!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "a226689417ef45feb249534e5fa3bafd"}'></script><!-- End Cloudflare Web Analytics -->
+</head>
+<body class="olival">
+  <nav class="sitenav" aria-label="Main">
+    <a class="site-icon" href="index.html" title="Samuel Reid Navarro">S</a>
+    <ul class="site-menu">
+      <li><a href="index.html">Home</a></li>
+      <li><a href="about.html">About</a></li>
+      <li class="sep" role="separator"></li>
+      <li><a href="https://choirbook.org/">ChoirBook</a></li>
+      <li><a href="https://choirbook.org/cantus-firmus">CantusFirmus</a></li>
+      <li><a href="music.html">Timelines</a></li>
+      <li><a href="mensurator.html">Mensurator</a></li>
+      <li><a href="canon.html">Canon Canonum</a></li>
+      <li><a href="https://choirbook.org/canon-maker">Canon Maker</a></li>
+      <li><a href="redix-progressio.html">ReDiX+Progressio</a></li>
+      <li><a href="https://choirbook.org/cat-melodia">CAT Melodia</a></li>
+      <li><a href="https://choirbook.org/cat-contrapunctus">CAT Contrapunctus</a></li>
+      <li><a href="chants.html">Chant Sources</a></li>
+      <li><a href="jargon.html">Samuel's Musical Lexicon</a></li>
+      <li><a href="compressor.html">Magic black and white PDF compressor</a></li>
+      <li><a href="hexachord.html">Hexachord</a></li>
+      <li><a href="oliveiro.html">Oliveiro</a></li>
+      <li><a href="olival.html" aria-current="page">Olival</a></li>
+      <li class="sep" role="separator"></li>
+      <li><a href="contact.html">Contact</a></li>
+    </ul>
+  </nav>
+  <main id="game">
+    <canvas id="view" aria-label="The farm, the river and the village"></canvas>
+    <div id="tags" aria-hidden="true"></div>
+    <header class="topbar">
+      <h1>Olival</h1>
+      <div class="purse"><b id="money"></b><span id="net"></span></div>
+      <div class="when"><b id="clock"></b><span id="date"></span></div>
+      <div class="speed" id="speed" role="group" aria-label="Speed"></div>
+      <button id="snd" class="round" aria-label="Sound" title="Sound"></button>
+    </header>
+    <button id="goal"></button>
+    <div id="news" role="status"></div>
+    <section id="card" hidden></section>
+    <div id="join" hidden></div>
+    <section id="sheet" hidden></section>
+    <div class="foot"><div class="go" id="go" role="group" aria-label="Go to"></div><nav class="tabs" id="tabs" aria-label="The farm"></nav></div>
+  </main>
+  <script src="nav.js?v=4"></script>
+  <script src="oliveiro/sound.js?v=8"></script>
+  <script type="module" src="olival/main.js?v=1"></script>
+</body>
+</html>
