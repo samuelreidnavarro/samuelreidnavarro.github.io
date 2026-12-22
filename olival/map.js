@@ -69,7 +69,7 @@ export const STOP = { market: along(-88, -116), load: along(-2, -80.5), stable: 
 export const onRoad = (x, z) => near(ROAD, x, z);
 
 /* ---- flat places: centre, size, height ---- */
-export const TOP = [VIL[0] + 76, VIL[1] - 2, 36, 41.2];
+export const TOP = [VIL[0] + 74, VIL[1] - 6, 48, 41.2];
 export const FLAT = [[...inY(8, -11), 29, 38.0], [48, 36, 15, 6.0], [88, 3, 18, 7.3, 2.0], [136, 1, 19, 7.5], [210, 9, 25, 6.8]];
 export const PLACE = {
   load: inY(-14, -1), house: inY(6, -13), stable: inY(21, -8), shed: inY(-7, -17), own: inY(25, -19),
@@ -93,7 +93,7 @@ export function height(x, z) {
   if (z < -55 && west) h += ramp(-55, -110, z) * 14 * (.4 + n) + ramp(-110, -195, z) * 18 * (.3 + noise(x * .018 + 3, z * .018));
   if (south) { for (const f of SOUTH) { const q = Math.hypot(x - f[0], z - f[1]) / f[2]; if (q < 1.6) { const w = 1 - ramp(.75, 1.6, q); h = h * (1 - w) + (13 + (z - f[1]) * .11) * w; } } if (d < 27) { const w = 1 - ramp(21, 27, d); h = h * (1 - w) + 3.4 * w; } }
   /* the hilltop village plateau */
-  if (west && z < 0) { const c = 1 - ramp(62, 124, Math.hypot((x - TOP[0] - 18) / 1.35, z - TOP[1] - 6)); if (c > 0) h = h * (1 - c) + Math.min(h, 33 + 8 * n) * c; const q = Math.hypot((x - TOP[0]) / 1.12, z - TOP[1]) / TOP[2]; if (q < 1.55) { const w = 1 - ramp(.92, 1.55, q); h = h * (1 - w) + TOP[3] * w; } }
+  if (west && z < 0) { const c = 1 - ramp(72, 136, Math.hypot((x - TOP[0] - 16) / 1.35, z - TOP[1] - 6)); if (c > 0) h = h * (1 - c) + Math.min(h, 33 + 8 * n) * c; const q = Math.hypot((x - TOP[0]) / 1.18, z - TOP[1]) / TOP[2]; if (q < 1.55) { const w = 1 - ramp(.92, 1.55, q); h = h * (1 - w) + TOP[3] * w; } }
   /* the olival */
   const edge = ramp(TER.x0 - 11, TER.x0 - 1, x) * (1 - ramp(LANE - .5, LANE + 6, x)) * ramp(TER.z - TER.n * TER.step - 14, TER.z - TER.n * TER.step - 1, z) * (1 - ramp(TER.z + 5, TER.z + 14, z));
   if (edge > 0) { const lane = ramp(LANE - 4.8, LANE - 2.6, x), t = terraceH(x, z) * (1 - lane) + laneH(z) * lane; h = h * (1 - edge) + t * edge; }

@@ -1,6 +1,6 @@
 /* Olival: every model, built from simple shapes with a colour on each. Drawn with three flat tones and an ink line. */
-import * as T from "./three.min.js?v=34";
-import { h2, height, bend, TER } from "./map.js?v=34";
+import * as T from "./three.min.js?v=35";
+import { h2, height, bend, TER } from "./map.js?v=35";
 
 const CEL3 = new Uint8Array([92, 92, 92, 255, 178, 178, 178, 255, 255, 255, 255, 255, 255, 255, 255, 255]);
 const CEL4 = new Uint8Array([88, 88, 88, 255, 152, 152, 152, 255, 214, 214, 214, 255, 255, 255, 255, 255]);
@@ -222,27 +222,82 @@ export const bottles = n => crate(n);
 export function car(v) { const g = new T.Group(), c = ["#d9d3c4", "#a43d32", "#50708c", "#e0b84e", "#58725a"][v % 5], p = new Pile().box(1.2, .5, 2.4, c, 0, .62, 0).box(1.04, .46, 1.2, "#2d3e4a", 0, 1.08, -.1).box(1.06, .08, 1.1, c, 0, 1.34, -.1); g.add(mesh(p, .04)); g.add(new T.Mesh(new Pile().box(.18, .12, .06, "#fff", -.42, .64, 1.21).box(.18, .12, .06, "#fff", .42, .64, 1.21).geo(), lamp)); g.add(new T.Mesh(new Pile().box(.18, .11, .06, "#fff", -.42, .64, -1.21).box(.18, .11, .06, "#fff", .42, .64, -1.21).geo(), tail)); const wh = [], st = []; for (const q of [[-.56, .75, 1], [.56, .75, 1], [-.56, -.75, 0], [.56, -.75, 0]]) { const piv = new T.Group(); piv.position.set(q[0], .28, q[1]); const o = wheel(.28, .18, "#c9c9c9"); piv.add(o); g.add(piv); wh.push([o, .28]); if (q[2]) st.push(piv); } g.userData = { wheels: wh, steer: st }; return g; }
 export function bicycle() { const g = new T.Group(); for (const z of [-.55, .55]) { const w = new T.Mesh(new T.TorusGeometry(.36, .035, 5, 16), new T.MeshBasicMaterial({ color: 0x2a2a2e })); w.rotation.y = Math.PI / 2; w.position.set(0, .38, z); g.add(w); } g.add(mesh(new Pile().box(.05, .05, 1, "#a8432f", 0, .72, 0).box(.05, .5, .05, "#a8432f", 0, .6, -.2).box(.05, .6, .05, "#a8432f", 0, .72, .5).box(.6, .05, .05, "#3b3430", 0, 1.02, .5).box(.18, .06, .26, "#3b2f28", 0, .88, -.24), .02)); return g; }
 
-/* ---- houses ---- */
+/* ---- houses: detailed cel-shaded Portuguese Douro architecture ---- */
 const TILE = "#c4643f", WALL = "#f3ebdc";
 export class Town { /* gathers walls and windows; windows light up at night */
   constructor() { this.a = new Pile(); this.w = new Pile(); }
-  win(x, y, z, w = .55, h = .75, side = 0) { const o = this.a.off, r = this.a.ry; this.w.off = o; this.w.ry = r; if (side) { this.a.box(.06, h + .2, w + .2, "#fffaf0", x, y, z); this.w.box(.1, h, w, "#ffffff", x, y, z); } else { this.a.box(w + .2, h + .2, .06, "#fffaf0", x, y, z); this.w.box(w, h, .1, "#ffffff", x, y, z); } }
+  win(x, y, z, w = .55, h = .75, side = 0, shut = "", sill = 1, flowers = 0) {
+    const o = this.a.off, r = this.a.ry; this.w.off = o; this.w.ry = r;
+    if (side) {
+      this.a.box(.08, h + .22, w + .22, "#f7f0e2", x, y, z);
+      if (sill) this.a.box(.18, .09, w + .32, "#cfc4ae", x + (x > 0 ? .04 : -.04), y - h / 2 - .12, z);
+      if (shut) { const sx = x + (x > 0 ? .05 : -.05); this.a.box(.05, h + .04, .22, shut, sx, y, z - w / 2 - .14).box(.05, h + .04, .22, shut, sx, y, z + w / 2 + .14); }
+      this.w.box(.11, h, w, "#ffffff", x, y, z);
+    } else {
+      this.a.box(w + .22, h + .22, .08, "#f7f0e2", x, y, z);
+      if (sill) this.a.box(w + .32, .09, .18, "#cfc4ae", x, y - h / 2 - .12, z + (z > 0 ? .04 : -.04));
+      if (shut) { const sz = z + (z > 0 ? .05 : -.05); this.a.box(.22, h + .04, .05, shut, x - w / 2 - .14, y, sz).box(.22, h + .04, .05, shut, x + w / 2 + .14, y, sz); }
+      if (flowers && z > 0) {
+        this.a.box(w * .85, .15, .16, "#b45836", x, y - h / 2 - .01, z + .13);
+        this.a.ball(.11, "#5c7d3c", x - .14, y - h / 2 + .1, z + .14, 1.2, .8, .9, 0).ball(.11, "#5c7d3c", x + .14, y - h / 2 + .1, z + .14, 1.2, .8, .9, 0);
+        this.a.ball(.07, "#d93c34", x - .1, y - h / 2 + .16, z + .17, 1, 1, 1, 0).ball(.07, "#e84a3c", x + .1, y - h / 2 + .17, z + .17, 1, 1, 1, 0);
+      }
+      this.w.box(w, h, .11, "#ffffff", x, y, z);
+    }
+  }
   house(x, y, z, ry, w, h, d, o = {}) {
-    const a = this.a.at(x, y, z, ry), wall = o.wall || WALL, trim = o.trim || "#3f6d9a"; a.box(w, h + 5, d, wall, 0, h / 2 - 2.5, 0).box(w + .06, .5, d + .06, trim, 0, .25, 0).roof(w + .7, o.rh || d * .34, d + .8, o.roof || TILE, 0, h, 0);
-    a.box(.9, 1.7, .1, o.door || trim, o.dx || 0, .85, d / 2 + .03).box(1.1, .12, .3, "#cfc4b0", o.dx || 0, .06, d / 2 + .2); const n = Math.max(1, Math.floor(w / 1.7)), fl = Math.max(1, Math.floor((h - .1) / 2.1));
-    for (let f = 0; f < fl; f++) for (let i = 0; i < n; i++) { const wx = (i - (n - 1) / 2) * w / n; if (f || Math.abs(wx - (o.dx || 0)) > .95) this.win(wx, 1.35 + f * 2.2, d / 2 + .03); if (i % 2 === 0) this.win(wx, 1.35 + f * 2.2, -d / 2 - .03); } for (let f = 0; f < fl; f++) { this.win(w / 2 + .03, 1.35 + f * 2.2, 0, .55, .75, 1); this.win(-w / 2 - .03, 1.35 + f * 2.2, 0, .55, .75, 1); }
-    if (o.chimney !== 0) a.box(.5, 1.3, .5, wall, w * .28, h + d * .3, -d * .12).box(.62, .14, .62, TILE, w * .28, h + d * .3 + .68, -d * .12); return a;
+    const a = this.a.at(x, y, z, ry), wall = o.wall || WALL, trim = o.trim || "#3f6d9a", roofCol = o.roof || TILE, rh = o.rh || d * .34;
+    /* granite foundation plinth, main plaster body, colored Portuguese dado trim & roof eaves */
+    a.box(w + .14, 5.1, d + .14, "#9d9483", 0, -2.4, 0).box(w, h, d, wall, 0, h / 2, 0).box(w + .07, .52, d + .07, trim, 0, .28, 0);
+    /* stone corner quoins on larger houses */
+    if (w >= 4.4) for (const sx of [-1, 1]) for (const sz of [-1, 1]) a.box(.24, h, .24, "#e2d7c2", sx * (w / 2 - .05), h / 2, sz * (d / 2 - .05));
+    /* terracotta roof with ridge cap & wooden fascia beam */
+    a.roof(w + .75, rh, d + .85, roofCol, 0, h, 0).box(w + .82, .14, .18, "#a64c2d", 0, h + rh + .02, 0).box(w + .76, .12, .12, "#7a5634", 0, h - .02, d / 2 + .36).box(w + .76, .12, .12, "#7a5634", 0, h - .02, -d / 2 - .36);
+    /* framed timber doorway with stone lintel, handle & steps */
+    const dx = o.dx || 0;
+    a.box(1.16, 1.94, .09, "#e2d7c2", dx, .97, d / 2 + .02).box(.92, 1.76, .11, o.door || trim, dx, .88, d / 2 + .04).box(.14, .08, .08, "#e3bc46", dx + .28, .92, d / 2 + .1).box(1.26, .15, .36, "#cfc4b0", dx, .07, d / 2 + .22);
+    if (o.awning) {
+      const aw = Math.min(w - .6, 3.6);
+      for (let k = 0; k < 5; k++) a.box(aw / 5, .07, 1.05, k % 2 ? "#f7f1e3" : trim, dx - aw / 2 + (k + .5) * aw / 5, 2.18, d / 2 + .52, 0, .24);
+    }
+    const n = Math.max(1, Math.floor(w / 1.75)), fl = Math.max(1, Math.floor((h - .1) / 2.1));
+    const shut = o.shut === 0 ? "" : (o.shut || trim);
+    for (let f = 0; f < fl; f++) for (let i = 0; i < n; i++) {
+      const wx = (i - (n - 1) / 2) * w / n;
+      if (f || Math.abs(wx - dx) > 1.0) this.win(wx, 1.38 + f * 2.15, d / 2 + .03, .55, .78, 0, shut, 1, f > 0 && ((i + Math.round(x)) % 2 === 0));
+      if (i % 2 === 0) this.win(wx, 1.38 + f * 2.15, -d / 2 - .03, .55, .74, 0, shut, 1, 0);
+    }
+    for (let f = 0; f < fl; f++) { this.win(w / 2 + .03, 1.38 + f * 2.15, 0, .52, .74, 1, shut, 1, 0); this.win(-w / 2 - .03, 1.38 + f * 2.15, 0, .52, .74, 1, shut, 1, 0); }
+    /* wrought-iron Portuguese balcony on 2-story facades */
+    if (fl >= 2 && o.balcony !== 0) {
+      const bw = Math.min(w * .68, 2.8), by = 2.48, bz = d / 2 + .42;
+      a.box(bw, .12, .78, "#cfc4b0", 0, by, bz).box(bw, .06, .06, "#2c2b2e", 0, by + .74, bz + .35).box(.06, .06, .74, "#2c2b2e", -bw / 2 + .03, by + .74, bz).box(.06, .06, .74, "#2c2b2e", bw / 2 - .03, by + .74, bz);
+      for (let i = 0; i <= 5; i++) a.box(.045, .7, .045, "#2c2b2e", -bw / 2 + .05 + i * (bw - .1) / 5, by + .38, bz + .35);
+    }
+    if (o.chimney !== 0) a.box(.54, 1.35, .54, wall, w * .28, h + rh * .88, -d * .12).box(.68, .12, .68, roofCol, w * .28, h + rh * .88 + .7, -d * .12).cyl(.1, .12, .26, 6, "#b45836", w * .28, h + rh * .88 + .86, -d * .12);
+    return a;
   }
   meshes(line = .06) { const g = new T.Group(); g.add(mesh(this.a, line)); if (this.w.p.length) g.add(new T.Mesh(this.w.geo(), glow)); return g; }
 }
-export function quinta() { const t = new Town(); t.a.at(-1.1, 0, 0); t.a.box(2.4, .12, 1.8, "#cfc4b0", -4.6, 2.3, 1).cyl(.09, .09, 2.3, 6, "#8a6a42", -5.6, 1.15, 1.7).cyl(.09, .09, 2.3, 6, "#8a6a42", -3.7, 1.15, 1.7).ball(.7, "#7d9569", -4.6, 2.5, 1, 1.9, .5, 1.4).ball(.3, "#9a4f8a", -4.1, 2.55, 1.5, 1.4, .6, 1).ball(.3, "#9a4f8a", -5.2, 2.55, 1.3, 1.4, .6, 1).box(1.5, .1, .7, "#a5753f", -4.6, .8, 1).box(1.5, .1, .3, "#a5753f", -4.6, .5, 1.8); return t.meshes(); }
-export function stable() { const p = new Pile(); p.box(6, .15, 3.4, "#b89d6c", 0, .05, 0); for (const x of [-2.9, 0, 2.9]) for (const z of [-1.5, 1.5]) p.box(.2, 2.95, .2, "#7a5634", x, 1.48, z); p.box(6, 1.5, .14, "#a5753f", 0, .8, -1.55).box(.14, 1.1, 3, "#a5753f", -2.95, .6, 0).box(.14, 1.1, 3, "#a5753f", 2.95, .6, 0).roof(6.8, 1.15, 4.2, "#b35a38", 0, 2.95, 0).box(1.6, .5, .6, "#8a6a42", -1.5, .4, -1.1).ball(.5, "#e0c25a", -1.5, .7, -1.1, 1.5, .6, .7).ball(.6, "#e0c25a", 3.9, .4, .6, 1, .8, 1); return mesh(p); }
-export function shed() { const p = new Pile(); p.box(5.4, 2.6, .16, "#9a9a92", 0, 1.3, -1.7).box(.16, 2.6, 3.4, "#9a9a92", -2.7, 1.3, 0).box(.16, 2.6, 3.4, "#9a9a92", 2.7, 1.3, 0).box(5.9, .16, 4, "#7c8a90", 0, 2.75, 0, 0, .1).cyl(.4, .4, 1.1, 10, "#a8432f", -2, .55, -1).box(.9, .7, .9, "#c49a5e", 1.8, .35, -1); return mesh(p); }
+export function quinta() {
+  const t = new Town(), a = t.a; a.at(-1.1, 0, 0);
+  /* timber vine pergola with rafters, grapes, stone bench, firewood & terracotta amphorae */
+  a.box(2.5, .1, 2.0, "#cfc4b0", -4.6, 2.32, 1).cyl(.1, .11, 2.34, 6, "#7a5634", -5.65, 1.17, 1.75).cyl(.1, .11, 2.34, 6, "#7a5634", -3.65, 1.17, 1.75).cyl(.1, .11, 2.34, 6, "#7a5634", -5.65, 1.17, .25);
+  for (let i = 0; i < 4; i++) a.box(.1, .12, 2.2, "#8a6a42", -5.5 + i * .6, 2.38, 1);
+  a.ball(.72, "#6a8854", -4.6, 2.58, 1, 1.95, .48, 1.45).ball(.28, "#7e3d72", -4.1, 2.48, 1.55, 1.3, .7, 1).ball(.26, "#8e4682", -5.2, 2.48, 1.35, 1.3, .7, 1).ball(.22, "#7e3d72", -4.6, 2.45, .5, 1.2, .7, 1);
+  a.box(1.55, .1, .75, "#a5753f", -4.6, .8, 1).box(.1, .78, .1, "#7a5634", -5.25, .4, .7).box(.1, .78, .1, "#7a5634", -3.95, .4, .7).box(.1, .78, .1, "#7a5634", -5.25, .4, 1.3).box(.1, .78, .1, "#7a5634", -3.95, .4, 1.3).box(1.5, .09, .32, "#a5753f", -4.6, .5, 1.82);
+  /* terracotta olive oil amphorae & stacked firewood beside the quinta */
+  a.cyl(.18, .26, .68, 8, "#c26a44", -3.2, .34, 2.15).cyl(.13, .19, .2, 8, "#c26a44", -3.2, .74, 2.15).cyl(.14, .21, .52, 8, "#b25d3a", -2.75, .26, 2.28);
+  for (let k = 0; k < 5; k++) a.cyl(.09, .09, .75, 6, k % 2 ? "#7a5634" : "#8e663f", -3.55 + (k % 3) * .19, .14 + Math.floor(k / 3) * .16, -1.6, 0, Math.PI / 2);
+  return t.meshes();
+}
+export function stable() { const p = new Pile(); p.box(6, .16, 3.4, "#b89d6c", 0, .06, 0); for (const x of [-2.9, 0, 2.9]) for (const z of [-1.5, 1.5]) p.box(.22, 2.95, .22, "#7a5634", x, 1.48, z); p.box(6, 1.5, .14, "#a5753f", 0, .8, -1.55).box(.14, 1.1, 3, "#a5753f", -2.95, .6, 0).box(.14, 1.1, 3, "#a5753f", 2.95, .6, 0).box(6.2, .16, .16, "#7a5634", 0, 2.9, 1.5).roof(6.8, 1.18, 4.2, "#b35a38", 0, 2.95, 0).box(6.9, .14, .18, "#944628", 0, 4.14, 0).box(1.6, .5, .6, "#8a6a42", -1.5, .4, -1.1).ball(.5, "#e0c25a", -1.5, .7, -1.1, 1.5, .6, .7).ball(.6, "#e0c25a", 3.9, .4, .6, 1, .8, 1).cyl(.32, .28, .65, 8, "#6e5236", -3.45, .33, 1.1).cyl(.3, .3, .05, 8, "#72a6b8", -3.45, .62, 1.1); return mesh(p); }
+export function shed() { const p = new Pile(); p.box(5.6, .12, 3.6, "#b4ab98", 0, .05, 0).box(5.4, 2.6, .16, "#9a9a92", 0, 1.3, -1.7).box(.16, 2.6, 3.4, "#9a9a92", -2.7, 1.3, 0).box(.16, 2.6, 3.4, "#9a9a92", 2.7, 1.3, 0).box(5.9, .18, 4.1, "#7c8a90", 0, 2.76, 0, 0, .1).cyl(.4, .4, 1.1, 10, "#a8432f", -2, .55, -1).cyl(.38, .38, 1.05, 10, "#3f6d9a", -1.15, .53, -1.05).box(.9, .7, .9, "#c49a5e", 1.8, .35, -1).box(.7, .55, .7, "#b4864b", 1.75, .96, -1.05, .2); return mesh(p); }
 export function mill() { const t = new Town(); t.house(0, 0, 0, 0, 7.5, 4.4, 5, { trim: "#5e8a5a", wall: "#e9dfca", dx: 1 }); t.a.at(0, 0, 0).cyl(.55, .75, 5.2, 8, "#b9785a", -2.6, 4.4, -1).box(3, .14, 2.4, "#8a6a42", 1, 2.5, 3.6).cyl(.1, .1, 2.5, 5, "#7a5634", 2.3, 1.2, 4.6).cyl(.1, .1, 2.5, 5, "#7a5634", -.3, 1.2, 4.6); const g = t.meshes(), w = new T.Group(); w.position.set(-4.4, 1.9, 0); const q = new Pile().cyl(.25, .25, .9, 8, "#5a4326", 0, 0, 0, 0, Math.PI / 2); for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283; q.add(new T.BoxGeometry(.8, .14, 2.3), "#8a6a42", 0, Math.sin(a) * 1.15, -Math.cos(a) * 1.15, a).add(new T.BoxGeometry(.9, .5, .1), "#a5753f", 0, Math.sin(a) * 2.2, -Math.cos(a) * 2.2, a); } w.add(mesh(q, .04)); g.add(w); g.userData.turn = w; return g; }
 export function coop() { const t = new Town(), a = t.a; a.box(11, 4.6, 6, "#e4ddcd", 0, 1.4, 0); for (let i = 0; i < 4; i++) a.at(-4.1 + i * 2.74, 0, 0, Math.PI / 2).roof(6.2, 1.2, 2.74, "#8c9aa0", 0, 3.7, 0); a.at(0, 0, 0).box(2.4, 2.6, .1, "#5e8a5a", -2.5, 1.3, 3.03).box(2.4, 2.6, .1, "#5e8a5a", 1.4, 1.3, 3.03).box(7, .8, .14, "#5e8a5a", 0, 3.2, 3.08); for (let i = 0; i < 3; i++) a.cyl(.95, .95, 4.4, 12, "#cfd3d2", 6.9, 2.2, -2 + i * 2.1).add(new T.ConeGeometry(1, .7, 12), "#aab2b2", 6.9, 4.75, -2 + i * 2.1); for (let i = 0; i < 4; i++) t.win(3.2 + i * .6, 1.5, 3.03, .4, .7); return t.meshes(); }
 export function ownpress() { const t = new Town(), a = t.a; a.box(7, 4.2, 4.6, "#ece4d4", 0, 1.2, 0).box(7.5, .22, 5.2, "#5c6a58", 0, 3.45, 0, 0, .06).box(2.8, 2.4, .1, "#33424f", -1, 1.2, 2.33); for (let i = 0; i < 3; i++) a.cyl(.6, .6, 2.5, 12, "#cfd3d2", 4.5, 1.35, -1.4 + i * 1.4).add(new T.ConeGeometry(.62, .4, 12), "#aab2b2", 4.5, 2.8, -1.4 + i * 1.4); t.win(1.9, 1.7, 2.33, 1.2, 1); return t.meshes(); }
 export function site() { const p = new Pile(); p.box(7, .2, 4.6, "#b7ab93", 0, .1, 0).box(.12, 1, .12, "#8a6a42", -3.4, .5, 2.2).box(.12, 1, .12, "#8a6a42", 3.4, .5, 2.2).box(.12, 1, .12, "#8a6a42", 3.4, .5, -2.2).box(.12, 1, .12, "#8a6a42", -3.4, .5, -2.2).box(6.8, .06, .06, "#c8703a", 0, .9, 2.2).box(6.8, .06, .06, "#c8703a", 0, .9, -2.2); return mesh(p); }
-export function church() { const t = new Town(), a = t.a; t.house(0, 0, 0, 0, 5, 5.4, 9, { trim: "#d9a441", rh: 2, chimney: 0, roof: TILE }); a.at(0, 0, 0).box(2.4, 9.4, 2.4, WALL, -3.4, 3.7, 3.4).box(2.6, .3, 2.6, "#d9a441", -3.4, 8.4, 3.4).add(new T.ConeGeometry(1.7, 2.6, 4), "#5f7f8c", -3.4, 9.8, 3.4, 0, Math.PI / 4).box(.1, 1, .1, "#5a4326", -3.4, 11.5, 3.4).box(.5, .1, .1, "#5a4326", -3.4, 11.7, 3.4).box(.8, 1.2, .1, "#33302c", -3.4, 7.2, 4.62).ball(.32, "#d9a441", -3.4, 7.2, 4.62); return t.meshes(); }
+export function church() { const t = new Town(), a = t.a; t.house(0, 0, 0, 0, 5.4, 5.6, 9.4, { trim: "#d9a441", rh: 2.1, chimney: 0, roof: TILE, balcony: 0, shut: 0 }); a.at(0, 0, 0).box(1.9, 2.4, .28, "#d5cab2", 0, 1.2, 4.72).box(1.4, 2.1, .3, "#7a4a2a", 0, 1.05, 4.74).box(2.4, .22, .65, "#cfc4b0", 0, .11, 5.05).cyl(.68, .68, .12, 12, "#d5cab2", 0, 3.7, 4.72, Math.PI / 2).cyl(.48, .48, .14, 12, "#3f6d9a", 0, 3.7, 4.74, Math.PI / 2).box(2.5, 9.6, 2.5, WALL, -3.5, 3.8, 3.5).box(2.74, .32, 2.74, "#d9a441", -3.5, 8.6, 3.5).box(2.68, .22, 2.68, "#d5cab2", -3.5, 5.8, 3.5).add(new T.ConeGeometry(1.78, 2.7, 4), "#5f7f8c", -3.5, 10.0, 3.5, 0, Math.PI / 4).box(.1, 1.1, .1, "#5a4326", -3.5, 11.7, 3.5).box(.56, .1, .1, "#5a4326", -3.5, 11.9, 3.5).box(.85, 1.25, .14, "#2d2a26", -3.5, 7.3, 4.76).ball(.34, "#d9a441", -3.5, 7.3, 4.76); return t.meshes(); }
 export function stall(i) { const p = new Pile(), c = ["#c0503c", "#3f6d9a", "#5e8a5a", "#d9a441"][i % 4]; for (const x of [-1.6, 1.6]) for (const z of [-.7, .9]) p.box(.12, 2.6, .12, "#a5753f", x, 1.3, z); p.box(3.5, .14, 1, "#c49a5e", 0, 1.08, .4).box(3.4, .9, .08, "#e9dfca", 0, .6, .86); for (let k = 0; k < 7; k++) p.box(.54, .08, 2.2, k % 2 ? "#f7f1e3" : c, -1.62 + k * .54, 2.72, .15, 0, .16).box(.54, .34, .06, k % 2 ? "#f7f1e3" : c, -1.62 + k * .54, 2.42, 1.24); const g = new T.Group(); g.add(mesh(p));
   /* 45 exact individual bottles matching the stall's 45-bottle capacity 1-to-1 */
   const slots = []; for (let row = 0; row < 3; row++) for (let col = 0; col < 15; col++) slots.push([-1.54 + col * .22, 1.15, .12 + row * .26, .82]);

@@ -1,11 +1,11 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.min.js?v=34";
-import * as D from "./models.js?v=34";
-import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level } from "./map.js?v=34";
-import { RIDE, HOUSES, KID, KG } from "./sim.js?v=34";
-import * as M from "./people.js?v=34";
-import { Room, ROOMS } from "./rooms.js?v=34";
-import { BigTree, farTree, N, U } from "./bigtree.js?v=34";
+import * as T from "./three.min.js?v=35";
+import * as D from "./models.js?v=35";
+import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level } from "./map.js?v=35";
+import { RIDE, HOUSES, KID, KG } from "./sim.js?v=35";
+import * as M from "./people.js?v=35";
+import { Room, ROOMS } from "./rooms.js?v=35";
+import { BigTree, farTree, N, U } from "./bigtree.js?v=35";
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = 600; /* olives drawn on a full tree: far away, and within the render distance */
 export const SIGHT = [12, 28, 60, 1e4];
@@ -146,7 +146,8 @@ export class World {
       if (x > TER.x0 - 2 && x < LANE - 3 && z < TER.z + 3 && z > TER.z - TER.n * TER.step - 1) { const u = (TER.z - (z - bend(x))) / TER.step, t = Math.floor(u), frac = u - t; if (t >= 0 && t < TER.n) { if (own.includes(level(t))) k.set("#bd9f71").lerp(m.set("#a29f5e"), ramp(.35, .72, v)); else k.set("#7d914e").lerp(m.set("#9da05c"), v); if (frac > .72 && frac < .95) ao *= .86; } }
       if (Math.abs(x - LANE) < 2.4 && z < TER.z + 2 && z > TER.z - TER.n * TER.step - 3) k.set("#d9bf90");
       if (Math.hypot(x - 8 - YARD[0], z + 11 - YARD[1]) < 21 && x > LANE + 1) k.lerp(m.set("#d7c396"), .74);
-      if (Math.hypot((x - 76 - VIL[0]) / 24, (z + 3 - VIL[1]) / 16) < 1) k.set("#cfc4ab");
+      if (Math.hypot((x - 74 - VIL[0]) / 38, (z + 6 - VIL[1]) / 26) < 1) k.lerp(m.set("#cfc4ab"), .72);
+      if (Math.hypot((x - 76 - VIL[0]) / 22, (z + 3 - VIL[1]) / 14) < 1) k.set("#d4c9b0");
       if (x > 192 && Math.hypot(x - 210, z - 10) < 26) k.lerp(m.set("#c8bda7"), .8);
       /* paved yards in front of the places you drive to */
       for (const [a, b, c2, d, q] of [[40, 27, 62, 43, "#c8b58c"], [73, 6, 102, 13, "#b8b0a0"], [124, 5, 150, 10, "#b8b0a0"], [PLACE.garage[0] - 6, PLACE.garage[1] - 5, PLACE.garage[0] + 6, PLACE.garage[1] - 1, "#c8b58c"], [PLACE.stable[0] - 5, PLACE.stable[1] - 6, PLACE.own[0] + 5, PLACE.stable[1] + 5, "#cfbb8f"]]) if (x > a && x < c2 && z > b && z < d) k.lerp(m.set(q), .85);
@@ -217,17 +218,47 @@ export class World {
     this.solid.push([BRIDGE[0], BRIDGE[1] - 2.3, 0, 12.4, .22, 10], [BRIDGE[0], BRIDGE[1] + 2.3, 0, 12.4, .22, 10]);
     this.npc = Object.values(this.rooms).filter(r => r.host).map(r => r.host); this.npc.push({ id: "hhall", room: "hall", name: "Dona Amélia", x: L.hall[0], z: L.hall[1], a: .3 });
     const V = (x, z) => [x + VIL[0], z + VIL[1]]; this.block(this.put(D.church(), ...V(73, -23)), .5);
-    const t = new D.Town(), col = ["#f3ebdc", "#efe0c4", "#f6efe2", "#e9d9c6", "#f0dcd0"], trim = ["#3f6d9a", "#d9a441", "#a8432f", "#5e8a5a", "#5c6a72"], H = (x, z, ry, w, h, d, o) => { this.solid.push([x, z, ry, w / 2, d / 2, h]); t.house(x, height(x, z), z, ry, w, h, d, o); };
-    H(...L.tavern, 0, 6.5, 3.4, 4.6, { trim: "#a8432f", wall: "#f3e2c0" }); H(L.shop[0], L.shop[1], 0, 4.6, 4.6, 4, { trim: "#d9a441", wall: "#f6e9c8" }); H(...L.blue, 0, 5, 4.4, 4.4, { trim: "#2f5d92", wall: "#8db4cc" }); H(...L.school, 0, 8, 3.6, 5, { trim: "#d9a441", wall: "#f2dfae" }); H(...L.family, -.3, 5.8, 4.8, 5, { trim: "#a8432f", wall: "#f0c9b4" }); H(...L.manor, 0, 9, 5.4, 6, { trim: "#5e8a5a", wall: "#f7f0e0" });
-    /* airy hilltop village houses framing the cobbled square */
-    [[54, -22, .35], [96, -27, -.15], [108, -19, -.4], [69, 20, 3.1], [81, 19.5, 3.2], [93, 20, 3.05], [105, 19, 3.25], [46, -12, .5]].forEach((q, i) => H(...V(q[0], q[1]), q[2], 4.4 + h2(i, 2) * 1.4, 3 + (h2(i, 4) > .5 ? 2 : 0), 4 + h2(i, 6), { wall: col[i % 5], trim: trim[(i * 3 + 1) % 5], chimney: i % 2 }));
-    /* a few well-spaced riverside quintas along the approach to the bridge (no crowded suburbs) */
+    const t = new D.Town(), col = ["#f5ede0", "#f0e1c4", "#f7f1e4", "#ebd9c5", "#f1d6c6", "#f2dfa6", "#dce5dc", "#e8c4b4"], trim = ["#3f6d9a", "#d9a441", "#a8432f", "#5e8a5a", "#5c6a72"], H = (x, z, ry, w, h, d, o) => { this.solid.push([x, z, ry, w / 2, d / 2, h]); t.house(x, height(x, z), z, ry, w, h, d, o); };
+    H(...L.tavern, 0, 6.6, 3.6, 4.8, { trim: "#a8432f", wall: "#f3e2c0", awning: 1 }); H(L.shop[0], L.shop[1], 0, 4.8, 4.8, 4.2, { trim: "#d9a441", wall: "#f6e9c8", awning: 1 }); H(...L.blue, 0, 5.2, 4.6, 4.5, { trim: "#2f5d92", wall: "#8db4cc" }); H(...L.school, 0, 8.2, 3.8, 5.2, { trim: "#d9a441", wall: "#f2dfae" }); H(...L.family, -.3, 6.0, 5.0, 5.2, { trim: "#a8432f", wall: "#f0c9b4" }); H(...L.manor, 0, 9.4, 5.8, 6.2, { trim: "#5e8a5a", wall: "#f7f0e0" });
+    /* expansive hilltop Portuguese village: West Quarter, North Alto da Igreja, East Terraced Lane & South Rim */
+    [
+      /* West Quarter */ [45, -16, .42], [35, -10, .68], [32, 1, 1.35], [38, 17, 2.72], [46, 20.5, 3.05], [38, -25, .32], [48, -27, .22], [27, -18, .55],
+      /* North Alto da Igreja */ [58, -32, .12], [67, -37, -.05], [76, -42, 0], [98, -34, -.18], [109, -28, -.35], [96, -24, -.12], [45, -37, .26], [108, -39, -.25],
+      /* East Terraced Lane */ [114, -15, -.62], [119, -5, -1.1], [122, 4, -1.35], [114, 19.5, 3.2], [124, 21.5, 3.3],
+      /* South Village Rim */ [68, 20, 3.1], [79, 20.5, 3.15], [90, 20, 3.08], [101, 20, 3.2], [73, 29, 3.1], [86, 29, 3.15]
+    ].forEach((q, i) => H(...V(q[0], q[1]), q[2], 4.4 + h2(i, 2) * 1.8, 3.1 + (h2(i, 4) > .42 ? 2.1 : 0), 4.1 + h2(i, 6) * 1.1, { wall: col[i % col.length], trim: trim[(i * 3 + 1) % 5], chimney: i % 3 ? 1 : 0, awning: i % 7 === 0 ? 1 : 0 }));
+    /* a few well-spaced riverside quintas along the approach to the bridge */
     [[112, -3, .1], [122, -6, -.05], [150, -3, .08], [108, 24, 3.1], [122, 26, 3.15], [140, 25, 3.05]].forEach((q, i) => H(q[0], q[1], q[2], 4.4, 3.8 + (i % 2) * 2.1, 4.4, { wall: ["#f3ebdc", "#f1d58c", "#e9b0a0", "#a9c4c9", "#f6efe2", "#e8c9a4"][i % 6], trim: trim[i % 5], chimney: i % 2 }));
     /* the city across the bridge: tiered Porto-style pastel townhouses climbing the far bank with open streets */
     const cc = ["#e9b0a0", "#f1d58c", "#a9c4c9", "#f3ebdc", "#d9926e", "#b9c79a", "#e8c9a4"]; let i = 0; for (const row of [[4, 196, 6, 0], [-6, 194, 7, 0], [-16, 198, 6, 0], [23, 196, 6, 3.14], [33, 200, 5, 3.14]]) for (let k = 0; k < row[2]; k++, i++) { const x = row[1] + k * 5.6, z = row[0] + h2(i, 9) * 1.8; if (row[0] === 4 && k > 0 && k < 4) continue; H(x, z, row[3], 4, 4.4 + Math.floor(h2(i, 11) * 3) * 2.1, 4.2, { wall: cc[i % 7], trim: trim[i % 5], chimney: i % 2 }); }
     t.a.at(234, height(234, -10) - 1, -10).box(4.8, 19, 4.8, "#cfc0a2", 0, 9.5, 0).box(5.4, .5, 5.4, "#e9dfca", 0, 15, 0).box(3.6, 5.2, 3.6, "#cfc0a2", 0, 21, 0).add(new T.ConeGeometry(2.4, 4.2, 8), "#b9a98a", 0, 25.6, 0).at(0, 0, 0);
     this.scene.add(t.meshes(.06));
-    this.stalls = [0, 1, 2, 3].map(i => { const p = V(69.5 + i * 4.4, -.3); this.solid.push([p[0], p[1] + .3, 0, 1.78, .6, 2.6, "stall" + i]); return this.put(D.stall(i), ...p); }); const f = new D.Pile(); f.cyl(2, 2.2, .7, 12, "#cdbfa6", 0, .35, 0).cyl(1.8, 1.8, .06, 12, "#79aebb", 0, .72, 0).cyl(.3, .4, 1.7, 8, "#cdbfa6", 0, 1.1, 0).cyl(.9, .5, .3, 10, "#cdbfa6", 0, 2, 0); this.put(D.mesh(f), ...V(76, -9.5)); this.solid.push([...V(76, -9.5), 0, 2.1, 2.1, 2.2]);
+    /* village fountain, stone benches, potted shrubs, wrought-iron streetlamps, festive bunting & painted signs */
+    this.stalls = [0, 1, 2, 3].map(i => { const p = V(69.5 + i * 4.4, -.3); this.solid.push([p[0], p[1] + .3, 0, 1.78, .6, 2.6, "stall" + i]); return this.put(D.stall(i), ...p); }); const f = new D.Pile(); f.cyl(2.1, 2.3, .72, 12, "#cdbfa6", 0, .36, 0).cyl(1.88, 1.88, .08, 12, "#63a3b6", 0, .74, 0).cyl(.32, .42, 1.8, 8, "#cdbfa6", 0, 1.15, 0).cyl(.95, .52, .32, 10, "#cdbfa6", 0, 2.05, 0).cyl(.18, .22, .48, 8, "#cdbfa6", 0, 2.4, 0).ball(.22, "#9bd2e0", 0, 2.68, 0, 1, 1.2, 1, 0); this.put(D.mesh(f), ...V(76, -9.5)); this.solid.push([...V(76, -9.5), 0, 2.2, 2.2, 2.4]);
+    const vp = new D.Pile(), vl = new D.Pile();
+    /* stone benches & terracotta olive/citrus planters framing the village square */
+    for (const [bx, bz, bry] of [[71.5, -11.8, .4], [80.5, -11.8, -.4], [69.5, -6.5, 1.57], [83, -6.5, -1.57]]) { const p = V(bx, bz), y = height(...p); vp.at(p[0], y, p[1], bry).box(1.7, .12, .52, "#cfc4b0", 0, .5, 0).box(.24, .46, .46, "#b5aa96", -.62, .23, 0).box(.24, .46, .46, "#b5aa96", .62, .23, 0); this.solid.push([p[0], p[1], bry, .88, .3, .7]); }
+    for (const [px, pz] of [[67, -14.5], [84, -14.5], [64.8, 1.5], [85.5, 1.5], [56, -9.5], [94, -10.5]]) { const p = V(px, pz), y = height(...p); vp.at(p[0], y, p[1], 0).cyl(.34, .24, .52, 8, "#b85c38", 0, .26, 0).cyl(.37, .36, .08, 8, "#c96a44", 0, .52, 0).ball(.42, "#5b7d42", 0, .92, 0, 1, 1.15, 1, 1); }
+    /* wrought-iron streetlamps glowing warmly at dusk/night across the village & farmyard */
+    for (const p of [V(67, -3.5), V(84, -3.5), V(66, -15.5), V(84, -15.5), V(54, 4), V(76, 4), V(98, 4), V(44, -8), [PLACE.house[0] - 4, PLACE.house[1] + 8.5], [PLACE.load[0] + 6, PLACE.load[1] + 3]]) {
+      const y = height(...p); vp.at(p[0], y, p[1], 0).cyl(.09, .14, .7, 6, "#2c2b2e", 0, .35, 0).cyl(.055, .07, 3.1, 6, "#2c2b2e", 0, 2.2, 0).box(.36, .08, .36, "#2c2b2e", 0, 3.78, 0).add(new T.ConeGeometry(.28, .22, 4), "#2c2b2e", 0, 4.18, 0, 0, .78);
+      vl.at(p[0], y, p[1], 0).box(.24, .32, .24, "#ffffff", 0, 3.96, 0);
+    }
+    /* festive village bunting strung high above the square */
+    const bCols = ["#c9382b", "#e3b93c", "#3f6d9a", "#5e8a5a", "#f5ede0"];
+    for (const [A, B] of [[V(62.5, -10.5), V(71, -18)], [V(75, -18), V(86, -13)], [V(64, -1.5), V(86, -13)]]) {
+      const ya = height(...A) + 4.3, yb = height(...B) + 4.5, steps = 11;
+      for (let k = 1; k < steps; k++) { const u = k / steps, sag = Math.sin(u * Math.PI) * .95, x = lerp(A[0], B[0], u), z = lerp(A[1], B[1], u), y = lerp(ya, yb, u) - sag, a = Math.atan2(B[0] - A[0], B[1] - A[1]); vp.at(x, y, z, a).add(new T.ConeGeometry(.18, .34, 3), bCols[k % 5], 0, -.16, 0, Math.PI, 0, 0); }
+    }
+    vp.at(0, 0, 0); vl.at(0, 0, 0); this.scene.add(D.mesh(vp, .025), new T.Mesh(vl.geo(), D.lamp));
+    /* painted shop & landmark signs */
+    for (const [txt, p, dy, ry, w, h, bg, fg] of [
+      ["TABERNA", [L.tavern[0], L.tavern[1] + 2.48], 2.95, 0, 2.4, .52, "#7a2c24", "#f7ecd4"],
+      ["OFICINA", [L.garage[0], L.garage[1] - 2.6], 3.2, Math.PI, 2.5, .52, "#2f5278", "#f7ecd4"],
+      ["LAGAR DO VALE", [L.mill[0], L.mill[1] - 2.65], 3.4, Math.PI, 3.2, .56, "#466842", "#f7ecd4"],
+      ["COOPERATIVA", [L.coop[0], L.coop[1] + 3.15], 3.2, 0, 4.4, .65, "#466842", "#f7ecd4"],
+      ["SUPERMERCADO", [L.super[0], L.super[1] + 3.7], 3.6, 0, 4.8, .68, "#b23228", "#fff6e2"]
+    ]) { const sg = D.sign(txt, w, h, bg, fg); sg.position.set(p[0], height(...p) + dy, p[1]); sg.rotation.y = ry; this.scene.add(sg); }
     const tb = new D.Pile(); for (const q of [V(58, -7.2), V(62, -6.8), V(66, -7.8)]) { const y = height(...q); tb.at(q[0], y, q[1]).cyl(.75, .75, .08, 10, "#c9382b", 0, .95, 0).cyl(.07, .07, .95, 6, "#4a4a4a", 0, .47, 0).cyl(.09, .09, .3, 6, "#55702f", .1, 1.14, .1).cyl(.06, .05, .14, 6, "#f3ebdc", -.25, 1.06, -.1); this.solid.push([q[0], q[1], 0, .78, .78, 1.2]); } tb.at(0, 0, 0); this.scene.add(D.mesh(tb, .03));
     this.cars = [0, 1, 2, 3, 4].map(i => { const c = D.car(i); this.scene.add(c); c.userData.s = STOP.mill + 8 + i * 32; c.userData.d = i % 2 ? 1 : -1; c.userData.v = 5.4 + i * .7; return c; }); for (const q of [[128, 7.5, 0], [147, 7.5, 3]]) { this.put(D.car(q[2]), q[0], q[1], 1.57); this.solid.push([q[0], q[1], 1.57, .65, 1.25, 1.5]); }
   }
@@ -245,7 +276,7 @@ export class World {
   }
   trainGo(dt) { this.rail += dt * 11.5; if (this.rail > 540) this.rail = -70; this.train.forEach((o, k) => { const x = X0 + 6 + this.rail - k * 6.6; o.visible = x > X0 + 4 && x < 150; if (o.visible) { const z = this.track(x), d = this.track(x + 1.5) - this.track(x - 1.5); o.position.set(x, 3.6, z); o.rotation.y = -Math.atan2(d, 3); } }); }
   green() { /* pines, cypresses, Mediterranean shrubs and the neighbours' vines — airy & uncluttered */
-    const p = new D.Pile(), b = new D.Pile(), clear = (x, z) => riverAt(x, z) > 17 && onRoad(x, z).d > 6.5 && !(x > TER.x0 - 8 && x < LANE + 5 && z > TER.z - TER.n * TER.step - 6 && z < TER.z + 9) && Math.hypot(x - 8 - YARD[0], z + 11 - YARD[1]) > 26 && Math.hypot(x - PLACE.mill[0], z - PLACE.mill[1]) > 15 && Math.hypot((x - PLACE.coop[0]) / 1.3, z - PLACE.coop[1]) > 14 && Math.hypot((x - PLACE.super[0]) / 1.3, z - PLACE.super[1]) > 16 && Math.hypot((x - TOP[0]) / 1.05, z - TOP[1]) > 37 && Math.hypot(x - PLACE.city[0], z - PLACE.city[1] - 5) > 34 && !(southern(x, z) && (riverAt(x, z) < 28 || this.vines(x, z) || SOUTH.some(f => Math.hypot(x - f[0], z - f[1]) < f[2] * 1.05)));
+    const p = new D.Pile(), b = new D.Pile(), clear = (x, z) => riverAt(x, z) > 17 && onRoad(x, z).d > 6.5 && !(x > TER.x0 - 8 && x < LANE + 5 && z > TER.z - TER.n * TER.step - 6 && z < TER.z + 9) && Math.hypot(x - 8 - YARD[0], z + 11 - YARD[1]) > 26 && Math.hypot(x - PLACE.mill[0], z - PLACE.mill[1]) > 15 && Math.hypot((x - PLACE.coop[0]) / 1.3, z - PLACE.coop[1]) > 14 && Math.hypot((x - PLACE.super[0]) / 1.3, z - PLACE.super[1]) > 16 && Math.hypot((x - TOP[0]) / 1.18, z - TOP[1]) > 54 && Math.hypot(x - PLACE.city[0], z - PLACE.city[1] - 5) > 34 && !(southern(x, z) && (riverAt(x, z) < 28 || this.vines(x, z) || SOUTH.some(f => Math.hypot(x - f[0], z - f[1]) < f[2] * 1.05)));
     const vine = (x, z) => x > 86 && x < 134 && z > -74 && z < -26; let n = 0; for (let i = 0; i < 5000 && n < (this.small ? 250 : 430); i++) { const x = lerp(X0 + 4, X1 - 4, h2(i, 71)), z = lerp(Z0 + 4, Z1 - 4, h2(i, 72)); if (!clear(x, z) || vine(x, z)) continue; const y = height(x, z), k = h2(i, 73), s = .85 + h2(i, 74) * .6; n++; if (k < .44) D.pine(p, x, y, z, s); else if (k < .58) D.cypress(p, x, y, z, s); else D.bush(p, x, y, z, s * 1.15, ["#7f9456", "#93a05e", "#6d8650"][i % 3]); }
     for (let r = 0; r < 14; r++) for (let k = 0; k < 15; k++) { const x = 88 + k * 3, z = -72 + r * 3.1 + Math.sin(x * .08) * 1.8; if (onRoad(x, z).d < 6) continue; b.ball(.6, r % 2 ? "#8aa04e" : "#9aa956", x, height(x, z) + .6, z, 1.6, .8, .6, 0); }
     /* sculptural cypress landmarks framing the quinta, the lane and the hilltop village */
@@ -268,7 +299,7 @@ export class World {
     const O = new T.Object3D(); this.O = O; this.slots = []; for (let i = 0; i < SLOTS; i++) { const q = slot(i); q.y = height(q.x, q.z); q.v = i % 3; q.ry = h2(i, 44) * 6.28; this.slots.push(q); }
     this.kinds = [0, 1, 2].map(v => { const t = farTree(v, this.small), m0 = SLOTS / 3 + 1, w = new T.InstancedMesh(t.wood, D.bark, m0), l = new T.InstancedMesh(t.leaf, t.mat, m0), b = new T.InstancedMesh(D.hull(t.wood, .022), D.ink, m0); for (const m of [w, l, b]) { m.frustumCulled = false; this.scene.add(m); } w.castShadow = l.castShadow = true; l.receiveShadow = w.receiveShadow = true; return { t, all: [w, l, b] }; });
     /* old olive trees that belong to nobody, and the groves of the neighbours */
-    const wild = [[], [], []]; for (let i = 0, n = 0; i < 1600 && n < (this.small ? 42 : 82); i++) { const x = lerp(X0 + 10, X1 - 75, h2(i, 171)), z = lerp(Z0 + 10, Z1 - 8, h2(i, 172)); if (noise(x * .026 + 20, z * .026) < .52 || riverAt(x, z) < 30 || onRoad(x, z).d < 8 || (x > TER.x0 - 10 && x < LANE + 6 && z > TER.z - TER.n * TER.step - 7 && z < TER.z + 10) || Math.hypot(x - 8 - YARD[0], z + 11 - YARD[1]) < 30 || Math.hypot(x - PLACE.mill[0], z - PLACE.mill[1]) < 16 || Math.hypot((x - PLACE.coop[0]) / 1.3, z - PLACE.coop[1]) < 16 || Math.hypot((x - PLACE.super[0]) / 1.3, z - PLACE.super[1]) < 18 || Math.hypot((x - TOP[0]) / 1.05, z - TOP[1]) < 40 || SOUTH.some(f => Math.hypot(x - f[0], z - f[1]) < f[2] + 4) || (x > 84 && x < 136 && z > -76 && z < -24) || Math.hypot(x + 155, z - 124) < 18) continue; wild[n++ % 3].push([x, z, 1 + h2(i, 9) * .45, h2(i, 10) * 6.28]); }
+    const wild = [[], [], []]; for (let i = 0, n = 0; i < 1600 && n < (this.small ? 42 : 82); i++) { const x = lerp(X0 + 10, X1 - 75, h2(i, 171)), z = lerp(Z0 + 10, Z1 - 8, h2(i, 172)); if (noise(x * .026 + 20, z * .026) < .52 || riverAt(x, z) < 30 || onRoad(x, z).d < 8 || (x > TER.x0 - 10 && x < LANE + 6 && z > TER.z - TER.n * TER.step - 7 && z < TER.z + 10) || Math.hypot(x - 8 - YARD[0], z + 11 - YARD[1]) < 30 || Math.hypot(x - PLACE.mill[0], z - PLACE.mill[1]) < 16 || Math.hypot((x - PLACE.coop[0]) / 1.3, z - PLACE.coop[1]) < 16 || Math.hypot((x - PLACE.super[0]) / 1.3, z - PLACE.super[1]) < 18 || Math.hypot((x - TOP[0]) / 1.18, z - TOP[1]) < 56 || SOUTH.some(f => Math.hypot(x - f[0], z - f[1]) < f[2] + 4) || (x > 84 && x < 136 && z > -76 && z < -24) || Math.hypot(x + 155, z - 124) < 18) continue; wild[n++ % 3].push([x, z, 1 + h2(i, 9) * .45, h2(i, 10) * 6.28]); }
     wild.forEach((l, v) => { const k = this.kinds[v]; k.all.forEach((m, j) => { const q = new T.InstancedMesh(m.geometry, m.material, l.length); l.forEach((e, i) => { O.position.set(e[0], height(e[0], e[1]) - .08, e[1]); O.rotation.set(0, e[3], 0); O.scale.setScalar(e[2]); O.updateMatrix(); q.setMatrixAt(i, O.matrix); }); q.castShadow = j < 2; q.receiveShadow = j < 2; this.scene.add(q); }); });
     this.ol = new T.InstancedMesh(new T.SphereGeometry(.05, 5, 3).scale(1, 1.3, 1), new T.MeshToonMaterial({ gradientMap: D.toon.gradientMap }), SLOTS * FULL); this.ol.frustumCulled = false; this.ol.setColorAt(0, new T.Color("#fff")); this.scene.add(this.ol);
     this.fl = new T.InstancedMesh(D.olive(), this.ol.material, 320); this.fl.frustumCulled = false; this.fl.setColorAt(0, new T.Color("#fff")); this.scene.add(this.fl); this.drops = []; this.bigs = []; this.big = null; this.lay = new T.InstancedMesh(D.olive(), this.ol.material, 20 * 70); this.lay.frustumCulled = false; this.lay.setColorAt(0, new T.Color("#fff")); this.lay.count = 0; this.scene.add(this.lay);
