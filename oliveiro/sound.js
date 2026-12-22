@@ -49,12 +49,22 @@
     while (cupsOn.length > 2) { var o = cupsOn.shift(), t = ac.currentTime; o.g.gain.setValueAtTime(o.v, t); o.g.gain.linearRampToValueAtTime(0, t + .05); o.s.stop(t + .06); }
     var v = vol / Math.sqrt(1 + cupsOn.length), me = { s: s, g: g, v: v }; g.gain.value = v; cupsOn.push(me); s.onended = function () { var k = cupsOn.indexOf(me); if (k >= 0) cupsOn.splice(k, 1); }; s.start();
   }
-  /* a footstep: a soft burst of noise, sharper on wood, crunching on the road */
-  var hiss = null, WALK = { grass: [900, .5, .075, .34], road: [1900, .9, .06, .36], wood: [420, 1.6, .07, .6], land: [600, .6, .12, .6], hoof: [760, 4, .05, .95] };
+  /* a footstep, painted sample by sample: the heel comes down softly, then the sole rolls over what lies there.
+     body: how low and how strong the thump is; hush: brushing of grass; grit: how many little stones or dry stalks; ring: a hollow floor */
+  var WALK = { grass: { f: 74, body: .5, hush: .34, grit: 9, high: .3 }, road: { f: 82, body: .55, hush: .1, grit: 34, high: .5 }, wood: { f: 96, body: .8, hush: .04, grit: 2, high: .3, ring: 168 }, land: { f: 62, body: 1, hush: .4, grit: 22, high: .4 }, hoof: { f: 150, body: .6, hush: .03, grit: 6, high: .45, ring: 420 } }, soles = {};
+  function sole(sr, w) {
+    var N = Math.floor(sr * .34), d = new Float32Array(N), i, k, lp = 0, lp2 = 0, bp = 0, roll = .055 + Math.random() * .025, f = w.f * (.9 + Math.random() * .2);
+    for (i = 0; i < N; i++) { var q = i / sr, n = Math.random() * 2 - 1, u = Math.max(0, q - roll); lp += (n - lp) * .035; lp2 += (n - lp2) * .42; bp += (lp2 - bp) * .1;
+      var heel = Math.min(1, q / .006) * Math.exp(-q / .034), toe = u > 0 ? Math.min(1, u / .012) * Math.exp(-u / .05) : 0;
+      d[i] = w.body * (Math.sin(6.283 * f * (q + .012 * (1 - Math.exp(-q / .02)))) * heel * .8 + lp * 2.6 * heel + lp * 1.3 * toe) + w.hush * (lp2 - bp) * (heel * .35 + toe * .9);
+      if (w.ring) d[i] += w.body * .34 * Math.sin(6.283 * w.ring * q) * Math.min(1, q / .002) * Math.exp(-q / .026) + w.body * .12 * Math.sin(6.283 * w.ring * 1.62 * q) * Math.exp(-q / .014); }
+    for (k = 0; k < w.grit; k++) { var a = Math.floor(sr * (.004 + Math.pow(Math.random(), 1.25) * .17)), len = Math.floor(sr * (.0025 + Math.random() * .006)), v = w.high * (.12 + Math.random() * .4) * (1 - a / sr / .22), h = 0, l = .25 + Math.random() * .45; for (i = 0; i < len && a + i < N; i++) { h += (Math.random() * 2 - 1 - h) * l; d[a + i] += h * v * Math.exp(-i / len * 3.5) * Math.min(1, i / 8); } }
+    var top = .001; for (i = 0; i < N; i++) top = Math.max(top, Math.abs(d[i])); for (i = 0; i < N; i++) d[i] *= .8 / top * Math.min(1, (N - i) / (sr * .05)); return d;
+  }
+  S._sole = function (sr, k) { return sole(sr, WALK[k]); };
   S.step = function (kind, v) {
-    if (!S.on || !ready()) return; if (!hiss) { hiss = ac.createBuffer(1, ac.sampleRate * .3, ac.sampleRate); for (var i = 0, d = hiss.getChannelData(0); i < d.length; i++) d[i] = Math.random() * 2 - 1; }
-    var w = WALK[kind] || WALK.grass, t = ac.currentTime, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), k = w[3] * (.75 + Math.min(.5, v * .05)); s.buffer = hiss; f.type = "bandpass"; f.frequency.value = w[0] * (.85 + Math.random() * .3); f.Q.value = w[1]; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(k, t + .006); g.gain.exponentialRampToValueAtTime(.001, t + w[2] * 1.8); s.connect(f); f.connect(g); g.connect(out); s.start(t, Math.random() * .1); s.stop(t + w[2] * 2);
-    tone(kind === "hoof" ? 240 : kind === "wood" ? 130 : 95, 55, kind === "hoof" ? .045 : .07, kind === "wood" || kind === "hoof" ? .42 : .26, "sine"); if (kind === "road" || kind === "grass") setTimeout(function () { tone(80, 50, .05, .1, "sine"); }, 55);
+    if (!S.on || !ready()) return; var w = WALK[kind] || WALK.grass, L = soles[kind]; if (!L) { L = soles[kind] = []; for (var i = 0; i < 7; i++) { var d = sole(ac.sampleRate, w), b = ac.createBuffer(1, d.length, ac.sampleRate); b.getChannelData(0).set(d); L.push(b); } L.n = 0; }
+    L.n = (L.n + 1 + Math.floor(Math.random() * 3)) % L.length; var s = ac.createBufferSource(), g = ac.createGain(), hard = Math.min(1, Math.max(0, (v - 1.5) / 7)); s.buffer = L[L.n]; s.playbackRate.value = .94 + Math.random() * .1 + hard * .08; g.gain.value = (kind === "land" ? .75 : kind === "hoof" ? .5 : .3 + .3 * hard) * (.85 + Math.random() * .3); s.connect(g); g.connect(out); s.start();
   };
   /* an engine that keeps running: how fast it turns (0 to 1), how hard it works, and which one it is; no kind = off */
   var eng = null, HUM = { tractor: [30, 38, .5, 620], pickup: [42, 88, .42, 850], van: [40, 78, .42, 760], ape: [70, 130, .3, 1300] };

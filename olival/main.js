@@ -1,14 +1,14 @@
 /* Olival: the clock, the fingers and the panels. The farm is in sim.js, the picture in world.js. */
-import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB } from "./sim.js?v=17";
-import { World } from "./world.js?v=17";
-import { TER, PLACE, STOP, VIL, level, slot, height } from "./map.js?v=17";
-import { U } from "./bigtree.js?v=17";
-import * as M from "./people.js?v=17";
-import * as D from "./models.js?v=17";
-import * as T from "./three.min.js?v=17";
-import { walker, moodWord } from "./walk.js?v=17";
-import { chart, NAMES } from "./chart.js?v=17";
-import { pressing, selling } from "./games.js?v=17";
+import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB } from "./sim.js?v=18";
+import { World } from "./world.js?v=18";
+import { TER, PLACE, STOP, VIL, level, slot, height } from "./map.js?v=18";
+import { U } from "./bigtree.js?v=18";
+import * as M from "./people.js?v=18";
+import * as D from "./models.js?v=18";
+import * as T from "./three.min.js?v=18";
+import { walker, moodWord } from "./walk.js?v=18";
+import { chart, NAMES } from "./chart.js?v=18";
+import { pressing, selling } from "./games.js?v=18";
 
 const $ = id => document.getElementById(id), KEY = "olival:save", eur = (x, d) => { const a = Math.abs(x), n = d === undefined ? (a < 100 ? 2 : 0) : d; return (x < 0 ? "−" : "") + "€" + a.toLocaleString("en", { minimumFractionDigits: n, maximumFractionDigits: n }); }, kg = x => Math.round(x) + " kg", li = x => (x < 10 ? x.toFixed(1) : Math.round(x)) + " L", pc = x => Math.round(x * 100) + "%", esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
 const S = new Sim(); try { const t = localStorage.getItem(KEY); if (t) S.load(t); } catch (e) { /* start again */ }

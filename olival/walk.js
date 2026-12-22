@@ -1,11 +1,11 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.min.js?v=17";
-import * as M from "./people.js?v=17";
-import * as D from "./models.js?v=17";
-import { keepers } from "./npc.js?v=17";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ROAD } from "./map.js?v=17";
-import { JOBS, FOLK, RIDE, KG, SAPLING, KID } from "./sim.js?v=17";
+import * as T from "./three.min.js?v=18";
+import * as M from "./people.js?v=18";
+import * as D from "./models.js?v=18";
+import { keepers } from "./npc.js?v=18";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ROAD } from "./map.js?v=18";
+import { JOBS, FOLK, RIDE, KG, SAPLING, KID } from "./sim.js?v=18";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -19,7 +19,7 @@ const SEAT = { donkey: [0, 1.16, -.12], tractor: [0, .92, -.5] }, EYES = { donke
 /* half width, half length, and how far the middle lies behind */
 const BODY = { donkey: [.45, .9, 0], tractor: [.95, 3.1, -1.5], pickup: [.82, 2.2, 0], ape: [.7, 1.5, 0], van: [.9, 2.1, 0] };
 /* walking with 0, 1, 2, 3 or 4 buckets */
-const PACE = [4.2, 3.5, 2.8, 2.1, 1.6], RUN = [9.4, 6, 4.1, 2.4, 1.8];
+const PACE = [3.2, 2.9, 2.5, 2, 1.6], RUN = [9.4, 6, 4.1, 2.4, 1.8];
 
 /* the ground you stand on; the road also carries you over the bridge */
 export function ground(x, z) { const q = onRoad(x, z), h = height(x, z); if (q.d > 2.4) return h; const a = ROAD[q.k], b = ROAD[q.k + 1], r = a[2] + (b[2] - a[2]) * q.t + .1; return Math.max(h, r); }
@@ -77,8 +77,8 @@ export function walker(c) {
     if (me.v) {
       const dx = Math.sin(me.go), dz = Math.cos(me.go), g0 = floor(me.x, me.z), rise = (floor(me.x + dx * .45, me.z + dz * .45) - g0) / .45, k = rise > 1.6 ? 0 : rise > .5 ? .75 : 1; let x = me.x + dx * me.v * k * dt, z = me.z + dz * me.v * k * dt; [x, z] = solid(x, z); if (!me.room) [x, z] = wall(x, z); x = clamp(x, X0 + 3, X1 - 3); z = clamp(z, Z0 + 3, Z1 - 3);
       if (floor(x, z) > .25 || floor(x, z) > g0) { me.x = x; me.z = z; } else me.v = 0; /* the river is too deep */
-      const u = body.userData, st0 = Math.floor(u.step * 2 + .15); u.step += M.paces(me.v) * dt;
-      /* every time a foot comes down */ if (me.y < floor(me.x, me.z) + .12 && Math.floor(u.step * 2 + .15) !== st0) c.step(me.room ? "wood" : onRoad(me.x, me.z).d < 2.4 ? "road" : "grass", me.v);
+      const u = body.userData, st0 = Math.floor(u.step * 2); u.step += M.paces(me.v) * dt;
+      /* every time a foot comes down */ if (me.y < floor(me.x, me.z) + .12 && Math.floor(u.step * 2) !== st0 && me.v > .5) c.step(me.room ? "wood" : onRoad(me.x, me.z).d < 2.4 ? "road" : "grass", me.v);
     }
     const g = floor(me.x, me.z); if (me.vy > 0 || me.y > g + .05) { me.vy -= 17 * dt; me.y = Math.max(g, me.y + me.vy * dt); if (me.y === g) { if (me.vy < -3) c.step(me.room ? "wood" : "land", 7); me.vy = 0; } } else { me.vy = 0; me.y += (g - me.y) * Math.min(1, dt * 14); }
   }

@@ -1,7 +1,7 @@
 /* Olival: the people. One skinned body each, with a face, clothes and shoes. A pose says where hands, feet, hips and head
    should be, and the elbows and knees follow. Poses flow into each other. */
-import * as T from "./three.min.js?v=17";
-import { toon, ink } from "./models.js?v=17";
+import * as T from "./three.min.js?v=18";
+import { toon, ink } from "./models.js?v=18";
 const V = (x, y, z) => new T.Vector3(x, y, z), lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, sin = Math.sin, cos = Math.cos;
 
 /* bones: 0 hips 1 chest 2 head, then upper arm, forearm (left 3 4, right 5 6), then thigh, shin, foot (left 7 8 9, right 10 11 12) */
@@ -93,27 +93,32 @@ const E = new T.Euler(), A = V(0, 0, 0), B = V(0, 0, 0), C = V(0, 0, 0), X = V(0
 const aim = (bone, from, to, pole) => { bone.position.copy(from); Y.copy(from).sub(to).normalize(); Z.copy(pole).addScaledVector(Y, -pole.dot(Y)).normalize(); X.copy(Y).cross(Z); M.makeBasis(X, Y, Z); bone.quaternion.setFromRotationMatrix(M); };
 function limb(b1, b2, from, to, l1, l2, pole) { const d = C.copy(to).sub(from), l = clamp(d.length(), .05, (l1 + l2) * .999); d.normalize(); const a = (l1 * l1 - l2 * l2 + l * l) / (2 * l), h = Math.sqrt(Math.max(0, l1 * l1 - a * a)), k = A.copy(pole).addScaledVector(d, -pole.dot(d)).normalize(), end = B.copy(from).addScaledVector(d, l), mid = from.clone().addScaledVector(d, a).addScaledVector(k, h), pl = pole.clone(), e2 = end.clone(), f = from.clone(); aim(b1, f, mid, pl); aim(b2, mid, e2, pl); return e2; }
 export function pose(o, p, k = 1) {
-  const u = o.userData, q = u.p || (u.p = p.slice()), b = u.bones; for (let i = 0; i < q.length; i++) q[i] += (p[i] - q[i]) * k;
+  const u = o.userData, q = u.p || (u.p = p.slice()), b = u.bones; /* once a walk is under way the body follows it exactly, so that feet neither lag nor slide */ u.live = p.live ? Math.min(1, (u.live || 0) + k * .35) : 0; k = Math.max(k, u.live * u.live); for (let i = 0; i < q.length; i++) q[i] += (p[i] - q[i]) * k;
   QH.setFromEuler(E.set(q[3], q[5], q[4], "YXZ")); b[0].position.set(q[0], q[1] + .04, q[2]); b[0].quaternion.copy(QH); const base = V(q[0], q[1] + .04, q[2]), chest = V(0, .22, 0).applyQuaternion(QH).add(base); QC.setFromEuler(E.set(q[3] + q[6], q[5] + q[7], q[4] * .3, "YXZ")); b[1].position.copy(chest); b[1].quaternion.copy(QC); b[2].position.copy(V(0, .42, 0).applyQuaternion(QC).add(chest)); b[2].quaternion.setFromEuler(E.set((q[3] + q[6]) * .45 + q[8], q[5] + q[7] * .6 + q[9], 0, "YXZ"));
   for (const s of [0, 1]) { const sg = s ? 1 : -1, sh = V(sg * .235, .32, 0).applyQuaternion(QC).add(chest), to = V(q[10 + s * 3], q[11 + s * 3], q[12 + s * 3]), pl = V(sg * q[24], -.35, -1).applyQuaternion(QC); u.hands[s].copy(limb(b[3 + s * 2], b[4 + s * 2], sh, to, UP_ARM, FORE, pl)); const hp = V(sg * .105, -.04, 0).applyQuaternion(QH).add(base), ft = V(q[16 + s * 4], q[17 + s * 4], q[18 + s * 4]), kn = V(sg * .12, 0, 1).applyQuaternion(QH), e = limb(b[7 + s * 3], b[8 + s * 3], hp, ft, THIGH, SHIN, kn); b[9 + s * 3].position.copy(e); b[9 + s * 3].quaternion.setFromEuler(E.set(q[19 + s * 4], q[5] * .6, 0)); }
 }
 
 /* ---- poses ---- */
 export function stand(t, o, look = 1) { const p = P0.slice(), i = o.userData.ph, w = sin(t * .45 + i); p[0] = w * .025; p[1] = .935 + sin(t * 1.7 + i) * .006; p[4] = w * .02; p[6] = .05 + sin(t * 1.7 + i) * .012 + (o.userData.old ? .16 : 0); p[9] = look * .55 * smooth(sin(t * .33 + i * 2) * 1.6) - look * .25; p[8] = .05 * sin(t * .5 + i); p[11] += sin(t * 1.7 + i) * .008; p[14] += sin(t * 1.7 + i) * .008; return p; }
-/* walking and running. run: 0 is a stroll, 1 a sprint; D: the part of a step the foot is on the ground; S: how far it reaches */
-const gait = v => { const run = clamp((v - 4.2) / 3.4, 0, 1), long = clamp((v - 1.6) / 2.8, 0, 1); return [run, lerp(lerp(.6, .52, long), .3, run), lerp(lerp(.46, .68, long), .84, run)]; };
-export const paces = v => { const [, D, S] = gait(v); return Math.min(3.7, v * D / S); };
+/* walking and running. run: 0 is a stroll, 1 a sprint; D: the part of a step the foot is on the ground; S: how far the body travels over it.
+   Long strides and few of them: about three steps a second when walking, four when sprinting */
+const GAIT = [[0, .64, .3], [1.3, .6, .6], [3, .47, .8], [5.5, .33, .92], [9.4, .215, .97], [14, .2, 1]];
+const gait = v => { let i = 1; while (i < GAIT.length - 1 && v > GAIT[i][0]) i++; const a = GAIT[i - 1], b = GAIT[i], k = clamp((v - a[0]) / (b[0] - a[0]), 0, 1); return [clamp((v - 3.4) / 4, 0, 1), lerp(a[1], b[1], k), lerp(a[2], b[2], k)]; };
+export const paces = v => { const [, D, S] = gait(v); return v * D / S; };
 /* the feet stay where they are on the ground while the body moves over them */
 export function walk(o, v = 4) {
-  const u = o.userData, p = P0.slice(), f = u.step % 1, [run, D, S] = gait(v), H = lerp(.1, .34, run), W = (a, b = 0) => cos(a * 6.283 * (f - D / 2 - b));
+  const u = o.userData, p = P0.slice(), f = u.step % 1, [run, D, S] = gait(v), H = lerp(.1, .36, run), W = (a, b = 0) => cos(a * 6.283 * (f - D / 2 - b));
   for (const s of [0, 1]) {
     const a = (f + s * .5) % 1, i = 16 + s * 4;
-    if (a < D) { const k = a / D; p[i + 2] = S * (.5 - k); p[i + 1] = .1 + .1 * smooth((k - .68) / .32); p[i + 3] = k < .16 ? -.34 * (1 - run * .6) * (1 - k / .16) : .8 * smooth((k - .66) / .34); }
-    else { const k = (a - D) / (1 - D), lift = sin(3.1416 * Math.pow(k, .8)); p[i + 2] = S * (-.5 + smooth(k)) - run * .1 * sin(k * 3.14); p[i + 1] = .1 + .1 * (1 - k) * (1 - k) + H * lift; p[i + 3] = lerp(.8, -.34 * (1 - run * .6), smooth(k * 1.1)) + run * .7 * lift * (1 - k); }
-    p[i] = (s ? 1 : -1) * lerp(.085, .06, run); /* the arm on the other side swings along; when running the elbows are bent */
-    const c = cos((f + s * .5) * 6.283 - .25), h = 10 + (1 - s) * 3, sg = s ? -1 : 1; p[h] = sg * (lerp(.29, .27, run) - (.05 + .07 * run) * Math.max(0, c)); p[h + 1] = lerp(.915 + .07 * Math.max(0, c), 1.13 + .15 * c, run); p[h + 2] = lerp(.05 + c * .25, .13 + c * .27, run);
+    if (a < D) { /* on the ground: heel first, then flat, then over the toes */ const k = a / D; p[i + 2] = S * (.5 - k); p[i + 1] = .1 + .13 * smooth((k - .6) / .4) + .025 * (1 - smooth(k / .16)); p[i + 3] = k < .2 ? -.4 * (1 - run * .55) * (1 - smooth(k / .2)) : .95 * smooth((k - .58) / .42); }
+    else { /* in the air: the heel comes up behind, the knee swings through, the leg reaches forward */ const k = (a - D) / (1 - D), lift = sin(3.1416 * Math.pow(k, .75)); p[i + 2] = S * (-.5 + smooth(k * 1.04)) - run * .12 * sin(k * 3.14); p[i + 1] = lerp(.23, .125, smooth(k)) + H * lift; p[i + 3] = lerp(.95, -.4 * (1 - run * .55), smooth(k * 1.15)) + run * .8 * lift * (1 - k); }
+    p[i] = (s ? 1 : -1) * lerp(.08, .045, run); /* the arm on the other side swings along; when running the elbows are bent */
+    const c = cos((f + s * .5) * 6.283 - .12), h = 10 + (1 - s) * 3, sg = s ? -1 : 1; p[h] = sg * (lerp(.285, .26, run) - (.06 + .08 * run) * Math.max(0, c)); p[h + 1] = lerp(.9 + .085 * Math.max(0, c) + .03 * c * c, 1.12 + .16 * c, run); p[h + 2] = lerp(.045 + c * .3, .12 + c * .31, run);
+   
   }
-  p[1] = lerp(.935, .905, run) + lerp(.018, -.042, run) * W(2); p[0] = -.028 * (1 - run * .5) * W(1); p[4] = .045 * W(1); p[3] = .03 + run * .15; p[5] = lerp(.13, .2, run) * cos(f * 6.283); p[7] = -lerp(.26, .46, run) * cos(f * 6.283); p[6] = .04 + run * .05 + (u.old ? .2 : 0); p[8] = -.04 - run * .1; p[24] = lerp(.25, .4, run); return p;
+  /* walking you are highest over the standing leg, running you are lowest there and fly in between */
+  p[1] = lerp(lerp(.945 - S * S * .06, .958, .5 + .5 * W(2)) - S * S * .035, .885 - .055 * W(2), run);
+  p[0] = -.034 * (1 - run * .55) * W(1); p[4] = .055 * W(1); p[3] = .035 + run * .17; p[5] = lerp(.17, .24, run) * cos(f * 6.283); p[7] = -lerp(.33, .52, run) * cos(f * 6.283); p[6] = .03 + run * .05 + .018 * W(2) + (u.old ? .2 : 0); p[8] = -.04 - run * .11 - .018 * W(2); p[24] = lerp(.2, .38, run); p.live = 1; return p;
 }
 /* both hands on a stick that starts at b and points along d: hands at a and c along it */
 export const grip = (p, b, d, a, c) => { for (const [i, k] of [[13, a], [10, c]]) { p[i] = b.x + d.x * k; p[i + 1] = b.y + d.y * k; p[i + 2] = b.z + d.z * k; } return p; };
