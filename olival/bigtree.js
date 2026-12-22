@@ -1,7 +1,7 @@
 /* Olival: the olive tree. grow() makes the skeleton, BigTree is the tree seen from close by with every shoot, leaf and olive
    (only one exists at a time), farTree is the same tree with fewer, wider leaves for the view over the land. */
-import * as T from "./three.min.js?v=18";
-import { toon, hull, ink } from "./models.js?v=18";
+import * as T from "./three.min.js?v=19";
+import { toon, textured, hull, ink } from "./models.js?v=19";
 
 export const N = 4200;                      /* olives on a full tree */
 export const CROWN = 2.3;                   /* height of the middle of the crown */
@@ -101,7 +101,7 @@ export function farTree(v, small) {
 export class BigTree {
   constructor(v, small) {
     const k = this.k = grow(v), R = rnd(17 + v), O = new T.Object3D(), c = new T.Color(), at = (n, a) => new T.InstancedBufferAttribute(new Float32Array(a), 1); this.v = v; this.O = O; this.g = new T.Group();
-    const wood = timber(k, 0, true), w = new T.Mesh(wood, alive(toon.clone(), "wood")), line = hull(wood, .011); line.setAttribute("limb", wood.attributes.limb); w.castShadow = w.receiveShadow = true; this.g.add(w, new T.Mesh(line, alive(ink.clone(), "wood")));
+    const wood = timber(k, 0, true), w = new T.Mesh(wood, textured(alive(new T.MeshToonMaterial({ gradientMap: toon.gradientMap, vertexColors: true }), "wood"), 5)), line = hull(wood, .011); line.setAttribute("limb", wood.attributes.limb); w.castShadow = w.receiveShadow = true; this.g.add(w, new T.Mesh(line, alive(ink.clone(), "wood")));
     const L = this.L = shoots(k, small ? 1050 : 2050, 131 + v); O.rotation.order = "YZX"; const lm = alive(new T.MeshToonMaterial({ gradientMap: toon.gradientMap, vertexColors: true, side: T.DoubleSide }), "leaf"), geo = [0, 1, 2].map(i => shoot(i, 12, small ? .135 : .112, small ? .0098 : .0068, 41 + i * 7 + v, small ? 2 : 4));
     for (const i of [0, 1, 2]) { const l = L.filter(s => s.kind === i), g = geo[i], m = new T.InstancedMesh(g, lm, l.length); g.setAttribute("limb", at(1, l.map(s => s.limb))); l.forEach((s, j) => { O.position.copy(s.p); O.rotation.set(s.roll, s.y, s.pitch); O.scale.setScalar(s.s); O.updateMatrix(); s.m = O.matrix.clone(); m.setMatrixAt(j, O.matrix); m.setColorAt(j, tone(c, s.l, R())); }); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; this.g.add(m); }
     /* olives sit in small bunches along the shoots, more on the outside where the sun comes */

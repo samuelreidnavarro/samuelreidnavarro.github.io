@@ -1,7 +1,7 @@
 /* Olival: the people. One skinned body each, with a face, clothes and shoes. A pose says where hands, feet, hips and head
    should be, and the elbows and knees follow. Poses flow into each other. */
-import * as T from "./three.min.js?v=18";
-import { toon, ink } from "./models.js?v=18";
+import * as T from "./three.min.js?v=19";
+import { cloth, ink } from "./models.js?v=19";
 const V = (x, y, z) => new T.Vector3(x, y, z), lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, sin = Math.sin, cos = Math.cos;
 
 /* bones: 0 hips 1 chest 2 head, then upper arm, forearm (left 3 4, right 5 6), then thigh, shin, foot (left 7 8 9, right 10 11 12) */
@@ -75,7 +75,7 @@ function build(L, crowd) {
 }
 const made = new Map();
 export function person(name, small = 1, crowd = false) {
-  const id = name + crowd, L = looks(name); if (!made.has(id)) made.set(id, build(L, crowd)); const [g, h] = made.get(id), o = new T.Group(), bones = BIND.map(q => { const x = new T.Bone(); x.position.set(...q); return x; }), sk = new T.Skeleton(bones), body = new T.SkinnedMesh(g, toon), line = new T.SkinnedMesh(h, ink); o.add(...bones); for (const x of bones) x.updateMatrixWorld(); sk.calculateInverses();
+  const id = name + crowd, L = looks(name); if (!made.has(id)) made.set(id, build(L, crowd)); const [g, h] = made.get(id), o = new T.Group(), bones = BIND.map(q => { const x = new T.Bone(); x.position.set(...q); return x; }), sk = new T.Skeleton(bones), body = new T.SkinnedMesh(g, cloth), line = new T.SkinnedMesh(h, ink); o.add(...bones); for (const x of bones) x.updateMatrixWorld(); sk.calculateInverses();
   for (const m of [body, line]) { m.bind(sk, new T.Matrix4()); m.boundingSphere = new T.Sphere(V(0, 1.1, 0), 1.9); o.add(m); } body.castShadow = body.receiveShadow = true; o.scale.setScalar(small); o.userData = { bones, props: {}, ph: Math.random() * 9, p: null, old: L.old ? 1 : 0, size: small, step: 0, hands: [V(0, 0, 0), V(0, 0, 0)] }; pose(o, stand(0, o)); return o;
 }
 

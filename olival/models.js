@@ -1,10 +1,46 @@
 /* Olival: every model, built from simple shapes with a colour on each. Drawn with three flat tones and an ink line. */
-import * as T from "./three.min.js?v=18";
-import { h2, height, bend, TER } from "./map.js?v=18";
+import * as T from "./three.min.js?v=19";
+import { h2, height, bend, TER } from "./map.js?v=19";
 
 const steps = new T.DataTexture(new Uint8Array([120, 120, 120, 255, 190, 190, 190, 255, 255, 255, 255, 255, 255, 255, 255, 255]), 4, 1); steps.minFilter = steps.magFilter = T.NearestFilter; steps.needsUpdate = true;
-export const toon = new T.MeshToonMaterial({ vertexColors: true, gradientMap: steps });
-export const toon2 = new T.MeshToonMaterial({ vertexColors: true, gradientMap: steps, side: T.DoubleSide });
+/* ---- a surface for everything: no pictures, the graphics card works it out from the place on the object and from its colour.
+   kind 0: things (plaster, tiles, wood, metal, leaves), 1: the ground, 2: dry stone, 3: clothes and skin, 4: roads, 5: bark ---- */
+const SURFACE = `
+varying vec3 sP; varying vec3 sN;
+float s1(vec2 p){ p=fract(p*vec2(.1031,.1130)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x); }
+float s2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(s1(i),s1(i+vec2(1,0)),f.x),mix(s1(i+vec2(0,1)),s1(i+vec2(1,1)),f.x),f.y); }
+float far(float f,float w){ return 1.-smoothstep(.22,.75,f*w); }
+/* little stones: x = how much of one is here, y = which one */
+vec2 pebble(vec2 p,float big){ vec2 i=floor(p),f=fract(p)-.5; float r=s1(i),q=s1(i+7.3); vec2 o=(vec2(r,q)-.5)*.5; float d=length((f-o)*vec2(1.,1.+q*.6)); float z=big*(.35+.65*s1(i+3.1)); return vec2(1.-smoothstep(z*.75,z,d),q); }
+vec3 surface(vec3 c){
+  vec3 n=normalize(sN), a=abs(n); vec2 q=a.y>.6?sP.xz:(a.x>a.z?sP.zy:sP.xy); float w=max(length(dFdx(sP)),length(dFdy(sP))); vec3 s=pow(max(c,0.),vec3(.4545)); float hi=max(s.r,max(s.g,s.b)),lo=min(s.r,min(s.g,s.b)),sat=(hi-lo)/max(hi,.01),k=1.;
+`, KIND = [
+  /* things */ `
+  float spot=s2(q*2.3)*.6+s2(q*7.)*.4;
+  if(s.g>s.r*1.02&&s.g>s.b*1.12){ k=1.+(floor(s2(q*5.)*4.)/3.-.5)*.2*far(5.,w)+(s2(q*17.)-.5)*.2*far(17.,w); }
+  else if(s.r>.62&&s.g<s.r*.58&&n.y>.2){ vec2 d=normalize(vec2(-n.z,n.x)+1e-4); float u=dot(sP.xz,d)*4.4,v=sP.y/max(.25,length(n.xz))*3.2,r=floor(v),t=fract(v); u+=mod(r,2.)*.5; float e=abs(fract(u)-.5)*2.; float g=far(4.4,w); k=1.+g*((1.-e*e)*.2-.13-.2*smoothstep(.78,.98,t)+(s1(vec2(floor(u),r))-.5)*.2); }
+  else if(sat>.33&&s.r>s.b*1.4&&s.r<.85&&s.g<s.r*.9){ float l=s2(q*vec2(2.2,34.)),m=s2(q*vec2(1.1,9.)+4.); k=1.+(l-.5)*.24*far(34.,w)+(m-.5)*.2*far(9.,w)-.16*smoothstep(.86,.97,fract(q.y*3.6))*far(9.,w); }
+  else if(sat<.36&&hi>.55){ k=1.+(spot-.5)*.12*far(4.,w)+(s2(q*31.)-.5)*.08*far(31.,w); float cr=abs(s2(q*1.7+9.)-.5); k-=.09*(1.-smoothstep(.0,.018,cr))*step(.62,s2(q*.8))*far(14.,w); }
+  else k=1.+(spot-.5)*.09*far(5.,w)+(s2(q*40.)-.5)*.06*far(40.,w);`,
+  /* ground */ `
+  q=sP.xz; float g=smoothstep(-.02,.09,s.g-s.r+.03); float b=s2(q*.7)*.5+s2(q*2.6)*.5; k=1.+(b-.5)*.3;
+  /* earth: lumps and stones */ float lump=s2(q*9.)*.6+s2(q*23.)*.4; vec2 p1=pebble(q*3.1,.3),p2=pebble(q*8.3+5.,.34); float soil=(lump-.5)*.36*far(12.,w)+p1.x*(p1.y-.35)*.6*far(5.,w)*step(.5,s1(floor(q*3.1)+1.7))+p2.x*(p2.y-.45)*.55*far(10.,w);
+  /* grass: short strokes, all leaning a little */ vec2 t=vec2(q.x+q.y*.25,q.y); float st=s2(t*vec2(26.,6.))*.55+s2(t*vec2(47.,11.)+3.)*.45; float tuft=s2(q*1.9+11.); float gr=(st-.5)*.85*far(20.,w)*(.5+tuft)+(floor(tuft*4.)/4.-.4)*.2;
+  k+=mix(soil,gr,g); if(a.y<.75) k+=(s2(vec2(q.x*2.+q.y,sP.y*6.))-.5)*.25*far(6.,w);`,
+  /* stone */ `
+  float r=s2(q*3.4)*.5+s2(q*8.)*.3+s2(q*21.)*.2; k=1.+(r-.5)*.8*far(9.,w); vec2 p1=pebble(q*13.+s2(q*3.)*2.,.3); k-=p1.x*.13*p1.y*far(13.,w); float cr=abs(s2(q*2.1+vec2(3.,0.))-.5); k-=.24*(1.-smoothstep(.0,.03,cr))*step(.5,s2(q*1.1+5.))*far(16.,w); c=mix(c,c*vec3(.98,1.12,.72),smoothstep(.62,.8,s2(q*1.6+20.))*.55);`,
+  /* clothes */ `
+  q=abs(n.x)>.7?sP.zy:sP.xy; bool skin=s.r>s.g*1.12&&s.g>s.b*1.05&&sat>.2&&sat<.56&&hi>.5; if(!skin&&hi>.2){ float f=far(150.,w); if(s.b>s.r) k=1.+(sin((q.x+q.y)*620.)*.07)*f+(s2(q*24.)-.5)*.16*far(24.,w); else if(s.r>.75&&s.g>.6&&sP.y>1.85) k=1.+sin(sP.y*420.+sin(atan(sP.x,sP.z)*26.)*1.4)*.12*far(70.,w); else k=1.+(sin(q.x*560.)*sin(q.y*560.))*.09*f+(s2(q*vec2(13.,20.))-.5)*.15*far(20.,w); } else k=1.+(s2(q*30.)-.5)*.05*far(30.,w);`,
+  /* roads */ `
+  q=sP.xz; if(sat<.12){ k=1.+(s2(q*36.)-.5)*.3*far(36.,w)+(s2(q*1.1)-.5)*.14; float cr=abs(s2(q*.9+2.)-.5); k-=.16*(1.-smoothstep(0.,.012,cr))*step(.55,s2(q*.35)); } else { vec2 p1=pebble(q*4.3,.3),p2=pebble(q*11.,.33); k=1.+(s2(q*1.6)-.5)*.16+(s2(q*17.)-.5)*.16*far(17.,w)+p1.x*(p1.y-.4)*.4*far(5.,w)+p2.x*(p2.y-.5)*.34*far(11.,w); }`,
+  /* bark */ `
+  float t=atan(n.x,n.z)*3.; float r=s2(vec2(t*2.2+s2(sP.xz*4.)*1.5,sP.y*3.2+t)); k=1.+(r-.5)*.5*far(5.,w)-.26*(1.-smoothstep(.0,.07,abs(s2(vec2(t*3.+2.,sP.y*1.7))-.5)))*far(8.,w)+(s2(q*30.)-.5)*.14*far(30.,w);`];
+export function textured(m, kind) {
+  const was = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { was && was.call(m, s, r); s.vertexShader = s.vertexShader.replace("void main() {", "varying vec3 sP; varying vec3 sN;\nvoid main() {\n sP = position; sN = normal;"); s.fragmentShader = s.fragmentShader.replace("void main() {", SURFACE + KIND[kind] + "\n  return c*clamp(k,.45,1.5);\n}\nvoid main() {").replace("#include <color_fragment>", "#include <color_fragment>\n diffuseColor.rgb = surface(diffuseColor.rgb);"); };
+  const key = m.customProgramCacheKey ? m.customProgramCacheKey.bind(m) : () => ""; m.customProgramCacheKey = () => key() + "|surface" + kind; return m;
+}
+const plain = o => new T.MeshToonMaterial(Object.assign({ vertexColors: true, gradientMap: steps }, o));
+export const toon = textured(plain(), 0), toon2 = textured(plain({ side: T.DoubleSide }), 0), earth = textured(plain(), 1), stone = textured(plain(), 2), cloth = textured(plain(), 3), street = textured(plain({ side: T.DoubleSide }), 4), bark = textured(plain(), 5);
 export const ink = new T.MeshBasicMaterial({ color: 0x2b2420, side: T.BackSide });
 export const glow = new T.MeshBasicMaterial({ color: 0x33424f });   /* windows: dark by day, warm at night */
 const C = new T.Color(), M = new T.Matrix4(), N = new T.Matrix4(), V = new T.Vector3(), E = new T.Euler();

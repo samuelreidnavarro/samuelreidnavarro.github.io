@@ -1,11 +1,11 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.min.js?v=18";
-import * as D from "./models.js?v=18";
-import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level } from "./map.js?v=18";
-import { RIDE, HOUSES, KID, KG } from "./sim.js?v=18";
-import * as M from "./people.js?v=18";
-import { Room, ROOMS } from "./rooms.js?v=18";
-import { BigTree, farTree, N, U } from "./bigtree.js?v=18";
+import * as T from "./three.min.js?v=19";
+import * as D from "./models.js?v=19";
+import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level } from "./map.js?v=19";
+import { RIDE, HOUSES, KID, KG } from "./sim.js?v=19";
+import * as M from "./people.js?v=19";
+import { Room, ROOMS } from "./rooms.js?v=19";
+import { BigTree, farTree, N, U } from "./bigtree.js?v=19";
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = 600; /* olives drawn on a full tree: far away, and within the render distance */
 export const SIGHT = [12, 28, 60, 1e4];
@@ -29,7 +29,7 @@ export class World {
       if (x > TER.x0 - 2 && x < LANE - 3.6) { const q = (TER.z + bend(x) - z) / TER.step - .855, n = Math.round(q), zc = TER.z - (n + .855) * TER.step + bend(x), d = z - zc; if (n >= -1 && n < TER.n) { if (d < 0 && d > -1.65) { y = height(x, zc - 1.7); if (d > -sz) z = zc - .12; } else if (d >= 0 && d <= sz) { y = height(x, zc + .5); z = zc + .12; } } }
       p[k] = x; p[k + 1] = y; p[k + 2] = z; if (i < nx && j < nz) { const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1; id.push([a, b, c, d]); } }
     const Y = i => p[i * 3 + 1], tri = id.flatMap(([a, b, c, d]) => Math.abs(Y(a) - Y(d)) < Math.abs(Y(b) - Y(c)) ? [a, c, d, a, d, b] : [a, c, b, b, c, d]);
-    const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(p, 3)); g.setAttribute("color", new T.BufferAttribute(new Float32Array(p.length), 3)); g.setIndex(new T.BufferAttribute(new Uint32Array(tri), 1)); g.computeVertexNormals(); this.ground = new T.Mesh(g, D.toon); this.ground.receiveShadow = true; this.scene.add(this.ground); this.paint();
+    const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(p, 3)); g.setAttribute("color", new T.BufferAttribute(new Float32Array(p.length), 3)); g.setIndex(new T.BufferAttribute(new Uint32Array(tri), 1)); g.computeVertexNormals(); this.ground = new T.Mesh(g, D.earth); this.ground.receiveShadow = true; this.scene.add(this.ground); this.paint();
     /* the edge of the model, like a cake */
     const q = new D.Pile(), side = (x0, z0, x1, z1) => { const n = 60; for (let i = 0; i < n; i++) { const a = [lerp(x0, x1, i / n), 0, lerp(z0, z1, i / n)], b = [lerp(x0, x1, (i + 1) / n), 0, lerp(z0, z1, (i + 1) / n)], ha = height(a[0], a[2]), hb = height(b[0], b[2]); q.tri([[a[0], -9, a[2]], [b[0], -9, b[2]], [b[0], hb, b[2]]], "#a98c66").tri([[a[0], -9, a[2]], [b[0], hb, b[2]], [a[0], ha, a[2]]], "#a98c66"); } }; side(X0, Z1, X1, Z1); side(X1, Z1, X1, Z0); side(X0, Z0, X0, Z1); side(X1, Z0, X0, Z0); this.scene.add(new T.Mesh(q.geo(), D.toon2));
   }
@@ -57,12 +57,12 @@ export class World {
     const p = new D.Pile(), n = 760, len = STOP.city + 13; const at = (s, o, up) => { const q = road(s); return [q.x - q.dz * o, q.h + up, q.z + q.dx * o]; };
     for (let i = 0; i < n; i++) { const a = i / n * len, b = (i + 1) / n * len, t = a > STOP.mill, c = t ? "#8c8a88" : "#d6bd92"; p.tri([at(a, -1.7, .1), at(a, 1.7, .1), at(b, 1.7, .1)], c).tri([at(a, -1.7, .1), at(b, 1.7, .1), at(b, -1.7, .1)], c); if (t && i % 4 < 2) p.tri([at(a, -.07, .14), at(a, .07, .14), at(b, .07, .14)], "#f1ead8").tri([at(a, -.07, .14), at(b, .07, .14), at(b, -.07, .14)], "#f1ead8"); }
     for (const q of ROAD.slice(1, -1)) p.add(new T.CylinderGeometry(1.72, 1.72, .02, 18), q[0] > 45 && q[1] > 5 ? "#8c8a88" : "#d6bd92", q[0], q[2] + .08, q[1]);
-    const m = new T.Mesh(p.geo(), D.toon2); m.receiveShadow = true; this.scene.add(m);
+    const m = new T.Mesh(p.geo(), D.street); m.receiveShadow = true; this.scene.add(m);
     /* the iron bridge */
     const b = new D.Pile(), I = "#5f7480"; b.box(24, .5, 4.6, I, 121, 8.15, 10); for (const z of [7.8, 12.2]) { b.box(24, .1, .1, I, 121, 9.9, z); for (let i = 0; i <= 16; i++) b.box(.1, 1.1, .1, I, 109 + i * 1.5, 9.35, z); let o = null; for (let i = 0; i <= 14; i++) { const a = i / 14 * Math.PI, q = [121 - Math.cos(a) * 10.5, .2 + Math.sin(a) * 7.2]; if (o) { const dx = q[0] - o[0], dy = q[1] - o[1]; b.box(Math.hypot(dx, dy) + .15, .5, .4, I, (q[0] + o[0]) / 2, (q[1] + o[1]) / 2, z, 0, 0, Math.atan2(dy, dx)); if (i < 14) b.box(.16, 8 - q[1], .16, I, q[0], (8 + q[1]) / 2, z); } o = q; } } b.box(2.4, 9, 5.4, "#cdbfa6", 109.6, 3.8, 10).box(2.4, 9, 5.4, "#cdbfa6", 132.4, 3.8, 10); this.scene.add(D.mesh(b, .05));
   }
   walls() { /* dry stone walls, stone by stone */
-    const p = new D.Pile(), c = ["#a89a84", "#97897a", "#b8aa92", "#8c8072", "#c2b59c"]; for (let k = -1; k < TER.n; k++) { const y0 = TER.base + k * TER.rise, y1 = y0 + TER.rise + .12, z = x => TER.z - (k + .855) * TER.step + bend(x), a = TER.x0 - 3, b = LANE - 3.2; for (let r = 0; r < 4; r++) for (let x = a - (r % 2) * .6; x < b; ) { const w = .8 + h2(Math.round(x * 9), k * 7 + r) * .9, e = Math.min(b, x + w), lo = lerp(y0 - .3, y1, r / 4), hi = lerp(y0 - .3, y1, (r + 1) / 4), l = Math.hypot(e - x, z(e) - z(x)); p.box(l, hi - lo, .42 + h2(Math.round(x * 7), r) * .16, c[Math.floor(h2(Math.round(x * 5), k + r * 3) * 5)], (x + e) / 2, (lo + hi) / 2, (z(x) + z(e)) / 2, -Math.atan2(z(e) - z(x), e - x)); x = e; } } const m = new T.Mesh(p.geo(), D.toon); m.castShadow = m.receiveShadow = true; this.scene.add(m);
+    const p = new D.Pile(), c = ["#a89a84", "#97897a", "#b8aa92", "#8c8072", "#c2b59c"]; for (let k = -1; k < TER.n; k++) { const y0 = TER.base + k * TER.rise, y1 = y0 + TER.rise + .12, z = x => TER.z - (k + .855) * TER.step + bend(x), a = TER.x0 - 3, b = LANE - 3.2; for (let r = 0; r < 4; r++) for (let x = a - (r % 2) * .6; x < b; ) { const w = .8 + h2(Math.round(x * 9), k * 7 + r) * .9, e = Math.min(b, x + w), lo = lerp(y0 - .3, y1, r / 4), hi = lerp(y0 - .3, y1, (r + 1) / 4), l = Math.hypot(e - x, z(e) - z(x)); p.box(l, hi - lo, .42 + h2(Math.round(x * 7), r) * .16, c[Math.floor(h2(Math.round(x * 5), k + r * 3) * 5)], (x + e) / 2, (lo + hi) / 2, (z(x) + z(e)) / 2, -Math.atan2(z(e) - z(x), e - x)); x = e; } } const m = new T.Mesh(p.geo(), D.stone); m.castShadow = m.receiveShadow = true; this.scene.add(m);
   }
   /* what you cannot walk through */
   block(o, m = .3) { o.updateMatrixWorld(true); const b = new T.Box3().setFromObject(o); this.solid.push([(b.min.x + b.max.x) / 2, (b.min.z + b.max.z) / 2, 0, (b.max.x - b.min.x) / 2 - m, (b.max.z - b.min.z) / 2 - m, 7]); return o; }
@@ -115,7 +115,7 @@ export class World {
   }
   grove() {
     const O = new T.Object3D(); this.O = O; this.slots = []; for (let i = 0; i < SLOTS; i++) { const q = slot(i); q.y = height(q.x, q.z); q.v = i % 3; q.ry = h2(i, 44) * 6.28; this.slots.push(q); }
-    this.kinds = [0, 1, 2].map(v => { const t = farTree(v, this.small), m0 = SLOTS / 3 + 1, w = new T.InstancedMesh(t.wood, D.toon, m0), l = new T.InstancedMesh(t.leaf, t.mat, m0), b = new T.InstancedMesh(D.hull(t.wood, .022), D.ink, m0); for (const m of [w, l, b]) { m.frustumCulled = false; this.scene.add(m); } w.castShadow = l.castShadow = true; l.receiveShadow = w.receiveShadow = true; return { t, all: [w, l, b] }; });
+    this.kinds = [0, 1, 2].map(v => { const t = farTree(v, this.small), m0 = SLOTS / 3 + 1, w = new T.InstancedMesh(t.wood, D.bark, m0), l = new T.InstancedMesh(t.leaf, t.mat, m0), b = new T.InstancedMesh(D.hull(t.wood, .022), D.ink, m0); for (const m of [w, l, b]) { m.frustumCulled = false; this.scene.add(m); } w.castShadow = l.castShadow = true; l.receiveShadow = w.receiveShadow = true; return { t, all: [w, l, b] }; });
     /* old olive trees that belong to nobody, and the groves of the neighbours */
     const wild = [[], [], []]; for (let i = 0, n = 0; i < 1400 && n < (this.small ? 45 : 90); i++) { const x = lerp(X0 + 8, X1 - 60, h2(i, 171)), z = lerp(Z0 + 8, Z1 - 6, h2(i, 172)); if (noise(x * .03 + 20, z * .03) < .5 || riverAt(x, z) < 26 || onRoad(x, z).d < 7 || (x > TER.x0 - 9 && x < LANE + 5 && z > TER.z - TER.n * TER.step - 6 && z < TER.z + 9) || Math.hypot(x - 5 - YARD[0], z + 10 - YARD[1]) < 22 || Math.hypot(x - 33, z - 27) < 12 || Math.hypot((x - TOP[0]) / 1.05, z - TOP[1]) < 34 || Math.hypot((x - 82) / 1.5, z - 7) < 26 || SOUTH.some(f => Math.hypot(x - f[0], z - f[1]) < f[2] + 3) || (x > 56 && x < 102 && z > -58 && z < -13) || Math.hypot(x + 125, z - 94) < 14) continue; wild[n++ % 3].push([x, z, 1 + h2(i, 9) * .45, h2(i, 10) * 6.28]); }
     wild.forEach((l, v) => { const k = this.kinds[v]; k.all.forEach((m, j) => { const q = new T.InstancedMesh(m.geometry, m.material, l.length); l.forEach((e, i) => { O.position.set(e[0], height(e[0], e[1]) - .08, e[1]); O.rotation.set(0, e[3], 0); O.scale.setScalar(e[2]); O.updateMatrix(); q.setMatrixAt(i, O.matrix); }); q.castShadow = j < 2; q.receiveShadow = j < 2; this.scene.add(q); }); });
