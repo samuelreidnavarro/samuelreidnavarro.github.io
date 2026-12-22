@@ -1,11 +1,11 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.min.js?v=7";
-import * as D from "./models.js?v=7";
-import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level } from "./map.js?v=7";
-import { RIDE, HOUSES, KID, KG } from "./sim.js?v=7";
-import * as M from "./people.js?v=7";
-import { Room, ROOMS } from "./rooms.js?v=7";
-import { BigTree, farTree, N, U } from "./bigtree.js?v=7";
+import * as T from "./three.min.js?v=8";
+import * as D from "./models.js?v=8";
+import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level } from "./map.js?v=8";
+import { RIDE, HOUSES, KID, KG } from "./sim.js?v=8";
+import * as M from "./people.js?v=8";
+import { Room, ROOMS } from "./rooms.js?v=8";
+import { BigTree, farTree, N, U } from "./bigtree.js?v=8";
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150; /* olives drawn on a full tree */
 
@@ -63,7 +63,7 @@ export class World {
   block(o, m = .3) { o.updateMatrixWorld(true); const b = new T.Box3().setFromObject(o); this.solid.push([(b.min.x + b.max.x) / 2, (b.min.z + b.max.z) / 2, 0, (b.max.x - b.min.x) / 2 - m, (b.max.z - b.min.z) / 2 - m, 7]); return o; }
   put(o, x, z, ry = 0, dy = 0) { o.position.set(x, height(x, z) + dy, z); o.rotation.y = ry; this.scene.add(o); return o; }
   town() {
-    const L = PLACE; this.put(D.quinta(), ...L.house); this.solid.push([L.house[0], L.house[1], 0, 3.5, 2.2, 5]); this.put(D.stable(), ...L.stable); this.put(D.shed(), ...L.shed); this.site = this.put(D.site(), ...L.own); this.rooms = {}; for (const k in ROOMS) this.rooms[k] = new Room(k, this.scene, this.solid); this.own = this.rooms.own.g;
+    const L = PLACE; this.put(D.quinta(), ...L.house); this.put(D.stable(), ...L.stable); this.put(D.shed(), ...L.shed); this.site = this.put(D.site(), ...L.own); this.rooms = {}; for (const k in ROOMS) this.rooms[k] = new Room(k, this.scene, this.solid); this.own = this.rooms.own.g;
     this.npc = Object.values(this.rooms).filter(r => r.host).map(r => r.host); this.npc.push({ id: "hhall", room: "hall", name: "Dona Amélia", x: L.hall[0], z: L.hall[1], a: .3 });
     const V = (x, z) => [x + VIL[0], z + VIL[1]]; this.block(this.put(D.church(), ...V(73, -20)), .5); 
     const t = new D.Town(), col = ["#f3ebdc", "#efe0c4", "#f6efe2", "#e9d9c6", "#f0dcd0"], trim = ["#3f6d9a", "#d9a441", "#a8432f", "#5e8a5a", "#5c6a72"], H = (x, z, ry, w, h, d, o) => { this.solid.push([x, z, ry, w / 2, d / 2, h]); t.house(x, height(x, z), z, ry, w, h, d, o); };

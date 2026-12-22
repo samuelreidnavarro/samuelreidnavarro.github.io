@@ -1,6 +1,6 @@
 /* Olival: every model, built from simple shapes with a colour on each. Drawn with three flat tones and an ink line. */
-import * as T from "./three.min.js?v=7";
-import { h2, height, bend, TER } from "./map.js?v=7";
+import * as T from "./three.min.js?v=8";
+import { h2, height, bend, TER } from "./map.js?v=8";
 
 const steps = new T.DataTexture(new Uint8Array([120, 120, 120, 255, 190, 190, 190, 255, 255, 255, 255, 255, 255, 255, 255, 255]), 4, 1); steps.minFilter = steps.magFilter = T.NearestFilter; steps.needsUpdate = true;
 export const toon = new T.MeshToonMaterial({ vertexColors: true, gradientMap: steps });
@@ -132,7 +132,7 @@ export class Town { /* gathers walls and windows; windows light up at night */
   }
   meshes(line = .06) { const g = new T.Group(); g.add(mesh(this.a, line)); if (this.w.p.length) g.add(new T.Mesh(this.w.geo(), glow)); return g; }
 }
-export function quinta() { const t = new Town(); t.house(0, 0, 0, 0, 7, 3.6, 4.4, { trim: "#d9a441" }); t.a.at(0, 0, 0); t.a.box(2.4, .12, 1.8, "#cfc4b0", -4.6, 2.3, 1).cyl(.09, .09, 2.3, 6, "#8a6a42", -5.6, 1.15, 1.7).cyl(.09, .09, 2.3, 6, "#8a6a42", -3.7, 1.15, 1.7).ball(.7, "#7d9569", -4.6, 2.5, 1, 1.9, .5, 1.4).ball(.3, "#9a4f8a", -4.1, 2.55, 1.5, 1.4, .6, 1).ball(.3, "#9a4f8a", -5.2, 2.55, 1.3, 1.4, .6, 1).box(1.5, .1, .7, "#a5753f", -4.6, .8, 1).box(1.5, .1, .3, "#a5753f", -4.6, .5, 1.8); return t.meshes(); }
+export function quinta() { const t = new Town(); t.a.at(-1.1, 0, 0); t.a.box(2.4, .12, 1.8, "#cfc4b0", -4.6, 2.3, 1).cyl(.09, .09, 2.3, 6, "#8a6a42", -5.6, 1.15, 1.7).cyl(.09, .09, 2.3, 6, "#8a6a42", -3.7, 1.15, 1.7).ball(.7, "#7d9569", -4.6, 2.5, 1, 1.9, .5, 1.4).ball(.3, "#9a4f8a", -4.1, 2.55, 1.5, 1.4, .6, 1).ball(.3, "#9a4f8a", -5.2, 2.55, 1.3, 1.4, .6, 1).box(1.5, .1, .7, "#a5753f", -4.6, .8, 1).box(1.5, .1, .3, "#a5753f", -4.6, .5, 1.8); return t.meshes(); }
 export function stable() { const p = new Pile(); p.box(6, .15, 3.4, "#b89d6c", 0, .05, 0); for (const x of [-2.9, 0, 2.9]) for (const z of [-1.5, 1.5]) p.box(.2, 2.3, .2, "#7a5634", x, 1.15, z); p.box(6, 1.5, .14, "#a5753f", 0, .8, -1.55).box(.14, 1.1, 3, "#a5753f", -2.95, .6, 0).box(.14, 1.1, 3, "#a5753f", 2.95, .6, 0).roof(6.8, 1.1, 4.2, "#b35a38", 0, 2.3, 0).box(1.6, .5, .6, "#8a6a42", -1.5, .4, -1.1).ball(.5, "#e0c25a", -1.5, .7, -1.1, 1.5, .6, .7).ball(.6, "#e0c25a", 3.9, .4, .6, 1, .8, 1); return mesh(p); }
 export function shed() { const p = new Pile(); p.box(5.4, 2.6, .16, "#9a9a92", 0, 1.3, -1.7).box(.16, 2.6, 3.4, "#9a9a92", -2.7, 1.3, 0).box(.16, 2.6, 3.4, "#9a9a92", 2.7, 1.3, 0).box(5.9, .16, 4, "#7c8a90", 0, 2.75, 0, 0, .1).cyl(.4, .4, 1.1, 10, "#a8432f", -2, .55, -1).box(.9, .7, .9, "#c49a5e", 1.8, .35, -1); return mesh(p); }
 export function mill() { const t = new Town(); t.house(0, 0, 0, 0, 7.5, 4.4, 5, { trim: "#5e8a5a", wall: "#e9dfca", dx: 1 }); t.a.at(0, 0, 0).cyl(.55, .75, 5.2, 8, "#b9785a", -2.6, 4.4, -1).box(3, .14, 2.4, "#8a6a42", 1, 2.5, 3.6).cyl(.1, .1, 2.5, 5, "#7a5634", 2.3, 1.2, 4.6).cyl(.1, .1, 2.5, 5, "#7a5634", -.3, 1.2, 4.6); const g = t.meshes(), w = new T.Group(); w.position.set(-4.4, 1.9, 0); const q = new Pile().cyl(.25, .25, .9, 8, "#5a4326", 0, 0, 0, 0, Math.PI / 2); for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283; q.add(new T.BoxGeometry(.8, .14, 2.3), "#8a6a42", 0, Math.sin(a) * 1.15, -Math.cos(a) * 1.15, a).add(new T.BoxGeometry(.9, .5, .1), "#a5753f", 0, Math.sin(a) * 2.2, -Math.cos(a) * 2.2, a); } w.add(mesh(q, .04)); g.add(w); g.userData.turn = w; return g; }

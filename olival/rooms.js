@@ -1,8 +1,8 @@
 /* Olival: buildings you can walk into. Every wall is a separate piece, so that the ones between you and the camera can
    step aside, like in a doll's house. Each room has somebody behind the counter. */
-import * as T from "./three.min.js?v=7";
-import * as D from "./models.js?v=7";
-import { h2, height, PLACE } from "./map.js?v=7";
+import * as T from "./three.min.js?v=8";
+import * as D from "./models.js?v=8";
+import { h2, height, PLACE } from "./map.js?v=8";
 
 const PI = Math.PI, WOOD = "#a5753f", DARK = "#7a5634", STEEL = "#cfd3d2";
 
@@ -32,6 +32,13 @@ const INSIDE = {
   super(p) { p.mixed = 1; for (const x of [-4.6, -2.4]) shelf(p, x, -.6, 3.6, PI / 2, 3); shelf(p, .2, -3.4, 5, 0, 4); shelf(p, 4.6, -3.4, 3, 0, 4); counter(p, 2.6, .6, 2.6, "#c9382b"); p.box(.5, .3, .4, "#33343a", 3.1, 1.17, .6).box(1.7, 1.7, .7, "#e9f0f0", 5.4, .85, -1).box(1.5, .5, .1, "#79aebb", 5.4, 1.2, -.63); return [[-4.6, -.6, .3, 1.8], [-2.4, -.6, .3, 1.8], [.2, -3.4, 2.5, .3], [4.6, -3.4, 1.5, .3], [2.6, .6, 1.4, .4], [5.4, -1, .9, .4]]; },
   city(p) { shelf(p, -1.9, -2.6, 3.4, 0, 4); shelf(p, 1.9, -2.6, 3.4, 0, 4); shelf(p, -3.6, .2, 2.8, PI / 2, 4); counter(p, .6, -.9, 3, "#2f5d92"); p.cyl(.4, .36, 1, 12, DARK, 3, .5, 1.6).cyl(.42, .42, .08, 12, "#5a4326", 3, .75, 1.6).cyl(.42, .42, .08, 12, "#5a4326", 3, .25, 1.6); return [[0, -2.6, 3.7, .3], [-3.6, .2, .3, 1.4], [.6, -.9, 1.6, .4], [3, 1.6, .4, .4]]; },
   own(p, g) { for (let i = 0; i < 2; i++) tank(p, 3.1, -2 + i * 1.4, .56, 2); for (let i = 0; i < 4; i++) crateBox(p, 2.6 + (i % 2) * .95, Math.floor(i / 2) * .44, 1.9); const m = presser(); m.position.set(-2.1, .12, -1); g.add(m); g.userData.press = m; return [[3.1, -1.3, .6, 1.3], [3.1, 1.9, 1, .4], [-2.1, -1, 1.45, 1.4], [.8, -1, 1.1, .8]]; },
+  house(p) {
+    /* the bed */ p.box(1.7, .3, 2.3, DARK, 2.7, .25, -1.5).box(1.6, .22, 2.2, "#fffaf0", 2.7, .5, -1.5).box(1.66, .12, 1.45, "#2f5d92", 2.7, .62, -1.12).box(1.66, .02, .16, "#fffaf0", 2.7, .69, -.75).box(1.2, .16, .4, "#fffaf0", 2.7, .69, -2.25).box(1.7, .95, .1, DARK, 2.7, .55, -2.62).box(.5, .5, .4, WOOD, 1.45, .25, -2.5).cyl(.05, .07, .22, 6, "#e2c35a", 1.45, .61, -2.5).cyl(.15, .2, .2, 8, "#fff2cc", 1.45, .8, -2.5);
+    /* the fireplace, a pot over the embers */ p.box(1.7, 1.2, .7, "#efe3cf", -2.6, .6, -2.55).box(1, .8, .1, "#2b2420", -2.6, .45, -2.18).box(1.9, .12, .85, DARK, -2.6, 1.25, -2.5).box(1.1, 2.2, .5, "#efe3cf", -2.6, 2.4, -2.65).cyl(.26, .2, .3, 9, "#3a3a3e", -2.6, .42, -2.1).ball(.16, "#e2622f", -2.8, .14, -2.08).ball(.13, "#f0b93a", -2.45, .12, -2.05).cyl(.07, .07, .25, 6, "#55702f", -3.2, 1.43, -2.4).cyl(.1, .07, .16, 7, "#3f6d9a", -2.1, 1.39, -2.4);
+    /* the table: bread, oil and soup */ p.box(1.9, .08, 1, WOOD, -2.2, .78, .6); for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) p.box(.09, .76, .09, DARK, -2.2 + a * .82, .39, .6 + b * .4); for (const [a, b] of [[-2.7, -.25], [-1.7, -.25], [-2.7, 1.45], [-1.7, 1.45]]) p.box(.42, .06, .42, WOOD, a, .46, b).box(.36, .44, .36, DARK, a, .22, b).box(.42, .5, .05, WOOD, a, .74, b + (b > 0 ? .2 : -.2)); p.ball(.17, "#b9773a", -2.2, .9, .6, 1.5, .8, 1).cyl(.06, .06, .24, 6, "#6d7f2e", -1.75, .94, .5).cyl(.14, .1, .08, 9, "#fffaf0", -2.7, .86, .35).cyl(.14, .1, .08, 9, "#fffaf0", -2.6, .86, .88);
+    /* the wardrobe with a mirror, a rug, a chest */ p.box(1.2, 2.1, .55, WOOD, .1, 1.05, -2.6).box(.5, 1.6, .03, "#bcd3da", -.17, 1.1, -2.31).box(.04, .2, .05, "#e2c35a", .2, 1.05, -2.3).box(2.2, .03, 1.5, "#b2452f", 1.3, .07, .9).box(1.9, .035, 1.2, "#e6cf9c", 1.3, .07, .9).box(1, .5, .5, DARK, 3.3, .25, 1.9).box(1.04, .1, .54, WOOD, 3.3, .53, 1.9);
+    return [[2.7, -1.5, .85, 1.15], [1.45, -2.5, .25, .2], [-2.6, -2.5, .9, .45], [-2.2, .6, 1, .75], [.1, -2.6, .6, .3], [3.3, 1.9, .5, .25]];
+  },
   garage(p) { p.box(2.4, .9, .6, "#5f7480", -1.6, .45, -2.1).box(2.4, 1, .05, "#a5753f", -1.6, 1.9, -2.42).box(.6, .1, .06, "#5a5a5a", -2.2, 2.1, -2.38).box(.1, .5, .06, "#5a5a5a", -1.4, 1.9, -2.38).box(.1, .6, .06, "#a8432f", -.9, 1.9, -2.38); for (let i = 0; i < 4; i++) p.cyl(.4, .4, .22, 12, "#2a2a2e", 2.6, .12 + i * .23, -1.9); p.box(.7, .8, .5, "#a8432f", 2.9, .4, .6).cyl(.28, .28, .8, 10, "#3f6d9a", 1.8, .4, -2.2); return [[-1.6, -2.1, 1.3, .4], [2.6, -1.9, .4, .4], [2.9, .6, .4, .3], [1.8, -2.2, .3, .3]]; }
 };
 
@@ -41,6 +48,7 @@ export const ROOMS = {
   coop: { w: 12.4, d: 8, h: 3.9, ry: 0, wall: "#e4ddcd", trim: "#5e8a5a", roof: "saw", dx: -.4, door: 3, sign: ["COOPERATIVA", 5.4, .7, "#5e8a5a"], host: ["Dona Teresa", 0, -1.5] },
   super: { w: 12.6, d: 7.6, h: 3.6, ry: 0, wall: "#efeae0", trim: "#c9382b", roof: "flat", dx: .4, door: 2.8, sign: ["SUPERMERCADO", 7, .8, "#c9382b"], host: ["Sónia Prates", 2.4, -.4] },
   city: { w: 8.2, d: 6, h: 3.5, ry: 0, wall: "#f3ebdc", trim: "#2f5d92", roof: "gable", dx: 1.4, door: 2, sign: ["AZEITES", 4, .7, "#2f5d92"], host: ["Senhor Vasconcelos", .6, -1.75] },
+  house: { w: 8, d: 6, h: 3.4, ry: 0, wall: "#f8efdd", trim: "#2f5d92", roof: "gable", dx: .5, door: 1.5 },
   garage: { w: 7, d: 5.4, h: 3.3, ry: PI, wall: "#dfe3dc", trim: "#5f7480", roof: "gable", dx: .5, door: 3.4, sign: ["GARAGEM", 3.4, .6, "#5f7480"], host: ["Zeca", -.3, -.7] },
   own: { w: 8.4, d: 6, h: 3.5, ry: 0, wall: "#ece4d4", trim: "#5c6a58", roof: "gable", dx: .5, door: 2.6, sign: ["LAGAR", 2.6, .55, "#5c6a58"] }
 };
