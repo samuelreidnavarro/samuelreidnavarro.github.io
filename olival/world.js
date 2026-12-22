@@ -1,11 +1,11 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.min.js?v=27";
-import * as D from "./models.js?v=27";
-import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level } from "./map.js?v=27";
-import { RIDE, HOUSES, KID, KG } from "./sim.js?v=27";
-import * as M from "./people.js?v=27";
-import { Room, ROOMS } from "./rooms.js?v=27";
-import { BigTree, farTree, N, U } from "./bigtree.js?v=27";
+import * as T from "./three.min.js?v=28";
+import * as D from "./models.js?v=28";
+import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level } from "./map.js?v=28";
+import { RIDE, HOUSES, KID, KG } from "./sim.js?v=28";
+import * as M from "./people.js?v=28";
+import { Room, ROOMS } from "./rooms.js?v=28";
+import { BigTree, farTree, N, U } from "./bigtree.js?v=28";
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = 600; /* olives drawn on a full tree: far away, and within the render distance */
 export const SIGHT = [12, 28, 60, 1e4];
@@ -291,7 +291,7 @@ export class World {
         else { const h = M.beat(o, t, move ? .3 : ((1 - w.t) + .76) % 1, legs); this.held(o, prop = "pole", D.pole, h); p = h.p; } }
       else if (w.st === "gather" && w.t > 0) p = move && sp > 1 ? M.walk(o, sp) : M.haul(o, t);
       else if (w.st === "gather") { /* handful after handful, first one bucket, then the other */ prop = "pair"; const g = this.prop(o, prop, this.fillmaker), far = w.load > 10, f = (u.sc = (u.sc || 0) + go * .52) % 1, h = M.fill(o, t, f, far), l = g.children[2]; this.load(g, w.load / 20); p = h.p; l.visible = h.held; l.position.set((u.hands[0].x + u.hands[1].x) / 2, (u.hands[0].y + u.hands[1].y) / 2 + .03, (u.hands[0].z + u.hands[1].z) / 2 + .04); if (h.pour && run && (u.sp = !u.sp)) { const v = new T.Vector3(l.position.x, l.position.y - .02, l.position.z); o.localToWorld(v); this.spill(v, 0, 0, y + .12 + .3 * clamp(w.load / 10 - (far ? 1 : 0), 0, 1), tree ? tree.r : .8, 3); } }
-      else if (w.st === "drop") { const h = M.tip(o, clamp(1 - w.t / 2.6, 0, 1)); prop = "tip"; this.tipped(o, h, w.load > 0 ? clamp(w.load / 20, .1, 1) : 0); p = h.p; if (w.load > 0 && w.t < 1.9 && run && (u.sp = !u.sp)) { const v = new T.Vector3(h.x, h.y - .1, h.z + .34); o.localToWorld(v); this.spill(v, Math.sin(o.rotation.y) * .8, Math.cos(o.rotation.y) * .8, y + .4, w.ripe || .8, 3); } }
+      else if (w.st === "drop") { const h = M.tip(o, clamp(1 - w.t / 2.6, 0, 1)); prop = "tip"; this.tipped(o, h, w.load > 0 ? clamp(w.load / 20, .1, 1) : 0); p = h.p; if (w.load > 0 && w.t < 1.9 && run && (u.sp = !u.sp)) { const v = new T.Vector3(h.x, h.y - .1, h.z + .34); o.localToWorld(v); this.spill(v, Math.sin(o.rotation.y) * .8, Math.cos(o.rotation.y) * .8, y + (w.into ? .85 : .4), w.ripe || .8, 3); } }
       else if (w.st === "nap") { flat = true; prop = ""; p = M.stand(t * .5, o, 0); p[10] = -.12; p[11] = 1.2; p[12] = .16; p[13] = .12; p[14] = 1.16; p[15] = .17; p[9] = .3; }
       else if (w.job === "carry" && w.load > .5) { prop = "yoke"; const g = this.prop(o, prop, D.yoke); g.position.set(0, 1.52 + (u.p[1] - .93), -.02); g.rotation.z = Math.sin(u.step * 6.283) * .05; g.userData.b.forEach((b, i) => { b.visible = w.load > i * 10 + .5; b.rotation.x = Math.sin(u.step * 12.566 + i) * (move ? .1 : .02); b.position.y = -.95 + (move ? Math.sin(u.step * 12.566 + i) * .03 : 0); }); p = M.yoke(o, sp); }
       else if (w.load > .5) { prop = "hands"; this.pails(o, w.load / 20, move); p = M.buckets(o, sp); }

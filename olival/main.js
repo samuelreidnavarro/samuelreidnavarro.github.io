@@ -1,14 +1,14 @@
 /* Olival: the clock, the fingers and the panels. The farm is in sim.js, the picture in world.js. */
-import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB } from "./sim.js?v=27";
-import { World } from "./world.js?v=27";
-import { TER, PLACE, STOP, VIL, level, slot, height } from "./map.js?v=27";
-import { U } from "./bigtree.js?v=27";
-import * as M from "./people.js?v=27";
-import * as D from "./models.js?v=27";
-import * as T from "./three.min.js?v=27";
-import { walker, moodWord } from "./walk.js?v=27";
-import { chart, NAMES } from "./chart.js?v=27";
-import { pressing, selling } from "./games.js?v=27";
+import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB } from "./sim.js?v=28";
+import { World } from "./world.js?v=28";
+import { TER, PLACE, STOP, VIL, level, slot, height } from "./map.js?v=28";
+import { U } from "./bigtree.js?v=28";
+import * as M from "./people.js?v=28";
+import * as D from "./models.js?v=28";
+import * as T from "./three.min.js?v=28";
+import { walker, moodWord } from "./walk.js?v=28";
+import { chart, NAMES } from "./chart.js?v=28";
+import { pressing, selling } from "./games.js?v=28";
 
 const $ = id => document.getElementById(id), KEY = "olival:save", eur = (x, d) => { const a = Math.abs(x), n = d === undefined ? (a < 100 ? 2 : 0) : d; return (x < 0 ? "−" : "") + "€" + a.toLocaleString("en", { minimumFractionDigits: n, maximumFractionDigits: n }); }, kg = x => Math.round(x) + " kg", li = x => (x < 10 ? x.toFixed(1) : Math.round(x)) + " L", pc = x => Math.round(x * 100) + "%", esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
 const S = new Sim(); try { const t = localStorage.getItem(KEY); if (t) S.load(t); } catch (e) { /* start again */ }
@@ -83,7 +83,7 @@ const jobs = w => `<select data-j="${w.id}" aria-label="First job of ${esc(w.nam
 const person = w => `<div class="who"><button class="face" data-a="see:person:${w.id}" aria-label="Show ${esc(w.name)}">${img(face(w))}</button><div><b>${esc(w.name)}</b><span data-doing="${w.id}">${doing(w)}</span>${stats(w)}</div><div class="end">${jobs(w)}<small>${S.wage(w) ? eur(S.wage(w)) + " a day" : "free"}</small></div></div>`;
 function doing(w) {
   const s = S.s, k = Math.round(w.load); if (w.st === "boss") return walk && walk.open ? "Walking around the farm." : "Beating a tree with you."; if (w.st === "home") return S.hour > 21 || S.hour < 6 ? "Asleep." : "At home."; if (w.st === "nap") return "Asleep under a tree."; if (w.lane === "road" && w.st === "leave") return "Cycling home."; if (w.st === "leave") return "Walking home."; if (w.st === "start") return "On the way to work."; if (w.st === "toride") return "On the way to " + (s.rides.find(r => r.id === w.ride) || {}).name + ".";
-  if (w.st === "drive") { const r = s.rides.find(r => r.id === w.ride); return r ? "With " + r.name + ". " + riding(r) : ""; } if (w.st === "beat") return `Beating a tree${S.combed(w) ? " with the shaker" : ""}, ${kg(s.trees[w.tree] ? s.trees[w.tree].net : 0)} on the net, ${kg(s.trees[w.tree] ? s.trees[w.tree].kg : 0)} still up.`; if (w.st === "net") return "Spreading the net under a tree."; if (w.st === "gather" && w.t > 0) return "Lifting the net."; if (w.st === "gather") return `Filling the buckets, ${k} of 20 kg.`; if (w.st === "go") return "Walking to a ripe tree."; if (w.st === "fetch") return "Fetching full buckets."; if (w.st === "carry" || w.st === "drop") return w.job === "carry" ? `Carrying ${Math.ceil(k / 10)} buckets, ${k} kg.` : `Carrying 2 buckets, ${k >= 19 ? "completely full" : k + " of 20 kg"}.`;
+  if (w.st === "drive") { const r = s.rides.find(r => r.id === w.ride); return r ? "With " + r.name + ". " + riding(r) : ""; } if (w.st === "beat") return `Beating a tree${S.combed(w) ? " with the shaker" : ""}, ${kg(s.trees[w.tree] ? s.trees[w.tree].net : 0)} on the net, ${kg(s.trees[w.tree] ? s.trees[w.tree].kg : 0)} still up.`; if (w.st === "net") return "Spreading the net under a tree."; if (w.st === "gather" && w.t > 0) return "Lifting the net."; if (w.st === "gather") return `Filling the buckets, ${k} of 20 kg.`; if (w.st === "go") return "Walking to a ripe tree."; if (w.st === "fetch") return "Fetching full buckets."; if (w.st === "crates") return "Loading the crates into a vehicle."; if (w.into && (w.st === "carry" || w.st === "drop")) { const r = s.rides.find(r => r.id === w.into); if (r) return `Carrying ${k} kg to ${r.name.replace(/^The /, "the ")}.`; } if (w.st === "carry" || w.st === "drop") return w.job === "carry" ? `Carrying ${Math.ceil(k / 10)} buckets, ${k} kg.` : `Carrying 2 buckets, ${k >= 19 ? "completely full" : k + " of 20 kg"}.`;
   if (w.st === "work") return w.job === "sell" ? `Behind the stall, ${Math.floor(s.market.stock)} bottles left.` : w.job === "press" ? (s.press.own.on ? "Pressing olives." : "Waiting for olives.") : "At the desk with the telephone."; if (w.st === "round" || w.st === "cheer") return "Going round to work along with people."; if (w.st === "free") return w.why || "Looking for something to drive."; return w.why || (w.job === "pick" ? (S.hour < S.start || S.hour > S.stop - .3 ? `Finished for today, starts again at ${hhmm(S.start)}.` : (() => { const t = Object.values(s.trees).filter(t => !t.by && t.age >= .35).sort((a, b) => b.r - a.r)[0]; return t ? `Nothing to pick: the ripest tree is ${pc(t.r)} ripe${t.kg < 3 ? " and nearly empty" : ""}.` : "There is no tree to pick."; })()) : w.job === "carry" ? "Waiting for full buckets." : "On the way.");
 }
 function riding(r) { const d = RIDE[r.kind], oil = r.ob > .5 || r.load < .5 && r.task === "oil", f = oil ? `${Math.round(r.ob || 0)} of ${d.oil} bottles` : `${Math.round(r.load)} of ${d.cap} kg`; if (r.stuck > 0) return "Stuck in the ditch."; if (r.st === "tied") return r.why ? `${r.load > 1 ? f + ", " : ""}${r.why}.` : r.load > 1 ? f + "." : "Resting."; if (r.st === "toload") return "On the way back, empty."; if (r.st === "load") return `Loading, ${f}${r.why ? ", " + r.why : ""}.`; if (r.st === "tomill") return `Bringing ${Math.round(r.load)} kg to ${r.at === "coop" ? "the cooperative" : r.at === "own" ? "your press" : "the miller"}${r.load >= d.cap - .5 ? ", completely full" : ""}.`; if (r.st === "unload") return "Unloading."; if (r.st === "tosleep") return "Going home."; if (r.st === "fetch") return "Fetching oil."; if (r.st === "out") return `Taking ${Math.round(r.ob || 0)} bottles to ${{ market: "the square", super: "the supermarket", city: "the city" }[r.to]}.`; if (r.st === "sell") return "Unloading bottles."; return "On the way back to the press."; }
