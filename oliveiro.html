@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#fbf7ef">
+  <title>Oliveiro | Samuel Reid Navarro</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&family=IM+Fell+Double+Pica:ital@0;1&family=IM+Fell+English:ital@0;1&display=swap">
+  <link rel="stylesheet" href="style.css?v=29">
+  <link rel="stylesheet" href="oliveiro/oliveiro.css?v=1">
+<!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "a226689417ef45feb249534e5fa3bafd"}'></script><!-- End Cloudflare Web Analytics -->
+</head>
+<body class="olv">
+  <nav class="sitenav" aria-label="Main">
+    <a class="site-icon" href="index.html" title="Samuel Reid Navarro">S</a>
+    <ul class="site-menu">
+      <li><a href="index.html">Home</a></li>
+      <li><a href="about.html">About</a></li>
+      <li class="sep" role="separator"></li>
+      <li><a href="https://choirbook.org/">ChoirBook</a></li>
+      <li><a href="https://choirbook.org/cantus-firmus">CantusFirmus</a></li>
+      <li><a href="music.html">Timelines</a></li>
+      <li><a href="mensurator.html">Mensurator</a></li>
+      <li><a href="canon.html">Canon Canonum</a></li>
+      <li><a href="https://choirbook.org/canon-maker">Canon Maker</a></li>
+      <li><a href="redix-progressio.html">ReDiX+Progressio</a></li>
+      <li><a href="https://choirbook.org/cat-melodia">CAT Melodia</a></li>
+      <li><a href="https://choirbook.org/cat-contrapunctus">CAT Contrapunctus</a></li>
+      <li><a href="chants.html">Chant Sources</a></li>
+      <li><a href="jargon.html">Samuel's Musical Lexicon</a></li>
+      <li><a href="compressor.html">Magic black and white PDF compressor</a></li>
+      <li><a href="hexachord.html">Hexachord</a></li>
+      <li><a href="oliveiro.html" aria-current="page">Oliveiro</a></li>
+      <li class="sep" role="separator"></li>
+      <li><a href="contact.html">Contact</a></li>
+    </ul>
+  </nav>
+  <main id="game" style="max-width:none;margin:0;gap:0;justify-items:stretch;padding-left:0;padding-right:0;padding-bottom:0">
+    <header class="top">
+      <h1>Oliveiro</h1>
+      <div class="purse"><b id="money"></b><span id="inc"></span></div>
+      <div class="facts">
+        <div id="f-price"><b id="price"></b>a litre</div>
+        <div id="f-acid" hidden><b id="acid"></b><span id="grade"></span></div>
+        <div id="f-season" class="f-season"><b id="season"></b><span id="season2"></span></div>
+      </div>
+      <button id="hold" class="btn" hidden></button>
+      <div class="tools">
+        <button id="snd" class="t-sound" aria-label="Sounds" title="Sounds"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM16 9c1.5 1.5 1.5 4.5 0 6M18.5 6.5c3 3 3 8 0 11"/></svg></button>
+        <button id="mus" class="t-music" aria-label="Guitar" title="Guitar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg></button>
+        <button id="set" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
+      </div>
+    </header>
+    <div class="line"><div id="news"></div><div id="buffs"></div></div>
+    <div class="field">
+      <div class="panels" id="panels"><div id="hint" role="status"></div></div>
+      <div class="shops" id="shops"></div>
+    </div>
+    <div class="side">
+      <div class="tabs" id="tabs" role="tablist"><button role="tab" data-p="shop" class="t-shop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h16l-1.5 10h-13zM8 10l3-6M16 10l-3-6"/></svg>Helpers</button><button role="tab" data-p="up" class="t-up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V5M6 11l6-6 6 6"/></svg>Upgrades<i id="n-up"></i></button><button role="tab" data-p="orders" class="t-orders"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg>Orders<i id="n-or"></i></button><button role="tab" data-p="tiles" class="t-tiles"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4zM12 4v16M4 12h16"/></svg>Tiles</button><button role="tab" data-p="estate" class="t-estate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21v-7M12 14c-6 0-8-3-8-5 0-3 3-5 5-4 1-3 6-3 7 0 3 0 5 2 4 5-1 3-4 4-8 4z"/></svg>Quinta<i id="n-es"></i></button></div>
+      <section class="page" id="p-up" hidden></section><section class="page" id="p-orders" hidden></section><section class="page" id="p-tiles" hidden></section><section class="page" id="p-estate" hidden></section>
+    </div>
+  </main>
+  <div id="toasts" role="status"></div>
+  <div class="veil" id="veil" hidden></div>
+  <script src="nav.js?v=4"></script>
+  <script src="oliveiro/data.js?v=1"></script>
+  <script src="oliveiro/engine.js?v=1"></script>
+  <script src="oliveiro/art.js?v=1"></script>
+  <script src="oliveiro/icons.js?v=1"></script>
+  <script src="oliveiro/sound.js?v=1"></script>
+  <script src="oliveiro/jobs.js?v=1"></script>
+  <script src="oliveiro/ui.js?v=1"></script>
+</body>
+</html>

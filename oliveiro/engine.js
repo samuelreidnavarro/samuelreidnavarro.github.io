@@ -1,0 +1,221 @@
+/* Oliveiro: the rules, with no drawing and no page. Olives (kg) go nets > mill yard > tank (L) > money. */
+(function (root) {
+  var D = root.OLV, GROW = 1.15, SEASON = 240, BASE_PRICE = 4, SELL_L = .15;
+  function fresh() {
+    return {
+      v: 1, money: 0, run: 0, total: 0, nets: 0, yard: 0, oil: 0, n: {}, up: {}, ach: {}, cult: ["galega"],
+      roots: 0, spent: 0, heir: {}, gen: 1, acid: .75, quality: false, rep: 0, wave: 1, waveV: 0, hist: [], hold: false, broker: false,
+      clock: 0, orders: [], nextOrder: 60, buffs: [], ready: [0, 0, 0, 0], best: [0, 0, 0, 0], done: [0, 0, 0, 0], step: 0,
+      nextGold: 90, nextFly: 300, fly: 0, last: Date.now(),
+      st: { taps: 0, orders: 0, gold: 0, flies: 0, cat: 0, years: 0, away: 0, kg: 0, litres: 0, time: 0 }
+    };
+  }
+  function Game() { this.s = fresh(); this.rate = [0, 0, 0, 0]; this.flow = [0, 0, 0, 0]; this.on = function () {}; this.acc = 0; this.calc(); }
+  var P = Game.prototype;
+
+  P.owned = function () { var t = 0, n = this.s.n; for (var k in n) t += n[k]; return t; };
+  P.count = function (id) { return this.s.n[id] || 0; };
+  P.rootsLeft = function () { return this.s.roots - this.s.spent; };
+
+  /* every multiplier in one place; called when something is bought and four times a second */
+  P.calc = function () {
+    var s = this.s, f = { tap: 1, tapPct: 0, yield: SELL_L, acid: 0, price: 1, store: 1, all: 1, luck: 1, last: 1, cool: 1, fresh: 1, s0: 1, s1: 1, s2: 1, s3: 1, tapBuff: 1, broker: 0 };
+    function add(fx) { for (var k in fx) { if (k === "tapPct" || k === "yield" || k === "acid" || k === "broker") f[k] += fx[k]; else f[k] *= fx[k]; } }
+    var base = [0, 0, 0, 0], mult = {};
+    D.upgrades.forEach(function (u) { if (!s.up[u.id]) return; if (u.b) mult[u.b] = (mult[u.b] || 1) * 2; else add(u.fx); });
+    D.heirlooms.forEach(function (h) { if (s.heir[h.id] && h.fx) add(h.fx); });
+    D.cultivars.forEach(function (c) { if (s.cult.indexOf(c.id) >= 0) add(c.fx); });
+    var tiles = 0; for (var a in s.ach) tiles++;
+    f.tiles = tiles;
+    f.all *= (1 + .01 * tiles) * (1 + .05 * s.roots);
+    f.price *= 1 + .01 * Math.min(s.rep, 100);
+    s.buffs.forEach(function (b) { add(b.fx); });
+    if (s.fly > 0) f.s0 *= .7;
+    f["s" + D.seasons[this.season()].stage] *= 1.4;
+    var self = this; this.each = {};
+    D.buildings.forEach(function (b) {
+      var one = b.rate * (mult[b.id] || 1) * f.all * f["s" + b.stage];
+      self.each[b.id] = one; base[b.stage] += one * (s.n[b.id] || 0);
+    });
+    this.f = f; this.rate = base;
+    this.netCap = 120 * f.store + 180 * f.store * base[1];
+    this.yardCap = 120 * f.store + 180 * f.store * base[2];
+    this.tankCap = (120 * f.store + 300 * f.store * base[2]) * f.yield;
+    this.priceNow = BASE_PRICE * f.price * s.wave * this.gradeMult(s.acid);
+  };
+  P.season = function () { return Math.floor(this.s.clock / SEASON) % 4; };
+  P.seasonPart = function () { return (this.s.clock % SEASON) / SEASON; };
+  P.seasonLeft = function () { return SEASON - this.s.clock % SEASON; };
+  P.grade = function () { var a = this.s.acid; return a <= .8 ? "Extra virgin" : a <= 2 ? "Virgin" : "Lamp oil"; };
+  P.gradeMult = function (a) { if (!this.s.quality) return 1; return a <= .8 ? 1.25 + Math.min(1, (.8 - a) / .7) * .85 : a <= 2 ? 1 : .5; };
+  /* litres a second the market can take */
+  P.sellRate = function () { return this.rate[3] * SELL_L; };
+  /* the slowest automated stage, and what the whole chain earns */
+  P.chain = function () {
+    var r = [this.rate[0], this.rate[1], this.rate[2], this.rate[3] * SELL_L / this.f.yield], m = Math.min.apply(null, r);
+    return { kg: m, stage: r.indexOf(m), income: m * this.f.yield * this.priceNow, r: r };
+  };
+
+  P.cost = function (b, k) {
+    k = k || 1; var n = this.count(b.id), c = b.cost * (this.s.heir.h10 ? .9 : 1);
+    return Math.ceil(c * Math.pow(GROW, n) * (Math.pow(GROW, k) - 1) / (GROW - 1));
+  };
+  P.maxBuy = function (b) {
+    var c = b.cost * (this.s.heir.h10 ? .9 : 1) * Math.pow(GROW, this.count(b.id));
+    var k = Math.max(0, Math.floor(Math.log(this.s.money * (GROW - 1) / c + 1) / Math.log(GROW)));
+    while (k > 0 && this.cost(b, k) > this.s.money) k--;
+    return k;
+  };
+  P.buy = function (b, k) {
+    var c = this.cost(b, k); if (!k || c > this.s.money) return false;
+    this.s.money -= c; this.s.n[b.id] = this.count(b.id) + k; this.calc(); return true;
+  };
+  P.upVisible = function (u) {
+    if (this.s.up[u.id]) return false;
+    return u.b ? this.count(u.b) >= u.need : this.s.run >= u.cost * .35;
+  };
+  P.buyUp = function (u) {
+    if (this.s.up[u.id] || u.cost > this.s.money) return false;
+    this.s.money -= u.cost; this.s.up[u.id] = 1; this.calc(); return true;
+  };
+  P.earn = function (x) { this.s.money += x; this.s.run += x; this.s.total += x; };
+
+  /* one tap on a stage; returns what moved (kg, kg, L, euros), 0 when there was nothing to move */
+  P.tapPower = function (k) { return (k === 0 ? 1 : 5) * this.f.tap * this.f.tapBuff * Math.max(1, this.f.all) + this.f.tapPct * this.rate[k] * this.f.tapBuff; };
+  P.tap = function (k) {
+    var s = this.s, p = this.tapPower(k), x; s.st.taps++;
+    if (k === 0) { x = Math.min(p, Math.max(0, this.netCap - s.nets)); s.nets += x; s.st.kg += x; return x; }
+    if (k === 1) { x = Math.min(p, s.nets, Math.max(0, this.yardCap - s.yard)); s.nets -= x; s.yard += x; return x; }
+    if (k === 2) { x = Math.min(p, s.yard, Math.max(0, this.tankCap - s.oil) / this.f.yield); s.yard -= x; x *= this.f.yield; s.oil += x; s.st.litres += x; return x; }
+    x = Math.min(p * SELL_L, s.oil); s.oil -= x; this.earn(x * this.priceNow); return x * this.priceNow;
+  };
+
+  P.buff = function (id, name, secs, fx) {
+    var s = this.s; s.buffs = s.buffs.filter(function (b) { return b.id !== id; });
+    s.buffs.push({ id: id, name: name, t: secs, max: secs, fx: fx }); this.calc();
+  };
+
+  P.tick = function (dt) {
+    var s = this.s, f = this.f, r = this.rate, x, y, i;
+    s.clock += dt; s.st.time += dt;
+    if (Math.floor((s.clock - dt) / (SEASON * 4)) < Math.floor(s.clock / (SEASON * 4))) s.st.years++;
+    /* orders first, then the market */
+    var litres = this.sellRate() * dt, got = 0, slots = s.orders.filter(function (o) { return o.on; });
+    for (i = 0; i < slots.length; i++) {
+      var o = slots[i];
+      if (o.acid && s.acid > o.acid) continue;
+      x = Math.min(o.litres - o.have, s.oil); o.have += x; s.oil -= x;
+      if (o.have >= o.litres - 1e-6) this.fill(o);
+    }
+    var holding = s.hold || (s.broker && f.broker && s.wave < .97 && s.oil < this.tankCap * .97);
+    this.holding = holding;
+    x = holding ? 0 : Math.min(s.oil, litres); s.oil -= x; got = x * this.priceNow; this.earn(got);
+    y = Math.min(s.yard, r[2] * dt, Math.max(0, this.tankCap - s.oil) / f.yield); s.yard -= y; s.oil += y * f.yield; s.st.litres += y * f.yield;
+    var h = Math.min(s.nets, r[1] * dt, Math.max(0, this.yardCap - s.yard)); s.nets -= h; s.yard += h;
+    var p = Math.min(r[0] * dt, Math.max(0, this.netCap - s.nets)); s.nets += p; s.st.kg += p;
+    var k = Math.min(1, dt / 4), fl = this.flow;
+    fl[0] += (p / dt - fl[0]) * k; fl[1] += (h / dt - fl[1]) * k; fl[2] += (y * f.yield / dt - fl[2]) * k; fl[3] += (got / dt - fl[3]) * k;
+    /* freshness: how long olives wait before the press */
+    if (!s.quality && s.total > 1500) { s.quality = true; this.on("quality"); }
+    if (s.quality) {
+      var w = (r[1] > 0 ? s.nets / r[1] : 0) + (r[2] > 0 ? s.yard / r[2] : 0);
+      this.wait = w;
+      var goal = Math.max(.1, .8 - f.acid + Math.max(0, w - 20) / (240 * f.fresh));
+      goal = Math.min(goal, 3);
+      s.acid += (goal - s.acid) * Math.min(1, dt / 15);
+    }
+    for (i = s.buffs.length - 1; i >= 0; i--) { s.buffs[i].t -= dt; if (s.buffs[i].t <= 0) s.buffs.splice(i, 1); }
+    for (i = 0; i < 4; i++) if (s.ready[i] > 0) s.ready[i] -= dt;
+    for (i = s.orders.length - 1; i >= 0; i--) { var q = s.orders[i]; q.t -= dt; if (q.t <= 0) { s.orders.splice(i, 1); if (q.on) this.on("lost", q); } }
+    if (s.fly > 0) s.fly -= dt;
+    this.acc += dt;
+    if (this.acc >= .25) { this.slow(this.acc); this.acc = 0; }
+  };
+
+  P.slow = function (dt) {
+    var s = this.s, self = this;
+    /* the price wanders and comes back */
+    s.waveV += (-.012 * (s.wave - 1) - .09 * s.waveV) * dt + (Math.random() - .5) * .022 * Math.sqrt(dt);
+    s.wave = Math.max(.6, Math.min(1.7, s.wave + s.waveV * dt));
+    this.histT = (this.histT || 0) + dt;
+    if (this.histT > 3) { this.histT = 0; s.hist.push(+s.wave.toFixed(3)); if (s.hist.length > 60) s.hist.shift(); }
+    this.calc();
+    if (this.chain().kg > 0 && s.total > 800) {
+      s.nextOrder -= dt;
+      if (s.nextOrder <= 0) { s.nextOrder = 50 + Math.random() * 60; if (s.orders.length < 4) { s.orders.push(this.newOrder()); this.on("order"); } }
+    }
+    D.achievements.forEach(function (a) { if (!s.ach[a.id] && a.test(self)) { s.ach[a.id] = 1; self.on("ach", a); self.calc(); } });
+  };
+
+  P.newOrder = function () {
+    var made = Math.max(this.rate[2], .5) , c = this.chain(), lps = Math.max(c.kg, made * .3) * this.f.yield;
+    var L = lps * (45 + Math.random() * 150), k = 1.7 + Math.random() * 1.3, cu = D.customers[Math.floor(Math.random() * D.customers.length)];
+    var acid = this.s.quality && Math.random() < .4 ? Math.max(.2, Math.round((this.s.acid + (Math.random() - .35) * .25) * 10) / 10) : 0;
+    if (acid > .8) acid = .8;
+    if (acid) k *= 1.35;
+    var m = Math.pow(10, Math.max(0, Math.floor(Math.log10(L)) - 1)); L = Math.max(5, Math.ceil(L / m) * m);
+    return { who: cu[0], why: cu[1], litres: L, have: 0, pay: L * BASE_PRICE * this.f.price * this.gradeMult(this.s.acid) * k, k: k, acid: acid, t: 420, on: false };
+  };
+  P.slots = function () { return this.s.heir.h5 ? 2 : 1; };
+  P.accept = function (o) { if (this.s.orders.filter(function (q) { return q.on; }).length >= this.slots()) return false; o.on = true; o.t = Math.max(o.t, 360); return true; };
+  P.fill = function (o) {
+    var s = this.s; this.earn(o.pay); s.rep++; s.st.orders++; s.orders.splice(s.orders.indexOf(o), 1); this.on("filled", o);
+  };
+
+  /* golden olives */
+  P.golden = function () {
+    var s = this.s, L = this.f.last, c = this.chain(), r = Math.random(); s.st.gold++;
+    if (r < .34) { this.buff("frenzy", "Bumper crop", 45 * L, { all: 5 }); return ["Bumper crop", "Everything works 5 times faster"]; }
+    if (r < .62) { var x = Math.max(25, Math.min(s.money * .15 + 20, c.income * 900), c.income * 120); this.earn(x); return ["Found in the cellar", x]; }
+    if (r < .82) { this.buff("novo", "Azeite novo", 50 * L, { price: 3 }); return ["Azeite novo", "Oil sells for 3 times as much"]; }
+    this.buff("festa", "Village party", 20 * L, { tapBuff: 15 }); return ["Village party", "Taps do 15 times the work"];
+  };
+
+  /* a finished job: score 0..1 */
+  var JOB = ["Ripe harvest", "Open road", "Cold press", "Good word"];
+  P.job = function (k, score) {
+    var s = this.s, c = this.chain(), pay = Math.max(20, c.income * 240) * score;
+    s.best[k] = Math.max(s.best[k], score); s.done[k]++; s.ready[k] = 300 * this.f.cool;
+    this.earn(pay);
+    var fx = k === 3 ? { price: 1 + score } : k === 2 ? { s2: 1 + 1.5 * score, acid: .15 * score } : k === 1 ? { s1: 1 + 2 * score } : { s0: 1 + 2 * score };
+    if (score > .15) this.buff("job" + k, JOB[k], 90, fx);
+    return pay;
+  };
+
+  /* prestige */
+  P.rootsFor = function () { return Math.floor(Math.pow(this.s.run / 1e9, .3)); };
+  P.nextRoot = function () { return Math.pow(this.rootsFor() + 1, 1 / .3) * 1e9; };
+  P.handDown = function () {
+    var o = this.s, g = this.rootsFor(); if (g < 1) return 0;
+    var s = fresh(); s.roots = o.roots + g; s.spent = o.spent; s.heir = o.heir; s.ach = o.ach; s.st = o.st; s.total = o.total; s.gen = o.gen + 1;
+    s.best = o.best; s.done = o.done; s.quality = true; s.step = 99; s.clock = o.clock; s.set = o.set; s.wave = o.wave; s.hist = o.hist;
+    if (o.heir.h4) s.rep = o.rep;
+    if (o.heir.h1) s.money = 2000;
+    this.s = s; this.calc(); return g;
+  };
+  P.buyHeir = function (h) { if (this.s.heir[h.id] || this.rootsLeft() < h.cost) return false; this.s.heir[h.id] = 1; this.s.spent += h.cost; if (h.id === "h1") this.s.money += 2000; this.calc(); return true; };
+  P.cultSlots = function () { return this.s.heir.h6 ? 2 : 1; };
+  P.grow = function (id) {
+    var c = this.s.cult; if (c.indexOf(id) >= 0) return; c.push(id); while (c.length > this.cultSlots()) c.shift(); this.calc();
+  };
+
+  /* time away: the slowest stage sets the pace */
+  P.away = function (secs) {
+    var s = this.s, t = Math.min(secs, 12 * 3600), i; s.st.away = Math.max(s.st.away, secs);
+    s.buffs = []; s.fly = 0; s.orders = s.orders.filter(function (o) { return (o.t -= secs) > 0; });
+    for (i = 0; i < 4; i++) s.ready[i] = Math.max(0, s.ready[i] - secs);
+    this.calc();
+    var x = this.chain().income / s.wave * (s.hold ? 0 : 1) * t * (s.heir.h3 ? .8 : .5);
+    this.earn(x); return x;
+  };
+  P.save = function () { this.s.last = Date.now(); return JSON.stringify(this.s); };
+  P.load = function (txt) {
+    var o = JSON.parse(txt), s = fresh(), k; if (!o || o.v !== 1 || typeof o.money !== "number" || !isFinite(o.money)) throw new Error("not a save");
+    for (k in o) if (k !== "st") s[k] = o[k];
+    for (k in o.st) s.st[k] = o.st[k];
+    this.s = s; this.calc(); return s;
+  };
+  P.reset = function () { this.s = fresh(); this.calc(); };
+
+  root.OlvGame = Game;
+})(typeof window !== "undefined" ? window : globalThis);

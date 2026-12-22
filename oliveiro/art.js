@@ -1,0 +1,312 @@
+/* Oliveiro: the four tile panels, painted in cobalt on cream like a wall of azulejos. Only olives and oil have colour.
+   Each panel is 400 x 300; the still parts are painted once, the moving parts on every frame. */
+(function (root) {
+  var W = 400, H = 300;
+  var C = { g: "#f8f4e9", b0: "#e7ecf4", b1: "#c6d3ea", b2: "#96aedb", b3: "#5f7fc4", b4: "#3054a6", b5: "#1b367e", b6: "#122358",
+    olive: "#7d8b28", olive2: "#59661a", ripe: "#4a2b4d", gold: "#dda31f", gold2: "#f1c957", red: "#b5482a" };
+  function rnd(seed) { var s = seed; return function () { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; }
+  function cv(w, h) { var c = document.createElement("canvas"); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; }
+
+  /* ---- brushes ---- */
+  function poly(x, pts, fill, line, lw, open) {
+    x.beginPath(); x.moveTo(pts[0], pts[1]); for (var i = 2; i < pts.length; i += 2) x.lineTo(pts[i], pts[i + 1]); if (!open) x.closePath();
+    if (fill) { x.fillStyle = fill; x.fill(); } if (line) { x.strokeStyle = line; x.lineWidth = lw || 1.5; x.stroke(); }
+  }
+  function curve(x, d, fill, line, lw) { var p = new Path2D(d); if (fill) { x.fillStyle = fill; x.fill(p); } if (line) { x.strokeStyle = line; x.lineWidth = lw || 1.5; x.stroke(p); } }
+  function dot(x, a, b, r, fill, line, lw) { x.beginPath(); x.arc(a, b, r, 0, 7); if (fill) { x.fillStyle = fill; x.fill(); } if (line) { x.strokeStyle = line; x.lineWidth = lw || 1.5; x.stroke(); } }
+  function oval(x, a, b, rx, ry, rot, fill, line, lw) { x.beginPath(); x.ellipse(a, b, rx, ry, rot || 0, 0, 7); if (fill) { x.fillStyle = fill; x.fill(); } if (line) { x.strokeStyle = line; x.lineWidth = lw || 1.5; x.stroke(); } }
+  function box(x, a, b, w, h, fill, line, lw) { if (fill) { x.fillStyle = fill; x.fillRect(a, b, w, h); } if (line) { x.strokeStyle = line; x.lineWidth = lw || 1.5; x.strokeRect(a, b, w, h); } }
+  function ln(x, a, b, c, d, col, lw) { x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.strokeStyle = col; x.lineWidth = lw || 1.5; x.stroke(); }
+  /* brush strokes along a slope: the hatching of a tile painter */
+  function hatch(x, r, a, b, w, h, n, col, len, tilt, al) {
+    x.save(); x.globalAlpha = al || .35; x.strokeStyle = col; x.lineCap = "round";
+    for (var i = 0; i < n; i++) { var u = a + r() * w, v = b + r() * h, l = len * (.5 + r()); x.lineWidth = .8 + r() * 2; x.beginPath(); x.moveTo(u, v); x.quadraticCurveTo(u + l / 2, v + l * tilt / 2 - 2, u + l, v + l * tilt); x.stroke(); }
+    x.restore();
+  }
+  function hill(x, y0, amp, ph, fill, line) {
+    x.beginPath(); x.moveTo(-5, H + 5); for (var i = -5; i <= W + 5; i += 5) x.lineTo(i, hy(i, y0, amp, ph)); x.lineTo(W + 5, H + 5); x.closePath();
+    x.fillStyle = fill; x.fill(); if (line) { x.strokeStyle = line; x.lineWidth = 1.2; x.stroke(); }
+  }
+  function hy(i, y0, amp, ph) { return y0 + Math.sin(i / 70 + ph) * amp + Math.sin(i / 31 + ph * 2.3) * amp * .35; }
+  function bush(x, a, b, s, r) { /* small olive tree in the distance */
+    curve(x, "M" + a + " " + b + "q" + (-1 * s) + " " + (-5 * s) + " 0 " + (-9 * s), null, C.b5, 1.6 * s);
+    for (var i = 0; i < 6; i++) oval(x, a + (r() - .5) * 11 * s, b - 11 * s + (r() - .5) * 6 * s, 4.6 * s, 3.4 * s, 0, i % 2 ? C.b3 : C.b4);
+    for (i = 0; i < 5; i++) oval(x, a + (r() - .5) * 10 * s, b - 13 * s + (r() - .5) * 4 * s, 2 * s, 1.1 * s, -.4, C.b2);
+  }
+  function sky(x, r, sunX) {
+    x.fillStyle = C.g; x.fillRect(0, 0, W, H);
+    var g = x.createLinearGradient(0, 0, 0, 170); g.addColorStop(0, "rgba(150,174,219,.55)"); g.addColorStop(1, "rgba(150,174,219,0)"); x.fillStyle = g; x.fillRect(0, 0, W, 180);
+    hatch(x, r, -20, 8, W, 60, 34, C.b2, 60, 0, .22);
+    if (sunX) { dot(x, sunX, 52, 17, C.g, C.b3, 1.4); for (var i = 0; i < 16; i++) { var t = i / 16 * 6.283, q = i % 2 ? 25 : 31; ln(x, sunX + Math.cos(t) * 21, 52 + Math.sin(t) * 21, sunX + Math.cos(t) * q, 52 + Math.sin(t) * q, C.b3, 1.4); } }
+  }
+  function cloud(x, a, b, s) {
+    x.save(); x.translate(a, b); x.scale(s, s);
+    curve(x, "M-26 6c-9 0-9-11 1-11c1-11 17-13 21-4c7-7 19-2 17 6c10-1 12 9 3 9z", C.g, C.b2, 1.4); curve(x, "M-14 2c6-3 12-1 14 1M4 1c4-3 9-2 11 0", null, C.b2, 1.2); x.restore();
+  }
+  /* the glaze: seams between tiles, slight differences from tile to tile */
+  function glaze(x, r, k) {
+    for (var i = 0; i < 4; i++) for (var j = 0; j < 3; j++) { x.fillStyle = r() > .5 ? "rgba(27,54,126," + r() * .045 + ")" : "rgba(255,250,235," + r() * .1 + ")"; x.fillRect(i * 100, j * 100, 100, 100); }
+    for (i = 1; i < 4; i++) { ln(x, i * 100, 0, i * 100, H, "rgba(40,50,90,.30)", .9 * k); ln(x, i * 100 + 1.1 * k, 0, i * 100 + 1.1 * k, H, "rgba(255,255,255,.55)", .8 * k); }
+    for (j = 1; j < 3; j++) { ln(x, 0, j * 100, W, j * 100, "rgba(40,50,90,.30)", .9 * k); ln(x, 0, j * 100 + 1.1 * k, W, j * 100 + 1.1 * k, "rgba(255,255,255,.55)", .8 * k); }
+    var g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, "rgba(255,255,255,.22)"); g.addColorStop(.25, "rgba(255,255,255,0)"); g.addColorStop(.75, "rgba(255,255,255,0)"); g.addColorStop(1, "rgba(18,35,88,.08)"); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  }
+
+  /* ---- people and things ---- */
+  /* kind: 0 woman with scarf, 1 man with cap; arm: angle of the front arm; t: walking phase or 0 */
+  function person(x, a, b, s, kind, arm, t, tool) {
+    x.save(); x.translate(a, b); x.scale(s, s); x.lineJoin = x.lineCap = "round";
+    var w = t ? Math.sin(t) * 4 : 0;
+    if (kind === 0) {
+      ln(x, -2, -8, -2 + w, 0, C.b6, 2.6); ln(x, 3, -8, 3 - w, 0, C.b6, 2.6);
+      poly(x, [-4, -24, 5, -24, 9, -6, -8, -6], C.b3, C.b6, 1.2); poly(x, [0, -23, 4, -23, 6, -8, 0, -8], C.g, C.b5, .8);
+      poly(x, [-4, -35, 4, -35, 5, -23, -4, -23], C.b1, C.b6, 1.2);
+    } else {
+      ln(x, -1, -18, -3 + w, 0, C.b6, 3.4); ln(x, 2, -18, 4 - w, 0, C.b6, 3.4);
+      poly(x, [-5, -35, 5, -35, 5, -17, -5, -17], C.g, C.b6, 1.2); poly(x, [-5, -35, -1, -35, -1, -18, -5, -18], C.b4); poly(x, [2.5, -35, 5, -35, 5, -18, 2.5, -18], C.b4);
+    }
+    var ex = 1 + Math.cos(arm) * 11, ey = -32 + Math.sin(arm) * 11; ln(x, 1, -32, ex, ey, C.b6, 3.4); ln(x, 1, -32, ex, ey, C.b1, 1.7);
+    if (tool === "pole") { ln(x, ex - Math.cos(arm) * 9, ey - Math.sin(arm) * 9, ex + Math.cos(arm) * 34, ey + Math.sin(arm) * 34, C.b5, 1.8); }
+    if (tool === "basket") { curve(x, "M" + (ex - 6) + " " + ey + "h12l-2 8h-8z", C.b1, C.b6, 1.1); oval(x, ex, ey, 5.5, 2, 0, C.olive); }
+    if (tool === "bottle") bottle(x, ex, ey + 7, .55);
+    if (tool === "bag") poly(x, [ex - 4, ey, ex + 4, ey, ex + 5, ey + 10, ex - 5, ey + 10], C.b2, C.b6, 1);
+    dot(x, 0, -40, 4.6, C.g, C.b6, 1.2);
+    if (kind === 0) { curve(x, "M-5 -37c-2-11 11-11 10-2c-3-3-6-3-7 0c0 3-1 4-3 2z", C.b4, C.b6, 1); } else { curve(x, "M-5.5 -42c1-7 10-7 11-.5l4 1h-5z", C.b5, C.b6, 1); }
+    x.restore();
+  }
+  function bottle(x, a, b, s) {
+    x.save(); x.translate(a, b); x.scale(s, s); curve(x, "M-5 0v-14c0-4 3-4 3-8v-4h4v4c0 4 3 4 3 8v14z", C.gold, C.b6, 1.6); box(x, -5, -11, 10, 7, C.g, C.b6, 1); box(x, -2.2, -29, 4.4, 4, C.b4, C.b6, 1); x.restore();
+  }
+  function crate(x, a, b, s, full) {
+    x.save(); x.translate(a, b); x.scale(s, s); if (full) for (var i = 0; i < 5; i++) dot(x, -6 + i * 3, -9 - (i % 2) * 1.5, 2.3, i % 3 ? C.olive : C.olive2);
+    box(x, -8, -9, 16, 9, C.b1, C.b6, 1.2); ln(x, -8, -4.5, 8, -4.5, C.b6, .9); ln(x, -3, -9, -3, 0, C.b6, .8); ln(x, 3, -9, 3, 0, C.b6, .8); x.restore();
+  }
+  function heap(x, a, b, w, h, seed, part) { /* a mound of olives; part 0..1 */
+    if (part <= 0) return; var r = rnd(seed), n = Math.round((12 + 60 * Math.min(1, part)) * Math.min(1.4, .5 + w / 130)), k = Math.pow(Math.min(1, part), .5), ww = w * (.35 + .65 * k), hh = h * k;
+    curve(x, "M" + (a - ww / 2) + " " + (b + 2) + "q" + ww * .2 + " " + (-hh * 1.05) + " " + ww / 2 + " " + (-hh) + "t" + ww / 2 + " " + hh + "z", C.olive2);
+    for (var i = 0; i < n; i++) { var u = r() * 2 - 1, v = r() * (1 - u * u), q = r(); oval(x, a + u * ww / 2, b - v * hh, 3.3, 2.6, u, q < .5 ? C.olive : q < .8 ? C.olive2 : C.ripe); }
+    for (i = 0; i < n / 3; i++) { u = r() * 2 - 1; v = r() * (1 - u * u); dot(x, a + u * ww / 2 - 1, b - v * hh - 1, .8, "rgba(255,255,240,.7)"); }
+  }
+  function wheel(x, a, b, r, t, spokes) { dot(x, a, b, r, C.g, C.b6, 2); for (var i = 0; i < spokes; i++) { var q = t + i / spokes * 6.283; ln(x, a, b, a + Math.cos(q) * r, b + Math.sin(q) * r, C.b6, 1.2); } dot(x, a, b, r * .25, C.b5); }
+
+  var CAR = {
+    donkey: function (x, t) {
+      var w = Math.sin(t * 7) * 3; [-11, -7, 9, 13].forEach(function (p, i) { ln(x, p, -13, p + (i % 2 ? w : -w), 0, C.b6, 2.8); });
+      curve(x, "M-15 -22c4-5 24-5 28-1l6-9 3-9 2 8c7 1 10 7 11 10c-2 3-6 3-8 1l-6 10c-3 5-30 6-35 2z", C.b2, C.b6, 1.5); curve(x, "M20 -31l-3-10 6 7", C.b2, C.b6, 1.3); ln(x, -15, -20, -20, -9 + w * .4, C.b6, 1.8); dot(x, 26, -29, 1.1, C.b6);
+      curve(x, "M-9 -26h17v12h-17z", C.b1, C.b6, 1.3); heap(x, -.5, -25, 17, 7, 5, .5);
+    },
+    oxcart: function (x, t) {
+      var w = Math.sin(t * 5) * 3; [18, 23, 40, 44].forEach(function (p, i) { ln(x, p, -13, p + (i % 2 ? w : -w), 0, C.b6, 3.2); });
+      curve(x, "M14 -26c6-3 24-3 30-1l8-3c6 0 9 5 8 9c-1 4-6 4-9 3l-6 5c-6 3-26 3-31 0z", C.b3, C.b6, 1.5); curve(x, "M52 -28c0-6 4-9 9-9M50 -28c-2-6-1-9 2-11", null, C.b6, 1.6);
+      poly(x, [-34, -30, 6, -30, 3, -16, -31, -16], C.b1, C.b6, 1.5); heap(x, -14, -29, 36, 10, 9, .8); ln(x, 3, -18, 40, -25, C.b6, 2.4); wheel(x, -14, -10, 11, t * 2.2, 8);
+    },
+    tractor: function (x, t) {
+      poly(x, [-52, -26, -12, -26, -15, -10, -49, -10], C.b1, C.b6, 1.5); heap(x, -32, -25, 36, 12, 12, .9); wheel(x, -32, -6, 6, t * 5, 5); ln(x, -14, -12, 2, -12, C.b6, 2);
+      curve(x, "M2 -14v-12h16l3-5h15v19z", C.b4, C.b6, 1.5); curve(x, "M4 -26v-17h15l3 13", C.b0, C.b6, 1.5); ln(x, 30, -31, 30, -41, C.b6, 2.4); wheel(x, 9, -11, 11, t * 3, 7); wheel(x, 32, -7, 7, t * 4.7, 5);
+      if (Math.floor(t * 3) % 2) dot(x, 30 - (t * 3 % 1) * 5, -45 - (t * 3 % 1) * 7, 3, "rgba(95,127,196,.45)");
+    },
+    pickup: function (x, t) {
+      heap(x, -13, -21, 28, 10, 3, .8); curve(x, "M-30 -22h30v-1l4-13h14l8 13 11 2c3 1 3 12 2 14h-69z", C.b2, C.b6, 1.5); curve(x, "M7 -24l3-9h7l5 9z", C.g, C.b6, 1.2); ln(x, -30, -15, 37, -15, C.b5, 1); wheel(x, -17, -6, 6.5, t * 6, 5); wheel(x, 25, -6, 6.5, t * 6, 5);
+    },
+    lorry: function (x, t) {
+      heap(x, -18, -31, 58, 13, 4, 1); poly(x, [-50, -32, 14, -32, 14, -10, -50, -10], C.b4, C.b6, 1.5); for (var i = 0; i < 5; i++) ln(x, -40 + i * 12, -32, -40 + i * 12, -10, C.b5, 1.2);
+      curve(x, "M17 -10v-29h13l9 14v15z", C.b1, C.b6, 1.5); curve(x, "M22 -25v-9h7l5 9z", C.g, C.b6, 1.2); [-38, -24, 26].forEach(function (p) { wheel(x, p, -6, 7, t * 6, 5); });
+    }
+  };
+  function vehicle(x, id, a, b, s, t) { x.save(); x.translate(a, b); x.scale(s, s); x.lineJoin = x.lineCap = "round"; CAR[id](x, t); x.restore(); }
+
+  /* ---- the olive tree ---- */
+  function bigTree(k) {
+    var c = cv(300 * k, 230 * k), x = c.getContext("2d"), r = rnd(77), i; x.scale(k, k); x.lineJoin = x.lineCap = "round";
+    var blobs = [[62, 100, 40, 30], [105, 62, 46, 36], [158, 48, 50, 36], [208, 74, 46, 34], [244, 108, 36, 27], [150, 92, 52, 32], [96, 116, 36, 24], [205, 118, 38, 24]];
+    curve(x, "M112 222c12-12 14-28 10-46c-3-15-20-28-36-46l9-8c18 14 32 22 42 34c-4-22-6-44-1-72l12 1c-2 24 2 44 8 60c7-16 24-32 44-42l7 9c-22 14-38 34-42 56c-3 20 4 40 20 54c-14-5-22-4-32 1c-12-6-26-6-41-1z", C.b2, C.b6, 2);
+    curve(x, "M126 218c10-16 12-34 7-52M146 219c-4-20-4-42 1-62c2 24 6 44 14 62M137 170c4 5 4 10 1 15M170 176c-5 8-7 16-6 26M120 160c4 3 8 8 10 14", null, C.b5, 2);
+    hatch(x, r, 128, 150, 32, 62, 20, C.b5, 9, 1.6, .5);
+    blobs.forEach(function (b) { oval(x, b[0], b[1], b[2], b[3], 0, C.b3); });
+    blobs.forEach(function (b) { for (i = 0; i < 80; i++) { var t = r() * 6.283, q = Math.sqrt(r()) * 1.1, u = b[0] + Math.cos(t) * b[2] * q, v = b[1] + Math.sin(t) * b[3] * q, up = v < b[1] - b[3] * .15 && r() < .8; oval(x, u, v, 5.4, 1.7, r() * 3 - 1.5, up ? (r() < .5 ? C.b1 : C.b2) : (r() < .5 ? C.b4 : C.b5)); } });
+    for (i = 0; i < 80; i++) { var b = blobs[Math.floor(r() * 8)], t = r() * 6.283; oval(x, b[0] + Math.cos(t) * b[2] * 1.05, b[1] + Math.sin(t) * b[3] * 1.05, 5.4, 1.6, t + 1, r() < .5 ? C.b4 : C.b5); }
+    for (i = 0; i < 64; i++) { b = blobs[Math.floor(r() * 8)]; t = r() * 6.283; var q = Math.sqrt(r()) * .95, u = b[0] + Math.cos(t) * b[2] * q, v = b[1] + Math.sin(t) * b[3] * q; oval(x, u, v, 2.9, 3.7, .2, r() < .7 ? C.olive : C.ripe); dot(x, u - .9, v - 1.2, .8, "rgba(255,255,235,.8)"); }
+    return c;
+  }
+
+  var stills = {};
+  var paint = {
+    grove: function (x, r) {
+      sky(x, r, 338); hill(x, 142, 14, 1, C.b1, C.b2); hatch(x, r, 0, 140, W, 40, 60, C.b2, 26, .1, .5);
+      hill(x, 168, 10, 3.2, C.b0, C.b3); for (var i = 0; i < 4; i++) for (var j = 0; j < 11; j++) { var a = j * 40 + (i % 2) * 20 - 10; bush(x, a, hy(a, 176 + i * 9, 6, 3.2) + 8, .62 + i * .13, r); }
+      curve(x, "M290 158v-15h26v15zM286 143l17-10 17 10z", C.g, C.b5, 1.3); box(x, 299, 149, 7, 9, C.b4);
+      hill(x, 222, 5, .4, C.b0, C.b4); hatch(x, r, 0, 228, W, 66, 90, C.b2, 30, .05, .55); hatch(x, r, 0, 240, W, 50, 40, C.b3, 14, -.3, .4);
+    },
+    road: function (x, r) {
+      sky(x, r, 60); hill(x, 120, 20, 4.4, C.b1, C.b2); hatch(x, r, 0, 118, W, 50, 60, C.b2, 26, .2, .5); hill(x, 150, 9, 2, C.b0, C.b3); for (var i = 0; i < 15; i++) { var a = i * 28 + 4; bush(x, a, hy(a, 154, 9, 2) + 3, .55, r); }
+      curve(x, "M318 134v-24h16v24zM314 110l12-12 12 12zM322 98v-8h8v8zM326 90v-8M323 86h6M334 134v-16h22v16z", C.g, C.b5, 1.4); dot(x, 326, 116, 2.4, C.b4);
+      /* railway on arches */
+      box(x, -4, 160, W + 8, 7, C.b2, C.b5, 1.3); for (i = 0; i < 9; i++) curve(x, "M" + (i * 48 - 10) + " 196v-15a17 13 0 0 1 34 0v15h14v-29h-62", C.b1, C.b5, 1.2);
+      box(x, -4, 190, W + 8, 30, C.b1); hatch(x, r, -10, 193, W, 24, 60, C.b3, 30, 0, .5); hatch(x, r, -10, 193, W, 24, 24, C.g, 26, 0, .9);
+      curve(x, "M-5 218c60-6 130 4 200 0s150-4 210 0v90h-410z", C.b0, C.b4, 1.4); hatch(x, r, 0, 222, W, 14, 40, C.b3, 8, -1, .5);
+      box(x, -4, 240, W + 8, 36, "#d5ddec"); ln(x, -4, 240, W + 4, 240, C.b5, 1.8); ln(x, -4, 276, W + 4, 276, C.b5, 1.8); hatch(x, r, -10, 244, W, 28, 50, C.b2, 34, 0, .5);
+      for (i = 0; i < 9; i++) box(x, i * 48 + 6, 257, 24, 2.6, C.g); hatch(x, r, 0, 280, W, 18, 70, C.b3, 7, -1.2, .6);
+      box(x, 372, 222, 12, 20, C.g, C.b5, 1.4); curve(x, "M372 222a6 6 0 0 1 12 0z", C.b4, C.b5, 1.2);
+    },
+    mill: function (x, r) {
+      x.fillStyle = C.g; x.fillRect(0, 0, W, H); var i, j;
+      for (j = 0; j < 9; j++) for (i = -1; i < 10; i++) { var w = 46, a = i * w + (j % 2) * 23; box(x, a, j * 26, w, 26, r() < .3 ? C.b0 : r() < .5 ? "#eef0ee" : C.g, C.b1, 1); }
+      hatch(x, r, 0, 0, W, 60, 60, C.b2, 40, 0, .28);
+      curve(x, "M8 236v-128a42 46 0 0 1 84 0v128z", C.b1, C.b5, 2.4); curve(x, "M16 236v-126a34 38 0 0 1 68 0v126z", C.g, C.b4, 1.4); x.save(); x.beginPath(); x.rect(16, 74, 68, 160); x.clip(); curve(x, "M10 160c20-14 40-16 80-4v90h-80z", C.b0, C.b3, 1.2); for (i = 0; i < 5; i++) bush(x, 20 + i * 15, 168 + (i % 2) * 8, .7, r); x.restore();
+      curve(x, "M158 98v-40a22 24 0 0 1 44 0v40z", C.b1, C.b5, 1.8); ln(x, 180, 36, 180, 98, C.b5, 1.5); ln(x, 158, 68, 202, 68, C.b5, 1.5);
+      box(x, 0, 0, W, 15, C.b3, C.b6, 1.6); for (i = 0; i < 7; i++) box(x, 20 + i * 60, 9, 15, 13, C.b4, C.b6, 1.4);
+      box(x, 0, 236, W, 64, C.b0, C.b5, 2); for (j = 0; j < 3; j++) for (i = -1; i < 9; i++) { a = i * 52 + (j % 2) * 26; poly(x, [a, 236 + j * 21, a + 52, 236 + j * 21, a + 50 - 4, 257 + j * 21, a - 6, 257 + j * 21], r() < .4 ? C.b1 : null, C.b2, 1); }
+    },
+    market: function (x, r) {
+      sky(x, r, 0); box(x, 0, 96, W, 60, C.b1); hatch(x, r, -10, 100, W, 50, 60, C.b3, 34, 0, .4); hatch(x, r, -10, 100, W, 50, 30, C.g, 26, 0, .8); ln(x, 0, 96, W, 96, C.b3, 1.2);
+      function house(a, w, h, tile, door) {
+        box(x, a, 222 - h, w, h, tile ? C.b1 : C.g, C.b5, 1.6); if (tile) for (var i = 0; i < w / 9; i++) for (var j = 0; j < h / 9; j++) if ((i + j) % 2) poly(x, [a + i * 9 + 4.5, 222 - h + j * 9, a + i * 9 + 9, 222 - h + j * 9 + 4.5, a + i * 9 + 4.5, 222 - h + j * 9 + 9, a + i * 9, 222 - h + j * 9 + 4.5], C.b2);
+        poly(x, [a - 5, 222 - h, a + w + 5, 222 - h, a + w - 7, 206 - h, a + 7, 206 - h], C.b4, C.b6, 1.5); hatch(x, r, a + 6, 209 - h, w - 16, 10, 10, C.b6, 3, 2, .6);
+        for (var q = 0; q < 2; q++) { box(x, a + w * (.2 + q * .42), 236 - h, w * .2, 20, C.b4, C.b6, 1.3); ln(x, a + w * (.3 + q * .42), 236 - h, a + w * (.3 + q * .42), 256 - h, C.g, 1.2); box(x, a + w * (.17 + q * .42), 255 - h, w * .26, 5, C.g, C.b6, 1); }
+        if (door) curve(x, "M" + (a + w * .4) + " 222v-26a8 8 0 0 1 16 0v26z", C.b5, C.b6, 1.3);
+      }
+      house(-14, 66, 116, true, true); house(52, 58, 92, false, true); house(326, 88, 124, false, true); house(276, 50, 88, true, false);
+      box(x, 0, 222, W, 80, C.b0, C.b5, 1.6);
+      for (var j = 0; j < 5; j++) { x.beginPath(); for (var i = -10; i <= W + 10; i += 8) { var v = 236 + j * 15 + Math.sin(i / 24 + j) * 5; i < 0 ? x.moveTo(i, v) : x.lineTo(i, v); } x.strokeStyle = C.b2; x.lineWidth = 4 + j * .8; x.stroke(); }
+    }
+  };
+
+  /* ---- one panel ---- */
+  function Panel(canvas, id, still) {
+    this.c = canvas; this.id = id; this.x = canvas.getContext("2d"); this.parts = []; this.shake = 0; this.t = 0; this.emit = 0; this.cars = []; this.pulse = 0; this.still = still; this.w = 0; this.floats = [];
+  }
+  var P = Panel.prototype;
+  P.fit = function () {
+    var b = this.c.getBoundingClientRect(), d = Math.min(2.5, root.devicePixelRatio || 1), w = Math.round(b.width * d), h = Math.round(b.height * d); if (!w || !h) return false;
+    if (w === this.w && h === this.h) return true;
+    this.w = this.c.width = w; this.h = this.c.height = h; this.k = Math.max(w / W, h / H); this.ox = (w - W * this.k) / 2; this.oy = h - H * this.k; if (this.oy < 0) this.oy *= .94; this.d = d;
+    var k = this.k, c = this.base = cv(W * k, H * k), x = c.getContext("2d"); x.scale(k, k); x.lineJoin = x.lineCap = "round"; paint[this.id](x, rnd(this.id.length * 911 + 7));
+    c = this.over = cv(W * k, H * k); x = c.getContext("2d"); x.scale(k, k); glaze(x, rnd(31), Math.max(.8, d / k));
+    if (this.id === "grove") this.tree = bigTree(k);
+    return true;
+  };
+  P.at = function (cx, cy) { var b = this.c.getBoundingClientRect(); return [((cx - b.left) * this.d - this.ox) / this.k, ((cy - b.top) * this.d - this.oy) / this.k]; };
+  P.hit = function (px, py) { this.shake = 1; this.pulse = 1; if (this.id === "grove") for (var i = 0; i < 4; i++) this.drop(px, py); };
+  P.drop = function (a, b) {
+    if (this.parts.length > 70) return; if (a == null) { a = 110 + Math.random() * 180; b = 60 + Math.random() * 90; }
+    this.parts.push({ x: a + (Math.random() - .5) * 16, y: b, vx: (Math.random() - .5) * 40, vy: -30 * Math.random(), r: Math.random() * 6, c: Math.random() < .65 ? C.olive : C.ripe, f: 250 + Math.random() * 18 });
+  };
+  P.draw = function (g, dt) {
+    if (!this.fit()) return; this.t += dt; this.shake = Math.max(0, this.shake - dt * 3.2); this.pulse = Math.max(0, this.pulse - dt * 4);
+    var x = this.x; x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(this.base, this.ox, this.oy); x.setTransform(this.k, 0, 0, this.k, this.ox, this.oy); x.lineJoin = x.lineCap = "round";
+    this[this.id](x, g, dt, this.t); this.weather(x, g, dt, this.t);
+    x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(this.over, this.ox, this.oy);
+    if (this.floats.length) {
+      x.setTransform(this.k, 0, 0, this.k, this.ox, this.oy); var px = 15 * this.d / this.k; x.font = "700 " + px + "px 'Alegreya Sans', sans-serif"; x.textAlign = "center"; x.lineWidth = px * .28;
+      for (var i = this.floats.length - 1; i >= 0; i--) { var f = this.floats[i]; f.t += dt; if (f.t > .9) { this.floats.splice(i, 1); continue; } var u = f.t / .9, y = f.y - px * (.6 + 2 * (1 - (1 - u) * (1 - u))); x.globalAlpha = u > .6 ? (1 - u) / .4 : 1; x.strokeStyle = C.g; x.strokeText(f.s, f.x, y); x.fillStyle = f.c || C.b6; x.fillText(f.s, f.x, y); }
+      x.globalAlpha = 1;
+    }
+  };
+  P.say = function (s, a, b, c) { if (this.floats.length > 14) this.floats.shift(); this.floats.push({ s: s, x: Math.max(40, Math.min(360, a)), y: Math.max(70, b), t: 0, c: c }); };
+  P.weather = function (x, g, dt, t) {
+    if (this.id === "mill" || this.still) return; var s = g.season(), i, a, b;
+    if (s === 0) for (i = 0; i < 7; i++) { a = (i * 61 + t * 22) % 430 - 15; b = (i * 47 + t * (13 + i)) % 240; oval(x, a, b, 4, 1.5, t * 1.5 + i, i % 2 ? C.b3 : C.b2); }
+    if (s === 1) { x.globalAlpha = .5; for (i = 0; i < 26; i++) { a = (i * 53 + t * 40) % 440 - 20; b = (i * 71 + t * 330) % 310; ln(x, a, b, a - 3, b + 13, C.b3, 1.1); } x.globalAlpha = 1; }
+    if (s === 2) for (i = 0; i < 10; i++) { a = (i * 43 + t * 12) % 420 - 10; b = (i * 67 + Math.sin(t + i) * 8 + t * 7) % 230; dot(x, a, b, 1.9, C.g, C.b2, .7); }
+    if (s === 3 && this.id !== "market") { a = 200 + Math.sin(t * .25) * 170; for (i = 0; i < 3; i++) { var f = Math.sin(t * 6 + i) * 3; curve(x, "M" + (a + i * 18 - 6) + " " + (42 + i * 7 + f) + "q4 -4 6 0q3 -4 7 -1", null, C.b5, 1.3); } }
+  };
+
+  P.grove = function (x, g, dt, t) {
+    var n = g.s.n, i, sh = Math.sin(t * 34) * this.shake * .028, full = g.s.nets / g.netCap;
+    cloud(x, (t * 3 + 60) % 480 - 40, 40, .8); cloud(x, (t * 2 + 290) % 480 - 40, 72, .55);
+    if (n.alqueva) { oval(x, 60, 178, 40, 5, 0, C.g, C.b4, 1.2); for (i = 0; i < Math.min(5, n.alqueva); i++) { var q = (t * 1.4 + i * .4) % 1; curve(x, "M" + (40 + i * 11) + " 190q" + (3 * q) + " " + (-9 * q) + " " + 7 * q + " 0", null, C.b4, 1); } }
+    if (n.straddle) for (i = 0; i < Math.min(3, Math.ceil(n.straddle / 15)); i++) { var a = (t * 9 + i * 150) % 460 - 30; x.save(); x.translate(a, 204 + i * 4); x.scale(.8, .8); box(x, -12, -26, 24, 12, C.b2, C.b6, 1.4); box(x, -12, -14, 5, 13, C.b4, C.b6, 1.2); box(x, 7, -14, 5, 13, C.b4, C.b6, 1.2); box(x, -5, -35, 11, 9, C.g, C.b6, 1.2); wheel(x, -9, 0, 3.6, t * 3, 4); wheel(x, 9, 0, 3.6, t * 3, 4); x.restore(); }
+    /* net */
+    curve(x, "M70 262c30-20 230-22 268-2c18 10-4 22-40 26c-60 7-150 7-200 1c-40-5-46-15-28-25z", "rgba(48,84,166,.20)", C.b4, 1.5);
+    x.save(); x.globalAlpha = .35; for (i = 0; i < 9; i++) ln(x, 82 + i * 30, 252 + Math.abs(4 - i) * 1.4, 66 + i * 34, 284 - Math.abs(4 - i) * 2, C.b4, .9); for (i = 0; i < 3; i++) curve(x, "M" + (70 - i * 2) + " " + (262 + i * 8) + "q130 " + (-14 + i * 6) + " " + (268 + i * 2) + " 0", null, C.b4, .9); x.restore();
+    if (n.ancient) { x.globalAlpha = .5; dot(x, 200, 118, 104 + Math.sin(t) * 3, null, C.gold, 1.6); x.globalAlpha = 1; }
+    x.save(); x.translate(204, 262); x.rotate(sh); x.drawImage(this.tree, -152, -226, 300, 230); x.restore();
+    heap(x, 205, 278, 190, 34, 21, full);
+    var np = Math.min(4, Math.ceil((n.picker || 0) / 6)), nb = Math.min(3, Math.ceil((n.pole || 0) / 10)), nn = Math.min(2, Math.ceil((n.nets || 0) / 25)), nr = Math.min(2, Math.ceil((n.rake || 0) / 25));
+    for (i = 0; i < np; i++) person(x, 62 - i * 17 + (i % 2) * 4, 264 + (i * 7) % 18, .95, 0, .25 + Math.sin(t * 3 + i * 2) * .35, 0, "basket");
+    for (i = 0; i < nb; i++) person(x, 292 + i * 26, 262 + (i * 9) % 20, .98, 1, -2.3 + Math.max(0, Math.sin(t * 5 + i * 1.7)) * .4, 0, "pole");
+    for (i = 0; i < nr; i++) person(x, 118 + i * 150, 252, .9, 1, -1.35 + Math.sin(t * 22 + i) * .05, 0, "pole");
+    for (i = 0; i < nn; i++) person(x, 96 + i * 210, 290, .95, i, .5 + Math.sin(t * 2 + i) * .2, 0);
+    if (n.shaker) { x.save(); x.translate(352 + Math.sin(t * 30) * .8, 294); x.scale(.95, .95); curve(x, "M-6 -14h26l4-12h16v18h-46z", C.b4, C.b6, 1.5); curve(x, "M24 -26v-14h14v14", C.g, C.b6, 1.4); ln(x, -6, -16, -96, -30, C.b6, 4); ln(x, -6, -16, -96, -30, C.b2, 2); wheel(x, 2, -6, 6, 0, 5); wheel(x, 32, -9, 9, 0, 6); x.restore(); }
+    /* falling olives */
+    var want = this.still ? 0 : Math.min(9, Math.log10(1 + g.flow[0]) * 2.4); this.emit += want * dt; while (this.emit > 1) { this.emit--; this.drop(); }
+    for (i = this.parts.length - 1; i >= 0; i--) { var p = this.parts[i]; p.vy += 420 * dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.y > p.f) { this.parts.splice(i, 1); continue; } oval(x, p.x, p.y, 3, 3.8, p.r + p.y * .03, p.c, C.b6, .7); }
+  };
+
+  P.road = function (x, g, dt, t) {
+    var n = g.s.n, i, m = this;
+    cloud(x, (t * 3 + 200) % 480 - 40, 46, .8);
+    if (n.airship) for (i = 0; i < Math.min(3, Math.ceil(n.airship / 10)); i++) { x.save(); x.translate((t * 11 + i * 170) % 520 - 60, 52 + i * 26 + Math.sin(t * .8 + i) * 4); x.scale(1 - i * .2, 1 - i * .2); oval(x, 0, 0, 36, 15, 0, C.olive, C.b6, 1.6); curve(x, "M-33 -2l-13-8v18zM-30 0q30-9 64 0", C.olive2, C.b6, 1.2); oval(x, -4, -7, 18, 3, 0, "rgba(255,255,235,.4)"); box(x, -10, 16, 22, 7, C.g, C.b6, 1.3); x.restore(); }
+    if (n.train) { var a = (t * 46) % 760 - 60, nw = 4 + Math.min(4, Math.floor(n.train / 12)); for (i = 1; i <= nw; i++) { heap(x, a - i * 27, 150, 20, 6, i, .5); box(x, a - i * 27 - 11, 148, 22, 9, C.b4, C.b6, 1.2); dot(x, a - i * 27 - 6, 159, 2.2, C.b6); dot(x, a - i * 27 + 6, 159, 2.2, C.b6); } curve(x, "M" + (a - 13) + " 157v-17h10v5h13v-6h4v6l3 3v9z", C.b5, C.b6, 1.2); for (i = 0; i < 3; i++) dot(x, a + 7 - i * 9 - (t * 5 % 1) * 6, 134 - i * 5, 3 + i * 1.5, "rgba(150,174,219,.6)"); }
+    if (n.rabelo) for (i = 0; i < Math.min(2, Math.ceil(n.rabelo / 15)); i++) { x.save(); x.translate(440 - (t * 13 + i * 210) % 520, 212 + i * 4 + Math.sin(t * 2 + i) * 1.2); curve(x, "M-28 -7c6 8 44 8 56-3l-5 9c-10 4-34 4-44 1z", C.b5, C.b6, 1.4); ln(x, 0, -4, 0, -42, C.b6, 1.8); curve(x, "M-15 -40h28c4 9 3 18-2 25h-24c4-8 4-16-2-25z", C.g, C.b5, 1.4); dot(x, -1, -27, 4, C.olive); [-14, -8, 8, 14].forEach(function (p) { oval(x, p, -8, 3.4, 2.7, 0, C.b2, C.b6, 1); }); x.restore(); }
+    /* the road: one car per kind owned, more when there are many; a tap adds one */
+    var kinds = ["donkey", "oxcart", "tractor", "pickup", "lorry"], sp = { donkey: 24, oxcart: 19, tractor: 34, pickup: 62, lorry: 52 }, want = [];
+    kinds.forEach(function (k) { var q = Math.min(2, Math.ceil((n[k] || 0) / 20)); for (var j = 0; j < q; j++) want.push(k + j); });
+    if (want.length > 7) want = want.slice(-7);
+    want.forEach(function (w, q) { if (!m.cars.some(function (c) { return c.w === w; })) m.cars.push({ w: w, k: w.slice(0, -1), x: m.t < .5 ? 420 - q * 74 : -80 - q * 74, lane: q % 2, t: q }); });
+    if (!want.length && !this.cars.length) this.cars.push({ w: "tap", k: "donkey", x: 90, lane: 1, t: 0, wait: true });
+    if (this.cars.length > want.length) this.cars = this.cars.filter(function (c) { return want.indexOf(c.w) >= 0 || (c.w === "tap" && !want.length); });
+    this.cars.sort(function (a, b) { return a.lane - b.lane; });
+    this.cars.forEach(function (c) { var v = c.wait ? (m.shake > 0 ? 90 : 0) : sp[c.k] * (1 + m.pulse * 1.5); c.x += v * dt; if (v) c.t += dt * (v / 24) * .55; if (c.x > 480) c.x = -80 - Math.random() * 60; vehicle(x, c.k, c.x, c.lane ? 274 : 256, c.lane ? 1 : .86, c.t); });
+  };
+
+  P.mill = function (x, g, dt, t) {
+    var n = g.s.n, i, on = g.flow[2] > 0 || this.shake > 0, full = g.s.yard / g.yardCap, tank = Math.min(1, g.s.oil / g.tankCap);
+    this.spin = (this.spin || 0) + dt * (g.flow[2] > 0 ? 1.1 : 0) + dt * this.shake * 5; var s = this.spin;
+    heap(x, 50, 252, 86, 52, 33, full); if (full > .02) curve(x, "M12 254h76", null, C.b5, 1.6);
+    if (n.cathedral) { curve(x, "M216 98v-34a24 28 0 0 1 48 0v34z", C.gold2, C.b5, 1.8); for (i = 0; i < 8; i++) ln(x, 240, 64, 240 + Math.cos(i * .785 + t * .1) * 20, 64 + Math.sin(i * .785 + t * .1) * 20, C.b5, 1.2); dot(x, 240, 64, 21, null, C.b5, 1.4); }
+    if (n.beam) { ln(x, 104, 92, 296, 74 + Math.sin(s * .7) * 5, C.b6, 12); ln(x, 104, 92, 296, 74 + Math.sin(s * .7) * 5, C.b3, 9); ln(x, 116, 92, 116, 236, C.b6, 6); ln(x, 116, 92, 116, 236, C.b2, 3.6); }
+    if (n.decanter) for (i = 0; i < Math.min(2, Math.ceil(n.decanter / 15)); i++) { x.save(); x.translate(336 + Math.sin(t * 40 + i) * .5, 56 + i * 27); ln(x, -30, 11, 32, 11, C.b5, 2.5); curve(x, "M-24 -9h40l14 9-14 9h-40z", C.b0, C.b6, 1.5); ln(x, -16 + (s * 30 % 26), -8, -20 + (s * 30 % 26), 8, C.b3, 2); x.restore(); }
+    if (n.hydraulic) { box(x, 226, 146, 5, 92, C.b4, C.b6, 1.3); box(x, 262, 146, 5, 92, C.b4, C.b6, 1.3); box(x, 220, 138, 53, 10, C.b3, C.b6, 1.5); var py = 160 + Math.max(0, Math.sin(s * .8)) * 14; box(x, 242, 148, 9, py - 148, C.b2, C.b6, 1.2); for (i = 0; i < 6; i++) oval(x, 246, py + 6 + i * (232 - py - 6) / 6, 14, 3.4, 0, i % 2 ? C.b1 : C.g, C.b6, 1.2); }
+    if (n.malaxer) { curve(x, "M214 214h66v12a33 14 0 0 1-66 0z", C.b2, C.b6, 1.5); for (i = 0; i < 4; i++) ln(x, 224 + i * 16, 214, 224 + i * 16 + Math.sin(s * 2 + i) * 6, 226, C.b5, 2.2); oval(x, 247, 214, 32, 3.5, 0, C.olive2, C.b6, 1.2); }
+    /* millstones */
+    oval(x, 160, 246, 58, 15, 0, C.b2, C.b6, 2); oval(x, 160, 240, 58, 15, 0, C.b1, C.b6, 2); oval(x, 160, 240, 49, 11.5, 0, g.s.yard > 0 || on ? C.olive2 : C.b0, C.b5, 1.2);
+    for (i = 0; i < 12; i++) { var q = s + i * .9; oval(x, 160 + Math.cos(q) * 38, 240 + Math.sin(q) * 8, 3, 2, q, C.olive); }
+    var two = [s, s + 3.14159].sort(function (a, b) { return Math.sin(a) - Math.sin(b); }); ln(x, 160, 240, 160, 156, C.b6, 6); ln(x, 160, 240, 160, 156, C.b2, 3.2);
+    two.forEach(function (q) { var cx = 160 + Math.cos(q) * 27, cy = 219 + Math.sin(q) * 6, wd = 8 + Math.abs(Math.sin(q)) * 13; if (Math.sin(q) > 0) ln(x, 160, 214, cx, cy, C.b6, 3); oval(x, cx + Math.cos(q) * 6, cy, wd, 23, 0, C.b3, C.b6, 1.8); oval(x, cx, cy, wd, 23, 0, C.b0, C.b6, 1.8); oval(x, cx, cy, wd * .3, 6, 0, C.b4); for (var j = 0; j < 5; j++) { var z = s * 2 + j * 1.256; ln(x, cx + Math.cos(z) * wd * .4, cy + Math.sin(z) * 10, cx + Math.cos(z) * wd * .85, cy + Math.sin(z) * 20, C.b2, 1.3); } if (Math.sin(q) <= 0) ln(x, 160, 214, cx, cy, C.b6, 3); });
+    if (!n.stones) person(x, 104, 262, 1.05, 1, .1 + Math.sin(t * 9) * this.shake * .8, 0); if (n.coop) for (i = 0; i < Math.min(3, Math.ceil(n.coop / 12)); i++) person(x, 28 + i * 24, 288, 1, i % 2, .9, 0, "basket");
+    /* tank of oil */
+    curve(x, "M300 128h72v104c0 8-72 8-72 0z", "rgba(255,255,255,.75)", C.b6, 2.2); var y = 230 - tank * 94;
+    if (tank > .004) { x.save(); x.beginPath(); x.rect(302, 126, 68, 110); x.clip(); x.beginPath(); x.moveTo(302, 240); for (i = 0; i <= 68; i += 4) x.lineTo(302 + i, y + Math.sin(i / 9 + t * 2.4) * 1.6); x.lineTo(370, 240); x.closePath(); x.fillStyle = C.gold; x.fill(); x.fillStyle = "rgba(255,240,170,.55)"; x.fillRect(308, y + 4, 7, 236 - y); x.restore(); }
+    oval(x, 336, 128, 36, 7, 0, C.b1, C.b6, 2); [152, 186, 218].forEach(function (v) { curve(x, "M300 " + v + "q36 8 72 0", null, "rgba(27,54,126,.45)", 1.6); });
+    curve(x, "M276 196h16v-88h20v14", null, C.b6, 6); curve(x, "M276 196h16v-88h20v14", null, C.b2, 3); if (on && (g.s.yard > 0 || g.flow[2] > .001)) { ln(x, 312, 122, 312 + Math.sin(t * 9) * .7, Math.max(y, 132), C.gold, 3.4); }
+    /* the cat */
+    x.save(); x.translate(346, 282); var br = Math.sin(t * 1.6) * .8, up = this.cat > 0; if (up) this.cat -= dt;
+    curve(x, "M-22 0c-4-12 6-" + (17 + br) + " 20-" + (16 + br) + "c12 0 20 6 18 16z", C.b5, C.b6, 1.4); curve(x, "M16 0c10 0 14-6 " + (11 + Math.sin(t * 2) * 2) + "-12", null, C.b5, 4.5);
+    var hy2 = up ? -17 : -9; dot(x, -18, hy2, 7.5, C.b5, C.b6, 1.2); poly(x, [-25, hy2 - 4, -24, hy2 - 13, -18, hy2 - 7], C.b5, C.b6, 1); poly(x, [-17, hy2 - 7, -12, hy2 - 13, -11, hy2 - 4], C.b5, C.b6, 1);
+    if (up) { dot(x, -21, hy2, 1.4, C.gold2); dot(x, -15, hy2, 1.4, C.gold2); } else { ln(x, -23, hy2 + 1, -20, hy2 + 1, C.b1, 1.1); ln(x, -16, hy2 + 1, -13, hy2 + 1, C.b1, 1.1); } x.restore();
+  };
+  P.isCat = function (a, b) { return this.id === "mill" && a > 312 && a < 382 && b > 256; };
+
+  P.market = function (x, g, dt, t) {
+    var n = g.s.n, i, q; cloud(x, (t * 3) % 480 - 40, 34, .8); cloud(x, (t * 2 + 230) % 480 - 40, 58, .6);
+    if (n.ship) { x.save(); x.beginPath(); x.rect(111, 60, 165, 150); x.clip(); for (i = 0; i < Math.min(2, Math.ceil(n.ship / 15)); i++) { x.save(); x.translate((t * 7 + i * 110) % 250 + 70, 112 + i * 10); x.scale(.8 + i * .2, .8 + i * .2); for (q = 0; q < 6; q++) box(x, -26 + q * 9, -14 - (q % 3) * 5, 8.5, 14 + (q % 3) * 5, q % 2 ? C.b2 : C.gold, C.b6, 1); curve(x, "M-36 -4h76l-7 14h-62z", C.b5, C.b6, 1.4); box(x, 28, -20, 8, 16, C.g, C.b6, 1.2); x.restore(); } x.restore(); }
+    if (n.embassy) { curve(x, "M330 82a38 26 0 0 1 76 0z", C.gold2, C.b5, 1.6); ln(x, 368, 56, 368, 32, C.b6, 1.6); curve(x, "M368 33q8 -4 " + (17 + Math.sin(t * 4) * 1.5) + " 0v11q-8 4 -17 0z", C.olive, C.b6, 1.1); }
+    /* price board */
+    ln(x, 134, 168, 134, 226, C.b6, 3); ln(x, 184, 168, 184, 226, C.b6, 3); box(x, 122, 122, 76, 50, C.b6, C.b5, 2.5); var h = g.s.hist; ln(x, 126, 147, 194, 147, "rgba(150,174,219,.6)", 1);
+    if (h.length > 1) { x.beginPath(); for (i = 0; i < h.length; i++) { var vx = 194 - (h.length - 1 - i) * 68 / 59, vy = 147 - (h[i] - 1) * 34; i ? x.lineTo(vx, vy) : x.moveTo(vx, vy); } x.strokeStyle = C.gold2; x.lineWidth = 2.2; x.stroke(); dot(x, 194, 147 - (h[h.length - 1] - 1) * 34, 2.8, C.gold2); }
+    if (n.super) { box(x, 276, 124, 50, 13, C.b5, C.b6, 1.2); for (i = 0; i < 4; i++) dot(x, 284 + i * 11, 130.5, 2.8, C.gold2); }
+    if (n.tasca) { ln(x, 52, 172, 42, 172, C.b6, 2); curve(x, "M34 174h16v12a8 7 0 0 1-16 0z", C.g, C.b6, 1.3); dot(x, 42, 181, 2.6, C.gold); for (i = 0; i < Math.min(2, Math.ceil(n.tasca / 25)); i++) { oval(x, 26 + i * 46, 234, 14, 4, 0, C.g, C.b6, 1.3); ln(x, 26 + i * 46, 237, 26 + i * 46, 250, C.b6, 1.8); bottle(x, 26 + i * 46, 233, .5); } }
+    if (n.cannery) for (i = 0; i < Math.min(6, Math.ceil(n.cannery / 6)); i++) { q = i % 3; box(x, 338 + q * 17, 268 - Math.floor(i / 3) * 9, 16, 8, C.b1, C.b6, 1.1); oval(x, 346 + q * 17, 272 - Math.floor(i / 3) * 9, 4.5, 1.8, 0, C.gold, C.b6, .8); }
+    /* queue */
+    var qn = Math.min(6, 1 + Math.floor(Math.log2(1 + (n.door || 0) + (n.fair || 0) + (n.grocer || 0)))); if (g.flow[3] <= 0 && this.shake <= 0) qn = Math.min(qn, 1);
+    this.walk = (this.walk || 0) + dt * (g.flow[3] > 0 ? .35 : 0) + dt * this.shake * 1.2; var fr = this.walk % 1, base = Math.floor(this.walk);
+    for (i = qn; i >= 0; i--) { var px = 186 - (i - fr) * 27; if (i === 0) px = 186 - fr * -60; person(x, i ? px : 178 - fr * 210, i ? 274 : 294, 1.08, (base - i + 700) % 3 ? 0 : 1, i ? .5 : .9, fr ? t * 7 : 0, i ? "bag" : "bottle"); }
+    /* stall */
+    x.save(); x.translate(0, -this.pulse * 1.5); person(x, 262, 262, 1.1, 1, 2.6 + Math.sin(t * 3) * .15, 0); ln(x, 212, 178, 212, 284, C.b6, 3.6); ln(x, 314, 178, 314, 284, C.b6, 3.6);
+    box(x, 206, 246, 114, 38, C.b2, C.b6, 1.8); for (i = 0; i < 5; i++) poly(x, [217 + i * 23, 252, 226 + i * 23, 265, 217 + i * 23, 278, 208 + i * 23, 265], C.g, C.b5, 1.1); box(x, 202, 241, 122, 7, C.b1, C.b6, 1.6);
+    var nb = g.s.oil > 0 ? Math.min(7, 1 + Math.floor(Math.log2(1 + g.s.oil))) : 0; for (i = 0; i < nb; i++) bottle(x, 214 + i * 16, 241, .78);
+    for (i = 0; i < 7; i++) curve(x, "M" + (204 + i * 17) + " 160h17l" + (i < 3 ? -1 : 1) + " 24a8.5 7 0 0 1-17 0z", i % 2 ? C.g : C.b4, C.b6, 1.4); box(x, 202, 155, 122, 6, C.b5, C.b6, 1.3); x.restore();
+  };
+
+  /* the picture on the award tiles: 8 x 6 tiles */
+  function mural(size) {
+    var k = size / 100, c = cv(800 * k, 600 * k), x = c.getContext("2d"), r = rnd(5), i; x.scale(k, k); x.lineJoin = x.lineCap = "round";
+    x.save(); x.scale(2, 2); sky(x, r, 330); hill(x, 150, 16, 1.2, C.b1, C.b2); hatch(x, r, 0, 150, W, 60, 80, C.b2, 26, .1, .5); box(x, 0, 176, W, 40, C.b1); hatch(x, r, -10, 178, W, 36, 70, C.b3, 34, 0, .45); hatch(x, r, -10, 178, W, 36, 30, C.g, 26, 0, .9);
+    x.save(); x.translate(322, 200); curve(x, "M-44 -8c12 15 70 15 88-6l-9 16c-16 7-54 7-70 1z", C.b5, C.b6, 1.6); ln(x, 0, -6, 0, -82, C.b6, 2.4); curve(x, "M-24 -78h46c8 18 6 36-4 50h-40c8-16 8-32-2-50z", C.g, C.b5, 1.7); dot(x, -1, -52, 9, C.olive, C.b6, 1.2); x.restore();
+    hill(x, 224, 6, .4, C.b0, C.b4); hatch(x, r, 0, 230, W, 66, 110, C.b2, 30, .05, .55); for (i = 0; i < 9; i++) bush(x, 230 + i * 21, 232 + (i % 3) * 6, 1, r);
+    x.drawImage(bigTree(Math.max(1, k * 2)), -14, 44, 300, 230); person(x, 60, 286, 1.25, 0, -.4, 0, "basket"); person(x, 252, 284, 1.25, 1, -2.2, 0, "pole"); x.save(); x.translate(330, 288); CAR.donkey(x, .2); x.restore(); heap(x, 150, 284, 110, 24, 4, .8);
+    x.strokeStyle = C.b5; x.lineWidth = 5; x.strokeRect(5, 5, W - 10, H - 10); x.strokeStyle = C.gold; x.lineWidth = 1.6; x.strokeRect(10.5, 10.5, W - 21, H - 21); x.restore(); return c;
+  }
+
+  root.OlvArt = { Panel: Panel, C: C, W: W, H: H, vehicle: vehicle, person: person, bottle: bottle, crate: crate, heap: heap, hill: hill, sky: sky, cloud: cloud, bush: bush, hatch: hatch, rnd: rnd, cv: cv, dot: dot, oval: oval, box: box, ln: ln, poly: poly, curve: curve, wheel: wheel, mural: mural, bigTree: bigTree, glaze: glaze };
+})(window);

@@ -1,0 +1,47 @@
+/* Oliveiro: every sound is made here, no recordings. A plucked string for picking, a hoof, a stone, a coin,
+   and, if wanted, a guitar that makes up slow tunes over a minor key by itself. */
+(function (root) {
+  var ac = null, out = null, bus = null, S = { on: true, music: false }, strings = {}, timer = 0, beat = 0, next = 0, mel = 69;
+  function ready() {
+    if (!ac) { var K = root.AudioContext || root.webkitAudioContext; if (!K) return false; ac = new K(); out = ac.createGain(); out.gain.value = .5; out.connect(ac.destination); bus = ac.createGain(); bus.gain.value = .55; bus.connect(out);
+      var d = ac.createDelay(1), f = ac.createGain(), lp = ac.createBiquadFilter(); d.delayTime.value = .29; f.gain.value = .28; lp.type = "lowpass"; lp.frequency.value = 1800; bus.connect(d); d.connect(lp); lp.connect(f); f.connect(d); f.connect(out); }
+    if (ac.state !== "running" && !document.hidden) ac.resume(); return true;
+  }
+  /* Karplus-Strong string, one buffer per note */
+  function string(m) {
+    if (strings[m]) return strings[m]; var sr = ac.sampleRate, n = Math.floor(sr * 1.7), b = ac.createBuffer(1, n, sr), d = b.getChannelData(0), p = Math.round(sr / (440 * Math.pow(2, (m - 69) / 12))), i, ring = new Float32Array(p), prev = 0;
+    for (i = 0; i < p; i++) { var w = Math.random() * 2 - 1; ring[i] = prev = w * .6 + prev * .4; }
+    for (i = 0; i < n; i++) { var k = i % p, v = ring[k]; ring[k] = (v * .52 + ring[(k + 1) % p] * .48) * .9965; d[i] = v * Math.min(1, (n - i) / (sr * .25)); }
+    return strings[m] = b;
+  }
+  function pluck(m, t, v, to) { var s = ac.createBufferSource(), g = ac.createGain(); s.buffer = string(m); g.gain.value = v; s.connect(g); g.connect(to || out); s.start(t || ac.currentTime); }
+  function tone(f, f2, len, v, type) { var o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime; o.type = type || "sine"; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f2, t + len); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + len); o.connect(g); g.connect(out); o.start(t); o.stop(t + len + .02); }
+  var last = {}, scale = [69, 71, 72, 74, 76, 77, 80, 81], pick = 0;
+  var FX = {
+    pick: function () { pick = (pick + 1 + Math.floor(Math.random() * 3)) % scale.length; pluck(scale[pick], 0, .3); },
+    drive: function () { tone(210, 90, .06, .3, "triangle"); setTimeout(function () { if (S.on) tone(180, 80, .06, .24, "triangle"); }, 85); },
+    press: function () { tone(95, 42, .2, .55); }, sell: function () { tone(1320, 1310, .1, .1, "triangle"); setTimeout(function () { if (S.on) tone(1760, 1750, .22, .1, "triangle"); }, 60); },
+    buy: function () { pluck(57, 0, .4); pluck(64, ac.currentTime + .06, .35); }, up: function () { [57, 64, 69, 73, 76].forEach(function (m, i) { pluck(m, ac.currentTime + i * .055, .35); }); },
+    award: function () { [69, 73, 76, 81, 85].forEach(function (m, i) { pluck(m, ac.currentTime + i * .09, .4); }); }, gold: function () { [76, 81, 85, 88, 93].forEach(function (m, i) { pluck(m, ac.currentTime + i * .045, .36); }); },
+    no: function () { tone(140, 110, .09, .16, "triangle"); }, cat: function () { tone(520, 760, .16, .1, "triangle"); setTimeout(function () { if (S.on) tone(760, 430, .28, .1, "triangle"); }, 150); }, thud: function () { tone(130, 45, .16, .5); }, buzz: function () { tone(190, 150, .22, .07, "sawtooth"); }
+  };
+  /* bass, chord, chord, chord; the tune walks between the notes of the chord */
+  var CH = [[45, [60, 64, 69]], [45, [60, 64, 69]], [40, [59, 62, 68]], [40, [59, 62, 68]], [40, [59, 62, 68]], [40, [56, 62, 68]], [45, [60, 64, 69]], [45, [61, 64, 67]], [38, [62, 65, 69]], [38, [62, 65, 69]], [45, [60, 64, 69]], [45, [60, 64, 69]], [40, [59, 62, 68]], [40, [56, 62, 68]], [45, [60, 64, 69]], [45, [60, 64, 69]]];
+  var SC = [64, 65, 68, 69, 71, 72, 74, 76, 77, 80, 81, 83, 84], rest = 0;
+  function play() {
+    if (!S.music || !ac || ac.state !== "running") return; if (next < ac.currentTime) next = ac.currentTime + .1;
+    while (next < ac.currentTime + .5) {
+      var c = CH[Math.floor(beat / 8) % CH.length], b = beat % 8, t = next + Math.random() * .012;
+      if (b === 0) pluck(c[0], t, .42, bus); if (b === 4) pluck(c[0] + 7, t, .3, bus); if (b === 2 || b === 6) c[1].forEach(function (m, i) { pluck(m, t + i * .012, .13, bus); });
+      if (beat % 64 >= 60) rest = 1; else if (rest > 0) rest--; else {
+        var tones = SC.filter(function (m) { return b % 4 ? Math.abs(m - mel) < 5 && m !== mel : c[1].some(function (q) { return (q - m) % 12 === 0; }) && Math.abs(m - mel) < 8; });
+        if (tones.length) { mel = tones[Math.floor(Math.random() * tones.length)]; pluck(mel + 12, t, .22, bus); if (Math.random() < .12) { pluck(mel + 12, t + .07, .14, bus); pluck(mel + 12, t + .14, .16, bus); } } rest = b % 2 ? 0 : [0, 0, 1, 1, 3][Math.floor(Math.random() * 5)]; }
+      beat++; next += .235;
+    }
+  }
+  S.wake = function () { if (S.on || S.music) ready(); };
+  S.play = function (n) { if (!S.on || !ready()) return; var t = ac.currentTime; if (last[n] && t - last[n] < .045) return; last[n] = t; try { FX[n](); } catch (e) {} };
+  S.setMusic = function (b) { S.music = b; if (b && ready() && !timer) timer = setInterval(play, 140); if (!b && timer) { clearInterval(timer); timer = 0; } };
+  document.addEventListener("visibilitychange", function () { if (!ac) return; if (document.hidden) ac.suspend(); else if (S.on || S.music) ac.resume(); });
+  root.OlvSound = S;
+})(window);

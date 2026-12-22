@@ -1,0 +1,246 @@
+/* Oliveiro: everything that can be bought, won or read. Numbers are per second and in kg of olives,
+   also for the market, so that the four stages can be compared directly. */
+(function (root) {
+  var STAGES = [
+    { id: "grove", name: "Grove", pt: "Olival", verb: "Pick", pile: "in the nets", unit: "kg" },
+    { id: "road", name: "Road", pt: "Estrada", verb: "Drive", pile: "at the mill door", unit: "kg" },
+    { id: "mill", name: "Mill", pt: "Lagar", verb: "Press", pile: "in the tank", unit: "L" },
+    { id: "market", name: "Market", pt: "Mercado", verb: "Sell", pile: "", unit: "€" }
+  ];
+
+  /* id, name, Portuguese name, note, four upgrades (each doubles it) */
+  var B = [
+    [
+      ["picker", "Basket picker", "Apanhadora", "Never drops one. Never stops talking.", ["Wider aprons", "Finger thimbles", "Songs for the row", "Aunts of aunts"]],
+      ["pole", "Pole beater", "Varejador", "Hits the tree until the tree agrees.", ["Chestnut poles", "Softer wrists", "Two poles each", "The tree flinches first"]],
+      ["nets", "Net crew", "Rancho", "Cloth on the ground, lunch in the shade.", ["Longer nets", "Folding drill", "Second lunch", "Nets under the nets"]],
+      ["rake", "Electric rake", "Vareta elétrica", "Buzzes like a wasp with a job.", ["Carbon rods", "Backpack batteries", "Quiet mode", "Fifty fingers"]],
+      ["shaker", "Trunk shaker", "Vibrador", "Grabs the trunk and says good morning.", ["Rubber jaws", "Umbrella catcher", "Second gear", "Earthquake permit"]],
+      ["straddle", "Straddle harvester", "Máquina cavalgante", "Drives over the whole row, politely.", ["Night lights", "Wider hedgerows", "Row memory", "It hums fado"]],
+      ["alqueva", "Alqueva grove", "Olival de regadio", "Drip water and trees to the horizon.", ["Drip lines", "Soil probes", "Second reservoir", "Horizon extension"]],
+      ["ancient", "Thousand-year tree", "Oliveira milenar", "It has seen Romans. It was not impressed.", ["Leave it alone", "Ask its advice", "Its older brother", "It remembers the sea"]]
+    ],
+    [
+      ["donkey", "Donkey", "Burro", "Knows the way. Disagrees with the time.", ["Carrots", "New shoes", "A second opinion", "Donkey foreman"]],
+      ["oxcart", "Ox cart", "Carro de bois", "You hear the axle one valley ahead.", ["Greased axle", "Taller sides", "Painted yokes", "Downhill all the way"]],
+      ["tractor", "Tractor", "Trator", "Top speed: a queue of fourteen cars.", ["Second trailer", "Fresh diesel", "Road tyres", "They finally wave you past"]],
+      ["pickup", "Pickup", "Carrinha", "Forty years old and one careful owner.", ["Roof rack", "New clutch", "Shortcut past the chapel", "Third seat, no belt"]],
+      ["lorry", "Lorry", "Camião", "Olives to the brim, tarpaulin flapping.", ["Tipping bed", "Via Verde tag", "Double shift", "Convoy"]],
+      ["rabelo", "Rabelo boat", "Barco rabelo", "It used to carry port. It was bored.", ["Broader sail", "Longer oar", "River lights", "Tide timetable"]],
+      ["train", "Olive train", "Comboio", "One line, one whistle, forty wagons.", ["More wagons", "Electrified line", "Skip the small stations", "On time, once"]],
+      ["airship", "Olive airship", "Dirigível", "Shaped like the cargo.", ["Lighter crates", "Tailwind contract", "Rooftop landing", "Second moon"]]
+    ],
+    [
+      ["mortar", "Stone mortar", "Pilão", "Arms, stone, patience.", ["Heavier pestle", "Taller stool", "Both cousins", "Patience, bottled"]],
+      ["stones", "Millstones", "Galgas", "Granite wheels that go round all winter.", ["Dressed granite", "Third wheel", "Water power", "They sing in tune"]],
+      ["beam", "Beam press", "Lagar de varas", "A whole tree trunk, used as a lever.", ["Longer beam", "New esparto mats", "Heavier stone", "Archimedes approves"]],
+      ["hydraulic", "Hydraulic press", "Prensa hidráulica", "Quiet, and then very serious.", ["Taller stack", "Double pump", "Steel columns", "Four hundred bars"]],
+      ["malaxer", "Paste mixer", "Batedeira", "Stirs slowly until the droplets meet.", ["Warm jacket", "Slow blades", "Lids closed", "Six in a row"]],
+      ["decanter", "Decanter", "Decanter centrífugo", "Three thousand turns a minute, no spills.", ["Two phases", "Finer scroll", "Night operator", "Spins itself awake"]],
+      ["coop", "Cooperative mill", "Lagar cooperativo", "Everyone queues. Everyone has an opinion.", ["Second weighbridge", "Numbered tickets", "Coffee machine", "The queue moves"]],
+      ["cathedral", "Oil cathedral", "Catedral do azeite", "The nave is stainless steel.", ["Choir of pumps", "Rose window", "Gold cupola", "Vespers at 27 degrees"]]
+    ],
+    [
+      ["door", "Kitchen door", "À porta", "Bring your own bottle.", ["Bigger funnel", "A sign on the road", "Free taste of bread", "Everyone's cousin"]],
+      ["fair", "Fair stall", "Feira", "Between the socks and the live chickens.", ["Front row", "Louder uncle", "Striped awning", "Fairs on weekdays"]],
+      ["grocer", "Corner grocer", "Mercearia", "Third shelf, next to the candles.", ["Eye level", "Paper wrapping", "Credit in a notebook", "Second shelf too"]],
+      ["tasca", "Tasca", "Tasca", "Every cod arrives swimming.", ["Bottle on the table", "Cod on Tuesdays", "Cod on all days", "Refill the refill"]],
+      ["cannery", "Sardine cannery", "Conserveira", "Ten thousand small tins, all thirsty.", ["Tomato version", "Pretty labels", "Vintage sardines", "Gift shop"]],
+      ["super", "Supermarket", "Supermercado", "Aisle seven smells better now.", ["End of the aisle", "Loyalty card", "Five-litre jug", "Aisles six to nine"]],
+      ["ship", "Export ship", "Exportação", "Next stop, São Paulo.", ["More containers", "Newark stop", "Macau stop", "The whole fleet"]],
+      ["embassy", "Oil embassy", "Embaixada do azeite", "Diplomatic relations with butter are suspended.", ["Bread attaché", "Tasting summit", "Treaty of Moura", "Butter surrenders"]]
+    ]
+  ];
+  var COST = [15, 170, 2100, 28e3, 4e5, 6e6, 9.5e7, 1.6e9];
+  var RATE = [0.5, 3.5, 26, 200, 1500, 11500, 9e4, 7.5e5];
+  var CMUL = [1, 0.9, 1.15, 1.05];
+  var AT = [5, 25, 50, 100], UPCOST = [18, 330, 9000, 7e6];
+
+  var buildings = [], byId = {}, upgrades = [];
+  B.forEach(function (list, st) {
+    list.forEach(function (b, t) {
+      var o = { id: b[0], name: b[1], pt: b[2], note: b[3], stage: st, tier: t, cost: Math.round(COST[t] * CMUL[st]), rate: RATE[t] };
+      buildings.push(o); byId[o.id] = o;
+      b[4].forEach(function (n, i) {
+        upgrades.push({ id: b[0] + i, name: n, b: o.id, need: AT[i], cost: Math.round(o.cost * UPCOST[i]), text: b[1] + " works twice as fast.", lvl: i });
+      });
+    });
+  });
+
+  /* Special upgrades. fx: tap (x), tapPct (+ share of the stage rate per tap), yield (+ L per kg), acid (- %),
+     price (x), store (x), all (x), luck (golden olives come x sooner), s0..s3 (stage x), cool (minigame wait x), auto */
+  function sp(id, icon, cost, name, text, fx) { upgrades.push({ id: id, icon: icon, cost: cost, name: name, text: text, fx: fx, special: true }); }
+  sp("tap1", "hand", 90, "Calloused hands", "Taps do twice the work.", { tap: 2 });
+  sp("tap2", "hand", 900, "Good boots", "Taps do twice the work.", { tap: 2 });
+  sp("tap3", "hand", 12e3, "Everybody up at five", "Each tap also does 2% of that stage's work per second.", { tapPct: .02 });
+  sp("tap4", "hand", 6e5, "Strong coffee", "Each tap does another 3% of that stage's work per second.", { tapPct: .03 });
+  sp("tap5", "hand", 9e7, "Stronger coffee", "Each tap does another 5% of that stage's work per second.", { tapPct: .05 });
+  sp("tap6", "hand", 6e10, "The good knee", "Taps do three times the work.", { tap: 3 });
+  sp("yld1", "drop", 700, "Scrape the mats", "+0.01 L of oil per kg.", { yield: .01 });
+  sp("yld2", "drop", 26e3, "Ripe, not rotten", "+0.01 L of oil per kg.", { yield: .01 });
+  sp("yld3", "drop", 1.1e6, "Longer stirring", "+0.015 L of oil per kg.", { yield: .015 });
+  sp("yld4", "drop", 1.4e8, "Second centrifuge pass", "+0.015 L of oil per kg.", { yield: .015 });
+  sp("yld5", "drop", 5e10, "Nothing left but stones", "+0.02 L of oil per kg.", { yield: .02 });
+  sp("yld6", "drop", 2e13, "The stones too", "+0.03 L of oil per kg.", { yield: .03 });
+  sp("acd1", "leaf", 5e3, "Crates, not sacks", "Acidity falls by 0.10%.", { acid: .1 });
+  sp("acd2", "leaf", 9e4, "Press the same day", "Acidity falls by 0.10%.", { acid: .1 });
+  sp("acd3", "leaf", 4e6, "Cold extraction", "Never above 27 °C. Acidity falls by 0.12%.", { acid: .12 });
+  sp("acd4", "leaf", 8e8, "Nitrogen in the tanks", "Acidity falls by 0.12%.", { acid: .12 });
+  sp("acd5", "leaf", 3e11, "Press within the hour", "Acidity falls by 0.13%.", { acid: .13 });
+  sp("prc1", "bottle", 1500, "Dark glass bottles", "Oil sells for 25% more.", { price: 1.25 });
+  sp("prc2", "bottle", 6e4, "A label with a rooster", "Oil sells for 25% more.", { price: 1.25 });
+  sp("prc3", "bottle", 2.5e6, "Protected origin", "A DOP seal on every bottle. Oil sells for 30% more.", { price: 1.3 });
+  sp("prc4", "bottle", 3e8, "Gold medal", "Oil sells for 40% more.", { price: 1.4 });
+  sp("prc5", "bottle", 1.2e11, "Chef's own reserve", "Oil sells for 50% more.", { price: 1.5 });
+  sp("prc6", "bottle", 4e13, "Numbered bottles", "Oil sells for twice as much.", { price: 2 });
+  sp("sto1", "tank", 3500, "Clay talhas", "Nets, mill yard and tank hold 50% more.", { store: 1.5 });
+  sp("sto2", "tank", 2e6, "Steel tanks", "Nets, mill yard and tank hold twice as much.", { store: 2 });
+  sp("sto3", "tank", 9e9, "Underground cellar", "Nets, mill yard and tank hold twice as much.", { store: 2 });
+  sp("luk1", "gold", 33e3, "Eye for gold", "Golden olives come 25% sooner.", { luck: 1.33 });
+  sp("luk2", "gold", 5e8, "Pockets full of leaves", "Golden olives come 25% sooner and their effects last 30% longer.", { luck: 1.33, last: 1.3 });
+  sp("luk3", "gold", 8e11, "Saint on the dashboard", "Golden olives come 25% sooner and their effects last 30% longer.", { luck: 1.33, last: 1.3 });
+  sp("col1", "clock", 1.5e5, "Second wind", "The four jobs are ready again 25% sooner.", { cool: .75 });
+  sp("col2", "clock", 7e8, "No siesta", "The four jobs are ready again 25% sooner.", { cool: .75 });
+  sp("brk", "scale", 8e6, "A broker in Lisbon", "New switch at the market: sells only when the price is fair.", { broker: 1 });
+  sp("all1", "sun", 4.5e5, "Family meeting", "Everything works 25% faster.", { all: 1.25 });
+  sp("all2", "sun", 3e7, "Field telephone", "Everything works 25% faster.", { all: 1.25 });
+  sp("all3", "sun", 1.2e10, "One big spreadsheet", "Everything works 50% faster.", { all: 1.5 });
+  sp("all4", "sun", 5e12, "The spreadsheet is alive", "Everything works 50% faster.", { all: 1.5 });
+  sp("all5", "sun", 6e14, "Olive standard", "Banks now accept litres. Everything works twice as fast.", { all: 2 });
+  upgrades.sort(function (a, b) { return a.cost - b.cost; });
+
+  var cultivars = [
+    { id: "galega", name: "Galega", need: 0, text: "The old one, small and sweet.", eff: "Oil sells for 10% more", fx: { price: 1.1 } },
+    { id: "cobrancosa", name: "Cobrançosa", need: 5e4, text: "Trás-os-Montes, reliable every year.", eff: "+0.02 L of oil per kg", fx: { yield: .02 } },
+    { id: "cordovil", name: "Cordovil", need: 5e6, text: "Green, bitter, peppery at the back.", eff: "Acidity falls by 0.15%", fx: { acid: .15 } },
+    { id: "verdeal", name: "Verdeal", need: 1e9, text: "Holds on to the branch until winter.", eff: "Nets and yard keep olives fresh twice as long", fx: { fresh: 2 } },
+    { id: "madural", name: "Madural", need: 1e12, text: "Ripens early and falls easily.", eff: "Grove and road work 25% faster", fx: { s0: 1.25, s1: 1.25 } }
+  ];
+
+  /* Heirlooms: bought with roots, kept for ever */
+  var heirlooms = [
+    { id: "h1", cost: 1, name: "Grandmother's notebook", text: "Every new generation starts with €2,000." },
+    { id: "h2", cost: 2, name: "Family tools", text: "Taps do three times the work.", fx: { tap: 3 } },
+    { id: "h3", cost: 3, name: "The night watchman", text: "While you are away the quinta works at 80% instead of 50%." },
+    { id: "h4", cost: 5, name: "Known at the fair", text: "Reputation is kept when the quinta is handed down." },
+    { id: "h5", cost: 6, name: "Two order books", text: "Fill two orders at the same time." },
+    { id: "h6", cost: 9, name: "Grafting knife", text: "Grow a second olive variety next to the first." },
+    { id: "h7", cost: 12, name: "Deep well", text: "Everything works 50% faster.", fx: { all: 1.5 } },
+    { id: "h8", cost: 16, name: "Old customers", text: "Oil sells for 50% more.", fx: { price: 1.5 } },
+    { id: "h9", cost: 22, name: "Cool cellar", text: "Acidity falls by 0.10%.", fx: { acid: .1 } },
+    { id: "h10", cost: 30, name: "Bargain with the blacksmith", text: "Everything you hire or build costs 10% less." },
+    { id: "h11", cost: 45, name: "Golden branch", text: "Golden olives come twice as often.", fx: { luck: 2 } },
+    { id: "h12", cost: 70, name: "The first tree", text: "Everything works three times as fast.", fx: { all: 3 } }
+  ];
+
+  var seasons = [
+    { id: "autumn", name: "Autumn", text: "Harvest: the grove works 40% faster", stage: 0 },
+    { id: "winter", name: "Winter", text: "Mills run all night: the mill works 40% faster", stage: 2 },
+    { id: "spring", name: "Spring", text: "Dry roads: driving is 40% faster", stage: 1 },
+    { id: "summer", name: "Summer", text: "Everyone is home for August: the market sells 40% faster", stage: 3 }
+  ];
+
+  var customers = [
+    ["Dona Amélia", "for the whole street"], ["Tasca do Zé", "the cod is already soaking"], ["The parish", "for the lamps and the soup"],
+    ["A chef in Lisbon", "for very small plates"], ["The fire brigade", "annual dinner, 200 seats"], ["A bakery in Évora", "for the olive bread"],
+    ["The cannery in Matosinhos", "sardines are in"], ["A cousin in Paris", "he says theirs has no taste"], ["The choir of Moura", "for their throats"],
+    ["Hotel on the Douro", "breakfast for the tourists"], ["A grocer in São Paulo", "for the Christmas cod"], ["The school canteen", "vegetables need help"],
+    ["A soap maker in Porto", "will not say how much is for soap"], ["Tia Lurdes", "five bottles, one for her knees"], ["The football club", "nobody asks why"],
+    ["A pharmacist in Beja", "one spoon every morning"], ["The village band", "valves and salads"], ["An inn near Marvão", "for the chestnut soup"]
+  ];
+
+  var A = [];
+  function ach(id, name, text, test) { A.push({ id: id, name: name, text: text, test: test }); }
+  function own(st, n) { return function (g) { return buildings.every(function (b) { return b.stage !== st || (g.s.n[b.id] || 0) >= n; }); }; }
+  function has(id, n) { return function (g) { return (g.s.n[id] || 0) >= n; }; }
+  function money(x) { return function (g) { return g.s.total >= x; }; }
+  ach("a1", "First olive", "Pick one olive.", function (g) { return g.s.st.taps > 0; });
+  ach("a2", "First bottle", "Sell some oil.", function (g) { return g.s.total > 0; });
+  ach("a3", "The whole chain", "Own something in all four stages.", function (g) { return [0, 1, 2, 3].every(function (k) { return buildings.some(function (b) { return b.stage === k && g.s.n[b.id]; }); }); });
+  ach("a4", "Pocket money", "Earn €1,000 in all.", money(1e3));
+  ach("a5", "New roof", "Earn €100,000 in all.", money(1e5));
+  ach("a6", "Millionaire", "Earn €1 million in all.", money(1e6));
+  ach("a7", "Liquid gold", "Earn €1 billion in all.", money(1e9));
+  ach("a8", "Bigger than cork", "Earn €1 trillion in all.", money(1e12));
+  ach("a9", "Fifth empire", "Earn €1 quadrillion in all.", money(1e15));
+  ach("a10", "Sore wrist", "Tap 500 times.", function (g) { return g.s.st.taps >= 500; });
+  ach("a11", "Very sore wrist", "Tap 5,000 times.", function (g) { return g.s.st.taps >= 5e3; });
+  ach("a12", "See a doctor", "Tap 25,000 times.", function (g) { return g.s.st.taps >= 25e3; });
+  ach("b1", "Village choir", "Own 25 basket pickers.", has("picker", 25));
+  ach("b2", "Noisy valley", "Own 50 pole beaters.", has("pole", 50));
+  ach("b3", "Donkey traffic jam", "Own 25 donkeys.", has("donkey", 25));
+  ach("b4", "Slow vehicle ahead", "Own 50 tractors.", has("tractor", 50));
+  ach("b5", "Round and round", "Own 50 millstones.", has("stones", 50));
+  ach("b6", "Long table", "Own 50 tascas.", has("tasca", 50));
+  ach("b7", "It has cousins", "Own 25 thousand-year trees.", has("ancient", 25));
+  ach("b8", "Crowded sky", "Own 25 olive airships.", has("airship", 25));
+  ach("c1", "Full grove", "Own one of everything in the grove.", own(0, 1));
+  ach("c2", "Full road", "Own one of everything on the road.", own(1, 1));
+  ach("c3", "Full mill", "Own one of everything in the mill.", own(2, 1));
+  ach("c4", "Full market", "Own one of everything in the market.", own(3, 1));
+  ach("c5", "Head of household", "Own 200 things.", function (g) { return g.owned() >= 200; });
+  ach("c6", "Head of the district", "Own 1,000 things.", function (g) { return g.owned() >= 1000; });
+  ach("d1", "Extra virgin", "Reach 0.5% acidity.", function (g) { return g.s.quality && g.s.acid <= .5; });
+  ach("d2", "Almost water", "Reach 0.2% acidity.", function (g) { return g.s.quality && g.s.acid <= .205; });
+  ach("d3", "Lamp oil", "Let the acidity rise above 2%.", function (g) { return g.s.acid > 2; });
+  ach("d4", "Sold at the top", "Sell while the price is 40% above normal.", function (g) { return g.s.wave >= 1.4 && g.flow[3] > 0; });
+  ach("e1", "Word of mouth", "Fill 5 orders.", function (g) { return g.s.st.orders >= 5; });
+  ach("e2", "Order book", "Fill 30 orders.", function (g) { return g.s.st.orders >= 30; });
+  ach("e3", "By appointment", "Fill 100 orders.", function (g) { return g.s.st.orders >= 100; });
+  ach("f1", "Something shiny", "Catch a golden olive.", function (g) { return g.s.st.gold >= 1; });
+  ach("f2", "Magpie", "Catch 25 golden olives.", function (g) { return g.s.st.gold >= 25; });
+  ach("f3", "Swatter", "Chase away 10 olive flies.", function (g) { return g.s.st.flies >= 10; });
+  ach("g1", "Only the ripe ones", "Score 90% or more at the harvest.", function (g) { return g.s.best[0] >= .9; });
+  ach("g2", "Not one lost", "Score 90% or more on the drive.", function (g) { return g.s.best[1] >= .9; });
+  ach("g3", "Cold hands", "Score 90% or more at the press.", function (g) { return g.s.best[2] >= .9; });
+  ach("g4", "Silver tongue", "Score 90% or more at the haggle.", function (g) { return g.s.best[3] >= .9; });
+  ach("h1", "All four seasons", "Keep the quinta for a whole year.", function (g) { return g.s.st.years >= 1; });
+  ach("h2", "Ten harvests", "Keep the quinta for ten years.", function (g) { return g.s.st.years >= 10; });
+  ach("i1", "For the grandchildren", "Hand down the quinta.", function (g) { return g.s.gen >= 2; });
+  ach("i2", "Dynasty", "Reach the fifth generation.", function (g) { return g.s.gen >= 5; });
+  ach("i3", "Deep roots", "Grow 50 roots.", function (g) { return g.s.roots >= 50; });
+  ach("j1", "Mill cat", "Stroke the cat.", function (g) { return g.s.st.cat >= 1; });
+  ach("j2", "The cat owns the mill", "Stroke the cat 50 times.", function (g) { return g.s.st.cat >= 50; });
+  ach("j3", "Welcome back", "Return after an hour away.", function (g) { return g.s.st.away >= 3600; });
+
+  /* the ticker: text, or [text, test] */
+  var news = [
+    ["Your grove has one tree and one admirer: you.", function (g) { return g.owned() < 4; }],
+    ["The donkey looks at you. You look at the donkey.", function (g) { return g.owned() < 8; }],
+    ["Neighbour asks if this olive thing is a phase.", function (g) { return g.s.total < 5e3; }],
+    ["Grandmother tastes the oil, says nothing, asks for more bread.", null],
+    ["Village fair: your stall smells best. The sock seller is worried.", function (g) { return g.s.n.fair; }],
+    ["Local donkey refuses overtime.", function (g) { return g.s.n.donkey > 4; }],
+    ["Tractor leads longest parade in the history of the N2.", function (g) { return g.s.n.tractor; }],
+    ["Man claims he can tell your oil by its sound.", function (g) { return g.s.total > 2e4; }],
+    ["Cod shortage feared: people keep inventing reasons to fry it.", function (g) { return g.s.n.tasca; }],
+    ["Sardines report feeling well dressed.", function (g) { return g.s.n.cannery; }],
+    ["Rabelo boat seen on the Douro smelling of salad.", function (g) { return g.s.n.rabelo; }],
+    ["Train leaves on time. Passengers unprepared.", function (g) { return g.s.n.train; }],
+    ["Airship mistaken for a very large olive. It is a very large olive.", function (g) { return g.s.n.airship; }],
+    ["Thousand-year tree declines interview.", function (g) { return g.s.n.ancient; }],
+    ["Satellite photograph of the Alentejo is now mostly green dots.", function (g) { return g.s.n.alqueva; }],
+    ["Cooperative meeting ends after only five hours.", function (g) { return g.s.n.coop; }],
+    ["Pilgrims arrive at the oil cathedral with bread.", function (g) { return g.s.n.cathedral; }],
+    ["Butter issues statement.", function (g) { return g.s.n.embassy; }],
+    ["Trunk shaker wakes the wrong tree. Tree apologises.", function (g) { return g.s.n.shaker; }],
+    ["Lorry driver knows every café between Beja and Bragança.", function (g) { return g.s.n.lorry; }],
+    ["Taster detects apple, artichoke, and a little arrogance.", function (g) { return g.s.acid < .5; }],
+    ["Inspector finds acidity so low he checks his glasses.", function (g) { return g.s.acid < .3; }],
+    ["Oil sold as lamp oil. The lamps complain.", function (g) { return g.s.acid > 2; }],
+    ["Price of oil climbs. Grandfathers hide the good bottle.", function (g) { return g.s.wave > 1.25; }],
+    ["Price of oil falls. Salads across the country rejoice.", function (g) { return g.s.wave < .8; }],
+    ["The mill cat has been promoted.", function (g) { return g.s.st.cat; }],
+    ["Olive fly union demands softer olives.", function (g) { return g.s.st.flies; }],
+    ["Orange tree next door feels ignored.", null],
+    ["Weather: sun, then sun, then a cousin with an umbrella.", null],
+    ["Expert says the olive is a fruit. Village does not wish to discuss it.", null],
+    ["Tourist asks for balsamic. Silence in the tasca.", function (g) { return g.s.total > 1e4; }],
+    ["New generation finds old notebook. Page one says: more bread.", function (g) { return g.s.gen > 1; }],
+    ["Someone dipped a pastel de nata in it. We do not judge.", function (g) { return g.s.total > 1e6; }],
+    ["Rooster on your label asks for royalties.", function (g) { return g.s.up.prc2; }],
+    ["Queue at the kitchen door reaches the next kitchen door.", function (g) { return g.s.n.door > 9; }]
+  ];
+
+  root.OLV = { STAGES: STAGES, buildings: buildings, byId: byId, upgrades: upgrades, cultivars: cultivars, heirlooms: heirlooms, seasons: seasons, customers: customers, achievements: A, news: news };
+})(typeof window !== "undefined" ? window : globalThis);
