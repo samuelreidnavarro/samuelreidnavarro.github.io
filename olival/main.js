@@ -1,11 +1,11 @@
 /* Olival: the clock, the fingers and the panels. The farm is in sim.js, the picture in world.js. */
-import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB } from "./sim.js?v=3";
-import { World } from "./world.js?v=3";
-import { TER, PLACE, STOP, slot, height } from "./map.js?v=3";
-import { U } from "./bigtree.js?v=3";
-import * as M from "./people.js?v=3";
-import * as D from "./models.js?v=3";
-import * as T from "./three.min.js?v=3";
+import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB } from "./sim.js?v=4";
+import { World } from "./world.js?v=4";
+import { TER, PLACE, STOP, slot, height } from "./map.js?v=4";
+import { U } from "./bigtree.js?v=4";
+import * as M from "./people.js?v=4";
+import * as D from "./models.js?v=4";
+import * as T from "./three.min.js?v=4";
 
 const $ = id => document.getElementById(id), KEY = "olival:save", eur = (x, d) => { const a = Math.abs(x), n = d === undefined ? (a < 100 ? 2 : 0) : d; return (x < 0 ? "−" : "") + "€" + a.toLocaleString("en", { minimumFractionDigits: n, maximumFractionDigits: n }); }, kg = x => Math.round(x) + " kg", li = x => (x < 10 ? x.toFixed(1) : Math.round(x)) + " L", pc = x => Math.round(x * 100) + "%", esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
 const S = new Sim(); try { const t = localStorage.getItem(KEY); if (t) S.load(t); } catch (e) { /* start again */ }
@@ -40,7 +40,7 @@ const hhmm = h => String(Math.floor(h) % 24).padStart(2, "0") + ":" + String(Mat
 function slInfo(k) {
   const s = S.s, v = s.set[k], sum = s.set.market + s.set.super + s.set.city || 1; switch (k) {
     case "hours": return [hhmm(S.start) + " to " + hhmm(S.stop), v > 10 ? "Long days make people slow, and hired people want extra pay after nine hours." : v > 9 ? "Hired people want extra pay after nine hours." : "Pickers, carriers and drivers work these hours."];
-    case "ripe": return [v + "%", v < 60 ? "Green olives: fine, peppery oil, but few kilos and little oil in them." : v < 90 ? "Half purple: a good balance." : "Black olives: the most oil, but it tastes flatter."];
+    case "ripe": return [v + "%", v < 60 ? "Green olives: fine, peppery oil, but few kilos and little oil in them." : v < 90 ? "Part green, part black: a good balance." : "Black olives: the most oil, but it tastes flatter."];
     case "donkey": return [v + "% full", `A donkey leaves with at least ${Math.round(RIDE.donkey.cap * v / 100)} of ${RIDE.donkey.cap} kg.`];
     case "tractor": { const c = 2 * Math.abs(STOP[PRESS[s.set.press].stop] - STOP.load) * RIDE.tractor.fuel * FUEL, m = RIDE.tractor.cap * v / 100; return [v + "% full", `Leaves with at least ${Math.round(m)} of ${RIDE.tractor.cap} kg. The trip burns about ${eur(c)} of diesel, so ${eur(c / m * 10)} for every 10 kg.`]; }
     case "oil": return [v + "% full", `The three-wheeler leaves with at least ${Math.round(RIDE.ape.cap * v / 100)} bottles.`];

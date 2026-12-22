@@ -1,6 +1,6 @@
 /* Olival: every model, built from simple shapes with a colour on each. Drawn with three flat tones and an ink line. */
-import * as T from "./three.min.js?v=3";
-import { h2, height, bend, TER } from "./map.js?v=3";
+import * as T from "./three.min.js?v=4";
+import { h2, height, bend, TER } from "./map.js?v=4";
 
 const steps = new T.DataTexture(new Uint8Array([120, 120, 120, 255, 190, 190, 190, 255, 255, 255, 255, 255, 255, 255, 255, 255]), 4, 1); steps.minFilter = steps.magFilter = T.NearestFilter; steps.needsUpdate = true;
 export const toon = new T.MeshToonMaterial({ vertexColors: true, gradientMap: steps });
@@ -49,7 +49,7 @@ export function tree(v) {
 export const olive = () => { const g = new T.SphereGeometry(.062, 6, 4); g.scale(1, 1.3, 1); return g; };
 
 /* a black picking bucket with its olives */
-const fill = (r, h) => { const p = new Pile(); for (let i = 0; i < 14; i++) p.ball(r * .3, ["#5d6b2f", "#4b3a4c", "#74803a", "#39293a"][i % 4], Math.cos(i * 2.4) * r * .13 * Math.sqrt(i) * 1.6, h + (i < 5 ? r * .16 : 0), Math.sin(i * 2.4) * r * .13 * Math.sqrt(i) * 1.6, 1, 1.2, 1, 0); return mesh(p, 0, false); };
+const fill = (r, h) => { const p = new Pile(); for (let i = 0; i < 14; i++) p.ball(r * .3, ["#5d6b2f", "#4b3a4c", "#74803a", "#221d26"][i % 4], Math.cos(i * 2.4) * r * .13 * Math.sqrt(i) * 1.6, h + (i < 5 ? r * .16 : 0), Math.sin(i * 2.4) * r * .13 * Math.sqrt(i) * 1.6, 1, 1.2, 1, 0); return mesh(p, 0, false); };
 export function bucket(r = .24) { const g = new T.Group(); g.add(mesh(new Pile().cyl(r, r * .8, r * 1.7, 9, "#33343a", 0, r * .85, 0).cyl(r * .9, r * .9, .02, 9, "#1c1c20", 0, r * 1.71, 0).box(r * 2, .04, .04, "#c9c9c9", 0, r * 2.3, 0), .025)); const f = fill(r, r * 1.68); g.add(f); g.userData.fill = f; return g; }
 export const pole = () => mesh(new Pile().cyl(.035, .045, 3.2, 5, "#c49a5e", 0, 1.3, 0), .02);
 export const yoke = () => { const g = new T.Group(); g.add(mesh(new Pile().box(2.1, .08, .1, "#a5753f", 0, 0, 0), .02)); g.userData.b = [-.95, -.62, .62, .95].map(x => { const b = bucket(.21); b.add(mesh(new Pile().cyl(.012, .012, .5, 4, "#cdbb94", 0, .72, 0), 0, false)); b.position.set(x, -.95, 0); g.add(b); return b; }); return g; };
@@ -89,7 +89,7 @@ export function shaker(thin = 1) {
 
 /* ---- animals and wheels: each has parts that turn or swing, and a load that rises ---- */
 const wheel = (r, w, hub) => { const g = new T.Group(); g.add(mesh(new Pile().cyl(r, r, w, 14, "#2a2a2e", 0, 0, 0, 0, Math.PI / 2).cyl(r * .55, r * .55, w * 1.08, 8, hub, 0, 0, 0, 0, Math.PI / 2).box(w * 1.16, r * .95, r * .16, "#8a8a80", 0, 0, 0), .03)); return g; };
-const heap = (w, d, h) => { const p = new Pile(); for (let i = 0; i < 46; i++) { const x = h2(i, 1) - .5, z = h2(i, 2) - .5; p.ball(.16, ["#5d6b2f", "#4b3a4c", "#74803a", "#39293a"][i % 4], x * w, (1 - (x * x + z * z) * 2.6) * h, z * d, 1, 1.2, 1, 0); } p.box(w, .05, d, "#4b4a34", 0, h * .4, 0); return mesh(p, 0, false); };
+const heap = (w, d, h) => { const p = new Pile(); for (let i = 0; i < 46; i++) { const x = h2(i, 1) - .5, z = h2(i, 2) - .5; p.ball(.16, ["#5d6b2f", "#4b3a4c", "#74803a", "#221d26"][i % 4], x * w, (1 - (x * x + z * z) * 2.6) * h, z * d, 1, 1.2, 1, 0); } p.box(w, .05, d, "#4b4a34", 0, h * .4, 0); return mesh(p, 0, false); };
 export function donkey() {
   const g = new T.Group(), c = "#8d8379", d = "#6d645c", l = "#d9cfc0", p = new Pile(); p.box(.68, .74, 1.6, c, 0, 1.28, 0).box(.5, .3, 1.2, l, 0, .96, 0).box(.4, .95, .46, c, 0, 1.78, .82, 0, .5).box(.42, .46, .5, c, 0, 2.22, 1.16, 0, .25).box(.34, .32, .4, l, 0, 2.08, 1.48, 0, .25).box(.12, .6, .08, d, -.15, 2.68, 1.02, 0, -.2, .18).box(.12, .6, .08, d, .15, 2.68, 1.02, 0, -.2, -.18).box(.1, .3, .7, d, 0, 2.12, .72, 0, .55).box(.05, .08, .05, "#1b1715", -.22, 2.3, 1.28).box(.05, .08, .05, "#1b1715", .22, 2.3, 1.28).box(.08, .7, .08, d, 0, 1.2, -.84, 0, .2).box(.13, .2, .13, "#3b3430", 0, .85, -.92).box(.76, .08, .8, "#a8432f", 0, 1.68, -.1).box(.44, .08, .3, "#a8432f", 0, 2.02, 1.32, 0, .25); g.add(mesh(p, .045));
   const legs = [[-.22, .58], [.22, .58], [-.22, -.6], [.22, -.6]].map(q => { const o = new T.Group(); o.position.set(q[0], 1.02, q[1]); o.add(mesh(new Pile().box(.2, .84, .22, c, 0, -.42, 0).box(.23, .18, .26, "#3b3430", 0, -.93, .01), .035)); g.add(o); return o; });

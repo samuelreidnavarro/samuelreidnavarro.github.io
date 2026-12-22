@@ -1,7 +1,7 @@
 /* Olival: the olive tree. grow() makes the skeleton, BigTree is the tree seen from close by with every shoot, leaf and olive
    (only one exists at a time), farTree is the same tree with fewer, wider leaves for the view over the land. */
-import * as T from "./three.min.js?v=3";
-import { toon, hull, ink } from "./models.js?v=3";
+import * as T from "./three.min.js?v=4";
+import { toon, hull, ink } from "./models.js?v=4";
 
 export const N = 4200;                      /* olives on a full tree */
 export const CROWN = 2.3;                   /* height of the middle of the crown */
@@ -81,13 +81,13 @@ function alive(m, kind) {
     if (kind === "olive") s.fragmentShader = s.fragmentShader.replace("#include <opaque_fragment>", "float sh = dot(normalize(vNormal), normalize(vec3(-.42, .72, .55))); outgoingLight += step(.94, sh) * vec3(.42, .42, .36);\n#include <opaque_fragment>");
   }; m.customProgramCacheKey = () => "olival3-" + kind; return m;
 }
-const RIPE = [["#8fae3f", "#7f9d38", "#9ab84c"], ["#9a8a3c", "#8a5a48", "#7d8f3a"], ["#4d2c4c", "#5c3350", "#3c2440"]];
+const RIPE = [["#8fae3f", "#7f9d38", "#9ab84c"], ["#4a4a2c", "#3f3530", "#55582e"], ["#1d1a20", "#26212a", "#171519"]];
 const tone = (c, l, R) => c.setRGB(.17 + .83 * l, .22 + .77 * l, .19 + .71 * l).multiplyScalar(.86 + .24 * R);
 
 /* the same tree for looking at from further away: every shoot is one flat picture of leaves */
 let card; function cards() {
   if (card) return card; const S = 256, cv = document.createElement("canvas"); cv.width = cv.height = S; const x = cv.getContext("2d"), R = rnd(4242), G = ["#879b78", "#9cb08c", "#adbf9f", "#bccbb0", "#768a66", "#cbd7bd"];
-  const twig = (bx, by, a0, len, bend) => { const n = Math.round(len / 8.5); let p = [bx, by], a = a0; for (let i = 0; i < n; i++) { const q = [p[0] + Math.cos(a) * len / n, p[1] + Math.sin(a) * len / n]; x.strokeStyle = "#8b8a6a"; x.lineWidth = 2; x.beginPath(); x.moveTo(...p); x.lineTo(...q); x.stroke(); for (const s of [-1, 1]) { const b = a + s * (.4 + R() * .75), l = 17 + R() * 10, w = 3.3 + R() * 1.6; x.fillStyle = G[Math.floor(R() * 6)]; x.save(); x.translate(...q); x.rotate(b); x.beginPath(); x.moveTo(0, 0); x.quadraticCurveTo(l * .4, -w, l, 0); x.quadraticCurveTo(l * .4, w, 0, 0); x.fill(); x.restore(); } p = q; a += bend / n; } };
+  const twig = (bx, by, a0, len, bend) => { const n = Math.round(len / 8.5); let p = [bx, by], a = a0; for (let i = 0; i < n; i++) { const q = [p[0] + Math.cos(a) * len / n, p[1] + Math.sin(a) * len / n]; x.strokeStyle = "#8b8a6a"; x.lineWidth = 2; x.beginPath(); x.moveTo(...p); x.lineTo(...q); x.stroke(); for (const s of [-1, 1]) { const b = a + s * (.4 + R() * .75), l = 17 + R() * 10, w = 2.1 + R() * 1; x.fillStyle = G[Math.floor(R() * 6)]; x.save(); x.translate(...q); x.rotate(b); x.beginPath(); x.moveTo(0, 0); x.quadraticCurveTo(l * .4, -w, l, 0); x.quadraticCurveTo(l * .4, w, 0, 0); x.fill(); x.restore(); } p = q; a += bend / n; } };
   for (const q of [[2, 128, -.1, 240, .45], [14, 124, -.8, 150, .7], [22, 134, .7, 150, -.2], [60, 122, -.65, 150, .8], [70, 138, .6, 150, .2], [110, 122, -.6, 120, .7], [118, 142, .55, 120, .3], [150, 128, -.5, 90, .6], [10, 128, -.35, 190, .2], [16, 130, .3, 190, .1]]) twig(...q);
   const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; card = new T.MeshToonMaterial({ gradientMap: toon.gradientMap, vertexColors: true, map: t, alphaTest: .4, side: T.DoubleSide }); card.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace("#include <normal_fragment_begin>", "vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;"); }; return card;
 }
@@ -101,7 +101,7 @@ export class BigTree {
   constructor(v, small) {
     const k = this.k = grow(v), R = rnd(17 + v), O = new T.Object3D(), c = new T.Color(), at = (n, a) => new T.InstancedBufferAttribute(new Float32Array(a), 1); this.v = v; this.O = O; this.g = new T.Group();
     const wood = timber(k, 0, true), w = new T.Mesh(wood, alive(toon.clone(), "wood")), line = hull(wood, .011); line.setAttribute("limb", wood.attributes.limb); w.castShadow = w.receiveShadow = true; this.g.add(w, new T.Mesh(line, alive(ink.clone(), "wood")));
-    const L = this.L = shoots(k, small ? 1900 : 3900, 131 + v); O.rotation.order = "YZX"; const lm = alive(new T.MeshToonMaterial({ gradientMap: toon.gradientMap, vertexColors: true, side: T.DoubleSide }), "leaf"), geo = [0, 1, 2].map(i => shoot(i, 14, small ? .135 : .112, small ? .0165 : .0122, 41 + i * 7 + v, small ? 2 : 4));
+    const L = this.L = shoots(k, small ? 1900 : 3900, 131 + v); O.rotation.order = "YZX"; const lm = alive(new T.MeshToonMaterial({ gradientMap: toon.gradientMap, vertexColors: true, side: T.DoubleSide }), "leaf"), geo = [0, 1, 2].map(i => shoot(i, 14, small ? .135 : .112, small ? .0098 : .0068, 41 + i * 7 + v, small ? 2 : 4));
     for (const i of [0, 1, 2]) { const l = L.filter(s => s.kind === i), g = geo[i], m = new T.InstancedMesh(g, lm, l.length); g.setAttribute("limb", at(1, l.map(s => s.limb))); l.forEach((s, j) => { O.position.copy(s.p); O.rotation.set(s.roll, s.y, s.pitch); O.scale.setScalar(s.s); O.updateMatrix(); s.m = O.matrix.clone(); m.setMatrixAt(j, O.matrix); m.setColorAt(j, tone(c, s.l, R())); }); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; this.g.add(m); }
     /* olives sit in small bunches along the shoots, more on the outside where the sun comes */
     const S = [], lim = [], ts = L.filter(s => s.kind < 2 || R() < .5).sort(() => R() - .5); for (let i = 0; S.length < N; i++) { const s = ts[i % ts.length]; if (R() > s.rim * s.rim * 1.1) continue; const a = geo[s.kind].userData.at, n = 3 + Math.floor(R() * 6), f = 1 + R() * 6; for (let j = 0; j < n && S.length < N; j++) { const u = Math.min(11.9, f + j * .45), q = a[Math.floor(u)].clone().lerp(a[Math.floor(u) + 1], u % 1).applyMatrix4(s.m); S.push(q.add(V((R() - .5) * .075, -.028 - R() * .03, (R() - .5) * .075))); lim.push(s.limb); } }
@@ -110,7 +110,7 @@ export class BigTree {
   }
   /* stand in for tree i. kg on the tree and on the net decide how many olives there are */
   place(i, q, scale, r) { this.i = i; this.q = q; this.s = scale; this.g.position.set(q.x, q.y - .04, q.z); this.g.rotation.y = q.ry; this.g.scale.setScalar(scale); this.g.updateMatrixWorld(); this.inv = this.g.matrixWorld.clone().invert(); this.tint(r); }
-  tint(r) { this.r = r; const c = new T.Color(), d = new T.Color(); this.o.forEach((o, k) => { const x = clamp(r * 1.25 - .18 + (o.sd - .5) * .55, 0, 1) * 2, a = Math.min(1, Math.floor(x)); c.set(RIPE[a][k % 3]).lerp(d.set(RIPE[a + 1][k % 3]), x - a); this.ol.setColorAt(k, c); }); this.ol.instanceColor.needsUpdate = true; }
+  tint(r) { this.r = r; const c = new T.Color(), d = new T.Color(); this.o.forEach((o, k) => { const x = clamp((r - .48) / .2 + (o.sd - .5) * 1.1, 0, 1) * 2, a = Math.min(1, Math.floor(x)); c.set(RIPE[a][k % 3]).lerp(d.set(RIPE[a + 1][k % 3]), x - a); this.ol.setColorAt(k, c); }); this.ol.instanceColor.needsUpdate = true; }
   fill(on, lying) { for (const o of this.o) { if (o.ord < on) { o.st = 0; o.p.copy(this.home[o.i]); } else if (o.ord < on + lying) this.rest(o); else o.st = 3; } this.moved = true; }
   rest(o) { const n = this.net; o.st = 2; o.out = false; if (n) { const p = n.at(.06 + .88 * o.sd, .06 + .88 * o.sd2); o.p.copy(this.local(p.x, p.y + .05, p.z)); } else { const a = o.sd * 39.7, r = Math.sqrt(o.sd2) * 3; o.p.copy(this.local(this.q.x + Math.cos(a) * r, this.q.y + .1, this.q.z + Math.sin(a) * r)); } }
   local(x, y, z) { return V(x, y, z).applyMatrix4(this.inv); }

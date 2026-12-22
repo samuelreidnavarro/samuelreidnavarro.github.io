@@ -1,10 +1,10 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.min.js?v=3";
-import * as D from "./models.js?v=3";
-import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, height, southern, riverZ, RAIL, SOUTH } from "./map.js?v=3";
-import { RIDE, HOUSES, KID, KG } from "./sim.js?v=3";
-import * as M from "./people.js?v=3";
-import { BigTree, farTree, N, U } from "./bigtree.js?v=3";
+import * as T from "./three.min.js?v=4";
+import * as D from "./models.js?v=4";
+import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, height, southern, riverZ, RAIL, SOUTH } from "./map.js?v=4";
+import { RIDE, HOUSES, KID, KG } from "./sim.js?v=4";
+import * as M from "./people.js?v=4";
+import { BigTree, farTree, N, U } from "./bigtree.js?v=4";
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 48; /* olives drawn on a full tree */
 
@@ -124,7 +124,7 @@ export class World {
   shown(t) { return Math.round(P * clamp(t.kg / KG, 0, 1)); }
   spot(i, k, out) { const q = this.slots[i], t = this.sim.s.trees[i], s = this.scale(t), p = this.kinds[q.v].t.spots[k % this.kinds[q.v].t.spots.length], c = Math.cos(q.ry), n = Math.sin(q.ry); out = out || new T.Vector3(); return out.set(q.x + (p[0] * c + p[2] * n) * s, q.y + p[1] * s, q.z + (-p[0] * n + p[2] * c) * s); }
   scale(t) { return 1.45 * (.26 + .74 * Math.pow(t.age, .8)); }
-  tint(r, i) { return this.col.set("#7c9440").lerp(this.col2.set("#5a3350"), clamp((r - .35) / .6 + (h2(i, 3) - .5) * .4, 0, 1)); }
+  tint(r, i) { return this.col.set("#7c9440").lerp(this.col2.set("#1f1b22"), clamp((r - .42) / .12 + (h2(i, 3) - .5) * 1.8, 0, 1)); }
   trees(dt) {
     const s = this.sim.s, O = this.O; let any = false; for (let i = 0; i < SLOTS; i++) if (this.shake[i] > 0) { this.shake[i] = Math.max(0, this.shake[i] - dt * 1.7); any = true; }
     this.tick = (this.tick || 0) - dt; if (!any && !this.dirty && this.tick > 0) return; const full = this.dirty || this.tick <= 0; if (this.tick <= 0) this.tick = .6; this.dirty = false; const n = [0, 0, 0]; let k = 0;
