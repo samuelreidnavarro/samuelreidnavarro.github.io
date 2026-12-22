@@ -49,11 +49,27 @@
     while (cupsOn.length > 2) { var o = cupsOn.shift(), t = ac.currentTime; o.g.gain.setValueAtTime(o.v, t); o.g.gain.linearRampToValueAtTime(0, t + .05); o.s.stop(t + .06); }
     var v = vol / Math.sqrt(1 + cupsOn.length), me = { s: s, g: g, v: v }; g.gain.value = v; cupsOn.push(me); s.onended = function () { var k = cupsOn.indexOf(me); if (k >= 0) cupsOn.splice(k, 1); }; s.start();
   }
+  /* a footstep: a soft burst of noise, sharper on wood, crunching on the road */
+  var hiss = null, WALK = { grass: [900, .5, .075, .34], road: [1900, .9, .06, .36], wood: [420, 1.6, .07, .6], land: [600, .6, .12, .6], hoof: [760, 4, .05, .95] };
+  S.step = function (kind, v) {
+    if (!S.on || !ready()) return; if (!hiss) { hiss = ac.createBuffer(1, ac.sampleRate * .3, ac.sampleRate); for (var i = 0, d = hiss.getChannelData(0); i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    var w = WALK[kind] || WALK.grass, t = ac.currentTime, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), k = w[3] * (.75 + Math.min(.5, v * .05)); s.buffer = hiss; f.type = "bandpass"; f.frequency.value = w[0] * (.85 + Math.random() * .3); f.Q.value = w[1]; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(k, t + .006); g.gain.exponentialRampToValueAtTime(.001, t + w[2] * 1.8); s.connect(f); f.connect(g); g.connect(out); s.start(t, Math.random() * .1); s.stop(t + w[2] * 2);
+    tone(kind === "hoof" ? 240 : kind === "wood" ? 130 : 95, 55, kind === "hoof" ? .045 : .07, kind === "wood" || kind === "hoof" ? .42 : .26, "sine"); if (kind === "road" || kind === "grass") setTimeout(function () { tone(80, 50, .05, .1, "sine"); }, 55);
+  };
+  /* an engine that keeps running: how fast it turns (0 to 1), how hard it works, and which one it is; no kind = off */
+  var eng = null, HUM = { tractor: [30, 38, .5, 620], pickup: [42, 88, .42, 850], van: [40, 78, .42, 760], ape: [70, 130, .3, 1300] };
+  S.motor = function (kind, turn, work) {
+    if (!ac || (!eng && !kind)) return; var t = ac.currentTime, h = HUM[kind]; if (!h || !S.on) { if (eng) { eng.g.gain.setTargetAtTime(0, t, .12); var e = eng; eng = null; setTimeout(function () { e.o.forEach(function (o) { o.stop(); }); e.g.disconnect(); }, 900); } return; }
+    if (!eng) { var g = ac.createGain(), f = ac.createBiquadFilter(), a = ac.createOscillator(), b = ac.createOscillator(), c = ac.createOscillator(), w = ac.createGain(); g.gain.value = 0; f.type = "lowpass"; a.type = "sawtooth"; b.type = "square"; c.type = "sine"; w.gain.value = .35; a.connect(f); b.connect(w); w.connect(f); c.connect(f); f.connect(g); g.connect(out); a.start(); b.start(); c.start(); eng = { g: g, f: f, o: [a, b, c] }; }
+    var n = h[0] + h[1] * turn, wob = 1 + Math.sin(t * 31) * .02; eng.o[0].frequency.setTargetAtTime(n * wob, t, .05); eng.o[1].frequency.setTargetAtTime(n * .5, t, .05); eng.o[2].frequency.setTargetAtTime(n * 2, t, .05); eng.f.frequency.setTargetAtTime(h[3] * (.6 + turn + work * .7), t, .08); eng.g.gain.setTargetAtTime(h[2] * (.45 + .35 * turn + .3 * work), t, .1);
+  };
   S._tumble = tumble;
   var last = {}, scale = [69, 71, 72, 74, 76, 77, 80, 81], pick = 0;
   var FX = {
     pick: function () { olives(17, .62, 1); }, olive: function () { olives(3, .32, .9); },
     whack: function () { tone(330, 120, .07, .4, "triangle"); tone(900, 420, .03, .16, "square"); },
+    horn: function () { var t = ac.currentTime; [392, 494].forEach(function (q) { var o = ac.createOscillator(), g = ac.createGain(), f = ac.createBiquadFilter(); o.type = "sawtooth"; o.frequency.value = q; f.type = "lowpass"; f.frequency.value = 1500; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.2, t + .02); g.gain.setValueAtTime(.2, t + .3); g.gain.linearRampToValueAtTime(0, t + .38); o.connect(f); f.connect(g); g.connect(out); o.start(t); o.stop(t + .4); }); },
+    bray: function () { tone(520, 700, .34, .16, "sawtooth"); setTimeout(function () { if (S.on) tone(330, 210, .5, .2, "sawtooth"); }, 330); }, hoof: function () { tone(190, 85, .05, .22, "triangle"); },
     note: function () { pick = (pick + 1 + Math.floor(Math.random() * 3)) % scale.length; pluck(scale[pick], 0, .3); },
     drive: function () { tone(210, 90, .06, .3, "triangle"); setTimeout(function () { if (S.on) tone(180, 80, .06, .24, "triangle"); }, 85); },
     press: function () { tone(95, 42, .2, .55); }, sell: function () { tone(1320, 1310, .1, .1, "triangle"); setTimeout(function () { if (S.on) tone(1760, 1750, .22, .1, "triangle"); }, 60); },
