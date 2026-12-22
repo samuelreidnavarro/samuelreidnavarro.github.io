@@ -1,8 +1,11 @@
 /* Olival: every model, built from simple shapes with a colour on each. Drawn with three flat tones and an ink line. */
-import * as T from "./three.min.js?v=32";
-import { h2, height, bend, TER } from "./map.js?v=32";
+import * as T from "./three.min.js?v=33";
+import { h2, height, bend, TER } from "./map.js?v=33";
 
-const steps = new T.DataTexture(new Uint8Array([108, 108, 108, 255, 168, 168, 168, 255, 226, 226, 226, 255, 255, 255, 255, 255]), 4, 1); steps.minFilter = steps.magFilter = T.NearestFilter; steps.needsUpdate = true;
+const CEL3 = new Uint8Array([92, 92, 92, 255, 178, 178, 178, 255, 255, 255, 255, 255, 255, 255, 255, 255]);
+const CEL4 = new Uint8Array([88, 88, 88, 255, 152, 152, 152, 255, 214, 214, 214, 255, 255, 255, 255, 255]);
+const steps = new T.DataTexture(new Uint8Array(CEL3), 4, 1); steps.minFilter = steps.magFilter = T.NearestFilter; steps.needsUpdate = true;
+export function setCel(mode) { steps.image.data.set(mode === 1 ? CEL4 : CEL3); steps.needsUpdate = true; }
 /* ---- a surface for everything: no pictures, the graphics card works it out from the place on the object and from its colour.
    kind 0: things (plaster, tiles, wood, metal, leaves), 1: the ground, 2: dry stone, 3: clothes and skin, 4: roads, 5: bark ---- */
 const SURFACE = `
@@ -41,7 +44,8 @@ export function textured(m, kind) {
 }
 const plain = o => new T.MeshToonMaterial(Object.assign({ vertexColors: true, gradientMap: steps }, o));
 export const toon = textured(plain(), 0), toon2 = textured(plain({ side: T.DoubleSide }), 0), earth = textured(plain(), 1), stone = textured(plain(), 2), cloth = textured(plain(), 3), street = textured(plain({ side: T.DoubleSide }), 4), bark = textured(plain(), 5);
-export const ink = new T.MeshBasicMaterial({ color: 0x2b2420, side: T.BackSide });
+export const ink = new T.MeshBasicMaterial({ color: 0x241d19, side: T.BackSide });
+export function setInk(mode) { ink.visible = mode > 0; ink.color.setHex(mode === 2 ? 0x16110e : 0x2b2420); }
 export const glow = new T.MeshBasicMaterial({ color: 0x33424f });   /* windows: dark by day, warm at night */
 export const lamp = new T.MeshBasicMaterial({ color: 0xffe9a6 });   /* headlights: soft cream by day, bright warm glow at night */
 export const tail = new T.MeshBasicMaterial({ color: 0xa82e24 });   /* taillights: dark red by day, glowing ruby at night */

@@ -1,14 +1,14 @@
 /* Olival: the clock, the fingers and the panels. The farm is in sim.js, the picture in world.js. */
-import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB } from "./sim.js?v=32";
-import { World } from "./world.js?v=32";
-import { TER, PLACE, STOP, VIL, level, slot, height } from "./map.js?v=32";
-import { U } from "./bigtree.js?v=32";
-import * as M from "./people.js?v=32";
-import * as D from "./models.js?v=32";
-import * as T from "./three.min.js?v=32";
-import { walker, moodWord } from "./walk.js?v=32";
-import { chart, NAMES } from "./chart.js?v=32";
-import { pressing, selling } from "./games.js?v=32";
+import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB } from "./sim.js?v=33";
+import { World, GFX_PRESETS } from "./world.js?v=33";
+import { TER, PLACE, STOP, VIL, level, slot, height } from "./map.js?v=33";
+import { U } from "./bigtree.js?v=33";
+import * as M from "./people.js?v=33";
+import * as D from "./models.js?v=33";
+import * as T from "./three.min.js?v=33";
+import { walker, moodWord } from "./walk.js?v=33";
+import { chart, NAMES } from "./chart.js?v=33";
+import { pressing, selling } from "./games.js?v=33";
 
 const $ = id => document.getElementById(id), KEY = "olival:save", eur = (x, d) => { const a = Math.abs(x), n = d === undefined ? (a < 100 ? 2 : 0) : d; return (x < 0 ? "−" : "") + "€" + a.toLocaleString("en", { minimumFractionDigits: n, maximumFractionDigits: n }); }, kg = x => Math.round(x) + " kg", li = x => (x < 10 ? x.toFixed(1) : Math.round(x)) + " L", pc = x => Math.round(x * 100) + "%", esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
 const S = new Sim(); try { const t = localStorage.getItem(KEY); if (t) S.load(t); } catch (e) { /* start again */ }
@@ -60,7 +60,18 @@ const PANEL = {
     return h + `<h3>Selling</h3>${sl("price", "Price of a bottle on the square")}<p class="q">Share of the oil that goes to each:</p>${sl("market", "The square")}${sl("super", "Supermarket")}${sl("city", "City")}`;
   },
   look() {
-    const s = S.s, k = s.set.sight === undefined ? (W.small ? 0 : 1) : s.set.sight; return `<h3>Render distance</h3><div class="seg">${["12 m", "28 m", "60 m", "Everything"].map((n, i) => `<button data-a="sight:${i}" class="${i === k ? "on" : ""}">${n}</button>`).join("")}</div><p class="q">${k === 3 ? "Every tree on the land shows all of its olives." : `Trees within ${[12, 28, 60][k]} metres show all of their olives. Further away you see fewer, larger ones.`} Choose less if the picture stutters.</p>`;
+    const s = S.s, g = W.gfx, k = s.set.sight === undefined ? (W.small ? 0 : 1) : s.set.sight;
+    const seg = (key, opts, cur) => `<div class="seg">${opts.map((n, i) => `<button data-a="gfx:${key}:${i}" class="${i === cur ? "on" : ""}">${n}</button>`).join("")}</div>`;
+    const match = Object.keys(GFX_PRESETS).find(p => Object.keys(GFX_PRESETS[p]).every(q => GFX_PRESETS[p][q] === g[q])) || "";
+    return `<h3>Quality preset</h3><div class="seg">${[["low", "Low"], ["med", "Medium"], ["high", "High"], ["ultra", "Ultra"]].map(([id, n]) => `<button data-a="preset:${id}" class="${match === id ? "on" : ""}">${n}</button>`).join("")}</div><p class="q">Adjusts resolution, shadow sharpness, foliage, view distance, and cel effects together. Saved automatically.</p>
+      <h3>Resolution</h3>${seg("res", ["0.75×", "1×", "1.5×", "Native"], g.res)}<p class="q">Higher values make cel outlines and leaves razor-sharp on Retina and iPad screens.</p>
+      <h3>Shadows</h3>${seg("shadow", ["Off", "Medium", "High", "Ultra"], g.shadow)}<p class="q">Real-time shadows cast globally from the moving sun by day and the moon at night.</p>
+      <h3>Cel shading</h3>${seg("cel", ["Crisp 3-band", "Soft 4-band"], g.cel)}
+      <h3>Ink outlines</h3>${seg("ink", ["Off", "Classic", "Deep ink"], g.ink)}
+      <h3>View distance</h3>${seg("dist", ["Near", "Far", "Valley-wide"], g.dist)}
+      <h3>Grass &amp; foliage</h3>${seg("foliage", ["Light", "Normal", "Lush"], g.foliage)}
+      <h3>Sky &amp; water effects</h3>${seg("fx", ["Standard", "Rich"], g.fx)}<p class="q">Sun halo, moonlit water glints, Fresnel sky reflections, and full painterly clouds.</p>
+      <h3>Olive detail distance</h3><div class="seg">${["12 m", "28 m", "60 m", "Everything"].map((n, i) => `<button data-a="sight:${i}" class="${i === k ? "on" : ""}">${n}</button>`).join("")}</div><p class="q">${k === 3 ? "Every tree on the land shows all of its olives." : `Trees within ${[12, 28, 60][k]} metres show all of their olives. Further away you see fewer, larger ones.`}</p>`;
   },
   people() {
     const s = S.s, b = S.beds(), f = S.family(); let h = `<p class="q">${s.workers.length} people, ${eur(s.workers.reduce((a, w) => a + S.wage(w), 0), 0)} a day. ${b[0]} of ${b[1]} beds for people from far away are taken.</p>`;
@@ -115,7 +126,7 @@ let way = null, find = null; const mark = p => { way = p; find = null; };
 /* ---- buttons ---- */
 let sure = 0; function done(ok, s = "buy") { play(ok ? s : "no"); W.dirty = true; W.beat = 0; ui(true); return ok; }
 const ACT = {
-  tab: k => tab(k), sight: k => { S.s.set.sight = +k; W.dirty = true; ui(true); }, shut: () => tab(""), close: () => pickOut(null), book: k => { bookDay = k; ui(true); }, buypress: () => { if (done(S.buyPress())) { say("Your press stands. You can press there yourself, or let somebody do it."); pickOut(null); map.shoot(); } }, kid: () => done(!!S.haveKid(), "award"),
+  tab: k => tab(k), sight: k => { S.s.set.sight = +k; W.dirty = true; ui(true); }, gfx: (k, v) => { W.applyGfx({ [k]: +v }); drawn.sheet = ""; ui(true); play("up"); }, preset: id => { const p = GFX_PRESETS[id]; if (!p) return; W.applyGfx(p); S.s.set.sight = { low: 0, med: 1, high: 2, ultra: 3 }[id]; drawn.sheet = ""; ui(true); play("up"); }, shut: () => tab(""), close: () => pickOut(null), book: k => { bookDay = k; ui(true); }, buypress: () => { if (done(S.buyPress())) { say("Your press stands. You can press there yourself, or let somebody do it."); pickOut(null); map.shoot(); } }, kid: () => done(!!S.haveKid(), "award"),
   plantat: i => { if (done(S.plant(+i))) { W.shake[i] = 1; play("up"); } }, askfell: () => { if (sel) { sel.ask = 1; pickOut(sel); } }, spare: () => { if (sel) { sel.ask = 0; pickOut(sel); } }, fell: i => { done(S.fell(+i), "branch"); pickOut(null); }, terrace: k => { if (done(S.buyTerrace(+k))) { W.paint(); map.shoot(); pickOut(null); } }, house: k => done(S.buyHouse(k)), extra: k => done(S.extra(k)), see: (t, id) => pickOut({ t, id: +id }), join: (k, i) => { pickOut(null); walk.play(k, i); },
   find: (t, id) => { tab(""); pickOut(null); way = null; find = { t, id: +id }; map.show(true); }, comb: () => { if (done(S.buyComb()) && join) joinUI(); }, speed: n => { speed = +n; ui(true); }, order: () => map.show(true), goal: () => map.show(true), hag: (a, v) => join && join.act && join.act(a, v),
   reset: b => { if (Date.now() - sure > 4000) { sure = Date.now(); say("Press it once more to lose this farm and start again."); return; } localStorage.removeItem(KEY); gone = true; location.reload(); }
