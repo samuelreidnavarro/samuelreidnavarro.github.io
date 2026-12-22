@@ -1,6 +1,6 @@
 /* Olival: every model, built from simple shapes with a colour on each. Drawn with three flat tones and an ink line. */
-import * as T from "./three.min.js?v=40";
-import { h2, height, bend, TER } from "./map.js?v=40";
+import * as T from "./three.min.js?v=41";
+import { h2, height, bend, TER } from "./map.js?v=41";
 
 const CEL3 = new Uint8Array([92, 92, 92, 255, 178, 178, 178, 255, 255, 255, 255, 255, 255, 255, 255, 255]);
 const CEL4 = new Uint8Array([88, 88, 88, 255, 152, 152, 152, 255, 214, 214, 214, 255, 255, 255, 255, 255]);
@@ -21,15 +21,20 @@ vec3 surface(vec3 c){
   /* things */ `
   float spot=s2(q*2.3)*.6+s2(q*7.)*.4;
   if(s.g>s.r*1.02&&s.g>s.b*1.12){ k=1.+(floor(s2(q*5.)*4.)/3.-.5)*.2*far(5.,w)+(s2(q*17.)-.5)*.2*far(17.,w); }
-  else if(s.r>.62&&s.g<s.r*.58&&n.y>.2){ vec2 d=normalize(vec2(-n.z,n.x)+1e-4); float u=dot(sP.xz,d)*4.4,v=sP.y/max(.25,length(n.xz))*3.2,r=floor(v),t=fract(v); u+=mod(r,2.)*.5; float e=abs(fract(u)-.5)*2.; float g=far(4.4,w); k=1.+g*((1.-e*e)*.2-.13-.2*smoothstep(.78,.98,t)+(s1(vec2(floor(u),r))-.5)*.2); }
+  else if(s.r>.62&&s.g<s.r*.58&&n.y>.2){ vec2 d=normalize(vec2(-n.z,n.x)+1e-4); float u=dot(sP.xz,d)*4.4,v=sP.y/max(.25,length(n.xz))*3.2,r=floor(v),t=fract(v); u+=mod(r,2.)*.5; float e=abs(fract(u)-.5)*2.; float g=far(4.4,w); float tileVar=s1(vec2(floor(u),r))-.5; k=1.+g*((1.-e*e)*.24-.15-.24*smoothstep(.76,.98,t)+tileVar*.24); c*=vec3(1.+tileVar*.12*g,1.-tileVar*.06*g,1.-tileVar*.08*g); }
   else if(sat>.33&&s.r>s.b*1.4&&s.r<.85&&s.g<s.r*.9){ float l=s2(q*vec2(2.2,34.)),m=s2(q*vec2(1.1,9.)+4.); k=1.+(l-.5)*.24*far(34.,w)+(m-.5)*.2*far(9.,w)-.16*smoothstep(.86,.97,fract(q.y*3.6))*far(9.,w); }
   else if(sat<.36&&hi>.55){ k=1.+(spot-.5)*.12*far(4.,w)+(s2(q*31.)-.5)*.08*far(31.,w); float cr=abs(s2(q*1.7+9.)-.5); k-=.09*(1.-smoothstep(.0,.018,cr))*step(.62,s2(q*.8))*far(14.,w); }
   else k=1.+(spot-.5)*.09*far(5.,w)+(s2(q*40.)-.5)*.06*far(40.,w);`,
-  /* ground */ `
-  q=sP.xz; float g=smoothstep(-.02,.09,s.g-s.r+.03); float b=s2(q*.7)*.5+s2(q*2.6)*.5; k=1.+(b-.5)*.3;
-  /* earth: lumps and stones */ float lump=s2(q*9.)*.6+s2(q*23.)*.4; vec2 p1=pebble(q*3.1,.3),p2=pebble(q*8.3+5.,.34); float soil=(lump-.5)*.36*far(12.,w)+p1.x*(p1.y-.35)*.6*far(5.,w)*step(.5,s1(floor(q*3.1)+1.7))+p2.x*(p2.y-.45)*.55*far(10.,w);
-  /* grass: short strokes, all leaning a little */ vec2 t=vec2(q.x+q.y*.25,q.y); float st=s2(t*vec2(26.,6.))*.55+s2(t*vec2(47.,11.)+3.)*.45; float tuft=s2(q*1.9+11.); float gr=(st-.5)*.85*far(20.,w)*(.5+tuft)+(floor(tuft*4.)/4.-.4)*.2;
-  k+=mix(soil,gr,g); if(a.y<.75) k+=(s2(vec2(q.x*2.+q.y,sP.y*6.))-.5)*.25*far(6.,w);`,
+  /* ground: earth, grass strokes, and Portuguese calçada cobblestones on village & city plazas */ `
+  q=sP.xz; float g=smoothstep(-.02,.09,s.g-s.r+.03); float b=s2(q*.7)*.5+s2(q*2.6)*.5; k=1.+(b-.5)*.28;
+  float cob=smoothstep(.24,.17,sat)*smoothstep(.66,.74,hi)*smoothstep(.90,.96,a.y);
+  /* earth: lumps and stones */ float lump=s2(q*9.)*.6+s2(q*23.)*.4; vec2 p1=pebble(q*3.1,.3),p2=pebble(q*8.3+5.,.34); float soil=(lump-.5)*.34*far(12.,w)+p1.x*(p1.y-.35)*.55*far(5.,w)*step(.5,s1(floor(q*3.1)+1.7))+p2.x*(p2.y-.45)*.5*far(10.,w);
+  /* grass: short strokes, all leaning a little */ vec2 t=vec2(q.x+q.y*.25,q.y); float st=s2(t*vec2(26.,6.))*.55+s2(t*vec2(47.,11.)+3.)*.45; float tuft=s2(q*1.9+11.); float gr=(st-.5)*.82*far(20.,w)*(.5+tuft)+(floor(tuft*4.)/4.-.4)*.2;
+  /* calçada portuguesa: hand-laid staggered limestone cobbles */
+  vec2 cq=q*3.8; float crow=floor(cq.y); cq.x+=mod(crow,2.)*.48; vec2 ci=floor(cq), cf=fract(cq);
+  float edgeC=min(min(cf.x,1.-cf.x),min(cf.y,1.-cf.y)); float mortar=1.-smoothstep(.04,.13,edgeC);
+  float stoneTone=(s1(ci)-.5)*.24; float calcada=(stoneTone-mortar*.26)*far(8.,w);
+  k+=mix(mix(soil,gr,g),calcada,cob); if(a.y<.75) k+=(s2(vec2(q.x*2.+q.y,sP.y*6.))-.5)*.25*far(6.,w);`,
   /* stone */ `
   float r=s2(q*3.4)*.5+s2(q*8.)*.3+s2(q*21.)*.2; k=1.+(r-.5)*.8*far(9.,w); vec2 p1=pebble(q*13.+s2(q*3.)*2.,.3); k-=p1.x*.13*p1.y*far(13.,w); float cr=abs(s2(q*2.1+vec2(3.,0.))-.5); k-=.24*(1.-smoothstep(.0,.03,cr))*step(.5,s2(q*1.1+5.))*far(16.,w); c=mix(c,c*vec3(.98,1.12,.72),smoothstep(.62,.8,s2(q*1.6+20.))*.55);`,
   /* clothes */ `

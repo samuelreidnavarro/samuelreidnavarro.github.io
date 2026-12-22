@@ -28,6 +28,7 @@ Several AIs work on this game, one at a time. Before editing: `git pull`, then `
 - Banco do Douro & farm loans (v38): walk-in neoclassical bank (`PLACE.bank`, `ROOMS.bank`) on the village square with Dr. Henrique (`npc.js`), three loan tiers (`LOANS` in `sim.js`), scaling credit limit (`creditLimit()`), midnight interest, penalty-free early repayment, and Money tab summary (`s.loan`, additive save field).
 - Touch (iPhone/iPad) & WASD controls (v39): multi-touch `pointerId` tracking on `#stick` (dual-thumb play), sprint glow ring, touch driving `#pedals` (Gas/Brake), fixed iPad joystick/minimap overlap (`@media (pointer: coarse)`), safe-area insets for landscape iPhone, and Spacebar handbrake while driving.
 - Diegetic farm details & Douro landmarks (v40): growing gold pile on farmhouse chest (`money`), wall-mounted `BIO · AZEITE` organic certificate (`s.label`), visible crushed olives & rising oil vat inside presses, rustic stone water well, wooden crossroads signposts, kilometer stones, and pulsing river boat wakes.
+- Calçada cobblestones, roof tile shading & painterly mountains (v41): procedural Portuguese calçada limestone cobbles on village & city plazas (`models.js` `KIND[1]`), richer terracotta tile variation, and two-tone cel-shaded sunlit/misty distant Douro mountain ranges (`world.js` `far()`).
 - Third and first person only, no view from above. Every step of the line can be done by the player or by a hired person, who may have two jobs.
 
 ## Testing

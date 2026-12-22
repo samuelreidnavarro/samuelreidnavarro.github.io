@@ -1,11 +1,11 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.min.js?v=40";
-import * as D from "./models.js?v=40";
-import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level } from "./map.js?v=40";
-import { RIDE, HOUSES, KID, KG } from "./sim.js?v=40";
-import * as M from "./people.js?v=40";
-import { Room, ROOMS } from "./rooms.js?v=40";
-import { BigTree, farTree, N, U } from "./bigtree.js?v=40";
+import * as T from "./three.min.js?v=41";
+import * as D from "./models.js?v=41";
+import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level } from "./map.js?v=41";
+import { RIDE, HOUSES, KID, KG } from "./sim.js?v=41";
+import * as M from "./people.js?v=41";
+import { Room, ROOMS } from "./rooms.js?v=41";
+import { BigTree, farTree, N, U } from "./bigtree.js?v=41";
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = 600; /* olives drawn on a full tree: far away, and within the render distance */
 export const SIGHT = [12, 28, 60, 1e4];
@@ -133,9 +133,23 @@ export class World {
     /* the edge of the model, like a cake */
     const q = new D.Pile(), side = (x0, z0, x1, z1) => { const n = 64; for (let i = 0; i < n; i++) { const a = [lerp(x0, x1, i / n), 0, lerp(z0, z1, i / n)], b = [lerp(x0, x1, (i + 1) / n), 0, lerp(z0, z1, (i + 1) / n)], ha = height(a[0], a[2]), hb = height(b[0], b[2]); q.tri([[a[0], -9, a[2]], [b[0], -9, b[2]], [b[0], hb, b[2]]], "#a98c66").tri([[a[0], -9, a[2]], [b[0], hb, b[2]], [a[0], ha, a[2]]], "#a98c66"); } }; side(X0, Z1, X1, Z1); side(X1, Z1, X1, Z0); side(X0, Z0, X0, Z1); side(X1, Z0, X0, Z0); this.scene.add(new T.Mesh(q.geo(), D.toon2));
   }
-  /* hills beyond the edge of the map, for when you look along the ground */
+  /* layered painterly Douro mountain ranges beyond the valley */
   far() {
-    const g = new T.Mesh(new T.CircleGeometry(960, 44), new T.MeshLambertMaterial({ color: "#a3a878" })); g.rotation.x = -Math.PI / 2; g.position.set(22, -5, 0); this.scene.add(g); this.hills = [[380, 56, 70, "#a9b592"], [500, 92, 95, "#b4c2ac"], [640, 136, 125, "#c1d0c6"]].map(([r, h, w, c], k) => { const p = new D.Pile(), n = 120, y = i => h * (.45 + .75 * noise((i % n) * .16 + k * 9, k * 5) + .16 * noise((i % n) * .6, k)); for (let i = 0; i < n; i++) { const a = i / n * 6.2832, b = (i + 1) / n * 6.2832, A = [22 + Math.cos(a) * r, -8, Math.sin(a) * r], B = [22 + Math.cos(b) * r, -8, Math.sin(b) * r]; p.tri([A, B, [B[0], y(i + 1), B[2]]], "#ffffff").tri([A, [B[0], y(i + 1), B[2]], [A[0], y(i), A[2]]], "#ffffff"); } const m = new T.Mesh(p.geo(), new T.MeshBasicMaterial({ fog: false, side: T.DoubleSide })); m.userData.c = new T.Color(c); this.scene.add(m); return m; });
+    const g = new T.Mesh(new T.CircleGeometry(1020, 44), new T.MeshLambertMaterial({ color: "#97a26c" })); g.rotation.x = -Math.PI / 2; g.position.set(22, -5, 0); this.scene.add(g);
+    this.hills = [[380, 62, "#8ca07a", "#b4c3a4"], [510, 102, "#9ab09e", "#c3d2c6"], [660, 152, "#a9bfc0", "#d2e0de"]].map(([r, h, cHi, cLo], k) => {
+      const p = new D.Pile(), n = 140, y = i => h * (.42 + .78 * noise((i % n) * .15 + k * 9, k * 5) + .22 * noise((i % n) * .52, k + 2));
+      for (let i = 0; i < n; i++) {
+        const a = i / n * 6.2832, b = (i + 1) / n * 6.2832, A = [22 + Math.cos(a) * r, -8, Math.sin(a) * r], B = [22 + Math.cos(b) * r, -8, Math.sin(b) * r];
+        const ya = y(i), yb = y(i + 1), ym = (ya + yb) * .5;
+        /* cel-shaded sunlit/shadow facet tone along ridge slope */
+        const lit = yb > ya ? 1.04 : .92, topC = new T.Color(cHi).multiplyScalar(lit);
+        const midA = [A[0], ya * .48, A[2]], midB = [B[0], yb * .48, B[2]];
+        p.tri([A, B, midB], cLo).tri([A, midB, midA], cLo)
+         .tri([midA, midB, [B[0], yb, B[2]]], topC).tri([midA, [B[0], yb, B[2]], [A[0], ya, A[2]]], topC);
+      }
+      const m = new T.Mesh(p.geo(), new T.MeshBasicMaterial({ vertexColors: true, fog: false, side: T.DoubleSide }));
+      m.userData.c = new T.Color("#ffffff"); this.scene.add(m); return m;
+    });
   }
   paint() {
     const g = this.ground.geometry, p = g.attributes.position, n = g.attributes.normal, c = g.attributes.color, k = new T.Color(), m = new T.Color(), own = this.sim.s.terr;
@@ -604,7 +618,7 @@ export class World {
       this.sky.color.lerp(b.set(warm), .22 + .5 * night); this.sky.intensity = Math.max(this.sky.intensity, lerp(1.2, 1.45, day) * flk);
       this.fill.color.lerp(b.set(warm), .35 + .55 * night); this.fill.intensity = (.45 + .55 * night) * flk;
     }
-    for (let i = 0; i < this.hills.length; i++) { const m = this.hills[i]; m.material.color.set("#1c2b46").lerp(m.userData.c, day).lerp(a, .16 + i * .15); }
+    for (let i = 0; i < this.hills.length; i++) { const m = this.hills[i]; m.material.color.set("#223150").lerp(b.set("#ffdcb4"), day * low * .35).lerp(m.userData.c, day * (1 - low * .25)).lerp(a, .12 + i * .12); }
     /* position global shadow caster cleanly along the active sun or moon direction */
     const c = this.look, d = 110, elev = Math.max(.24, active.y), horiz = Math.hypot(active.x, active.z) || 1, hScale = Math.sqrt(Math.max(0, 1 - elev * elev)) / horiz;
     const R = this.eye ? (this.gfx && this.gfx.shadow === 3 ? 52 : 36) : clamp(c.d * .6 + (c.pitch < .5 ? 8 : 0), 13, 102);
