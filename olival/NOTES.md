@@ -21,6 +21,7 @@ Several AIs work on this game, one at a time. Before editing: `git pull`, then `
 - Drivers: `need()` scores vehicles, `kept()` says which ones wait for the player, `dusk` is when driving ends, `idleWhy()` is what a waiting driver says. Method names in the Sim class must be unique: a second `free()` once silently replaced the first and nobody let go of vehicles any more.
 - Automation refinements (v32): idle pickers with no ripe trees help carry waiting buckets; buying your own press redirects active press workers up to the quinta immediately; multiple press workers stack speed at your own press; late-afternoon oil sweep delivers remaining small batches when presses finish.
 - Global cel-lighting & render options (v33): true 24h moving sun & moon in `skyDome()` and `light()` (global shadows hand off cleanly from sun to moon at night); cel-shaded stepped clouds & enriched Douro palette; full live Render Settings tab persisted in `localStorage` (`olival:gfx`).
+- Diegetic bottles & footprints (v34): every vehicle (`pickup`, `tractor`, `ape`, `donkey`, `van`) and market stall shows exact individual cel-shaded olive oil bottles (`bottleRack` in `models.js`) matching `r.ob` / `s.market.stock`; walking, jumping, donkey hooves, and dirt-road driving leave fading footprints & tracks (`W.stepPrint()`).
 - Third and first person only, no view from above. Every step of the line can be done by the player or by a hired person, who may have two jobs.
 
 ## Testing

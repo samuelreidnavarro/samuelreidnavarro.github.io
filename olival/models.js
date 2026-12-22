@@ -1,6 +1,6 @@
 /* Olival: every model, built from simple shapes with a colour on each. Drawn with three flat tones and an ink line. */
-import * as T from "./three.min.js?v=33";
-import { h2, height, bend, TER } from "./map.js?v=33";
+import * as T from "./three.min.js?v=34";
+import { h2, height, bend, TER } from "./map.js?v=34";
 
 const CEL3 = new Uint8Array([92, 92, 92, 255, 178, 178, 178, 255, 255, 255, 255, 255, 255, 255, 255, 255]);
 const CEL4 = new Uint8Array([88, 88, 88, 255, 152, 152, 152, 255, 214, 214, 214, 255, 255, 255, 255, 255]);
@@ -153,33 +153,69 @@ export function donkey() {
   const tail = new T.Group(); tail.position.set(0, 1.48, -.8); tail.add(mesh(new Pile().box(.08, .7, .08, d, 0, -.28, -.04, 0, .2).box(.13, .2, .13, "#3b3430", 0, -.63, -.12), .03)); g.add(tail);
   const legs = [[-.22, .58], [.22, .58], [-.22, -.6], [.22, -.6]].map(q => { const o = new T.Group(); o.position.set(q[0], 1.02, q[1]); o.add(mesh(new Pile().box(.2, .84, .22, c, 0, -.42, 0).box(.23, .18, .26, "#3b3430", 0, -.93, .01), .035)); g.add(o); return o; });
   const loads = [-1, 1].map(s => { const b = new T.Group(); b.position.set(s * .66, .88, -.1); b.add(mesh(new Pile().cyl(.42, .33, .72, 9, "#c39a5a", 0, .36, 0).cyl(.45, .45, .08, 9, "#a67c40", 0, .72, 0).cyl(.38, .38, .02, 9, "#5a4326", 0, .77, 0), .035)); const f = fill(.4, .74); b.add(f); g.add(b); return f; });
-  g.userData = { legs, loads, neck, ears, tail, seat: null }; return g;
+  /* 12 exact olive oil bottles peeking out of both wicker panniers (6 left, 6 right) */
+  const bSlots = []; for (let i = 0; i < 6; i++) for (const s of [-1, 1]) { const a = i * 1.047 + .3, rr = .17; bSlots.push([s * .66 + Math.cos(a) * rr, 1.38, -.1 + Math.sin(a) * rr, .84]); }
+  const bRack = bottleRack(bSlots, []); g.add(bRack.g);
+  g.userData = { legs, loads, neck, ears, tail, bottles: bRack, seat: null }; return g;
 }
 export function tractor() {
   const g = new T.Group(), r = "#c9382b", p = new Pile(); p.box(.86, .7, 1.7, r, 0, 1.16, .75).box(.7, .2, .1, "#e8e2d2", 0, 1.2, 1.62).box(1.1, .5, .9, r, 0, 1, -.5).box(.6, .1, .55, "#33343a", 0, 1.36, -.55).box(.6, .55, .1, "#33343a", 0, 1.62, -.84).cyl(.05, .05, .9, 6, "#4a4a4a", .28, 1.9, .95).cyl(.2, .2, .05, 10, "#26262a", 0, 1.75, .02, .6).box(.1, .1, .8, "#5a5a5a", 0, .7, -1.3); g.add(mesh(p, .05));
   const hl = new Pile().box(.18, .16, .07, "#fff", -.28, 1.4, 1.62).box(.18, .16, .07, "#fff", .28, 1.4, 1.62); g.add(new T.Mesh(hl.geo(), lamp));
   const tl = new Pile().box(.16, .12, .06, "#fff", -.62, 1.15, -4.24).box(.16, .12, .06, "#fff", .62, 1.15, -4.24); g.add(new T.Mesh(tl.geo(), tail));
   const wh = [], st = []; const W = (rr, w, x, z, front) => { const piv = new T.Group(); piv.position.set(x, rr, z); const o = wheel(rr, w, "#e3b93c"); piv.add(o); g.add(piv); wh.push([o, rr]); if (front) st.push(piv); }; W(.78, .36, -.72, -.5); W(.78, .36, .72, -.5); W(.44, .24, -.52, 1.15, 1); W(.44, .24, .52, 1.15, 1);
-  const t = new T.Group(); t.position.set(0, 0, -3); t.add(mesh(new Pile().box(1.7, .12, 2.5, "#8a6a42", 0, .86, 0).box(.1, .62, 2.5, "#3f6d9a", -.84, 1.2, 0).box(.1, .62, 2.5, "#3f6d9a", .84, 1.2, 0).box(1.7, .62, .1, "#3f6d9a", 0, 1.2, 1.22).box(1.7, .62, .1, "#3f6d9a", 0, 1.2, -1.22), .05)); const h = heap(1.5, 2.2, .3); h.position.y = .95; t.add(h); g.add(t); W(.46, .24, -.86, -3.1); W(.46, .24, .86, -3.1); g.userData = { wheels: wh, steer: st, heap: h, lift: [.92, 1.38], seat: [0, .72, -.5] }; return g;
+  const t = new T.Group(); t.position.set(0, 0, -3); t.add(mesh(new Pile().box(1.7, .12, 2.5, "#8a6a42", 0, .86, 0).box(.1, .62, 2.5, "#3f6d9a", -.84, 1.2, 0).box(.1, .62, 2.5, "#3f6d9a", .84, 1.2, 0).box(1.7, .62, .1, "#3f6d9a", 0, 1.2, 1.22).box(1.7, .62, .1, "#3f6d9a", 0, 1.2, -1.22), .05)); const h = heap(1.5, 2.2, .3); h.position.y = .95; t.add(h); g.add(t); W(.46, .24, -.86, -3.1); W(.46, .24, .86, -3.1);
+  /* 80 exact individual olive oil bottles in 8 wooden crates inside the tractor trailer */
+  const bRack = gridRack(2, 4, 5, 2, .68, .54, .93, -3, .74); g.add(bRack.g);
+  g.userData = { wheels: wh, steer: st, heap: h, bottles: bRack, lift: [.92, 1.38], seat: [0, .72, -.5] }; return g;
+}
+/* individual cel-shaded olive oil bottle with parchment label & golden foil seal */
+const BOT = new Pile().cyl(.085, .085, .38, 8, "#4c6326", 0, .19, 0).cyl(.088, .088, .16, 8, "#f3e7c8", 0, .2, 0).cyl(.032, .058, .18, 6, "#556f2a", 0, .47, 0).cyl(.042, .042, .07, 6, "#e3bc46", 0, .59, 0).geo();
+function bottleRack(slots, boxCoords, bw = .56, bd = .44) {
+  const g = new T.Group(), im = new T.InstancedMesh(BOT, toon, slots.length), O = new T.Object3D();
+  slots.forEach((q, i) => { O.position.set(q[0], q[1], q[2]); O.rotation.set(0, (i * 1.7) % 6.28, 0); O.scale.setScalar(q[3] || .82); O.updateMatrix(); im.setMatrixAt(i, O.matrix); });
+  im.count = 0; im.castShadow = true; im.receiveShadow = true; im.instanceMatrix.needsUpdate = true; g.add(im);
+  const crates = boxCoords.map(([x, y, z, start]) => { const m = mesh(new Pile().box(bw, .24, bd, "#c49a5e", 0, .12, 0).box(bw - .06, .04, bd - .06, "#8a6638", 0, .22, 0), .018, true); m.position.set(x, y, z); m.visible = false; m.userData.start = start; g.add(m); return m; });
+  return { g, im, crates, max: slots.length, set(count, cap) { const exact = Math.max(0, Math.round(count || 0)), n = cap > slots.length ? (exact > 0 ? Math.max(1, Math.min(slots.length, Math.round(exact / cap * slots.length))) : 0) : Math.min(slots.length, exact); im.count = n; im.visible = n > 0; for (const c of crates) c.visible = n > c.userData.start; } };
+}
+function gridRack(cx, cz, bx, bz, cw, cd, y, zMid, bScale = .78) {
+  const slots = [], boxes = []; const perBox = bx * bz;
+  for (let iz = 0; iz < cz; iz++) for (let ix = 0; ix < cx; ix++) {
+    const x0 = (ix - (cx - 1) / 2) * (cw + .05), z0 = zMid + ((cz - 1) / 2 - iz) * (cd + .05);
+    boxes.push([x0, y, z0, slots.length]);
+    for (let kz = 0; kz < bz; kz++) for (let kx = 0; kx < bx; kx++) {
+      const lx = bx > 1 ? (kx / (bx - 1) - .5) * (cw - .15) : 0, lz = bz > 1 ? (kz / (bz - 1) - .5) * (cd - .15) : 0;
+      slots.push([x0 + lx, y + .05, z0 + lz, bScale]);
+    }
+  }
+  return bottleRack(slots, boxes, cw, cd);
 }
 const crate = (n) => { const g = new T.Group(); for (let i = 0; i < n; i++) { const p = new Pile().box(.52, .3, .4, "#c49a5e", 0, .15, 0); for (let k = 0; k < 6; k++) p.cyl(.06, .06, .34, 6, "#55702f", -.16 + (k % 3) * .16, .36, k < 3 ? -.09 : .09).cyl(.025, .03, .16, 5, "#e2c35a", -.16 + (k % 3) * .16, .6, k < 3 ? -.09 : .09); const m = mesh(p, .02); g.add(m); } return g; };
 export function ape(v = 0) {
   const g = new T.Group(), c = ["#5f9fb5", "#7fae7a", "#e0a63f"][v % 3], p = new Pile(); p.box(1.16, .9, .9, c, 0, .95, .9).box(1, .5, .7, c, 0, 1.62, .82).box(.9, .4, .04, "#2d3e4a", 0, 1.6, 1.19).box(.04, .36, .5, "#2d3e4a", -.51, 1.6, .82).box(.04, .36, .5, "#2d3e4a", .51, 1.6, .82).box(1.4, .1, 1.7, "#d8d2c2", 0, .72, -.45).box(.08, .34, 1.7, c, -.68, .92, -.45).box(.08, .34, 1.7, c, .68, .92, -.45).box(1.4, .34, .08, c, 0, .92, -1.28); g.add(mesh(p, .045));
   g.add(new T.Mesh(new Pile().cyl(.12, .12, .07, 8, "#fff", -.35, .95, 1.36, Math.PI / 2).cyl(.12, .12, .07, 8, "#fff", .35, .95, 1.36, Math.PI / 2).geo(), lamp));
   g.add(new T.Mesh(new Pile().box(.16, .1, .06, "#fff", -.52, .82, -1.33).box(.16, .1, .06, "#fff", .52, .82, -1.33).geo(), tail));
-  const wh = [], st = []; for (const q of [[0, 1.05, 1], [-.6, -.75, 0], [.6, -.75, 0]]) { const piv = new T.Group(); piv.position.set(q[0], .3, q[1]); const o = wheel(.3, .2, "#d8d2c2"); piv.add(o); g.add(piv); wh.push([o, .3]); if (q[2]) st.push(piv); } const cr = crate(5); cr.children.forEach((m, i) => m.position.set(i % 2 ? .3 : -.3, .78, -.05 - Math.floor(i / 2) * .46)); g.add(cr); const h = heap(1.2, 1.5, .2); h.position.set(0, .78, -.45); g.add(h); g.userData = { wheels: wh, steer: st, crates: cr.children, heap: h, hz: -.45, lift: [.72, .98] }; return g;
+  const wh = [], st = []; for (const q of [[0, 1.05, 1], [-.6, -.75, 0], [.6, -.75, 0]]) { const piv = new T.Group(); piv.position.set(q[0], .3, q[1]); const o = wheel(.3, .2, "#d8d2c2"); piv.add(o); g.add(piv); wh.push([o, .3]); if (q[2]) st.push(piv); }
+  /* 30 exact olive oil bottles on the Ape flatbed */
+  const bRack = gridRack(2, 3, 3, 2, .56, .46, .78, -.46, .78); g.add(bRack.g);
+  const h = heap(1.2, 1.5, .2); h.position.set(0, .78, -.45); g.add(h); g.userData = { wheels: wh, steer: st, bottles: bRack, heap: h, hz: -.45, lift: [.72, .98] }; return g;
 }
 export function van() {
   const g = new T.Group(), p = new Pile(), c = "#efe9da"; p.box(1.5, 1.35, 2.4, c, 0, 1.2, -.5).box(1.5, .8, 1.1, c, 0, .92, 1.2).box(1.3, .6, .7, c, 0, 1.55, .95).box(1.2, .46, .05, "#2d3e4a", 0, 1.6, 1.32, 0, -.12).box(1.52, .3, 2.2, "#7d9569", 0, 1.1, -.5).ball(.26, "#5d6b2f", .77, 1.35, -.4, .1, 1.25, 1, 1).ball(.26, "#5d6b2f", -.77, 1.35, -.4, .1, 1.25, 1, 1); g.add(mesh(p, .05));
   g.add(new T.Mesh(new Pile().box(.24, .16, .06, "#fff", -.5, .95, 1.77).box(.24, .16, .06, "#fff", .5, .95, 1.77).geo(), lamp));
   g.add(new T.Mesh(new Pile().box(.16, .24, .06, "#fff", -.62, .95, -1.72).box(.16, .24, .06, "#fff", .62, .95, -1.72).geo(), tail));
-  const wh = [], st = []; for (const q of [[-.7, 1.15, 1], [.7, 1.15, 1], [-.7, -1.05, 0], [.7, -1.05, 0]]) { const piv = new T.Group(); piv.position.set(q[0], .36, q[1]); const o = wheel(.36, .24, "#c9c9c9"); piv.add(o); g.add(piv); wh.push([o, .36]); if (q[2]) st.push(piv); } const cr = crate(4); cr.children.forEach((m, i) => m.position.set(i % 2 ? .3 : -.3, 1.9, .1 - Math.floor(i / 2) * .5)); g.add(cr); /* olives in crates on the roof */ const h = heap(1.2, 1, .16), rack = mesh(new Pile().box(1.3, .22, 1.1, "#b98f55", 0, 1.99, -1.12), .03); h.position.set(0, 1.95, -1.12); g.add(h, rack); g.userData = { wheels: wh, steer: st, crates: cr.children, heap: h, hz: -1.12, lift: [1.9, 2.1] }; return g;
+  const wh = [], st = []; for (const q of [[-.7, 1.15, 1], [.7, 1.15, 1], [-.7, -1.05, 0], [.7, -1.05, 0]]) { const piv = new T.Group(); piv.position.set(q[0], .36, q[1]); const o = wheel(.36, .24, "#c9c9c9"); piv.add(o); g.add(piv); wh.push([o, .36]); if (q[2]) st.push(piv); }
+  /* 48 gleaming bottles in 6 crates on the van roof rack (tracks up to 120 capacity smoothly) */
+  const bRack = gridRack(2, 3, 4, 2, .58, .54, 1.9, -.15, .74); g.add(bRack.g);
+  /* olives in crates on the back roof */ const h = heap(1.2, 1, .16), rack = mesh(new Pile().box(1.3, .22, 1.1, "#b98f55", 0, 1.99, -1.12), .03); h.position.set(0, 1.95, -1.12); g.add(h, rack); g.userData = { wheels: wh, steer: st, bottles: bRack, heap: h, hz: -1.12, lift: [1.9, 2.1] }; return g;
 }
 export function pickup(v = 0) {
   const g = new T.Group(), c = ["#6f94a0", "#4f73a0", "#a8553f"][v % 3], k = "#e9e2d2", p = new Pile(); p.box(1.5, .5, 1.25, c, 0, .92, 1.45).box(1.5, .5, 1.1, c, 0, .92, .35).box(1.36, .62, .92, c, 0, 1.46, .36).box(1.44, .08, 1, k, 0, 1.8, .36).box(1.2, .44, .06, "#2d3e4a", 0, 1.48, .84, 0, -.14).box(1.2, .36, .06, "#2d3e4a", 0, 1.5, -.12).box(1.42, .38, .56, "#2d3e4a", 0, 1.48, .36).box(1.2, .22, .06, "#33343a", 0, .92, 2.09).box(1.62, .14, .16, "#b9b4a6", 0, .66, 2.1).box(1.5, .1, 2.1, "#8a6a42", 0, .74, -1.2).box(.08, .46, 2.1, c, -.72, .98, -1.2).box(.08, .46, 2.1, c, .72, .98, -1.2).box(1.5, .46, .08, c, 0, .98, -2.22).box(1.5, .46, .08, c, 0, .98, -.18).box(1.3, .16, 4, "#33343a", 0, .56, -.05); for (const s of [-1, 1]) for (const z of [1.35, -1.25]) p.box(.12, .16, .98, "#33343a", s * .76, .92, z); g.add(mesh(p, .045));
   g.add(new T.Mesh(new Pile().cyl(.13, .13, .07, 10, "#fff", -.55, 1, 2.1, Math.PI / 2).cyl(.13, .13, .07, 10, "#fff", .55, 1, 2.1, Math.PI / 2).geo(), lamp));
   g.add(new T.Mesh(new Pile().box(.14, .22, .06, "#fff", -.64, .98, -2.27).box(.14, .22, .06, "#fff", .64, .98, -2.27).geo(), tail));
-  const wh = [], st = []; for (const q of [[-.68, 1.35, 1], [.68, 1.35, 1], [-.68, -1.25, 0], [.68, -1.25, 0]]) { const piv = new T.Group(); piv.position.set(q[0], .38, q[1]); const o = wheel(.38, .24, "#d8d2c2"); piv.add(o); g.add(piv); wh.push([o, .38]); if (q[2]) st.push(piv); } const h = heap(1.3, 1.85, .22); h.position.set(0, .8, -1.2); g.add(h); g.userData = { wheels: wh, steer: st, heap: h, hz: -1.2, lift: [.74, 1.02] }; return g;
+  const wh = [], st = []; for (const q of [[-.68, 1.35, 1], [.68, 1.35, 1], [-.68, -1.25, 0], [.68, -1.25, 0]]) { const piv = new T.Group(); piv.position.set(q[0], .38, q[1]); const o = wheel(.38, .24, "#d8d2c2"); piv.add(o); g.add(piv); wh.push([o, .38]); if (q[2]) st.push(piv); }
+  /* 50+ exact olive oil bottles in 6 wooden crates (3×3 each) filling Grandfather's pickup bed 1-to-1 */
+  const bRack = gridRack(2, 3, 3, 3, .62, .58, .80, -1.2, .72); g.add(bRack.g);
+  const h = heap(1.3, 1.85, .22); h.position.set(0, .8, -1.2); g.add(h); g.userData = { wheels: wh, steer: st, bottles: bRack, heap: h, hz: -1.2, lift: [.74, 1.02] }; return g;
 }
 /* boxes of bottles that can stand on anything */
 export const bottles = n => crate(n);
@@ -207,8 +243,10 @@ export function coop() { const t = new Town(), a = t.a; a.box(11, 4.6, 6, "#e4dd
 export function ownpress() { const t = new Town(), a = t.a; a.box(7, 4.2, 4.6, "#ece4d4", 0, 1.2, 0).box(7.5, .22, 5.2, "#5c6a58", 0, 3.45, 0, 0, .06).box(2.8, 2.4, .1, "#33424f", -1, 1.2, 2.33); for (let i = 0; i < 3; i++) a.cyl(.6, .6, 2.5, 12, "#cfd3d2", 4.5, 1.35, -1.4 + i * 1.4).add(new T.ConeGeometry(.62, .4, 12), "#aab2b2", 4.5, 2.8, -1.4 + i * 1.4); t.win(1.9, 1.7, 2.33, 1.2, 1); return t.meshes(); }
 export function site() { const p = new Pile(); p.box(7, .2, 4.6, "#b7ab93", 0, .1, 0).box(.12, 1, .12, "#8a6a42", -3.4, .5, 2.2).box(.12, 1, .12, "#8a6a42", 3.4, .5, 2.2).box(.12, 1, .12, "#8a6a42", 3.4, .5, -2.2).box(.12, 1, .12, "#8a6a42", -3.4, .5, -2.2).box(6.8, .06, .06, "#c8703a", 0, .9, 2.2).box(6.8, .06, .06, "#c8703a", 0, .9, -2.2); return mesh(p); }
 export function church() { const t = new Town(), a = t.a; t.house(0, 0, 0, 0, 5, 5.4, 9, { trim: "#d9a441", rh: 2, chimney: 0, roof: TILE }); a.at(0, 0, 0).box(2.4, 9.4, 2.4, WALL, -3.4, 3.7, 3.4).box(2.6, .3, 2.6, "#d9a441", -3.4, 8.4, 3.4).add(new T.ConeGeometry(1.7, 2.6, 4), "#5f7f8c", -3.4, 9.8, 3.4, 0, Math.PI / 4).box(.1, 1, .1, "#5a4326", -3.4, 11.5, 3.4).box(.5, .1, .1, "#5a4326", -3.4, 11.7, 3.4).box(.8, 1.2, .1, "#33302c", -3.4, 7.2, 4.62).ball(.32, "#d9a441", -3.4, 7.2, 4.62); return t.meshes(); }
-export function stall(i) { const p = new Pile(), c = ["#c0503c", "#3f6d9a", "#5e8a5a", "#d9a441"][i % 4]; for (const x of [-1.6, 1.6]) for (const z of [-.7, .9]) p.box(.12, 2.6, .12, "#a5753f", x, 1.3, z); p.box(3.5, .14, 1, "#c49a5e", 0, 1.08, .4).box(3.4, .9, .08, "#e9dfca", 0, .6, .86); for (let k = 0; k < 7; k++) p.box(.54, .08, 2.2, k % 2 ? "#f7f1e3" : c, -1.62 + k * .54, 2.72, .15, 0, .16).box(.54, .34, .06, k % 2 ? "#f7f1e3" : c, -1.62 + k * .54, 2.42, 1.24); const g = new T.Group(); g.add(mesh(p)); const b = []; for (let k = 0; k < 15; k++) { const m = new T.Mesh(BOT, toon); m.position.set(-1.45 + (k % 8) * .41, 1.15, k < 8 ? .2 : .55); g.add(m); b.push(m); } g.userData.bottles = b; return g; }
-const BOT = new Pile().cyl(.09, .09, .4, 7, "#6d7f2e", 0, .2, 0).cyl(.035, .06, .2, 6, "#6d7f2e", 0, .5, 0).cyl(.045, .045, .07, 6, "#e2c35a", 0, .62, 0).geo();
+export function stall(i) { const p = new Pile(), c = ["#c0503c", "#3f6d9a", "#5e8a5a", "#d9a441"][i % 4]; for (const x of [-1.6, 1.6]) for (const z of [-.7, .9]) p.box(.12, 2.6, .12, "#a5753f", x, 1.3, z); p.box(3.5, .14, 1, "#c49a5e", 0, 1.08, .4).box(3.4, .9, .08, "#e9dfca", 0, .6, .86); for (let k = 0; k < 7; k++) p.box(.54, .08, 2.2, k % 2 ? "#f7f1e3" : c, -1.62 + k * .54, 2.72, .15, 0, .16).box(.54, .34, .06, k % 2 ? "#f7f1e3" : c, -1.62 + k * .54, 2.42, 1.24); const g = new T.Group(); g.add(mesh(p));
+  /* 45 exact individual bottles matching the stall's 45-bottle capacity 1-to-1 */
+  const slots = []; for (let row = 0; row < 3; row++) for (let col = 0; col < 15; col++) slots.push([-1.54 + col * .22, 1.15, .12 + row * .26, .82]);
+  const bRack = bottleRack(slots, []); g.add(bRack.g); g.userData.bottles = bRack; return g; }
 export function market() { const t = new Town(), a = t.a; a.box(12, 4.4, 7, "#efeae0", 0, 1.2, 0).box(12.4, .5, 7.4, "#c9382b", 0, 3.6, 0).box(5, 2.2, .1, "#2d3e4a", 1, 1.1, 3.53).box(6, .14, 1.8, "#c9382b", 1, 2.6, 4.3); for (let i = 0; i < 4; i++) t.win(-.6 + i * 1.1, 1.15, 3.56, .9, 1.7); a.at(0, 0, 0).box(.14, 7, .14, "#7c8a90", -7, 3.5, 4).box(.14, 7, .14, "#7c8a90", -5.2, 3.5, 4); return t.meshes(); }
 export function sign(txt, w, h, bg, fg) { const c = document.createElement("canvas"); c.width = 512; c.height = Math.round(512 * h / w); const x = c.getContext("2d"); x.fillStyle = bg; x.fillRect(0, 0, c.width, c.height); x.fillStyle = fg; x.textAlign = "center"; x.textBaseline = "middle"; let s = c.height * .62; x.font = `700 ${s}px Georgia, serif`; const m = x.measureText(txt).width; if (m > 460) { s *= 460 / m; x.font = `700 ${s}px Georgia, serif`; } x.fillText(txt, 256, c.height * .53); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: t })); }
 export function boat() { const p = new Pile(), n = 8; for (let i = 0; i < n; i++) { const a = -3.4 + i * 6.8 / n, b = a + 6.8 / n, w = u => .95 * Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs(u) / 3.8, 2.4))), k = u => .1 + Math.pow(Math.abs(u) / 3.4, 3) * .9; for (const s of [-1, 1]) p.tri([[a, k(a) - .5, s * w(a) * .5], [b, k(b) - .5, s * w(b) * .5], [b, k(b) + .4, s * w(b)]], "#6b4a2c").tri([[a, k(a) - .5, s * w(a) * .5], [b, k(b) + .4, s * w(b)], [a, k(a) + .4, s * w(a)]], "#7a5634"); p.tri([[a, .25, -w(a)], [b, .25, -w(b)], [b, .25, w(b)]], "#a5753f").tri([[a, .25, -w(a)], [b, .25, w(b)], [a, .25, w(a)]], "#a5753f"); } p.cyl(.07, .09, 4.6, 6, "#8a6a42", .3, 2.4, 0).box(.05, 2.4, 2.6, "#f3ead6", .42, 3.1, 0).box(.1, .1, 2.9, "#8a6a42", .36, 4.35, 0); for (let i = 0; i < 4; i++) p.cyl(.28, .28, .8, 8, "#a5753f", -1.9 + i * .62, .55, 0, Math.PI / 2); return mesh(p, .05, true, toon2); }

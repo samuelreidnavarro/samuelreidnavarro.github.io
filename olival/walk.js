@@ -1,11 +1,11 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.min.js?v=33";
-import * as M from "./people.js?v=33";
-import * as D from "./models.js?v=33";
-import { keepers } from "./npc.js?v=33";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ROAD } from "./map.js?v=33";
-import { JOBS, FOLK, RIDE, KG, SAPLING, KID } from "./sim.js?v=33";
+import * as T from "./three.min.js?v=34";
+import * as M from "./people.js?v=34";
+import * as D from "./models.js?v=34";
+import { keepers } from "./npc.js?v=34";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ROAD } from "./map.js?v=34";
+import { JOBS, FOLK, RIDE, KG, SAPLING, KID } from "./sim.js?v=34";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -89,9 +89,17 @@ export function walker(c) {
       const k = rise > 1.55 ? 0 : rise > .5 ? .78 : 1; let x = me.x + mx * me.v * k * dt, z = me.z + mz * me.v * k * dt; [x, z] = solid(x, z); if (!me.room) [x, z] = wall(x, z); x = clamp(x, X0 + 3, X1 - 3); z = clamp(z, Z0 + 3, Z1 - 3);
       if (floor(x, z) > .25 || floor(x, z) > g0) { me.x = x; me.z = z; } else me.v = 0; /* the river is too deep */
       const u = body.userData, st0 = Math.floor(u.step * 2); u.step += M.paces(me.v) * dt;
-      /* every time a foot comes down */ if (me.y < floor(me.x, me.z) + .12 && Math.floor(u.step * 2) !== st0 && me.v > .5) c.step(me.room ? "wood" : onRoad(me.x, me.z).d < 2.4 ? "road" : "grass", me.v);
+      /* every time a foot comes down: sound, visible footprint on earth/grass, and sprint dust puff */
+      const st1 = Math.floor(u.step * 2);
+      if (me.y < floor(me.x, me.z) + .12 && st1 !== st0 && me.v > .5) {
+        c.step(me.room ? "wood" : onRoad(me.x, me.z).d < 2.4 ? "road" : "grass", me.v);
+        if (!me.room) {
+          W.stepPrint(me.x, me.z, me.a, st1 % 2 ? 1 : -1, "boot");
+          if (me.v > 5.2) W.puff(me.x - Math.sin(me.a) * .25, me.y + .1, me.z - Math.cos(me.a) * .25, .16);
+        }
+      }
     }
-    const g = floor(me.x, me.z); if (me.vy > 0 || me.y > g + .05) { me.vy -= 17 * dt; me.y = Math.max(g, me.y + me.vy * dt); if (me.y === g) { if (me.vy < -2.5) { c.step(me.room ? "wood" : "land", 7); me.land = clamp(-me.vy / 8.5, .25, 1); } me.vy = 0; } } else { me.vy = 0; me.y += (g - me.y) * Math.min(1, dt * 14); }
+    const g = floor(me.x, me.z); if (me.vy > 0 || me.y > g + .05) { me.vy -= 17 * dt; me.y = Math.max(g, me.y + me.vy * dt); if (me.y === g) { if (me.vy < -2.5) { c.step(me.room ? "wood" : "land", 7); me.land = clamp(-me.vy / 8.5, .25, 1); if (!me.room) { W.stepPrint(me.x, me.z, me.a, -1, "boot"); W.stepPrint(me.x, me.z, me.a, 1, "boot"); W.puff(me.x, me.y + .12, me.z, .26); } } me.vy = 0; } } else { me.vy = 0; me.y += (g - me.y) * Math.min(1, dt * 14); }
     if (me.land > 0) me.land = Math.max(0, me.land - dt * 4.2);
   }
 
@@ -133,7 +141,18 @@ export function walker(c) {
       x = clamp(x, X0 + 4, X1 - 4); z = clamp(z, Z0 + 4, Z1 - 4);
       if (ground(x, z) < .3) f.v = 0; else { const m = Math.hypot(x - f.x, z - f.z), d = RIDE[r.kind]; f.x = x; f.z = z; if (d.fuel && m) { const e = m * d.fuel * (.8 + .4 * load) * 1.7; r.fuel += e; S.pay("fuel", e); } }
     }
-    /* what you hear and what you leave behind */ if (r.kind === "donkey") { if (f.v && (me.hoof = (me.hoof || 0) - Math.abs(f.v) * dt) < 0) { me.hoof = .62; c.step("hoof", 5); } } else { const q = Math.abs(f.v) / top; c.motor(r.kind, clamp(q, 0, 1), Math.abs(g)); if (Math.abs(f.v) > 3 && !road && (me.dust = (me.dust || 0) - dt * Math.abs(f.v)) < 0) { me.dust = .9; for (const s of [-.7, .7]) W.puff(f.x - Math.sin(f.a) * 1.5 + Math.cos(f.a) * s, f.y + .25, f.z - Math.cos(f.a) * 1.5 - Math.sin(f.a) * s, .22 + Math.min(18, Math.abs(f.v)) * .016); } }
+    /* what you hear and what you leave behind: hoofprints, tire tracks, and dirt dust */
+    if (r.kind === "donkey") {
+      if (f.v && (me.hoof = (me.hoof || 0) - Math.abs(f.v) * dt) < 0) { me.hoof = .62; c.step("hoof", 5); me.hs = -(me.hs || 1); W.stepPrint(f.x - Math.sin(f.a) * .5, f.z - Math.cos(f.a) * .5, f.a, me.hs, "hoof"); }
+    } else {
+      const q = Math.abs(f.v) / top; c.motor(r.kind, clamp(q, 0, 1), Math.abs(g));
+      if (Math.abs(f.v) > .8 && (me.tr = (me.tr || 0) - Math.abs(f.v) * dt) < 0) {
+        me.tr = .75;
+        const bx = f.x - Math.sin(f.a) * 1.2, bz = f.z - Math.cos(f.a) * 1.2;
+        W.stepPrint(bx, bz, f.a, -1, "tire"); W.stepPrint(bx, bz, f.a, 1, "tire");
+      }
+      if (Math.abs(f.v) > 3 && !road && (me.dust = (me.dust || 0) - dt * Math.abs(f.v)) < 0) { me.dust = .9; for (const s of [-.7, .7]) W.puff(f.x - Math.sin(f.a) * 1.5 + Math.cos(f.a) * s, f.y + .25, f.z - Math.cos(f.a) * 1.5 - Math.sin(f.a) * s, .22 + Math.min(18, Math.abs(f.v)) * .016); }
+    }
     const h = (a, b) => ground(f.x + Math.sin(f.a) * a + Math.cos(f.a) * b, f.z + Math.cos(f.a) * a - Math.sin(f.a) * b), k = Math.min(1, dt * 10), y = ground(f.x, f.z) + .02; f.y = f.y === undefined ? y : f.y + (y - f.y) * Math.min(1, dt * 16); f.tilt = (f.tilt || 0) + (-Math.atan2(h(1.2, 0) - h(-1.2, 0), 2.4) + (f.pitchDyn || 0) - (f.tilt || 0)) * k; f.roll = (f.roll || 0) + (Math.atan2(h(0, .7) - h(0, -.7), 1.4) + (f.rollDyn || 0) - (f.roll || 0)) * k; r.speed = f.v; r.s = 0; if (r.kind === "donkey" && f.v) f.y += Math.abs(Math.sin(W.t * 8)) * .008;
     const q = SEAT[r.kind] || [0, .5, 0]; me.x = f.x + Math.sin(f.a) * q[2]; me.z = f.z + Math.cos(f.a) * q[2]; me.y = f.y + q[1]; me.a = f.a; me.v = f.v; body.rotation.y = f.a;
     me.still += dt; if (me.still > 1.1 && Math.abs(f.v) > .8) me.yaw += angle(f.a + (f.v < -1 ? 0 : Math.PI) - me.yaw) * Math.min(1, dt * 2.6); else if (me.first) me.yaw += angle(f.a - (me.ra === undefined ? f.a : me.ra)); me.ra = f.a;
