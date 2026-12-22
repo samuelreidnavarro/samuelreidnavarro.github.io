@@ -1,0 +1,22 @@
+# Olival: notes for whoever works on it next
+
+Several AIs work on this game, one at a time. Before editing: `git pull`, then `git log -10 --stat -- olival oliveiro/sound.js` and read what changed. Commit small, say in the message what changed for the player, push to `main` (that publishes).
+
+## Files
+- `map.js` land, terraces, road, places. `sim.js` all rules, no drawing, runs in Node.
+- `models.js` things, materials (`textured()` = surfaces). `people.js` bodies and poses: one function per movement, each returns a pose array. `bigtree.js` the detailed tree.
+- `world.js` scene, drawing of people, trees, giestas. `rooms.js` interiors. `chart.js` maps.
+- `walk.js` the player: moving, driving, actions, sleeping, hoeing. `npc.js` shop talk. `games.js` tree, press and market games. `main.js` panels and missions.
+- `../oliveiro/sound.js` all sounds, made in code, shared with the clicker Oliveiro.
+- `three.min.js` is a reduced build: many three.js classes are missing. Check before using a new one.
+
+## Rules
+- After every edit raise `?v=N` in `olival.html` AND in the imports of every `olival/*.js`, the same number everywhere. Different numbers load a module twice and break the game. `sound.js` has its own number in `olival.html`.
+- Saves live in localStorage `olival:save`. Only add fields, never rename or remove them.
+- Footsteps follow `userData.step` (two per cycle), so sound and feet stay together. Change speeds in `GAIT` (people.js) and `PACE`/`RUN` (walk.js) together.
+- Mission colours: green = goal, orange = delivery, pink = the player's own mark, the same on card, map and in the valley.
+- Direction since 2026-12-22: no new features for now. Refine animations, textures and sounds.
+- Third and first person only, no view from above. Every step of the line can be done by the player or by a hired person, who may have two jobs.
+
+## Testing
+`python3 -m http.server 8000`, open `/olival.html`. On localhost `window.OLT` gives access to the game; `/olival.html#still` stops the loop so that a test can call `OLT.step(dt)`. Check a phone size too.

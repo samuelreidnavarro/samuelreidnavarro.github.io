@@ -6,6 +6,7 @@ Plain HTML/CSS site (GitHub Pages, repo samuelreidnavarro.github.io, PUBLIC). No
   samuelreidnavarro/scriptorium and are served at https://choirbook.org (Cloudflare). Never put Scriptorium code back here.
   This site only links to them; the old pages here (choirbook.html, cantus-firmus.html, ...) are bridges (moved.js) that
   forward to choirbook.org and offer to move saved scores there once.
+- Olival (3D olive farm game, `olival.html` + `olival/`): read `olival/NOTES.md` first. Several AIs work on it in turns.
 - After changing `style.css`, bump the cache-buster (`style.css?v=N`) in every HTML page.
 - Preview: `python3 -m http.server 8000`, then open http://localhost:8000
 
