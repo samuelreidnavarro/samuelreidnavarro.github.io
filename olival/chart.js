@@ -1,0 +1,51 @@
+/* Olival: the map. A photograph of the valley from straight above, taken once, with everything that moves drawn on top.
+   Small and round in the corner, where up is where you look; tap it and it opens over the whole picture, north up. */
+import * as T from "./three.min.js?v=6";
+import { height, X0, X1, Z0, Z1, PLACE, VIL, ROAD } from "./map.js?v=6";
+
+const W0 = X1 - X0, H0 = Z1 - Z0, SCALE = 3;
+export const NAMES = { house: "The quinta", mill: "Mill", coop: "Cooperative", super: "Supermarket", city: "City", garage: "Garage", market: "Market", tavern: "Tavern", hall: "Mayor" };
+const COLOUR = { worker: "#7fb03a", seek: "#f0b93a", npc: "#3f7fc0", ride: "#e2622f", mine: "#fff6df", place: "#fbf5e6", way: "#ff5a36" };
+
+export function chart(c) {
+  const { S, W, $ } = c, small = $("map"), big = $("bigmap"), x = small.getContext("2d"), dpr = Math.min(2, devicePixelRatio || 1); let photo = null, at = 0, open = false, scale = 1, pts = [];
+  small.width = small.height = 168 * dpr;
+
+  function shoot() {
+    const w = W0 * SCALE, h = H0 * SCALE, cam = new T.PerspectiveCamera(2 * Math.atan(H0 / 8000) * 180 / Math.PI, W0 / H0, 3700, 4100), hide = [], fog = W.scene.fog, sky = W.scene.background, see = o => { if (o && o.visible) { o.visible = false; hide.push(o); } };
+    cam.position.set((X0 + X1) / 2, 4000, (Z0 + Z1) / 2); cam.up.set(0, 0, -1); cam.lookAt((X0 + X1) / 2, 0, (Z0 + Z1) / 2); cam.updateMatrixWorld();
+    for (const m of [W.people, W.rides, W.crowd, W.seekers, W.hosts || new Map()]) for (const o of m.values()) see(o); if (W.big) see(W.big.g); see(W.ol); see(W.lay); see(W.fl); for (const k of W.kinds) for (const m of k.all) see(m); for (const m of W.hills) see(m); for (const o of W.cars) see(o); for (const r of Object.values(W.rooms)) r.open(null);
+    W.scene.fog = null; const sun = W.sun.intensity, amb = W.sky.intensity, sc = W.sun.color.clone(), kc = W.sky.color.clone(), sh = W.sun.castShadow; W.sun.intensity = 2.2; W.sky.intensity = 1.5; W.sun.color.set("#fff4e2"); W.sky.color.set("#fff6e4"); W.sun.castShadow = false; const day = W.wm.uniforms.day.value; W.wm.uniforms.day.value = 1;
+    const cv = photo || document.createElement("canvas"); cv.width = w; cv.height = h; const g = cv.getContext("2d"), pr = W.r.getPixelRatio(); W.r.setPixelRatio(1); W.r.setSize(w, h, false); W.r.render(W.scene, cam); g.drawImage(W.r.domElement, 0, 0, w, h); W.r.setPixelRatio(pr); W.size(); W.sun.intensity = sun; W.sky.intensity = amb; W.sun.color.copy(sc); W.sky.color.copy(kc); W.sun.castShadow = sh; W.scene.fog = fog; W.scene.background = sky; W.wm.uniforms.day.value = day; for (const o of hide) o.visible = true;
+    /* the river */ g.fillStyle = "#6fa3b5"; for (let i = 0; i < w; i += 3) for (let j = 0; j < h; j += 3) { const X = X0 + i / SCALE, Z = Z0 + j / SCALE; if (height(X, Z) < .12) g.fillRect(i, j, 3, 3); } /* the road, a little clearer than it is */ g.lineJoin = g.lineCap = "round"; for (const [col, lw] of [["rgba(70,52,34,.55)", 5.2], ["#f2dfb4", 3.4]]) { g.strokeStyle = col; g.lineWidth = lw * SCALE; g.beginPath(); ROAD.forEach((q, i) => g[i ? "lineTo" : "moveTo"]((q[0] - X0) * SCALE, (q[1] - Z0) * SCALE)); g.stroke(); } photo = cv; W.dirty = true;
+  }
+  /* everything worth seeing: [x, z, kind, name] */
+  function things() {
+    const s = S.s, l = []; for (const k in NAMES) l.push([PLACE[k][0], PLACE[k][1], "place", NAMES[k]]); if (s.ownPress) l.push([...PLACE.own, "place", "Your press"]); for (const b of s.buckets) l.push([b.x, b.z, "bucket"]); for (const r of s.rides) { const o = W.rides.get(r.id); if (o && r.by !== -7) l.push([o.position.x, o.position.z, "ride", r.name]); }
+    for (const n of W.npc) l.push([n.x, n.z, "npc"]); if (s.seek.length && S.hour > 7 && S.hour < 23) for (const o of W.seekers.values()) l.push([o.position.x, o.position.z, "seek"]); for (const w of s.workers) if (w.st !== "home" && w.st !== "boss") { const o = W.people.get(w.id), p = o && o.visible ? o.position : w; l.push([p.x, p.z, "worker", w.name.split(" ")[0]]); } return l;
+  }
+  function dot(g, px, py, k, u, text) { g.lineWidth = 1.6 * u; g.strokeStyle = "#2b2420"; g.fillStyle = COLOUR[k] || "#26202a"; g.beginPath(); if (k === "ride") g.rect(px - 3.6 * u, py - 3.6 * u, 7.2 * u, 7.2 * u); else g.arc(px, py, (k === "bucket" ? 2.4 : k === "place" ? 3 : 4.2) * u, 0, 7); g.fill(); g.stroke(); if (text) { g.font = `700 ${(k === "place" ? 13 : 11.5) * u}px "Alegreya Sans", sans-serif`; g.textAlign = "center"; g.lineWidth = 3.4 * u; g.strokeStyle = "#fbf5e6"; g.fillStyle = "#2b2420"; g.strokeText(text, px, py - 7 * u); g.fillText(text, px, py - 7 * u); } }
+  const arrow = (g, px, py, a, u) => { g.save(); g.translate(px, py); g.rotate(a); g.beginPath(); g.moveTo(0, -8 * u); g.lineTo(6 * u, 7 * u); g.lineTo(0, 3.6 * u); g.lineTo(-6 * u, 7 * u); g.closePath(); g.fillStyle = "#fff"; g.strokeStyle = "#2b2420"; g.lineWidth = 2 * u; g.fill(); g.stroke(); g.restore(); };
+  const flag = (g, px, py, u) => { g.fillStyle = COLOUR.way; g.strokeStyle = "#fff"; g.lineWidth = 2 * u; g.beginPath(); g.arc(px, py, 5.4 * u, 0, 7); g.fill(); g.stroke(); };
+  function mini() {
+    const me = c.me(), R = small.width / 2, k = R / (me.ride ? 78 : 46), a = me.yaw, cs = Math.cos(a), sn = Math.sin(a), to = (X, Z) => { const dx = X - me.x, dz = Z - me.z; return [R + (dx * cs - dz * sn) * k, R + (dx * sn + dz * cs) * k]; };
+    x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = "#a9b183"; x.fillRect(0, 0, R * 2, R * 2); x.save(); x.translate(R, R); x.rotate(a); x.scale(k / SCALE, k / SCALE); x.drawImage(photo, -(me.x - X0) * SCALE, -(me.z - Z0) * SCALE); x.restore();
+    for (const i in S.s.trees) { const q = W.slots[i], t = S.s.trees[i], [px, py] = to(q.x, q.z); if (Math.hypot(px - R, py - R) > R) continue; x.fillStyle = "#6d8058"; x.beginPath(); x.arc(px, py, 2.6 * k * (.3 + .5 * t.age), 0, 7); x.fill(); if (t.kg > 4 && t.r > .5) { x.fillStyle = "#2b2230"; x.beginPath(); x.arc(px, py, 1.1 * k, 0, 7); x.fill(); } }
+    for (const [X, Z, kind] of things()) { const [px, py] = to(X, Z); if (Math.hypot(px - R, py - R) < R - 3) dot(x, px, py, kind, dpr); }
+    const w = c.target(); if (w) { let [px, py] = to(w[0], w[1]); const d = Math.hypot(px - R, py - R), m = R - 9 * dpr; if (d > m) { px = R + (px - R) / d * m; py = R + (py - R) / d * m; } flag(x, px, py, dpr); } arrow(x, R, R, me.ride ? a - me.a + Math.PI : angle(a - me.a + Math.PI), dpr);
+    const n = [R + sn * -(R - 11 * dpr), R - cs * (R - 11 * dpr)]; x.font = `800 ${12 * dpr}px "Alegreya Sans", sans-serif`; x.textAlign = "center"; x.textBaseline = "middle"; x.lineWidth = 3 * dpr; x.strokeStyle = "#fbf5e6"; x.fillStyle = "#b2452f"; x.strokeText("N", n[0], n[1]); x.fillText("N", n[0], n[1]); x.textBaseline = "alphabetic";
+  }
+  const angle = q => q;
+  function whole() {
+    const g = big.getContext("2d"), r = big.getBoundingClientRect(), w = big.width = Math.round(r.width * dpr), h = big.height = Math.round(r.height * dpr); scale = Math.min(w / W0, h / H0); const tall = h > w * 1.1; if (tall) scale = Math.max(scale, h / H0 * .62); const me = c.me(), vx = Math.min(W0 * scale, w), ox = W0 * scale > w ? Math.max(w - W0 * scale, Math.min(0, w / 2 - (me.x + (view.dx || 0) - X0) * scale)) : (w - vx) / 2, oy = H0 * scale > h ? Math.max(h - H0 * scale, Math.min(0, h / 2 - (me.z - Z0) * scale)) : (h - H0 * scale) / 2; view.ox = ox; view.oy = oy; view.wide = W0 * scale > w;
+    g.fillStyle = "#a9b183"; g.fillRect(0, 0, w, h); g.drawImage(photo, ox, oy, W0 * scale, H0 * scale); const to = (X, Z) => [ox + (X - X0) * scale, oy + (Z - Z0) * scale]; for (const i in S.s.trees) { const q = W.slots[i], t = S.s.trees[i], [px, py] = to(q.x, q.z); g.fillStyle = t.kg > 4 && t.r > .5 ? "#3a3040" : "#6d8058"; g.beginPath(); g.arc(px, py, 2 * scale * (.3 + .5 * t.age), 0, 7); g.fill(); }
+    const l = things(); for (const [X, Z, k] of l) dot(g, ...to(X, Z), k, dpr); for (const [X, Z, k, n] of l) if (k === "place") dot(g, ...to(X, Z), k, dpr, n); const wq = c.target(); if (wq) flag(g, ...to(...wq), dpr); arrow(g, ...to(me.x, me.z), Math.PI - me.a, dpr * 1.2);
+  }
+  const view = { dx: 0, ox: 0, oy: 0 }; let drag = null;
+  big.addEventListener("pointerdown", e => { drag = { x: e.offsetX, m: 0 }; try { big.setPointerCapture(e.pointerId); } catch (q) { /* fine */ } });
+  big.addEventListener("pointermove", e => { if (!drag) return; const d = e.offsetX - drag.x; drag.m += Math.abs(d); drag.x = e.offsetX; if (view.wide) { view.dx = Math.max(-W0, Math.min(W0, view.dx - d * dpr / scale)); whole(); } });
+  big.addEventListener("pointerup", e => { const d = drag; drag = null; if (!d || d.m > 8) return; const X = X0 + (e.offsetX * dpr - view.ox) / scale, Z = Z0 + (e.offsetY * dpr - view.oy) / scale; let b = [X, Z], bd = 13; for (const [a, q, k] of things()) if (k !== "bucket") { const l = Math.hypot(a - X, q - Z); if (l < bd) { bd = l; b = [a, q]; } } c.mark(b); whole(); });
+  const show = on => { open = on; $("mapbox").hidden = !on; if (on) { view.dx = 0; c.free(); whole(); } };
+  small.addEventListener("click", () => show(true)); $("mapx").onclick = () => show(false); $("mapoff").onclick = () => { c.mark(null); whole(); };
+  return { shoot() { photo && shoot(); }, get open() { return open; }, show, step(dt) { at -= dt; if (at > 0) return; at = open ? .3 : .05; if (!photo) shoot(); if (open) whole(); else mini(); } };
+}

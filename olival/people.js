@@ -1,7 +1,7 @@
 /* Olival: the people. One skinned body each, with a face, clothes and shoes. A pose says where hands, feet, hips and head
    should be, and the elbows and knees follow. Poses flow into each other. */
-import * as T from "./three.min.js?v=5";
-import { toon, ink } from "./models.js?v=5";
+import * as T from "./three.min.js?v=6";
+import { toon, ink } from "./models.js?v=6";
 const V = (x, y, z) => new T.Vector3(x, y, z), lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, sin = Math.sin, cos = Math.cos;
 
 /* bones: 0 hips 1 chest 2 head, then upper arm, forearm (left 3 4, right 5 6), then thigh, shin, foot (left 7 8 9, right 10 11 12) */
@@ -31,6 +31,7 @@ class Body {
 const SKIN = ["#e8b48c", "#d79a6e", "#c58557", "#f0c5a0", "#a86d45"], SHIRT = ["#c0503c", "#3f6d9a", "#e2b344", "#5e8a5a", "#8a5a86", "#d98148", "#d8d2c2", "#47808a"], PANT = ["#4a5a76", "#6b5644", "#3c4652", "#7f7058", "#53624c"], HAIR = ["#3a2a20", "#6b4a2c", "#d8b36a", "#a9a7a2", "#1f1a18", "#a4532c"];
 const LOOKS = {
   "You": { skin: 0, shirt: "#c0503c", pant: 0, hat: "straw", hair: 0, plaid: 1, roll: 1 }, "Avô António": { skin: 1, shirt: "#e4ddcd", pant: 1, hat: "cap", hair: 3, vest: "#4b443c", tache: 1, old: 1 }, "Avó Maria": { skin: 0, shirt: "#3b3d47", pant: 2, hat: "scarf", hair: 3, skirt: "#34343d", apron: "#d9cfc0", old: 1, cloth: "#8a3b3b" },
+  "Senhor Albano": { skin: 1, shirt: "#e4ddcd", pant: 1, hat: "cap", hair: 3, apron: "#6b5a44", tache: 1, belly: .3, roll: 1 }, "Dona Teresa": { skin: 0, shirt: "#5e8a5a", pant: 2, hat: "bun", hair: 0, skirt: "#3c4652" }, "Sónia Prates": { skin: 3, shirt: "#c9382b", pant: 2, hat: "long", hair: 4, roll: 1 }, "Senhor Vasconcelos": { skin: 0, shirt: "#f3ebdc", pant: 2, hat: "hair", hair: 3, vest: "#2f3f5a", beard: 1 }, "Dona Amélia": { skin: 1, shirt: "#8a5a86", pant: 2, hat: "bun", hair: 3, skirt: "#4a4152", cloth: "#d9a441" }, "Zeca": { skin: 2, shirt: "#d8d2c2", pant: 0, hat: "cap", hair: 4, bib: "#3f5f86", tache: 1, roll: 1 },
   "Zé da Adega": { skin: 1, shirt: "#8a5a86", pant: 1, hat: "cap", hair: 3, belly: .3, tache: 1, nose: 1 }, "Tó Garrafão": { skin: 2, shirt: "#5e8a5a", pant: 1, hat: "bald", hair: 0, belly: .42, beard: 1, nose: 1 }, "Chico Tinto": { skin: 1, shirt: "#d98148", pant: 0, hat: "cap", hair: 3, vest: "#5a4a3a", nose: 1 },
   "Finn": { skin: 3, shirt: "#47808a", pant: 1, hat: "hair", hair: 2, beard: 1, shorts: 1, roll: 1 }, "Lena": { skin: 3, shirt: "#e2b344", pant: 0, hat: "long", hair: 2, roll: 1, bib: "#5b7596" }, "Jonas": { skin: 0, shirt: "#5e8a5a", pant: 3, hat: "beanie", hair: 1, beard: 1, cloth: "#c0503c" }, "Malte": { skin: 3, shirt: "#d98148", pant: 0, hat: "straw", hair: 2, shorts: 1, roll: 1 }, "Frieda": { skin: 3, shirt: "#c0503c", pant: 0, hat: "long", hair: 5, bib: "#4f7a5a", roll: 1 }, "Bikram Thapa": { skin: 2, shirt: "#3f6d9a", pant: 1, hat: "hair", hair: 4, vest: "#39506b" }
 };
@@ -120,6 +121,8 @@ export function yoke(o, v) { const p = v > .2 ? walk(o, v) : stand(0, o, 0); p[1
 export function buckets(o, v) { const p = v > .2 ? walk(o, v) : stand(0, o, 0), s = v > .2 ? sin(o.userData.step * 6.283) : 0; p[10] = -.33; p[13] = .33; p[11] = p[14] = .9; p[12] = .03 + s * .06; p[15] = .03 - s * .06; p[6] = .12; return p; }
 export function bike(o, a) { const p = P0.slice(); p[1] = .93; p[2] = -.22; p[3] = .3; p[6] = .22; p[8] = -.3; p[10] = -.27; p[13] = .27; p[11] = p[14] = 1.03; p[12] = p[15] = .4; for (const s of [0, 1]) { const w = a + s * 3.1416, i = 16 + s * 4; p[i] = s ? .1 : -.1; p[i + 1] = .4 + cos(w) * .15; p[i + 2] = sin(w) * .15; p[i + 3] = .25 + .2 * sin(w); } return p; }
 export function sit(o, t, shake = 0) { const p = P0.slice(), j = sin(t * 31) * .008 * shake; p[1] = .52 + j; p[2] = -.1; p[3] = -.08; p[6] = .15; p[10] = -.18; p[13] = .18; p[11] = p[14] = .92 + j; p[12] = p[15] = .42; p[16] = -.19; p[20] = .19; p[17] = p[21] = .14; p[18] = p[22] = .42; p[9] = .3 * sin(t * .6); p[8] = -.05; return p; }
+/* astride a donkey */
+export function mount(o, t, v) { const p = P0.slice(), j = v ? sin(t * 9) * .02 : 0; p[1] = .56 + j; p[2] = 0; p[3] = .06; p[6] = .06; p[10] = -.13; p[13] = .13; p[11] = p[14] = .84 + j; p[12] = p[15] = .4; p[16] = -.46; p[20] = .46; p[17] = p[21] = -.12; p[18] = p[22] = .14; p[8] = -.04; p[9] = .2 * sin(t * .5); p[24] = .5; return p; }
 /* calling people over, serving, working at a machine, drinking, cheering on */
 export function sell(o, t) { const p = stand(t, o), f = (t * .16 + o.userData.ph) % 1; if (f < .4) { p[10] = -.18; p[11] = 1.14; p[12] = .36; const w = smooth(f * 10) * (1 - smooth((f - .33) * 14)); p[13] = lerp(.3, .46, w); p[14] = lerp(.92, 1.92 + .05 * sin(t * 9), w); p[15] = lerp(.07, .16 + .1 * sin(t * 9), w); p[8] = -.1 * w; } else { const g = sin(t * 2.2) * .5 + .5; p[10] = lerp(-.26, .02, g); p[13] = lerp(.3, .14, g); p[11] = 1.16 + .1 * sin(t * 4.4); p[14] = 1.16 - .08 * sin(t * 4.4); p[12] = p[15] = .4; p[6] = .14; p[8] = .2; p[9] = .3 * sin(t * .8); } return p; }
 export function toil(o, t) { const p = stand(t, o, 0), a = t * 2.6; p[10] = -.16; p[13] = .16; p[11] = 1.1 + .13 * sin(a); p[14] = 1.1 + .13 * sin(a + 3.14); p[12] = .4 + .1 * cos(a); p[15] = .4 + .1 * cos(a + 3.14); p[3] = .12; p[6] = .12; p[8] = .12; p[7] = .12 * sin(a); return p; }

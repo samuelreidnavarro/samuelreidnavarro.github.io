@@ -57,14 +57,14 @@ export function road(s) { /* the point s metres along the road, with its directi
   dx = dx * (1 - w) + ex * w; dz = dz * (1 - w) + ez * w; const q = Math.hypot(dx, dz) || 1;
   return { x: a[0] + (b[0] - a[0]) * t, z: a[1] + (b[1] - a[1]) * t, h: a[2] + (b[2] - a[2]) * t, dx: dx / q, dz: dz / q };
 }
-const along = (x, z) => { const q = near(ROAD, x, z); return LEN[q.k] + (LEN[q.k + 1] - LEN[q.k]) * q.t; };
-export const STOP = { market: along(-48, -83), load: along(-6, -62), stable: along(6, -60.5) - 1, own: along(15, -59) + 1, mill: along(33.5, 18), coop: along(54, 12), super: along(92, 9.5), city: along(140, 11) };
+export const along = (x, z) => { const q = near(ROAD, x, z); return LEN[q.k] + (LEN[q.k + 1] - LEN[q.k]) * q.t; };
+export const STOP = { market: along(-48, -83), load: along(-6, -62), stable: along(6, -60.5) - 1, own: along(15, -59) + 1, mill: along(33.5, 18), coop: along(53, 12.2), super: along(92, 9.5), city: along(140, 11) };
 export const onRoad = (x, z) => near(ROAD, x, z);
 
 /* ---- flat places: centre, size, height ---- */
 export const TOP = [VIL[0] + 76, VIL[1] - 2, 31, 37.6];
-export const FLAT = [[...inY(5, -10), 20, 36.3], [33, 27, 9, 5.4], [54, 4, 11, 6.9], [92, 0, 17, 7.1], [146, 8, 22, 6.4]];
-export const PLACE = { load: inY(-6, -1.6), house: inY(6, -10), stable: inY(15.500, -6), shed: inY(-3, -14), own: inY(19, -15), mill: [33, 27], coop: [52, 2.5], blue: inV(84, -13), school: inV(96, -14), shop: inV(63.5, -1.5), family: inV(104, -3), manor: inV(84, -29), tavern: inV(61, -12), market: inV(76, 0), super: [94, 1], city: [146, 4] };
+export const FLAT = [[...inY(5, -10), 20, 36.3], [33, 26.5, 12, 5.8], [52, 2, 16.5, 6.9, 2.1], [92, 0, 18, 7.1], [146, 8, 22, 6.4]];
+export const PLACE = { load: inY(-6, -1.6), house: inY(6, -10), stable: inY(15.500, -6), shed: inY(-3, -14), own: inY(19, -15), mill: [33, 28], coop: [52, 1.5], blue: inV(84, -13), school: inV(96, -14), shop: inV(63.5, -1.5), family: inV(104, -3), manor: inV(84, -29), tavern: inV(61, -12), market: inV(76, 0), garage: inV(58, 17.5), hall: inV(80.500, -7.500), super: [94, 0], city: [146, 3] };
 
 /* the other bank: vineyards, a village and the railway along the water */
 export const RAIL = 16.5, SOUTH = [[-62, 96, 17], [22, 100, 20], [96, 92, 15]];
@@ -85,7 +85,7 @@ export function height(x, z) {
   /* the olival */
   const edge = ramp(TER.x0 - 9, TER.x0 - 1, x) * (1 - ramp(LANE - .5, LANE + 5, x)) * ramp(TER.z - TER.n * TER.step - 12, TER.z - TER.n * TER.step - 1, z) * (1 - ramp(TER.z + 4, TER.z + 12, z));
   if (edge > 0) { const lane = ramp(LANE - 4.4, LANE - 2.6, x), t = terraceH(x, z) * (1 - lane) + laneH(z) * lane; h = h * (1 - edge) + t * edge; }
-  for (const f of FLAT) { const q = Math.hypot(x - f[0], z - f[1]) / f[2]; if (q < 1.45) { let w = 1 - ramp(.85, 1.45, q); if (f === FLAT[0]) w *= Math.max(ramp(LANE - 1, LANE + 2.5, x), ramp(-67, -73, z)); h = h * (1 - w) + f[3] * w; } }
+  for (const f of FLAT) { const q = Math.hypot(x - f[0], z - f[1]) / f[2]; const o = f[4] || 1.45; if (q < o) { let w = 1 - ramp(.85, o, q); if (f === FLAT[0]) w *= Math.max(ramp(LANE - 1, LANE + 2.5, x), ramp(-67, -73, z)); h = h * (1 - w) + f[3] * w; } }
   const r = near(ROAD, x, z); if (r.d < 6.500) { const a = ROAD[r.k], b = ROAD[r.k + 1], rh = a[2] + (b[2] - a[2]) * r.t; h += (rh - h) * (1 - ramp(2.3, 6.5, r.d)); }
   /* the bed of the river */
   if (d < 14) h = Math.min(h, -2.6 + 4.2 * ramp(6.5, 13.500, d) + (d > 10 ? (d - 10) * .4 : 0));

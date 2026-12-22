@@ -1,6 +1,6 @@
 /* Olival: every model, built from simple shapes with a colour on each. Drawn with three flat tones and an ink line. */
-import * as T from "./three.min.js?v=5";
-import { h2, height, bend, TER } from "./map.js?v=5";
+import * as T from "./three.min.js?v=6";
+import { h2, height, bend, TER } from "./map.js?v=6";
 
 const steps = new T.DataTexture(new Uint8Array([120, 120, 120, 255, 190, 190, 190, 255, 255, 255, 255, 255, 255, 255, 255, 255]), 4, 1); steps.minFilter = steps.magFilter = T.NearestFilter; steps.needsUpdate = true;
 export const toon = new T.MeshToonMaterial({ vertexColors: true, gradientMap: steps });
@@ -110,6 +110,12 @@ export function van() {
   const g = new T.Group(), p = new Pile(), c = "#efe9da"; p.box(1.5, 1.35, 2.4, c, 0, 1.2, -.5).box(1.5, .8, 1.1, c, 0, .92, 1.2).box(1.3, .6, .7, c, 0, 1.55, .95).box(1.2, .46, .05, "#2d3e4a", 0, 1.6, 1.32, 0, -.12).box(1.52, .3, 2.2, "#7d9569", 0, 1.1, -.5).ball(.26, "#5d6b2f", .77, 1.35, -.4, .1, 1.25, 1, 1).ball(.26, "#5d6b2f", -.77, 1.35, -.4, .1, 1.25, 1, 1).box(.24, .16, .05, "#ffe9a6", -.5, .95, 1.77).box(.24, .16, .05, "#ffe9a6", .5, .95, 1.77); g.add(mesh(p, .05));
   const wh = []; for (const q of [[-.7, 1.15], [.7, 1.15], [-.7, -1.05], [.7, -1.05]]) { const o = wheel(.36, .24, "#c9c9c9"); o.position.set(q[0], .36, q[1]); g.add(o); wh.push([o, .36]); } const cr = crate(4); cr.children.forEach((m, i) => m.position.set(i % 2 ? .3 : -.3, 1.9, -.2 - Math.floor(i / 2) * .5)); g.add(cr); g.userData = { wheels: wh, crates: cr.children }; return g;
 }
+export function pickup(v = 0) {
+  const g = new T.Group(), c = ["#6f94a0", "#4f73a0", "#a8553f"][v % 3], k = "#e9e2d2", p = new Pile(); p.box(1.5, .5, 1.25, c, 0, .92, 1.45).box(1.5, .5, 1.1, c, 0, .92, .35).box(1.36, .62, .92, c, 0, 1.46, .36).box(1.44, .08, 1, k, 0, 1.8, .36).box(1.2, .44, .06, "#2d3e4a", 0, 1.48, .84, 0, -.14).box(1.2, .36, .06, "#2d3e4a", 0, 1.5, -.12).box(1.42, .38, .56, "#2d3e4a", 0, 1.48, .36).box(1.2, .22, .06, "#33343a", 0, .92, 2.09).box(1.62, .14, .16, "#b9b4a6", 0, .66, 2.1).cyl(.13, .13, .06, 10, "#ffe9a6", -.55, 1, 2.1, Math.PI / 2).cyl(.13, .13, .06, 10, "#ffe9a6", .55, 1, 2.1, Math.PI / 2).box(1.5, .1, 2.1, "#8a6a42", 0, .74, -1.2).box(.08, .46, 2.1, c, -.72, .98, -1.2).box(.08, .46, 2.1, c, .72, .98, -1.2).box(1.5, .46, .08, c, 0, .98, -2.22).box(1.5, .46, .08, c, 0, .98, -.18).box(1.3, .16, 4, "#33343a", 0, .56, -.05); for (const s of [-1, 1]) for (const z of [1.35, -1.25]) p.box(.12, .16, .98, "#33343a", s * .76, .92, z); g.add(mesh(p, .045));
+  const wh = []; for (const q of [[-.68, 1.35], [.68, 1.35], [-.68, -1.25], [.68, -1.25]]) { const o = wheel(.38, .24, "#d8d2c2"); o.position.set(q[0], .38, q[1]); g.add(o); wh.push([o, .38]); } const h = heap(1.3, 1.85, .22); h.position.set(0, .8, -1.2); g.add(h); g.userData = { wheels: wh, heap: h, hz: -1.2, lift: [.74, 1.02] }; return g;
+}
+/* boxes of bottles that can stand on anything */
+export const bottles = n => crate(n);
 export function car(v) { const g = new T.Group(), c = ["#d9d3c4", "#a43d32", "#50708c", "#e0b84e", "#58725a"][v % 5], p = new Pile().box(1.2, .5, 2.4, c, 0, .62, 0).box(1.04, .46, 1.2, "#2d3e4a", 0, 1.08, -.1).box(1.06, .08, 1.1, c, 0, 1.34, -.1); g.add(mesh(p, .04)); const wh = []; for (const q of [[-.56, .75], [.56, .75], [-.56, -.75], [.56, -.75]]) { const o = wheel(.28, .18, "#c9c9c9"); o.position.set(q[0], .28, q[1]); g.add(o); wh.push([o, .28]); } g.userData = { wheels: wh }; return g; }
 export function bicycle() { const g = new T.Group(); for (const z of [-.55, .55]) { const w = new T.Mesh(new T.TorusGeometry(.36, .035, 5, 16), new T.MeshBasicMaterial({ color: 0x2a2a2e })); w.rotation.y = Math.PI / 2; w.position.set(0, .38, z); g.add(w); } g.add(mesh(new Pile().box(.05, .05, 1, "#a8432f", 0, .72, 0).box(.05, .5, .05, "#a8432f", 0, .6, -.2).box(.05, .6, .05, "#a8432f", 0, .72, .5).box(.6, .05, .05, "#3b3430", 0, 1.02, .5).box(.18, .06, .26, "#3b2f28", 0, .88, -.24), .02)); return g; }
 

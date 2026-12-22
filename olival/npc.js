@@ -1,0 +1,68 @@
+/* Olival: what you can say to the people behind the counters, and what you can do with a cart, a donkey or a bed.
+   Every option is [text, what happens, disabled]. */
+import { PRESS, RIDE, HOUSES, TERRACE, STALL, COMB } from "./sim.js?v=6";
+import { PLACE } from "./map.js?v=6";
+
+const pick = l => l[Math.floor(Math.random() * l.length)], sum = (l, f) => l.reduce((a, x) => a + f(x), 0), n0 = x => Math.floor(x + .01);
+const NO = ["Not today. Ask me again tomorrow.", "I have a family too, you know.", "Hm. No. But I like that you ask."], YES = ["You bargain like your grandmother. Fine.", "All right. But do not tell the others.", "Because it is you."], WORSE = ["That much? Now I feel insulted. It just got worse for you.", "Ha! For that joke you pay extra."], MAX = ["Lower than this I cannot go. Really.", "This is my last word, for good."], AGAIN = ["We talked about that today. Tomorrow is another day."];
+const JOBOF = { mill: "miller", coop: "coop", own: "own" };
+
+export function keepers(c) {
+  const { S, eur, W } = c, i = t => ` <i>${t}</i>`;
+  /* carts and animals of yours that stand close enough to carry things to and fro */
+  const about = (p, R) => S.s.rides.filter(r => { const o = W.rides.get(r.id); return o && r.by <= 0 && Math.hypot(o.position.x - p[0], o.position.z - p[1]) < R; });
+  const line = r => ({ yes: pick(YES), no: pick(NO), worse: pick(WORSE), max: pick(MAX), again: pick(AGAIN) })[r];
+  const bargain = (t, k, what) => [[`A little ${what}, for me?`, () => { const r = S.haggle(k, false); c.sound(r === "yes" ? "award" : "no"); t.txt = line(r); t.step = ""; }], [`A lot ${what}, or we stop talking.${i("risky")}`, () => { const r = S.haggle(k, true); c.sound(r === "yes" ? "award" : "no"); t.txt = line(r); t.step = ""; }], ["Leave it as it is.", () => { t.step = ""; t.txt = "Good."; }]];
+
+  function press(t, id) {
+    const s = S.s, k = JOBOF[id], m = s.press[k], door = W.rooms[id].doorAt, l = about(door, 26), full = l.filter(r => RIDE[r.kind].job === "olives" && r.load > .5), h = c.hands(), kg = sum(full, r => r.load) + (h ? h.kg : 0), room = l.filter(r => S.roomB(r) >= 1), mine = id === "own", out = [];
+    if (t.step === "terms") return bargain(t, k, "less");
+    if (kg > .5) out.push([`${mine ? "Bring in" : "I brought"} ${Math.round(kg)} kg of olives.`, () => { for (const r of full) S.deliver(k, r); if (h) { S.deliver(k, h); c.empty(); } c.sound("sell"); W.beat = 0; t.txt = mine ? "They lie in the hopper." : m.ripe > .85 ? "Black and soft. That gives a lot of oil." : m.ripe > .6 ? "Nice colour. Good olives." : "Still very green. Little oil, but a fine one."; }]);
+    if (k !== "coop" && m.kg >= 4) out.push([`${mine ? "Press them" : "Let me press them myself."}${i(mine ? "up to 60 kg" : "more oil, and he keeps half his share")}`, () => c.begin("press", k)]);
+    if (m.oil >= 1) out.push([`${mine ? "Load" : "I will take my oil,"} ${n0(m.oil)} bottles${mine ? "" : "."}${room.length ? "" : i("park something at the door first")}`, () => { let x = 0; for (const r of room.sort((a, b) => S.roomB(b) - S.roomB(a))) x += S.fetchOil(k, r); c.sound("buy"); W.beat = 0; t.txt = `${n0(x)} bottles are on ${c.the(room[0])}. ${m.oil >= 1 ? "The rest did not fit." : "Drive carefully."}`; }, !room.length]);
+    if (mine) return [...out, [s.set.press === k ? "My people bring the olives here" : "Send all olives here", () => { S.usePress(k); t.txt = "From now on everything is pressed here."; }, s.set.press === k], ["Leave it", c.bye]];
+    if (s.set.press === k) { if (k === "coop") out.push(["I want to leave the cooperative.", () => { S.usePress(s.ownPress ? "own" : "miller"); c.sound("press"); t.txt = `Then I cross out your name. Your people bring their olives to ${s.ownPress ? "your own press" : "Senhor Albano"} from now on. What is pressed here is still yours.`; }]); }
+    else out.push([k === "coop" ? "I want to join the cooperative." : "My people will bring all olives here.", () => { S.usePress(k); c.sound("press"); t.txt = k === "coop" ? "Welcome. You can leave whenever you like, just tell me." : "Good. Fresh ones, please, not from last week."; }]);
+    out.push([`How much do you keep?${i(Math.round(S.cut(k) * 100) + "% now")}`, () => { t.step = "terms"; t.txt = k === "coop" ? `${Math.round(S.cut(k) * 100)}% of the oil, and we mix everything. In return we take as much as you bring.` : `${Math.round(S.cut(k) * 100)}% of the oil. I work slowly, but it is your own oil that you get back.`; }], ["Até logo.", c.bye]); return out;
+  }
+  function shop(t, id) {
+    const s = S.s, l = about(W.rooms[id].doorAt, 28).filter(r => S.bottles(r) >= 1), n = Math.min(sum(l, r => S.bottles(r)), Math.max(0, s.room[id])), out = []; if (t.step === "terms") return bargain(t, id, "more");
+    if (l.length) out.push([`I brought ${n0(sum(l, r => S.bottles(r)))} bottles.${i(n < 1 ? "they have enough for today" : eur(S.bulk(id, l[0].q)) + " each")}`, () => { let e = 0; for (const r of l) e += S.sellTo(id, r); s.mine[id] = 1; c.sound("sell"); t.txt = `${eur(e, 0)}. ${id === "super" ? "I put them next to the wine." : "The restaurants will fight over it."}`; }, n < 1]);
+    out.push([`Can you pay more?${i(eur(S.bulk(id)) + " now")}`, () => { t.step = "terms"; t.txt = "Tell me what you want."; }]);
+    out.push(s.set[id] ? ["My driver will not come any more.", () => { s.set[id] = 0; t.txt = "A pity. The door is open."; }] : ["My driver can bring you oil regularly.", () => { s.set[id] = 4; t.txt = `Good. ${id === "super" ? "Forty" : "A hundred and sixty"} bottles a day at most.`; }], ["Good day.", c.bye]); return out;
+  }
+  function hall(t) {
+    const s = S.s, next = [1, 2, 3, 4, 5, 6, 7, 8, 9].find(k => !s.terr.includes(k)), buy = (txt, x, fn, thanks) => [`${txt}${i(eur(x, 0))}`, () => { fn(); t.txt = thanks; }, !S.can(x)];
+    if (t.step === "house") return [...Object.keys(HOUSES).filter(h => !s.house[h] && (h !== "manor" || s.house.family)).map(h => buy(HOUSES[h].name, HOUSES[h].price, () => c.ACT.house(h), `${HOUSES[h].text} Here is the key.`)), ["Something else.", () => { t.step = ""; }]];
+    const out = []; if (next) out.push(buy(`Terrace ${next + 1} of the hill`, TERRACE[next], () => c.ACT.terrace(next), "Signed and stamped. Room for twelve trees.")); out.push(["A house in the village", () => { t.step = "house"; t.txt = "Houses, yes. Too many are empty since the young ones left."; }]);
+    if (s.market.stalls < 4) out.push(buy("Another place on the market", STALL * s.market.stalls, () => c.ACT.extra("stall"), "It is the one next to yours. Somebody has to stand behind it.")); out.push(["Only saying hello.", c.bye]); return out;
+  }
+  function garage(t) {
+    const s = S.s, buy = (txt, x, fn, no) => [`${txt}${i(no || eur(x, 0))}`, fn, !!no || !S.can(x)];
+    if (t.step === "sell") return [...s.rides.filter(r => r.by <= 0).map(r => [`${r.name}${i(eur(RIDE[r.kind].price / 2, 0))}`, () => { S.sellRide(r.id); c.sound("sell"); t.txt = "Deal. I will find somebody for it."; t.step = ""; }]), ["I keep them all.", () => { t.step = ""; }]];
+    if (t.step === "ride") return [...["donkey", "pickup", "tractor", "ape", "van"].map(k => { const p = S.places(k); return buy(RIDE[k].name, RIDE[k].price, () => { const r = S.buyRide(k); if (!r) return; r.mine = 1; r.free = { x: PLACE.garage[0] + 6.4, z: PLACE.garage[1] - 5, a: 1.4, v: 0 }; c.sound("buy"); t.step = ""; t.txt = `${r.name} stands outside. ${RIDE[k].text}`; }, p[0] >= p[1] ? k === "donkey" ? "no place in your stable" : "no place in your shed" : ""); }), ["Something else.", () => { t.step = ""; }]];
+    return [["Show me what you have.", () => { t.step = "ride"; t.txt = "Four wheels, three wheels, four legs. My cousin breeds the donkeys."; }], ["I want to sell something.", () => { t.step = "sell"; t.txt = "Half of what it cost. I have to live too."; }], ...(s.combs < 8 ? [buy(`A shaker${s.combs ? ", one more" : ""}`, COMB, () => { c.ACT.comb(); t.txt = "Hook it on a limb and hold on tight. One picker uses one, or you yourself."; })] : []), ...(s.shed < 7 ? [buy("Make my shed bigger", 550, () => { c.ACT.extra("shed"); t.txt = "Two more fit in now."; })] : []), ...(s.stable < 6 ? [buy("Make my stable bigger", 320, () => { c.ACT.extra("stable"); t.txt = "Two more donkeys can sleep there."; })] : []), ["Goodbye.", c.bye]];
+  }
+  return {
+    about,
+    hello(id) {
+      const s = S.s; if (id === "own") { const m = s.press.own; return `${Math.round(m.kg)} kg of olives wait, ${n0(m.oil)} bottles are ready.`; }
+      if (id === "mill" || id === "coop") { const m = s.press[JOBOF[id]], x = m.kg > 1 ? `${Math.round(m.kg)} kg of yours are waiting` : "Nothing of yours is waiting", y = m.oil >= 1 ? `, and ${n0(m.oil)} bottles are ready` : ""; return `${id === "mill" ? pick(["Bom dia. Mind the step.", "Do you smell that? That is money.", "This press is older than both of us."]) : pick(["Good morning. Name and number, please.", "Please do not lean on the tanks."])} ${x}${y}.`; }
+      return { super: "Welcome. People ask for your oil, but they also look at the price.", city: "Come in, come in. In the city they pay for a good story, and for a good oil.", hall: "The mayor, the land office and the post office, that is all me. What do you need?", garage: "If it has wheels, I can fix it. If it has legs, I know somebody." }[id];
+    },
+    sub(id) { return { mill: "The miller", coop: "The cooperative", super: "The supermarket", city: "Oil merchant in the city", hall: "Mayor", garage: "The garage", own: "At the quinta" }[id]; },
+    options(t) { const id = t.w.room; return id === "hall" ? hall(t) : id === "garage" ? garage(t) : JOBOF[id] ? press(t, id) : shop(t, id); },
+    /* what can be done with something that has wheels or legs */
+    ride(t) {
+      const s = S.s, r = t.w.r, o = W.rides.get(r.id), out = []; if (!o) return [["Leave it", c.bye]]; const at = [o.position.x, o.position.z], d = p => Math.hypot(p[0] - at[0], p[1] - at[1]), ol = RIDE[r.kind].job === "olives", crates = d(c.CRATES) < 11, h = c.hands();
+      if (ol && r.load > .5) { for (const q of about(at, 9)) if (q !== r && RIDE[q.kind].job === "olives" && S.kgFree(q) > 1) out.push([`Move the olives to ${c.the(q)}`, () => c.shift(r, q)]); if (crates) out.push(["Unload the olives into the crates", () => c.shift(r, "pile")]); if (!h || h.kg < 31) out.push(["Take a bucket down", () => { c.bye(); c.take(r); }]); }
+      if (ol && crates && s.pile > .5 && S.kgFree(r) > 1) out.push([`Load it from the crates${i(Math.round(Math.min(s.pile, S.kgFree(r))) + " kg")}`, () => c.shift("pile", r)]);
+      if (S.bottles(r) >= 1 && d(PLACE.market) < 17) out.push([`Put the bottles on the stall${i(n0(Math.min(S.bottles(r), S.room("market"))) + " fit")}`, () => { const x = S.toStall(r); c.sound("sell"); W.beat = 0; c.say(`${n0(x)} bottles stand on your stall.`); c.bye(); }, S.room("market") < 1]);
+      if (r.mine && r.by <= 0) out.push([`The others may use it again${r.ob > .5 ? i("there are bottles on it") : ""}`, () => { S.shareRide(r); c.say(`Your drivers can use ${c.the(r)} again.`); c.bye(); }, r.ob > .5]);
+      out.push(["Leave it", c.bye]); return out;
+    },
+    rideText(r) { const d = RIDE[r.kind], ol = d.job === "olives"; return `${ol ? `${Math.round(r.load)} of ${d.cap} kg of olives` : `${n0(r.load)} of ${d.cap} bottles`}${r.ob > .5 ? `, ${n0(r.ob)} bottles` : ""}. ${d.text}`; },
+    /* at home */
+    home() { const h = S.hour, m = (h > 7 ? 31 : 7) - h; return [[`Sleep until morning${i(Math.round(m) + " hours")}`, () => { c.bye(); c.rest(m, 1); }], [`Rest for three hours`, () => { c.bye(); c.rest(3); }], ["Look at the house", () => { c.bye(); c.see({ t: "place", id: "house" }); }], ["Go on working", c.bye]]; }
+  };
+}
