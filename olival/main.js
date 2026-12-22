@@ -1,14 +1,14 @@
 /* Olival: the clock, the fingers and the panels. The farm is in sim.js, the picture in world.js. */
-import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB } from "./sim.js?v=13";
-import { World } from "./world.js?v=13";
-import { TER, PLACE, STOP, VIL, level, slot, height } from "./map.js?v=13";
-import { U } from "./bigtree.js?v=13";
-import * as M from "./people.js?v=13";
-import * as D from "./models.js?v=13";
-import * as T from "./three.min.js?v=13";
-import { walker, moodWord } from "./walk.js?v=13";
-import { chart, NAMES } from "./chart.js?v=13";
-import { pressing, selling } from "./games.js?v=13";
+import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB } from "./sim.js?v=14";
+import { World } from "./world.js?v=14";
+import { TER, PLACE, STOP, VIL, level, slot, height } from "./map.js?v=14";
+import { U } from "./bigtree.js?v=14";
+import * as M from "./people.js?v=14";
+import * as D from "./models.js?v=14";
+import * as T from "./three.min.js?v=14";
+import { walker, moodWord } from "./walk.js?v=14";
+import { chart, NAMES } from "./chart.js?v=14";
+import { pressing, selling } from "./games.js?v=14";
 
 const $ = id => document.getElementById(id), KEY = "olival:save", eur = (x, d) => { const a = Math.abs(x), n = d === undefined ? (a < 100 ? 2 : 0) : d; return (x < 0 ? "−" : "") + "€" + a.toLocaleString("en", { minimumFractionDigits: n, maximumFractionDigits: n }); }, kg = x => Math.round(x) + " kg", li = x => (x < 10 ? x.toFixed(1) : Math.round(x)) + " L", pc = x => Math.round(x * 100) + "%", esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
 const S = new Sim(); try { const t = localStorage.getItem(KEY); if (t) S.load(t); } catch (e) { /* start again */ }
@@ -36,7 +36,7 @@ S.on = (k, x) => {
 };
 
 /* ---- the panels ---- */
-const TABS = { run: "Plans", people: "People", money: "Money" };
+const TABS = { run: "Plans", people: "People", money: "Money", look: "Settings" };
 const bar = (f, c = "") => `<i class="bar ${c}"><u style="width:${Math.max(0, Math.min(1, f)) * 100}%"></u></i>`;
 const slide = (k, name, val, note) => { const [a, b, st] = SLIDERS[k]; return `<label class="sl"><span>${name}<b data-v="${k}">${val}</b></span><input type="range" data-s="${k}" min="${a}" max="${b}" step="${st}" value="${S.s.set[k]}"><em data-n="${k}">${note}</em></label>`; };
 const hhmm = h => String(Math.floor(h) % 24).padStart(2, "0") + ":" + String(Math.floor(h % 1 * 60)).padStart(2, "0");
@@ -58,6 +58,9 @@ const PANEL = {
   run() {
     const s = S.s, has = k => s.rides.some(r => r.kind === k); let h = `<h3>The day</h3>${sl("hours", "Working hours")}${sl("ripe", "Pick when ripe")}${sl("spray", "Pesticide and fertiliser")}<h3>On the road</h3>${sl("donkey", "Donkey leaves when")}${has("pickup") ? sl("pickup", "Pickup leaves when") : ""}${has("tractor") ? sl("tractor", "Tractor leaves when") : ""}${sl("oil", "Oil leaves when")}<h3>Who presses</h3><p class="q">${{ miller: "Your people bring the olives to Senhor Albano at the mill.", coop: "You are in the cooperative. To leave it, go inside and talk to Dona Teresa.", own: "Your people bring the olives to your own press." }[s.set.press]} You can change this at the counter of each press.</p>`;
     return h + `<h3>Selling</h3>${sl("price", "Price of a bottle on the square")}<p class="q">Share of the oil that goes to each:</p>${sl("market", "The square")}${sl("super", "Supermarket")}${sl("city", "City")}`;
+  },
+  look() {
+    const s = S.s, k = s.set.sight === undefined ? (W.small ? 0 : 1) : s.set.sight; return `<h3>Render distance</h3><div class="seg">${["12 m", "28 m", "60 m", "Everything"].map((n, i) => `<button data-a="sight:${i}" class="${i === k ? "on" : ""}">${n}</button>`).join("")}</div><p class="q">${k === 3 ? "Every tree on the land shows all of its olives." : `Trees within ${[12, 28, 60][k]} metres show all of their olives. Further away you see fewer, larger ones.`} Choose less if the picture stutters.</p>`;
   },
   people() {
     const s = S.s, b = S.beds(), f = S.family(); let h = `<p class="q">${s.workers.length} people, ${eur(s.workers.reduce((a, w) => a + S.wage(w), 0), 0)} a day. ${b[0]} of ${b[1]} beds for people from far away are taken.</p>`;
@@ -112,7 +115,7 @@ let way = null, find = null; const mark = p => { way = p; find = null; };
 /* ---- buttons ---- */
 let sure = 0; function done(ok, s = "buy") { play(ok ? s : "no"); W.dirty = true; W.beat = 0; ui(true); return ok; }
 const ACT = {
-  tab: k => tab(k), shut: () => tab(""), close: () => pickOut(null), book: k => { bookDay = k; ui(true); }, buypress: () => { if (done(S.buyPress())) { say("Your press stands. You can press there yourself, or let somebody do it."); pickOut(null); map.shoot(); } }, kid: () => done(!!S.haveKid(), "award"),
+  tab: k => tab(k), sight: k => { S.s.set.sight = +k; W.dirty = true; ui(true); }, shut: () => tab(""), close: () => pickOut(null), book: k => { bookDay = k; ui(true); }, buypress: () => { if (done(S.buyPress())) { say("Your press stands. You can press there yourself, or let somebody do it."); pickOut(null); map.shoot(); } }, kid: () => done(!!S.haveKid(), "award"),
   plantat: i => { if (done(S.plant(+i))) { W.shake[i] = 1; play("up"); } }, askfell: () => { if (sel) { sel.ask = 1; pickOut(sel); } }, spare: () => { if (sel) { sel.ask = 0; pickOut(sel); } }, fell: i => { done(S.fell(+i), "whack"); pickOut(null); }, terrace: k => { if (done(S.buyTerrace(+k))) { W.paint(); map.shoot(); pickOut(null); } }, house: k => done(S.buyHouse(k)), extra: k => done(S.extra(k)), see: (t, id) => pickOut({ t, id: +id }), join: (k, i) => { pickOut(null); walk.play(k, i); },
   find: (t, id) => { tab(""); pickOut(null); way = null; find = { t, id: +id }; map.show(true); }, comb: () => { if (done(S.buyComb()) && join) joinUI(); }, speed: n => { speed = +n; ui(true); }, order: () => { const q = S.s.order; if (q) { mark([q.x, q.z]); map.show(true); } }, goal: () => { const g = goalAt(); if (g) { mark(g); map.show(true); } }, hag: (a, v) => join && join.act && join.act(a, v),
   reset: b => { if (Date.now() - sure > 4000) { sure = Date.now(); say("Press it once more to lose this farm and start again."); return; } localStorage.removeItem(KEY); gone = true; location.reload(); }
