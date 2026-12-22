@@ -79,7 +79,7 @@
   function farming() {
     var o = G.s.org; choice("How you farm", "", [
       { icon: "k01", name: "Conventional", on: !o.on, text: "You know what you get: the same harvest every season. <i>No label, no subsidy." + (o.on ? " You lose the label and this season's subsidy." : "") + "</i>", go: function () { G.organic(false); S.play("buy"); toast("Back to conventional farming."); } },
-      { icon: "organic", name: "Organic", on: o.on, text: "The EU pays a subsidy at the end of every season, 30% on top of what you make. After three seasons you get the label, and oil sells for 50% more. <i>Nobody knows the harvest: from 50% to 135%, new every season. Olive flies come twice as often.</i>", go: function () { G.organic(true); S.play("up"); toast("The grove is now organic. This season: <b>" + G.harvest() + " harvest</b>."); } }]);
+      { icon: "organic", name: "Organic", on: o.on, text: "The EU pays a subsidy at the end of every season, 30% on top of what you make. After three seasons you get the label, and oil sells for 50% more. <i>Nobody knows the harvest: from " + (G.s.lab.done.genes ? 75 : 50) + "% to 135%, new every season. Olive flies come twice as often.</i>", go: function () { G.organic(true); S.play("up"); toast("The grove is now organic. This season: <b>" + G.harvest() + " harvest</b>."); } }]);
   }
 
   /* ---- upgrades, orders, tiles, estate ---- */
@@ -110,23 +110,43 @@
     }
     orRows.forEach(function (r) { var q = r[1]; put(r[2], (q.on ? lit(q.have) + " delivered, " : "") + clock(q.t) + " left"); r[3].style.width = q.have / q.litres * 100 + "%"; if (r[4]) { var ok = G.s.acid <= q.acid; put(r[4], "Acidity at most " + q.acid.toFixed(1) + "%" + (ok ? "" : ", yours is " + G.s.acid.toFixed(2) + "%")); r[4].style.color = ok ? "var(--olive)" : ""; } });
   }
-  var TI = $("p-tiles"), mural = null, tiSig = -1, tiSel = -1;
-  TI.innerHTML = "<p class=soft id=ti-n></p><canvas id=mural width=1120 height=840></canvas><p id=ti-t></p>";
-  $("mural").onclick = function (e) { var b = e.target.getBoundingClientRect(); tiSel = Math.floor((e.clientX - b.left) / b.width * 8) + 8 * Math.floor((e.clientY - b.top) / b.height * 6); tiSig = -1; tiles(); };
+  var TI = $("p-tiles"), tiSig = -1, tiSel = -1, walls = [{ n0: 0, rows: 6, art: "mural" }, { n0: 48, rows: 3, art: "mural2" }];
+  TI.innerHTML = "<p class=soft id=ti-n></p><p id=ti-t></p>";
+  walls.forEach(function (w) { var c = w.c = el("canvas", "mural"); c.width = 1120; c.height = w.rows * 140; TI.append(c); c.onclick = function (e) { var b = c.getBoundingClientRect(); tiSel = w.n0 + Math.floor((e.clientX - b.left) / b.width * 8) + 8 * Math.floor((e.clientY - b.top) / b.height * w.rows); tiSig = -1; tiles(); }; });
   function tiles() {
-    var n = G.f.tiles; if (tiSig === n) return; tiSig = n; mural = mural || OlvArt.mural(140); var c = $("mural"), x = c.getContext("2d"), z = 140; x.fillStyle = "#c6d3ea"; x.fillRect(0, 0, 1120, 840);
-    D.achievements.forEach(function (a, i) { var u = i % 8 * z, v = Math.floor(i / 8) * z; if (G.s.ach[a.id]) x.drawImage(mural, u, v, z, z, u + 2, v + 2, z - 4, z - 4); else { x.fillStyle = "#f8f4e9"; x.fillRect(u + 2, v + 2, z - 4, z - 4); x.strokeStyle = "#d3dced"; x.lineWidth = 4; x.beginPath(); x.moveTo(u + 70, v + 30); x.lineTo(u + 110, v + 70); x.lineTo(u + 70, v + 110); x.lineTo(u + 30, v + 70); x.closePath(); x.stroke(); } if (i === tiSel) { x.strokeStyle = "#dda31f"; x.lineWidth = 9; x.strokeRect(u + 5, v + 5, z - 10, z - 10); } });
+    var n = G.f.tiles; if (tiSig === n) return; tiSig = n;
+    walls.forEach(function (w) {
+      w.img = w.img || OlvArt[w.art](140); var x = w.c.getContext("2d"), z = 140; x.fillStyle = "#c6d3ea"; x.fillRect(0, 0, 1120, w.c.height);
+      D.achievements.slice(w.n0, w.n0 + w.rows * 8).forEach(function (a, i) { var u = i % 8 * z, v = Math.floor(i / 8) * z; if (G.s.ach[a.id]) x.drawImage(w.img, u, v, z, z, u + 2, v + 2, z - 4, z - 4); else { x.fillStyle = "#f8f4e9"; x.fillRect(u + 2, v + 2, z - 4, z - 4); x.strokeStyle = "#d3dced"; x.lineWidth = 4; x.beginPath(); x.moveTo(u + 70, v + 30); x.lineTo(u + 110, v + 70); x.lineTo(u + 70, v + 110); x.lineTo(u + 30, v + 70); x.closePath(); x.stroke(); } if (w.n0 + i === tiSel) { x.strokeStyle = "#dda31f"; x.lineWidth = 9; x.strokeRect(u + 5, v + 5, z - 10, z - 10); } });
+    });
     put($("ti-n"), n + " of " + D.achievements.length + " tiles. Each one makes everything work 1% faster."); var a = D.achievements[tiSel]; html($("ti-t"), a ? "<b>" + a.name + "</b><br>" + a.text + (G.s.ach[a.id] ? " Done." : "") : "Tap a tile to see what it is for.");
+  }
+  var LA = $("p-lab"), laSig = "", laRun = null;
+  function lab() {
+    var b = G.s.lab, open = G.s.total >= 5e4, sig = [Object.keys(b.done).length, b.on, b.auto, open].join();
+    if (sig !== laSig || !LA.firstChild) {
+      laSig = sig; LA.innerHTML = ""; laRun = null; LA.append(el("p", "soft", open ? "One project at a time. It goes on while you are away, and what is known stays known when the quinta is handed down." : "The laboratory opens when you have earned €50,000 in all."));
+      if (!open) return; var ahead = 0;
+      if (b.done.steward) { var w = el("div", "btns"); w.append(button("Robot steward: " + (b.auto ? "on" : "off"), function () { b.auto = !b.auto; S.play("buy"); lab(); })); LA.append(w); }
+      D.lab.forEach(function (l) {
+        var done = b.done[l.id], on = b.on === l.id; if (!done && !on && ++ahead > 4) return;
+        var h = el("button", "row lab" + (done ? " can off" : on ? " kit off" : ""), "<img alt='' src='" + icon(l.icon) + "'><span><span class=n>" + l.name + "</span><span class=d>" + l.text + (done || on ? "" : " Takes " + l.mins + " minutes.") + "</span>" + (on ? "<span class=prog><span></span></span>" : "") + "</span><span class=c>" + (done ? "Known" : on ? "" : eur(l.cost)) + "</span>");
+        if (on) laRun = { l: l, c: h.querySelector(".c"), p: h.querySelector(".prog span") };
+        if (!done && !on) { h._l = l; h.onclick = function () { if (G.study(l)) { S.play("up"); refresh(); } else { S.play("no"); if (b.on) toast("Finish the project that is running first."); } }; }
+        if (on && LA.children[1]) LA.insertBefore(h, LA.children[1]); else LA.append(h);
+      });
+    }
+    if (laRun) { put(laRun.c, clock(b.left)); laRun.p.style.width = (1 - b.left / laRun.l.mins / 60) * 100 + "%"; } [].forEach.call(LA.children, function (h) { if (h._l) cls(h, "can", !b.on && h._l.cost <= G.s.money); });
   }
   var ES = $("p-estate"), esSig = "", sure = false;
   function estate() {
     var s = G.s, g = G.rootsFor(), sig = [g, s.roots, s.spent, s.cult.join(), Object.keys(s.heir).join(), sure, D.cultivars.filter(function (c) { return s.total >= c.need; }).length].join();
     if (sig !== esSig || !ES.firstChild) {
-      esSig = sig; ES.innerHTML = "<h2>Hand down the quinta</h2><p>Give it to the next generation. Money, helpers and upgrades start again. Tiles and heirlooms stay, and you gain <b>roots</b>: each one makes everything work 5% faster, for ever.</p><p id=es-r></p>";
+      esSig = sig; ES.innerHTML = "<h2>Hand down the quinta</h2><p>Give it to the next generation. Money, helpers and upgrades start again. Tiles and heirlooms stay, and you gain <b>roots</b>: each of the first 60 makes everything work 5% faster, for ever, and later ones a little less.</p><p id=es-r></p>";
       var w = el("div", "btns"), b = el("button", "btn main", g < 1 ? "Not enough earned yet" : sure ? "Yes, hand it down for " + g + (g > 1 ? " roots" : " root") : "Hand it down: +" + g + (g > 1 ? " roots" : " root")); b.disabled = g < 1; w.append(b); if (sure) { var no = el("button", "btn", "Not yet"); no.onclick = function () { sure = false; estate(); }; w.append(no); } ES.append(w);
       b.onclick = function () { if (!sure) { sure = true; estate(); return; } sure = false; var got = G.handDown(); S.play("award"); save(); upSig = orSig = "?"; refresh(); toast("Generation <b>" + G.s.gen + "</b> takes over with " + got + " new roots."); };
       ES.append(el("h2", "", "Olive variety")); D.cultivars.forEach(function (c) { var open = s.total >= c.need, on = s.cult.indexOf(c.id) >= 0, r = el("button", "row" + (open ? " can" : " off"), open ? "<img alt='' src='" + icon("leaf") + "'><span><span class=n>" + c.name + "</span><span class=d>" + c.eff + ". " + c.text + "</span></span><span class=c>" + (on ? "Growing" : "Grow") + "</span>" : "<span class=q>?</span><span><span class=n>Another variety</span><span class=d>Earn " + eur(c.need) + " in all</span></span><span></span>"); if (open) r.onclick = function () { if (!on) { G.grow(c.id); S.play("buy"); refresh(); } }; ES.append(r); });
-      ES.append(el("h2", "", "Heirlooms")); ES.append(el("p", "soft", "You have " + G.rootsLeft() + " roots to spend. Spent roots keep their 5%."));
+      ES.append(el("h2", "", "Heirlooms")); ES.append(el("p", "soft", "You have " + G.rootsLeft() + " roots to spend. Spent roots keep their bonus."));
       D.heirlooms.forEach(function (h) { var own = s.heir[h.id], can = !own && G.rootsLeft() >= h.cost, r = el("button", "row" + (can || own ? " can" : ""), "<img alt='' src='" + icon("ancient") + "'><span><span class=n>" + h.name + "</span><span class=d>" + h.text + "</span></span><span class=c>" + (own ? "Yours" : h.cost + (h.cost > 1 ? " roots" : " root")) + "</span>"); r.onclick = function () { if (G.buyHeir(h)) { S.play("up"); refresh(); } else if (!own) S.play("no"); }; ES.append(r); });
       ES.append(el("h2", "", "The books")); ES.append(el("div", "stats")); ES.lastChild.id = "es-s";
     }
@@ -161,7 +181,7 @@
       put(r.o, own ? String(own) : ""); put(r.c, eur(cost) + (n > 1 ? " ×" + n : "")); cls(r.r, "can", cost <= s.money); put(r.d, "+" + (b.stage < 2 ? kg(one) : b.stage === 2 ? lit(one * G.f.yield) : lit(one * .15)) + "/s each");
     });
     var ups = D.upgrades.filter(function (u) { return u.cost <= s.money && G.upVisible(u); }).length; put($("n-up"), ups ? String(ups) : ""); var wait = s.orders.filter(function (o) { return !o.on; }).length; put($("n-or"), wait ? String(wait) : ""); put($("n-es"), G.rootsLeft() && D.heirlooms.some(function (h) { return !s.heir[h.id] && h.cost <= G.rootsLeft(); }) ? "!" : "");
-    if (page === "up") upgrades(); if (page === "orders") orders(); if (page === "tiles") tiles(); if (page === "estate") estate();
+    if (page === "up") upgrades(); if (page === "orders") orders(); if (page === "tiles") tiles(); if (page === "estate") estate(); if (page === "lab") lab(); var free = !s.lab.on && s.total >= 5e4 && D.lab.filter(function (l) { return !s.lab.done[l.id]; }).slice(0, 4).some(function (l) { return l.cost <= s.money; }); put($("n-la"), free ? "!" : ""); if (s.lab.done.leaf) { var tip = G.advice(); D.buildings.forEach(function (b) { cls(rows[b.id].r, "best", b === tip); }); }
     var bf = s.buffs.map(function (b) { return "<span style='--p:" + Math.round(b.t / b.max * 100) + "%'>" + b.name + " " + Math.ceil(b.t) + "</span>"; }); if (s.fly > 0) bf.unshift("<span class=bad>Olive fly</span>"); html($("buffs"), bf.join(""));
     var m = $("hold"); m.hidden = s.total < 3000; put(m, s.broker && G.f.broker ? "Broker sells" : s.hold ? "Holding oil" : "Selling"); m.setAttribute("aria-pressed", !s.hold);
   }
@@ -182,16 +202,17 @@
   function flyer(kind, k, hit) { var b = el("button", "flyer " + kind, "<img alt='' src='" + icon(kind) + "'>"); b.setAttribute("aria-label", kind === "gold" ? "Golden olive" : "Olive fly"); spot(b, k); b.addEventListener("pointerdown", function (e) { e.stopPropagation(); b._hit = 1; hit(); }); b.onclick = function () { if (!b._hit) hit(); }; $("panels").append(b); return b; }
   function visitors(dt) {
     var s = G.s; if (s.step < 6) return;
-    if (gold) { gold.t -= dt; if (gold.t <= 0) { gold.e.remove(); gold = null; } }
-    else { s.nextGold -= dt * G.f.luck; if (s.nextGold <= 0) { s.nextGold = 110 + Math.random() * 120; gold = { t: 14, e: flyer("gold", null, function () { if (!gold) return; gold.e.remove(); gold = null; S.wake(); S.play("gold"); var g = G.golden(); toast("<b>" + g[0] + "</b><br>" + (typeof g[1] === "number" ? eur(g[1]) : g[1])); refresh(); }) }; } }
+    if (gold) { gold.t -= dt; if (s.lab.done.magpie && gold.t < 6) gold.take(); else if (gold.t <= 0) { gold.e.remove(); gold = null; } }
+    else { s.nextGold -= dt * G.f.luck; if (s.nextGold <= 0) { s.nextGold = 110 + Math.random() * 120; var take = function () { if (!gold) return; gold.e.remove(); gold = null; S.wake(); S.play("gold"); var g = G.golden(); toast("<b>" + g[0] + "</b><br>" + (typeof g[1] === "number" ? eur(g[1]) : g[1])); refresh(); }; gold = { t: 14, take: take, e: flyer("gold", null, take) }; } }
     if (s.fly > 0) { if (!fly) { fly = { t: 0, e: flyer("fly", 0, function () { if (!fly) return; fly.e.remove(); fly = null; G.s.fly = 0; G.s.st.flies++; S.wake(); S.play("buzz"); G.calc(); refresh(); }) }; } fly.t += dt; if (fly.t > 1.3 && !calm) { fly.t = 0; spot(fly.e, 0); } }
-    else { if (fly) { fly.e.remove(); fly = null; } if (s.quality) { s.nextFly -= dt * (s.org.on ? 2 : 1); if (s.nextFly <= 0) { s.nextFly = 260 + Math.random() * 260; s.fly = 60; toast("An olive fly. The grove works 30% slower until you chase it off."); } } }
+    else { if (fly) { fly.e.remove(); fly = null; } if (s.quality) { s.nextFly -= dt * (s.org.on ? 2 : 1); if (s.nextFly <= 0) { s.nextFly = 260 + Math.random() * 260; if (s.lab.done.scare) { s.st.flies++; toast("The scarecrow drone chased off an olive fly."); return; } s.fly = 60; toast("An olive fly. The grove works 30% slower until you chase it off."); } } }
   }
   G.on = function (what, a) {
     if (what === "ach") { toast("New tile: <b>" + a.name + "</b>"); S.play("award"); }
     if (what === "filled") { toast(a.who + " paid <b>" + eur(a.pay) + "</b>"); S.play("sell"); }
     if (what === "lost") toast(a.who + " got tired of waiting."); if (what === "order" && page !== "orders") S.play("note");
     if (what === "age") { toast("<b>" + D.ages[a] + "</b> begins. Everything works 15% faster."); S.play("award"); }
+    if (what === "lab") { toast("Now known: <b>" + a.name + "</b>"); S.play("award"); }
     if (what === "label") { toast("You have the <b>organic label</b>. Oil sells for 50% more."); S.play("award"); }
     if (what === "subsidy") { toast("EU subsidy: <b>" + eur(a) + "</b><br>New season: " + G.harvest() + " harvest, " + Math.round(G.s.org.luck * 100) + "%"); S.play("sell"); }
     if (what === "quality") toast("People now ask about <b>acidity</b>. Olives that wait too long go sour. Under 0.8% is extra virgin and pays more.");
@@ -214,7 +235,7 @@
   function apply() { var q = set(); S.on = q.sound; S.setMusic(q.music); if (!!q.plain !== OlvArt.isPlain()) look(); $("snd").setAttribute("aria-pressed", q.sound); $("mus").setAttribute("aria-pressed", q.music); }
   function look() {
     var on = !!set().plain; OlvArt.setPlain(on); document.body.classList.toggle("plain", on); icon.clear(); panels.forEach(function (p) { p.w = 0; });
-    D.buildings.forEach(function (b) { rows[b.id].r.querySelector("img").src = icon(b.id); }); UP.innerHTML = ES.innerHTML = OR.innerHTML = ""; upSig = esSig = orSig = "?"; refresh();
+    D.buildings.forEach(function (b) { rows[b.id].r.querySelector("img").src = icon(b.id); }); UP.innerHTML = ES.innerHTML = OR.innerHTML = LA.innerHTML = ""; upSig = esSig = orSig = "?"; refresh();
   }
   function sound() { set().sound = !set().sound; apply(); S.wake(); S.play("pick"); } function music() { set().music = !set().music; S.wake(); apply(); }
   $("snd").onclick = sound; $("mus").onclick = music;
@@ -230,7 +251,7 @@
   }
   function jobStep(dt) {
     if (!job || job.wait) return; var n = Math.max(1, Math.ceil(dt / .009)), end = false; for (var i = 0; i < n && !end; i++) end = job.j.step(dt / n); job.draw(); if (!end) return;
-    var sc = job.j.score(), k = job.k, pay = G.job(k, sc), w = job.bt; job.wait = true; w.innerHTML = ""; var what = ["the grove works " + num(1 + 2 * sc) + " times as fast", "the road works " + num(1 + 2 * sc) + " times as fast", "the mill works " + num(1 + 1.5 * sc) + " times as fast and acidity is lower", "oil sells for " + Math.round(sc * 100) + "% more"][k];
+    if (job.j.dbl) G.s.st.dbl++; var sc = job.j.score(), k = job.k, pay = G.job(k, sc), w = job.bt; job.wait = true; w.innerHTML = ""; var what = ["the grove works " + num(1 + 2 * sc) + " times as fast", "the road works " + num(1 + 2 * sc) + " times as fast", "the mill works " + num(1 + 1.5 * sc) + " times as fast and acidity is lower", "oil sells for " + Math.round(sc * 100) + "% more"][k];
     job.p.innerHTML = "<span class=big>" + Math.round(sc * 100) + "%</span><br>" + (sc > 0 ? "You earned <b>" + eur(pay) + "</b>." + (sc > .15 ? " For 90 seconds " + what + "." : "") : k === 1 ? "The olives did not make it to the mill." : "Better luck next time."); w.append(button("Back to the quinta", close, "main")); S.play(sc > .6 ? "award" : "up"); refresh();
   }
   addEventListener("keydown", function (e) {

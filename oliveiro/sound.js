@@ -19,22 +19,22 @@
   /* a cupful of olives tumbling onto a pile: a brush of leaves, then many small dull knocks, close together at first,
      then a few late ones that bounce. Painted sample by sample; n = how many olives, returns mono samples */
   /* what they fall into: cloth and wicker, black plastic buckets, crates, deep bins. size: lower knocks; ring: how much the empty vessel hums, and where */
-  var MAT = [{ size: 1, ring: 0, f: 200 }, { size: 1.12, ring: 1.1, f: 285 }, { size: .92, ring: .5, f: 520 }, { size: 1.3, ring: 1.5, f: 165 }, { size: 1.3, ring: 1.3, f: 190 }];
+  var MAT = [{ size: 1, ring: 0, f: 120 }, { size: 1.05, ring: .9, f: 175 }, { size: .9, ring: .35, f: 260 }, { size: 1.25, ring: 1.1, f: 112 }, { size: 1.2, ring: .9, f: 130 }, { size: 1.1, ring: .8, f: 150 }, { size: 1.3, ring: 1.1, f: 105 }];
   function tumble(sr, n, len, mat) {
     mat = MAT[mat || 0];
     var N = Math.floor(sr * len), d = new Float32Array(N), i, k, lp = 0, hp = 0;
-    if (n > 5) for (i = 0; i < sr * .16; i++) { var w = Math.random() * 2 - 1; lp += (w - lp) * .45; hp += (lp - hp) * .12; var u = i / (sr * .16); d[i] += (lp - hp) * .1 * Math.sin(Math.PI * Math.sqrt(u)) * (.6 + .4 * Math.sin(i / sr * 190)); }
+    if (n > 5) for (i = 0; i < sr * .16; i++) { var w = Math.random() * 2 - 1; lp += (w - lp) * .45; hp += (lp - hp) * .12; var u = i / (sr * .16); d[i] += (lp - hp) * .04 * Math.sin(Math.PI * Math.sqrt(u)) * (.6 + .4 * Math.sin(i / sr * 190)); }
     function knock(t, v, size) {
-      var a = Math.floor(t * sr), f = (400 + Math.random() * 420) / size, f2 = f * (2.2 + Math.random() * .5), dec = .011 + Math.random() * .013 * size, m = Math.min(N - a, Math.floor(sr * dec * 7)), low = 0, ph = Math.random() * .6;
-      for (k = 0; k < m; k++) { var q = k / sr, e = Math.exp(-q / dec), on = Math.min(1, q / .0007); low += (Math.random() * 2 - 1 - low) * .3;
-        d[a + k] += v * on * (Math.sin(6.283 * f * q * (1 + .35 * e) + ph) * e * .75 + Math.sin(6.283 * f2 * q) * Math.exp(-q / (dec * .4)) * .38 + low * Math.exp(-q / (dec * .3)) * 1.3); }
+      var a = Math.floor(t * sr), f = (125 + Math.random() * 95) / size, f2 = f * (1.9 + Math.random() * .4), dec = .026 + Math.random() * .02 * size, m = Math.min(N - a, Math.floor(sr * dec * 7)), low = 0, ph = Math.random() * .6;
+      for (k = 0; k < m; k++) { var q = k / sr, e = Math.exp(-q / dec), on = Math.min(1, q / .0007); low += (Math.random() * 2 - 1 - low) * .16;
+        d[a + k] += v * on * (Math.sin(6.283 * f * (q + .55 * dec * (1 - e)) + ph) * e * 1.15 + Math.sin(6.283 * f2 * q) * Math.exp(-q / (dec * .4)) * .42 + low * Math.exp(-q / (dec * .16)) * .5); }
     }
     for (i = 0; i < n; i++) {
       var t = (n > 5 ? .045 : .004) + Math.pow(Math.random(), 1.5) * (len - .2) * .72, v = (.3 + Math.random() * .7) * (1 - .55 * t / len), z = (.8 + Math.random() * .5) * mat.size;
       knock(t, v, z); if (Math.random() < .5) { var g = .045 + Math.random() * .035; knock(Math.min(len - .1, t + g), v * .35, z * .92); if (Math.random() < .5) knock(Math.min(len - .1, t + g * 1.6), v * .16, z * .88); }
     }
     if (mat.ring) { var R = Math.exp(-1 / (sr * .028)), co = 2 * R * Math.cos(6.283 * mat.f / sr), y1 = 0, y2 = 0, g = mat.ring * .035; for (i = 0; i < N; i++) { var y = d[i] * g + co * y1 - R * R * y2; y2 = y1; y1 = y; d[i] += y; } }
-    var top = 0; for (i = 0; i < N; i++) { d[i] = Math.tanh(d[i] * .9); top = Math.max(top, Math.abs(d[i])); }
+    var top = 0; for (i = 0; i < N; i++) { d[i] = Math.tanh(d[i] * 1.5); top = Math.max(top, Math.abs(d[i])); }
     for (i = 0; i < N; i++) d[i] *= .9 / top * Math.min(1, (N - i) / (sr * .03)); return d;
   }
   var cups = {}, turn = 0;
@@ -47,7 +47,7 @@
   S._tumble = tumble;
   var last = {}, scale = [69, 71, 72, 74, 76, 77, 80, 81], pick = 0;
   var FX = {
-    pick: function () { olives(24, .62, .85); }, olive: function () { olives(3, .3, .8); },
+    pick: function () { olives(17, .62, 1); }, olive: function () { olives(3, .32, .9); },
     whack: function () { tone(330, 120, .07, .4, "triangle"); tone(900, 420, .03, .16, "square"); },
     note: function () { pick = (pick + 1 + Math.floor(Math.random() * 3)) % scale.length; pluck(scale[pick], 0, .3); },
     drive: function () { tone(210, 90, .06, .3, "triangle"); setTimeout(function () { if (S.on) tone(180, 80, .06, .24, "triangle"); }, 85); },

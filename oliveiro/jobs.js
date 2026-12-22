@@ -28,7 +28,7 @@
         c.ol.splice(c.ol.length - k, k).forEach(function (o) { m.fall.push({ x: c.x + o[0], y: c.y + o[1], vx: (Math.random() - .5) * 90, vy: -50 - Math.random() * 70, r: Math.random() * 6, g: 268 + Math.random() * 16 }); });
       });
       this.cl = this.cl.filter(function (c) { return c.ol.length; }); this.got += n;
-      if (n) { this.say.push({ s: "+" + n + (hits > 1 ? " double!" : ""), x: a, y: b - 24, t: 0, c: C.b6 }); root.OlvSound.play("pick"); } else this.say.push({ s: green ? "Still green" : "Only leaves", x: a, y: b - 24, t: 0, c: C.red });
+      if (n) { this.say.push({ s: "+" + n + (hits > 1 ? (this.dbl = 1, " double!") : ""), x: a, y: b - 24, t: 0, c: C.b6 }); root.OlvSound.play("pick"); } else this.say.push({ s: green ? "Still green" : "Only leaves", x: a, y: b - 24, t: 0, c: C.red });
     },
     step: function (dt) {
       this.t += dt; this.next -= dt; this.sh = Math.max(0, this.sh - dt * 4); this.rest = Math.max(0, this.rest - dt); this.early = Math.max(0, (this.early || 0) - dt); this.sw = Math.min(1, this.sw + dt / .13);

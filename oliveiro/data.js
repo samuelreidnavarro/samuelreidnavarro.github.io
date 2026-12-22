@@ -18,7 +18,9 @@
       ["shaker", "Trunk shaker", "Vibrador", "Grabs the trunk and says good morning.", ["Rubber jaws", "Umbrella catcher", "Second gear", "Earthquake permit"]],
       ["straddle", "Straddle harvester", "Máquina cavalgante", "Drives over the whole row, politely.", ["Night lights", "Wider hedgerows", "Row memory", "It hums fado"]],
       ["alqueva", "Alqueva grove", "Olival de regadio", "Drip water and trees to the horizon.", ["Drip lines", "Soil probes", "Second reservoir", "Horizon extension"]],
-      ["ancient", "Thousand-year tree", "Oliveira milenar", "It has seen Romans. It was not impressed.", ["Leave it alone", "Ask its advice", "Its older brother", "It remembers the sea"]]
+      ["ancient", "Thousand-year tree", "Oliveira milenar", "It has seen Romans. It was not impressed.", ["Leave it alone", "Ask its advice", "Its older brother", "It remembers the sea"]],
+      ["robots", "Robot swarm", "Enxame de robôs", "Each one has a name. They insisted.", ["Softer fingers", "Night vision", "Self-repair", "They hum in thirds"]],
+      ["tower", "Vertical grove", "Olival vertical", "Forty floors of trees and one lift.", ["Sun mirrors", "Second lift", "Bees on every floor", "Above the clouds"]]
     ],
     [
       ["donkey", "Donkey", "Burro", "Knows the way. Disagrees with the time.", ["Carrots", "New shoes", "A second opinion", "Donkey foreman"]],
@@ -28,7 +30,9 @@
       ["lorry", "Lorry", "Camião", "Olives to the brim, tarpaulin flapping.", ["Tipping bed", "Via Verde tag", "Double shift", "Convoy"]],
       ["rabelo", "Rabelo boat", "Barco rabelo", "It used to carry port. It was bored.", ["Broader sail", "Longer oar", "River lights", "Tide timetable"]],
       ["train", "Olive train", "Comboio", "One line, one whistle, forty wagons.", ["More wagons", "Electrified line", "Skip the small stations", "On time, once"]],
-      ["airship", "Olive airship", "Dirigível", "Shaped like the cargo.", ["Lighter crates", "Tailwind contract", "Rooftop landing", "Second moon"]]
+      ["airship", "Olive airship", "Dirigível", "Shaped like the cargo.", ["Lighter crates", "Tailwind contract", "Rooftop landing", "Second moon"]],
+      ["cargo", "Cargo drones", "Drones de carga", "The storks have filed a complaint.", ["Bigger rotors", "Formation flying", "Charging on chimneys", "Storks join the team"]],
+      ["tube", "Vacuum tube", "Tubo de vácuo", "Beja to Porto in nine minutes.", ["Smoother bends", "Double tube", "No stop in Entroncamento", "Arrives before it leaves"]]
     ],
     [
       ["mortar", "Stone mortar", "Pilão", "Arms, stone, patience.", ["Heavier pestle", "Taller stool", "Both cousins", "Patience, bottled"]],
@@ -38,7 +42,9 @@
       ["malaxer", "Paste mixer", "Batedeira", "Stirs slowly until the droplets meet.", ["Warm jacket", "Slow blades", "Lids closed", "Six in a row"]],
       ["decanter", "Decanter", "Decanter centrífugo", "Three thousand turns a minute, no spills.", ["Two phases", "Finer scroll", "Night operator", "Spins itself awake"]],
       ["coop", "Cooperative mill", "Lagar cooperativo", "Everyone queues. Everyone has an opinion.", ["Second weighbridge", "Numbered tickets", "Coffee machine", "The queue moves"]],
-      ["cathedral", "Oil cathedral", "Catedral do azeite", "The nave is stainless steel.", ["Choir of pumps", "Rose window", "Gold cupola", "Vespers at 27 degrees"]]
+      ["cathedral", "Oil cathedral", "Catedral do azeite", "The nave is stainless steel.", ["Choir of pumps", "Rose window", "Gold cupola", "Vespers at 27 degrees"]],
+      ["sonic", "Ultrasound press", "Prensa de ultrassons", "Asks the oil to come out, very fast.", ["Second octave", "Tuned to A", "Bats as consultants", "Perfect fifth"]],
+      ["mind", "Thinking mill", "Lagar pensante", "It has read every recipe for cod.", ["More memory", "A sense of smell", "It dreams of olives", "It writes poems at night"]]
     ],
     [
       ["door", "Kitchen door", "À porta", "Bring your own bottle.", ["Bigger funnel", "A sign on the road", "Free taste of bread", "Everyone's cousin"]],
@@ -48,11 +54,13 @@
       ["cannery", "Sardine cannery", "Conserveira", "Ten thousand small tins, all thirsty.", ["Tomato version", "Pretty labels", "Vintage sardines", "Gift shop"]],
       ["super", "Supermarket", "Supermercado", "Aisle seven smells better now.", ["End of the aisle", "Loyalty card", "Five-litre jug", "Aisles six to nine"]],
       ["ship", "Export ship", "Exportação", "Next stop, São Paulo.", ["More containers", "Newark stop", "Macau stop", "The whole fleet"]],
-      ["embassy", "Oil embassy", "Embaixada do azeite", "Diplomatic relations with butter are suspended.", ["Bread attaché", "Tasting summit", "Treaty of Moura", "Butter surrenders"]]
+      ["embassy", "Oil embassy", "Embaixada do azeite", "Diplomatic relations with butter are suspended.", ["Bread attaché", "Tasting summit", "Treaty of Moura", "Butter surrenders"]],
+      ["printer", "Flavour printer", "Impressora de sabores", "Prints the oil your grandfather remembers.", ["Pepper cartridge", "Memory scanner", "Bread printer", "Prints grandfathers"]],
+      ["moon", "Moon tasca", "Tasca lunar", "The cod floats. So does the bill.", ["Magnetic plates", "View of the Alentejo", "Crater terrace", "Mars wants one too"]]
     ]
   ];
-  var COST = [15, 170, 2100, 28e3, 4e5, 6e6, 9.5e7, 1.6e9];
-  var RATE = [0.5, 3.5, 26, 200, 1500, 11500, 9e4, 7.5e5];
+  var COST = [15, 170, 2100, 28e3, 4e5, 6e6, 9.5e7, 1.6e9, 3e10, 6e11];
+  var RATE = [0.5, 3.5, 26, 200, 1500, 11500, 9e4, 7.5e5, 6.5e6, 5.8e7];
   var CMUL = [1, 0.9, 1.15, 1.05];
   var AT = [5, 25, 50, 100], UPCOST = [18, 330, 9000, 7e6];
 
@@ -67,15 +75,15 @@
     });
   });
 
-  /* The tools of each stage grow up in five steps; each step makes the stage 30% faster and changes the picture.
+  /* The tools of each stage grow up in seven steps; each step makes the stage 30% faster and changes the picture.
      When all four stages have taken a step, a new age begins and everything works 15% faster. */
   var kits = [
-    [["Wicker baskets", ""], ["Black plastic buckets", "Light, ugly, never break"], ["Ventilated crates", "The olives can breathe"], ["Bulk bins", "Half a tonne at a time"], ["Drone and soil sensors", "Every tree has a file"]],
-    [["Dirt track", ""], ["Cobbled road", "Slow, but no more mud"], ["Tarmac", "No more lost teeth"], ["Motorway", "With a toll, of course"], ["Electric road", "Charged by the wind on the hill"]],
-    [["Oil lamps and mules", ""], ["Diesel engine", "The mule retires with honours"], ["Electric motors", "Light in every corner"], ["Stainless steel", "Clean enough to eat from"], ["Screens and sensors", "The mill sends you messages"]],
-    [["Clay jugs", ""], ["Tin cans", "They stack, they shine"], ["Plastic jugs", "Five litres with a handle"], ["Labelled bottles", "Now it is a gift"], ["Bottles with a code", "Scan it and meet the tree"]]
+    [["Wicker baskets", ""], ["Black plastic buckets", "Light, ugly, never break"], ["Ventilated crates", "The olives can breathe"], ["Bulk bins", "Half a tonne at a time"], ["Drone and soil sensors", "Every tree has a file"], ["Picking robots", "They say good morning to each olive"], ["Climate dome", "It is always October inside"]],
+    [["Dirt track", ""], ["Cobbled road", "Slow, but no more mud"], ["Tarmac", "No more lost teeth"], ["Motorway", "With a toll, of course"], ["Electric road", "Charged by the wind on the hill"], ["Driverless road", "The traffic finally listens"], ["Magnetic road", "Wheels are for museums"]],
+    [["Oil lamps and mules", ""], ["Diesel engine", "The mule retires with honours"], ["Electric motors", "Light in every corner"], ["Stainless steel", "Clean enough to eat from"], ["Screens and sensors", "The mill sends you messages"], ["Sound waves", "No heat, no pressure, just a hum"], ["Olive hologram", "You see the oil before it exists"]],
+    [["Clay jugs", ""], ["Tin cans", "They stack, they shine"], ["Plastic jugs", "Five litres with a handle"], ["Labelled bottles", "Now it is a gift"], ["Bottles with a code", "Scan it and meet the tree"], ["Edible capsules", "Nothing left to recycle"], ["Floating drops", "Gravity is optional"]]
   ];
-  var KITCOST = [0, 2500, 5e5, 2.5e8, 1.5e11], ages = ["The old ways", "The age of plastic", "The age of tarmac", "The age of steel", "The age of sensors"];
+  var KITCOST = [0, 2500, 5e5, 2.5e8, 1.5e11, 1.2e14, 1e17], ages = ["The old ways", "The age of plastic", "The age of tarmac", "The age of steel", "The age of sensors", "The age of robots", "The day after tomorrow"];
 
   /* Who buys the oil. swing: how much of the daily price they follow */
   var channels = [
@@ -151,6 +159,22 @@
     { id: "h12", cost: 70, name: "The first tree", text: "Everything works three times as fast.", fx: { all: 3 } }
   ];
 
+  /* The laboratory: one project at a time, runs by itself, also while you are away. What is known stays known for every generation. */
+  var lab = [
+    { id: "leaf", icon: "leaf", cost: 1.5e5, mins: 2, name: "Leaf reader", text: "A star marks the best helper to buy next." },
+    { id: "scare", icon: "k04", cost: 2e6, mins: 4, name: "Scarecrow drone", text: "Olive flies are chased off by themselves." },
+    { id: "pomace", icon: "stones", cost: 3e7, mins: 6, name: "Power from the stones", text: "Crushed pits heat the mill and move the lorries. Road and mill work 50% faster.", fx: { s1: 1.5, s2: 1.5 } },
+    { id: "genes", icon: "ancient", cost: 4e8, mins: 8, name: "Olive family tree", text: "Acidity falls by 0.10%, and organic harvests never go below 75%.", fx: { acid: .1 } },
+    { id: "deals", icon: "scale", cost: 5e9, mins: 10, name: "Orders that sign themselves", text: "Orders you can fill are accepted for you." },
+    { id: "magpie", icon: "gold", cost: 6e10, mins: 12, name: "Trained magpie", text: "Brings you every golden olive you do not catch yourself." },
+    { id: "sunroof", icon: "sun", cost: 8e11, mins: 14, name: "Transparent solar roof", text: "Everything works 50% faster.", fx: { all: 1.5 } },
+    { id: "oracle", icon: "k24", cost: 1e13, mins: 16, name: "Price forecast", text: "Your price never falls more than 5% below normal." },
+    { id: "steward", icon: "robots", cost: 1.5e14, mins: 18, name: "Robot steward", text: "Hires help for the slowest stage by itself, with small change only. You can switch it off." },
+    { id: "carbon", icon: "alqueva", cost: 3e15, mins: 20, name: "Trees that store carbon", text: "The whole world thanks you. Oil sells for 50% more.", fx: { price: 1.5 } },
+    { id: "clone", icon: "tower", cost: 8e16, mins: 25, name: "Second first tree", text: "Everything works twice as fast.", fx: { all: 2 } },
+    { id: "star", icon: "k26", cost: 5e18, mins: 30, name: "Little sun in the cellar", text: "Everything works three times as fast.", fx: { all: 3 } }
+  ];
+
   var seasons = [
     { id: "autumn", name: "Autumn", text: "Harvest: the grove works 40% faster", stage: 0 },
     { id: "winter", name: "Winter", text: "Mills run all night: the mill works 40% faster", stage: 2 },
@@ -221,6 +245,34 @@
   ach("j2", "The cat owns the mill", "Stroke the cat 50 times.", function (g) { return g.s.st.cat >= 50; });
   ach("j3", "Welcome back", "Return after an hour away.", function (g) { return g.s.st.away >= 3600; });
 
+  /* the second wall */
+  function kitAll(l) { return function (g) { return g.age() >= l; }; }
+  function known(n) { return function (g) { return Object.keys(g.s.lab.done).length >= n; }; }
+  ach("z1", "First experiment", "Finish a project in the laboratory.", known(1));
+  ach("z2", "Half a professor", "Finish 6 laboratory projects.", known(6));
+  ach("z3", "Professor", "Finish all 12 laboratory projects.", known(12));
+  ach("z4", "Plastic fantastic", "Reach the age of plastic.", kitAll(1));
+  ach("z5", "Everything beeps", "Reach the age of sensors.", kitAll(4));
+  ach("z6", "The day after tomorrow", "Reach the last age.", kitAll(6));
+  ach("z7", "Robot union", "Own 25 robot swarms.", has("robots", 25));
+  ach("z8", "Lift out of order", "Own 25 vertical groves.", has("tower", 25));
+  ach("z9", "Mind the vacuum", "Own 25 vacuum tubes.", has("tube", 25));
+  ach("z10", "It has opinions", "Own 25 thinking mills.", has("mind", 25));
+  ach("z11", "One small sip", "Open a tasca on the moon.", has("moon", 1));
+  ach("z12", "Certified", "Earn the organic label.", function (g) { return g.s.st.labels >= 1; });
+  ach("z13", "Form 27-B", "Receive 10 EU subsidies.", function (g) { return g.s.st.subs >= 10; });
+  ach("z14", "Annus mirabilis", "Have an organic harvest of 130% or more.", function (g) { return g.s.org.on && g.s.org.luck >= 1.3; });
+  ach("z15", "Friends everywhere", "Sell to all four buyers.", function (g) { return g.s.st.chans === 15; });
+  ach("z16", "Head of the republic", "Own 2,500 things.", function (g) { return g.owned() >= 2500; });
+  ach("z17", "More than all the gold", "Earn €1 quintillion in all.", money(1e18));
+  ach("z18", "Numbers stop helping", "Earn €1 sextillion in all.", money(1e21));
+  ach("z19", "Golden grove", "Catch 100 golden olives.", function (g) { return g.s.st.gold >= 100; });
+  ach("z20", "Family portrait", "Reach the tenth generation.", function (g) { return g.s.gen >= 10; });
+  ach("z21", "Two birds, one pole", "Hit two clusters in one swing.", function (g) { return g.s.st.dbl > 0; });
+  ach("z22", "Never out of stock", "Fill 250 orders.", function (g) { return g.s.st.orders >= 250; });
+  ach("z23", "Older than the village", "Grow 250 roots.", function (g) { return g.s.roots >= 250; });
+  ach("z24", "Night shift", "Keep the quinta open for ten hours.", function (g) { return g.s.st.time >= 36000; });
+
   /* the ticker: text, or [text, test] */
   var news = [
     ["Your grove has one tree and one admirer: you.", function (g) { return g.owned() < 4; }],
@@ -272,5 +324,18 @@
     ["Brussels sends form about the form.", function (g) { return g.s.org.on; }]
   );
 
-  root.OLV = { kits: kits, KITCOST: KITCOST, ages: ages, channels: channels, STAGES: STAGES, buildings: buildings, byId: byId, upgrades: upgrades, cultivars: cultivars, heirlooms: heirlooms, seasons: seasons, customers: customers, achievements: A, news: news };
+  news.push(
+    ["Robots ask for a lunch break. They do not eat. They just like the shade.", function (g) { return g.s.n.robots; }],
+    ["Resident of floor 31 of the vertical grove reports excellent olives and no signal.", function (g) { return g.s.n.tower; }],
+    ["Stork and cargo drone seen sharing a chimney.", function (g) { return g.s.n.cargo; }],
+    ["Passenger tries vacuum tube. Arrives early and slightly pressed.", function (g) { return g.s.n.tube; }],
+    ["Ultrasound press runs all night. Only the dogs know.", function (g) { return g.s.n.sonic; }],
+    ["Thinking mill asked for the meaning of life. Answer: more bread.", function (g) { return g.s.n.mind; }],
+    ["Flavour printer jams. Room now smells of 1974.", function (g) { return g.s.n.printer; }],
+    ["Moon tasca fully booked until the next eclipse.", function (g) { return g.s.n.moon; }],
+    ["Donkey declines upgrade to version 2.", function (g) { return g.age() >= 5; }],
+    ["Scientist leaves laboratory smiling, covered in oil.", function (g) { return Object.keys(g.s.lab.done).length; }]
+  );
+
+  root.OLV = { lab: lab, kits: kits, KITCOST: KITCOST, ages: ages, channels: channels, STAGES: STAGES, buildings: buildings, byId: byId, upgrades: upgrades, cultivars: cultivars, heirlooms: heirlooms, seasons: seasons, customers: customers, achievements: A, news: news };
 })(typeof window !== "undefined" ? window : globalThis);
