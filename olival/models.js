@@ -1,6 +1,6 @@
 /* Olival: every model, built from simple shapes with a colour on each. Drawn with three flat tones and an ink line. */
-import * as T from "./three.min.js?v=28";
-import { h2, height, bend, TER } from "./map.js?v=28";
+import * as T from "./three.min.js?v=29";
+import { h2, height, bend, TER } from "./map.js?v=29";
 
 const steps = new T.DataTexture(new Uint8Array([108, 108, 108, 255, 168, 168, 168, 255, 226, 226, 226, 255, 255, 255, 255, 255]), 4, 1); steps.minFilter = steps.magFilter = T.NearestFilter; steps.needsUpdate = true;
 /* ---- a surface for everything: no pictures, the graphics card works it out from the place on the object and from its colour.

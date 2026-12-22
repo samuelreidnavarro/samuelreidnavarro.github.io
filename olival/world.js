@@ -1,11 +1,11 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.min.js?v=28";
-import * as D from "./models.js?v=28";
-import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level } from "./map.js?v=28";
-import { RIDE, HOUSES, KID, KG } from "./sim.js?v=28";
-import * as M from "./people.js?v=28";
-import { Room, ROOMS } from "./rooms.js?v=28";
-import { BigTree, farTree, N, U } from "./bigtree.js?v=28";
+import * as T from "./three.min.js?v=29";
+import * as D from "./models.js?v=29";
+import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level } from "./map.js?v=29";
+import { RIDE, HOUSES, KID, KG } from "./sim.js?v=29";
+import * as M from "./people.js?v=29";
+import { Room, ROOMS } from "./rooms.js?v=29";
+import { BigTree, farTree, N, U } from "./bigtree.js?v=29";
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = 600; /* olives drawn on a full tree: far away, and within the render distance */
 export const SIGHT = [12, 28, 60, 1e4];
@@ -295,7 +295,7 @@ export class World {
       else if (w.st === "nap") { flat = true; prop = ""; p = M.stand(t * .5, o, 0); p[10] = -.12; p[11] = 1.2; p[12] = .16; p[13] = .12; p[14] = 1.16; p[15] = .17; p[9] = .3; }
       else if (w.job === "carry" && w.load > .5) { prop = "yoke"; const g = this.prop(o, prop, D.yoke); g.position.set(0, 1.52 + (u.p[1] - .93), -.02); g.rotation.z = Math.sin(u.step * 6.283) * .05; g.userData.b.forEach((b, i) => { b.visible = w.load > i * 10 + .5; b.rotation.x = Math.sin(u.step * 12.566 + i) * (move ? .1 : .02); b.position.y = -.95 + (move ? Math.sin(u.step * 12.566 + i) * .03 : 0); }); p = M.yoke(o, sp); }
       else if (w.load > .5) { prop = "hands"; this.pails(o, w.load / 20, move); p = M.buckets(o, sp); }
-      else if (w.st === "cheer") p = M.cheer(o, t); else if (w.st === "work") p = w.job === "sell" ? M.sell(o, t) : M.toil(o, t);
+      else if (w.st === "cheer") p = M.cheer(o, t); else if (w.st === "work") p = w.job === "sell" ? M.sell(o, t) : w.job === "press" && !s.press[this.sim.pressAt.k].on ? M.stand(t, o) : M.toil(o, t);
       else if (move) { p = M.walk(o, sp); if (w.job === "pick" && w.k >= 0) { prop = this.sim.combed(w) ? "shaker" : "pole"; const h = { b: W.set(.33, .7, -.35), d: (this.sd || (this.sd = new T.Vector3())).set(.02, .8, .62).normalize() }; this.held(o, prop, prop === "pole" ? D.pole : () => { const g = D.shaker(1.25); g.userData.reach(3); return g; }, h); p[13] = .34; p[14] = 1.2; p[15] = .06; } }
       else p = M.stand(t, o);
       /* whoever talks with you stops and looks at you */
