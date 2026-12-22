@@ -67,3 +67,8 @@ i.bar { display: block; width: 100%; max-width: none; box-sizing: border-box; he
 .sheeted #jump { display: none !important; }
 /* first and second job, one above the other */
 select[data-j] { display: block; margin-left: auto; margin-bottom: 4px; } select[data-j2] { display: block; margin-left: auto; font-weight: 400; }
+/* missions: the card, the dot on the map and the sign in the valley share one colour */
+#goal { background: #2f9a3f; } #order { background: #e87b0c; } #goal small, #order small { display: flex; justify-content: space-between; gap: 14px; opacity: 1; } #goal em, #order em { font-style: normal; font-weight: 700; }
+.aim { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 2; } .aim[hidden] { display: none; } .aim b { position: absolute; left: 50%; bottom: 15px; transform: translateX(-50%); background: var(--c); color: #fff; border: 2px solid var(--ink); border-radius: 9px; padding: 2px 8px; font-size: 14.5px; line-height: 1.15; white-space: nowrap; }
+.aim i { display: block; width: 26px; height: 26px; transform: rotate(var(--r)); } .aim i::before { content: ""; position: absolute; inset: 0; background: var(--ink); clip-path: polygon(0 12%, 100% 12%, 50% 100%); } .aim i::after { content: ""; position: absolute; inset: 4px 5px 6px; background: var(--c); clip-path: polygon(0 12%, 100% 12%, 50% 100%); }
+.working .aim, .beating .aim { display: none; }
