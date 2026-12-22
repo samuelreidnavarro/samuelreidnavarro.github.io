@@ -57,3 +57,4 @@ i.bar { display: block; width: 100%; max-width: none; box-sizing: border-box; he
 }
 @media (max-height: 520px) { #map { width: 104px; height: 104px; } #goal { font-size: 14px; } }
 @media (max-width: 899px) { #mapbox header { top: auto; bottom: max(14px, env(safe-area-inset-bottom)); } }
+.tag.home { background: var(--blue); color: #fff; }

@@ -1,7 +1,7 @@
 /* Olival: the olive tree. grow() makes the skeleton, BigTree is the tree seen from close by with every shoot, leaf and olive
    (only one exists at a time), farTree is the same tree with fewer, wider leaves for the view over the land. */
-import * as T from "./three.min.js?v=6";
-import { toon, hull, ink } from "./models.js?v=6";
+import * as T from "./three.min.js?v=7";
+import { toon, hull, ink } from "./models.js?v=7";
 
 export const N = 4200;                      /* olives on a full tree */
 export const CROWN = 2.3;                   /* height of the middle of the crown */
@@ -95,7 +95,7 @@ let card; function cards() {
 export function farTree(v, small) {
   const k = grow(v), L = shoots(k, small ? 360 : 520, 31 + v), pos = [], nor = [], col = [], uv = [], c = new T.Color(), R = rnd(5 + v), O = new T.Object3D(), w = V(0, 0, 0), n = V(0, 0, 0); O.rotation.order = "YZX";
   for (const s of L) { O.position.copy(s.p); O.rotation.set(R() * 3.14, s.y, s.pitch * .8 - (s.kind === 1 ? .75 : .1)); O.scale.setScalar(s.s * .92); O.updateMatrix(); tone(c, .12 + .8 * s.l, R()).multiplyScalar(.98); for (const [a, b] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) { w.set(a, b - .5, 0).applyMatrix4(O.matrix); pos.push(w.x, w.y, w.z); n.set(w.x, w.y - CROWN, w.z).normalize(); nor.push(n.x, n.y + .5, n.z); col.push(c.r, c.g, c.b); uv.push(a, b); } }
-  const g = new T.BufferGeometry(), A = (q, b, i = 3) => g.setAttribute(q, new T.BufferAttribute(new Float32Array(b), i)); A("position", pos); A("normal", nor); A("color", col); A("uv", uv, 2); const spots = []; for (let i = 0; spots.length < 48; i++) { const s = L[(i * 37) % L.length]; if (s.rim < .6 && i < 400) continue; spots.push([s.p.x * 1.08, s.p.y - .18, s.p.z * 1.08]); } return { wood: timber(k, .035, false), leaf: g, mat: cards(), spots };
+  const g = new T.BufferGeometry(), A = (q, b, i = 3) => g.setAttribute(q, new T.BufferAttribute(new Float32Array(b), i)); A("position", pos); A("normal", nor); A("color", col); A("uv", uv, 2); /* half of them high up, because from the terrace above you only see the tops */ const spots = [], top = [...L].sort((a, b) => b.p.y - a.p.y).slice(0, L.length * .4); for (let i = 0; spots.length < 150; i++) { const n = Math.floor(i / 3), l = n % 2 ? top : L, s = l[(n * 37) % l.length], e = i % 3; if (s.rim < .6 && i < 1200) continue; spots.push([s.p.x * 1.08 + (e - 1) * .07, s.p.y - .18 - (e === 1 ? .08 : 0), s.p.z * 1.08 + (e === 2 ? .07 : 0)]); } return { wood: timber(k, .035, false), leaf: g, mat: cards(), spots };
 }
 
 export class BigTree {

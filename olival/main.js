@@ -1,14 +1,14 @@
 /* Olival: the clock, the fingers and the panels. The farm is in sim.js, the picture in world.js. */
-import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB } from "./sim.js?v=6";
-import { World } from "./world.js?v=6";
-import { TER, PLACE, STOP, VIL, level, slot, height } from "./map.js?v=6";
-import { U } from "./bigtree.js?v=6";
-import * as M from "./people.js?v=6";
-import * as D from "./models.js?v=6";
-import * as T from "./three.min.js?v=6";
-import { walker, moodWord } from "./walk.js?v=6";
-import { chart, NAMES } from "./chart.js?v=6";
-import { pressing, selling } from "./games.js?v=6";
+import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB } from "./sim.js?v=7";
+import { World } from "./world.js?v=7";
+import { TER, PLACE, STOP, VIL, level, slot, height } from "./map.js?v=7";
+import { U } from "./bigtree.js?v=7";
+import * as M from "./people.js?v=7";
+import * as D from "./models.js?v=7";
+import * as T from "./three.min.js?v=7";
+import { walker, moodWord } from "./walk.js?v=7";
+import { chart, NAMES } from "./chart.js?v=7";
+import { pressing, selling } from "./games.js?v=7";
 
 const $ = id => document.getElementById(id), KEY = "olival:save", eur = (x, d) => { const a = Math.abs(x), n = d === undefined ? (a < 100 ? 2 : 0) : d; return (x < 0 ? "−" : "") + "€" + a.toLocaleString("en", { minimumFractionDigits: n, maximumFractionDigits: n }); }, kg = x => Math.round(x) + " kg", li = x => (x < 10 ? x.toFixed(1) : Math.round(x)) + " L", pc = x => Math.round(x * 100) + "%", esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
 const S = new Sim(); try { const t = localStorage.getItem(KEY); if (t) S.load(t); } catch (e) { /* start again */ }
@@ -99,7 +99,7 @@ function card() {
   if (c.t === "seek") { const p = s.seek.find(q => q.id === c.id); if (!p) return ""; const w = S.why(p); return top(esc(p.name), FOLK[p.kind].name + ", " + p.age, face(p)) + `<p>${esc(p.about)}</p>${stats(p)}${FOLK[p.kind].stay ? row("Stays", FOLK[p.kind].stay + " days") : ""}${w ? `<p class="warn">${w}</p>` : ""}${act("hire:" + p.id, `Hire<small>${eur(p.wage, 0)} a day${FOLK[p.kind].fee ? ", " + eur(FOLK[p.kind].fee, 0) + " first" : ""}</small>`, !!w)}`; }
   const id = c.id; if (id === "own") return top("A place for your own press", "At the quinta") + `<p>${PRESS.own.text}</p>${act("buypress", `Build it<small>${eur(PRESS.own.price, 0)}</small>`, !S.can(PRESS.own.price))}`;
   if (id === "stable" || id === "shed") { const p = S.places(id === "stable" ? "donkey" : "ape"), x = id === "stable" ? 320 : 550; return top(id === "stable" ? "Stable" : "Shed", `${p[0]} of ${p[1]} places taken`) + s.rides.filter(r => (r.kind === "donkey") === (id === "stable")).map(r => row(r.name, eur(RIDE[r.kind].keep) + " a day")).join("") + act("extra:" + id, `Make it bigger<small>${eur(x, 0)}, two more</small>`, s[id] >= 6 || !S.can(x)); }
-  if (id === "house") return top("The quinta", "Your family lives here") + s.workers.filter(w => w.home === "quinta").map(w => row(esc(w.name), JOBS[w.job].name.toLowerCase())).join(""); const d = HOUSES[id]; if (d) return top(d.name, s.house[id] ? "Yours" : "For sale") + `<p>${d.text}</p>` + row("Costs", eur(d.keep) + " a day") + (s.house[id] ? "" : act("house:" + id, `Buy<small>${eur(d.price, 0)}</small>`, !S.can(d.price))); return "";
+  if (id === "house") return top("Your house", "Your family lives here") + s.workers.filter(w => w.home === "quinta").map(w => row(esc(w.name), JOBS[w.job].name.toLowerCase())).join(""); const d = HOUSES[id]; if (d) return top(d.name, s.house[id] ? "Yours" : "For sale") + `<p>${d.text}</p>` + row("Costs", eur(d.keep) + " a day") + (s.house[id] ? "" : act("house:" + id, `Buy<small>${eur(d.price, 0)}</small>`, !S.can(d.price))); return "";
 }
 let drawn = {}; const put = (el, h) => { if (drawn[el.id] === h) return; const a = document.activeElement; if (el.contains(a) && (a.type === "range" || a.tagName === "SELECT") && a.dataset.busy) return; const y = el.scrollTop; el.innerHTML = h; drawn[el.id] = h; el.scrollTop = y; };
 function pickOut(o) { sel = o; if (o && open) tab(""); const h = o ? card() : ""; $("card").hidden = !h; if (h) put($("card"), h); else sel = null; }
@@ -213,10 +213,10 @@ addEventListener("keyup", e => { walk.key(e, false); if (e.key === " " && join &
 function keys(dt) { if (!join || join.k !== "tree") return; const x = (held.arrowleft || held.a ? 1 : 0) - (held.arrowright || held.d ? 1 : 0), y = (held.arrowup || held.w ? 1 : 0) - (held.arrowdown || held.s ? 1 : 0); if (x || y) spin(x * 420 * dt, y * 300 * dt); }
 
 /* ---- the small signs over places ---- */
-const tags = {}; function tag(id, x, y, z, h, far = 200, a) { let n = tags[id]; if (!n) { n = tags[id] = document.createElement("button"); n.className = "tag"; n.tabIndex = -1; $("tags").append(n); n.h = ""; } n.seen = tick; const p = W.look.d < far && !join && (!W.eye || Math.hypot(x - W.eye.x, z - W.eye.z) < (far < 60 ? 55 : 170)) ? W.screen(x, y, z) : null; if (!p || p[0] < -60 || p[0] > W.w + 60 || p[1] < 40 || p[1] > W.h) { n.style.display = "none"; return; } n.style.display = ""; n.style.transform = `translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px) translate(-50%,-100%)`; if (n.h !== h) { n.innerHTML = h; n.h = h; } }
+const tags = {}; function tag(id, x, y, z, h, far = 200, a) { let n = tags[id]; if (!n) { n = tags[id] = document.createElement("button"); n.className = id === "home" ? "tag home" : "tag"; n.tabIndex = -1; $("tags").append(n); n.h = ""; } n.seen = tick; const p = W.look.d < far && !join && (!W.eye || id === "home" || Math.hypot(x - W.eye.x, z - W.eye.z) < (far < 60 ? 55 : 170)) ? W.screen(x, y, z) : null; if (!p || p[0] < -60 || p[0] > W.w + 60 || p[1] < 40 || p[1] > W.h) { n.style.display = "none"; return; } n.style.display = ""; n.style.transform = `translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px) translate(-50%,-100%)`; if (n.h !== h) { n.innerHTML = h; n.h = h; } }
 let tick = 0; function signs() {
   tick++; const s = S.s, at = (p, h) => [p[0], height(p[0], p[1]) + h, p[1]], sel1 = id => () => pickOut({ t: "place", id }); tag("load", ...at([PLACE.load[0] + 3, PLACE.load[1] - 3.1], 3), `${kg(s.pile)}<small>waiting</small>`, 150, sel1("load")); for (const [k, id, h] of [["miller", "mill", 7.4], ["coop", "coop", 6], ["own", "own", 5]]) { const m = s.press[k]; if (s.set.press === k || m.kg > 1 || m.oil > 1) tag(id, ...at(PLACE[id], h), `${Math.round(m.kg)} kg<small>${li(m.oil)} oil</small>`, 200, sel1(id)); }
-  tag("market", VIL[0] + 74, height(VIL[0] + 74, VIL[1]) + 4.2, VIL[1], `${eur(s.set.price)}<small>${Math.floor(s.market.stock)} bottles</small>`, 200, sel1("market")); tag("super", ...at(PLACE.super, 6), `${eur(S.bulk("super"))}<small>supermarket</small>`, 200, sel1("super")); tag("city", ...at([145, 4], 9), `${eur(S.bulk("city"))}<small>city</small>`, 200, sel1("city"));
+  tag("home", ...at(PLACE.house, 7.2), "Your house", 900); tag("market", VIL[0] + 74, height(VIL[0] + 74, VIL[1]) + 4.2, VIL[1], `${eur(s.set.price)}<small>${Math.floor(s.market.stock)} bottles</small>`, 200, sel1("market")); tag("super", ...at(PLACE.super, 6), `${eur(S.bulk("super"))}<small>supermarket</small>`, 200, sel1("super")); tag("city", ...at([145, 4], 9), `${eur(S.bulk("city"))}<small>city</small>`, 200, sel1("city"));
   for (const r of s.rides) { const m = W.rides.get(r.id); if (m && (r.load > .5 || r.by)) tag("r" + r.id, m.position.x, m.position.y + 3.3, m.position.z, `${Math.round(r.load)}/${RIDE[r.kind].cap}${RIDE[r.kind].job === "oil" ? " L" : " kg"}`, 85, () => pickOut({ t: "ride", id: r.id })); } for (const w of s.workers) if (w.st === "nap") tag("n" + w.id, w.x, height(w.x, w.z) + 1.6, w.z, "Zzz", 110, () => { S.wake(w.id); play("whack"); }); if (W.look.d < 48) for (const w of s.workers) if (w.st !== "home" && w.st !== "boss" && w.st !== "drive" && w.st !== "nap") tag("w" + w.id, w.x, height(w.x, w.z) + 2.7, w.z, `<small>${esc(w.name)}</small>`, 48, () => pickOut({ t: "person", id: w.id }));
   for (const k in tags) if (tags[k].seen !== tick) { tags[k].remove(); delete tags[k]; }
   if (sel) { const p = where(sel); W.ring.visible = !!p && sel.t !== "place" && sel.t !== "terrace"; if (p) W.ring.position.set(p[0], height(p[0], p[1]) + .25, p[1]); } else W.ring.visible = false;

@@ -1,10 +1,10 @@
 /* Olival: the map. A photograph of the valley from straight above, taken once, with everything that moves drawn on top.
    Small and round in the corner, where up is where you look; tap it and it opens over the whole picture, north up. */
-import * as T from "./three.min.js?v=6";
-import { height, X0, X1, Z0, Z1, PLACE, VIL, ROAD } from "./map.js?v=6";
+import * as T from "./three.min.js?v=7";
+import { height, X0, X1, Z0, Z1, PLACE, VIL, ROAD } from "./map.js?v=7";
 
 const W0 = X1 - X0, H0 = Z1 - Z0, SCALE = 3;
-export const NAMES = { house: "The quinta", mill: "Mill", coop: "Cooperative", super: "Supermarket", city: "City", garage: "Garage", market: "Market", tavern: "Tavern", hall: "Mayor" };
+export const NAMES = { house: "Your house", mill: "Mill", coop: "Cooperative", super: "Supermarket", city: "City", garage: "Garage", market: "Market", tavern: "Tavern", hall: "Mayor" };
 const COLOUR = { worker: "#7fb03a", seek: "#f0b93a", npc: "#3f7fc0", ride: "#e2622f", mine: "#fff6df", place: "#fbf5e6", way: "#ff5a36" };
 
 export function chart(c) {
@@ -26,20 +26,22 @@ export function chart(c) {
   }
   function dot(g, px, py, k, u, text) { g.lineWidth = 1.6 * u; g.strokeStyle = "#2b2420"; g.fillStyle = COLOUR[k] || "#26202a"; g.beginPath(); if (k === "ride") g.rect(px - 3.6 * u, py - 3.6 * u, 7.2 * u, 7.2 * u); else g.arc(px, py, (k === "bucket" ? 2.4 : k === "place" ? 3 : 4.2) * u, 0, 7); g.fill(); g.stroke(); if (text) { g.font = `700 ${(k === "place" ? 13 : 11.5) * u}px "Alegreya Sans", sans-serif`; g.textAlign = "center"; g.lineWidth = 3.4 * u; g.strokeStyle = "#fbf5e6"; g.fillStyle = "#2b2420"; g.strokeText(text, px, py - 7 * u); g.fillText(text, px, py - 7 * u); } }
   const arrow = (g, px, py, a, u) => { g.save(); g.translate(px, py); g.rotate(a); g.beginPath(); g.moveTo(0, -8 * u); g.lineTo(6 * u, 7 * u); g.lineTo(0, 3.6 * u); g.lineTo(-6 * u, 7 * u); g.closePath(); g.fillStyle = "#fff"; g.strokeStyle = "#2b2420"; g.lineWidth = 2 * u; g.fill(); g.stroke(); g.restore(); };
+  /* your house always shows, at the edge when it is far away */
+  const home = (g, px, py, u) => { g.beginPath(); for (const [a, b] of [[-8, 0], [0, -8], [8, 0], [5.5, 0], [5.5, 7], [-5.5, 7], [-5.5, 0]]) g.lineTo(px + a * u, py + b * u); g.closePath(); g.fillStyle = "#2f5d92"; g.strokeStyle = "#fff"; g.lineWidth = 2 * u; g.lineJoin = "round"; g.stroke(); g.fill(); };
   const flag = (g, px, py, u) => { g.fillStyle = COLOUR.way; g.strokeStyle = "#fff"; g.lineWidth = 2 * u; g.beginPath(); g.arc(px, py, 5.4 * u, 0, 7); g.fill(); g.stroke(); };
   function mini() {
     const me = c.me(), R = small.width / 2, k = R / (me.ride ? 78 : 46), a = me.yaw, cs = Math.cos(a), sn = Math.sin(a), to = (X, Z) => { const dx = X - me.x, dz = Z - me.z; return [R + (dx * cs - dz * sn) * k, R + (dx * sn + dz * cs) * k]; };
     x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = "#a9b183"; x.fillRect(0, 0, R * 2, R * 2); x.save(); x.translate(R, R); x.rotate(a); x.scale(k / SCALE, k / SCALE); x.drawImage(photo, -(me.x - X0) * SCALE, -(me.z - Z0) * SCALE); x.restore();
     for (const i in S.s.trees) { const q = W.slots[i], t = S.s.trees[i], [px, py] = to(q.x, q.z); if (Math.hypot(px - R, py - R) > R) continue; x.fillStyle = "#6d8058"; x.beginPath(); x.arc(px, py, 2.6 * k * (.3 + .5 * t.age), 0, 7); x.fill(); if (t.kg > 4 && t.r > .5) { x.fillStyle = "#2b2230"; x.beginPath(); x.arc(px, py, 1.1 * k, 0, 7); x.fill(); } }
     for (const [X, Z, kind] of things()) { const [px, py] = to(X, Z); if (Math.hypot(px - R, py - R) < R - 3) dot(x, px, py, kind, dpr); }
-    const w = c.target(); if (w) { let [px, py] = to(w[0], w[1]); const d = Math.hypot(px - R, py - R), m = R - 9 * dpr; if (d > m) { px = R + (px - R) / d * m; py = R + (py - R) / d * m; } flag(x, px, py, dpr); } arrow(x, R, R, me.ride ? a - me.a + Math.PI : angle(a - me.a + Math.PI), dpr);
+    { let [px, py] = to(...PLACE.house); const d = Math.hypot(px - R, py - R), m = R - 10 * dpr; if (d > m) { px = R + (px - R) / d * m; py = R + (py - R) / d * m; } home(x, px, py, dpr); } const w = c.target(); if (w) { let [px, py] = to(w[0], w[1]); const d = Math.hypot(px - R, py - R), m = R - 9 * dpr; if (d > m) { px = R + (px - R) / d * m; py = R + (py - R) / d * m; } flag(x, px, py, dpr); } arrow(x, R, R, me.ride ? a - me.a + Math.PI : angle(a - me.a + Math.PI), dpr);
     const n = [R + sn * -(R - 11 * dpr), R - cs * (R - 11 * dpr)]; x.font = `800 ${12 * dpr}px "Alegreya Sans", sans-serif`; x.textAlign = "center"; x.textBaseline = "middle"; x.lineWidth = 3 * dpr; x.strokeStyle = "#fbf5e6"; x.fillStyle = "#b2452f"; x.strokeText("N", n[0], n[1]); x.fillText("N", n[0], n[1]); x.textBaseline = "alphabetic";
   }
   const angle = q => q;
   function whole() {
     const g = big.getContext("2d"), r = big.getBoundingClientRect(), w = big.width = Math.round(r.width * dpr), h = big.height = Math.round(r.height * dpr); scale = Math.min(w / W0, h / H0); const tall = h > w * 1.1; if (tall) scale = Math.max(scale, h / H0 * .62); const me = c.me(), vx = Math.min(W0 * scale, w), ox = W0 * scale > w ? Math.max(w - W0 * scale, Math.min(0, w / 2 - (me.x + (view.dx || 0) - X0) * scale)) : (w - vx) / 2, oy = H0 * scale > h ? Math.max(h - H0 * scale, Math.min(0, h / 2 - (me.z - Z0) * scale)) : (h - H0 * scale) / 2; view.ox = ox; view.oy = oy; view.wide = W0 * scale > w;
     g.fillStyle = "#a9b183"; g.fillRect(0, 0, w, h); g.drawImage(photo, ox, oy, W0 * scale, H0 * scale); const to = (X, Z) => [ox + (X - X0) * scale, oy + (Z - Z0) * scale]; for (const i in S.s.trees) { const q = W.slots[i], t = S.s.trees[i], [px, py] = to(q.x, q.z); g.fillStyle = t.kg > 4 && t.r > .5 ? "#3a3040" : "#6d8058"; g.beginPath(); g.arc(px, py, 2 * scale * (.3 + .5 * t.age), 0, 7); g.fill(); }
-    const l = things(); for (const [X, Z, k] of l) dot(g, ...to(X, Z), k, dpr); for (const [X, Z, k, n] of l) if (k === "place") dot(g, ...to(X, Z), k, dpr, n); const wq = c.target(); if (wq) flag(g, ...to(...wq), dpr); arrow(g, ...to(me.x, me.z), Math.PI - me.a, dpr * 1.2);
+    const l = things(); for (const [X, Z, k] of l) dot(g, ...to(X, Z), k, dpr); for (const [X, Z, k, n] of l) if (k === "place") dot(g, ...to(X, Z), k, dpr, n); home(g, ...to(...PLACE.house), dpr * 1.3); const wq = c.target(); if (wq) flag(g, ...to(...wq), dpr); arrow(g, ...to(me.x, me.z), Math.PI - me.a, dpr * 1.2);
   }
   const view = { dx: 0, ox: 0, oy: 0 }; let drag = null;
   big.addEventListener("pointerdown", e => { drag = { x: e.offsetX, m: 0 }; try { big.setPointerCapture(e.pointerId); } catch (q) { /* fine */ } });

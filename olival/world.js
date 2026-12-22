@@ -1,13 +1,13 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.min.js?v=6";
-import * as D from "./models.js?v=6";
-import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level } from "./map.js?v=6";
-import { RIDE, HOUSES, KID, KG } from "./sim.js?v=6";
-import * as M from "./people.js?v=6";
-import { Room, ROOMS } from "./rooms.js?v=6";
-import { BigTree, farTree, N, U } from "./bigtree.js?v=6";
+import * as T from "./three.min.js?v=7";
+import * as D from "./models.js?v=7";
+import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level } from "./map.js?v=7";
+import { RIDE, HOUSES, KID, KG } from "./sim.js?v=7";
+import * as M from "./people.js?v=7";
+import { Room, ROOMS } from "./rooms.js?v=7";
+import { BigTree, farTree, N, U } from "./bigtree.js?v=7";
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
-const P = 48; /* olives drawn on a full tree */
+const P = 150; /* olives drawn on a full tree */
 
 export class World {
   constructor(canvas, sim) {
@@ -114,7 +114,7 @@ export class World {
     /* old olive trees that belong to nobody, and the groves of the neighbours */
     const wild = [[], [], []]; for (let i = 0, n = 0; i < 1400 && n < (this.small ? 45 : 90); i++) { const x = lerp(X0 + 8, X1 - 60, h2(i, 171)), z = lerp(Z0 + 8, Z1 - 6, h2(i, 172)); if (noise(x * .03 + 20, z * .03) < .5 || riverAt(x, z) < 26 || onRoad(x, z).d < 7 || (x > TER.x0 - 9 && x < LANE + 5 && z > TER.z - TER.n * TER.step - 6 && z < TER.z + 9) || Math.hypot(x - 5 - YARD[0], z + 10 - YARD[1]) < 22 || Math.hypot(x - 33, z - 27) < 12 || Math.hypot((x - TOP[0]) / 1.05, z - TOP[1]) < 34 || Math.hypot((x - 82) / 1.5, z - 7) < 26 || SOUTH.some(f => Math.hypot(x - f[0], z - f[1]) < f[2] + 3) || (x > 56 && x < 102 && z > -58 && z < -13) || Math.hypot(x + 125, z - 94) < 14) continue; wild[n++ % 3].push([x, z, 1 + h2(i, 9) * .45, h2(i, 10) * 6.28]); }
     wild.forEach((l, v) => { const k = this.kinds[v]; k.all.forEach((m, j) => { const q = new T.InstancedMesh(m.geometry, m.material, l.length); l.forEach((e, i) => { O.position.set(e[0], height(e[0], e[1]) - .08, e[1]); O.rotation.set(0, e[3], 0); O.scale.setScalar(e[2]); O.updateMatrix(); q.setMatrixAt(i, O.matrix); }); q.castShadow = j < 2; q.receiveShadow = j < 2; this.scene.add(q); }); });
-    this.ol = new T.InstancedMesh(D.olive(), new T.MeshToonMaterial({ gradientMap: D.toon.gradientMap }), SLOTS * P); this.ol.frustumCulled = false; this.ol.setColorAt(0, new T.Color("#fff")); this.scene.add(this.ol);
+    this.ol = new T.InstancedMesh(new T.SphereGeometry(.05, 5, 3).scale(1, 1.3, 1), new T.MeshToonMaterial({ gradientMap: D.toon.gradientMap }), SLOTS * P); this.ol.frustumCulled = false; this.ol.setColorAt(0, new T.Color("#fff")); this.scene.add(this.ol);
     this.fl = new T.InstancedMesh(D.olive(), this.ol.material, 320); this.fl.frustumCulled = false; this.fl.setColorAt(0, new T.Color("#fff")); this.scene.add(this.fl); this.drops = []; this.bigs = []; this.big = null; this.lay = new T.InstancedMesh(D.olive(), this.ol.material, 20 * 70); this.lay.frustumCulled = false; this.lay.setColorAt(0, new T.Color("#fff")); this.lay.count = 0; this.scene.add(this.lay);
   }
   /* a simple tree that would stand right before the lens is left out */
@@ -137,7 +137,7 @@ export class World {
     const s = this.sim.s, O = this.O; let any = false; for (let i = 0; i < SLOTS; i++) if (this.shake[i] > 0) { this.shake[i] = Math.max(0, this.shake[i] - dt * 1.7); any = true; }
     this.tick = (this.tick || 0) - dt; if (!any && !this.dirty && this.tick > 0) return; const full = this.dirty || this.tick <= 0; if (this.tick <= 0) this.tick = .6; this.dirty = false; const n = [0, 0, 0]; let k = 0;
     for (let i = 0; i < SLOTS; i++) { const t = s.trees[i]; if (!t || (this.big && this.big.i === i) || this.blocks(i)) continue; const q = this.slots[i], w = this.shake[i], a = this.scale(t); O.position.set(q.x, q.y - .05, q.z); O.rotation.set(Math.sin(this.t * 34) * .035 * w, q.ry, Math.cos(this.t * 29) * .035 * w); O.scale.setScalar(a); O.updateMatrix(); for (const m of this.kinds[q.v].all) m.setMatrixAt(n[q.v], O.matrix); n[q.v]++;
-      if (full && this.look.d < 120) for (let j = 0, l = this.shown(t); j < l; j++) { const o = (j * 7) % P; this.spot(i, o, this.v); O.position.copy(this.v); O.rotation.set(0, j, .2); O.scale.setScalar(1); O.updateMatrix(); this.ol.setMatrixAt(k, O.matrix); this.ol.setColorAt(k, this.tint(t.r, o + i)); k++; } }
+      /* far away there are fewer olives but bigger ones, so that a full tree still looks full */ const far = Math.hypot(q.x - this.cam.position.x, q.z - this.cam.position.z), big = clamp(far / 17, 1, 5.5), out = clamp((far - 9) / 14, 0, 1) * 1.7, ox = (this.cam.position.x - q.x) / far * out, oz = (this.cam.position.z - q.z) / far * out, few = far > 75 ? 3 : far > 40 ? 2 : 1; if (full) for (let j = 0, l = this.shown(t); j < l; j += few) { const o = (j * 7) % P; this.spot(i, o, this.v); O.position.set(this.v.x + ox, this.v.y, this.v.z + oz); O.rotation.set(0, j, .2); O.scale.setScalar(big); O.updateMatrix(); this.ol.setMatrixAt(k, O.matrix); this.ol.setColorAt(k, this.tint(t.r, o + i)); k++; } }
     this.kinds.forEach((q, v) => q.all.forEach(m => { m.count = n[v]; m.instanceMatrix.needsUpdate = true; })); if (full) { this.ol.count = k; this.ol.instanceMatrix.needsUpdate = true; this.ol.instanceColor.needsUpdate = true; }
   }
   /* olives come down */
