@@ -1,7 +1,7 @@
 /* Olival: the people. One skinned body each, with a face, clothes and shoes. A pose says where hands, feet, hips and head
    should be, and the elbows and knees follow. Poses flow into each other. */
-import * as T from "./three.min.js?v=20";
-import { cloth, ink } from "./models.js?v=20";
+import * as T from "./three.min.js?v=21";
+import { cloth, ink } from "./models.js?v=21";
 const V = (x, y, z) => new T.Vector3(x, y, z), lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, sin = Math.sin, cos = Math.cos;
 
 /* bones: 0 hips 1 chest 2 head, then upper arm, forearm (left 3 4, right 5 6), then thigh, shin, foot (left 7 8 9, right 10 11 12) */
@@ -144,6 +144,15 @@ export function yoke(o, v) { const p = v > .2 ? walk(o, v) : stand(0, o, 0); p[1
 export function buckets(o, v) { const p = v > .2 ? walk(o, v) : stand(0, o, 0), s = v > .2 ? sin(o.userData.step * 6.283) : 0; p[10] = -.33; p[13] = .33; p[11] = p[14] = .9; p[12] = .03 + s * .06; p[15] = .03 - s * .06; p[6] = .12; return p; }
 export function bike(o, a) { const p = P0.slice(); p[1] = .93; p[2] = -.22; p[3] = .3; p[6] = .22; p[8] = -.3; p[10] = -.27; p[13] = .27; p[11] = p[14] = 1.03; p[12] = p[15] = .4; for (const s of [0, 1]) { const w = a + s * 3.1416, i = 16 + s * 4; p[i] = s ? .1 : -.1; p[i + 1] = .4 + cos(w) * .15; p[i + 2] = sin(w) * .15; p[i + 3] = .25 + .2 * sin(w); } return p; }
 export function sit(o, t, shake = 0) { const p = P0.slice(), j = sin(t * 31) * .008 * shake; p[1] = .52 + j; p[2] = -.1; p[3] = -.08; p[6] = .15; p[10] = -.18; p[13] = .18; p[11] = p[14] = .92 + j; p[12] = p[15] = .42; p[16] = -.19; p[20] = .19; p[17] = p[21] = .14; p[18] = p[22] = .42; p[9] = .3 * sin(t * .6); p[8] = -.05; return p; }
+/* going to sleep: k runs from 0 (standing) over 1 (sitting down) to 2 (flat on the back). On the ground, or on a bed that is h high */
+export function doze(o, t, k, h = 0) {
+  const p = stand(t, o, 0), a = smooth(Math.min(1, k)), b = smooth(Math.max(0, k - 1)), br = sin(t * 1.5) * .014, mid = (i, s, l) => { p[i] = lerp(lerp(p[i], s, a), l, b); }, y = h || .1;
+  mid(0, 0, 0); mid(1, y + .04, y + .03); mid(2, -.1, 0); mid(3, h ? .08 : -.22, -1.5); mid(4, 0, 0); mid(6, .16, -.03 + br); mid(8, h ? .12 : .05, .16); mid(9, 0, h ? .25 : .12);
+  /* the hands: behind you when you let yourself down, then one on the belly and one under the head */
+  mid(10, h ? -.34 : -.36, -.05); mid(11, y + (h ? .06 : .02), y + .22 + br * 2); mid(12, h ? -.06 : -.42, -.2); mid(13, h ? .34 : .36, h ? .34 : .13); mid(14, y + (h ? .06 : .02), y + (h ? .06 : .08)); mid(15, h ? -.06 : -.42, h ? -.2 : -.68); mid(24, .5, .9);
+  for (const i of [16, 20]) { const s = i === 16 ? -1 : 1; mid(i, s * .14, s * .13); mid(i + 1, .08, y + (s > 0 && !h ? .02 : .05)); mid(i + 2, h ? .4 : .56, h ? .78 : s < 0 ? .62 : .84); mid(i + 3, 0, h ? -.8 : s < 0 ? -.3 : -1.25); }
+  /* leaning forward on the way down and up again */ const l = sin(Math.min(1, k) * 3.1416); p[3] += .42 * l; p[2] -= .1 * l; return p;
+}
 /* astride a donkey */
 export function mount(o, t, v) { const p = P0.slice(), j = v ? sin(t * 9) * .02 : 0; p[1] = .56 + j; p[2] = 0; p[3] = .06; p[6] = .06; p[10] = -.13; p[13] = .13; p[11] = p[14] = .84 + j; p[12] = p[15] = .4; p[16] = -.46; p[20] = .46; p[17] = p[21] = -.12; p[18] = p[22] = .14; p[8] = -.04; p[9] = .2 * sin(t * .5); p[24] = .5; return p; }
 /* calling people over, serving, working at a machine, drinking, cheering on */

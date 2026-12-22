@@ -1,8 +1,8 @@
 /* Olival: buildings you can walk into. Every wall is a separate piece, so that the ones between you and the camera can
    step aside, like in a doll's house. Each room has somebody behind the counter. */
-import * as T from "./three.min.js?v=20";
-import * as D from "./models.js?v=20";
-import { h2, height, PLACE } from "./map.js?v=20";
+import * as T from "./three.min.js?v=21";
+import * as D from "./models.js?v=21";
+import { h2, height, PLACE } from "./map.js?v=21";
 
 const PI = Math.PI, WOOD = "#a5753f", DARK = "#7a5634", STEEL = "#cfd3d2";
 
@@ -63,9 +63,11 @@ export class Room {
     for (const s of [-1, 1]) add(s, 0, (p, v) => { p.box(T0, h + 3, d, o.wall, s * w / 2, h / 2 - 1.5, 0).box(T0 + .08, .4, d + .06, trim, s * w / 2, .2, 0); win(p, v, s * w / 2, 1.9, .9, 1); win(p, v, s * w / 2, 1.9, -d / 2 + 1.3, 1); });
     const L = dx - door / 2 + w / 2, R = w / 2 - dx - door / 2, zf = d / 2; add(0, 1, (p, v) => {
       p.box(L, h + 3, T0, o.wall, -w / 2 + L / 2, h / 2 - 1.5, zf).box(R, h + 3, T0, o.wall, w / 2 - R / 2, h / 2 - 1.5, zf).box(door, h - H, T0, o.wall, dx, H + (h - H) / 2, zf).box(L, .4, T0 + .08, trim, -w / 2 + L / 2, .2, zf).box(R, .4, T0 + .08, trim, w / 2 - R / 2, .2, zf).box(.16, H, .34, trim, dx - door / 2, H / 2, zf).box(.16, H, .34, trim, dx + door / 2, H / 2, zf).box(door + .3, .18, .34, trim, dx, H, zf);
-      /* the door stands open */ if (id !== "super") for (const s of door > 2.5 ? [-1, 1] : [-1]) { const q = door > 2.5 ? door / 2 : door; p.box(.08, H - .15, q * .92, trim, dx + s * (door / 2 + .02), H / 2, zf + .16 + q * .46); }
+      /* the door stands open */ if (id !== "super" && id !== "house") for (const s of door > 2.5 ? [-1, 1] : [-1]) { const q = door > 2.5 ? door / 2 : door; p.box(.08, H - .15, q * .92, trim, dx + s * (door / 2 + .02), H / 2, zf + .16 + q * .46); }
       const n = Math.floor((L - .7) / 1.7), m = Math.floor((R - .7) / 1.7); for (let i = 0; i < n; i++) win(p, v, -w / 2 + L * (i + 1) / (n + 1), 1.75, zf); for (let i = 0; i < m; i++) win(p, v, w / 2 - R * (i + 1) / (m + 1), 1.75, zf);
     });
+    if (id === "house") { /* your own door hangs on hinges, see swing() */ const q = new D.Pile(), n = door - .2; q.box(n, H - .15, .09, trim, n / 2, H / 2, 0); for (const y of [.75, 1.8]) q.box(n * .68, .75, .13, "#3f74a8", n / 2, y, 0); q.ball(.055, "#e2c35a", n - .14, 1.15, .09).ball(.055, "#e2c35a", n - .14, 1.15, -.09); this.leaf = D.mesh(q, .03); this.leaf.position.set(dx - door / 2 + .1, 0, zf + .06); this.walls[3].m.add(this.leaf);
+      /* the blanket over somebody in bed */ const b = new D.Pile(); b.box(1.62, .16, 1.36, "#2f5d92", 2.7, .74, -1).box(1.02, .4, 1.3, "#2f5d92", 2.7, .82, -.98).box(1.06, .1, .22, "#fffaf0", 2.7, 1, -1.54); this.cover = D.mesh(b, .02); this.cover.visible = false; g.add(this.cover); }
     const f = new D.Pile(); f.box(w, .5, d, id === "garage" || id === "coop" ? "#b8b2a6" : "#c9a878", 0, -.2, 0).box(door + .8, .16, 1.2, "#cfc4b0", dx, -.06, zf + .5); if (id !== "garage" && id !== "coop") for (let i = 1; i < w / .9; i++) f.box(.03, .02, d - .2, low, -w / 2 + i * .9, .055, 0); const fl = D.mesh(f, 0); fl.castShadow = false; g.add(fl);
     const top = this.top = new T.Group(), r = new D.Pile(), TILE = "#c4643f"; r.box(w - .1, .1, d - .1, "#efe3cf", 0, h + .02, 0); if (o.roof === "gable") r.roof(w + .8, d * .34, d + .9, TILE, 0, h, 0).box(.5, 1.2, .5, o.wall, w * .3, h + d * .26, -d * .16).box(.62, .14, .62, TILE, w * .3, h + d * .26 + .66, -d * .16); else if (o.roof === "saw") for (let i = 0; i < 4; i++) r.at(-w * 3 / 8 + i * w / 4, 0, 0, PI / 2).roof(d + .3, 1.2, w / 4, "#8c9aa0", 0, h, 0); else r.box(w + .5, .5, d + .5, trim, 0, h + .28, 0).box(w * .6, .14, 1.6, trim, dx, 2.75, zf + .75);
     r.at(0, 0, 0); if (id === "coop") for (let i = 0; i < 3; i++) r.cyl(.95, .95, 4.6, 12, STEEL, w / 2 + 1.25, 1.9, -2.4 + i * 2.1).add(new T.ConeGeometry(1, .7, 12), "#aab2b2", w / 2 + 1.25, 4.55, -2.4 + i * 2.1); top.add(D.mesh(r, .05)); g.add(top);
@@ -74,6 +76,8 @@ export class Room {
     const S = (lx, lz, hw, hd, only) => solid.push([x + lx * c, z + lz * c, 0, hw, hd, h, id, only]); S(0, -d / 2, w / 2, .12); S(-w / 2, 0, .12, d / 2); S(w / 2, 0, .12, d / 2); S(-w / 2 + L / 2, zf, L / 2 - .05, .12); S(w / 2 - R / 2, zf, R / 2 - .05, .12); S(0, 0, w / 2, d / 2, "camera"); for (const b of hard) S(...b); if (id === "coop") S(w / 2 + 1.25, 0, .9, 3.3);
     this.doorAt = [x + dx * c, z + (zf + 1.6) * c]; if (o.host) this.host = { id: "h" + id, room: id, name: o.host[0], x: x + o.host[1] * c, z: z + o.host[2] * c, a: o.ry, y: this.y + .05 };
   }
+  /* the door opens for whoever comes near and falls shut behind them; tells when it starts to open */
+  swing(dt, x, z) { const [a, b] = this.local(x, z), near = Math.hypot(a - this.o.dx, b - this.d / 2) < 2.3, was = this.ajar || 0; this.ajar = was + ((near ? 1 : 0) - was) * Math.min(1, dt * (near ? 6 : 2.6)); this.leaf.rotation.y = -1.75 * this.ajar; const go = near && !this.near; this.near = near; return go; }
   local(px, pz) { return [(px - this.x) * this.c, (pz - this.z) * this.c]; }
   world(lx, lz) { return [this.x + lx * this.c, this.z + lz * this.c]; }
   holds(px, pz, m = 0) { const [a, b] = this.local(px, pz); return Math.abs(a) < this.w / 2 + m && Math.abs(b) < this.d / 2 + m; }

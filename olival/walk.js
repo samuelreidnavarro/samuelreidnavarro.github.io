@@ -1,11 +1,11 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.min.js?v=20";
-import * as M from "./people.js?v=20";
-import * as D from "./models.js?v=20";
-import { keepers } from "./npc.js?v=20";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ROAD } from "./map.js?v=20";
-import { JOBS, FOLK, RIDE, KG, SAPLING, KID } from "./sim.js?v=20";
+import * as T from "./three.min.js?v=21";
+import * as M from "./people.js?v=21";
+import * as D from "./models.js?v=21";
+import { keepers } from "./npc.js?v=21";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ROAD } from "./map.js?v=21";
+import { JOBS, FOLK, RIDE, KG, SAPLING, KID } from "./sim.js?v=21";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -50,7 +50,7 @@ export function walker(c) {
   }
   const free = () => { if (document.pointerLockElement) document.exitPointerLock(); };
   function eye(now) {
-    const e = W.eye || (W.eye = {}), was = e.first, r = ridden(), q = r && EYES[r.kind]; Object.assign(e, { x: me.x, y: me.y, z: me.z, yaw: me.yaw, pitch: me.pitch, d: talk ? Math.min(me.d, 5) : r && r.kind !== "donkey" ? me.d * 1.45 + Math.abs(me.v) * .09 : me.d, talk: !!talk, first: me.first, room: me.room, drive: r ? 1.9 : 0, h: r ? q[0] : 1.83 + (body.userData.p[1] - .935) });
+    const e = W.eye || (W.eye = {}), was = e.first, r = ridden(), q = r && EYES[r.kind]; Object.assign(e, { x: me.x, y: me.y - (me.low || 0), z: me.z, yaw: me.yaw, pitch: me.pitch, d: talk ? Math.min(me.d, 5) : r && r.kind !== "donkey" ? me.d * 1.45 + Math.abs(me.v) * .09 : me.d, talk: !!talk, first: me.first, room: me.room, drive: r ? 1.9 : 0, h: r ? q[0] : 1.83 + (body.userData.p[1] - .935) });
     if (r && me.first) { e.x += Math.sin(r.free.a) * q[1]; e.z += Math.cos(r.free.a) * q[1]; e.y = r.free.y; } if (now || was !== me.first) { W.size(); W.dirty = true; } body.userData.bones[2].scale.setScalar(me.first ? .001 : 1); body.visible = r && !SEAT[r.kind] ? false : me.first ? !r : (e.now || 9) > 1.25;
   }
   function view(f) { me.first = f; if (!f) me.pitch = clamp(me.pitch, -.2, 1.1); shown = ""; ui(); }
@@ -108,13 +108,29 @@ export function walker(c) {
     me.still += dt; if (me.still > 1.1 && Math.abs(f.v) > .8) me.yaw += angle(f.a + (f.v < -1 ? 0 : Math.PI) - me.yaw) * Math.min(1, dt * 2.6); else if (me.first) me.yaw += angle(f.a - (me.ra === undefined ? f.a : me.ra)); me.ra = f.a;
   }
 
+  /* ---- going to sleep: outside you lie down where you are, at home you walk to the bed, sit on it and get in ---- */
+  const BED = [1.62, -1.32, 2.7], HIGH = .69;
+  function lie(bed, fn) { const h = W.rooms.house; free(); me.v = 0; me.busy = { k: "sleep", t: 0, len: 1e9, bed, fn, first: me.first, x: me.x, z: me.z, a: me.a, go: bed ? Math.max(.01, Math.hypot(h.world(...BED)[0] - me.x, h.world(...BED)[1] - me.z) / 1.7) : 0 }; view(false); if (bed) me.pitch = .55; else me.pitch = Math.max(.3, me.pitch); }
+  function dozing(o, b, dt) {
+    const t = W.t, h = W.rooms.house; let q = b.t - b.go; me.low = b.bed ? 0 : clamp(q / 2, 0, 1) * .75; if (b.up !== undefined) { b.up += dt; q = 3.1 - b.up * 1.25; me.low = b.bed ? 0 : clamp(q / 2, 0, 1) * .75; if (q <= 0) { me.busy = null; h.cover.visible = false; view(b.first); return M.stand(t, o); } }
+    if (b.bed) {
+      const [sx, sz] = h.world(BED[0], BED[1]), [lx] = h.world(BED[2], 0);
+      if (q < 0) { const k = clamp(b.t / b.go, 0, 1), s0 = Math.floor(o.userData.step * 2); me.x = b.x + (sx - b.x) * k; me.z = b.z + (sz - b.z) * k; me.a = Math.atan2(sx - b.x, sz - b.z); o.userData.step += M.paces(1.7) * dt; if (Math.floor(o.userData.step * 2) !== s0) c.step("wood", 1.7); return M.walk(o, 1.7); }
+      const s = clamp((q - 1.35) / .9, 0, 1), e = s * s * (3 - 2 * s); me.x = sx + .2 * clamp(q / .5, 0, 1) + (lx - sx - .2) * e; me.z = sz; me.a = -Math.PI / 2 * (1 - e); h.cover.visible = q > 2.3;
+    }
+    if (!b.bed && b.up === undefined) { me.yaw += angle(b.a + Math.PI - 1.25 - me.yaw) * Math.min(1, dt * 1.6); me.pitch += (.42 - me.pitch) * Math.min(1, dt * 1.6); me.still = 0; }
+    if (q > .55 && !b.rus) { b.rus = 1; c.step(b.bed ? "wood" : "grass", 1.6); }
+    if (q > 2.7 && !b.done) { b.done = true; b.fn(); }
+    return M.doze(o, t, clamp(q / .75, 0, 1) + clamp((q - 1.25) / 1, 0, 1), b.bed ? HIGH : 0);
+  }
+
   /* ---- your body ---- */
   function show(dt) {
     const o = body, u = o.userData, t = W.t, load = hands(), n = count(), r = ridden(); let p, prop = "";
-    if (me.busy) { const b = me.busy; b.t += dt; const k = Math.min(1, b.t / b.len); if (b.k === "lift") { p = M.bend(o, k); if (k > .5 && !b.done) { b.done = true; b.fn(); } if (n && k > .5) prop = "hands"; } else if (b.k === "tip") { prop = "tip"; const h = M.tip(o, k); p = h.p; tipping(o, h, k, b); } else if (b.k === "shift") { p = M.toil(o, t * 1.6); shifting(b, dt); } if (k >= 1) { if (!b.done && b.fn) b.fn(); if (me.busy === b) me.busy = null; shown = ""; } }
+    if (me.busy) { const b = me.busy; b.t += dt; const k = Math.min(1, b.t / b.len); if (b.k === "lift") { p = M.bend(o, k); if (k > .5 && !b.done) { b.done = true; b.fn(); } if (n && k > .5) prop = "hands"; } else if (b.k === "tip") { prop = "tip"; const h = M.tip(o, k); p = h.p; tipping(o, h, k, b); } else if (b.k === "sleep") p = dozing(o, b, dt); else if (b.k === "shift") { p = M.toil(o, t * 1.6); shifting(b, dt); } if (k >= 1) { if (!b.done && b.fn) b.fn(); if (me.busy === b) me.busy = null; shown = ""; } }
     else if (r) p = r.kind === "donkey" ? M.mount(o, t, me.v) : M.sit(o, t, 1); else if (n) { prop = "hands"; } else if (talk) p = M.talk(o, t, true); else if (me.y > floor(me.x, me.z) + .14) { p = M.stand(t, o); p[17] = .34; p[18] = .16; p[19] = -.1; p[21] = .22; p[22] = -.22; p[23] = .5; p[10] = -.42; p[13] = .42; p[11] = p[14] = 1.15; p[6] = .12; } else p = me.v > .3 ? M.walk(o, Math.min(6, me.v)) : M.stand(t, o);
     if (prop === "hands") { const v = talk || me.busy ? 0 : me.v; if (n > 2) { const g = W.prop(o, "yoke", D.yoke), q = p || M.yoke(o, v); g.position.set(0, 1.52 + (u.p[1] - .93), -.02); g.rotation.z = Math.sin(u.step * 6.283) * .05; g.userData.b.forEach((b, i) => { b.visible = i === 0 || i === 3 || n === 4 || i === 2; b.rotation.x = Math.sin(u.step * 12.566 + i) * (v > .3 ? .1 : .02); b.position.y = -.95 + (v > .3 ? Math.sin(u.step * 12.566 + i) * .03 : 0); }); p = q; } else { p = p || M.buckets(o, v); W.pails(o, load.kg / 20, v > .3, n); } } else if (prop !== "tip") W.prop(o, "");
-    W.hero = r ? null : o.position; M.pose(o, p, Math.min(1, dt * 11)); o.position.set(me.x, me.y, me.z); if (r) { o.rotation.set(r.free.tilt || 0, me.a, r.free.roll || 0, "YXZ"); } else { o.rotation.x = o.rotation.z = 0; o.rotation.y += angle(me.a - o.rotation.y) * Math.min(1, dt * 14); } if (me.first && !me.v && !talk && !me.busy && !r) me.a += angle(me.yaw + Math.PI - me.a) * Math.min(1, dt * 6);
+    W.hero = r ? null : o.position; if (W.rooms.house.swing(dt, me.x, me.z)) play("creak"); M.pose(o, p, Math.min(1, dt * 11)); o.position.set(me.x, me.y, me.z); if (r) { o.rotation.set(r.free.tilt || 0, me.a, r.free.roll || 0, "YXZ"); } else { o.rotation.x = o.rotation.z = 0; o.rotation.y += angle(me.a - o.rotation.y) * Math.min(1, dt * 14); } if (me.first && !me.v && !talk && !me.busy && !r) me.a += angle(me.yaw + Math.PI - me.a) * Math.min(1, dt * 6);
   }
   /* olives run out of the bucket: into the crates, or into a basket */
   function tipping(o, h, k, b) { W.tipped(o, h, clamp(b.kg / FULL * (1 - (k - .3) / .5), 0, 1)); if (k > .32 && k < .82 && (b.n = (b.n || 0) + 1) % 2 === 0) { V.set(h.x, h.y - .1, h.z + .34); o.localToWorld(V); W.spill(V, Math.sin(o.rotation.y) * .8, Math.cos(o.rotation.y) * .8, me.y + (b.up || .35), b.r, 3); } if (k > .3 && !b.snd) { b.snd = 1; play("pick"); } }
@@ -210,6 +226,7 @@ export function walker(c) {
     wheel(e) { if (!me.first) { zoom(Math.exp(e.deltaY * .0012)); if (me.d < 2.7 && e.deltaY < 0) { view(true); me.d = 3.4; } } else if (e.deltaY > 0) view(false); },
     key(e, down) { const k = e.key.toLowerCase(); if (!down) { delete key[k]; return false; } if (talk) { if (k === "escape") { bye(); return true; } if (/^[1-9]$/.test(k)) { choose(+k - 1); return true; } if (k === "e" || k === "enter") return true; return false; } if (k === "e") { if (!e.repeat) use(); return true; } if (k === "f") { if (!e.repeat) use(true); return true; } if (k === "q") { if (hands() && !me.busy) putDown(); return true; } if (k === " " && !me.ride) { if (!e.repeat) jump(); return true; } if (k === "h" && me.ride) { if (!e.repeat) horn(); return true; } if (k === "v") { view(!me.first); return true; } if (k === "escape" && !$("card").hidden) { pickOut(null); return true; } if (/^(arrow|[wasd]$|shift)/.test(k)) { key[k] = 1; if (!me.told) { me.told = 1; shown = ""; } return true; } return false; }, clear() { for (const k in key) delete key[k]; },
     play: (k, x) => play_(k, x), drop(e) { fingers.delete(e.pointerId); looking = null; },
+    lie, wake() { if (me.busy && me.busy.k === "sleep") me.busy.up = 0; },
     keep() { if (me.on && !me.paused) S.s.me = { x: me.x, z: me.z, a: me.a, first: me.first ? 1 : 0 }; },
     step(dt) {
       if (!me.on) return; if (me.paused) { if (!c.joined()) back(); else return; }
