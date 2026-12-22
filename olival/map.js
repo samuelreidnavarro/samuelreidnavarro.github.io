@@ -24,7 +24,7 @@ export const riverAt = (x, z) => near(RIVER, x, z).d;
 export const RIVER_W = 9.5;
 
 /* ---- the terraces of the olival ---- */
-export const TER = { n: 8, x0: -78, x1: -12, step: 9.2, rise: 3.2, base: 4.2, z: 30, per: 12 };
+export const TER = { n: 8, x0: -78, x1: -12, step: 9.2, rise: 3.2, base: 4.2, z: 30, per: 8 };
 export const bend = x => 4.5 * Math.sin(x * .052 + .6) + 1.6 * Math.sin(x * .13);
 /* height on the terraces: flat ground, then a wall */
 function terraceH(x, z) {
@@ -33,8 +33,8 @@ function terraceH(x, z) {
 }
 export const LANE = -8.5; /* the farm track that climbs along the east side of the terraces */
 const laneH = z => TER.base + clamp((TER.z - z) / TER.step - .4, -1, TER.n) * TER.rise;
-export function slot(i) { /* place i for a tree: twelve on every terrace */
-  const k = Math.floor(i / TER.per), c = i % TER.per, x = TER.x0 + 3 + c * 5.35 + (h2(i, 3) - .5) * 1.1, z = TER.z - (k + .43) * TER.step + bend(x) + (h2(i, 8) - .5) * 1.3;
+export function slot(i) { /* place i for a tree: eight on every terrace */
+  const k = Math.floor(i / TER.per), c = i % TER.per, x = TER.x0 + 4.5 + c * 7.9 + (h2(i, 3) - .5) * 1.2, z = TER.z - (k + .43) * TER.step + bend(x) + (h2(i, 8) - .5) * 1.3;
   return { i, k, x, z };
 }
 export const SLOTS = TER.n * TER.per;

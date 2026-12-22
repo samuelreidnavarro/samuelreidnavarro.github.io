@@ -1,6 +1,6 @@
 /* Olival: every model, built from simple shapes with a colour on each. Drawn with three flat tones and an ink line. */
 import * as T from "./three.min.js?v=1";
-import { h2 } from "./map.js?v=1";
+import { h2 } from "./map.js?v=2";
 
 const steps = new T.DataTexture(new Uint8Array([120, 120, 120, 255, 190, 190, 190, 255, 255, 255, 255, 255, 255, 255, 255, 255]), 4, 1); steps.minFilter = steps.magFilter = T.NearestFilter; steps.needsUpdate = true;
 export const toon = new T.MeshToonMaterial({ vertexColors: true, gradientMap: steps });
@@ -46,7 +46,7 @@ export function tree(v) {
   const spots = []; for (let i = 0; spots.length < 34 && i < 900; i++) { const b = balls[i % balls.length], u = h2(i, v + 60) * 6.283, w = h2(i, v + 61) * 1.5 - .95, c = Math.sqrt(Math.max(0, 1 - w * w)), q = [b[0] + Math.cos(u) * c * b[3] * 1.1, b[1] + w * b[3] * .9, b[2] + Math.sin(u) * c * b[3] * 1.1]; if (balls.every(o => o === b || Math.hypot(q[0] - o[0], (q[1] - o[1]) / .8, q[2] - o[2]) > o[3] * .98)) spots.push(q); }
   return { wood: p.geo(), leaf: leaf.geo(), spots };
 }
-export const olive = () => { const g = new T.IcosahedronGeometry(.15, 0); g.scale(1, 1.35, 1); return g; };
+export const olive = () => { const g = new T.SphereGeometry(.085, 10, 8); g.scale(1, 1.3, 1); return g; };
 
 /* ---- people ---- */
 const SKIN = ["#e8b48c", "#d79a6e", "#c58557", "#f0c5a0", "#a86d45"], SHIRT = ["#c0503c", "#3f6d9a", "#e2b344", "#5e8a5a", "#8a5a86", "#d98148", "#d8d2c2", "#47808a"], PANT = ["#4a5568", "#6b5644", "#39424e", "#7a6b52"], HAIR = ["#3a2a20", "#6b4a2c", "#d8b36a", "#9a9a9a", "#1f1a18", "#a4532c"];
@@ -65,7 +65,14 @@ const fill = (r, h) => { const p = new Pile(); for (let i = 0; i < 14; i++) p.ba
 export function bucket(r = .24) { const g = new T.Group(); g.add(mesh(new Pile().cyl(r, r * .8, r * 1.7, 9, "#33343a", 0, r * .85, 0).cyl(r * .9, r * .9, .02, 9, "#1c1c20", 0, r * 1.71, 0).box(r * 2, .04, .04, "#c9c9c9", 0, r * 2.3, 0), .025)); const f = fill(r, r * 1.68); g.add(f); g.userData.fill = f; return g; }
 export const pole = () => mesh(new Pile().cyl(.035, .045, 3.2, 5, "#c49a5e", 0, 1.3, 0), .02);
 export const yoke = () => { const g = new T.Group(); g.add(mesh(new Pile().box(2.1, .08, .1, "#a5753f", 0, 0, 0), .02)); g.userData.b = [-.95, -.62, .62, .95].map(x => { const b = bucket(.21); b.position.set(x, -.95, 0); g.add(b); return b; }); return g; };
-export const net = () => { const p = new Pile(), n = 12; for (let i = 0; i < n; i++) { const a = i / n * 6.283, b = (i + 1) / n * 6.283, r = 2.5 + .2 * Math.sin(i * 2.3), q = 2.5 + .2 * Math.sin((i + 1) * 2.3); p.tri([[0, .05, 0], [Math.cos(b) * q, .12, Math.sin(b) * q], [Math.cos(a) * r, .12, Math.sin(a) * r]], i % 2 ? "#c8703a" : "#b9632f"); } return mesh(p, 0, false, toon2); };
+/* a woven net: a round cloth with threads you can see through, and a rope along the edge */
+let weave; export function net(r = 3.5) {
+  if (!weave) { const c = document.createElement("canvas"); c.width = c.height = 1024; const x = c.getContext("2d"); x.fillStyle = "rgba(72,140,104,.42)"; x.fillRect(0, 0, 1024, 1024); x.lineWidth = 3.4; for (let i = 0; i <= 74; i++) { const q = i * 13.9; x.strokeStyle = i % 6 ? "rgba(46,110,78,.95)" : "rgba(30,82,58,1)"; x.beginPath(); x.moveTo(q, 0); x.lineTo(q, 1024); x.moveTo(0, q); x.lineTo(1024, q); x.stroke(); } weave = new T.MeshLambertMaterial({ map: new T.CanvasTexture(c), transparent: true, side: T.DoubleSide, depthWrite: false }); weave.map.colorSpace = T.SRGBColorSpace; weave.map.anisotropy = 8; }
+  const g = new T.RingGeometry(.02, r, 44, 9), p = g.attributes.position; g.rotateX(-Math.PI / 2); for (let i = 0; i < p.count; i++) { const q = Math.hypot(p.getX(i), p.getZ(i)) / r, a = Math.atan2(p.getZ(i), p.getX(i)); p.setY(i, .05 + .16 * Math.pow(q, 4) + .035 * q * Math.sin(a * 9 + q * 5)); } g.computeVertexNormals(); const o = new T.Group(), m = new T.Mesh(g, weave), rope = new T.Mesh(new T.TorusGeometry(r, .035, 5, 60), new T.MeshBasicMaterial({ color: 0x1f5a3f })); m.receiveShadow = true; rope.rotation.x = Math.PI / 2; rope.position.y = .21; o.add(m, rope); return o;
+}
+/* tools for beating, one unit long, so that they can reach any branch */
+export const longpole = () => mesh(new Pile().cyl(.016, .03, 1, 8, "#c49a5e", 0, .5, 0).cyl(.034, .034, .12, 8, "#8a5f35", 0, .1, 0), .008, false);
+export const comb = () => { const g = new T.Group(), p = new Pile(); p.box(.62, .16, .2, "#e2762c", 0, 0, 0).cyl(.07, .09, .3, 8, "#33343a", 0, -.2, 0); for (let i = 0; i < 8; i++) p.cyl(.012, .02, .62, 5, i % 2 ? "#f1e3c4" : "#e9b44c", -.27 + i * .077, .36, (i % 2 ? .07 : -.07), i % 2 ? .22 : -.22); g.add(mesh(p, .012, false)); return g; };
 
 /* ---- animals and wheels: each has parts that turn or swing, and a load that rises ---- */
 const wheel = (r, w, hub) => { const g = new T.Group(); g.add(mesh(new Pile().cyl(r, r, w, 14, "#2a2a2e", 0, 0, 0, 0, Math.PI / 2).cyl(r * .55, r * .55, w * 1.08, 8, hub, 0, 0, 0, 0, Math.PI / 2).box(w * 1.16, r * .95, r * .16, "#8a8a80", 0, 0, 0), .03)); return g; };
