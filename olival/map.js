@@ -34,7 +34,7 @@ export const level = k => TER.n - 1 - k; /* row k counted from the river */
 /* height on the terraces: flat ground, then a wall */
 function terraceH(x, z) {
   const u = (TER.z - (z - bend(x))) / TER.step, k = Math.floor(u), f = u - k;
-  return TER.base + (clamp(k, -1, TER.n) + ramp(.86, .97, f)) * TER.rise;
+  return TER.base + (clamp(k, -1, TER.n) + ramp(.848, .872, f)) * TER.rise;
 }
 export const LANE = -8.5; /* the farm track that climbs along the east side of the terraces */
 const laneH = z => TER.base + clamp((TER.z - z) / TER.step - .4, -1, TER.n) * TER.rise;

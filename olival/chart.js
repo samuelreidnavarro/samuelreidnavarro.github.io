@@ -1,7 +1,7 @@
 /* Olival: the map. A photograph of the valley from straight above, taken once, with everything that moves drawn on top.
    Small and round in the corner, where up is where you look; tap it and it opens over the whole picture, north up. */
-import * as T from "./three.min.js?v=11";
-import { height, X0, X1, Z0, Z1, PLACE, VIL, ROAD } from "./map.js?v=11";
+import * as T from "./three.min.js?v=13";
+import { height, X0, X1, Z0, Z1, PLACE, VIL, ROAD } from "./map.js?v=13";
 
 const W0 = X1 - X0, H0 = Z1 - Z0, SCALE = 3;
 export const NAMES = { house: "Your house", mill: "Mill", coop: "Cooperative", super: "Supermarket", city: "City", garage: "Garage", market: "Market", tavern: "Tavern", hall: "Mayor" };

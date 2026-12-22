@@ -1,6 +1,6 @@
 /* Olival: every model, built from simple shapes with a colour on each. Drawn with three flat tones and an ink line. */
-import * as T from "./three.min.js?v=11";
-import { h2, height, bend, TER } from "./map.js?v=11";
+import * as T from "./three.min.js?v=13";
+import { h2, height, bend, TER } from "./map.js?v=13";
 
 const steps = new T.DataTexture(new Uint8Array([120, 120, 120, 255, 190, 190, 190, 255, 255, 255, 255, 255, 255, 255, 255, 255]), 4, 1); steps.minFilter = steps.magFilter = T.NearestFilter; steps.needsUpdate = true;
 export const toon = new T.MeshToonMaterial({ vertexColors: true, gradientMap: steps });
@@ -72,7 +72,12 @@ export class Net {
   /* the same, while it is still a roll or already drawn together */
   now(u, v, out) {
     const k = this.k, p = this.at(u, Math.min(v, k), out); if (v > k) { const r = .07 + .2 * (1 - k), a = Math.min(26, (v - k) * LONG / r); p.x += -this.tz * Math.sin(a) * r; p.z += this.tx * Math.sin(a) * r; p.y += (1 - Math.cos(a)) * r; }
-    if (this.pull > 0) { const c = this.c || (this.c = new T.Vector3()), d = Math.min(1, Math.hypot(p.x - c.x, p.z - c.z) / 9), e = Math.min(1, Math.max(0, this.pull * 1.75 - .75 * (1 - d))), s = e * e * (3 - 2 * e), w = .13 + .05 * Math.sin(u * 19) * Math.sin(v * 23); p.x += (c.x - p.x) * s * (1 - w); p.z += (c.z - p.z) * s * (1 - w); p.y += (c.y + .1 - p.y) * s + Math.sin(s * 3.14) * .55 + s * (.3 + .3 * Math.sin(u * 17 + 1) * Math.sin(v * 13)) * Math.min(1, d * 2 + .3); } return p;
+    if (this.pull > 0) {
+      /* taking it up: one side is folded over the middle, then the other, then the strip is drawn together from below and becomes a bundle */
+      const c = this.c || (this.c = new T.Vector3()), S = (a, b) => { const x = Math.min(1, Math.max(0, (this.pull - a) / (b - a))); return x * x * (3 - 2 * x); }, dx = c.x - this.q.x, dz = c.z - this.q.z, uc = Math.min(.86, Math.max(.14, (dx * this.tx + dz * this.tz) / WIDE + .5)), vc = Math.min(.94, Math.max(.06, (-dx * this.tz + dz * this.tx + UPHILL) / LONG)), side = u > uc ? 1 : -1, d = Math.abs(u - uc) - .1, s2 = S(.42, .84), s3 = S(.7, 1);
+      let a = u, y = 0; if (d > 0) { const far = Math.min(1, d * 1.6), s = side < 0 ? S(.02 + .06 * (1 - v), .3 + .08 * (1 - v)) : S(.16 + .06 * (1 - v), .46 + .06 * (1 - v)), g = s * Math.PI; a = uc + side * (.1 + d * Math.cos(g)); y = Math.sin(g) * d * WIDE * (.42 - .1 * far) + s * (side < 0 ? .035 : .06); }
+      a = uc + (Math.min(1, Math.max(0, a)) - uc) * (1 - .3 * s2) * (1 - .72 * s3); const w = Math.sin(v * 44 + u * 3), b = vc + (v - vc) * (1 - .8 * s2) * (1 - .7 * s3); this.at(a, b, p); y += s2 * (.1 + .13 * w) * (1 - .5 * s3) + s3 * .42 * Math.max(0, 1 - Math.pow((a - uc) * 16, 2)) * (.7 + .3 * Math.sin(u * 40)); p.y += y;
+    } return p;
   }
   /* height and slope of the cloth at a place in the world, or nothing beside it */
   under(x, z) { const dx = x - this.q.x, dz = z - this.q.z, a = (dx * this.tx + dz * this.tz) / WIDE + .5, b = (-dx * this.tz + dz * this.tx + UPHILL) / LONG; if (a < 0 || a > 1 || b < 0 || b > 1) return null; const o = this.r || (this.r = { y: 0, sx: 0, sz: 0 }), v = this.v, e = .02, y = this.at(a, b, v).y, ya = this.at(a + e, b, v).y - this.at(a - e, b, v).y, yb = this.at(a, b + e, v).y - this.at(a, b - e, v).y, sa = Math.max(-1.2, Math.min(1.2, -ya / (2 * e * WIDE))), sb = Math.max(-1.2, Math.min(1.2, -yb / (2 * e * LONG))); o.y = y; o.sx = sa * this.tx - sb * this.tz; o.sz = sa * this.tz + sb * this.tx; return o; }
