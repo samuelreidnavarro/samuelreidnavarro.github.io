@@ -100,10 +100,20 @@ export function pose(o, p, k = 1) {
 
 /* ---- poses ---- */
 export function stand(t, o, look = 1) { const p = P0.slice(), i = o.userData.ph, w = sin(t * .45 + i); p[0] = w * .025; p[1] = .935 + sin(t * 1.7 + i) * .006; p[4] = w * .02; p[6] = .05 + sin(t * 1.7 + i) * .012 + (o.userData.old ? .16 : 0); p[9] = look * .55 * smooth(sin(t * .33 + i * 2) * 1.6) - look * .25; p[8] = .05 * sin(t * .5 + i); p[11] += sin(t * 1.7 + i) * .008; p[14] += sin(t * 1.7 + i) * .008; return p; }
-/* walking: the feet stay where they are on the ground while the body moves over them */
+/* walking and running. run: 0 is a stroll, 1 a sprint; D: the part of a step the foot is on the ground; S: how far it reaches */
+const gait = v => { const run = clamp((v - 2.4) / 5, 0, 1); return [run, lerp(.6, .3, run), lerp(.5, .84, run)]; };
+export const paces = v => { const [, D, S] = gait(v); return Math.min(3.7, v * D / S); };
+/* the feet stay where they are on the ground while the body moves over them */
 export function walk(o, v = 4) {
-  const u = o.userData, p = P0.slice(), run = clamp((v - 2.2) / 3, 0, 1), f = u.step % 1, S = lerp(.5, .8, run), H = lerp(.09, .17, run); for (const s of [0, 1]) { const a = (f + s * .5) % 1, i = 16 + s * 4; if (a < .56) { const k = a / .56; p[i + 2] = S * (.5 - k); p[i + 1] = .1 + .07 * smooth((k - .72) / .28); p[i + 3] = k < .12 ? -.25 * (1 - k / .12) : .7 * smooth((k - .7) / .3); } else { const k = (a - .56) / .44; p[i + 2] = S * (-.5 + smooth(k)); p[i + 1] = .1 + .07 * (1 - k) + H * sin(k * 3.14); p[i + 3] = lerp(.75, -.28, smooth(k)); } p[i] = s ? .085 : -.085; const c = cos((f + s * .5) * 6.283 - .3); p[10 + (1 - s) * 3 + 2] = .1 + c * lerp(.2, .3, run); p[11 + (1 - s) * 3] = .95 + Math.max(0, c) * lerp(.05, .2, run) + run * .06; p[10 + (1 - s) * 3] = (s ? -1 : 1) * (.28 - .05 * Math.max(0, c)); }
-  p[1] = .925 - run * .025 + .028 * cos(f * 12.566 + .9); p[3] = .05 + run * .07; p[5] = .12 * cos(f * 6.283); p[7] = -.24 * cos(f * 6.283); p[4] = .035 * sin(f * 6.283); p[6] = .05 + (u.old ? .2 : 0); p[8] = -.05; return p;
+  const u = o.userData, p = P0.slice(), f = u.step % 1, [run, D, S] = gait(v), H = lerp(.1, .34, run), W = (a, b = 0) => cos(a * 6.283 * (f - D / 2 - b));
+  for (const s of [0, 1]) {
+    const a = (f + s * .5) % 1, i = 16 + s * 4;
+    if (a < D) { const k = a / D; p[i + 2] = S * (.5 - k); p[i + 1] = .1 + .1 * smooth((k - .68) / .32); p[i + 3] = k < .16 ? -.34 * (1 - run * .6) * (1 - k / .16) : .8 * smooth((k - .66) / .34); }
+    else { const k = (a - D) / (1 - D), lift = sin(3.1416 * Math.pow(k, .8)); p[i + 2] = S * (-.5 + smooth(k)) - run * .1 * sin(k * 3.14); p[i + 1] = .1 + .1 * (1 - k) * (1 - k) + H * lift; p[i + 3] = lerp(.8, -.34 * (1 - run * .6), smooth(k * 1.1)) + run * .7 * lift * (1 - k); }
+    p[i] = (s ? 1 : -1) * lerp(.085, .06, run); /* the arm on the other side swings along; when running the elbows are bent */
+    const c = cos((f + s * .5) * 6.283 - .25), h = 10 + (1 - s) * 3, sg = s ? -1 : 1; p[h] = sg * (lerp(.29, .27, run) - (.05 + .07 * run) * Math.max(0, c)); p[h + 1] = lerp(.915 + .07 * Math.max(0, c), 1.13 + .15 * c, run); p[h + 2] = lerp(.05 + c * .25, .13 + c * .27, run);
+  }
+  p[1] = lerp(.925, .905, run) + lerp(.02, -.042, run) * W(2); p[0] = -.028 * (1 - run * .5) * W(1); p[4] = .045 * W(1); p[3] = .03 + run * .15; p[5] = lerp(.13, .2, run) * cos(f * 6.283); p[7] = -lerp(.26, .46, run) * cos(f * 6.283); p[6] = .04 + run * .05 + (u.old ? .2 : 0); p[8] = -.04 - run * .1; p[24] = lerp(.25, .4, run); return p;
 }
 /* both hands on a stick that starts at b and points along d: hands at a and c along it */
 export const grip = (p, b, d, a, c) => { for (const [i, k] of [[13, a], [10, c]]) { p[i] = b.x + d.x * k; p[i + 1] = b.y + d.y * k; p[i + 2] = b.z + d.z * k; } return p; };

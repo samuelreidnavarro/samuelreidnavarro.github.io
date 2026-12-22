@@ -35,11 +35,11 @@ const PEOPLE = [
   ["Helena Matos", "pro", 38, "Agronomist. Sends an invoice, and it is worth it.", 5, 3, 4, 3], ["Duarte Salgado", "pro", 45, "Haulier with his own gloves.", 3, 5, 5, 2], ["Inês Pires", "pro", 34, "Sold wine in Porto. Could sell the bucket too.", 3, 2, 4, 5]
 ];
 export const RIDE = {
-  donkey: { name: "Donkey", price: 420, keep: 2.5, cap: 40, speed: 4.6, rate: 9, job: "olives", names: ["Estrela", "Jeremias", "Mimosa", "Farrusco", "Pombinha", "Tobias"], text: "Two baskets of 20 kg. Eats hay and carrots." },
-  tractor: { name: "Tractor", price: 3400, keep: 4, cap: 240, speed: 9, rate: 30, fuel: .034, job: "olives", names: ["The red one", "The other red one", "The old Ford"], text: "A trailer of 240 kg. Drinks diesel, so empty trips cost money." },
-  pickup: { name: "Pickup", price: 1900, keep: 3, cap: 100, speed: 13, rate: 20, fuel: .02, job: "olives", names: ["Grandfather's pickup", "The blue pickup", "The third pickup"], text: "Takes 100 kg of olives or 50 bottles, and it is quick." },
-  ape: { name: "Three-wheeler", price: 1100, keep: 2.5, cap: 30, speed: 12, rate: 12, fuel: .012, job: "oil", names: ["The Ape", "The blue Ape", "The third Ape"], text: "Takes 30 bottles from the press to the shops." },
-  van: { name: "Van", price: 4200, keep: 5, cap: 120, speed: 14, rate: 30, fuel: .022, job: "oil", names: ["The van", "The second van", "The third van"], text: "Takes 120 bottles. Worth it for the city." }
+  donkey: { name: "Donkey", price: 420, keep: 2.5, cap: 40, oil: 12, speed: 4.6, rate: 9, job: "olives", names: ["Estrela", "Jeremias", "Mimosa", "Farrusco", "Pombinha", "Tobias"], text: "Two baskets of 20 kg. Eats hay and carrots." },
+  tractor: { name: "Tractor", price: 3400, keep: 4, cap: 240, oil: 80, speed: 9, rate: 30, fuel: .034, job: "olives", names: ["The red one", "The other red one", "The old Ford"], text: "A trailer of 240 kg. Drinks diesel, so empty trips cost money." },
+  pickup: { name: "Pickup", price: 1900, keep: 3, cap: 100, oil: 50, speed: 13, rate: 20, fuel: .02, job: "olives", names: ["Grandfather's pickup", "The blue pickup", "The third pickup"], text: "Takes 100 kg of olives or 50 bottles, and it is quick." },
+  ape: { name: "Three-wheeler", price: 1100, keep: 2.5, cap: 60, oil: 30, speed: 12, rate: 12, fuel: .012, job: "oil", names: ["The Ape", "The blue Ape", "The third Ape"], text: "Takes 60 kg of olives or 30 bottles. Brings the oil to the shops, and olives to the press when there is no oil to bring." },
+  van: { name: "Van", price: 4200, keep: 5, cap: 200, oil: 120, speed: 14, rate: 30, fuel: .022, job: "oil", names: ["The van", "The second van", "The third van"], text: "Takes 200 kg of olives or 120 bottles. Worth it for the city." }
 };
 export const HOUSES = {
   blue: { name: "The blue house", price: 850, keep: 2, beds: 3, text: "Three beds, for people who come from far away." },
@@ -71,7 +71,7 @@ export class Sim {
   constructor() {
     this.on = () => {}; this.shut = -1;
     const s = this.s = {
-      v: 2, wide: 1, high: 1, real: 1, soft: 1, t: DAY * 1.5 / 24, money: 600, uid: 0, trees: {}, terr: [0], combs: 0, workers: [], seek: [], rides: [], folk: [], buckets: [], pile: 0, pileAge: 0, soil: .9, clean: 6, label: true,
+      v: 2, wide: 1, high: 1, real: 1, soft: 1, mix: 1, t: DAY * 1.5 / 24, money: 600, uid: 0, trees: {}, terr: [0], combs: 0, workers: [], seek: [], rides: [], folk: [], buckets: [], pile: 0, pileAge: 0, soil: .9, clean: 6, label: true,
       press: { miller: { kg: 0, age: 0, ripe: .9, oil: 18, q: .85 }, coop: { kg: 0, age: 0, ripe: .9, oil: 0, q: .74 }, own: { kg: 0, age: 0, ripe: .9, oil: 0, q: .85 } }, ownPress: 0, morale: {}, kids: [], market: { stock: 12, q: .85, stalls: 1 }, sent: { market: 0, super: 0, city: 0 }, room: { super: 40, city: 160 }, house: {}, stable: 2, shed: 3, deal: {}, asked: {}, mine: {},
       set: { hours: 9, ripe: 60, donkey: 75, pickup: 60, tractor: 60, oil: 50, price: 9, market: 8, super: 2, city: 0, spray: 0, press: "miller" }, books: [], done: {}, st: { kg: 0, litres: 0, sold: 0, refused: 0, trips: 0 }
     };
@@ -233,11 +233,15 @@ export class Sim {
   leaveRoad(w) { w.stall = undefined; w.st = "leave"; w.lane = "road"; }
   selling(n) { return this.s.workers.find(w => w.job === "sell" && w.stall === n && w.st === "work"); }
   /* a driver looks for the thing on wheels or hooves that needs them most */
+  /* what a vehicle would do next, and how badly it is needed. Everything with wheels or legs carries both olives and oil, one of the two per trip */
   need(r) {
-    const s = this.s, d = RIDE[r.kind], h = this.hour; if (r.by || r.mine || r.ob > .5) return -1;
-    if (d.job === "oil") return h >= 7.5 && h < 17.8 && this.fullest().oil + r.load >= d.cap * s.set.oil / 100 && this.outlet() ? 3 : -1;
-    if (h >= this.start && h < this.stop - .3) return s.pile + r.load >= d.cap * s.set[r.kind] / 100 ? 2 : r.kind === "tractor" ? 1.2 : r.kind === "pickup" ? .9 : 1; return r.load > 1 ? 1.5 : Math.abs(r.s - STOP.stable) > 1 ? 1 : -1;
+    const s = this.s, d = RIDE[r.kind], h = this.hour, ob = r.ob || 0, van = d.job === "oil", say = (n, k) => { r.next = k; return n; }; if (r.by || r.mine) return -1;
+    const oil = r.load < .5 && h >= 7.5 && h < 17.8 && this.outlet() && (ob >= 4 || this.fullest().oil + ob >= d.oil * s.set.oil / 100) ? van ? 3 : r.kind === "donkey" ? 1.1 : 1.7 : -1; if (ob > .5) return say(oil, "oil");
+    const work = h >= this.start && h < this.stop - .3, full = s.pile + r.load >= d.cap * this.least(r); let ol = r.load > 1 ? 1.5 : -1; if (work) ol = van ? full ? 1.9 : s.pile > 8 && !s.rides.some(q => RIDE[q.kind].job === "olives" && !q.mine) ? .9 : ol : full ? 2 : r.kind === "tractor" ? 1.2 : r.kind === "pickup" ? .9 : 1; else if (ol < 0 && !van && Math.abs(r.s - STOP.stable) > 1) ol = 1;
+    return oil > ol ? say(oil, "oil") : say(ol, "olives");
   }
+  /* how full it has to be before it leaves with olives */
+  least(r) { const x = this.s.set[r.kind]; return (x === undefined ? this.s.set.pickup : x) / 100; }
   fullest() { const p = this.s.press; let b = "miller"; for (const k in p) if (p[k].oil > p[b].oil) b = k; return Object.assign({ at: b }, { oil: p[b].oil }); }
   driver(w, dt, on, v) {
     const s = this.s; if (w.st === "free") {
@@ -245,11 +249,11 @@ export class Sim {
       if (b) { b.by = w.id; w.ride = b.id; w.st = "toride"; return; } w.why = "Nothing to drive just now."; if (!on) { w.st = "leave"; w.lane = "road"; } return;
     }
     const r = s.rides.find(r => r.id === w.ride); if (!r) { w.st = "free"; return; } w.why = "";
-    if (w.st === "toride") { if (this.cycle(w, r.s, dt)) { w.st = "drive"; delete r.free; if (RIDE[r.kind].job === "oil") r.st = "fetch"; else r.st = r.load > 1 && this.hour > this.stop ? "tomill" : this.hour < this.stop - .3 ? "toload" : "tosleep"; } return; }
+    if (w.st === "toride") { if (this.cycle(w, r.s, dt)) { w.st = "drive"; delete r.free; r.task = r.next || RIDE[r.kind].job; if (r.task === "oil") r.st = "fetch"; else r.st = r.load > 1 && this.hour > this.stop ? "tomill" : this.hour < this.stop - .3 ? "toload" : "tosleep"; } return; }
     if (w.st !== "drive") { w.st = "free"; return; }
     if (w.kind === "drunk" && r.speed > 0 && Math.random() < dt * .006) { r.stuck = 9; this.on("ditch", w); }
     if (this.talking === w.id) { r.speed = 0; return; } if (r.stuck > 0) { r.stuck -= dt; r.speed = 0; r.why = "is stuck in the ditch"; return; }
-    r.speed = 0; r.hand = .82 + .06 * w.skill.road; w.today = r.today; RIDE[r.kind].job === "oil" ? this.oil(r, dt) : this.olives(r, dt); w.s = r.s; this.place(w); w.a = Math.atan2(road(r.s).dx * r.dir, road(r.s).dz * r.dir);
+    r.speed = 0; r.hand = .82 + .06 * w.skill.road; w.today = r.today; r.task === "oil" ? this.oil(r, dt) : this.olives(r, dt); w.s = r.s; this.place(w); w.a = Math.atan2(road(r.s).dx * r.dir, road(r.s).dz * r.dir);
     if (r.st === "tied") { r.by = 0; w.ride = 0; r.speed = 0; w.st = "free"; }
   }
   combed(w) { return this.s.workers.filter(q => q.job === "pick").indexOf(w) < this.s.combs && w.job === "pick"; }
@@ -267,22 +271,22 @@ export class Sim {
   }
   places(kind) { return kind === "donkey" ? [this.s.rides.filter(r => r.kind === "donkey").length, this.s.stable] : [this.s.rides.filter(r => r.kind !== "donkey").length, this.s.shed]; }
   buyRide(kind) { const p = this.places(kind), d = RIDE[kind]; if (p[0] >= p[1] || !this.can(d.price)) return null; this.pay("invest", d.price); return this.addRide(kind); }
-  sellRide(id) { const r = this.s.rides.find(r => r.id === id); if (!r) return false; const w = this.s.workers.find(w => w.ride === id); if (w) { w.s = r.s; w.ride = 0; w.st = "free"; } if (r.load > .1) { if (RIDE[r.kind].job === "oil") this.s.press.miller.oil += r.load; else this.toPile(r.load, r.ripe); this.s.st.kg -= RIDE[r.kind].job === "oil" ? 0 : r.load; } this.earn("sale", Math.round(RIDE[r.kind].price * .5)); this.s.rides = this.s.rides.filter(q => q !== r); return true; }
+  sellRide(id) { const r = this.s.rides.find(r => r.id === id); if (!r) return false; const w = this.s.workers.find(w => w.ride === id); if (w) { w.s = r.s; w.ride = 0; w.st = "free"; } if (r.load > .1) { this.toPile(r.load, r.ripe); this.s.st.kg -= r.load; this.page.kg -= r.load; } this.s.press.miller.oil += r.ob || 0; this.earn("sale", Math.round(RIDE[r.kind].price * .5)); this.s.rides = this.s.rides.filter(q => q !== r); return true; }
   drive(r, to, dt) {
     const d = RIDE[r.kind], left = to - r.s; if (Math.abs(left) < .02) return true; r.dir = Math.sign(left); const x = Math.min(Math.abs(left), d.speed * (r.hand || 1) * dt * (r.kind === "donkey" && r.load > 30 ? .88 : 1)); r.s += r.dir * x; r.speed = d.speed;
-    if (d.fuel) { const e = x * d.fuel * (.8 + .4 * r.load / d.cap) * FUEL; r.fuel += e; this.pay("fuel", e); } return Math.abs(to - r.s) < .02;
+    if (d.fuel) { const e = x * d.fuel * (.8 + .4 * Math.min(1, r.load / d.cap + (r.ob || 0) / d.oil)) * FUEL; r.fuel += e; this.pay("fuel", e); } return Math.abs(to - r.s) < .02;
   }
   olives(r, dt) {
-    const s = this.s, d = RIDE[r.kind], open = this.hour >= this.start && this.hour < this.stop + 1.5, min = d.cap * s.set[r.kind] / 100;
+    const s = this.s, d = RIDE[r.kind], open = this.hour >= this.start && this.hour < this.stop + 1.5, min = d.cap * this.least(r);
     switch (r.st) {
       case "toload": if (this.drive(r, STOP.load + 1.2, dt)) { r.st = "load"; r.since = s.t; } break;
       case "load": {
         const first = !s.rides.some(q => q !== r && q.st === "load" && q.since < r.since); r.why = first ? "" : "waits for its turn";
-        if (first) { const x = Math.min(s.pile, d.cap - r.load, d.rate * dt); if (x > 0) { r.ripe = (r.ripe * r.load + (s.pileRipe || .8) * x) / (r.load + x); r.age = (r.age * r.load + s.pileAge * x) / (r.load + x); r.load += x; s.pile -= x; } else if (r.load < min) r.why = "waits until it is " + s.set[r.kind] + "% full"; }
-        r.wait = r.load >= min ? 0 : (r.wait || 0) + dt; r.age += dt / DAY; if (r.wait > 8 && s.rides.some(q => q !== r && this.need(q) > 1)) { r.wait = 0; r.st = "tied"; break; } if (r.load >= d.cap - .1 || (r.load >= min && s.pile < .1)) { r.st = "tomill"; r.why = ""; } else if (!open) { r.st = r.load > d.cap * .1 ? "tomill" : "tosleep"; r.why = ""; } break;
+        if (first) { const x = Math.min(s.pile, this.kgFree(r), d.rate * dt); if (x > 0) { r.ripe = (r.ripe * r.load + (s.pileRipe || .8) * x) / (r.load + x); r.age = (r.age * r.load + s.pileAge * x) / (r.load + x); r.load += x; s.pile -= x; } else if (r.load < min) r.why = "waits until it is " + Math.round(this.least(r) * 100) + "% full"; }
+        r.wait = r.load >= min ? 0 : (r.wait || 0) + dt; r.age += dt / DAY; if (r.wait > 8 && r.load > 8 && s.pile < 1 && RIDE[r.kind].job === "oil" && this.outlet() && this.fullest().oil >= d.oil * s.set.oil / 100) { r.wait = 0; r.why = ""; r.st = "tomill"; break; } if (r.wait > 8 && r.load < 1 && RIDE[r.kind].job === "oil" && s.pile < 1) { r.wait = 0; r.st = "tied"; break; } if (r.wait > 8 && s.rides.some(q => q !== r && this.need(q) > 1)) { r.wait = 0; r.st = "tied"; break; } if (r.load >= d.cap - .1 || (r.load >= min && s.pile < .1)) { r.st = "tomill"; r.why = ""; } else if (!open) { r.st = r.load > d.cap * .1 ? "tomill" : "tosleep"; r.why = ""; } break;
       }
       case "tomill": if (!r.at || r.load > 0 && r.at !== s.set.press && !r.locked) r.at = s.set.press; if (this.drive(r, STOP[PRESS[r.at].stop] - 1.5, dt)) { r.st = "unload"; r.trips++; s.st.trips++; r.today += r.load; } break;
-      case "unload": { const x = Math.min(r.load, d.rate * 1.4 * dt), m = s.press[r.at], n = m.kg + x; if (x > 0) { m.age = (m.age * m.kg + r.age * x) / n; m.ripe = (m.ripe * m.kg + r.ripe * x) / n; m.kg = n; r.load -= x; } if (r.load < .05) { r.load = 0; r.age = 0; r.st = s.rides.some(q => RIDE[q.kind].job === "oil" && this.need(q) > 0) ? "tied" : open && this.hour < this.stop - .3 ? "toload" : "tosleep"; } break; }
+      case "unload": { const x = Math.min(r.load, d.rate * 1.4 * dt), m = s.press[r.at], n = m.kg + x; if (x > 0) { m.age = (m.age * m.kg + r.age * x) / n; m.ripe = (m.ripe * m.kg + r.ripe * x) / n; m.kg = n; r.load -= x; } if (r.load < .05) { r.load = 0; r.age = 0; r.st = RIDE[r.kind].job === "oil" || s.rides.some(q => RIDE[q.kind].job === "oil" && this.need(q) > 0 && q.next === "oil") ? "tied" : open && this.hour < this.stop - .3 ? "toload" : "tosleep"; } break; }
       case "tosleep": if (this.drive(r, STOP.stable, dt)) r.st = "tied"; break;
     }
   }
@@ -294,19 +298,19 @@ export class Sim {
     for (const o of ["market", "super", "city"]) { if (!set[o] || this.room(o) < 5) continue; const v = set[o] / sum - s.sent[o] / all; if (v > bv) { bv = v; best = o; } } return best;
   }
   oil(r, dt) {
-    const s = this.s, d = RIDE[r.kind], open = this.hour >= 7.5 && this.hour < 18.5;
+    r.ob = r.ob || 0; const s = this.s, d = RIDE[r.kind], open = this.hour >= 7.5 && this.hour < 18.5;
     switch (r.st) {
       case "fetch": r.at = r.at && s.press[r.at].oil > 5 ? r.at : this.fullest().at; if (this.drive(r, STOP[PRESS[r.at].stop], dt)) r.st = "load"; break;
       case "load": {
-        const m = s.press[r.at], min = d.cap * s.set.oil / 100, x = Math.min(m.oil, d.cap - r.load, d.rate * dt); if (x > 0) { r.q = (r.q * r.load + m.q * x) / (r.load + x); r.load += x; m.oil -= x; r.why = ""; }
-        if (r.load < min && m.oil < .1) { r.st = "tied"; r.why = ""; break; } if (r.load < min) { r.why = "waits until it is " + s.set.oil + "% full"; break; }
+        const m = s.press[r.at], min = d.oil * s.set.oil / 100, x = Math.min(m.oil, d.oil - r.ob, d.rate * dt); if (x > 0) { r.q = (r.q * r.ob + m.q * x) / (r.ob + x); r.ob += x; m.oil -= x; r.why = ""; }
+        if (r.ob < min && m.oil < .1 && r.ob < 4) { r.st = "tied"; r.why = ""; break; } if (r.ob < min && m.oil >= .1) { r.why = "waits until it is " + s.set.oil + "% full"; break; }
         const o = this.outlet(); if (!o) { r.why = "every shop is full"; if (!open) r.st = "tied"; break; } r.to = o; r.why = ""; r.st = "out"; break;
       }
       case "out": if (this.drive(r, STOP[r.to] - (r.to === "market" ? 1 : 0), dt)) { r.st = "sell"; r.trips++; } break;
       case "sell": {
-        const x = Math.min(r.load, d.rate * dt, Math.max(0, this.room(r.to))); r.load -= x; s.sent[r.to] += x; r.today += x;
+        const x = Math.min(r.ob, d.rate * dt, Math.max(0, this.room(r.to))); r.ob -= x; s.sent[r.to] += x; r.today += x;
         if (r.to === "market") { const m = s.market, n = m.stock + x; if (n > 0) m.q = (m.q * m.stock + r.q * x) / n; m.stock = n; } else { s.room[r.to] -= x; this.earn(r.to, x * this.bulk(r.to, r.q)); this.pay("bottles", x * BOTTLE); this.page.sold += x; s.st.sold += x; r.sum = (r.sum || 0) + x * this.bulk(r.to, r.q); }
-        if (r.load < .05 || x <= 0) { if (r.sum) { this.on("sold", { r, o: r.to, x: r.sum }); r.sum = 0; } r.st = "back"; } break;
+        if (r.ob < .05 || x <= 0) { if (r.sum) { this.on("sold", { r, o: r.to, x: r.sum }); r.sum = 0; } r.st = "back"; } break;
       }
       case "back": { const at = this.fullest(); r.at = at.oil > 1 ? at.at : s.set.press; if (this.drive(r, STOP[PRESS[r.at].stop], dt)) r.st = "tied"; break; }
     }
@@ -359,14 +363,14 @@ export class Sim {
   takeRide(id) { const s = this.s, r = s.rides.find(r => r.id === id); if (!r) return null; const w = s.workers.find(w => w.ride === id); if (w) { if (w.st === "drive") w.s = r.s; w.ride = 0; w.st = "free"; } Object.assign(r, { by: -7, mine: 1, st: "tied", speed: 0, stuck: 0, why: "" }); return r; }
   parkRide(r) { r.by = 0; r.speed = 0; if (r.free) r.s = along(r.free.x, r.free.z); }
   /* the others may use it again */
-  shareRide(r) { if (r.by === -7 || r.ob > .5) return false; r.mine = 0; r.st = "tied"; r.at = ""; if (r.free) r.s = along(r.free.x, r.free.z); return true; }
-  /* bottles: vans carry nothing else, the others can take some next to the olives */
-  capB(r) { return RIDE[r.kind].job === "oil" ? RIDE[r.kind].cap : { donkey: 12, pickup: 50, tractor: 80 }[r.kind]; }
-  bottles(r) { return RIDE[r.kind].job === "oil" ? r.load : r.ob || 0; }
-  roomB(r) { return RIDE[r.kind].job === "oil" ? RIDE[r.kind].cap - r.load : Math.max(0, this.capB(r) * (1 - r.load / RIDE[r.kind].cap) - (r.ob || 0)); }
-  kgFree(r) { return RIDE[r.kind].job === "olives" ? Math.max(0, RIDE[r.kind].cap * (1 - (r.ob || 0) / this.capB(r)) - r.load) : 0; }
-  putB(r, n, q) { const h = this.bottles(r), x = Math.min(n, this.roomB(r)); if (x <= 0) return 0; r.q = ((r.q || q) * h + q * x) / (h + x); if (RIDE[r.kind].job === "oil") r.load += x; else r.ob = h + x; return x; }
-  takeB(r, n) { const x = Math.min(n, this.bottles(r)); if (RIDE[r.kind].job === "oil") r.load -= x; else r.ob -= x; if (r.ob < .01) r.ob = 0; return x; }
+  shareRide(r) { if (r.by === -7) return false; r.mine = 0; r.st = "tied"; r.at = ""; if (r.free) r.s = along(r.free.x, r.free.z); return true; }
+  /* olives and bottles share the room on board */
+  capB(r) { return RIDE[r.kind].oil; }
+  bottles(r) { return r.ob || 0; }
+  roomB(r) { return Math.max(0, this.capB(r) * (1 - r.load / RIDE[r.kind].cap) - (r.ob || 0)); }
+  kgFree(r) { return Math.max(0, RIDE[r.kind].cap * (1 - (r.ob || 0) / this.capB(r)) - r.load); }
+  putB(r, n, q) { const h = r.ob || 0, x = Math.min(n, this.roomB(r)); if (x <= 0) return 0; r.q = ((r.q || q) * h + q * x) / (h + x); r.ob = h + x; return x; }
+  takeB(r, n) { const x = Math.min(n, r.ob || 0); r.ob = (r.ob || 0) - x; if (r.ob < .01) r.ob = 0; return x; }
   /* olives go from one place to another, x kg at a time */
   shift(r, to, x) { const s = this.s; if (r === "pile") { x = Math.min(x, s.pile, this.kgFree(to)); if (x <= 0) return 0; to.ripe = (to.ripe * to.load + (s.pileRipe || .8) * x) / (to.load + x); to.load += x; s.pile -= x; return x; } x = Math.min(x, r.load, to === "pile" ? 1e9 : this.kgFree(to)); if (x <= 0) return 0; if (to === "pile") { const k = s.st.kg, p = this.page.kg; this.toPile(x, r.ripe); s.st.kg = k; this.page.kg = p; } else { to.ripe = (to.ripe * to.load + r.ripe * x) / (to.load + x); to.load += x; } r.load -= x; if (r.load < .05) r.load = 0; return x; }
   deliver(k, l) { const m = this.s.press[k], x = l.load === undefined ? l.kg : l.load, n = m.kg + x; if (x <= 0) return 0; m.age = (m.age * m.kg + (l.age || 0) * x) / n; m.ripe = (m.ripe * m.kg + (l.ripe || l.r || .8) * x) / n; m.kg = n; if (l.load === undefined) { l.kg = 0; this.s.st.kg += x; this.page.kg += x; } else { l.load = 0; l.age = 0; } this.s.st.trips++; this.s.mine.press = 1; return x; }
@@ -428,6 +432,7 @@ export class Sim {
   load(txt) { const o = JSON.parse(txt); if (!o || o.v !== 2 || !isFinite(o.money)) throw new Error("not a save"); const f = this.s;
     if (!o.wide) { /* terraces used to have eight places, now there are four more on the west side */ const to = i => Math.floor(i / 8) * 12 + i % 8 + 4, t = {}; for (const i in o.trees) { const n = to(+i); t[n] = Object.assign(o.trees[i], { i: n }); } o.trees = t; for (const w of o.workers) if (w.tree >= 0 && w.tree !== undefined) w.tree = to(w.tree); o.wide = 1; }
     if (!o.high) { /* the village moved up the hill, and a day got longer: everybody starts again from home */ o.t *= DAY / 480; for (const k in o.morale) o.morale[k].t *= DAY / 480; for (const w of o.workers) { if (w.load > .1) o.pile += w.load; Object.assign(w, { st: "home", load: 0, k: -1, tree: -1, path: [], ride: 0, lane: "road", s: w.home === "quinta" ? STOP.load : STOP.market + 3 }); this.place(w); } for (const t of Object.values(o.trees)) { t.by = 0; o.pile += t.net || 0; t.net = 0; } for (const b of o.buckets) o.pile += b.kg; o.buckets = []; o.folk = []; for (const r of o.rides) { const oil = RIDE[r.kind].job === "oil"; Object.assign(r, { st: "tied", by: 0, s: oil ? STOP.mill : STOP.stable }); } o.high = 1; }
+    if (!o.mix) { /* the Ape and the van used to carry bottles only */ for (const r of o.rides || []) { r.task = RIDE[r.kind].job; if (r.task === "oil") { r.ob = r.load; r.load = 0; } } o.mix = 1; }
     if (!o.soft) { if (o.set && o.set.ripe === 80) o.set.ripe = 60; o.soft = 1; }
     if (!o.real) { /* everybody gets grandfather's pickup, and a place to park it */ o.shed = (o.shed || 2) + 1; o.real = 1; o.uid++; o.rides.push({ id: o.uid, kind: "pickup", name: "Grandfather's pickup", s: STOP.stable, dir: 1, st: "tied", by: 0, load: 0, q: .8, ripe: .8, age: 0, trips: 0, today: 0, fuel: 0, to: "", why: "" }); }
     for (const r of o.rides) if (r.by === -7) r.by = 0; for (const c of o.folk) if (c.mg) c.gone = 1; o.folk = o.folk.filter(c => !c.gone);
