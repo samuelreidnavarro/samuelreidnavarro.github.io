@@ -3,10 +3,10 @@
   var D = root.OLV, GROW = 1.15, SEASON = 240, BASE_PRICE = 4, SELL_L = .15, CONVERT = 720, HELP = .3;
   function fresh() {
     return {
-      v: 1, money: 0, run: 0, total: 0, nets: 0, yard: 0, oil: 0, n: {}, up: {}, ach: {}, cult: ["galega"],
+      v: 1, money: 0, run: 0, total: 0, nets: 0, yard: 0, oil: 0, n: {}, up: {}, ach: {}, 
       roots: 0, spent: 0, heir: {}, gen: 1, acid: .75, quality: false, rep: 0, wave: 1, waveV: 0, hist: [], hold: false, broker: false,
       clock: 0, orders: [], nextOrder: 60, buffs: [], ready: [0, 0, 0, 0], best: [0, 0, 0, 0], done: [0, 0, 0, 0], step: 0,
-      kit: [0, 0, 0, 0], chan: "market", chanT: 0, lab: { done: {}, on: "", left: 0, auto: true }, org: { on: false, conv: 0, luck: 1, sub: 0 }, nextGold: 90, nextFly: 300, fly: 0, last: Date.now(),
+      kit: [0, 0, 0, 0], chan: "market", chanT: 0, lab: { done: {}, on: "", left: 0, auto: true }, land: { home: { v: "galega", way: "old", care: "conv", grown: 1, soil: 1, conv: CONVERT, old: 0 } }, org: { on: false, conv: 0, luck: 1, sub: 0 }, nextGold: 90, nextFly: 300, fly: 0, last: Date.now(),
       st: { taps: 0, orders: 0, gold: 0, flies: 0, cat: 0, years: 0, away: 0, kg: 0, litres: 0, time: 0, labels: 0, subs: 0, dbl: 0, chans: 1 }
     };
   }
@@ -19,12 +19,14 @@
 
   /* every multiplier in one place; called when something is bought and four times a second */
   P.calc = function () {
-    var s = this.s, f = { tap: 1, tapPct: 0, yield: SELL_L, acid: 0, price: 1, store: 1, all: 1, luck: 1, last: 1, cool: 1, fresh: 1, s0: 1, s1: 1, s2: 1, s3: 1, tapBuff: 1, broker: 0 };
+    this._land = null; var s = this.s, f = { tap: 1, tapPct: 0, yield: SELL_L, acid: 0, price: 1, store: 1, all: 1, luck: 1, last: 1, cool: 1, fresh: 1, s0: 1, s1: 1, s2: 1, s3: 1, tapBuff: 1, broker: 0 };
     function add(fx) { for (var k in fx) { if (k === "tapPct" || k === "yield" || k === "acid" || k === "broker") f[k] += fx[k]; else f[k] *= fx[k]; } }
     var base = [0, 0, 0, 0], mult = {};
     D.upgrades.forEach(function (u) { if (!s.up[u.id]) return; if (u.b) mult[u.b] = (mult[u.b] || 1) * 2; else add(u.fx); });
     D.heirlooms.forEach(function (h) { if (s.heir[h.id] && h.fx) add(h.fx); });
-    D.cultivars.forEach(function (c) { if (s.cult.indexOf(c.id) >= 0) add(c.fx); });
+    var L = this.landInfo(), sh = L.v; s.org.on = L.org > 0;
+    f.price *= (1 + .15 * (sh.galega || 0)) * (1 + .5 * L.label); f.yield += .03 * (sh.cobrancosa || 0); f.acid += .2 * (sh.cordovil || 0); f.fresh *= 1 + (sh.verdeal || 0); f.s0 *= 1 + .3 * (sh.madural || 0); f.s1 *= 1 + .3 * (sh.madural || 0);
+    f.s0 *= Math.sqrt(L.sum); f.all *= Math.pow(L.sum, .4); if (s.chan === "deli") f.price *= 1 - .4 * L.spray;
     D.lab.forEach(function (l) { if (s.lab.done[l.id] && l.fx) add(l.fx); });
     var tiles = 0; for (var a in s.ach) tiles++;
     f.tiles = tiles;
@@ -36,7 +38,6 @@
     s.kit.forEach(function (l, k) { f["s" + k] *= Math.pow(1.3, l); });
     f.all *= Math.pow(1.15, this.age());
     var ch = this.channel(); f.price *= ch.price; f.s3 *= ch.speed;
-    if (s.org.on) { f.s0 *= s.org.luck; if (s.org.conv <= 0) f.price *= 1.5; }
     var self = this; this.each = {};
     D.buildings.forEach(function (b) {
       var one = b.rate * (mult[b.id] || 1) * f.all * f["s" + b.stage];
@@ -68,9 +69,46 @@
   P.sellTo = function (id) { if (this.s.chanT > 0 || this.s.chan === id) return false; this.s.chan = id; this.s.chanT = 90; this.s.st.chans |= 1 << D.channels.indexOf(this.channel()); this.calc(); return true; };
   /* organic: three seasons of waiting for the label; every season a new, unknown harvest; a subsidy paid at the end of each season */
   P.roll = function () { var lo = this.s.lab.done.genes ? .75 : .5; return +(lo + Math.random() * (1.35 - lo)).toFixed(2); };
-  P.organic = function (on) { var o = this.s.org; o.on = on; o.conv = on ? CONVERT : 0; o.sub = 0; o.luck = on ? this.roll() : 1; this.calc(); };
   P.harvest = function () { var l = this.s.org.luck; return l < .7 ? "poor" : l < .95 ? "fair" : l < 1.15 ? "good" : "bumper"; };
-  P.help = function () { var r = this.rate, o = this.s.org; return HELP * Math.min(r[0] / o.luck, r[1], r[2], r[3] * SELL_L / this.f.yield) * this.f.yield * this.priceNow; };
+  P.help = function () { return HELP * this.landInfo().org * this.chain().income; };
+  /* ---- the land ---- */
+  function find(list, id) { for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i]; }
+  P.next = function (i) { var o = [], c = i % 4, w = Math.floor(i / 4); if (c > 0) o.push(i - 1); if (c < 3) o.push(i + 1); if (w > 0) o.push(i - 4); if (w < 2) o.push(i + 4); return o; };
+  P.reach = function (i) { var s = this.s; return this.next(i).some(function (j) { return s.land[D.plots[j].id]; }); };
+  /* everything that decides what one plot gives */
+  P.plotInfo = function (i) {
+    var d = D.plots[i], s = this.s, p = s.land[d.id]; if (!p) return null; var care = find(D.cares, p.care), way = find(D.spacings, p.way), bees = 0, drift = 0, self = this;
+    this.next(i).forEach(function (j) { var q = s.land[D.plots[j].id]; if (!q || !q.v) return; if (q.care === "org" && q.conv <= 0) bees++; if (q.care === "spray" && !s.lab.done.hedges) drift++; });
+    var fit = p.v === d.likes, rate = care.soil + (p.v ? way.soil : 0); if (p.care === "org" && drift) rate = Math.min(0, rate); if (p.care === "rest" && !p.v) rate = care.soil;
+    if (rate > 0 && s.lab.done.worms) rate *= 1.5;
+    var y = p.v ? d.size * p.grown * p.soil * care.yield * way.yield * (fit ? 1.25 : 1) * (1 + .1 * bees) * (1 + .1 * p.old) * (p.care === "org" ? s.org.luck : 1) : 0;
+    return { d: d, p: p, care: care, way: way, bees: bees, drift: drift, fit: fit, rate: rate, yield: y };
+  };
+  P.landInfo = function () {
+    if (this._land) return this._land; var o = { sum: 0, org: 0, label: 0, spray: 0, soil: 0, v: {}, n: 0 }, area = 0;
+    for (var i = 0; i < 12; i++) { var q = this.plotInfo(i); if (!q) continue; o.n++; area += q.d.size; o.soil += q.p.soil * q.d.size; o.sum += q.yield; if (!q.p.v) continue; o.v[q.p.v] = (o.v[q.p.v] || 0) + q.yield; if (q.p.care === "org") { o.org += q.yield; if (q.p.conv <= 0 && !q.drift) o.label += q.yield; } if (q.p.care === "spray") o.spray += q.yield; }
+    var t = o.sum || 1; for (var k in o.v) o.v[k] /= t; o.org /= t; o.label /= t; o.spray /= t; o.soil /= area || 1; o.sum = Math.max(.06, o.sum); return this._land = o;
+  };
+  P.landStep = function (dt, gentle) {
+    var s = this.s, part = dt / SEASON; this._land = null;
+    for (var i = 0; i < 12; i++) {
+      var q = this.plotInfo(i); if (!q) continue; var p = q.p, was = p.soil, to = q.care.to;
+      if (p.v) p.grown = Math.min(1, p.grown + part / q.way.grow * (.4 + .6 * Math.min(1, p.soil)));
+      if (q.rate > 0) p.soil = p.soil >= to ? p.soil : Math.min(to, p.soil + q.rate * part); else if (q.rate < 0) { var low = p.care === "spray" ? 0 : p.care === "org" ? .8 : p.way === "hedge" ? .45 : to; p.soil = p.soil <= low ? p.soil : Math.max(low, p.soil + q.rate * part); }
+      if (gentle) p.soil = Math.max(p.soil, Math.min(was, .12));
+      if (p.care === "org" && p.v && p.conv > 0 && !q.drift && (p.conv -= dt) <= 0) { p.conv = 0; s.st.labels++; this.on("label", q.d); }
+      if (p.care === "spray" && was > .4 && p.soil <= .4) this.on("tired", q.d);
+      if (p.soil <= .03 && p.v) { p.v = ""; p.grown = 0; p.old = 0; p.care = "rest"; this.on("dead", q.d); }
+    }
+    this._land = null;
+  };
+  P.buyPlot = function (i) { var d = D.plots[i]; if (this.s.land[d.id] || !this.reach(i) || d.cost > this.s.money) return false; this.s.money -= d.cost; this.s.land[d.id] = { v: "", way: "old", care: "rest", grown: 0, soil: d.soil, conv: CONVERT, old: 0 }; this.calc(); return true; };
+  P.plantCost = function (i) { return Math.round(Math.max(400, D.plots[i].cost * .12)); };
+  P.plant = function (i, v, way) {
+    var p = this.s.land[D.plots[i].id], c = this.plantCost(i); if (!p || c > this.s.money || p.soil < .3) return false; this.s.money -= c;
+    p.grown = p.v && this.s.heir.h6 ? p.grown / 2 : 0; if (!p.v && p.care === "rest") p.care = "conv"; p.v = v; p.way = way; p.old = 0; this.calc(); return true;
+  };
+  P.treat = function (i, care) { var p = this.s.land[D.plots[i].id]; if (!p || p.care === care) return false; p.care = care; p.conv = CONVERT; if (care === "org" && !this.s.org.on) { this.s.org.luck = this.roll(); this.s.org.sub = 0; } this.calc(); return true; };
   P.season = function () { return Math.floor(this.s.clock / SEASON) % 4; };
   P.seasonPart = function () { return (this.s.clock % SEASON) / SEASON; };
   P.seasonLeft = function () { return SEASON - this.s.clock % SEASON; };
@@ -130,7 +168,6 @@
     this.labStep(dt);
     if (s.chanT > 0) s.chanT -= dt;
     if (s.org.on) {
-      if (s.org.conv > 0 && (s.org.conv -= dt) <= 0) { s.org.conv = 0; s.st.labels++; this.calc(); this.on("label"); }
       s.org.sub += this.help() * dt;
     }
     if (Math.floor((s.clock - dt) / SEASON) < Math.floor(s.clock / SEASON) && s.org.on) { x = s.org.sub; s.org.sub = 0; s.org.luck = this.roll(); s.st.subs++; this.earn(x); this.calc(); this.on("subsidy", x); }
@@ -174,7 +211,7 @@
     s.wave = Math.max(.6, Math.min(1.7, s.wave + s.waveV * dt));
     this.histT = (this.histT || 0) + dt;
     if (this.histT > 3) { this.histT = 0; s.hist.push(+s.wave.toFixed(3)); if (s.hist.length > 60) s.hist.shift(); }
-    this.calc();
+    this.landStep(dt); this.calc();
     if (s.lab.done.deals) s.orders.forEach(function (o) { if (!o.on && (!o.acid || s.acid <= o.acid)) self.accept(o); });
     if (s.lab.done.steward && s.lab.auto && (this.stT = (this.stT || 0) + dt) > 1.5) { this.stT = 0; for (var z = 0; z < 5; z++) { var b = this.advice(); if (!b || this.cost(b) > s.money * .1) break; this.buy(b, 1); } }
     if (this.chain().kg > 0 && s.total > 800) {
@@ -225,24 +262,19 @@
   P.handDown = function () {
     var o = this.s, g = this.rootsFor(); if (g < 1) return 0;
     var s = fresh(); s.roots = o.roots + g; s.spent = o.spent; s.heir = o.heir; s.ach = o.ach; s.st = o.st; s.total = o.total; s.gen = o.gen + 1;
-    s.best = o.best; s.done = o.done; s.quality = true; s.step = 99; s.clock = o.clock; s.set = o.set; s.lab = o.lab; s.wave = o.wave; s.hist = o.hist;
+    s.best = o.best; s.done = o.done; s.quality = true; s.step = 99; s.clock = o.clock; s.set = o.set; s.lab = o.lab; s.land = o.land; s.org.luck = o.org.luck; for (var q in s.land) { var pl = s.land[q]; if (pl.v && pl.grown >= 1 && pl.soil > .5) pl.old = Math.min(5, pl.old + 1); } s.wave = o.wave; s.hist = o.hist;
     if (o.heir.h4) s.rep = o.rep;
     if (o.heir.h1) s.money = 2000;
     this.s = s; this.calc(); return g;
   };
   P.buyHeir = function (h) { if (this.s.heir[h.id] || this.rootsLeft() < h.cost) return false; this.s.heir[h.id] = 1; this.s.spent += h.cost; if (h.id === "h1") this.s.money += 2000; this.calc(); return true; };
-  P.cultSlots = function () { return this.s.heir.h6 ? 2 : 1; };
-  P.grow = function (id) {
-    var c = this.s.cult; if (c.indexOf(id) >= 0) return; c.push(id); while (c.length > this.cultSlots()) c.shift(); this.calc();
-  };
-
   /* time away: the slowest stage sets the pace */
   P.away = function (secs) {
     var s = this.s, t = Math.min(secs, 12 * 3600), i; s.st.away = Math.max(s.st.away, secs);
-    this.labStep(secs); s.buffs = []; s.fly = 0; if (s.org.on) { s.org.conv = Math.max(0, s.org.conv - secs); s.org.luck = .9; } s.chanT = 0; s.orders = s.orders.filter(function (o) { return (o.t -= secs) > 0; });
+    this.labStep(secs); s.buffs = []; s.fly = 0; this.landStep(Math.min(secs, SEASON * 3), true); if (s.org.on) s.org.luck = .9; s.chanT = 0; s.orders = s.orders.filter(function (o) { return (o.t -= secs) > 0; });
     for (i = 0; i < 4; i++) s.ready[i] = Math.max(0, s.ready[i] - secs);
     this.calc();
-    var x = this.chain().income / this.wave() * (s.org.on ? 1 + HELP : 1) * (s.hold ? 0 : 1) * t * (s.heir.h3 ? .8 : .5);
+    var x = this.chain().income / this.wave() * (1 + HELP * this.landInfo().org) * (s.hold ? 0 : 1) * t * (s.heir.h3 ? .8 : .5);
     this.earn(x); return x;
   };
   P.save = function () { this.s.last = Date.now(); return JSON.stringify(this.s); };
@@ -250,6 +282,7 @@
     var o = JSON.parse(txt), s = fresh(), k; if (!o || o.v !== 1 || typeof o.money !== "number" || !isFinite(o.money)) throw new Error("not a save");
     for (k in o) if (k !== "st") s[k] = o[k];
     for (k in o.st) s.st[k] = o.st[k];
+    if (!o.land) { s.land.home.v = (o.cult || ["galega"])[0]; if (o.org && o.org.on) { s.land.home.care = "org"; s.land.home.conv = o.org.conv; } delete s.cult; }
     this.s = s; this.calc(); return s;
   };
   P.reset = function () { this.s = fresh(); this.calc(); };

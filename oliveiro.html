@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&family=IM+Fell+Double+Pica:ital@0;1&family=IM+Fell+English:ital@0;1&display=swap">
   <link rel="stylesheet" href="style.css?v=29">
-  <link rel="stylesheet" href="oliveiro/oliveiro.css?v=4">
+  <link rel="stylesheet" href="oliveiro/oliveiro.css?v=5">
 <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "a226689417ef45feb249534e5fa3bafd"}'></script><!-- End Cloudflare Web Analytics -->
 </head>
 <body class="olv">
@@ -59,19 +59,20 @@
       <div class="shops" id="shops"></div>
     </div>
     <div class="side">
-      <div class="tabs" id="tabs" role="tablist"><button role="tab" data-p="shop" class="t-shop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h16l-1.5 10h-13zM8 10l3-6M16 10l-3-6"/></svg>Helpers</button><button role="tab" data-p="up" class="t-up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V5M6 11l6-6 6 6"/></svg>Upgrades<i id="n-up"></i></button><button role="tab" data-p="orders" class="t-orders"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg>Orders<i id="n-or"></i></button><button role="tab" data-p="lab" class="t-lab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v6l-5.5 9.5a2 2 0 0 0 1.7 3h11.6a2 2 0 0 0 1.7-3L14 9V3M7.5 15h9"/></svg>Lab<i id="n-la"></i></button><button role="tab" data-p="tiles" class="t-tiles"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4zM12 4v16M4 12h16"/></svg>Tiles</button><button role="tab" data-p="estate" class="t-estate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21v-7M12 14c-6 0-8-3-8-5 0-3 3-5 5-4 1-3 6-3 7 0 3 0 5 2 4 5-1 3-4 4-8 4z"/></svg>Quinta<i id="n-es"></i></button></div>
-      <section class="page" id="p-up" hidden></section><section class="page" id="p-orders" hidden></section><section class="page" id="p-lab" hidden></section><section class="page" id="p-tiles" hidden></section><section class="page" id="p-estate" hidden></section>
+      <div class="tabs" id="tabs" role="tablist"><button role="tab" data-p="shop" class="t-shop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h16l-1.5 10h-13zM8 10l3-6M16 10l-3-6"/></svg>Helpers</button><button role="tab" data-p="up" class="t-up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V5M6 11l6-6 6 6"/></svg>Upgrades<i id="n-up"></i></button><button role="tab" data-p="land" class="t-land"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></svg>Land<i id="n-ld"></i></button><button role="tab" data-p="orders" class="t-orders"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg>Orders<i id="n-or"></i></button><button role="tab" data-p="lab" class="t-lab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v6l-5.5 9.5a2 2 0 0 0 1.7 3h11.6a2 2 0 0 0 1.7-3L14 9V3M7.5 15h9"/></svg>Lab<i id="n-la"></i></button><button role="tab" data-p="tiles" class="t-tiles"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4zM12 4v16M4 12h16"/></svg>Tiles</button><button role="tab" data-p="estate" class="t-estate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21v-7M12 14c-6 0-8-3-8-5 0-3 3-5 5-4 1-3 6-3 7 0 3 0 5 2 4 5-1 3-4 4-8 4z"/></svg>Quinta<i id="n-es"></i></button></div>
+      <section class="page" id="p-up" hidden></section><section class="page" id="p-land" hidden></section><section class="page" id="p-orders" hidden></section><section class="page" id="p-lab" hidden></section><section class="page" id="p-tiles" hidden></section><section class="page" id="p-estate" hidden></section>
     </div>
   </main>
   <div id="toasts" role="status"></div>
   <div class="veil" id="veil" hidden></div>
   <script src="nav.js?v=4"></script>
-  <script src="oliveiro/data.js?v=4"></script>
-  <script src="oliveiro/engine.js?v=4"></script>
-  <script src="oliveiro/art.js?v=4"></script>
-  <script src="oliveiro/icons.js?v=4"></script>
-  <script src="oliveiro/sound.js?v=4"></script>
-  <script src="oliveiro/jobs.js?v=4"></script>
-  <script src="oliveiro/ui.js?v=4"></script>
+  <script src="oliveiro/data.js?v=5"></script>
+  <script src="oliveiro/engine.js?v=5"></script>
+  <script src="oliveiro/art.js?v=5"></script>
+  <script src="oliveiro/icons.js?v=5"></script>
+  <script src="oliveiro/land.js?v=5"></script>
+  <script src="oliveiro/sound.js?v=5"></script>
+  <script src="oliveiro/jobs.js?v=5"></script>
+  <script src="oliveiro/ui.js?v=5"></script>
 </body>
 </html>

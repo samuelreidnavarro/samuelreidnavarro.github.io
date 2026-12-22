@@ -135,12 +135,41 @@
   sp("all5", "sun", 6e14, "Olive standard", "Banks now accept litres. Everything works twice as fast.", { all: 2 });
   upgrades.sort(function (a, b) { return a.cost - b.cost; });
 
+  /* Olive varieties. What a variety does counts for its share of the harvest. */
   var cultivars = [
-    { id: "galega", name: "Galega", need: 0, text: "The old one, small and sweet.", eff: "Oil sells for 10% more", fx: { price: 1.1 } },
-    { id: "cobrancosa", name: "Cobrançosa", need: 5e4, text: "Trás-os-Montes, reliable every year.", eff: "+0.02 L of oil per kg", fx: { yield: .02 } },
-    { id: "cordovil", name: "Cordovil", need: 5e6, text: "Green, bitter, peppery at the back.", eff: "Acidity falls by 0.15%", fx: { acid: .15 } },
-    { id: "verdeal", name: "Verdeal", need: 1e9, text: "Holds on to the branch until winter.", eff: "Nets and yard keep olives fresh twice as long", fx: { fresh: 2 } },
-    { id: "madural", name: "Madural", need: 1e12, text: "Ripens early and falls easily.", eff: "Grove and road work 25% faster", fx: { s0: 1.25, s1: 1.25 } }
+    { id: "galega", name: "Galega", need: 0, text: "The old one, small and sweet.", eff: "oil sells for 15% more" },
+    { id: "cobrancosa", name: "Cobrançosa", need: 5e4, text: "Reliable every year.", eff: "0.03 L more oil per kg" },
+    { id: "cordovil", name: "Cordovil", need: 5e6, text: "Green, bitter, peppery.", eff: "acidity is 0.20% lower" },
+    { id: "verdeal", name: "Verdeal", need: 1e9, text: "Holds on to the branch.", eff: "olives stay fresh twice as long" },
+    { id: "madural", name: "Madural", need: 1e12, text: "Ripens early, falls easily.", eff: "grove and road work 30% faster" }
+  ];
+
+  /* The land: 4 x 3 plots, the hills at the top, the river at the bottom. You can buy a plot next to one you own.
+     soil: how it is when you get it (1 = healthy). likes: the variety that gives a quarter more there. */
+  var plots = [
+    { id: "chapel", name: "Behind the chapel", cost: 5e4, size: .8, soil: .9, likes: "verdeal", note: "Cool evenings, one bell." },
+    { id: "schist", name: "Schist terraces", cost: 8e6, size: 1.2, soil: .7, likes: "cobrancosa", note: "Walls built by great-grandparents." },
+    { id: "ridge", name: "Eagle ridge", cost: 4e10, size: 2, soil: .8, likes: "madural", note: "Steep. The eagles do not help." },
+    { id: "mill", name: "Windmill top", cost: 3e15, size: 3.5, soil: .85, likes: "verdeal", note: "It never stops blowing." },
+    { id: "home", name: "Grandmother's terrace", cost: 0, size: 1, soil: 1, likes: "galega", note: "Where it all began." },
+    { id: "cousin", name: "The cousin's field", cost: 4e3, size: .6, soil: .85, likes: "galega", note: "Sold after a long lunch." },
+    { id: "vineyard", name: "The old vineyard", cost: 1.2e8, size: 1.8, soil: .35, likes: "cordovil", note: "Sprayed for forty years. The soil needs help first." },
+    { id: "cork", name: "Cork oak corner", cost: 1e12, size: 2.5, soil: 1.1, likes: "galega", note: "Pigs lived here. The ground is grateful." },
+    { id: "meadow", name: "River meadow", cost: 6e5, size: 1, soil: 1.1, likes: "cordovil", note: "Deep earth, loud frogs." },
+    { id: "plain", name: "The long plain", cost: 2e9, size: 2.4, soil: .75, likes: "madural", note: "You can see Sunday from here." },
+    { id: "lake", name: "Reservoir bank", cost: 4e13, size: 3.5, soil: .9, likes: "cobrancosa", note: "Water at the door." },
+    { id: "border", name: "The border estate", cost: 5e17, size: 6, soil: .6, likes: "cordovil", note: "Half the trees speak Spanish." }
+  ];
+  /* yield now, change of the soil per season, where the soil ends up */
+  var cares = [
+    { id: "org", name: "Organic", icon: "organic", yield: .85, soil: .1, to: 1.5, text: "Gives a little less now, but the soil gets richer every season. After three seasons you get the label: that oil sells for 50% more. EU subsidy every season. Harvests vary and flies like it." },
+    { id: "conv", name: "Conventional", icon: "k01", yield: 1, soil: -.03, to: .7, text: "Some fertiliser, some care. Steady harvests, and the soil tires slowly." },
+    { id: "spray", name: "Glyphosate and insecticide", icon: "spray", yield: 1.7, soil: -.16, to: 0, text: "70% more olives at once and no flies. The soil dies in about six seasons, and the trees with it. The spray drifts onto organic neighbours." },
+    { id: "rest", name: "Rest under clover", icon: "clover", yield: 0, soil: .25, to: 1, text: "No harvest. The clover brings tired soil back quickly." }
+  ];
+  var spacings = [
+    { id: "old", name: "Old style", icon: "ancient", yield: 1, grow: 3, soil: 0, text: "Wide apart. Three seasons to grow up, gentle on the soil." },
+    { id: "hedge", name: "Hedgerow", icon: "straddle", yield: 1.5, grow: 1, soil: -.05, text: "Close together. Grown in one season, half as many olives again, but it wears the soil out." }
   ];
 
   /* Heirlooms: bought with roots, kept for ever */
@@ -150,7 +179,7 @@
     { id: "h3", cost: 3, name: "The night watchman", text: "While you are away the quinta works at 80% instead of 50%." },
     { id: "h4", cost: 5, name: "Known at the fair", text: "Reputation is kept when the quinta is handed down." },
     { id: "h5", cost: 6, name: "Two order books", text: "Fill two orders at the same time." },
-    { id: "h6", cost: 9, name: "Grafting knife", text: "Grow a second olive variety next to the first." },
+    { id: "h6", cost: 9, name: "Grafting knife", text: "Trees keep half their growth when you replant a plot." },
     { id: "h7", cost: 12, name: "Deep well", text: "Everything works 50% faster.", fx: { all: 1.5 } },
     { id: "h8", cost: 16, name: "Old customers", text: "Oil sells for 50% more.", fx: { price: 1.5 } },
     { id: "h9", cost: 22, name: "Cool cellar", text: "Acidity falls by 0.10%.", fx: { acid: .1 } },
@@ -163,8 +192,10 @@
   var lab = [
     { id: "leaf", icon: "leaf", cost: 1.5e5, mins: 2, name: "Leaf reader", text: "A star marks the best helper to buy next." },
     { id: "scare", icon: "k04", cost: 2e6, mins: 4, name: "Scarecrow drone", text: "Olive flies are chased off by themselves." },
+    { id: "worms", icon: "clover", cost: 3e6, mins: 5, name: "Earthworm hotel", text: "Soil that is getting better does so 50% faster." },
     { id: "pomace", icon: "stones", cost: 3e7, mins: 6, name: "Power from the stones", text: "Crushed pits heat the mill and move the lorries. Road and mill work 50% faster.", fx: { s1: 1.5, s2: 1.5 } },
     { id: "genes", icon: "ancient", cost: 4e8, mins: 8, name: "Olive family tree", text: "Acidity falls by 0.10%, and organic harvests never go below 75%.", fx: { acid: .1 } },
+    { id: "hedges", icon: "leaf", cost: 2e9, mins: 9, name: "Windbreak hedges", text: "Spray no longer drifts from one plot to the next." },
     { id: "deals", icon: "scale", cost: 5e9, mins: 10, name: "Orders that sign themselves", text: "Orders you can fill are accepted for you." },
     { id: "magpie", icon: "gold", cost: 6e10, mins: 12, name: "Trained magpie", text: "Brings you every golden olive you do not catch yourself." },
     { id: "sunroof", icon: "sun", cost: 8e11, mins: 14, name: "Transparent solar roof", text: "Everything works 50% faster.", fx: { all: 1.5 } },
@@ -337,5 +368,14 @@
     ["Scientist leaves laboratory smiling, covered in oil.", function (g) { return Object.keys(g.s.lab.done).length; }]
   );
 
-  root.OLV = { lab: lab, kits: kits, KITCOST: KITCOST, ages: ages, channels: channels, STAGES: STAGES, buildings: buildings, byId: byId, upgrades: upgrades, cultivars: cultivars, heirlooms: heirlooms, seasons: seasons, customers: customers, achievements: A, news: news };
+  news.push(
+    ["Earthworms return to the valley. Band plays.", function (g) { return g.landInfo().soil > 1.15; }],
+    ["Bee leaves five-star review of your clover.", function (g) { return g.landInfo().org > .3; }],
+    ["Birds avoid your field. Birds decline to comment.", function (g) { return g.landInfo().spray > .3; }],
+    ["Neighbour asks what that smell is. It is the short term.", function (g) { return g.landInfo().spray > 0; }],
+    ["Soil expert digs a hole, looks into it, sighs.", function (g) { return g.landInfo().soil < .5; }],
+    ["Boundary stone moves half a metre in the night. Again.", function (g) { return Object.keys(g.s.land).length > 2; }]
+  );
+
+  root.OLV = { plots: plots, cares: cares, spacings: spacings, lab: lab, kits: kits, KITCOST: KITCOST, ages: ages, channels: channels, STAGES: STAGES, buildings: buildings, byId: byId, upgrades: upgrades, cultivars: cultivars, heirlooms: heirlooms, seasons: seasons, customers: customers, achievements: A, news: news };
 })(typeof window !== "undefined" ? window : globalThis);

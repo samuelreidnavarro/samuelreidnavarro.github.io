@@ -262,6 +262,10 @@
     cloud(x, (t * 3 + 60) % 480 - 40, 40, .8); cloud(x, (t * 2 + 290) % 480 - 40, 72, .55);
     if (n.alqueva) { oval(x, 60, 178, 40, 5, 0, C.g, C.b4, 1.2); for (i = 0; i < Math.min(5, n.alqueva); i++) { var q = (t * 1.4 + i * .4) % 1; curve(x, "M" + (40 + i * 11) + " 190q" + (3 * q) + " " + (-9 * q) + " " + 7 * q + " 0", null, C.b4, 1); } }
     use("metal"); if (n.straddle) for (i = 0; i < Math.min(3, Math.ceil(n.straddle / 15)); i++) { var a = (t * 9 + i * 150) % 460 - 30; x.save(); x.translate(a, 204 + i * 4); x.scale(.8, .8); box(x, -12, -26, 24, 12, C.b2, C.b6, 1.4); box(x, -12, -14, 5, 13, C.b4, C.b6, 1.2); box(x, 7, -14, 5, 13, C.b4, C.b6, 1.2); box(x, -5, -35, 11, 9, C.g, C.b6, 1.2); wheel(x, -9, 0, 3.6, t * 3, 4); wheel(x, 9, 0, 3.6, t * 3, 4); x.restore(); }
+    /* the state of the land: more trees with every plot, flowers on rich soil, cracks in dead soil */
+    var L = g.landInfo(), R = rnd(17); use("leaf"); for (i = 0; i < Math.min(11, L.n - 1); i++) bush(x, i % 2 ? 395 - i * 9 : 8 + i * 9, 232 + (i * 5) % 11, 1.25, R); use("land");
+    if (L.soil < .6) { x.globalAlpha = Math.min(.75, (.6 - L.soil) * 2); box(x, 0, 226, W, 80, plain ? "#cdbfa3" : "#e4dfd2"); for (i = 0; i < 9; i++) { a = 10 + i * 44; var bb = 234 + R() * 44; poly(x, [a, bb, a + 10, bb + 5, a + 8, bb + 12, a + 22, bb + 18], null, C.b6, 1.2, true); } x.globalAlpha = 1; }
+    if (L.soil > 1.05) for (i = 0; i < Math.min(60, (L.soil - 1) * 120); i++) { a = R() * W; bb = 228 + R() * 66; dot(x, a, bb, 2, "#fff", C.b3, .6); dot(x, a, bb, .8, C.gold); }
     /* net: cloth at first, then black plastic */
     if (kit > 3) { for (i = 0; i < 4; i++) { var sx = [28, 122, 300, 380][i]; use("metal"); ln(x, sx, 244, sx, 222, C.b5, 2); box(x, sx - 5, 215, 10, 7, C.g, C.b6, 1.2); if (Math.floor(t * 2 + i) % 4 === 0) dot(x, sx, 211, 2.6, C.gold); } use("land"); }
     curve(x, "M70 262c30-20 230-22 268-2c18 10-4 22-40 26c-60 7-150 7-200 1c-40-5-46-15-28-25z", kit ? "rgba(24,26,34,.34)" : plain ? "rgba(247,236,205,.85)" : "rgba(48,84,166,.20)", C.b4, 1.5);

@@ -55,7 +55,7 @@
     /* the tools of this stage, and the choice that belongs to it */
     var t = el("button", "row kit", "<img alt=''><span><span class=n></span><span class=d></span></span><span class=c></span>"); t.onclick = function () { S.wake(); if (G.buyKit(k)) { S.play("up"); toast("<b>" + D.kits[k][G.s.kit[k]][0] + "</b>"); refresh(); if (k === 0) setTimeout(function () { S.play("pick"); }, 420); } else S.play("no"); };
     kits.push({ r: t, i: t.querySelector("img"), n: t.querySelector(".n"), d: t.querySelector(".d"), c: t.querySelector(".c") }); h.after(t);
-    if (k === 0 || k === 3) { var w = el("button", "row way", "<img alt=''><span><span class=n></span><span class=d></span></span><span class=c>Change</span>"); w.onclick = k ? buyers : farming; t.before(w); ways[k] = { r: w, i: w.querySelector("img"), n: w.querySelector(".n"), d: w.querySelector(".d") }; }
+    if (k === 0 || k === 3) { var w = el("button", "row way", "<img alt=''><span><span class=n></span><span class=d></span></span><span class=c>" + (k ? "Change" : "Map") + "</span>"); w.onclick = k ? buyers : function () { S.wake(); open("land"); }; t.before(w); ways[k] = { r: w, i: w.querySelector("img"), n: w.querySelector(".n"), d: w.querySelector(".d") }; }
   });
   function src(i, id) { var u = icon(id); if (i._u !== u) { i._u = u; i.src = u; } }
   function tools() {
@@ -64,7 +64,7 @@
       if (next) { src(q.i, "k" + k + (l + 1)); html(q.n, "New tools: " + next[0]); put(q.d, next[1] + ". Makes this stage 30% faster."); put(q.c, eur(c)); } else { src(q.i, "k" + k + l); html(q.n, D.kits[k][l][0]); put(q.d, "As modern as it gets."); put(q.c, ""); }
     });
     var s = G.s, o = s.org, a = ways[0], b = ways[3], ch = G.channel(); a.r.style.display = s.total < 2e4 ? "none" : ""; b.r.style.display = s.total < 1e4 ? "none" : "";
-    src(a.i, o.on ? "organic" : "leaf"); put(a.n, o.on ? "Organic farming" : "Conventional farming"); put(a.d, o.on ? "This season: " + G.harvest() + " harvest, " + Math.round(o.luck * 100) + "%. " + (o.conv > 0 ? "Label in " + clock(o.conv) : "Subsidy so far " + eur(o.sub)) : "The same harvest every season");
+var L = G.landInfo(); src(a.i, L.org > .5 ? "organic" : L.spray > .5 ? "spray" : "leaf"); put(a.n, "Your land: " + L.n + (L.n > 1 ? " plots" : " plot")); put(a.d, "Soil " + ground(L.soil) + (o.on ? ". Organic harvest: " + G.harvest() + ", subsidy so far " + eur(o.sub) : ""));
     src(b.i, ch.icon); put(b.n, "Selling to: " + ch.name.toLowerCase()); put(b.d, ch.good);
   }
   function choice(title, intro, list) {
@@ -76,10 +76,46 @@
     var s = G.s, wait = s.chanT > 0; choice("Who buys the oil", wait ? "You just signed. You can change again in " + clock(s.chanT) + "." : "Change whenever you like, but each agreement lasts at least 90 seconds.", D.channels.map(function (c) {
       var open = s.total >= c.need; return { icon: c.icon, name: c.name, on: s.chan === c.id, lock: !open || (wait && s.chan !== c.id), text: open ? c.good + " <i>" + c.bad + "</i>" : "Opens when you have earned " + eur(c.need) + " in all.", go: function () { if (G.sellTo(c.id)) { S.play("sell"); toast("Now selling to: <b>" + c.name.toLowerCase() + "</b>"); } } }; }));
   }
-  function farming() {
-    var o = G.s.org; choice("How you farm", "", [
-      { icon: "k01", name: "Conventional", on: !o.on, text: "You know what you get: the same harvest every season. <i>No label, no subsidy." + (o.on ? " You lose the label and this season's subsidy." : "") + "</i>", go: function () { G.organic(false); S.play("buy"); toast("Back to conventional farming."); } },
-      { icon: "organic", name: "Organic", on: o.on, text: "The EU pays a subsidy at the end of every season, 30% on top of what you make. After three seasons you get the label, and oil sells for 50% more. <i>Nobody knows the harvest: from " + (G.s.lab.done.genes ? 75 : 50) + "% to 135%, new every season. Olive flies come twice as often.</i>", go: function () { G.organic(true); S.play("up"); toast("The grove is now organic. This season: <b>" + G.harvest() + " harvest</b>."); } }]);
+  /* ---- the land ---- */
+  var LD = $("p-land"), ldSel = 4, ldSig = "", ldMap = null, ldPic = "", live = null;
+  D.plots.forEach(function (d) { d.price = eur(d.cost); });
+  function ground(s) { return Math.round(s * 100) + "%, " + (s < .15 ? "dying" : s < .4 ? "worn out" : s < .75 ? "tired" : s < 1.05 ? "healthy" : s < 1.35 ? "rich" : "full of life"); }
+  function variety(id) { return D.cultivars.filter(function (c) { return c.id === id; })[0]; }
+  function redrawMap() { ldPic = ""; }
+  function land() {
+    var s = G.s, d = D.plots[ldSel], p = s.land[d.id], sig = [ldSel, !!p, p && p.v, p && p.way, p && p.care, p && p.soil < .3, p && p.grown >= 1, p && p.old, G.reach(ldSel), Object.keys(s.land).length].join();
+    if (!ldMap) { ldMap = el("canvas", "map"); ldMap.setAttribute("aria-label", "Map of your land"); ldMap.onclick = function (e) { var b = ldMap.getBoundingClientRect(), i = OlvLand.at((e.clientX - b.left) / b.width * OlvLand.W, (e.clientY - b.top) / b.height * OlvLand.H); if (i >= 0) { ldSel = i; S.wake(); S.play("note"); land(); } }; LD.append(ldMap, el("div")); }
+    var pic = ldSel + "|" + set().plain + "|" + D.plots.map(function (q) { var o = s.land[q.id]; return o ? [o.v, o.way, o.care, Math.round(o.soil * 40), Math.round(o.grown * 12)].join() : q.cost <= s.money; }).join("|");
+    if (pic !== ldPic) { ldPic = pic; OlvLand.draw(ldMap, G, ldSel, redrawMap); }
+    var B = LD.lastChild;
+    if (sig !== ldSig || !B.firstChild) {
+      ldSig = sig; B.innerHTML = ""; live = null; B.append(el("h2", "", d.name), el("p", "soft", d.note));
+      if (!p) {
+        B.append(el("p", "", "Size " + d.size + " against your first terrace. Soil " + ground(d.soil) + ". " + variety(d.likes).name + " does best here."));
+        var w = el("div", "btns"), b = button("Buy for " + eur(d.cost), function () { if (G.buyPlot(ldSel)) { S.play("up"); toast("<b>" + d.name + "</b> is yours. Now plant it."); refresh(); } else S.play("no"); }, "main"); w.append(b); B.append(w); if (!G.reach(ldSel)) B.append(el("p", "soft", "You can only buy land next to your own.")); live = { buy: b };
+      } else {
+        var f = el("div", "stats"); B.append(f); live = { f: f }; w = el("div", "btns"); live.plant = button(p.v ? "Replant" : "Plant olive trees", planting, p.v ? "" : "main"); w.append(live.plant); B.append(w);
+        B.append(el("h2", "", "How you treat this plot"));
+        D.cares.forEach(function (c) { var on = p.care === c.id, h = el("button", "opt" + (on ? " on" : ""), "<img alt='' src='" + icon(c.icon) + "'><span><b>" + c.name + "</b>" + (on ? " <em>now</em>" : "") + "<br>" + c.text + "</span>"); h.onclick = function () { if (G.treat(ldSel, c.id)) { S.play(c.id === "spray" ? "no" : "buy"); refresh(); } }; B.append(h); });
+        if (Object.keys(s.land).length > 1) { w = el("div", "btns"); w.append(button("Treat all my land this way", function () { D.plots.forEach(function (q, i) { G.treat(i, p.care); }); S.play("up"); refresh(); })); B.append(w); }
+        B.append(el("p", "soft", "Land and trees stay when the quinta is handed down. Trees older than one generation give 10% more each time, up to 50%."));
+      }
+    }
+    if (live.buy) live.buy.disabled = !G.reach(ldSel) || d.cost > s.money;
+    if (live.f) {
+      var q = G.plotInfo(ldSel), v = p.v && variety(p.v), rows = [["Soil", ground(p.soil) + (Math.abs(q.rate) < .001 || (q.rate > 0 && p.soil >= q.care.to) || (q.rate < 0 && p.care !== "spray" && p.soil <= q.care.to) ? "" : q.rate > 0 ? " ▲" : " ▼")]];
+      if (v) { rows.push(["Trees", v.name + ", " + q.way.name.toLowerCase()], [q.fit ? "Loves this ground" : "Would rather have", q.fit ? "+25%" : variety(d.likes).name]); if (p.grown < 1) rows.push(["Grown", Math.round(p.grown * 100) + "%"]); if (q.bees) rows.push(["Bees from organic neighbours", "+" + q.bees * 10 + "%"]); if (p.old) rows.push(["Old trees", "+" + p.old * 10 + "%"]); if (p.care === "org") rows.push(["Organic label", q.drift ? "blocked by spray from next door" : p.conv > 0 ? "in " + clock(p.conv) : "yes"], ["This season", G.harvest() + ", " + Math.round(s.org.luck * 100) + "%"]); }
+      rows.push(["Harvest", v ? Math.round(q.yield * 100) + "%" : "none"], ["All your land together", Math.round(G.landInfo().sum * 100) + "%"]);
+      html(live.f, rows.map(function (r) { return "<span>" + r[0] + "</span><span>" + r[1] + "</span>"; }).join("")); live.plant.disabled = p.soil < .3 || G.plantCost(ldSel) > s.money; put(live.plant, p.soil < .3 ? "Soil too poor to plant" : (p.v ? "Replant for " : "Plant olive trees for ") + eur(G.plantCost(ldSel)));
+    }
+  }
+  function planting() {
+    var i = ldSel, d = D.plots[i], old = G.s.land[d.id].v, way = "old", c = el("div", "card wide", "<h2>Plant: " + d.name + "</h2>" + (old ? "<p>The trees that stand there now are pulled out.</p>" : "")), list = el("div"); c.append(list);
+    function fill() {
+      list.innerHTML = ""; D.spacings.forEach(function (w) { var h = el("button", "opt" + (w.id === way ? " on" : ""), "<img alt='' src='" + icon(w.icon) + "'><span><b>" + w.name + "</b><br>" + w.text + "</span>"); h.onclick = function () { way = w.id; fill(); }; list.append(h); });
+      list.append(el("p", "big2", "Which olive?")); D.cultivars.forEach(function (v) { var open = G.s.total >= v.need, h = el("button", "opt", "<img alt='' src='" + icon("leaf") + "'><span><b>" + (open ? v.name : "Another variety") + "</b>" + (open && v.id === d.likes ? " <em>loves this ground, +25%</em>" : "") + "<br>" + (open ? v.text + " Grown on all your land: " + v.eff + "." : "Earn " + eur(v.need) + " in all.") + "</span>"); h.disabled = !open; h.onclick = function () { if (G.plant(i, v.id, way)) { S.play("pick"); S.play("up"); close(); refresh(); } else S.play("no"); }; list.append(h); });
+    }
+    fill(); var w = el("div", "btns"); w.append(button("Close", close)); c.append(w); dialog(c);
   }
 
   /* ---- upgrades, orders, tiles, estate ---- */
@@ -140,12 +176,11 @@
   }
   var ES = $("p-estate"), esSig = "", sure = false;
   function estate() {
-    var s = G.s, g = G.rootsFor(), sig = [g, s.roots, s.spent, s.cult.join(), Object.keys(s.heir).join(), sure, D.cultivars.filter(function (c) { return s.total >= c.need; }).length].join();
+    var s = G.s, g = G.rootsFor(), sig = [g, s.roots, s.spent, Object.keys(s.heir).join(), sure].join();
     if (sig !== esSig || !ES.firstChild) {
-      esSig = sig; ES.innerHTML = "<h2>Hand down the quinta</h2><p>Give it to the next generation. Money, helpers and upgrades start again. Tiles and heirlooms stay, and you gain <b>roots</b>: each of the first 60 makes everything work 5% faster, for ever, and later ones a little less.</p><p id=es-r></p>";
+      esSig = sig; ES.innerHTML = "<h2>Hand down the quinta</h2><p>Give it to the next generation. Money, helpers and upgrades start again. Land, tiles and heirlooms stay, and you gain <b>roots</b>: each of the first 60 makes everything work 5% faster, for ever, and later ones a little less.</p><p id=es-r></p>";
       var w = el("div", "btns"), b = el("button", "btn main", g < 1 ? "Not enough earned yet" : sure ? "Yes, hand it down for " + g + (g > 1 ? " roots" : " root") : "Hand it down: +" + g + (g > 1 ? " roots" : " root")); b.disabled = g < 1; w.append(b); if (sure) { var no = el("button", "btn", "Not yet"); no.onclick = function () { sure = false; estate(); }; w.append(no); } ES.append(w);
       b.onclick = function () { if (!sure) { sure = true; estate(); return; } sure = false; var got = G.handDown(); S.play("award"); save(); upSig = orSig = "?"; refresh(); toast("Generation <b>" + G.s.gen + "</b> takes over with " + got + " new roots."); };
-      ES.append(el("h2", "", "Olive variety")); D.cultivars.forEach(function (c) { var open = s.total >= c.need, on = s.cult.indexOf(c.id) >= 0, r = el("button", "row" + (open ? " can" : " off"), open ? "<img alt='' src='" + icon("leaf") + "'><span><span class=n>" + c.name + "</span><span class=d>" + c.eff + ". " + c.text + "</span></span><span class=c>" + (on ? "Growing" : "Grow") + "</span>" : "<span class=q>?</span><span><span class=n>Another variety</span><span class=d>Earn " + eur(c.need) + " in all</span></span><span></span>"); if (open) r.onclick = function () { if (!on) { G.grow(c.id); S.play("buy"); refresh(); } }; ES.append(r); });
       ES.append(el("h2", "", "Heirlooms")); ES.append(el("p", "soft", "You have " + G.rootsLeft() + " roots to spend. Spent roots keep their bonus."));
       D.heirlooms.forEach(function (h) { var own = s.heir[h.id], can = !own && G.rootsLeft() >= h.cost, r = el("button", "row" + (can || own ? " can" : ""), "<img alt='' src='" + icon("ancient") + "'><span><span class=n>" + h.name + "</span><span class=d>" + h.text + "</span></span><span class=c>" + (own ? "Yours" : h.cost + (h.cost > 1 ? " roots" : " root")) + "</span>"); r.onclick = function () { if (G.buyHeir(h)) { S.play("up"); refresh(); } else if (!own) S.play("no"); }; ES.append(r); });
       ES.append(el("h2", "", "The books")); ES.append(el("div", "stats")); ES.lastChild.id = "es-s";
@@ -181,7 +216,7 @@
       put(r.o, own ? String(own) : ""); put(r.c, eur(cost) + (n > 1 ? " ×" + n : "")); cls(r.r, "can", cost <= s.money); put(r.d, "+" + (b.stage < 2 ? kg(one) : b.stage === 2 ? lit(one * G.f.yield) : lit(one * .15)) + "/s each");
     });
     var ups = D.upgrades.filter(function (u) { return u.cost <= s.money && G.upVisible(u); }).length; put($("n-up"), ups ? String(ups) : ""); var wait = s.orders.filter(function (o) { return !o.on; }).length; put($("n-or"), wait ? String(wait) : ""); put($("n-es"), G.rootsLeft() && D.heirlooms.some(function (h) { return !s.heir[h.id] && h.cost <= G.rootsLeft(); }) ? "!" : "");
-    if (page === "up") upgrades(); if (page === "orders") orders(); if (page === "tiles") tiles(); if (page === "estate") estate(); if (page === "lab") lab(); var free = !s.lab.on && s.total >= 5e4 && D.lab.filter(function (l) { return !s.lab.done[l.id]; }).slice(0, 4).some(function (l) { return l.cost <= s.money; }); put($("n-la"), free ? "!" : ""); if (s.lab.done.leaf) { var tip = G.advice(); D.buildings.forEach(function (b) { cls(rows[b.id].r, "best", b === tip); }); }
+    if (page === "up") upgrades(); if (page === "orders") orders(); if (page === "tiles") tiles(); if (page === "estate") estate(); if (page === "lab") lab(); if (page === "land") land(); put($("n-ld"), D.plots.some(function (d, i) { var p = s.land[d.id]; return p ? !p.v && p.soil >= .3 && G.plantCost(i) <= s.money : d.cost <= s.money && G.reach(i); }) ? "!" : ""); var free = !s.lab.on && s.total >= 5e4 && D.lab.filter(function (l) { return !s.lab.done[l.id]; }).slice(0, 4).some(function (l) { return l.cost <= s.money; }); put($("n-la"), free ? "!" : ""); if (s.lab.done.leaf) { var tip = G.advice(); D.buildings.forEach(function (b) { cls(rows[b.id].r, "best", b === tip); }); }
     var bf = s.buffs.map(function (b) { return "<span style='--p:" + Math.round(b.t / b.max * 100) + "%'>" + b.name + " " + Math.ceil(b.t) + "</span>"; }); if (s.fly > 0) bf.unshift("<span class=bad>Olive fly</span>"); html($("buffs"), bf.join(""));
     var m = $("hold"); m.hidden = s.total < 3000; put(m, s.broker && G.f.broker ? "Broker sells" : s.hold ? "Holding oil" : "Selling"); m.setAttribute("aria-pressed", !s.hold);
   }
@@ -205,7 +240,7 @@
     if (gold) { gold.t -= dt; if (s.lab.done.magpie && gold.t < 6) gold.take(); else if (gold.t <= 0) { gold.e.remove(); gold = null; } }
     else { s.nextGold -= dt * G.f.luck; if (s.nextGold <= 0) { s.nextGold = 110 + Math.random() * 120; var take = function () { if (!gold) return; gold.e.remove(); gold = null; S.wake(); S.play("gold"); var g = G.golden(); toast("<b>" + g[0] + "</b><br>" + (typeof g[1] === "number" ? eur(g[1]) : g[1])); refresh(); }; gold = { t: 14, take: take, e: flyer("gold", null, take) }; } }
     if (s.fly > 0) { if (!fly) { fly = { t: 0, e: flyer("fly", 0, function () { if (!fly) return; fly.e.remove(); fly = null; G.s.fly = 0; G.s.st.flies++; S.wake(); S.play("buzz"); G.calc(); refresh(); }) }; } fly.t += dt; if (fly.t > 1.3 && !calm) { fly.t = 0; spot(fly.e, 0); } }
-    else { if (fly) { fly.e.remove(); fly = null; } if (s.quality) { s.nextFly -= dt * (s.org.on ? 2 : 1); if (s.nextFly <= 0) { s.nextFly = 260 + Math.random() * 260; if (s.lab.done.scare) { s.st.flies++; toast("The scarecrow drone chased off an olive fly."); return; } s.fly = 60; toast("An olive fly. The grove works 30% slower until you chase it off."); } } }
+    else { if (fly) { fly.e.remove(); fly = null; } if (s.quality) { s.nextFly -= dt * (1 + G.landInfo().org - .9 * G.landInfo().spray); if (s.nextFly <= 0) { s.nextFly = 260 + Math.random() * 260; if (s.lab.done.scare) { s.st.flies++; toast("The scarecrow drone chased off an olive fly."); return; } s.fly = 60; toast("An olive fly. The grove works 30% slower until you chase it off."); } } }
   }
   G.on = function (what, a) {
     if (what === "ach") { toast("New tile: <b>" + a.name + "</b>"); S.play("award"); }
@@ -213,7 +248,9 @@
     if (what === "lost") toast(a.who + " got tired of waiting."); if (what === "order" && page !== "orders") S.play("note");
     if (what === "age") { toast("<b>" + D.ages[a] + "</b> begins. Everything works 15% faster."); S.play("award"); }
     if (what === "lab") { toast("Now known: <b>" + a.name + "</b>"); S.play("award"); }
-    if (what === "label") { toast("You have the <b>organic label</b>. Oil sells for 50% more."); S.play("award"); }
+    if (what === "label") { toast("<b>" + a.name + "</b> has the organic label. Its oil sells for 50% more."); S.play("award"); }
+    if (what === "tired") { toast("The soil of <b>" + a.name + "</b> is worn out. Trees are losing their leaves."); S.play("no"); }
+    if (what === "dead") { toast("<b>" + a.name + "</b> is dead ground. The trees are gone, and only clover grows there now."); S.play("no"); }
     if (what === "subsidy") { toast("EU subsidy: <b>" + eur(a) + "</b><br>New season: " + G.harvest() + " harvest, " + Math.round(G.s.org.luck * 100) + "%"); S.play("sell"); }
     if (what === "quality") toast("People now ask about <b>acidity</b>. Olives that wait too long go sour. Under 0.8% is extra virgin and pays more.");
   };

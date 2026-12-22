@@ -71,8 +71,10 @@
   function plain() { return A.isPlain(); }
   [0, 1, 2, 3, 4].forEach(function (l) { I["k3" + l] = function (x) { A.vessel(x, 20, 36, 1.1, l); }; });
   I.organic = function (x) { A.box(x, 2, 7, 36, 26, plain() ? "#6f9a3a" : C.b4, C.b6, 1.8); for (var i = 0; i < 12; i++) { var t = i * .5236; A.dot(x, 20 + Math.cos(t) * 10 * (1 + .25 * Math.cos(t)), 20 + Math.sin(t) * 7.5, 1.5, "#fff"); } };
+  I.spray = function (x) { A.box(x, 9, 15, 15, 22, C.b4, C.b6, 1.8); A.box(x, 12, 20, 9, 9, C.gold2, C.b6, 1.2); A.poly(x, [16.5, 21.5, 20, 27.5, 13, 27.5], null, C.b6, 1.3); A.box(x, 13, 10, 7, 5, C.g, C.b6, 1.5); A.curve(x, "M20 11h7l2-3M13 11h-5v4", null, C.b6, 2.2); [[32, 5], [35, 9], [32, 12], [37, 4], [38, 13]].forEach(function (p) { A.dot(x, p[0], p[1], 1.7, C.gold, C.b6, .7); }); };
+  I.clover = function (x) { A.curve(x, "M20 21q0 9 5 17", null, C.b5, 2.6); [[13, 13], [27, 13], [20, 24]].forEach(function (p) { A.oval(x, p[0], p[1], 8, 7.4, 0, C.b3, C.b6, 1.6); A.curve(x, "M" + (p[0] - 4) + " " + p[1] + "q4 -4 8 0", null, C.b1, 1.6); }); };
   I.tractor2 = I.tractor;
-  var GROUP = { picker: "cloth", pole: "cloth", nets: "land", shaker: "metal", straddle: "metal", alqueva: "water", ancient: "wood", rabelo: "water", mortar: "stone", stones: "stone", beam: "wood", coop: "town", cathedral: "town", door: "town", fair: "town", grocer: "wood", tasca: "metal", embassy: "stone", hand: "cloth", drop: "metal", leaf: "leaf", tank: "wood", gold: "leaf", moon: "stone", k06: "leaf", clock: "stone", k00: "wood", k10: "wood", k11: "stone", k30: "wood" };
+  var GROUP = { clover: "leaf", spray: "metal", picker: "cloth", pole: "cloth", nets: "land", shaker: "metal", straddle: "metal", alqueva: "water", ancient: "wood", rabelo: "water", mortar: "stone", stones: "stone", beam: "wood", coop: "town", cathedral: "town", door: "town", fair: "town", grocer: "wood", tasca: "metal", embassy: "stone", hand: "cloth", drop: "metal", leaf: "leaf", tank: "wood", gold: "leaf", moon: "stone", k06: "leaf", clock: "stone", k00: "wood", k10: "wood", k11: "stone", k30: "wood" };
   root.OlvIcon = function (id0) {
     var id = id0; A.use(GROUP[id] || "metal"); try { return draw(id); } finally { A.use(""); }
   };
