@@ -23,9 +23,14 @@ function near(path, x, z) {
 export const riverAt = (x, z) => near(RIVER, x, z).d;
 export const RIVER_W = 9.5;
 
-/* ---- the terraces of the olival ---- */
+/* the village stands on top of the hill, the farmyard next to it; both were drawn around another point first */
+export const VIL = [-124, -92], YARD = [0, -62];
+const inV = (x, z) => [x + VIL[0], z + VIL[1]], inY = (x, z) => [x + YARD[0], z + YARD[1]];
+
+/* ---- the terraces of the olival: the first one is at the top, next to the village, and you buy your way down ---- */
 export const TER = { n: 10, x0: -109.6, x1: -12, step: 9.2, rise: 3.2, base: 4.2, z: 30, per: 12 };
 export const bend = x => 4.5 * Math.sin(x * .052 + .6) + 1.6 * Math.sin(x * .13);
+export const level = k => TER.n - 1 - k; /* row k counted from the river */
 /* height on the terraces: flat ground, then a wall */
 function terraceH(x, z) {
   const u = (TER.z - (z - bend(x))) / TER.step, k = Math.floor(u), f = u - k;
@@ -34,13 +39,14 @@ function terraceH(x, z) {
 export const LANE = -8.5; /* the farm track that climbs along the east side of the terraces */
 const laneH = z => TER.base + clamp((TER.z - z) / TER.step - .4, -1, TER.n) * TER.rise;
 export function slot(i) { /* place i for a tree: twelve on every terrace */
-  const k = Math.floor(i / TER.per), c = i % TER.per, x = TER.x0 + 4.5 + c * 7.9 + (h2(i, 3) - .5) * 1.2, z = TER.z - (k + .43) * TER.step + bend(x) + (h2(i, 8) - .5) * 1.3;
+  const k = Math.floor(i / TER.per), c = i % TER.per, x = TER.x0 + 4.5 + c * 7.9 + (h2(i, 3) - .5) * 1.2, z = TER.z - (level(k) + .43) * TER.step + bend(x) + (h2(i, 8) - .5) * 1.3;
   return { i, k, x, z };
 }
 export const SLOTS = TER.n * TER.per;
 
 /* ---- the road: one line with stops on it, measured in metres from the loading place ---- */
-export const ROAD = [[-6, 0, 14.4], [6, 1.5, 14.2], [15, 3, 12.8], [22, 8, 10.4], [25, 15, 7.6], [32, 19.5, 5.8], [42, 18, 6], [54, 12, 6.9], [64, 9.5, 7.2], [78, 9, 7.2], [92, 9.5, 7.2], [103, 10, 7.6], [112, 10, 8.4], [121, 10, 8.8], [130, 10, 8.4], [140, 11, 7], [152, 12, 6.6]];
+/* it starts in the village, passes the farmyard, winds down the hill to the mill, and crosses the river to the city */
+export const ROAD = [[-78, -81, 37.700], [-62, -82.5, 37.7], [-38, -83, 37.7], [-22, -81.5, 37.6], [-13, -72, 36.8], [-6, -62, 36.4], [6, -60.5, 36.2], [15, -59, 35.6], [26, -53, 33.2], [48, -38, 26.6], [51, -30, 24.8], [32, -12, 17.4], [29, -3, 15], [30, 9, 10.2], [34, 18.5, 6], [42, 18, 6], [54, 12, 6.9], [64, 9.5, 7.2], [78, 9, 7.2], [92, 9.5, 7.2], [103, 10, 7.6], [112, 10, 8.4], [121, 10, 8.8], [130, 10, 8.4], [140, 11, 7], [152, 12, 6.6]];
 const LEN = [0]; for (let i = 1; i < ROAD.length; i++) LEN.push(LEN[i - 1] + Math.hypot(ROAD[i][0] - ROAD[i - 1][0], ROAD[i][1] - ROAD[i - 1][1]));
 export function road(s) { /* the point s metres along the road, with its direction */
   s = clamp(s, 0, LEN[LEN.length - 1]); let i = 1; while (i < LEN.length - 1 && LEN[i] < s) i++;
@@ -51,13 +57,14 @@ export function road(s) { /* the point s metres along the road, with its directi
   dx = dx * (1 - w) + ex * w; dz = dz * (1 - w) + ez * w; const q = Math.hypot(dx, dz) || 1;
   return { x: a[0] + (b[0] - a[0]) * t, z: a[1] + (b[1] - a[1]) * t, h: a[2] + (b[2] - a[2]) * t, dx: dx / q, dz: dz / q };
 }
-function along(x) { let i = 0; while (i < ROAD.length - 1 && ROAD[i][0] < x) i++; return LEN[i]; }
-export const STOP = { load: 0, stable: along(6) - 1, own: along(15) + 1, mill: along(32), coop: along(54), market: along(78), super: along(92), city: along(140) };
+const along = (x, z) => { const q = near(ROAD, x, z); return LEN[q.k] + (LEN[q.k + 1] - LEN[q.k]) * q.t; };
+export const STOP = { market: along(-48, -83), load: along(-6, -62), stable: along(6, -60.5) - 1, own: along(15, -59) + 1, mill: along(33.5, 18), coop: along(54, 12), super: along(92, 9.5), city: along(140, 11) };
 export const onRoad = (x, z) => near(ROAD, x, z);
 
 /* ---- flat places: centre, size, height ---- */
-export const FLAT = [[5, -10, 20, 14.3], [33, 27, 9, 5.4], [74, 0, 30, 7.1], [146, 8, 22, 6.4]];
-export const PLACE = { load: [-6, -1.6], house: [6, -10], stable: [15.500, -6], shed: [-3, -14], own: [19, -15], mill: [33, 27], coop: [50, 1.5], blue: [84, -13], school: [96, -14], shop: [63.5, -1.5], family: [106, -4], manor: [84, -29], tavern: [61, -12], market: [76, 0], super: [94, 1], city: [146, 4] };
+export const TOP = [VIL[0] + 76, VIL[1] - 2, 31, 37.6];
+export const FLAT = [[...inY(5, -10), 20, 36.3], [33, 27, 9, 5.4], [54, 4, 11, 6.9], [92, 0, 17, 7.1], [146, 8, 22, 6.4]];
+export const PLACE = { load: inY(-6, -1.6), house: inY(6, -10), stable: inY(15.500, -6), shed: inY(-3, -14), own: inY(19, -15), mill: [33, 27], coop: [52, 2.5], blue: inV(84, -13), school: inV(96, -14), shop: inV(63.5, -1.5), family: inV(104, -3), manor: inV(84, -29), tavern: inV(61, -12), market: inV(76, 0), super: [94, 1], city: [146, 4] };
 
 /* the other bank: vineyards, a village and the railway along the water */
 export const RAIL = 16.5, SOUTH = [[-62, 96, 17], [22, 100, 20], [96, 92, 15]];
@@ -73,10 +80,12 @@ export function height(x, z) {
   if (se && e > 0 && e < 1) h = rawSouth(x, z, d) * (1 - e) + h * e;
   if (z < -40 && west) h += ramp(-40, -84, z) * 13 * (.4 + n) + ramp(-84, -150, z) * 16 * (.3 + noise(x * .02 + 3, z * .02));
   if (south) { for (const f of SOUTH) { const q = Math.hypot(x - f[0], z - f[1]) / f[2]; if (q < 1.6) { const w = 1 - ramp(.75, 1.6, q); h = h * (1 - w) + (12 + (z - f[1]) * .12) * w; } } if (d < 24) { const w = 1 - ramp(18.5, 24, d); h = h * (1 - w) + 3.3 * w; } }
+  /* the hill of the village is the highest one around, and it is flat on top */
+  if (west && z < 0) { const c = 1 - ramp(50, 100, Math.hypot((x - TOP[0] - 14) / 1.35, z - TOP[1] - 4)); if (c > 0) h = h * (1 - c) + Math.min(h, 30 + 8 * n) * c; const q = Math.hypot((x - TOP[0]) / 1.12, z - TOP[1]) / TOP[2]; if (q < 1.5) { const w = 1 - ramp(.95, 1.5, q); h = h * (1 - w) + TOP[3] * w; } }
   /* the olival */
   const edge = ramp(TER.x0 - 9, TER.x0 - 1, x) * (1 - ramp(LANE - .5, LANE + 5, x)) * ramp(TER.z - TER.n * TER.step - 12, TER.z - TER.n * TER.step - 1, z) * (1 - ramp(TER.z + 4, TER.z + 12, z));
   if (edge > 0) { const lane = ramp(LANE - 4.4, LANE - 2.6, x), t = terraceH(x, z) * (1 - lane) + laneH(z) * lane; h = h * (1 - edge) + t * edge; }
-  for (const f of FLAT) { const q = Math.hypot(x - f[0], z - f[1]) / f[2]; if (q < 1.45) { let w = 1 - ramp(.85, 1.45, q); if (f === FLAT[0]) w *= ramp(LANE - 1, LANE + 2.5, x); h = h * (1 - w) + f[3] * w; } }
+  for (const f of FLAT) { const q = Math.hypot(x - f[0], z - f[1]) / f[2]; if (q < 1.45) { let w = 1 - ramp(.85, 1.45, q); if (f === FLAT[0]) w *= Math.max(ramp(LANE - 1, LANE + 2.5, x), ramp(-67, -73, z)); h = h * (1 - w) + f[3] * w; } }
   const r = near(ROAD, x, z); if (r.d < 6.500) { const a = ROAD[r.k], b = ROAD[r.k + 1], rh = a[2] + (b[2] - a[2]) * r.t; h += (rh - h) * (1 - ramp(2.3, 6.5, r.d)); }
   /* the bed of the river */
   if (d < 14) h = Math.min(h, -2.6 + 4.2 * ramp(6.5, 13.500, d) + (d > 10 ? (d - 10) * .4 : 0));

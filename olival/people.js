@@ -1,7 +1,7 @@
 /* Olival: the people. One skinned body each, with a face, clothes and shoes. A pose says where hands, feet, hips and head
    should be, and the elbows and knees follow. Poses flow into each other. */
-import * as T from "./three.min.js?v=4";
-import { toon, ink } from "./models.js?v=4";
+import * as T from "./three.min.js?v=5";
+import { toon, ink } from "./models.js?v=5";
 const V = (x, y, z) => new T.Vector3(x, y, z), lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, sin = Math.sin, cos = Math.cos;
 
 /* bones: 0 hips 1 chest 2 head, then upper arm, forearm (left 3 4, right 5 6), then thigh, shin, foot (left 7 8 9, right 10 11 12) */
@@ -106,6 +106,14 @@ export function shaker(o, t, on, feet) { const p = feet || stand(t, o, 0), j = o
 export function push(o, v) { const p = walk(o, v); p[1] = .83; p[3] = .72; p[6] = .35; p[8] = -.35; p[2] = -.12; for (const i of [10, 13]) { p[i] = i === 10 ? -.24 : .24; p[i + 1] = .38; p[i + 2] = .66; } return p; }
 /* hand over hand, hauling the net in */
 export function haul(o, t) { const p = stand(t, o, 0), f = (t * .75) % 1; p[1] = .86; p[3] = -.1 + .16 * sin(f * 6.283); p[6] = .12 - .1 * sin(f * 6.283); p[8] = .25; p[16] = -.18; p[18] = .3; p[20] = .18; p[22] = -.16; for (const s of [0, 1]) { const a = (f + s * .5) % 1, r = a < .6 ? 1 - a / .6 : smooth((a - .6) / .4), i = 10 + s * 3; p[i] = (s ? 1 : -1) * (.1 + .08 * (1 - r)); p[i + 1] = .98 + .06 * sin(a * 6.283) - .14 * r; p[i + 2] = .22 + .4 * r; } p[7] = .18 * cos(f * 6.283); return p; }
+/* on one knee next to the net: both hands go into the olives, lift a heap of them, and let them run into a bucket. f runs from 0 to 1 in one go */
+export function fill(o, t, f, far) { const p = stand(t, o, 0), down = smooth(1 - Math.abs(f - .12) / .12), lift = smooth((f - .2) / .26) * (1 - smooth((f - .76) / .2)), pour = smooth((f - .5) / .1) * (1 - smooth((f - .72) / .08)); p[1] = .52; p[2] = -.1; p[3] = lerp(.5 + .1 * down, .2, lift); p[5] = lerp(0, .3, lift); p[6] = lerp(.32, .12, lift); p[7] = lerp(0, far ? .75 : .5, lift); p[8] = .12; p[16] = -.15; p[18] = .3; p[20] = .15; p[21] = .16; p[22] = -.42; p[23] = 1.1; const x = lerp(0, far ? .6 : .56, lift), y = lerp(.13 - .05 * down, .66, lift), z = lerp(.68, far ? .02 : .44, lift); for (const i of [10, 13]) { const s = i === 10 ? -1 : 1, g = .09 + .07 * pour + .08 * Math.max(0, 1 - f / .1); p[i] = x + s * g * (lift > .5 && far ? .6 : 1); p[i + 1] = y + .04 * pour; p[i + 2] = z + (lift > .5 ? s * -.05 : 0); } return { p, x, y, z, held: f > .16 && f < .66, pour: f > .52 && f < .72 }; }
+/* bending down for a pair of buckets */
+export function bend(o, k) { const p = stand(0, o, 0), b = smooth(1 - Math.abs(k - .5) * 2.1); p[1] = lerp(.935, .72, b); p[2] = -.12 * b; p[3] = .75 * b; p[6] = .05 + .3 * b; p[8] = -.3 * b; for (const i of [10, 13]) { p[i] = (i === 10 ? -1 : 1) * .33; p[i + 1] = lerp(.92, .5, b); p[i + 2] = lerp(.05, .4, b); } return p; }
+/* lifting a bucket in front of you and tipping it out */
+export function tip(o, k) { const p = stand(0, o, 0), up = smooth(k / .24) * (1 - smooth((k - .84) / .16)), t = smooth((k - .26) / .3) * (1 - smooth((k - .8) / .08)), x = 0, y = lerp(.72, 1.12, up), z = lerp(.3, .56, up); p[3] = .1 * up + .1 * t; p[6] = .08 + .12 * t; p[8] = .22; p[1] -= .02 * up; for (const i of [10, 13]) { const s = i === 10 ? -1 : 1; p[i] = s * .24; p[i + 1] = y + (s < 0 ? -.1 : .02) + .06 * t; p[i + 2] = z - .1 + (s < 0 ? -.1 * t : 0); } p[18] = .16; p[22] = -.1; p[24] = .8; return { p, x, y, z, tilt: t * 2.05 }; }
+/* a chat: the weight on one leg, a hand that helps with the words */
+export function talk(o, t, mine) { const p = stand(t, o, 0), i = o.userData.ph, w = smooth(sin(t * .9 + i) * 1.6 + .2), g = sin(t * 5.2 + i) * .05 * w; p[4] = .05; p[0] = .03; p[6] += .02; p[8] = .05 * sin(t * 2.6 + i) - (mine ? .02 : 0); p[9] = .07 * sin(t * 1.1 + i); p[13] = lerp(.3, .26, w); p[14] = lerp(.92, 1.2, w) + g; p[15] = lerp(.07, .36, w) + g * .6; if (!mine) { p[10] = -.24; p[11] = lerp(.92, 1.05, w * .5); p[12] = lerp(.07, .22, w * .5); } return p; }
 /* on one knee, scooping olives into the bucket */
 export function scoop(o, t) { const p = stand(t, o, 0), f = (t * .8) % 1, k = f < .5 ? smooth(f * 2) : 1 - smooth(f * 2 - 1); p[1] = .52; p[2] = -.1; p[3] = .45 - .12 * k; p[6] = .3 - .1 * k; p[8] = .1; p[16] = -.15; p[18] = .3; p[20] = .15; p[21] = .16; p[22] = -.42; p[23] = 1.1; for (const i of [10, 13]) { const s = i === 10 ? -1 : 1; p[i] = s * .11; p[i + 1] = lerp(.14, .52, k); p[i + 2] = lerp(.62, .52, k) + .04 * k; } p[7] = lerp(-.25, .3, k); p[10] += lerp(-.18, .22, k); p[13] += lerp(-.18, .22, k); return p; }
 export function yoke(o, v) { const p = v > .2 ? walk(o, v) : stand(0, o, 0); p[10] = -.52; p[13] = .52; p[11] = p[14] = 1.5 + (p[1] - .93); p[12] = p[15] = .04; p[6] = .1; p[24] = 1; return p; }

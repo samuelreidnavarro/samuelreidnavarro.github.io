@@ -1,7 +1,7 @@
 /* Olival: the olive tree. grow() makes the skeleton, BigTree is the tree seen from close by with every shoot, leaf and olive
    (only one exists at a time), farTree is the same tree with fewer, wider leaves for the view over the land. */
-import * as T from "./three.min.js?v=4";
-import { toon, hull, ink } from "./models.js?v=4";
+import * as T from "./three.min.js?v=5";
+import { toon, hull, ink } from "./models.js?v=5";
 
 export const N = 4200;                      /* olives on a full tree */
 export const CROWN = 2.3;                   /* height of the middle of the crown */
@@ -62,24 +62,25 @@ function shoot(kind, pairs, L, W, seed, tris) {
 }
 
 /* ---- wind, blows, the shaker, and leaves that make way where you look ---- */
-export const U = { time: { value: 0 }, hit: { value: V(0, 0, 0) }, hitT: { value: 9 }, power: { value: 0 }, aim: { value: new T.Vector2(9, 9) }, aimR: { value: 0 }, aspect: { value: 1 }, grip: { value: -9 }, gripA: { value: 0 }, show: { value: -9 } };
+export const U = { time: { value: 0 }, hit: { value: V(0, 0, 0) }, hitT: { value: 9 }, power: { value: 0 }, aim: { value: new T.Vector2(9, 9) }, aimR: { value: 0 }, aspect: { value: 1 }, grip: { value: -9 }, gripA: { value: 0 }, show: { value: -9 }, lens: { value: 0 } };
 function alive(m, kind) {
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U); const inst = kind !== "wood", leaf = kind === "leaf";
-    s.vertexShader = `uniform float time,hitT,power,aimR,aspect,grip,gripA; uniform vec3 hit; uniform vec2 aim; attribute float limb; varying float vLimb;\n${leaf ? "attribute vec3 root; attribute float along;\n" : ""}` + s.vertexShader.replace("#include <defaultnormal_vertex>", `#include <defaultnormal_vertex>
+    s.vertexShader = `uniform float lens,time,hitT,power,aimR,aspect,grip,gripA; uniform vec3 hit; uniform vec2 aim; attribute float limb; varying float vLimb; varying float vDep;\n${leaf ? "attribute vec3 root; attribute float along;\n" : ""}` + s.vertexShader.replace("#include <defaultnormal_vertex>", `#include <defaultnormal_vertex>
       ${leaf ? `transformedNormal = normalize(normalize(transformedNormal) * .55 + normalize(normalMatrix * ((instanceMatrix * vec4(0., 0., 0., 1.)).xyz - vec3(0., ${CROWN.toFixed(1)}, 0.))) * .8);` : ""}`).replace("#include <project_vertex>", `
       vec4 mvPosition = vec4(transformed, 1.); vec3 mid = ${leaf ? "(instanceMatrix * vec4(root, 1.)).xyz" : inst ? "(instanceMatrix * vec4(0., 0., 0., 1.)).xyz" : "position"}; vec3 wm = (modelMatrix * vec4(mid, 1.)).xyz; vLimb = limb;
+      ${inst ? "float near = smoothstep(lens * .72, lens + .001, -(viewMatrix * vec4(wm, 1.)).z); mvPosition.xyz = mix(" + (leaf ? "root" : "vec3(0.)") + ", mvPosition.xyz, near);" : ""}
       ${leaf ? "vec4 cp = projectionMatrix * viewMatrix * vec4(wm, 1.); float ad = length((cp.xy / cp.w - aim) * vec2(aspect, 1.)); mvPosition.xyz = mix(root, mvPosition.xyz, mix(.12, 1., smoothstep(aimR * .45, aimR + .0001, ad)));" : ""}
       ${inst ? "mvPosition = instanceMatrix * mvPosition;" : ""} vec4 wp = modelMatrix * mvPosition; float far = length(mid.xz) * .4 ${leaf ? "+ along * .8" : ""};
       float f = power * exp(-hitT * 3.2) * smoothstep(2.1, 0., distance(wm, hit)), g = step(abs(limb - grip), .5) * gripA * (.35 + far);
       wp.xyz += f * vec3(sin(hitT * 41. + wm.x * 4.), .5 * sin(hitT * 37. + wm.z * 5.), cos(hitT * 35. + wm.y * 4.)) * .17
         + g * vec3(sin(time * 74. + wm.y * 2.), .7 * sin(time * 69. + wm.x * 2.), sin(time * 81. + wm.z)) * .075 + gripA * far * .012 * sin(time * 74.)
         + far * .028 * vec3(sin(time * 1.3 + wm.x * 1.7), .5 * sin(time * 1.9 + wm.z * 2.), cos(time * 1.1 + wm.z * 1.5));
-      mvPosition = viewMatrix * wp; gl_Position = projectionMatrix * mvPosition;`);
-    s.fragmentShader = "uniform float show; varying float vLimb;\n" + s.fragmentShader; if (leaf) s.fragmentShader = s.fragmentShader.replace("#include <normal_fragment_begin>", "vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;").replace("#include <color_fragment>", "#include <color_fragment>\n if (!gl_FrontFacing) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.62, .68, .55) * (.35 + .65 * vColor.g / .3), .5); if (abs(vLimb - show) < .5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.75, .78, .42), .16);");
-    if (kind === "wood") s.fragmentShader = s.fragmentShader.replace("#include <color_fragment>", "#include <color_fragment>\n if (abs(vLimb - show) < .5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.95, .55, .16), .7);");
+      mvPosition = viewMatrix * wp; gl_Position = projectionMatrix * mvPosition; vDep = -mvPosition.z;`);
+    s.fragmentShader = "uniform float show, lens; varying float vLimb; varying float vDep;\n" + s.fragmentShader; if (leaf) s.fragmentShader = s.fragmentShader.replace("#include <normal_fragment_begin>", "vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;").replace("#include <color_fragment>", "#include <color_fragment>\n if (!gl_FrontFacing) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.62, .68, .55) * (.35 + .65 * vColor.g / .3), .5); if (abs(vLimb - show) < .5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.75, .78, .42), .16);");
+    if (kind === "wood") s.fragmentShader = s.fragmentShader.replace("#include <color_fragment>", "#include <color_fragment>\n if (lens > 1.2 && vDep < lens " + (m.side === T.BackSide ? "+ 1.3" : "* .93") + ") discard; if (abs(vLimb - show) < .5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.95, .55, .16), .7);");
     if (kind === "olive") s.fragmentShader = s.fragmentShader.replace("#include <opaque_fragment>", "float sh = dot(normalize(vNormal), normalize(vec3(-.42, .72, .55))); outgoingLight += step(.94, sh) * vec3(.42, .42, .36);\n#include <opaque_fragment>");
-  }; m.customProgramCacheKey = () => "olival3-" + kind; return m;
+  }; m.customProgramCacheKey = () => "olival7-" + kind + m.side; return m;
 }
 const RIPE = [["#8fae3f", "#7f9d38", "#9ab84c"], ["#4a4a2c", "#3f3530", "#55582e"], ["#1d1a20", "#26212a", "#171519"]];
 const tone = (c, l, R) => c.setRGB(.17 + .83 * l, .22 + .77 * l, .19 + .71 * l).multiplyScalar(.86 + .24 * R);
@@ -92,7 +93,7 @@ let card; function cards() {
   const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; card = new T.MeshToonMaterial({ gradientMap: toon.gradientMap, vertexColors: true, map: t, alphaTest: .4, side: T.DoubleSide }); card.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace("#include <normal_fragment_begin>", "vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;"); }; return card;
 }
 export function farTree(v, small) {
-  const k = grow(v), L = shoots(k, small ? 620 : 900, 31 + v), pos = [], nor = [], col = [], uv = [], c = new T.Color(), R = rnd(5 + v), O = new T.Object3D(), w = V(0, 0, 0), n = V(0, 0, 0); O.rotation.order = "YZX";
+  const k = grow(v), L = shoots(k, small ? 360 : 520, 31 + v), pos = [], nor = [], col = [], uv = [], c = new T.Color(), R = rnd(5 + v), O = new T.Object3D(), w = V(0, 0, 0), n = V(0, 0, 0); O.rotation.order = "YZX";
   for (const s of L) { O.position.copy(s.p); O.rotation.set(R() * 3.14, s.y, s.pitch * .8 - (s.kind === 1 ? .75 : .1)); O.scale.setScalar(s.s * .92); O.updateMatrix(); tone(c, .12 + .8 * s.l, R()).multiplyScalar(.98); for (const [a, b] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) { w.set(a, b - .5, 0).applyMatrix4(O.matrix); pos.push(w.x, w.y, w.z); n.set(w.x, w.y - CROWN, w.z).normalize(); nor.push(n.x, n.y + .5, n.z); col.push(c.r, c.g, c.b); uv.push(a, b); } }
   const g = new T.BufferGeometry(), A = (q, b, i = 3) => g.setAttribute(q, new T.BufferAttribute(new Float32Array(b), i)); A("position", pos); A("normal", nor); A("color", col); A("uv", uv, 2); const spots = []; for (let i = 0; spots.length < 48; i++) { const s = L[(i * 37) % L.length]; if (s.rim < .6 && i < 400) continue; spots.push([s.p.x * 1.08, s.p.y - .18, s.p.z * 1.08]); } return { wood: timber(k, .035, false), leaf: g, mat: cards(), spots };
 }
@@ -101,7 +102,7 @@ export class BigTree {
   constructor(v, small) {
     const k = this.k = grow(v), R = rnd(17 + v), O = new T.Object3D(), c = new T.Color(), at = (n, a) => new T.InstancedBufferAttribute(new Float32Array(a), 1); this.v = v; this.O = O; this.g = new T.Group();
     const wood = timber(k, 0, true), w = new T.Mesh(wood, alive(toon.clone(), "wood")), line = hull(wood, .011); line.setAttribute("limb", wood.attributes.limb); w.castShadow = w.receiveShadow = true; this.g.add(w, new T.Mesh(line, alive(ink.clone(), "wood")));
-    const L = this.L = shoots(k, small ? 1900 : 3900, 131 + v); O.rotation.order = "YZX"; const lm = alive(new T.MeshToonMaterial({ gradientMap: toon.gradientMap, vertexColors: true, side: T.DoubleSide }), "leaf"), geo = [0, 1, 2].map(i => shoot(i, 14, small ? .135 : .112, small ? .0098 : .0068, 41 + i * 7 + v, small ? 2 : 4));
+    const L = this.L = shoots(k, small ? 1050 : 2050, 131 + v); O.rotation.order = "YZX"; const lm = alive(new T.MeshToonMaterial({ gradientMap: toon.gradientMap, vertexColors: true, side: T.DoubleSide }), "leaf"), geo = [0, 1, 2].map(i => shoot(i, 12, small ? .135 : .112, small ? .0098 : .0068, 41 + i * 7 + v, small ? 2 : 4));
     for (const i of [0, 1, 2]) { const l = L.filter(s => s.kind === i), g = geo[i], m = new T.InstancedMesh(g, lm, l.length); g.setAttribute("limb", at(1, l.map(s => s.limb))); l.forEach((s, j) => { O.position.copy(s.p); O.rotation.set(s.roll, s.y, s.pitch); O.scale.setScalar(s.s); O.updateMatrix(); s.m = O.matrix.clone(); m.setMatrixAt(j, O.matrix); m.setColorAt(j, tone(c, s.l, R())); }); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; this.g.add(m); }
     /* olives sit in small bunches along the shoots, more on the outside where the sun comes */
     const S = [], lim = [], ts = L.filter(s => s.kind < 2 || R() < .5).sort(() => R() - .5); for (let i = 0; S.length < N; i++) { const s = ts[i % ts.length]; if (R() > s.rim * s.rim * 1.1) continue; const a = geo[s.kind].userData.at, n = 3 + Math.floor(R() * 6), f = 1 + R() * 6; for (let j = 0; j < n && S.length < N; j++) { const u = Math.min(11.9, f + j * .45), q = a[Math.floor(u)].clone().lerp(a[Math.floor(u) + 1], u % 1).applyMatrix4(s.m); S.push(q.add(V((R() - .5) * .075, -.028 - R() * .03, (R() - .5) * .075))); lim.push(s.limb); } }
