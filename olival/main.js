@@ -1,14 +1,14 @@
 /* Olival: the clock, the fingers and the panels. The farm is in sim.js, the picture in world.js. */
-import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB } from "./sim.js?v=38";
-import { World, GFX_PRESETS } from "./world.js?v=38";
-import { TER, PLACE, STOP, VIL, level, slot, height } from "./map.js?v=38";
-import { U } from "./bigtree.js?v=38";
-import * as M from "./people.js?v=38";
-import * as D from "./models.js?v=38";
-import * as T from "./three.min.js?v=38";
-import { walker, moodWord } from "./walk.js?v=38";
-import { chart, NAMES } from "./chart.js?v=38";
-import { pressing, selling } from "./games.js?v=38";
+import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB } from "./sim.js?v=39";
+import { World, GFX_PRESETS } from "./world.js?v=39";
+import { TER, PLACE, STOP, VIL, level, slot, height } from "./map.js?v=39";
+import { U } from "./bigtree.js?v=39";
+import * as M from "./people.js?v=39";
+import * as D from "./models.js?v=39";
+import * as T from "./three.min.js?v=39";
+import { walker, moodWord } from "./walk.js?v=39";
+import { chart, NAMES } from "./chart.js?v=39";
+import { pressing, selling } from "./games.js?v=39";
 
 const $ = id => document.getElementById(id), KEY = "olival:save", eur = (x, d) => { const a = Math.abs(x), n = d === undefined ? (a < 100 ? 2 : 0) : d; return (x < 0 ? "−" : "") + "€" + a.toLocaleString("en", { minimumFractionDigits: n, maximumFractionDigits: n }); }, kg = x => Math.round(x) + " kg", li = x => (x < 10 ? x.toFixed(1) : Math.round(x)) + " L", pc = x => Math.round(x * 100) + "%", esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
 const S = new Sim(); try { const t = localStorage.getItem(KEY); if (t) S.load(t); } catch (e) { /* start again */ }
@@ -287,7 +287,7 @@ const SND = on => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" st
 $("snd").innerHTML = SND(sound); $("snd").onclick = () => { sound = !sound; localStorage.setItem("olival:sound", sound ? "1" : "0"); $("snd").innerHTML = SND(sound); if (sound) { snd.wake(); play("up"); } };
 $("speed").innerHTML = [[0, "❚❚", "Pause"], [1, "1×", "Normal"], [2, "2×", "Fast"], [4, "4×", "Very fast"]].map(q => `<button data-a="speed:${q[0]}" title="${q[2]}" aria-label="${q[2]}">${q[1]}</button>`).join(""); $("goal").dataset.a = "goal"; $("order").dataset.a = "order";
 let sheetAt = 0; function ui(now) {
-  const s = S.s, o = S.sums(6), t = q => Object.entries(q).reduce((a, e) => a + (e[0] === "invest" ? 0 : e[1]), 0); $("money").textContent = eur(s.money, 0); $("money").classList.toggle("bad", s.money < 0); $("net").textContent = s.books.length > 1 ? `${eur((t(o.in) - t(o.out)) / o.n, 0)} a day` : ""; $("clock").textContent = hhmm(S.hour - S.hour % (1 / 6)); $("date").textContent = `${SEASONS[S.season][0]}, day ${S.day % SEASON + 1}`; for (const b of $("speed").children) b.classList.toggle("on", b.dataset.a === "speed:" + speed);
+  const s = S.s, o = S.sums(6), t = q => Object.entries(q).reduce((a, e) => a + (e[0] === "invest" || e[0] === "loan" || e[0] === "repay" ? 0 : e[1]), 0); $("money").textContent = eur(s.money, 0); $("money").classList.toggle("bad", s.money < 0); $("net").textContent = s.books.length > 1 ? `${eur((t(o.in) - t(o.out)) / o.n, 0)} a day` : ""; $("clock").textContent = hhmm(S.hour - S.hour % (1 / 6)); $("date").textContent = `${SEASONS[S.season][0]}, day ${S.day % SEASON + 1}`; for (const b of $("speed").children) b.classList.toggle("on", b.dataset.a === "speed:" + speed);
   /* the order of the day, with the person who waits for it */
   const q = s.order; W.npc = W.npc.filter(n => n.room !== "order" || (q && n.id === "q" + q.id)); if (q && !W.npc.some(n => n.room === "order")) W.npc.push({ id: "q" + q.id, room: "order", name: q.name, x: q.x, z: q.z, a: Math.atan2(PLACE.mill[0] - q.x, PLACE.mill[1] - q.z) }); const qo = !!q && !q.done && !join && !open; $("order").hidden = !qo; if (qo) { const left = (q.end - s.t) / DAY * 24, h = `<small>${left > 1 ? Math.floor(left) + " h" : Math.max(1, Math.round(left * 60)) + " min"} left${S.tip(q) > 1 ? ", 20% more if you hurry" : ""}<em></em></small>${Math.floor(q.n)} bottles for ${esc(q.name)}, ${eur(q.price)} each`; if ($("order").h !== h) { $("order").innerHTML = h; $("order").h = h; } const G = $("goal"); $("order").style.top = (G.hidden ? 62 : G.offsetTop + G.offsetHeight + 6) + "px"; }
   const g = S.goal(); $("goal").hidden = !g || !!join || !!open; if (g) { const h = `<small>${g.n} of ${g.of}<em></em></small>${g.text}`; if ($("goal").h !== h) { $("goal").innerHTML = h; $("goal").h = h; } } if (sel) { const h = card(); if (h) put($("card"), h); else pickOut(null); } if (open && (now || performance.now() > sheetAt)) { sheetAt = performance.now() + 1500; put($("sheet"), book()); }
