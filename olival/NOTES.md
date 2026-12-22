@@ -23,6 +23,7 @@ Several AIs work on this game, one at a time. Before editing: `git pull`, then `
 - Global cel-lighting & render options (v33): true 24h moving sun & moon in `skyDome()` and `light()` (global shadows hand off cleanly from sun to moon at night); cel-shaded stepped clouds & enriched Douro palette; full live Render Settings tab persisted in `localStorage` (`olival:gfx`).
 - Diegetic bottles & footprints (v34): every vehicle (`pickup`, `tractor`, `ape`, `donkey`, `van`) and market stall shows exact individual cel-shaded olive oil bottles (`bottleRack` in `models.js`) matching `r.ob` / `s.market.stock`; walking, jumping, donkey hooves, and dirt-road driving leave fading footprints & tracks (`W.stepPrint()`).
 - Expanded hilltop village & Portuguese architecture (v35): widened `TOP` plateau to 35 village buildings with 3D shutters, stone sills, flower boxes, wrought-iron balconies, awnings, granite quoins, glowing streetlamps, stone benches, festive bunting, and painted shop signs (`TABERNA`, `OFICINA`, `LAGAR`, `COOPERATIVA`, `SUPERMERCADO`).
+- Lush valley foliage & wildflowers (v36): expanded wind-rippling cel-shaded grass meadows & riverbank reeds (`grassMesh`), instanced poppies/daisies/lavender/chamomile wildflowers (`flowerMesh`, both scaled by `gfx.foliage`), granite Douro boulders, and multi-tiered cypresses & umbrella stone pines.
 - Third and first person only, no view from above. Every step of the line can be done by the player or by a hired person, who may have two jobs.
 
 ## Testing

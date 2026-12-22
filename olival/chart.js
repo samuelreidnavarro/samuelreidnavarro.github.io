@@ -1,6 +1,6 @@
 /* Olival: the map. A clean illustrated photograph of the valley from straight above, with full 2D pan & zoom and uncluttered landmarks. */
-import * as T from "./three.min.js?v=35";
-import { height, X0, X1, Z0, Z1, PLACE, VIL, ROAD } from "./map.js?v=35";
+import * as T from "./three.min.js?v=36";
+import { height, X0, X1, Z0, Z1, PLACE, VIL, ROAD } from "./map.js?v=36";
 
 const W0 = X1 - X0, H0 = Z1 - Z0, SCALE = 2.6;
 export const NAMES = { house: "Your house", mill: "Mill", coop: "Cooperative", super: "Supermarket", city: "City", garage: "Garage", market: "Market", tavern: "Tavern", hall: "Mayor" };
@@ -13,7 +13,7 @@ export function chart(c) {
   function shoot() {
     const w = Math.round(W0 * SCALE), h = Math.round(H0 * SCALE), cam = new T.PerspectiveCamera(2 * Math.atan(H0 / 9000) * 180 / Math.PI, W0 / H0, 4000, 4800), hide = [], fog = W.scene.fog, sky = W.scene.background, see = o => { if (o && o.visible) { o.visible = false; hide.push(o); } };
     cam.position.set((X0 + X1) / 2, 4500, (Z0 + Z1) / 2); cam.up.set(0, 0, -1); cam.lookAt((X0 + X1) / 2, 0, (Z0 + Z1) / 2); cam.updateMatrixWorld();
-    for (const m of [W.people, W.rides, W.crowd, W.seekers, W.hosts || new Map()]) for (const o of m.values()) see(o); if (W.big) see(W.big.g); see(W.dome); see(W.ol); see(W.lamp); see(W.pm); see(W.smMesh); see(W.lm); see(W.printMesh); see(W.lay); see(W.fl); for (const k of W.kinds) for (const m of k.all) see(m); for (const m of W.hills) see(m); for (const o of W.cars) see(o); for (const r of Object.values(W.rooms)) r.open(null);
+    for (const m of [W.people, W.rides, W.crowd, W.seekers, W.hosts || new Map()]) for (const o of m.values()) see(o); if (W.big) see(W.big.g); see(W.dome); see(W.ol); see(W.lamp); see(W.pm); see(W.smMesh); see(W.lm); see(W.printMesh); see(W.flowerMesh); see(W.lay); see(W.fl); for (const k of W.kinds) for (const m of k.all) see(m); for (const m of W.hills) see(m); for (const o of W.cars) see(o); for (const r of Object.values(W.rooms)) r.open(null);
     W.scene.fog = null; const sun = W.sun.intensity, amb = W.sky.intensity, sc = W.sun.color.clone(), kc = W.sky.color.clone(), sh = W.sun.castShadow; W.sun.intensity = 2.2; W.sky.intensity = 1.5; W.sun.color.set("#fff4e2"); W.sky.color.set("#fff6e4"); W.sun.castShadow = false; const day = W.wm.uniforms.day.value; W.wm.uniforms.day.value = 1;
     const cv = photo || document.createElement("canvas"); cv.width = w; cv.height = h; const g = cv.getContext("2d"), pr = W.r.getPixelRatio(); W.r.setPixelRatio(1); W.r.setSize(w, h, false); W.r.render(W.scene, cam); g.drawImage(W.r.domElement, 0, 0, w, h); W.r.setPixelRatio(pr); W.size(); W.sun.intensity = sun; W.sky.intensity = amb; W.sun.color.copy(sc); W.sky.color.copy(kc); W.sun.castShadow = sh; W.scene.fog = fog; W.scene.background = sky; W.wm.uniforms.day.value = day; for (const o of hide) o.visible = true;
     /* crisp Douro river & warm illustrated road */

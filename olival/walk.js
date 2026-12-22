@@ -1,11 +1,11 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.min.js?v=35";
-import * as M from "./people.js?v=35";
-import * as D from "./models.js?v=35";
-import { keepers } from "./npc.js?v=35";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ROAD } from "./map.js?v=35";
-import { JOBS, FOLK, RIDE, KG, SAPLING, KID } from "./sim.js?v=35";
+import * as T from "./three.min.js?v=36";
+import * as M from "./people.js?v=36";
+import * as D from "./models.js?v=36";
+import { keepers } from "./npc.js?v=36";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ROAD } from "./map.js?v=36";
+import { JOBS, FOLK, RIDE, KG, SAPLING, KID } from "./sim.js?v=36";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;

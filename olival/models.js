@@ -1,6 +1,6 @@
 /* Olival: every model, built from simple shapes with a colour on each. Drawn with three flat tones and an ink line. */
-import * as T from "./three.min.js?v=35";
-import { h2, height, bend, TER } from "./map.js?v=35";
+import * as T from "./three.min.js?v=36";
+import { h2, height, bend, TER } from "./map.js?v=36";
 
 const CEL3 = new Uint8Array([92, 92, 92, 255, 178, 178, 178, 255, 255, 255, 255, 255, 255, 255, 255, 255]);
 const CEL4 = new Uint8Array([88, 88, 88, 255, 152, 152, 152, 255, 214, 214, 214, 255, 255, 255, 255, 255]);
@@ -305,6 +305,23 @@ export function stall(i) { const p = new Pile(), c = ["#c0503c", "#3f6d9a", "#5e
 export function market() { const t = new Town(), a = t.a; a.box(12, 4.4, 7, "#efeae0", 0, 1.2, 0).box(12.4, .5, 7.4, "#c9382b", 0, 3.6, 0).box(5, 2.2, .1, "#2d3e4a", 1, 1.1, 3.53).box(6, .14, 1.8, "#c9382b", 1, 2.6, 4.3); for (let i = 0; i < 4; i++) t.win(-.6 + i * 1.1, 1.15, 3.56, .9, 1.7); a.at(0, 0, 0).box(.14, 7, .14, "#7c8a90", -7, 3.5, 4).box(.14, 7, .14, "#7c8a90", -5.2, 3.5, 4); return t.meshes(); }
 export function sign(txt, w, h, bg, fg) { const c = document.createElement("canvas"); c.width = 512; c.height = Math.round(512 * h / w); const x = c.getContext("2d"); x.fillStyle = bg; x.fillRect(0, 0, c.width, c.height); x.fillStyle = fg; x.textAlign = "center"; x.textBaseline = "middle"; let s = c.height * .62; x.font = `700 ${s}px Georgia, serif`; const m = x.measureText(txt).width; if (m > 460) { s *= 460 / m; x.font = `700 ${s}px Georgia, serif`; } x.fillText(txt, 256, c.height * .53); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: t })); }
 export function boat() { const p = new Pile(), n = 8; for (let i = 0; i < n; i++) { const a = -3.4 + i * 6.8 / n, b = a + 6.8 / n, w = u => .95 * Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs(u) / 3.8, 2.4))), k = u => .1 + Math.pow(Math.abs(u) / 3.4, 3) * .9; for (const s of [-1, 1]) p.tri([[a, k(a) - .5, s * w(a) * .5], [b, k(b) - .5, s * w(b) * .5], [b, k(b) + .4, s * w(b)]], "#6b4a2c").tri([[a, k(a) - .5, s * w(a) * .5], [b, k(b) + .4, s * w(b)], [a, k(a) + .4, s * w(a)]], "#7a5634"); p.tri([[a, .25, -w(a)], [b, .25, -w(b)], [b, .25, w(b)]], "#a5753f").tri([[a, .25, -w(a)], [b, .25, w(b)], [a, .25, w(a)]], "#a5753f"); } p.cyl(.07, .09, 4.6, 6, "#8a6a42", .3, 2.4, 0).box(.05, 2.4, 2.6, "#f3ead6", .42, 3.1, 0).box(.1, .1, 2.9, "#8a6a42", .36, 4.35, 0); for (let i = 0; i < 4; i++) p.cyl(.28, .28, .8, 8, "#a5753f", -1.9 + i * .62, .55, 0, Math.PI / 2); return mesh(p, .05, true, toon2); }
-export function cypress(p, x, y, z, s) { p.add(new T.ConeGeometry(.75 * s, 5 * s, 7), "#4c6a48", x, y + 2.9 * s, z, 0, 0, 0, .1).cyl(.12 * s, .16 * s, .8 * s, 5, "#6d5e4d", x, y + .3 * s, z); }
-export function pine(p, x, y, z, s) { p.cyl(.13 * s, .2 * s, 3 * s, 5, "#7a5c44", x, y + 1.4 * s, z).ball(1.3 * s, "#5d7f4c", x, y + 3.3 * s, z, 1.3, .55, 1.3).ball(.8 * s, "#6d9058", x + .4 * s, y + 3.8 * s, z, 1.2, .5, 1.2); }
+export function cypress(p, x, y, z, s) {
+  p.cyl(.11 * s, .17 * s, .9 * s, 5, "#6b5a49", x, y + .4 * s, z);
+  p.add(new T.ConeGeometry(.78 * s, 2.6 * s, 7), "#446240", x, y + 2.0 * s, z, 0, .2, 0, .14)
+   .add(new T.ConeGeometry(.64 * s, 2.5 * s, 7), "#4e7048", x, y + 3.4 * s, z, 0, 1.1, 0, .14)
+   .add(new T.ConeGeometry(.42 * s, 2.1 * s, 7), "#597d50", x, y + 4.7 * s, z, 0, 2.2, 0, .12);
+}
+export function pine(p, x, y, z, s) {
+  const lean = (h2(Math.round(x), Math.round(z)) - .5) * .16;
+  p.cyl(.13 * s, .22 * s, 3.1 * s, 6, "#7b5a42", x, y + 1.45 * s, z, lean, -lean * .7)
+   .cyl(.08 * s, .12 * s, 1.1 * s, 5, "#7b5a42", x + .35 * s, y + 2.7 * s, z + .15 * s, .25, -.55)
+   .ball(1.25 * s, "#537544", x, y + 3.25 * s, z, 1.35, .52, 1.35)
+   .ball(.92 * s, "#658952", x + .52 * s, y + 3.72 * s, z + .18 * s, 1.25, .48, 1.15)
+   .ball(.82 * s, "#4b6b3e", x - .48 * s, y + 3.55 * s, z - .24 * s, 1.15, .46, 1.15);
+}
 export function bush(p, x, y, z, s, c) { for (let i = 0; i < 4; i++) { const a = i * 2.1 + x * 7, r = i ? .42 * s : 0, q = (i ? .34 : .5) * s; p.add(new T.IcosahedronGeometry(q, 1), c, x + Math.cos(a) * r, y + q * .55, z + Math.sin(a) * r, 0, a, 0, .22); } }
+export function boulder(p, x, y, z, s) {
+  const cols = ["#9a9181", "#8a8173", "#aaa190"];
+  p.add(new T.IcosahedronGeometry(.75 * s, 1), cols[Math.abs(Math.round(x + z)) % 3], x, y + .28 * s, z, .2, h2(x, z) * 6, .15, .24);
+  if (s > 1.1) p.add(new T.IcosahedronGeometry(.46 * s, 1), cols[(Math.abs(Math.round(x)) + 1) % 3], x + .55 * s, y + .16 * s, z + .32 * s, -.1, h2(z, x) * 6, .2, .22);
+}

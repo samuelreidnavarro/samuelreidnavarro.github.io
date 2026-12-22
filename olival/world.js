@@ -1,11 +1,11 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.min.js?v=35";
-import * as D from "./models.js?v=35";
-import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level } from "./map.js?v=35";
-import { RIDE, HOUSES, KID, KG } from "./sim.js?v=35";
-import * as M from "./people.js?v=35";
-import { Room, ROOMS } from "./rooms.js?v=35";
-import { BigTree, farTree, N, U } from "./bigtree.js?v=35";
+import * as T from "./three.min.js?v=36";
+import * as D from "./models.js?v=36";
+import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level } from "./map.js?v=36";
+import { RIDE, HOUSES, KID, KG } from "./sim.js?v=36";
+import * as M from "./people.js?v=36";
+import { Room, ROOMS } from "./rooms.js?v=36";
+import { BigTree, farTree, N, U } from "./bigtree.js?v=36";
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = 600; /* olives drawn on a full tree: far away, and within the render distance */
 export const SIGHT = [12, 28, 60, 1e4];
@@ -283,17 +283,64 @@ export class World {
     for (const q of [[-12, -23], [16, -26], [30, -13], [-32, -18], [-54, -29]].map(q => [q[0] + YARD[0], q[1] + YARD[1]]).concat([[64, -29], [82, -29], [48, 6], [46, -11], [96, 15]].map(q => [q[0] + VIL[0], q[1] + VIL[1]]))) D.cypress(p, q[0], height(...q), q[1], 1.25);
     /* vineyards on the other bank, in rows that follow the hill */
     const vg = new T.IcosahedronGeometry(.75, 0), at = []; for (let r = 0; r < 28; r++) for (let x = X0 + 8; x < 148; x += 2.6) { const z = riverZ(x) + 30 + r * 3.4; if (z > Z1 - 4 || !this.vines(x, z) || SOUTH.some(f => Math.hypot(x - f[0], z - f[1]) < f[2])) continue; at.push([x, z, r]); } const vm = new T.InstancedMesh(vg, new T.MeshToonMaterial({ gradientMap: D.toon.gradientMap }), at.length), O = new T.Object3D(), vc = new T.Color(); at.forEach((q, i) => { O.position.set(q[0], height(q[0], q[1]) + .55, q[1]); O.scale.set(1.5, .8, .7); O.rotation.y = h2(i, 6) * .5; O.updateMatrix(); vm.setMatrixAt(i, O.matrix); vm.setColorAt(i, vc.set(["#8aa04e", "#9aa956", "#b79a4a", "#a9803f"][Math.floor(noise(q[0] * .05, q[1] * .05) * 3.99)]).multiplyScalar(.92 + .16 * h2(i, 9))); }); this.scene.add(vm);
-    this.scene.add(D.mesh(p, 0), D.mesh(b, 0));
+    /* granite Douro boulders along hillsides & riverbanks */
+    const rk = new D.Pile();
+    for (let i = 0, rn = 0; i < 1200 && rn < (this.small ? 65 : 130); i++) {
+      const x = lerp(X0 + 8, X1 - 8, h2(i, 411)), z = lerp(Z0 + 8, Z1 - 8, h2(i, 412));
+      const rv = riverAt(x, z), nearBank = rv > 11.5 && rv < 18.5;
+      if (!nearBank && !clear(x, z)) continue;
+      if (onRoad(x, z).d < 5 || Math.hypot(x - PLACE.mill[0], z - PLACE.mill[1]) < 14 || Math.hypot(x - BRIDGE[0], z - BRIDGE[1]) < 16) continue;
+      if (!nearBank && noise(x * .06, z * .06) < .58) continue;
+      D.boulder(rk, x, height(x, z) - .06, z, (nearBank ? .75 : .65) + h2(i, 415) * 1.1); rn++;
+    }
+    this.scene.add(D.mesh(p, 0), D.mesh(b, 0), D.mesh(rk, .025, true, D.stone));
     /* light, tasteful Mediterranean scrub on terraces that are not yours yet (12 shrubs instead of 34) */
     this.scrub = []; for (let k = 0; k < TER.n; k++) { const q = new D.Pile(); for (let i = 0; i < 12; i++) { const x = lerp(TER.x0 + 2, LANE - 6, h2(i, k + 80)), z = TER.z - (k + .14 + h2(i, k + 90) * .64) * TER.step + bend(x); D.bush(q, x, height(x, z), z, .5 + h2(i, 83) * .75, ["#7f9456", "#a9a45c", "#6d8650", "#b79f5a"][i % 4]); } const m = D.mesh(q, .025); this.scene.add(m); this.scrub.push(m); }
     /* what grows on row i belongs to the terrace with number level(i) */
     this.scrub.reverse();
-    /* tufts of dry grass on the terraces and around the farm */
-    const G = [], gc = new T.Color(), gp = [], blade = (a, l, b) => { const c = Math.cos(a), n = Math.sin(a), w = .022; gp.push(c * .04 - n * w, 0, n * .04 + c * w, c * .04 + n * w, 0, n * .04 - c * w, c * (.04 + b), l, n * (.04 + b)); }; for (let i = 0; i < 7; i++) blade(i * .9 + .3 * (i % 3), .2 + .11 * (i * 7 % 5) / 4, .05 + .05 * (i % 3)); const gg = new T.BufferGeometry(); gg.setAttribute("position", new T.BufferAttribute(new Float32Array(gp), 3)); gg.setAttribute("normal", new T.BufferAttribute(new Float32Array(gp.map((_, i) => i % 3 === 1 ? 1 : 0)), 3));
-    for (let i = 0, want = this.small ? 2400 : 5600; i < want * 1.8 && G.length < want; i++) { const x = lerp(TER.x0 - 12, YARD[0] + 28, h2(i, 301)), z = lerp(TER.z - TER.n * TER.step - 10, TER.z + 12, h2(i, 302)); if (Math.abs(x - LANE) < 3 || noise(x * .18, z * .24) < .46 || riverAt(x, z) < 16 || onRoad(x, z).d < 3) continue; const u = (TER.z - (z - bend(x))) / TER.step, f = u - Math.floor(u); if (x < LANE && u > -1 && u < TER.n && f > .78 && f < .99) continue; G.push([x, z]); }
+    /* lush wind-rippling cel-shaded grass meadows across the valley + riverbank reeds */
+    const G = [], FL = [], gc = new T.Color(), gp = [], blade = (a, l, b) => { const c = Math.cos(a), n = Math.sin(a), w = .028; gp.push(c * .04 - n * w, 0, n * .04 + c * w, c * .04 + n * w, 0, n * .04 - c * w, c * (.04 + b), l, n * (.04 + b)); }; for (let i = 0; i < 8; i++) blade(i * .8 + .25 * (i % 3), .24 + .15 * (i * 7 % 5) / 4, .06 + .06 * (i % 3)); const gg = new T.BufferGeometry(); gg.setAttribute("position", new T.BufferAttribute(new Float32Array(gp), 3)); gg.setAttribute("normal", new T.BufferAttribute(new Float32Array(gp.map((_, i) => i % 3 === 1 ? 1 : 0)), 3));
+    const okGrass = (x, z) => {
+      if (Math.abs(x - LANE) < 3.2 || riverAt(x, z) < 12.2 || onRoad(x, z).d < 3.4) return false;
+      if (Math.hypot(x - 8 - YARD[0], z + 11 - YARD[1]) < 15) return false;
+      if (Math.hypot((x - 76 - VIL[0]) / 26, (z + 3 - VIL[1]) / 16) < 1) return false;
+      if (Math.hypot(x - PLACE.mill[0], z - PLACE.mill[1]) < 11 || Math.hypot(x - PLACE.coop[0], z - PLACE.coop[1]) < 14 || Math.hypot(x - PLACE.super[0], z - PLACE.super[1]) < 14 || Math.hypot(x - PLACE.city[0], z - PLACE.city[1] - 4) < 25) return false;
+      const u = (TER.z - (z - bend(x))) / TER.step, f = u - Math.floor(u);
+      if (x > TER.x0 - 3 && x < LANE && u > -1 && u < TER.n && f > .74 && f < .99) return false;
+      return true;
+    };
+    const wantG = this.small ? 6200 : 13500;
+    for (let i = 0; i < wantG * 2.2 && G.length < wantG; i++) {
+      /* 55% concentrated around the farm, terraces & road; 45% sweeping across the wider hillsides & riverbanks */
+      const wide = i % 9 >= 5;
+      const x = wide ? lerp(X0 + 14, X1 - 18, h2(i, 301)) : lerp(TER.x0 - 22, YARD[0] + 65, h2(i, 301));
+      const z = wide ? lerp(Z0 + 14, 72, h2(i, 302)) : lerp(TER.z - TER.n * TER.step - 24, TER.z + 24, h2(i, 302));
+      const rv = riverAt(x, z), reed = rv >= 12.2 && rv < 15.2;
+      if (!okGrass(x, z) || (!reed && noise(x * .14, z * .18) < .40)) continue;
+      G.push([x, z, reed ? 1.75 : .85 + h2(i, 7) * .95, reed ? 1 : 0]);
+      if (!reed && FL.length < (this.small ? 900 : 2200) && h2(i, 309) > .76 && noise(x * .09 + 7, z * .09) > .48) FL.push([x + (h2(i, 310) - .5) * .6, z + (h2(i, 311) - .5) * .6, h2(i, 312)]);
+    }
+    const windCompile = sh => { sh.uniforms.uTime = U.time; sh.vertexShader = "uniform float uTime;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n  vec3 gp = (instanceMatrix * vec4(0., 0., 0., 1.)).xyz;\n  float wave = sin(uTime * 1.75 + gp.x * .19 + gp.z * .15) * .085 + sin(uTime * 3.1 + gp.x * .65 - gp.z * .4) * .028;\n  transformed.x += wave * position.y * 2.3; transformed.z += wave * .55 * position.y * 2.3;"); };
     const gmMat = new T.MeshToonMaterial({ gradientMap: D.toon.gradientMap, side: T.DoubleSide });
-    gmMat.onBeforeCompile = sh => { sh.uniforms.uTime = U.time; sh.vertexShader = "uniform float uTime;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n  vec3 gp = (instanceMatrix * vec4(0., 0., 0., 1.)).xyz;\n  float sway = sin(uTime * 1.9 + gp.x * .45 + gp.z * .35) * .07 + sin(uTime * 3.1 + gp.x * .9) * .025;\n  transformed.x += sway * position.y * 2.4; transformed.z += sway * .5 * position.y * 2.4;"); };
-    const gm = new T.InstancedMesh(gg, gmMat, G.length), Oo = new T.Object3D(); G.forEach((q, i) => { Oo.position.set(q[0], height(q[0], q[1]) - .02, q[1]); Oo.rotation.set(0, h2(i, 5) * 6, 0); Oo.scale.setScalar(.75 + h2(i, 7) * .85); Oo.updateMatrix(); gm.setMatrixAt(i, Oo.matrix); gm.setColorAt(i, gc.set(["#96a953", "#849c48", "#b9b164", "#728f44"][Math.floor(h2(i, 8) * 4)])); }); gm.receiveShadow = true; this.grassMesh = gm; this.grassMax = G.length; this.scene.add(gm);
+    gmMat.onBeforeCompile = windCompile;
+    const gm = new T.InstancedMesh(gg, gmMat, G.length), Oo = new T.Object3D();
+    G.forEach((q, i) => {
+      Oo.position.set(q[0], height(q[0], q[1]) - .02, q[1]); Oo.rotation.set(0, h2(i, 5) * 6.28, 0); Oo.scale.set(q[3] ? 1.1 : q[2], q[2], q[3] ? 1.1 : q[2]); Oo.updateMatrix(); gm.setMatrixAt(i, Oo.matrix);
+      gm.setColorAt(i, gc.set(q[3] ? "#63844a" : ["#86a048", "#74923e", "#9eaa52", "#65843c", "#b7ad5e"][Math.floor(h2(i, 8) * 5)]));
+    });
+    gm.receiveShadow = true; this.grassMesh = gm; this.grassMax = G.length; this.scene.add(gm);
+    /* swaying Mediterranean wildflowers: poppies, golden daisies, Douro lavender & white chamomile */
+    const fg = new D.Pile();
+    for (let k = 0; k < 3; k++) { const a = k * 2.1, rx = Math.cos(a) * .12, rz = Math.sin(a) * .12, h = .24 + (k % 2) * .09; fg.cyl(.012, .015, h, 4, "#5d7d38", rx, h / 2, rz).ball(.065, "#ffffff", rx, h + .03, rz, 1.1, .75, 1.1, 0); }
+    const flGeo = fg.geo(), flMat = new T.MeshToonMaterial({ vertexColors: true, gradientMap: D.toon.gradientMap });
+    flMat.onBeforeCompile = windCompile;
+    const fm = new T.InstancedMesh(flGeo, flMat, FL.length);
+    const fCols = ["#e04638", "#f4ca3a", "#8a68bd", "#f8f4e6", "#e87844"];
+    FL.forEach((q, i) => {
+      Oo.position.set(q[0], height(q[0], q[1]) - .02, q[1]); Oo.rotation.set(0, q[2] * 6.28, 0); Oo.scale.setScalar(.8 + h2(i, 315) * .65); Oo.updateMatrix();
+      fm.setMatrixAt(i, Oo.matrix); fm.setColorAt(i, gc.set(fCols[Math.floor(q[2] * fCols.length)]));
+    });
+    this.flowerMesh = fm; this.flowerMax = FL.length; this.scene.add(fm);
   }
   grove() {
     const O = new T.Object3D(); this.O = O; this.slots = []; for (let i = 0; i < SLOTS; i++) { const q = slot(i); q.y = height(q.x, q.z); q.v = i % 3; q.ry = h2(i, 44) * 6.28; this.slots.push(q); }
