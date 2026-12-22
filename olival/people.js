@@ -1,7 +1,7 @@
 /* Olival: the people. One skinned body each, with a face, clothes and shoes. A pose says where hands, feet, hips and head
    should be, and the elbows and knees follow. Poses flow into each other. */
-import * as T from "./three.min.js?v=15";
-import { toon, ink } from "./models.js?v=15";
+import * as T from "./three.min.js?v=16";
+import { toon, ink } from "./models.js?v=16";
 const V = (x, y, z) => new T.Vector3(x, y, z), lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, sin = Math.sin, cos = Math.cos;
 
 /* bones: 0 hips 1 chest 2 head, then upper arm, forearm (left 3 4, right 5 6), then thigh, shin, foot (left 7 8 9, right 10 11 12) */
@@ -101,7 +101,7 @@ export function pose(o, p, k = 1) {
 /* ---- poses ---- */
 export function stand(t, o, look = 1) { const p = P0.slice(), i = o.userData.ph, w = sin(t * .45 + i); p[0] = w * .025; p[1] = .935 + sin(t * 1.7 + i) * .006; p[4] = w * .02; p[6] = .05 + sin(t * 1.7 + i) * .012 + (o.userData.old ? .16 : 0); p[9] = look * .55 * smooth(sin(t * .33 + i * 2) * 1.6) - look * .25; p[8] = .05 * sin(t * .5 + i); p[11] += sin(t * 1.7 + i) * .008; p[14] += sin(t * 1.7 + i) * .008; return p; }
 /* walking and running. run: 0 is a stroll, 1 a sprint; D: the part of a step the foot is on the ground; S: how far it reaches */
-const gait = v => { const run = clamp((v - 2.4) / 5, 0, 1); return [run, lerp(.6, .3, run), lerp(.5, .84, run)]; };
+const gait = v => { const run = clamp((v - 4.2) / 3.4, 0, 1), long = clamp((v - 1.6) / 2.8, 0, 1); return [run, lerp(lerp(.6, .52, long), .3, run), lerp(lerp(.46, .68, long), .84, run)]; };
 export const paces = v => { const [, D, S] = gait(v); return Math.min(3.7, v * D / S); };
 /* the feet stay where they are on the ground while the body moves over them */
 export function walk(o, v = 4) {
@@ -113,7 +113,7 @@ export function walk(o, v = 4) {
     p[i] = (s ? 1 : -1) * lerp(.085, .06, run); /* the arm on the other side swings along; when running the elbows are bent */
     const c = cos((f + s * .5) * 6.283 - .25), h = 10 + (1 - s) * 3, sg = s ? -1 : 1; p[h] = sg * (lerp(.29, .27, run) - (.05 + .07 * run) * Math.max(0, c)); p[h + 1] = lerp(.915 + .07 * Math.max(0, c), 1.13 + .15 * c, run); p[h + 2] = lerp(.05 + c * .25, .13 + c * .27, run);
   }
-  p[1] = lerp(.925, .905, run) + lerp(.02, -.042, run) * W(2); p[0] = -.028 * (1 - run * .5) * W(1); p[4] = .045 * W(1); p[3] = .03 + run * .15; p[5] = lerp(.13, .2, run) * cos(f * 6.283); p[7] = -lerp(.26, .46, run) * cos(f * 6.283); p[6] = .04 + run * .05 + (u.old ? .2 : 0); p[8] = -.04 - run * .1; p[24] = lerp(.25, .4, run); return p;
+  p[1] = lerp(.935, .905, run) + lerp(.018, -.042, run) * W(2); p[0] = -.028 * (1 - run * .5) * W(1); p[4] = .045 * W(1); p[3] = .03 + run * .15; p[5] = lerp(.13, .2, run) * cos(f * 6.283); p[7] = -lerp(.26, .46, run) * cos(f * 6.283); p[6] = .04 + run * .05 + (u.old ? .2 : 0); p[8] = -.04 - run * .1; p[24] = lerp(.25, .4, run); return p;
 }
 /* both hands on a stick that starts at b and points along d: hands at a and c along it */
 export const grip = (p, b, d, a, c) => { for (const [i, k] of [[13, a], [10, c]]) { p[i] = b.x + d.x * k; p[i + 1] = b.y + d.y * k; p[i + 2] = b.z + d.z * k; } return p; };

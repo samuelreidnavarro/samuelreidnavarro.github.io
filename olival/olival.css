@@ -65,3 +65,5 @@ i.bar { display: block; width: 100%; max-width: none; box-sizing: border-box; he
 #jump { display: none; position: absolute; left: 152px; bottom: max(30px, env(safe-area-inset-bottom)); width: 52px; height: 52px; border-radius: 50%; background: var(--paper); border: 2px solid var(--ink); padding: 11px; } #jump svg { width: 100%; height: 100%; display: block; } @media (pointer: coarse) { #jump { display: block; } }
 @media (max-width: 899px) { #wdo { max-width: calc(100vw - 230px); } }
 .sheeted #jump { display: none !important; }
+/* first and second job, one above the other */
+select[data-j] { display: block; margin-left: auto; margin-bottom: 4px; } select[data-j2] { display: block; margin-left: auto; font-weight: 400; }

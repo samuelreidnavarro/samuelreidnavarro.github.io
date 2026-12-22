@@ -1,14 +1,14 @@
 /* Olival: the clock, the fingers and the panels. The farm is in sim.js, the picture in world.js. */
-import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB } from "./sim.js?v=15";
-import { World } from "./world.js?v=15";
-import { TER, PLACE, STOP, VIL, level, slot, height } from "./map.js?v=15";
-import { U } from "./bigtree.js?v=15";
-import * as M from "./people.js?v=15";
-import * as D from "./models.js?v=15";
-import * as T from "./three.min.js?v=15";
-import { walker, moodWord } from "./walk.js?v=15";
-import { chart, NAMES } from "./chart.js?v=15";
-import { pressing, selling } from "./games.js?v=15";
+import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB } from "./sim.js?v=16";
+import { World } from "./world.js?v=16";
+import { TER, PLACE, STOP, VIL, level, slot, height } from "./map.js?v=16";
+import { U } from "./bigtree.js?v=16";
+import * as M from "./people.js?v=16";
+import * as D from "./models.js?v=16";
+import * as T from "./three.min.js?v=16";
+import { walker, moodWord } from "./walk.js?v=16";
+import { chart, NAMES } from "./chart.js?v=16";
+import { pressing, selling } from "./games.js?v=16";
 
 const $ = id => document.getElementById(id), KEY = "olival:save", eur = (x, d) => { const a = Math.abs(x), n = d === undefined ? (a < 100 ? 2 : 0) : d; return (x < 0 ? "−" : "") + "€" + a.toLocaleString("en", { minimumFractionDigits: n, maximumFractionDigits: n }); }, kg = x => Math.round(x) + " kg", li = x => (x < 10 ? x.toFixed(1) : Math.round(x)) + " L", pc = x => Math.round(x * 100) + "%", esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
 const S = new Sim(); try { const t = localStorage.getItem(KEY); if (t) S.load(t); } catch (e) { /* start again */ }
@@ -64,7 +64,7 @@ const PANEL = {
   },
   people() {
     const s = S.s, b = S.beds(), f = S.family(); let h = `<p class="q">${s.workers.length} people, ${eur(s.workers.reduce((a, w) => a + S.wage(w), 0), 0)} a day. ${b[0]} of ${b[1]} beds for people from far away are taken.</p>`;
-    for (const j in JOBS) { const l = s.workers.filter(w => w.job === j && w.name !== "You"); if (!l.length && JOBS[j].kid) continue; const m = S.boost(j); h += `<h3>${JOBS[j].name}${m > 1 ? `<span class="up">+${pc(m - 1)} for ${Math.ceil((s.morale[j].t - s.t) / DAY * 24)} h</span>` : ""}</h3><p class="q">${JOBS[j].text}</p>` + (l.map(w => person(w)).join("") || `<p class="none">Nobody does this.</p>`); }
+    for (const j in JOBS) { const l = s.workers.filter(w => S.first(w) === j && w.name !== "You"), too = s.workers.filter(w => w.also === j && w.name !== "You"); if (!l.length && JOBS[j].kid) continue; const m = S.boost(j); h += `<h3>${JOBS[j].name}${m > 1 ? `<span class="up">+${pc(m - 1)} for ${Math.ceil((s.morale[j].t - s.t) / DAY * 24)} h</span>` : ""}</h3><p class="q">${JOBS[j].text}</p>` + (l.map(w => person(w)).join("") || (too.length ? "" : `<p class="none">${j === "carry" ? "The pickers carry their own olives." : "Nobody does this."}</p>`)) + (too.length ? `<p class="q">${too.map(w => esc(w.name)).join(" and ")} ${too.length > 1 ? "do" : "does"} this when there is nothing else to do.</p>` : ""); }
     h += `<p class="q">Do any of this yourself and everybody in that group is faster for a while. New people sit outside the tavern in the village. To let somebody go, talk to them.</p>`;
     if (f[1]) { h += `<h3>Children</h3>` + s.kids.map(k => `<p class="q">${k.day < KID.born ? `A baby arrives in ${KID.born - k.day} ${KID.born - k.day === 1 ? "day" : "days"}.` : `${k.name} is ${S.kidAge(k)} and plays outside. Starts to help at sixteen.`}</p>`).join("") + (f[0] < f[1] ? act("kid", `Have a child<small>free, room for ${f[1] - f[0]} more</small>`, s.kids.some(k => k.day < KID.born)) : `<p class="none">The house is full of children.</p>`); } else h += `<h3>Children</h3><p class="q">There is no room for children yet. A bigger family house has room for two. Dona Amélia on the square sells it.</p>`;
     return h;
@@ -79,7 +79,7 @@ const PANEL = {
   }
 };
 const stats = c => `<span class="st">${Object.keys(SKILL).map(k => `<u>${SKILL[k]}<i style="--n:${c.skill[k]}"></i></u>`).join("")}</span>`;
-const jobs = w => `<select data-j="${w.id}" aria-label="Job of ${esc(w.name)}">${Object.keys(JOBS).filter(j => !JOBS[j].kid || w.kid).map(j => `<option value="${j}" ${w.job === j ? "selected" : ""}>${JOBS[j].name}</option>`).join("")}</select>`;
+const jobs = w => `<select data-j="${w.id}" aria-label="First job of ${esc(w.name)}">${Object.keys(JOBS).filter(j => !JOBS[j].kid || w.kid).map(j => `<option value="${j}" ${S.first(w) === j ? "selected" : ""}>${JOBS[j].name}</option>`).join("")}</select><select data-j2="${w.id}" aria-label="Second job of ${esc(w.name)}"><option value="">Only that</option>${Object.keys(JOBS).filter(j => !JOBS[j].kid && j !== S.first(w)).map(j => `<option value="${j}" ${w.also === j ? "selected" : ""}>then ${JOBS[j].name.toLowerCase()}</option>`).join("")}</select>`;
 const person = w => `<div class="who"><button class="face" data-a="see:person:${w.id}" aria-label="Show ${esc(w.name)}">${img(face(w))}</button><div><b>${esc(w.name)}</b><span data-doing="${w.id}">${doing(w)}</span>${stats(w)}</div><div class="end">${jobs(w)}<small>${S.wage(w) ? eur(S.wage(w)) + " a day" : "free"}</small></div></div>`;
 function doing(w) {
   const s = S.s, k = Math.round(w.load); if (w.st === "boss") return walk && walk.open ? "Walking around the farm." : "Beating a tree with you."; if (w.st === "home") return S.hour > 21 || S.hour < 6 ? "Asleep." : "At home."; if (w.st === "nap") return "Asleep under a tree."; if (w.lane === "road" && w.st === "leave") return "Cycling home."; if (w.st === "leave") return "Walking home."; if (w.st === "start") return "On the way to work."; if (w.st === "toride") return "On the way to " + (s.rides.find(r => r.id === w.ride) || {}).name + ".";
@@ -122,7 +122,7 @@ const ACT = {
 }; let gone = false;
 $("game").addEventListener("click", e => { const b = e.target.closest("[data-a]"); if (!b || b.disabled) return; if (sound) snd.wake(); const [k, ...a] = b.dataset.a.split(":"); ACT[k](...a); });
 $("game").addEventListener("input", e => { const k = e.target.dataset.s; if (!k) return; S.s.set[k] = +e.target.value; e.target.dataset.busy = 1; if (k === "price") S.s.done.price = 1; for (const o of [k, "market", "super", "city"]) { const i = slInfo(o); document.querySelectorAll(`[data-v="${o}"]`).forEach(n => n.textContent = i[0]); document.querySelectorAll(`[data-n="${o}"]`).forEach(n => n.textContent = i[1]); } document.querySelectorAll(`input[data-s="${k}"]`).forEach(n => { if (n !== e.target) n.value = e.target.value; }); });
-$("game").addEventListener("change", e => { delete e.target.dataset.busy; if (e.target.dataset.j) { S.setJob(+e.target.dataset.j, e.target.value); e.target.blur(); drawn = {}; ui(true); play("up"); } }); $("game").addEventListener("focusin", e => { if (e.target.tagName === "SELECT") e.target.dataset.busy = 1; }); $("game").addEventListener("focusout", e => { if (e.target.dataset) delete e.target.dataset.busy; });
+$("game").addEventListener("change", e => { delete e.target.dataset.busy; if (e.target.dataset.j) { S.setJob(+e.target.dataset.j, e.target.value); e.target.blur(); drawn = {}; ui(true); play("up"); } if (e.target.dataset.j2) { S.setAlso(+e.target.dataset.j2, e.target.value); e.target.blur(); drawn = {}; ui(true); play("up"); } }); $("game").addEventListener("focusin", e => { if (e.target.tagName === "SELECT") e.target.dataset.busy = 1; }); $("game").addEventListener("focusout", e => { if (e.target.dataset) delete e.target.dataset.busy; });
 document.addEventListener("pointerup", () => document.querySelectorAll("input[data-busy]").forEach(n => { delete n.dataset.busy; }));
 
 /* ---- working along: beat a tree branch by branch, or call people to the stall ---- */
