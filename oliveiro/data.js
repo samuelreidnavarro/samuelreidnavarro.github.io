@@ -90,7 +90,21 @@
     { id: "market", name: "Village market", need: 0, icon: "fair", good: "Pays the price of the day, and more for low acidity.", bad: "Nothing is promised.", price: 1, speed: 1, swing: 1 },
     { id: "super", name: "Supermarket", need: 1e4, icon: "super", good: "Takes oil 60% faster, at a fixed price whatever the day. Sour oil up to 2% is fine.", bad: "Pays 10% less and nothing extra for quality.", price: .9, speed: 1.6, swing: 0 },
     { id: "deli", name: "Fine shops", need: 1e5, icon: "bottle", good: "Pay 50% more, and low acidity counts double.", bad: "Buy half as fast. Oil above 0.8% goes for next to nothing.", price: 1.5, speed: .5, swing: 1 },
-    { id: "export", name: "Export", need: 5e6, icon: "ship", good: "Pays 20% more.", bad: "The price swings twice as wildly, up and down.", price: 1.2, speed: 1, swing: 2 }
+    { id: "export", name: "Export", need: 5e6, icon: "ship", good: "Pays 20% more.", bad: "The price swings twice as wildly, up and down.", price: 1.2, speed: 1, swing: 2 },
+    { id: "online", name: "Your own web shop", need: 3e5, icon: "online", good: "No middleman. The price grows with your good name: every order you fill brings a review.", bad: "Parcels take time, 20% slower.", price: .95, speed: .8, swing: 0 },
+    { id: "pills", name: "Health line, in pills", need: 5e7, icon: "pills", good: "Olive oil as a food supplement, for more than three times the price.", bad: "Very slow. The laboratory wants acidity of 0.5% or less, and spray in the grove ruins the test.", price: 3.3, speed: .35, swing: 0 }
+  ];
+  /* Six crates are divided over the buyers; every extra buyer makes all of them pay 6% more. */
+  var CRATES = 6;
+  /* The climb: from the terraces up to where a tractor can stand. The more land, the longer the climb. This stays with the land for ever. */
+  var hill = [
+    { name: "Baskets on the shoulder", cost: 0, text: "Two hundred steps, all of them up" },
+    { name: "Mule with panniers", cost: 1.2e3, text: "Stronger than an uncle, slightly less stubborn" },
+    { name: "Sledge and winch", cost: 4e4, text: "A rope, a drum and an old motorbike engine" },
+    { name: "Rack monorail", cost: 3e6, text: "One rail straight up the slope, with a tiny engine" },
+    { name: "Cable over the terraces", cost: 4e8, text: "The crates fly over grandfather's walls" },
+    { name: "Crawler robots", cost: 8e10, text: "They climb walls and never ask how far it is" },
+    { name: "Weightless crates", cost: 2e13, text: "Uphill is only a word" }
   ];
 
   /* Special upgrades. fx: tap (x), tapPct (+ share of the stage rate per tap), yield (+ L per kg), acid (- %),
@@ -293,7 +307,7 @@
   ach("z12", "Certified", "Earn the organic label.", function (g) { return g.s.st.labels >= 1; });
   ach("z13", "Form 27-B", "Receive 10 EU subsidies.", function (g) { return g.s.st.subs >= 10; });
   ach("z14", "Annus mirabilis", "Have an organic harvest of 130% or more.", function (g) { return g.s.org.on && g.s.org.luck >= 1.3; });
-  ach("z15", "Friends everywhere", "Sell to all four buyers.", function (g) { return g.s.st.chans === 15; });
+  ach("z15", "Friends everywhere", "Sell to the market, the supermarket, fine shops and abroad.", function (g) { return (g.s.st.chans & 15) === 15; });
   ach("z16", "Head of the republic", "Own 2,500 things.", function (g) { return g.owned() >= 2500; });
   ach("z17", "More than all the gold", "Earn €1 quintillion in all.", money(1e18));
   ach("z18", "Numbers stop helping", "Earn €1 sextillion in all.", money(1e21));
@@ -348,9 +362,9 @@
     ["Last wicker basket retires to become a lampshade.", function (g) { return g.s.kit[0] > 1; }],
     ["Motorway opens. Donkey takes the old road out of principle.", function (g) { return g.s.kit[1] === 3; }],
     ["Mill now sends messages at night. Mostly about temperature.", function (g) { return g.s.kit[2] === 4; }],
-    ["Supermarket asks if olives could be more rectangular.", function (g) { return g.s.chan === "super"; }],
-    ["Fine shop describes your oil as shy.", function (g) { return g.s.chan === "deli"; }],
-    ["Container returns from abroad with a postcard.", function (g) { return g.s.chan === "export"; }],
+    ["Supermarket asks if olives could be more rectangular.", function (g) { return g.s.mix.super > 0; }],
+    ["Fine shop describes your oil as shy.", function (g) { return g.s.mix.deli > 0; }],
+    ["Container returns from abroad with a postcard.", function (g) { return g.s.mix.export > 0; }],
     ["Inspector finds a ladybird in the grove and gives it a certificate.", function (g) { return g.s.org.on; }],
     ["Brussels sends form about the form.", function (g) { return g.s.org.on; }]
   );
@@ -377,7 +391,7 @@
     ["Boundary stone moves half a metre in the night. Again.", function (g) { return Object.keys(g.s.land).length > 2; }]
   );
 
-  /* People you can hire. fee: seconds of income (at least min); wage: share of what the market earns; power: how much faster their stage works. */
+  /* People you can hire. fee: seconds of income (at least min); wage: share of what the market earns; power: how much faster the helpers they lead work. */
   var folk = [
     { id: "drunk", name: "The village drunkard", need: 300, fee: 15, min: 30, wage: .005, power: .3, names: ["Zé da Adega", "Tó Garrafão", "Chico Tinto", "Quim Aguardente"], text: "Cheap and strong. Falls asleep, stays home, and one day may run off with some of the cash." },
     { id: "wwoof", name: "WWOOFer from Germany", need: 3e3, fee: 0, min: 0, wage: 0, power: .4, names: ["Finn", "Lena", "Jonas", "Leonie", "Malte", "Frieda"], text: "Just finished the Abitur and calls it agro-fitness. Works for a bed and soup, knows nothing at first, learns fast and leaves after four seasons. Works half as well again if most of your land is organic." },
@@ -405,5 +419,10 @@
     ["Child of the house asks why the olives cannot pick themselves.", function (g) { return g.s.kids.length > 0; }], ["Teenager says the quinta is cringe, asks for tractor keys.", function (g) { return g.s.kids.some(function (k) { return g.kidStage(k) === "teen"; }); }],
     ["Half the village street now smells of olive oil.", function (g) { return Object.keys(g.s.village).length > 3; }]
   );
-  root.OLV = { folk: folk, village: village, kidNames: kidNames, plots: plots, cares: cares, spacings: spacings, lab: lab, kits: kits, KITCOST: KITCOST, ages: ages, channels: channels, STAGES: STAGES, buildings: buildings, byId: byId, upgrades: upgrades, cultivars: cultivars, heirlooms: heirlooms, seasons: seasons, customers: customers, achievements: A, news: news };
+  news.push(
+    ["Five stars: 'Arrived safely, smells of grandmother.'", function (g) { return g.s.mix.online > 0; }], ["One star: 'Ordered olive oil, received olive oil.'", function (g) { return g.s.mix.online > 0; }],
+    ["Take one olive with water, says box that used to be a bottle.", function (g) { return g.s.mix.pills > 0; }], ["Doctor recommends oil on bread. Pill department furious.", function (g) { return g.s.mix.pills > 0; }],
+    ["Mule refuses last twelve steps, opens negotiations.", function (g) { return g.s.hill === 1; }], ["Monorail carries crates, cat, and one uncle.", function (g) { return g.s.hill === 3; }], ["Knees of the valley request a winch.", function (g) { return g.s.hill === 0; }]
+  );
+  root.OLV = { hill: hill, CRATES: CRATES, folk: folk, village: village, kidNames: kidNames, plots: plots, cares: cares, spacings: spacings, lab: lab, kits: kits, KITCOST: KITCOST, ages: ages, channels: channels, STAGES: STAGES, buildings: buildings, byId: byId, upgrades: upgrades, cultivars: cultivars, heirlooms: heirlooms, seasons: seasons, customers: customers, achievements: A, news: news };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -77,6 +77,13 @@
   D_FOLK.forEach(function (k) { I["f_" + k] = function (x) { A.folk(x, 18, 38.5, .76, k, 0); }; });
   I.f_egg = function (x) { A.curve(x, "M6 20h28q0 12 -14 12t-14 -12z", C.b2, C.b6, 1.8); A.curve(x, "M22 20q0 -13 12 -11l0 11z", C.b4, C.b6, 1.6); A.dot(x, 13, 18, 4.6, "#f1c9a4", C.b6, 1.2); A.curve(x, "M5 34q15 7 30 0", null, C.b6, 2.2); };
   I.nap = function (x) { A.folk(x, 17, 34, .74, "drunk", 0, true); x.font = "800 13px sans-serif"; x.fillStyle = C.b6; x.fillText("z", 20, 14); x.fillText("Z", 27, 10); };
+  I.online = function (x) { A.box(x, 4, 6, 32, 22, C.b4, C.b6, 1.8); A.box(x, 7, 9, 26, 16, "#fffdf6"); A.bottle(x, 14, 24.500, .48); A.box(x, 20, 12, 11, 2.4, C.b3); A.box(x, 20, 16, 8, 2.4, C.b2); A.box(x, 20, 20, 10, 3.6, C.gold); A.box(x, 1, 29, 38, 4.500, C.b2, C.b6, 1.5); };
+  I.pills = function (x) { A.box(x, 6, 12, 20, 25, "rgba(221,163,31,.8)", C.b6, 1.8); A.box(x, 5, 4, 22, 8, "#fffdf6", C.b6, 1.6); A.box(x, 6, 19, 20, 11, "#fffdf6", C.b6, 1); A.oval(x, 16, 24.500, 3, 4, 0, C.olive); [[32, 34, .5], [34, 25, -.6]].forEach(function (p) { A.oval(x, p[0], p[1], 5.4, 3, p[2], C.gold2, C.b6, 1.3); }); };
+  [0, 1, 2, 3, 4, 5, 6].forEach(function (l) { I["h" + l] = function (x) {
+    A.poly(x, [0, 40, 0, 35, 10, 35, 10, 28, 20, 28, 20, 21, 30, 21, 30, 14, 40, 14, 40, 40], A.isPlain() ? "#a88760" : C.b2, C.b6, 1.6);
+    if (l === 0) A.person(x, 17, 28, .62, 0, -.8, 0, "basket"); if (l === 1) { x.save(); x.translate(18, 27); x.rotate(-.35); A.vehicle(x, "donkey", 0, 0, .62, .2); x.restore(); } if (l === 2) { A.ln(x, 8, 27, 34, 9, C.b6, 1.6); A.dot(x, 34, 9, 4.500, C.b3, C.b6, 1.5); A.crate(x, 17, 24, .9, true); }
+    if (l === 3) { A.ln(x, 0, 33, 38, 6, C.b6, 3); x.save(); x.translate(19, 18); x.rotate(-.62); A.crate(x, -5, 0, .9, true); A.box(x, 4, -9, 9, 9, C.red, C.b6, 1.3); x.restore(); } if (l === 4) { A.ln(x, 0, 14, 40, 3, C.b6, 1.6); A.ln(x, 20, 8.500, 20, 15, C.b6, 1.4); A.crate(x, 20, 25, 1, true); } if (l === 5) A.robot(x, 15, 27, .8, .4); if (l === 6) { A.oval(x, 18, 23, 12, 3, 0, C.gold2); A.crate(x, 18, 17, 1.1, true); }
+  }; });
   I.tractor2 = I.tractor;
   var GROUP = { nap: "cloth", clover: "leaf", spray: "metal", picker: "cloth", pole: "cloth", nets: "land", shaker: "metal", straddle: "metal", alqueva: "water", ancient: "wood", rabelo: "water", mortar: "stone", stones: "stone", beam: "wood", coop: "town", cathedral: "town", door: "town", fair: "town", grocer: "wood", tasca: "metal", embassy: "stone", hand: "cloth", drop: "metal", leaf: "leaf", tank: "wood", gold: "leaf", moon: "stone", k06: "leaf", clock: "stone", k00: "wood", k10: "wood", k11: "stone", k30: "wood" };
   root.OlvIcon = function (id0) {

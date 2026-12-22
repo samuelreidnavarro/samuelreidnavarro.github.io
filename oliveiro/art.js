@@ -304,7 +304,7 @@
     return true;
   };
   P.at = function (cx, cy) { var b = this.c.getBoundingClientRect(); return [((cx - b.left) * this.d - this.ox) / this.k, ((cy - b.top) * this.d - this.oy) / this.k]; };
-  P.hit = function (px, py) { this.shake = 1; this.pulse = 1; if (this.id === "grove") for (var i = 0; i < 4; i++) this.drop(px, py); };
+  P.hit = function (px, py, leg) { this.leg = leg; this.shake = 1; this.pulse = 1; if (this.id === "grove") for (var i = 0; i < 4; i++) this.drop(px, py); };
   P.drop = function (a, b) {
     if (this.parts.length > 70) return; if (a == null) { a = 110 + Math.random() * 180; b = 60 + Math.random() * 90; }
     this.parts.push({ x: a + (Math.random() - .5) * 16, y: b, vx: (Math.random() - .5) * 40, vy: -30 * Math.random(), r: Math.random() * 6, c: Math.random() < .65 ? C.olive : C.ripe, f: 250 + Math.random() * 18 });
@@ -385,6 +385,36 @@
     if (this.cars.length > want.length) this.cars = this.cars.filter(function (c) { return want.indexOf(c.w) >= 0 || (c.w === "tap" && !want.length); });
     this.cars.sort(function (a, b) { return a.lane - b.lane; });
     this.cars.forEach(function (c) { var v = c.wait ? (m.shake > 0 ? 90 : 0) : sp[c.k] * (1 + m.pulse * 1.5); c.x += v * dt; if (v) c.t += dt * (v / 24) * .55; if (c.x > 480) c.x = -80 - Math.random() * 60; vehicle(x, c.k, c.x, (c.lane ? 274 : 256) - (kit > 5 ? 7 + Math.sin(t * 3 + c.x / 40) * 1.4 : 0), c.lane ? 1 : .86, c.t); if (kit > 5) { x.globalAlpha = .55; oval(x, c.x, (c.lane ? 274 : 256) + 2, 30, 2.6, 0, C.gold2); x.globalAlpha = 1; } });
+    /* the oil goes the other way, from the mill to the shops */
+    if (g.flow[3] > 0) { this.van = (this.van === undefined ? 300 : this.van - dt * 44); if (this.van < 60) this.van = 470; x.save(); x.translate(this.van, 252); x.scale(-.8, .8); CAR.pickup(x, -t * 3); for (i = 0; i < 4; i++) vessel(x, -23 + i * 8, -16, .62, g.s.kit[3]); x.restore(); }
+    this.climb(x, g, dt, t);
+  };
+
+  /* the climb at the left of the road: terraces up to the place where the tractor waits */
+  var ST = 6, SW = 21, SH = 10.5;
+  function slope(x, r) { /* steps of schist with a flat of earth on each */
+    for (var k = ST; k >= 0; k--) { var a = k * SW - 4, y = 296 - k * SH; use("stone"); if (plain) stones(x, r, a, y, SW + 5, 304 - y); else box(x, a, y, SW + 5, 304 - y, C.b2, C.b5, 1.2); if (!plain) for (var j = 0; j < 5; j++) ln(x, a, y + 5 + j * 6, a + SW, y + 5 + j * 6, C.b3, .8); use("land"); box(x, a - 1, y - 2.5, SW + 6, 5, plain ? "#a58a52" : C.b1, plain ? "#6e5836" : C.b5, 1); hatch(x, r, a, y - 3, SW, 2, 5, plain ? "#7f8a45" : C.b3, 4, -1.6, .8); }
+    var e = (ST + 1) * SW; use("stone"); if (plain) { var g = x.createLinearGradient(e - 4, 0, e + 26, 0); g.addColorStop(0, "rgba(46,30,18,.5)"); g.addColorStop(1, "rgba(46,30,18,0)"); x.fillStyle = g; x.fillRect(e, 236, 30, 64); }
+  }
+  function onSlope(u) { return [u * (ST + 1) * SW, 296 - u * (ST + .5) * SH]; }
+  P.climb = function (x, g, dt, t) {
+    var l = g.s.hill, m = this, i, u, q; if (!this.steps || this.stepK !== this.k || this.stepP !== plain) { this.stepK = this.k; this.stepP = plain; var c = this.steps = cv(170 * this.k, 90 * this.k), z = c.getContext("2d"); z.scale(this.k, this.k); z.translate(0, -215); slope(z, rnd(12)); }
+    /* the trailer that is being filled */
+    use("metal"); var part = Math.min(1, g.s.lot / g.lotCap); x.save(); x.translate(192, 267); x.scale(.92, .92); CAR.tractor(x, 0); x.restore(); if (part > .5) heap(x, 172, 246, 30, 9, 3, part);
+    x.drawImage(this.steps, 0, 215, 170, 90); this.up = (this.up || 0) + dt * ((g.rate[1] > 0 && g.s.nets > 0 ? .1 + l * .014 : 0) + m.pulse * (this.leg ? 0 : .5)); var n = [3, 2, 1, 2, 3, 3, 4][l];
+    if (l === 2) { q = onSlope(.02); u = onSlope(1); ln(x, q[0], q[1] - 6, u[0], u[1] - 6, C.b6, 1.6); dot(x, u[0], u[1] - 8, 7, C.b2, C.b6, 1.6); ln(x, u[0], u[1] - 8, u[0] + Math.cos(this.up * 40) * 6, u[1] - 8 + Math.sin(this.up * 40) * 6, C.b6, 1.4); }
+    if (l === 3) { q = onSlope(0); u = onSlope(1); ln(x, q[0], q[1] - 8, u[0] + 4, u[1] - 8, C.b6, 3.4); ln(x, q[0], q[1] - 8.6, u[0] + 4, u[1] - 8.6, C.b2, 1.4); for (i = 0; i < 7; i++) { q = onSlope(i / 6.4); ln(x, q[0], q[1] - 8, q[0], q[1] + 3, C.b6, 1.8); } }
+    if (l === 4) { [0.06, .97].forEach(function (v) { q = onSlope(v); ln(x, q[0], q[1], q[0], q[1] - 56, C.b6, 3); }); q = onSlope(.06); u = onSlope(.97); curve(x, "M" + q[0] + " " + (q[1] - 55) + "Q" + (q[0] + u[0]) / 2 + " " + ((q[1] + u[1]) / 2 - 47) + " " + u[0] + " " + (u[1] - 55), null, C.b6, 1.4); }
+    for (i = 0; i < n; i++) {
+      u = (this.up + i / n) % 1; q = onSlope(u); var a = q[0], b = 296 - Math.min(ST, Math.floor(u * (ST + 1))) * SH - 2;
+      if (l === 0) person(x, a, b, .78, i % 2, -.9, (this.up + i) * 60, "basket");
+      else if (l === 1) { if (i) person(x, a, b, .78, 1, .2, this.up * 60, 0); else { x.save(); x.translate(a, b); x.rotate(-.3); x.scale(.62, .62); CAR.donkey(x, this.up * 14); x.restore(); } }
+      else if (l === 2 || l === 3) { x.save(); x.translate(a, q[1] - (l === 3 ? 10 : 3)); x.rotate(-.46); if (l === 3 && !i) { box(x, 8, -9, 10, 9, C.b3, C.b6, 1.2); } crate(x, -4, 0, .95, true); crate(x, -20, 0, .95, true); x.restore(); }
+      else if (l === 4) { b = q[1] - 51 + Math.sin(u * 3.14) * 5; ln(x, a, b, a, b + 12, C.b6, 1.2); crate(x, a - 1, b + 22, .95, true); }
+      else if (l === 5) { robot(x, a, b, .72, t + i); }
+      else { b = q[1] - 14 + Math.sin(t * 2.4 + i * 2) * 3; oval(x, a, b + 6, 12, 3, 0, "rgba(241,201,87,.65)"); crate(x, a, b, .95, true); }
+    }
+    g.hands().filter(function (w) { return w.job === 4 && w.st !== "away"; }).slice(0, 3).forEach(function (w, i) { u = w.st ? .5 : (m.up * .8 + .17 + i * .31) % 1; folk(x, u * (ST + 1) * SW, 296 - Math.min(ST, Math.floor(u * (ST + 1))) * SH - 2, .82, w.look, t + i, w.st === "nap"); });
   };
 
   P.mill = function (x, g, dt, t) {
@@ -442,6 +472,10 @@
     if (n.cannery) for (i = 0; i < Math.min(6, Math.ceil(n.cannery / 6)); i++) { q = i % 3; box(x, 338 + q * 17, 268 - Math.floor(i / 3) * 9, 16, 8, C.b1, C.b6, 1.1); oval(x, 346 + q * 17, 272 - Math.floor(i / 3) * 9, 4.5, 1.8, 0, C.gold, C.b6, .8); }
     if (n.printer) { use("metal"); box(x, 352, 222, 34, 42, C.b1, C.b6, 1.8); box(x, 357, 227, 24, 17, C.b6); vessel(x, 369, 243, .5, 3); a = (Math.sin(t * 3) + 1) * 9; ln(x, 359 + a, 228, 359 + a, 232, C.gold2, 2.5); [358, 366, 374].forEach(function (q, i) { dot(x, q + 3, 252, 2.4, [C.gold, C.olive, C.red][i], C.b6, .8); }); box(x, 357, 258, 24, 3, C.b5); use("town"); }
     if (kit > 4) for (i = 0; i < 3; i++) drone(x, (t * 26 + i * 150) % 480 - 40, 178 - i * 34 + Math.sin(t * 2 + i) * 4, .6, t + i, false);
+    /* what goes out to the other buyers */
+    var mix = g.s.mix; if (mix.online) { for (i = 0; i < Math.min(5, mix.online + 1); i++) { a = 92 + (i % 3) * 17; q = 232 - Math.floor(i / 3) * 12; box(x, a, q - 12, 16, 12, plain ? "#c99a62" : C.b1, C.b6, 1.2); ln(x, a + 8, q - 12, a + 8, q, plain ? "#efe0bd" : C.g, 2.4); } }
+    if (mix.pills) for (i = 0; i < Math.min(3, mix.pills); i++) { a = 340 + i * 17; box(x, a - 6, 221, 12, 15, "rgba(221,163,31,.75)", C.b6, 1.2); box(x, a - 6.500, 217, 13, 5, "#fffdf6", C.b6, 1.1); box(x, a - 6, 226, 12, 6, "#fffdf6"); ln(x, a, 227, a, 231, C.olive2, 1.6); ln(x, a - 2, 229, a + 2, 229, C.olive2, 1.6); }
+    if (g.flow[3] > 0) { a = (t * 30) % 620 - 80; x.save(); x.translate(a, 236); x.scale(.72, .72); CAR.pickup(x, t * 3); for (i = 0; i < 4; i++) vessel(x, -23 + i * 8, -16, .62, kit); x.restore(); use("town"); }
     /* queue */
     var qn = Math.min(6, 1 + Math.floor(Math.log2(1 + (n.door || 0) + (n.fair || 0) + (n.grocer || 0)))); if (g.flow[3] <= 0 && this.shake <= 0) qn = Math.min(qn, 1);
     this.walk = (this.walk || 0) + dt * (g.flow[3] > 0 ? .35 : 0) + dt * this.shake * 1.2; var fr = this.walk % 1, base = Math.floor(this.walk);
