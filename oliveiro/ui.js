@@ -161,7 +161,7 @@
   G.on = function (what, a) {
     if (what === "ach") { toast("New tile: <b>" + a.name + "</b>"); S.play("award"); }
     if (what === "filled") { toast(a.who + " paid <b>" + eur(a.pay) + "</b>"); S.play("sell"); }
-    if (what === "lost") toast(a.who + " got tired of waiting."); if (what === "order" && page !== "orders") S.play("pick");
+    if (what === "lost") toast(a.who + " got tired of waiting."); if (what === "order" && page !== "orders") S.play("note");
     if (what === "quality") toast("People now ask about <b>acidity</b>. Olives that wait too long go sour. Under 0.8% is extra virgin and pays more.");
   };
 

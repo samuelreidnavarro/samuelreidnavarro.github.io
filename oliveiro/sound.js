@@ -16,9 +16,35 @@
   }
   function pluck(m, t, v, to) { var s = ac.createBufferSource(), g = ac.createGain(); s.buffer = string(m); g.gain.value = v; s.connect(g); g.connect(to || out); s.start(t || ac.currentTime); }
   function tone(f, f2, len, v, type) { var o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime; o.type = type || "sine"; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f2, t + len); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + len); o.connect(g); g.connect(out); o.start(t); o.stop(t + len + .02); }
+  /* a cupful of olives tumbling onto a pile: a brush of leaves, then many small dull knocks, close together at first,
+     then a few late ones that bounce. Painted sample by sample; n = how many olives, returns mono samples */
+  function tumble(sr, n, len) {
+    var N = Math.floor(sr * len), d = new Float32Array(N), i, k, lp = 0, hp = 0;
+    if (n > 5) for (i = 0; i < sr * .16; i++) { var w = Math.random() * 2 - 1; lp += (w - lp) * .45; hp += (lp - hp) * .12; var u = i / (sr * .16); d[i] += (lp - hp) * .1 * Math.sin(Math.PI * Math.sqrt(u)) * (.6 + .4 * Math.sin(i / sr * 190)); }
+    function knock(t, v, size) {
+      var a = Math.floor(t * sr), f = (400 + Math.random() * 420) / size, f2 = f * (2.2 + Math.random() * .5), dec = .011 + Math.random() * .013 * size, m = Math.min(N - a, Math.floor(sr * dec * 7)), low = 0, ph = Math.random() * .6;
+      for (k = 0; k < m; k++) { var q = k / sr, e = Math.exp(-q / dec), on = Math.min(1, q / .0007); low += (Math.random() * 2 - 1 - low) * .3;
+        d[a + k] += v * on * (Math.sin(6.283 * f * q * (1 + .35 * e) + ph) * e * .75 + Math.sin(6.283 * f2 * q) * Math.exp(-q / (dec * .4)) * .38 + low * Math.exp(-q / (dec * .3)) * 1.3); }
+    }
+    for (i = 0; i < n; i++) {
+      var t = (n > 5 ? .045 : .004) + Math.pow(Math.random(), 1.5) * (len - .2) * .72, v = (.3 + Math.random() * .7) * (1 - .55 * t / len), z = .8 + Math.random() * .5;
+      knock(t, v, z); if (Math.random() < .5) { var g = .045 + Math.random() * .035; knock(Math.min(len - .1, t + g), v * .35, z * .92); if (Math.random() < .5) knock(Math.min(len - .1, t + g * 1.6), v * .16, z * .88); }
+    }
+    var top = 0; for (i = 0; i < N; i++) { d[i] = Math.tanh(d[i] * .9); top = Math.max(top, Math.abs(d[i])); }
+    for (i = 0; i < N; i++) d[i] *= .9 / top * Math.min(1, (N - i) / (sr * .03)); return d;
+  }
+  var cups = {}, turn = 0;
+  function cup(n, len) { var d = tumble(ac.sampleRate, n, len), b = ac.createBuffer(1, d.length, ac.sampleRate); b.getChannelData(0).set(d); (cups[n] = cups[n] || []).push(b); }
+  function olives(n, len, vol) {
+    var L = cups[n]; if (!L) { cup(n, len); L = cups[n]; for (var i = 0; i < 7; i++) setTimeout(cup, 60 + i * 70, n, len); }
+    turn = (turn + 1 + Math.floor(Math.random() * 4)) % L.length;
+    var s = ac.createBufferSource(), g = ac.createGain(); s.buffer = L[turn]; s.playbackRate.value = .93 + Math.random() * .14; g.gain.value = vol; s.connect(g); g.connect(out); s.start();
+  }
+  S._tumble = tumble;
   var last = {}, scale = [69, 71, 72, 74, 76, 77, 80, 81], pick = 0;
   var FX = {
-    pick: function () { pick = (pick + 1 + Math.floor(Math.random() * 3)) % scale.length; pluck(scale[pick], 0, .3); },
+    pick: function () { olives(24, .62, .85); }, olive: function () { olives(3, .3, .8); },
+    note: function () { pick = (pick + 1 + Math.floor(Math.random() * 3)) % scale.length; pluck(scale[pick], 0, .3); },
     drive: function () { tone(210, 90, .06, .3, "triangle"); setTimeout(function () { if (S.on) tone(180, 80, .06, .24, "triangle"); }, 85); },
     press: function () { tone(95, 42, .2, .55); }, sell: function () { tone(1320, 1310, .1, .1, "triangle"); setTimeout(function () { if (S.on) tone(1760, 1750, .22, .1, "triangle"); }, 60); },
     buy: function () { pluck(57, 0, .4); pluck(64, ac.currentTime + .06, .35); }, up: function () { [57, 64, 69, 73, 76].forEach(function (m, i) { pluck(m, ac.currentTime + i * .055, .35); }); },

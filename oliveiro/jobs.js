@@ -13,7 +13,7 @@
     down: function (a, b) {
       var best = null, bd = 26; this.ol.forEach(function (o) { var d = Math.hypot(o.x - a, o.y - b); if (d < bd) { bd = d; best = o; } }); if (!best) return;
       this.ol.splice(this.ol.indexOf(best), 1); var ripe = best.t > best.ripe; this.sh = 1;
-      if (ripe) { this.got++; this.pop.push({ x: best.x, y: best.y, vy: -40, c: C.ripe, t: 0 }); root.OlvSound.play("pick"); } else { this.bad++; this.pop.push({ x: best.x, y: best.y, vy: 0, c: C.olive, t: 0, s: "Too green" }); root.OlvSound.play("no"); }
+      if (ripe) { this.got++; this.pop.push({ x: best.x, y: best.y, vy: -40, c: C.ripe, t: 0 }); root.OlvSound.play("olive"); } else { this.bad++; this.pop.push({ x: best.x, y: best.y, vy: 0, c: C.olive, t: 0, s: "Too green" }); root.OlvSound.play("no"); }
     },
     step: function (dt) {
       this.t += dt; this.next -= dt; this.sh = Math.max(0, this.sh - dt * 5); var m = this;
