@@ -1,16 +1,16 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.min.js?v=29";
-import * as M from "./people.js?v=29";
-import * as D from "./models.js?v=29";
-import { keepers } from "./npc.js?v=29";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ROAD } from "./map.js?v=29";
-import { JOBS, FOLK, RIDE, KG, SAPLING, KID } from "./sim.js?v=29";
+import * as T from "./three.min.js?v=30";
+import * as M from "./people.js?v=30";
+import * as D from "./models.js?v=30";
+import { keepers } from "./npc.js?v=30";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ROAD } from "./map.js?v=30";
+import { JOBS, FOLK, RIDE, KG, SAPLING, KID } from "./sim.js?v=30";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
 /* the crates at the loading place, where buckets are emptied */
-const CRATES = [PLACE.load[0] + 2.8, PLACE.load[1] - 1.6];
+const CRATES = [PLACE.load[0] + 3.2, PLACE.load[1] - 2.2];
 
 /* how each of them drives: top speed, how fast it gets there, how fast it turns, how much it minds rough ground */
 const DRIVE = { donkey: [9, 6, 2.7, .92], tractor: [13, 5, 1.7, .85], pickup: [30, 10, 1.9, .55], ape: [20, 8, 2.2, .5], van: [26, 8, 1.7, .5] };
@@ -45,7 +45,7 @@ export function walker(c) {
 
   /* ---- where you are ---- */
   function start() {
-    const w = you(), at = S.s.me; if (at) { me.x = at.x; me.z = at.z; me.a = at.a; me.first = !!at.first; } else if (w && w.st !== "home" && w.st !== "drive" && w.st !== "boss") { me.x = w.x; me.z = w.z; me.a = w.a; } else { me.x = PLACE.house[0] + 1; me.z = PLACE.house[1] + 8.5; me.a = 2.6; }
+    const w = you(), at = S.s.me; if (at) { me.x = at.x; me.z = at.z; me.a = at.a; me.first = !!at.first; } else if (w && w.st !== "home" && w.st !== "drive" && w.st !== "boss") { me.x = w.x; me.z = w.z; me.a = w.a; } else { me.x = PLACE.house[0] + 1; me.z = PLACE.house[1] + 9.2; me.a = 2.85; }
     S.boss(true); if (!body) { if (S.s.look) M.dress(null, S.s.look); body = M.person("You"); W.scene.add(body); } me.on = 1; me.y = ground(me.x, me.z); me.yaw = angle(me.a + Math.PI); me.pitch = .2; me.ride = 0; me.busy = null; me.paused = false; body.visible = true; body.rotation.y = me.a; document.body.classList.add("walking"); $("walk").hidden = false; shown = ""; pickOut(null); eye(true);
   }
   const free = () => { if (document.pointerLockElement) document.exitPointerLock(); };

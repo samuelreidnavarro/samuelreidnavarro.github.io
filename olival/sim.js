@@ -1,5 +1,5 @@
 /* Olival: the farm itself, with nothing drawn. Every tree, picker, donkey and litre is followed one by one. */
-import { bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along } from "./map.js?v=29";
+import { bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along } from "./map.js?v=30";
 
 export const DAY = 640;                /* seconds in a day at normal speed */
 export const KG = 36, CYCLE = 5, GROWN = 5;  /* a grown tree carries 36 kg, ripe after five days; a sapling needs five days to grow up */
@@ -66,14 +66,14 @@ const HOMES = { quinta: [PLACE.house[0], PLACE.house[1] + 4], village: [0, 0] };
 
 /* people who order oil and wait for it by the road: name, what for, x, z, the way they talk */
 export const ORDERS = [
-  ["Padre Anselmo", "for the church lamps and the kitchen", -73, -85, "The Lord provides, but today it is you."], ["Dona Olímpia", "for her daughter's wedding", -43, -87, "Two hundred guests, and my sister forgot the oil!"], ["Vasco Fontes", "for his picnic for forty cyclists", 49, -42, "They eat like horses, these cyclists."], ["Irmã Benedita", "for the pilgrims on the road", 27, -10, "Hungry feet, hungry people."],
-  ["Mateus Rolo", "for the grill by the river", 74, 5, "The sardines are already on the fire."], ["Dona Clotilde", "for her guest house", 99, 14, "The Germans want bread with oil for breakfast."], ["Capitão Brito", "for the river boat", 104, 6, "We leave with the tide. Well, there is no tide, but we leave."], ["Yara Lemos", "for her restaurant in the city", 144, 7, "The critic comes tonight. I need the good one."]
+  ["Padre Anselmo", "for the church lamps and the kitchen", -104, -118, "The Lord provides, but today it is you."], ["Dona Olímpia", "for her daughter's wedding", -66, -117, "Two hundred guests, and my sister forgot the oil!"], ["Vasco Fontes", "for his picnic for forty cyclists", 72, -48, "They eat like horses, these cyclists."], ["Irmã Benedita", "for the pilgrims on the road", 42, -8, "Hungry feet, hungry people."],
+  ["Mateus Rolo", "for the grill by the river", 110, 8, "The sardines are already on the fire."], ["Dona Clotilde", "for her guest house", 148, 16, "The Germans want bread with oil for breakfast."], ["Capitão Brito", "for the river boat", 155, 8, "We leave with the tide. Well, there is no tide, but we leave."], ["Yara Lemos", "for her restaurant in the city", 204, 9, "The critic comes tonight. I need the good one."]
 ];
 export class Sim {
   constructor() {
     this.on = () => {}; this.shut = -1;
     const s = this.s = {
-      v: 2, wide: 1, high: 1, real: 1, soft: 1, mix: 1, t: DAY * 1.5 / 24, money: 600, uid: 0, trees: {}, terr: [0], combs: 0, workers: [], seek: [], rides: [], folk: [], buckets: [], pile: 0, pileAge: 0, soil: .9, clean: 6, label: true,
+      v: 2, wide: 1, high: 1, real: 1, soft: 1, mix: 1, open: 1, t: DAY * 1.5 / 24, money: 600, uid: 0, trees: {}, terr: [0], combs: 0, workers: [], seek: [], rides: [], folk: [], buckets: [], pile: 0, pileAge: 0, soil: .9, clean: 6, label: true,
       press: { miller: { kg: 0, age: 0, ripe: .9, oil: 18, q: .85 }, coop: { kg: 0, age: 0, ripe: .9, oil: 0, q: .74 }, own: { kg: 0, age: 0, ripe: .9, oil: 0, q: .85 } }, ownPress: 0, morale: {}, kids: [], market: { stock: 12, q: .85, stalls: 1 }, sent: { market: 0, super: 0, city: 0 }, room: { super: 40, city: 160 }, house: {}, stable: 2, shed: 3, deal: {}, asked: {}, mine: {},
       set: { hours: 9, ripe: 60, donkey: 75, pickup: 60, tractor: 60, oil: 50, price: 9, market: 8, super: 2, city: 0, spray: 0, press: "miller" }, books: [], done: {}, st: { kg: 0, litres: 0, sold: 0, refused: 0, trips: 0 }
     };
@@ -497,6 +497,13 @@ export class Sim {
     if (!o.mix) { /* the Ape and the van used to carry bottles only */ for (const r of o.rides || []) { r.task = RIDE[r.kind].job; if (r.task === "oil") { r.ob = r.load; r.load = 0; } } o.mix = 1; }
     if (!o.soft) { if (o.set && o.set.ripe === 80) o.set.ripe = 60; o.soft = 1; }
     if (!o.real) { /* everybody gets grandfather's pickup, and a place to park it */ o.shed = (o.shed || 2) + 1; o.real = 1; o.uid++; o.rides.push({ id: o.uid, kind: "pickup", name: "Grandfather's pickup", s: STOP.stable, dir: 1, st: "tied", by: 0, load: 0, q: .8, ripe: .8, age: 0, trips: 0, today: 0, fuel: 0, to: "", why: "" }); }
+    if (!o.open) { /* the valley opened up: place everyone cleanly on the new spacious roads & courtyard without losing any progress */
+      for (const w of o.workers || []) { if (w.load > .1) o.pile = (o.pile || 0) + w.load; Object.assign(w, { st: "home", load: 0, k: -1, tree: -1, path: [], ride: 0, lane: "road", s: w.home === "quinta" ? STOP.load : STOP.market + 3 }); this.place(w); }
+      for (const t of Object.values(o.trees || {})) { t.by = 0; o.pile = (o.pile || 0) + (t.net || 0); t.net = 0; }
+      for (const b of o.buckets || []) o.pile = (o.pile || 0) + b.kg; o.buckets = []; o.folk = []; o.order = null;
+      for (const r of o.rides || []) { const oil = RIDE[r.kind].job === "oil"; delete r.free; Object.assign(r, { st: "tied", by: 0, mine: 0, s: oil ? STOP.mill : STOP.stable }); }
+      delete o.me; o.open = 1;
+    }
     for (const r of o.rides) if (r.by === -7) r.by = 0; for (const c of o.folk) if (c.mg) c.gone = 1; o.folk = o.folk.filter(c => !c.gone);
     this.s = Object.assign({}, f, o); this.s.set = Object.assign({}, f.set, o.set); this.s.st = Object.assign({}, f.st, o.st); return this; }
 }

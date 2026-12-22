@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&family=IM+Fell+Double+Pica:ital@0;1&family=IM+Fell+English:ital@0;1&display=swap">
   <link rel="stylesheet" href="style.css?v=29">
-  <link rel="stylesheet" href="olival/olival.css?v=29">
+  <link rel="stylesheet" href="olival/olival.css?v=30">
 <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "a226689417ef45feb249534e5fa3bafd"}'></script><!-- End Cloudflare Web Analytics -->
 </head>
 <body class="olival">
@@ -57,11 +57,11 @@
     <canvas id="map" role="button" tabindex="0" aria-label="Map"></canvas>
     <div id="side"><button id="vb" title="Change the view (V)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.800"/></svg><span id="vw">Third person</span></button><button id="nb" title="Notebook (N)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18H6zM9.500 3v18M12.500 8H15M12.500 12H15M4 7h3M4 12h3M4 17h3"/></svg><span>Notebook</span></button></div>
     <section id="talk" hidden></section>
-    <section id="mapbox" hidden><canvas id="bigmap" aria-label="Map of the valley"></canvas><header><b>Tap a place to mark it</b><button class="btn quiet" id="mapoff">Remove the mark</button><button class="x" id="mapx" aria-label="Close">×</button></header></section>
+    <section id="mapbox" hidden><canvas id="bigmap" aria-label="Map of the valley"></canvas><header><b>Tap a place to mark it</b><span class="mapz"><button class="btn quiet" id="mapin" aria-label="Zoom in" title="Zoom in">+</button><button class="btn quiet" id="mapout" aria-label="Zoom out" title="Zoom out">−</button></span><button class="btn quiet" id="mapoff">Remove mark</button><button class="x" id="mapx" aria-label="Close">×</button></header></section>
     <div id="dark" aria-hidden="true"></div>
   </main>
   <script src="nav.js?v=4"></script>
   <script src="oliveiro/sound.js?v=20"></script>
-  <script type="module" src="olival/main.js?v=29"></script>
+  <script type="module" src="olival/main.js?v=30"></script>
 </body>
 </html>
