@@ -1,8 +1,8 @@
 /* Olival: buildings you can walk into. Every wall is a separate piece, so that the ones between you and the camera can
    step aside, like in a doll's house. Each room has somebody behind the counter. */
-import * as T from "./three.min.js?v=39";
-import * as D from "./models.js?v=39";
-import { h2, height, PLACE } from "./map.js?v=39";
+import * as T from "./three.min.js?v=40";
+import * as D from "./models.js?v=40";
+import { h2, height, PLACE } from "./map.js?v=40";
 
 const PI = Math.PI, WOOD = "#a5753f", DARK = "#7a5634", STEEL = "#cfd3d2";
 
@@ -14,9 +14,12 @@ export function presser() {
   const mill = new T.Group(); mill.position.y = 1.33; const stones = [-1, 1].map(s => { const w = new T.Group(); w.position.x = s * .68; w.add(D.mesh(new D.Pile().cyl(.56, .56, .32, 16, "#cdbfa6", 0, 0, 0, 0, PI / 2).box(.34, .18, .9, "#a89a84", 0, 0, 0).box(.34, .9, .18, "#a89a84", 0, 0, 0), .025)); mill.add(w); return w; }); mill.add(D.mesh(new D.Pile().box(2.6, .1, .1, DARK, 0, 0, 0), .02)); g.add(mill);
   const mats = new T.Group(); mats.position.set(2.9, .52, 0); const m = new D.Pile(); for (let i = 0; i < 9; i++) m.cyl(.6, .6, .13, 14, i % 2 ? "#8a7a4a" : "#a08c58", 0, .08 + i * .16, 0).cyl(.55, .55, .04, 14, "#33291f", 0, .16 + i * .16, 0); mats.add(D.mesh(m, .02)); g.add(mats);
   const ram = new T.Group(); ram.add(D.mesh(new D.Pile().cyl(.66, .66, .14, 14, "#5a5a5a", 0, .07, 0).cyl(.12, .12, 1.7, 10, "#8d9698", 0, .95, 0), .025)); const wheel = new T.Group(); wheel.position.y = 1.55; const w = new D.Pile(); w.box(1.9, .1, .1, WOOD, 0, 0, 0).box(.1, .1, 1.9, WOOD, 0, 0, 0); for (let i = 0; i < 16; i++) { const a = i / 16 * 2 * PI; w.box(.4, .1, .1, WOOD, Math.cos(a) * .95, 0, Math.sin(a) * .95, -a + PI / 2); } wheel.add(D.mesh(w, .02)); ram.add(wheel); ram.position.set(2.9, 2, 0); g.add(ram);
-  const vat = new D.Pile().cyl(.36, .3, .56, 12, STEEL, 2.9, .28, 1.38); g.add(D.mesh(vat, .025)); const oil = new T.Mesh(new T.CylinderGeometry(.32, .32, .03, 14), new T.MeshBasicMaterial({ color: "#b5a62c" })), jet = new T.Mesh(new T.CylinderGeometry(.035, .03, .4, 7), oil.material); oil.position.set(2.9, .1, 1.38); jet.position.set(2.9, .42, 1.24); jet.visible = false; g.add(oil, jet);
-  /* k: how fast the stones go; f: pressure from 0 to 1; done: how far the batch is */
-  g.userData = { set(dt, k, f, done, flow) { mill.rotation.y += dt * k * 2.6; for (const s of stones) s.rotation.x += dt * k * 3.4; const h = 1 - .42 * Math.max(f * .35, done); mats.scale.y = h; ram.position.y = .54 + 1.44 * h; wheel.rotation.y = -ram.position.y * 14; jet.visible = flow > .03; jet.scale.set(.5 + flow, 1, .5 + flow); oil.position.y = .1 + .42 * done; } }; g.userData.set(0, 0, 0, 0, 0); return g;
+  const vat = new D.Pile().cyl(.36, .3, .56, 12, STEEL, 2.9, .28, 1.38); g.add(D.mesh(vat, .025)); const oil = new T.Mesh(new T.CylinderGeometry(.32, .32, .03, 14), new T.MeshBasicMaterial({ color: "#c8b428" })), jet = new T.Mesh(new T.CylinderGeometry(.035, .03, .4, 7), oil.material); oil.position.set(2.9, .1, 1.38); jet.position.set(2.9, .42, 1.24); jet.visible = false;
+  /* diegetic crushed olives sitting in the granite trough whenever olives wait to be pressed */
+  const olp = new D.Pile(); for (let i = 0; i < 18; i++) { const a = i * .35, r = .45 + (i % 3) * .25; olp.ball(.11, ["#26202a", "#1d191f", "#455228"][i % 3], Math.cos(a) * r, .82, Math.sin(a) * r, 1.2, .75, 1.1, 0); }
+  const trough = D.mesh(olp, 0, false); trough.visible = false; g.add(oil, jet, trough);
+  /* k: how fast the stones go; f: pressure from 0 to 1; done: how far the batch is; kgF/oilF: diegetic hopper & vat levels */
+  g.userData = { set(dt, k, f, done, flow, kgF = 0, oilF = 0) { mill.rotation.y += dt * k * 2.6; for (const s of stones) s.rotation.x += dt * k * 3.4; const h = 1 - .42 * Math.max(f * .35, done); mats.scale.y = h; ram.position.y = .54 + 1.44 * h; wheel.rotation.y = -ram.position.y * 14; jet.visible = flow > .03; jet.scale.set(.5 + flow, 1, .5 + flow); const lvl = Math.max(done, oilF); oil.visible = lvl > .02; oil.position.y = .1 + .42 * lvl; trough.visible = kgF > .02; trough.scale.set(1, .4 + .8 * Math.min(1, kgF), 1); } }; g.userData.set(0, 0, 0, 0, 0); return g;
 }
 
 /* ---- furniture ---- */
@@ -37,7 +40,11 @@ const INSIDE = {
     /* the fireplace, a pot over glowing embers */ p.box(1.7, 1.2, .7, "#efe3cf", -2.6, .6, -2.55).box(1, .8, .1, "#2b2420", -2.6, .45, -2.18).box(1.9, .12, .85, DARK, -2.6, 1.25, -2.5).box(1.1, 2.2, .5, "#efe3cf", -2.6, 2.4, -2.65).cyl(.26, .2, .3, 9, "#3a3a3e", -2.6, .42, -2.1).cyl(.07, .07, .25, 6, "#55702f", -3.2, 1.43, -2.4).cyl(.1, .07, .16, 7, "#3f6d9a", -2.1, 1.39, -2.4);
     const fl = new T.Group(); fl.position.set(-2.6, .16, -2.06); const f1 = new T.Mesh(new T.IcosahedronGeometry(.17, 1), new T.MeshBasicMaterial({ color: "#ff7228" })), f2 = new T.Mesh(new T.IcosahedronGeometry(.13, 1), new T.MeshBasicMaterial({ color: "#ffd24a" })); f1.position.set(-.15, 0, -.02); f2.position.set(.14, .03, .02); fl.add(f1, f2); g.add(fl); g.userData.fire = fl;
     /* the table: bread, oil and soup */ p.box(1.9, .08, 1, WOOD, -2.2, .78, .6); for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) p.box(.09, .76, .09, DARK, -2.2 + a * .82, .39, .6 + b * .4); for (const [a, b] of [[-2.7, -.25], [-1.7, -.25], [-2.7, 1.45], [-1.7, 1.45]]) p.box(.42, .06, .42, WOOD, a, .46, b).box(.36, .44, .36, DARK, a, .22, b).box(.42, .5, .05, WOOD, a, .74, b + (b > 0 ? .2 : -.2)); p.ball(.17, "#b9773a", -2.2, .9, .6, 1.5, .8, 1).cyl(.06, .06, .24, 6, "#6d7f2e", -1.75, .94, .5).cyl(.14, .1, .08, 9, "#fffaf0", -2.7, .86, .35).cyl(.14, .1, .08, 9, "#fffaf0", -2.6, .86, .88);
-    /* the wardrobe with a mirror, a rug, a chest */ p.box(1.2, 2.1, .55, WOOD, .1, 1.05, -2.6).box(.5, 1.6, .03, "#bcd3da", -.17, 1.1, -2.31).box(.04, .2, .05, "#e2c35a", .2, 1.05, -2.3).box(2.2, .03, 1.5, "#b2452f", 1.3, .07, .9).box(1.9, .035, 1.2, "#e6cf9c", 1.3, .07, .9).box(1, .5, .5, DARK, 3.3, .25, 1.9).box(1.04, .1, .54, WOOD, 3.3, .53, 1.9);
+    /* the wardrobe with a mirror, a rug, a chest (with diegetic growing gold coins & framed organic certificate!) */
+    p.box(1.2, 2.1, .55, WOOD, .1, 1.05, -2.6).box(.5, 1.6, .03, "#bcd3da", -.17, 1.1, -2.31).box(.04, .2, .05, "#e2c35a", .2, 1.05, -2.3).box(2.2, .03, 1.5, "#b2452f", 1.3, .07, .9).box(1.9, .035, 1.2, "#e6cf9c", 1.3, .07, .9).box(1, .5, .5, DARK, 3.3, .25, 1.9).box(1.04, .1, .54, WOOD, 3.3, .53, 1.9);
+    const gp = new D.Pile(); for (let i = 0; i < 6; i++) gp.cyl(.09, .09, .08 + (i % 3) * .05, 8, i % 2 ? "#f0c846" : "#dfad32", (i % 3 - 1) * .22, .04 + (i % 3) * .025, Math.floor(i / 3) * .16 - .08);
+    const gold = D.mesh(gp, .01, false); gold.position.set(3.3, .58, 1.9); g.add(gold); g.userData.gold = gold;
+    const cert = new T.Group(), cf = D.mesh(new D.Pile().box(.76, .58, .05, DARK, 0, 0, 0), .012, false), cs = D.sign("BIO · AZEITE", .66, .46, "#f7f0da", "#466832"); cs.position.z = .03; cert.add(cf, cs); cert.position.set(-1.05, 2.1, -2.86); g.add(cert); g.userData.cert = cert;
     return [[2.7, -1.5, .85, 1.15], [1.45, -2.5, .25, .2], [-2.6, -2.5, .9, .45], [-2.2, .6, 1, .75], [.1, -2.6, .6, .3], [3.3, 1.9, .5, .25]];
   },
   garage(p) { p.box(2.4, .9, .6, "#5f7480", -1.6, .45, -2.1).box(2.4, 1, .05, "#a5753f", -1.6, 1.9, -2.42).box(.6, .1, .06, "#5a5a5a", -2.2, 2.1, -2.38).box(.1, .5, .06, "#5a5a5a", -1.4, 1.9, -2.38).box(.1, .6, .06, "#a8432f", -.9, 1.9, -2.38); for (let i = 0; i < 4; i++) p.cyl(.4, .4, .22, 12, "#2a2a2e", 2.6, .12 + i * .23, -1.9); p.box(.7, .8, .5, "#a8432f", 2.9, .4, .6).cyl(.28, .28, .8, 10, "#3f6d9a", 1.8, .4, -2.2); return [[-1.6, -2.1, 1.3, .4], [2.6, -1.9, .4, .4], [2.9, .6, .4, .3], [1.8, -2.2, .3, .3]]; },

@@ -1,6 +1,6 @@
 /* Olival: every model, built from simple shapes with a colour on each. Drawn with three flat tones and an ink line. */
-import * as T from "./three.min.js?v=39";
-import { h2, height, bend, TER } from "./map.js?v=39";
+import * as T from "./three.min.js?v=40";
+import { h2, height, bend, TER } from "./map.js?v=40";
 
 const CEL3 = new Uint8Array([92, 92, 92, 255, 178, 178, 178, 255, 255, 255, 255, 255, 255, 255, 255, 255]);
 const CEL4 = new Uint8Array([88, 88, 88, 255, 152, 152, 152, 255, 214, 214, 214, 255, 255, 255, 255, 255]);
@@ -304,7 +304,32 @@ export function stall(i) { const p = new Pile(), c = ["#c0503c", "#3f6d9a", "#5e
   const bRack = bottleRack(slots, []); g.add(bRack.g); g.userData.bottles = bRack; return g; }
 export function market() { const t = new Town(), a = t.a; a.box(12, 4.4, 7, "#efeae0", 0, 1.2, 0).box(12.4, .5, 7.4, "#c9382b", 0, 3.6, 0).box(5, 2.2, .1, "#2d3e4a", 1, 1.1, 3.53).box(6, .14, 1.8, "#c9382b", 1, 2.6, 4.3); for (let i = 0; i < 4; i++) t.win(-.6 + i * 1.1, 1.15, 3.56, .9, 1.7); a.at(0, 0, 0).box(.14, 7, .14, "#7c8a90", -7, 3.5, 4).box(.14, 7, .14, "#7c8a90", -5.2, 3.5, 4); return t.meshes(); }
 export function sign(txt, w, h, bg, fg) { const c = document.createElement("canvas"); c.width = 512; c.height = Math.round(512 * h / w); const x = c.getContext("2d"); x.fillStyle = bg; x.fillRect(0, 0, c.width, c.height); x.fillStyle = fg; x.textAlign = "center"; x.textBaseline = "middle"; let s = c.height * .62; x.font = `700 ${s}px Georgia, serif`; const m = x.measureText(txt).width; if (m > 460) { s *= 460 / m; x.font = `700 ${s}px Georgia, serif`; } x.fillText(txt, 256, c.height * .53); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: t })); }
-export function boat() { const p = new Pile(), n = 8; for (let i = 0; i < n; i++) { const a = -3.4 + i * 6.8 / n, b = a + 6.8 / n, w = u => .95 * Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs(u) / 3.8, 2.4))), k = u => .1 + Math.pow(Math.abs(u) / 3.4, 3) * .9; for (const s of [-1, 1]) p.tri([[a, k(a) - .5, s * w(a) * .5], [b, k(b) - .5, s * w(b) * .5], [b, k(b) + .4, s * w(b)]], "#6b4a2c").tri([[a, k(a) - .5, s * w(a) * .5], [b, k(b) + .4, s * w(b)], [a, k(a) + .4, s * w(a)]], "#7a5634"); p.tri([[a, .25, -w(a)], [b, .25, -w(b)], [b, .25, w(b)]], "#a5753f").tri([[a, .25, -w(a)], [b, .25, w(b)], [a, .25, w(a)]], "#a5753f"); } p.cyl(.07, .09, 4.6, 6, "#8a6a42", .3, 2.4, 0).box(.05, 2.4, 2.6, "#f3ead6", .42, 3.1, 0).box(.1, .1, 2.9, "#8a6a42", .36, 4.35, 0); for (let i = 0; i < 4; i++) p.cyl(.28, .28, .8, 8, "#a5753f", -1.9 + i * .62, .55, 0, Math.PI / 2); return mesh(p, .05, true, toon2); }
+export function boat() {
+  const p = new Pile(), n = 8; for (let i = 0; i < n; i++) { const a = -3.4 + i * 6.8 / n, b = a + 6.8 / n, w = u => .95 * Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs(u) / 3.8, 2.4))), k = u => .1 + Math.pow(Math.abs(u) / 3.4, 3) * .9; for (const s of [-1, 1]) p.tri([[a, k(a) - .5, s * w(a) * .5], [b, k(b) - .5, s * w(b) * .5], [b, k(b) + .4, s * w(b)]], "#6b4a2c").tri([[a, k(a) - .5, s * w(a) * .5], [b, k(b) + .4, s * w(b)], [a, k(a) + .4, s * w(a)]], "#7a5634"); p.tri([[a, .25, -w(a)], [b, .25, -w(b)], [b, .25, w(b)]], "#a5753f").tri([[a, .25, -w(a)], [b, .25, w(b)], [a, .25, w(a)]], "#a5753f"); } p.cyl(.07, .09, 4.6, 6, "#8a6a42", .3, 2.4, 0).box(.05, 2.4, 2.6, "#f3ead6", .42, 3.1, 0).box(.1, .1, 2.9, "#8a6a42", .36, 4.35, 0); for (let i = 0; i < 4; i++) p.cyl(.28, .28, .8, 8, "#a5753f", -1.9 + i * .62, .55, 0, Math.PI / 2);
+  const g = new T.Group(); g.add(mesh(p, .05, true, toon2));
+  const wk = new T.Mesh(new T.RingGeometry(1.1, 1.38, 20), new T.MeshBasicMaterial({ color: "#eef6f4", transparent: true, opacity: .45, side: T.DoubleSide, depthWrite: false }));
+  wk.rotation.x = -Math.PI / 2; wk.scale.set(2.8, 1, 1.15); wk.position.y = .04; g.add(wk); g.userData.wake = wk; return g;
+}
+/* rustic stone Douro water well & wooden crossroads signpost */
+export function well() {
+  const p = new Pile();
+  p.cyl(.86, .94, .92, 12, "#b7ab94", 0, .46, 0).cyl(.76, .76, .08, 12, "#4d7d90", 0, .74, 0)
+   .box(.12, 1.55, .12, "#7a5634", -.76, 1.68, 0).box(.12, 1.55, .12, "#7a5634", .76, 1.68, 0)
+   .cyl(.06, .06, 1.55, 6, "#8a6a42", 0, 1.72, 0, 0, Math.PI / 2).cyl(.015, .015, .85, 4, "#d2c29d", 0, 1.28, 0)
+   .cyl(.18, .14, .28, 8, "#8a6a42", 0, .92, 0)
+   .roof(2.1, .68, 1.55, "#c4643f", 0, 2.38, 0);
+  return mesh(p, .035);
+}
+export function signpost(boards) {
+  const g = new T.Group(), p = new Pile(); p.cyl(.08, .1, 2.75, 6, "#7a5634", 0, 1.37, 0);
+  boards.forEach(([txt, y, ry], i) => {
+    const bw = 1.65, bh = .36;
+    p.at(0, y, 0, ry).box(bw, bh, .07, "#e8dcc0", .52, 0, 0);
+    const s1 = sign(txt, bw - .1, bh - .06, "#efe5cd", "#3b2c20"); s1.position.set(Math.cos(ry) * .52 + Math.sin(ry) * .042, y, -Math.sin(ry) * .52 + Math.cos(ry) * .042); s1.rotation.y = ry; g.add(s1);
+    const s2 = sign(txt, bw - .1, bh - .06, "#efe5cd", "#3b2c20"); s2.position.set(Math.cos(ry) * .52 - Math.sin(ry) * .042, y, -Math.sin(ry) * .52 - Math.cos(ry) * .042); s2.rotation.y = ry + Math.PI; g.add(s2);
+  });
+  p.at(0, 0, 0); g.add(mesh(p, .02)); return g;
+}
 export function cypress(p, x, y, z, s) {
   p.cyl(.11 * s, .17 * s, .9 * s, 5, "#6b5a49", x, y + .4 * s, z);
   p.add(new T.ConeGeometry(.78 * s, 2.6 * s, 7), "#446240", x, y + 2.0 * s, z, 0, .2, 0, .14)

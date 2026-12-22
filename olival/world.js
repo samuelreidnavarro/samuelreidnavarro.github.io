@@ -1,11 +1,11 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.min.js?v=39";
-import * as D from "./models.js?v=39";
-import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level } from "./map.js?v=39";
-import { RIDE, HOUSES, KID, KG } from "./sim.js?v=39";
-import * as M from "./people.js?v=39";
-import { Room, ROOMS } from "./rooms.js?v=39";
-import { BigTree, farTree, N, U } from "./bigtree.js?v=39";
+import * as T from "./three.min.js?v=40";
+import * as D from "./models.js?v=40";
+import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level } from "./map.js?v=40";
+import { RIDE, HOUSES, KID, KG } from "./sim.js?v=40";
+import * as M from "./people.js?v=40";
+import { Room, ROOMS } from "./rooms.js?v=40";
+import { BigTree, farTree, N, U } from "./bigtree.js?v=40";
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = 600; /* olives drawn on a full tree: far away, and within the render distance */
 export const SIGHT = [12, 28, 60, 1e4];
@@ -259,6 +259,14 @@ export class World {
       ["COOPERATIVA", [L.coop[0], L.coop[1] + 3.15], 3.2, 0, 4.4, .65, "#466842", "#f7ecd4"],
       ["SUPERMERCADO", [L.super[0], L.super[1] + 3.7], 3.6, 0, 4.8, .68, "#b23228", "#fff6e2"]
     ]) { const sg = D.sign(txt, w, h, bg, fg); sg.position.set(p[0], height(...p) + dy, p[1]); sg.rotation.y = ry; this.scene.add(sg); }
+    /* rustic stone water well beside the quinta & wooden crossroads signposts + kilometer stones along the valley road */
+    const wp = [L.house[0] + 7.2, L.house[1] + 5.8]; this.put(D.well(), ...wp); this.solid.push([wp[0], wp[1], 0, .95, .95, 2.8]);
+    for (const [p, b] of [
+      [[L.load[0] - 4.2, L.load[1] + 3.2], [["← VILA", 2.38, .2], ["LAGAR →", 1.95, -.25]]],
+      [[54, 23.5], [["← QUINTA", 2.38, -.6], ["CIDADE →", 1.95, .25]]],
+      [[154, 15.8], [["← VALE", 2.38, .1], ["PORTO →", 1.95, 0]]]
+    ]) { this.put(D.signpost(b), ...p); this.solid.push([p[0], p[1], 0, .25, .25, 2.7]); }
+    const km = new D.Pile(); for (let s = 35; s < STOP.city - 10; s += 46) { const q = road(s), x = q.x - q.dz * 2.55, z = q.z + q.dx * 2.55; if (Math.abs(x - BRIDGE[0]) < 15) continue; km.at(x, height(x, z), z, Math.atan2(q.dx, q.dz)).box(.28, .66, .18, "#f0e8d6", 0, .33, 0).box(.3, .16, .2, "#b2452f", 0, .6, 0); } km.at(0, 0, 0); this.scene.add(D.mesh(km, .018));
     const tb = new D.Pile(); for (const q of [V(58, -7.2), V(62, -6.8), V(66, -7.8)]) { const y = height(...q); tb.at(q[0], y, q[1]).cyl(.75, .75, .08, 10, "#c9382b", 0, .95, 0).cyl(.07, .07, .95, 6, "#4a4a4a", 0, .47, 0).cyl(.09, .09, .3, 6, "#55702f", .1, 1.14, .1).cyl(.06, .05, .14, 6, "#f3ebdc", -.25, 1.06, -.1); this.solid.push([q[0], q[1], 0, .78, .78, 1.2]); } tb.at(0, 0, 0); this.scene.add(D.mesh(tb, .03));
     this.cars = [0, 1, 2, 3, 4].map(i => { const c = D.car(i); this.scene.add(c); c.userData.s = STOP.mill + 8 + i * 32; c.userData.d = i % 2 ? 1 : -1; c.userData.v = 5.4 + i * .7; return c; }); for (const q of [[128, 7.5, 0], [147, 7.5, 3]]) { this.put(D.car(q[2]), q[0], q[1], 1.57); this.solid.push([q[0], q[1], 1.57, .65, 1.25, 1.5]); }
   }
@@ -447,6 +455,10 @@ export class World {
     const s = this.sim.s, lay = (l, n, x, z, w, dx, dz, dy, m = 0) => l.forEach((o, i) => { o.visible = i < Math.max(n, m); if (m) o.children[1].visible = i < n; if (o.visible) { const c = i % w, r = Math.floor(i / w) % 2, y = Math.floor(i / (w * 2)); o.position.set(x + c * dx, height(x, z) + y * dy, z + r * dz); } }); lay(this.pile, Math.ceil(s.pile / 20), PLACE.load[0] + 1.4, PLACE.load[1] - 3.6, 4, 1.25, .95, .55, 8);
     for (const k in this.yard) { const m = s.press[k], [x, z, cx, cz] = this.yardAt(k); lay(this.yard[k].box, Math.ceil(m.kg / 20), x, z, 4, 1.25, .95, .55); lay(this.yard[k].can, Math.ceil(m.oil / 6), cx, cz, 6, .72, .8, 0); }
     this.pairs.forEach((o, i) => { const b = s.buckets[i]; o.visible = !!b; if (b) { o.position.set(b.x, height(b.x, b.z), b.z); this.load(o, b.kg / 20); o.children[1].visible = b.kg > 10.2; } }); this.stalls.forEach((o, i) => { o.visible = i < s.market.stalls; const n = Math.max(0, Math.min(45, s.market.stock - i * 45)); if (o.userData.bottles && o.userData.bottles.set) o.userData.bottles.set(n, 45); }); this.scrub.forEach((m, k) => m.visible = !s.terr.includes(k)); this.broom(); this.own.visible = !!s.ownPress; this.site.visible = !s.ownPress;
+    /* diegetic farmhouse interior: gold stack scales with cash & organic certificate hangs on the wall when earned */
+    const hr = this.rooms && this.rooms.house && this.rooms.house.g.userData;
+    if (hr && hr.gold) { const gLvl = clamp(s.money / 6000, 0, 1.6); hr.gold.visible = s.money > 150; hr.gold.scale.set(1, .35 + gLvl * 1.1, 1); }
+    if (hr && hr.cert) hr.cert.visible = !!s.label;
   }
 
   /* ---- people ---- */
@@ -553,8 +565,8 @@ export class World {
       else if (u.crates) u.crates.forEach((c, i) => c.visible = (r.ob || 0) / RIDE[r.kind].oil * u.crates.length > i + .05);
     } for (const [id, o] of this.rides) if (o.userData.seen !== this.frame) { this.scene.remove(o); this.rides.delete(id); }
     for (const c of this.cars) { const u = c.userData; if (run) { const e = this.eye, f = road(u.s + u.d * 5.6), f2 = road(u.s + u.d * 2.8); const stop = (e && (Math.hypot(e.x - f.x, e.z - f.z) < 4.4 || Math.hypot(e.x - f2.x, e.z - f2.z) < 3.6)) || s.rides.some(r => { const o = this.rides.get(r.id); return o && (Math.hypot(o.position.x - f.x, o.position.z - f.z) < 4.2 || Math.hypot(o.position.x - f2.x, o.position.z - f2.z) < 3.4); }); u.now = (u.now || 0) + ((stop ? 0 : u.v) - (u.now || 0)) * Math.min(1, dt * 6); u.s += u.d * u.now * dt; for (const w of u.wheels) w[0].rotation.x += u.now * dt / .28; } if (u.s > STOP.city + 11) u.d = -1; if (u.s < STOP.mill + 5) u.d = 1; const q = road(u.s), sd = u.d > 0 ? .8 : -.8, na = Math.atan2(q.dx * u.d, q.dz * u.d), cda = Math.atan2(Math.sin(na - (u.ca === undefined ? na : u.ca)), Math.cos(na - (u.ca === undefined ? na : u.ca))); u.ca = na; if (u.steer) { u.st = (u.st || 0) + (clamp(cda * 4, -.35, .35) - (u.st || 0)) * Math.min(1, dt * 10); for (const piv of u.steer) piv.rotation.y = u.st; } c.position.set(q.x - q.dz * sd, q.h + .12, q.z + q.dx * sd); c.rotation.y = na; }
-    for (const k of ["mill", "own"]) { const r = this.rooms[k], on = s.press[k === "mill" ? "miller" : "own"].on && run; if (!r.busy) r.press.userData.set(dt * (run || 0), on ? .8 : 0, on ? .5 + .4 * Math.sin(this.t * .4) : 0, on ? (this.t * .05) % 1 : 0, on ? .7 : 0); }
-    this.boats.forEach((b, i) => { b.position.y = .35 + Math.sin(this.t * 1.2 + i) * .05; b.rotation.z = Math.sin(this.t * .9 + i) * .025; b.rotation.x = Math.cos(this.t * .7 + i * 2) * .018; });
+    for (const k of ["mill", "own"]) { const r = this.rooms[k], m = s.press[k === "mill" ? "miller" : "own"], on = m.on && run; if (!r.busy) r.press.userData.set(dt * (run || 0), on ? .8 : 0, on ? .5 + .4 * Math.sin(this.t * .4) : 0, on ? (this.t * .05) % 1 : 0, on ? .7 : 0, clamp(m.kg / 40, 0, 1), clamp(m.oil / 30, 0, 1)); }
+    this.boats.forEach((b, i) => { b.position.y = .35 + Math.sin(this.t * 1.2 + i) * .05; b.rotation.z = Math.sin(this.t * .9 + i) * .025; b.rotation.x = Math.cos(this.t * .7 + i * 2) * .018; const w = b.userData.wake; if (w) { const p = (this.t * .38 + i * .33) % 1; w.scale.set(2.4 + p * 1.4, 1, 1.0 + p * .7); w.material.opacity = .48 * (1 - p); } });
   }
   /* ---- global sun & moon cel-shaded lighting ---- */
   light() {
