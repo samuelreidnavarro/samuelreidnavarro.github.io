@@ -1,11 +1,11 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.min.js?v=24";
-import * as M from "./people.js?v=24";
-import * as D from "./models.js?v=24";
-import { keepers } from "./npc.js?v=24";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ROAD } from "./map.js?v=24";
-import { JOBS, FOLK, RIDE, KG, SAPLING, KID } from "./sim.js?v=24";
+import * as T from "./three.min.js?v=25";
+import * as M from "./people.js?v=25";
+import * as D from "./models.js?v=25";
+import { keepers } from "./npc.js?v=25";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ROAD } from "./map.js?v=25";
+import { JOBS, FOLK, RIDE, KG, SAPLING, KID } from "./sim.js?v=25";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -50,7 +50,7 @@ export function walker(c) {
   }
   const free = () => { if (document.pointerLockElement) document.exitPointerLock(); };
   function eye(now) {
-    const e = W.eye || (W.eye = {}), was = e.first, r = ridden(), q = r && EYES[r.kind]; Object.assign(e, { x: me.x, y: me.y - (me.low || 0), z: me.z, yaw: me.yaw, pitch: me.pitch, d: talk ? Math.min(me.d, 5) : r && r.kind !== "donkey" ? me.d * 1.45 + Math.abs(me.v) * .09 : me.d, talk: !!talk, first: me.first, room: me.room, drive: r ? 1.9 : 0, h: r ? q[0] : 1.83 + (body.userData.p[1] - .935) });
+    const e = W.eye || (W.eye = {}), was = e.first, r = ridden(), q = r && EYES[r.kind]; Object.assign(e, { x: me.x, y: me.y - (me.low || 0), z: me.z, yaw: me.yaw, pitch: me.pitch, d: talk ? Math.min(me.d, 5) : r && r.kind !== "donkey" ? me.d * 1.45 + Math.abs(me.v) * .09 : me.d, talk: !!talk, first: me.first, room: me.room, drive: r ? 1.9 : 0, fovBoost: r && r.kind !== "donkey" ? clamp(Math.abs(me.v) / 26, 0, 1) * 5.5 : 0, h: r ? q[0] : 1.83 + (body.userData.p[1] - .935) });
     if (r && me.first) { e.x += Math.sin(r.free.a) * q[1]; e.z += Math.cos(r.free.a) * q[1]; e.y = r.free.y; } if (now || was !== me.first) { W.size(); W.dirty = true; } body.userData.bones[2].scale.setScalar(me.first ? .001 : 1); body.visible = r && !SEAT[r.kind] ? false : me.first ? !r : (e.now || 9) > 1.25;
   }
   function view(f) { me.first = f; if (!f) me.pitch = clamp(me.pitch, -.2, 1.1); shown = ""; ui(); }
@@ -61,12 +61,14 @@ export function walker(c) {
   /* ---- walking ---- */
   function solid(x, z, r = .5, trunk = 0) { /* walls and trunks push you aside */
     /* so do people */ if (!me.ride) for (const m of [W.people, W.crowd, W.seekers, W.hosts]) if (m) for (const o of m.values()) { if (!o.visible || Math.abs(o.position.y - me.y) > 1.6) continue; const dx = x - o.position.x, dz = z - o.position.z, d = Math.hypot(dx, dz); if (d < .62) { const q = d > .01 ? .62 / d : 0; x = o.position.x + (q ? dx * q : .62); z = o.position.z + dz * q; } }
-    for (const [bx, bz, ry, hw, hd, , id, only] of W.solid) { if (only || id === "own" && !S.s.ownPress) continue; const dx = x - bx, dz = z - bz; if (Math.abs(dx) > 12 || Math.abs(dz) > 12) continue; const c = Math.cos(ry), s = Math.sin(ry); let lx = dx * c - dz * s, lz = dx * s + dz * c; const q = id ? Math.min(r, .42) : r, ox = hw + q - Math.abs(lx), oz = hd + q - Math.abs(lz); if (ox > 0 && oz > 0) { if (ox < oz) lx += Math.sign(lx || 1) * ox; else lz += Math.sign(lz || 1) * oz; x = bx + lx * c + lz * s; z = bz - lx * s + lz * c; } }
-    /* carts and cars are solid too, the donkey a little */ for (const v of S.s.rides) { const o = v.id !== me.ride && W.rides.get(v.id); if (!o) continue; const p = o.position, dx = x - p.x, dz = z - p.z; if (Math.abs(dx) > 5 || Math.abs(dz) > 5) continue; const a = o.rotation.y, c = Math.cos(a), s = Math.sin(a), b = BODY[v.kind]; let lx = dx * c - dz * s, lz = dx * s + dz * c - b[2]; const q = Math.min(r, .5), ox = b[0] + q - Math.abs(lx), oz = b[1] + q - Math.abs(lz); if (ox > 0 && oz > 0) { if (ox < oz) lx += Math.sign(lx || 1) * ox; else lz += Math.sign(lz || 1) * oz; lz += b[2]; x = p.x + lx * c + lz * s; z = p.z - lx * s + lz * c; } }
+    for (const [bx, bz, ry, hw, hd, , id, only] of W.solid) { if (only || (id === "own" && !S.s.ownPress) || (typeof id === "string" && id.startsWith("stall") && +id.slice(5) >= S.s.market.stalls)) continue; const dx = x - bx, dz = z - bz; if (Math.abs(dx) > 14 || Math.abs(dz) > 14) continue; const c = Math.cos(ry), s = Math.sin(ry); let lx = dx * c - dz * s, lz = dx * s + dz * c; const q = id ? Math.min(r, .42) : r, ox = hw + q - Math.abs(lx), oz = hd + q - Math.abs(lz); if (ox > 0 && oz > 0) { if (ox < oz) lx += Math.sign(lx || 1) * ox; else lz += Math.sign(lz || 1) * oz; x = bx + lx * c + lz * s; z = bz - lx * s + lz * c; } }
+    /* carts, vehicles and road traffic are solid too */
+    for (const v of S.s.rides) { const o = v.id !== me.ride && W.rides.get(v.id); if (!o) continue; const p = o.position, dx = x - p.x, dz = z - p.z; if (Math.abs(dx) > 5.5 || Math.abs(dz) > 5.5) continue; const a = o.rotation.y, c = Math.cos(a), s = Math.sin(a), b = BODY[v.kind]; let lx = dx * c - dz * s, lz = dx * s + dz * c - b[2]; const q = Math.min(r, .5), ox = b[0] + q - Math.abs(lx), oz = b[1] + q - Math.abs(lz); if (ox > 0 && oz > 0) { if (ox < oz) lx += Math.sign(lx || 1) * ox; else lz += Math.sign(lz || 1) * oz; lz += b[2]; x = p.x + lx * c + lz * s; z = p.z - lx * s + lz * c; } }
+    if (W.cars) for (const o of W.cars) { const p = o.position, dx = x - p.x, dz = z - p.z; if (Math.abs(dx) > 4.5 || Math.abs(dz) > 4.5) continue; const a = o.rotation.y, c = Math.cos(a), s = Math.sin(a); let lx = dx * c - dz * s, lz = dx * s + dz * c; const q = Math.min(r, .55), ox = .65 + q - Math.abs(lx), oz = 1.25 + q - Math.abs(lz); if (ox > 0 && oz > 0) { if (ox < oz) lx += Math.sign(lx || 1) * ox; else lz += Math.sign(lz || 1) * oz; x = p.x + lx * c + lz * s; z = p.z - lx * s + lz * c; } }
     for (const i in S.s.trees) { const q = W.slots[i], dx = x - q.x, dz = z - q.z, d = Math.hypot(dx, dz), m = .4 + trunk + .55 * S.s.trees[i].age; if (d < m && d > .001) { x = q.x + dx / d * m; z = q.z + dz / d * m; } } return [x, z];
   }
   /* a terrace wall is too high to walk up: it keeps you at arm's length, so that you never stand inside the stones */
-  function wall(x, z) { const g = floor(x, z); for (let i = 0; i < 8; i++) { const a = i * .7854, dx = Math.sin(a), dz = Math.cos(a); for (const l of [.4, .8, 1.15]) if (floor(x + dx * l, z + dz * l) - g > 1.05 + l * .4) { x -= dx * (1.25 - l) * .6; z -= dz * (1.25 - l) * .6; break; } } return [x, z]; }
+  function wall(x, z) { for (let pass = 0; pass < 2; pass++) { const g = floor(x, z); for (let i = 0; i < 8; i++) { const a = i * .7854, dx = Math.sin(a), dz = Math.cos(a); for (const l of [.38, .76, 1.1]) if (floor(x + dx * l, z + dz * l) - g > 1.05 + l * .38) { x -= dx * (1.18 - l) * .48; z -= dz * (1.18 - l) * .48; break; } } } return [x, z]; }
   const input = () => { let f = 0, s = 0; if (key.w || key.arrowup) f++; if (key.s || key.arrowdown) f--; if (key.d || key.arrowright) s++; if (key.a || key.arrowleft) s--; if (stick) { f = -stick.y; s = stick.x; } return [f, s]; };
   /* a night in your bed makes you quick, a night outside less so, and no sleep at all makes you slow */
   const fit = () => { const q = S.s.slept, d = q ? (S.s.t - q.t) / 640 : .3; return d > 1.1 ? .82 : (q && q.bed && d < .75 ? 1.15 : 1) * (S.s.ate === S.day ? 1.06 : 1); };
@@ -75,7 +77,15 @@ export function walker(c) {
     const [f, s] = input(), l = Math.hypot(f, s), run = key.shift || (stick && l > .92), n = count(), want = talk || me.busy || l < .12 ? 0 : (run ? RUN : PACE)[n] * fit() * Math.min(1, l); me.v += (want - me.v) * Math.min(1, dt * 9); if (me.v < .05) me.v = 0;
     if (l > .12 && want) { const fx = -Math.sin(me.yaw), fz = -Math.cos(me.yaw), dir = Math.atan2(fx * f - fz * s, fz * f + fx * s); me.a += angle(dir - me.a) * Math.min(1, dt * 11); me.go = dir; }
     if (me.v) {
-      const dx = Math.sin(me.go), dz = Math.cos(me.go), g0 = floor(me.x, me.z), rise = (floor(me.x + dx * .45, me.z + dz * .45) - g0) / .45, k = rise > 1.6 ? 0 : rise > .5 ? .75 : 1; let x = me.x + dx * me.v * k * dt, z = me.z + dz * me.v * k * dt; [x, z] = solid(x, z); if (!me.room) [x, z] = wall(x, z); x = clamp(x, X0 + 3, X1 - 3); z = clamp(z, Z0 + 3, Z1 - 3);
+      const dx = Math.sin(me.go), dz = Math.cos(me.go), g0 = floor(me.x, me.z), slopeAt = (ax, az) => (floor(me.x + ax * .45, me.z + az * .45) - g0) / .45;
+      let mx = dx, mz = dz, rise = slopeAt(dx, dz);
+      /* if walking diagonally into a terrace wall or steep cliff, slide smoothly along it */
+      if (rise > 1.55) {
+        let best = null, bs = -1;
+        for (const off of [.7, -.7, 1.15, -1.15]) { const tx = Math.sin(me.go + off), tz = Math.cos(me.go + off), r = slopeAt(tx, tz), sc = Math.cos(off) * (r > 1.55 ? -1 : 1); if (r <= 1.55 && sc > bs) { bs = sc; best = [tx, tz, r]; } }
+        if (best) { mx = best[0]; mz = best[1]; rise = best[2]; } else { mx = mz = 0; }
+      }
+      const k = rise > 1.55 ? 0 : rise > .5 ? .78 : 1; let x = me.x + mx * me.v * k * dt, z = me.z + mz * me.v * k * dt; [x, z] = solid(x, z); if (!me.room) [x, z] = wall(x, z); x = clamp(x, X0 + 3, X1 - 3); z = clamp(z, Z0 + 3, Z1 - 3);
       if (floor(x, z) > .25 || floor(x, z) > g0) { me.x = x; me.z = z; } else me.v = 0; /* the river is too deep */
       const u = body.userData, st0 = Math.floor(u.step * 2); u.step += M.paces(me.v) * dt;
       /* every time a foot comes down */ if (me.y < floor(me.x, me.z) + .12 && Math.floor(u.step * 2) !== st0 && me.v > .5) c.step(me.room ? "wood" : onRoad(me.x, me.z).d < 2.4 ? "road" : "grass", me.v);
@@ -98,9 +108,22 @@ export function walker(c) {
     if (g > 0 && f.v > -.1) f.v += clamp(max * g - f.v, -acc * 1.6, acc) * dt * 1.2; else if (g < 0 && f.v > .3) f.v -= acc * 2.6 * dt; else if (g < 0) f.v += (Math.max(-top * .3, -4) - f.v) * dt * 2; else if (g > 0) f.v += acc * 2.4 * dt; else f.v *= Math.pow(r.kind === "donkey" ? .08 : .34, dt); if (!g && Math.abs(f.v) < .12) f.v = 0;
     const bite = r.kind === "donkey" ? .45 + .55 * clamp(Math.abs(f.v) / 3, 0, 1) : clamp(Math.abs(f.v) / 4.5, 0, 1) * (1 - .35 * clamp(f.v / 18, 0, 1)); f.a -= s * turn * bite * dt * (f.v < -.1 ? -1 : 1);
     if (f.v) {
-      const w = Math.sign(f.v), dx = Math.sin(f.a), dz = Math.cos(f.a), n = r.kind === "donkey" ? .9 : 1.7, step = ground(f.x + dx * w * n, f.z + dz * w * n) - y0; if (step > n * .95 || step < -n * 1.05) { if (Math.abs(f.v) > 5) play("whack"); f.v *= -.18; if (Math.abs(f.v) < .4) f.v = 0; }
-      const vx = f.x + dx * f.v * dt, vz = f.z + dz * f.v * dt; let [x, z] = solid(vx + dx * w * n * .5, vz + dz * w * n * .5, r.kind === "donkey" ? .6 : 1.05, .3); x -= dx * w * n * .5; z -= dz * w * n * .5; const push = Math.hypot(x - vx, z - vz); if (push > .02) { if (push > .12 && Math.abs(f.v) > 5) play("whack"); f.v *= Math.pow(.02, dt * 4); }
-      x = clamp(x, X0 + 4, X1 - 4); z = clamp(z, Z0 + 4, Z1 - 4); if (ground(x, z) < .3) f.v = 0; else { const m = Math.hypot(x - f.x, z - f.z), d = RIDE[r.kind]; f.x = x; f.z = z; if (d.fuel && m) { const e = m * d.fuel * (.8 + .4 * load) * 1.7; r.fuel += e; S.pay("fuel", e); } }
+      const w = Math.sign(f.v), dx = Math.sin(f.a), dz = Math.cos(f.a), n = r.kind === "donkey" ? .9 : 1.7, rad = r.kind === "donkey" ? .6 : 1.02;
+      const step = ground(f.x + dx * w * n, f.z + dz * w * n) - y0;
+      if (step > n * .92 || step < -n * 1.05) { if (Math.abs(f.v) > 5) play("whack"); f.v *= -.22; if (Math.abs(f.v) < .4) f.v = 0; }
+      const vx = f.x + dx * f.v * dt, vz = f.z + dz * f.v * dt;
+      /* check both leading and trailing halves so long vehicles never clip corners */
+      let [x, z] = solid(vx + dx * w * n * .5, vz + dz * w * n * .5, rad, .3); x -= dx * w * n * .5; z -= dz * w * n * .5;
+      [x, z] = solid(x - dx * w * n * .45, z - dz * w * n * .45, rad * .9, .25); x += dx * w * n * .45; z += dz * w * n * .45;
+      const px = x - vx, pz = z - vz, push = Math.hypot(px, pz);
+      if (push > .015) {
+        /* slide smoothly along walls/guardrails on glancing hits, only brake hard on head-on impacts */
+        const nx = px / push, nz = pz / push, headOn = Math.max(0, -(dx * w * nx + dz * w * nz));
+        if (headOn > .55 && push > .08 && Math.abs(f.v) > 5.5) play("whack");
+        f.v *= Math.max(0, 1 - headOn * .65) * Math.pow(.45, dt * 3);
+      }
+      x = clamp(x, X0 + 4, X1 - 4); z = clamp(z, Z0 + 4, Z1 - 4);
+      if (ground(x, z) < .3) f.v = 0; else { const m = Math.hypot(x - f.x, z - f.z), d = RIDE[r.kind]; f.x = x; f.z = z; if (d.fuel && m) { const e = m * d.fuel * (.8 + .4 * load) * 1.7; r.fuel += e; S.pay("fuel", e); } }
     }
     /* what you hear and what you leave behind */ if (r.kind === "donkey") { if (f.v && (me.hoof = (me.hoof || 0) - Math.abs(f.v) * dt) < 0) { me.hoof = .62; c.step("hoof", 5); } } else { const q = Math.abs(f.v) / top; c.motor(r.kind, clamp(q, 0, 1), Math.abs(g)); if (Math.abs(f.v) > 3 && !road && (me.dust = (me.dust || 0) - dt * Math.abs(f.v)) < 0) { me.dust = .9; for (const s of [-.7, .7]) W.puff(f.x - Math.sin(f.a) * 1.5 + Math.cos(f.a) * s, f.y + .25, f.z - Math.cos(f.a) * 1.5 - Math.sin(f.a) * s, .22 + Math.min(18, Math.abs(f.v)) * .016); } }
     const h = (a, b) => ground(f.x + Math.sin(f.a) * a + Math.cos(f.a) * b, f.z + Math.cos(f.a) * a - Math.sin(f.a) * b), k = Math.min(1, dt * 10), y = ground(f.x, f.z) + .02; f.y = f.y === undefined ? y : f.y + (y - f.y) * Math.min(1, dt * 16); f.tilt = (f.tilt || 0) + (-Math.atan2(h(1.2, 0) - h(-1.2, 0), 2.4) - (f.tilt || 0)) * k; f.roll = (f.roll || 0) + (Math.atan2(h(0, .7) - h(0, -.7), 1.4) - (f.roll || 0)) * k; r.speed = f.v; r.s = 0; if (r.kind === "donkey" && f.v) f.y += Math.abs(Math.sin(W.t * 8)) * .008;
