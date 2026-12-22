@@ -19,6 +19,7 @@ Several AIs work on this game, one at a time. Before editing: `git pull`, then `
 - Carriers tip olives into a vehicle at the loading place (a driver waiting, or parked by the player within 16 m, `bay()` in sim.js), otherwise into the crates. `unclaim()` frees trees, buckets and vehicles whose worker has gone.
 - A press worker (at the mill, or at the own press once there is one) unloads vehicles the player parks at the door: `haul()`, `brought()`, `pressAt` in sim.js.
 - Drivers: `need()` scores vehicles, `kept()` says which ones wait for the player, `dusk` is when driving ends, `idleWhy()` is what a waiting driver says. Method names in the Sim class must be unique: a second `free()` once silently replaced the first and nobody let go of vehicles any more.
+- Automation refinements (v32): idle pickers with no ripe trees help carry waiting buckets; buying your own press redirects active press workers up to the quinta immediately; multiple press workers stack speed at your own press; late-afternoon oil sweep delivers remaining small batches when presses finish.
 - Third and first person only, no view from above. Every step of the line can be done by the player or by a hired person, who may have two jobs.
 
 ## Testing
