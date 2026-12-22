@@ -1,6 +1,6 @@
 /* Olival: every model, built from simple shapes with a colour on each. Drawn with three flat tones and an ink line. */
-import * as T from "./three.min.js?v=1";
-import { h2 } from "./map.js?v=2";
+import * as T from "./three.min.js?v=3";
+import { h2, height, bend, TER } from "./map.js?v=3";
 
 const steps = new T.DataTexture(new Uint8Array([120, 120, 120, 255, 190, 190, 190, 255, 255, 255, 255, 255, 255, 255, 255, 255]), 4, 1); steps.minFilter = steps.magFilter = T.NearestFilter; steps.needsUpdate = true;
 export const toon = new T.MeshToonMaterial({ vertexColors: true, gradientMap: steps });
@@ -46,33 +46,46 @@ export function tree(v) {
   const spots = []; for (let i = 0; spots.length < 34 && i < 900; i++) { const b = balls[i % balls.length], u = h2(i, v + 60) * 6.283, w = h2(i, v + 61) * 1.5 - .95, c = Math.sqrt(Math.max(0, 1 - w * w)), q = [b[0] + Math.cos(u) * c * b[3] * 1.1, b[1] + w * b[3] * .9, b[2] + Math.sin(u) * c * b[3] * 1.1]; if (balls.every(o => o === b || Math.hypot(q[0] - o[0], (q[1] - o[1]) / .8, q[2] - o[2]) > o[3] * .98)) spots.push(q); }
   return { wood: p.geo(), leaf: leaf.geo(), spots };
 }
-export const olive = () => { const g = new T.SphereGeometry(.085, 10, 8); g.scale(1, 1.3, 1); return g; };
+export const olive = () => { const g = new T.SphereGeometry(.062, 6, 4); g.scale(1, 1.3, 1); return g; };
 
-/* ---- people ---- */
-const SKIN = ["#e8b48c", "#d79a6e", "#c58557", "#f0c5a0", "#a86d45"], SHIRT = ["#c0503c", "#3f6d9a", "#e2b344", "#5e8a5a", "#8a5a86", "#d98148", "#d8d2c2", "#47808a"], PANT = ["#4a5568", "#6b5644", "#39424e", "#7a6b52"], HAIR = ["#3a2a20", "#6b4a2c", "#d8b36a", "#9a9a9a", "#1f1a18", "#a4532c"];
-const LOOKS = { "You": [0, "#c0503c", 0, "straw", 0], "Avô António": [1, "#d8d2c2", 3, "cap", 3], "Avó Maria": [0, "#33363d", 2, "scarf", 3], "Zé da Adega": [1, "#8a5a86", 1, "cap", 3], "Tó Garrafão": [2, "#5e8a5a", 1, "bald", 0], "Chico Tinto": [1, "#d98148", 0, "cap", 3], "Finn": [3, "#47808a", 1, "hair", 2], "Lena": [3, "#e2b344", 0, "long", 2], "Jonas": [0, "#5e8a5a", 3, "hair", 1], "Malte": [3, "#d98148", 0, "straw", 2], "Frieda": [3, "#c0503c", 0, "long", 5], "Bikram Thapa": [2, "#3f6d9a", 1, "hair", 4] };
-const box = (w, h, d, c, y, l = .035) => mesh(new Pile().box(w, h, d, c, 0, y, 0), l);
-export function person(name, small = 1, crowd = false) {
-  let s = 0; for (const c of name) s = (s * 31 + c.charCodeAt(0)) % 9973; const L = LOOKS[name] || [s % 5, SHIRT[s % 8], s % 4, ["straw", "hair", "cap", "scarf", "long"][s % 5], (s >> 3) % 6], skin = SKIN[L[0]], shirt = L[1], pant = PANT[L[2]], hair = HAIR[L[4]], g = new T.Group(), b = new Pile();
-  b.cyl(.27, .34, .78, 7, shirt, 0, 1.12, 0); b.box(.6, .16, .42, pant, 0, .74, 0); b.ball(.29, skin, 0, 1.78, 0); b.ball(.07, skin, 0, 1.76, .29, 1, 1, 1, 0); b.box(.05, .08, .03, "#2b2420", -.1, 1.83, .26).box(.05, .08, .03, "#2b2420", .1, 1.83, .26);
-  if (L[3] === "straw") b.cyl(.56, .58, .06, 10, "#e3c678", 0, 1.96, 0).cyl(.24, .31, .24, 8, "#e3c678", 0, 2.08, 0).cyl(.315, .32, .08, 8, "#9a3f2c", 0, 2.02, 0); else if (L[3] === "cap") b.cyl(.3, .32, .14, 8, "#5c5349", 0, 1.99, 0).box(.4, .05, .26, "#4a433b", 0, 1.94, .3).ball(.1, hair, 0, 1.8, -.24, 2.2, 1, 1, 0); else if (L[3] === "scarf") b.ball(.335, SHIRT[(s + 3) % 8], 0, 1.83, -.06).box(.2, .3, .1, SHIRT[(s + 3) % 8], 0, 1.6, -.28); else if (L[3] === "long") b.ball(.33, hair, 0, 1.85, -.07).box(.42, .5, .14, hair, 0, 1.6, -.24); else if (L[3] === "hair") b.ball(.31, hair, 0, 1.9, -.06, 1, .85, 1);
-  const body = mesh(b, .035); g.add(body); const limb = (w, l, c, c2, x, y) => { const o = new T.Group(); o.position.set(x, y, 0); const p = new Pile().box(w, l, w, c, 0, -l / 2, 0).box(w * 1.12, w * .9, w * 1.35, c2, 0, -l - .02, .03); o.add(mesh(p, crowd ? 0 : .03)); g.add(o); return o; };
-  const armL = limb(.17, .6, shirt, skin, -.4, 1.44), armR = limb(.17, .6, shirt, skin, .4, 1.44), legL = limb(.23, .58, pant, "#3b2f28", -.16, .72), legR = limb(.23, .58, pant, "#3b2f28", .16, .72);
-  g.scale.setScalar(small); g.userData = { body, armL, armR, legL, legR, props: {} }; return g;
-}
 /* a black picking bucket with its olives */
 const fill = (r, h) => { const p = new Pile(); for (let i = 0; i < 14; i++) p.ball(r * .3, ["#5d6b2f", "#4b3a4c", "#74803a", "#39293a"][i % 4], Math.cos(i * 2.4) * r * .13 * Math.sqrt(i) * 1.6, h + (i < 5 ? r * .16 : 0), Math.sin(i * 2.4) * r * .13 * Math.sqrt(i) * 1.6, 1, 1.2, 1, 0); return mesh(p, 0, false); };
 export function bucket(r = .24) { const g = new T.Group(); g.add(mesh(new Pile().cyl(r, r * .8, r * 1.7, 9, "#33343a", 0, r * .85, 0).cyl(r * .9, r * .9, .02, 9, "#1c1c20", 0, r * 1.71, 0).box(r * 2, .04, .04, "#c9c9c9", 0, r * 2.3, 0), .025)); const f = fill(r, r * 1.68); g.add(f); g.userData.fill = f; return g; }
 export const pole = () => mesh(new Pile().cyl(.035, .045, 3.2, 5, "#c49a5e", 0, 1.3, 0), .02);
-export const yoke = () => { const g = new T.Group(); g.add(mesh(new Pile().box(2.1, .08, .1, "#a5753f", 0, 0, 0), .02)); g.userData.b = [-.95, -.62, .62, .95].map(x => { const b = bucket(.21); b.position.set(x, -.95, 0); g.add(b); return b; }); return g; };
-/* a woven net: a round cloth with threads you can see through, and a rope along the edge */
-let weave; export function net(r = 3.5) {
-  if (!weave) { const c = document.createElement("canvas"); c.width = c.height = 1024; const x = c.getContext("2d"); x.fillStyle = "rgba(72,140,104,.42)"; x.fillRect(0, 0, 1024, 1024); x.lineWidth = 3.4; for (let i = 0; i <= 74; i++) { const q = i * 13.9; x.strokeStyle = i % 6 ? "rgba(46,110,78,.95)" : "rgba(30,82,58,1)"; x.beginPath(); x.moveTo(q, 0); x.lineTo(q, 1024); x.moveTo(0, q); x.lineTo(1024, q); x.stroke(); } weave = new T.MeshLambertMaterial({ map: new T.CanvasTexture(c), transparent: true, side: T.DoubleSide, depthWrite: false }); weave.map.colorSpace = T.SRGBColorSpace; weave.map.anisotropy = 8; }
-  const g = new T.RingGeometry(.02, r, 44, 9), p = g.attributes.position; g.rotateX(-Math.PI / 2); for (let i = 0; i < p.count; i++) { const q = Math.hypot(p.getX(i), p.getZ(i)) / r, a = Math.atan2(p.getZ(i), p.getX(i)); p.setY(i, .05 + .16 * Math.pow(q, 4) + .035 * q * Math.sin(a * 9 + q * 5)); } g.computeVertexNormals(); const o = new T.Group(), m = new T.Mesh(g, weave), rope = new T.Mesh(new T.TorusGeometry(r, .035, 5, 60), new T.MeshBasicMaterial({ color: 0x1f5a3f })); m.receiveShadow = true; rope.rotation.x = Math.PI / 2; rope.position.y = .21; o.add(m, rope); return o;
+export const yoke = () => { const g = new T.Group(); g.add(mesh(new Pile().box(2.1, .08, .1, "#a5753f", 0, 0, 0), .02)); g.userData.b = [-.95, -.62, .62, .95].map(x => { const b = bucket(.21); b.add(mesh(new Pile().cyl(.012, .012, .5, 4, "#cdbb94", 0, .72, 0), 0, false)); b.position.set(x, -.95, 0); g.add(b); return b; }); return g; };
+/* the net: a big square cloth. It lies over the terrace, hangs down over the wall and goes on over the terrace below.
+   k is how far it has been rolled out, pull how far it has been drawn together again */
+const wall = (x, z) => { const u = (TER.z - (z - bend(x))) / TER.step, k = Math.floor(u); return u - k > .8 && u - k < .92 && k >= -1 && k < TER.n ? TER.base + (k + 1) * TER.rise + .2 : -99; };
+let weave; const NX = 30, NZ = 46, WIDE = 10.4, UPHILL = 3.3, LONG = 12.6;
+export class Net {
+  constructor() {
+    if (!weave) { const c = document.createElement("canvas"), W = 1024, H = 1240; c.width = W; c.height = H; const x = c.getContext("2d"); x.fillStyle = "rgba(70,138,102,.5)"; x.fillRect(0, 0, W, H); for (let i = 0; i <= 118; i++) { x.strokeStyle = i % 8 ? "rgba(44,106,76,.85)" : "rgba(28,80,56,1)"; x.lineWidth = i % 8 ? 1.9 : 3.2; const q = i * 10.5; x.beginPath(); if (q < W) { x.moveTo(q, 0); x.lineTo(q, H); } x.moveTo(0, q); x.lineTo(W, q); x.stroke(); } x.strokeStyle = "#1d5138"; x.lineWidth = 18; x.strokeRect(6, 6, W - 12, H - 12); weave = new T.MeshLambertMaterial({ map: new T.CanvasTexture(c), transparent: true, side: T.DoubleSide, depthWrite: false }); weave.map.colorSpace = T.SRGBColorSpace; weave.map.anisotropy = 8; }
+    const g = new T.PlaneGeometry(1, 1, NX, NZ), n = (NX + 1) * (NZ + 1); this.mesh = new T.Mesh(g, weave); this.mesh.receiveShadow = true; this.mesh.frustumCulled = false; this.mesh.visible = false; this.h = new Float32Array(n); this.X = new Float32Array(n); this.Zz = new Float32Array(n); this.G = new Float32Array(n); this.k = 1; this.pull = 0; this.i = -1; this.v = new T.Vector3();
+  }
+  /* lay it out around the tree at q: along the terrace, and downhill over the edge */
+  place(q, i) {
+    if (this.i === i) return; this.i = i; const s = (bend(q.x + .5) - bend(q.x - .5)), l = Math.hypot(1, s); this.q = q; this.tx = 1 / l; this.tz = s / l; const n = this.h.length; for (let j = 0; j <= NZ; j++) for (let e = 0; e <= NX; e++) { const o = j * (NX + 1) + e, a = (e / NX - .5) * WIDE, b = j / NZ * LONG - UPHILL, x = q.x + a * this.tx - b * this.tz, z = q.z + a * this.tz + b * this.tx; this.X[o] = x; this.Zz[o] = z; const up = d => height(x + d * this.tz, z - d * this.tx); this.G[o] = Math.max(up(0), up(.4), up(.8), up(1.1), wall(x, z)) + .1 + .035 * Math.sin(a * 2.3 + b) * Math.sin(b * 1.9 - a) + (e === 0 || e === NX || j === 0 || j === NZ ? .05 : 0); this.h[o] = this.G[o]; }
+    for (let r = 0; r < 14; r++) for (let j = 1; j < NZ; j++) for (let e = 0; e <= NX; e++) { const o = j * (NX + 1) + e; this.h[o] = Math.max(this.G[o], (this.h[o - NX - 1] + this.h[o + NX + 1]) / 2 - .02); } this.old = ""; for (let o = 0; o < n; o++) this.G[o] = this.h[o];
+  }
+  /* the place of a point of the cloth, u across and v downhill, both from 0 to 1 */
+  at(u, v, out) { const p = out || new T.Vector3(), a = Math.min(NX - .001, Math.max(0, u * NX)), b = Math.min(NZ - .001, Math.max(0, v * NZ)), i = Math.floor(a), j = Math.floor(b), o = j * (NX + 1) + i, f = a - i, g = b - j, L = A => (A[o] * (1 - f) + A[o + 1] * f) * (1 - g) + (A[o + NX + 1] * (1 - f) + A[o + NX + 2] * f) * g; return p.set(L(this.X), L(this.h), L(this.Zz)); }
+  /* the same, while it is still a roll or already drawn together */
+  now(u, v, out) {
+    const k = this.k, p = this.at(u, Math.min(v, k), out); if (v > k) { const r = .07 + .2 * (1 - k), a = Math.min(26, (v - k) * LONG / r); p.x += -this.tz * Math.sin(a) * r; p.z += this.tx * Math.sin(a) * r; p.y += (1 - Math.cos(a)) * r; }
+    if (this.pull > 0) { const c = this.c || (this.c = new T.Vector3()), d = Math.min(1, Math.hypot(p.x - c.x, p.z - c.z) / 9), e = Math.min(1, Math.max(0, this.pull * 1.75 - .75 * (1 - d))), s = e * e * (3 - 2 * e), w = .13 + .05 * Math.sin(u * 19) * Math.sin(v * 23); p.x += (c.x - p.x) * s * (1 - w); p.z += (c.z - p.z) * s * (1 - w); p.y += (c.y + .1 - p.y) * s + Math.sin(s * 3.14) * .55 + s * (.3 + .3 * Math.sin(u * 17 + 1) * Math.sin(v * 13)) * Math.min(1, d * 2 + .3); } return p;
+  }
+  /* height and slope of the cloth at a place in the world, or nothing beside it */
+  under(x, z) { const dx = x - this.q.x, dz = z - this.q.z, a = (dx * this.tx + dz * this.tz) / WIDE + .5, b = (-dx * this.tz + dz * this.tx + UPHILL) / LONG; if (a < 0 || a > 1 || b < 0 || b > 1) return null; const o = this.r || (this.r = { y: 0, sx: 0, sz: 0 }), v = this.v, e = .02, y = this.at(a, b, v).y, ya = this.at(a + e, b, v).y - this.at(a - e, b, v).y, yb = this.at(a, b + e, v).y - this.at(a, b - e, v).y, sa = Math.max(-1.2, Math.min(1.2, -ya / (2 * e * WIDE))), sb = Math.max(-1.2, Math.min(1.2, -yb / (2 * e * LONG))); o.y = y; o.sx = sa * this.tx - sb * this.tz; o.sz = sa * this.tz + sb * this.tx; return o; }
+  gatherAt(x, y, z) { (this.c || (this.c = new T.Vector3())).set(x, y, z); }
+  update() { const s = this.i + "," + this.k.toFixed(3) + "," + this.pull.toFixed(3); if (s === this.old) return; this.old = s; const g = this.mesh.geometry, p = g.attributes.position, v = this.v; for (let j = 0; j <= NZ; j++) for (let e = 0; e <= NX; e++) { this.now(e / NX, j / NZ, v); p.setXYZ(j * (NX + 1) + e, v.x, v.y, v.z); } p.needsUpdate = true; g.computeVertexNormals(); }
 }
 /* tools for beating, one unit long, so that they can reach any branch */
 export const longpole = () => mesh(new Pile().cyl(.016, .03, 1, 8, "#c49a5e", 0, .5, 0).cyl(.034, .034, .12, 8, "#8a5f35", 0, .1, 0), .008, false);
-export const comb = () => { const g = new T.Group(), p = new Pile(); p.box(.62, .16, .2, "#e2762c", 0, 0, 0).cyl(.07, .09, .3, 8, "#33343a", 0, -.2, 0); for (let i = 0; i < 8; i++) p.cyl(.012, .02, .62, 5, i % 2 ? "#f1e3c4" : "#e9b44c", -.27 + i * .077, .36, (i % 2 ? .07 : -.07), i % 2 ? .22 : -.22); g.add(mesh(p, .012, false)); return g; };
+/* the shaker: a long light tube with a small motor at the bottom and a rubber hook on top. reach(l) makes it l long */
+export function shaker(thin = 1) {
+  const g = new T.Group(), tube = mesh(new Pile().cyl(.026 * thin, .03 * thin, 1, 8, "#b9c0c2", 0, .5, 0).cyl(.034 * thin, .034 * thin, .02, 8, "#e2762c", 0, .55, 0), .009, false), low = mesh(new Pile().box(.2, .3, .24, "#e2762c", 0, -.08, 0).box(.14, .12, .2, "#33343a", 0, -.28, 0).cyl(.07, .07, .1, 8, "#33343a", 0, .1, 0).cyl(.045, .045, .3, 8, "#26262a", 0, .42, 0).box(.05, .05, .22, "#26262a", 0, .3, .12), .012, false), p = new Pile(), n = 11, r = .15; p.cyl(.036, .036, .16, 8, "#8d9698", 0, -.06, 0); for (let i = 0; i < n; i++) { const a = -1.5 + i / (n - 1) * 4.1, b = a + 4.1 / (n - 1) * .55; p.cyl(.036, .036, .085, 7, "#2c2a2a", r - Math.cos(b) * r * 1, .06 + r * .9 + Math.sin(b) * r, 0, 0, -b); } const top = mesh(p, .012, false); g.add(tube, low, top);
+  g.userData = { reach: l => { tube.scale.y = l; top.position.y = l; } }; g.userData.reach(3); return g;
+}
 
 /* ---- animals and wheels: each has parts that turn or swing, and a load that rises ---- */
 const wheel = (r, w, hub) => { const g = new T.Group(); g.add(mesh(new Pile().cyl(r, r, w, 14, "#2a2a2e", 0, 0, 0, 0, Math.PI / 2).cyl(r * .55, r * .55, w * 1.08, 8, hub, 0, 0, 0, 0, Math.PI / 2).box(w * 1.16, r * .95, r * .16, "#8a8a80", 0, 0, 0), .03)); return g; };
@@ -128,4 +141,4 @@ export function sign(txt, w, h, bg, fg) { const c = document.createElement("canv
 export function boat() { const p = new Pile(), n = 8; for (let i = 0; i < n; i++) { const a = -3.4 + i * 6.8 / n, b = a + 6.8 / n, w = u => .95 * Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs(u) / 3.8, 2.4))), k = u => .1 + Math.pow(Math.abs(u) / 3.4, 3) * .9; for (const s of [-1, 1]) p.tri([[a, k(a) - .5, s * w(a) * .5], [b, k(b) - .5, s * w(b) * .5], [b, k(b) + .4, s * w(b)]], "#6b4a2c").tri([[a, k(a) - .5, s * w(a) * .5], [b, k(b) + .4, s * w(b)], [a, k(a) + .4, s * w(a)]], "#7a5634"); p.tri([[a, .25, -w(a)], [b, .25, -w(b)], [b, .25, w(b)]], "#a5753f").tri([[a, .25, -w(a)], [b, .25, w(b)], [a, .25, w(a)]], "#a5753f"); } p.cyl(.07, .09, 4.6, 6, "#8a6a42", .3, 2.4, 0).box(.05, 2.4, 2.6, "#f3ead6", .42, 3.1, 0).box(.1, .1, 2.9, "#8a6a42", .36, 4.35, 0); for (let i = 0; i < 4; i++) p.cyl(.28, .28, .8, 8, "#a5753f", -1.9 + i * .62, .55, 0, Math.PI / 2); return mesh(p, .05, true, toon2); }
 export function cypress(p, x, y, z, s) { p.add(new T.ConeGeometry(.75 * s, 5 * s, 7), "#4c6a48", x, y + 2.9 * s, z, 0, 0, 0, .1).cyl(.12 * s, .16 * s, .8 * s, 5, "#6d5e4d", x, y + .3 * s, z); }
 export function pine(p, x, y, z, s) { p.cyl(.13 * s, .2 * s, 3 * s, 5, "#7a5c44", x, y + 1.4 * s, z).ball(1.3 * s, "#5d7f4c", x, y + 3.3 * s, z, 1.3, .55, 1.3).ball(.8 * s, "#6d9058", x + .4 * s, y + 3.8 * s, z, 1.2, .5, 1.2); }
-export function bush(p, x, y, z, s, c) { p.ball(.6 * s, c, x, y + .3 * s, z, 1.2, .8, 1, 0); }
+export function bush(p, x, y, z, s, c) { for (let i = 0; i < 4; i++) { const a = i * 2.1 + x * 7, r = i ? .42 * s : 0, q = (i ? .34 : .5) * s; p.add(new T.IcosahedronGeometry(q, 1), c, x + Math.cos(a) * r, y + q * .55, z + Math.sin(a) * r, 0, a, 0, .22); } }

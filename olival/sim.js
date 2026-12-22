@@ -1,9 +1,9 @@
 /* Olival: the farm itself, with nothing drawn. Every tree, picker, donkey and litre is followed one by one. */
-import { bend, TER, LANE, SLOTS, slot, STOP, PLACE, road } from "./map.js?v=2";
+import { bend, TER, LANE, SLOTS, slot, STOP, PLACE, road } from "./map.js?v=3";
 
 export const DAY = 480;                /* seconds in a day at normal speed */
 export const KG = 36, CYCLE = 5, GROWN = 5;  /* a grown tree carries 36 kg, ripe after five days; a sapling needs five days to grow up */
-export const COMB = 260;               /* an electric comb: beats much faster than a pole */
+export const COMB = 260;               /* a shaker: a long stick with a rubber hook that grabs a limb and shakes all of it */
 export const YOKE = 40, BUCKETS = 20;             /* two buckets of ten kilos */
 export const SEASONS = [["Autumn", 1.35], ["Winter", .7], ["Spring", .85], ["Summer", 1.1]], SEASON = 6;
 
@@ -54,7 +54,7 @@ export const PRESS = {
 };
 export const KID = { born: 3, days: 8 }; /* three days until the birth, then eight days to grow up; children never cost money */
 const KIDS = ["Matilde", "Tomás", "Leonor", "Duarte", "Benedita", "Vasco", "Carolina", "Simão"];
-export const TERRACE = [0, 160, 260, 420, 650, 950, 1350, 1900], SAPLING = 22, FUEL = 1.7, BOTTLE = .3, STALL = 260;
+export const TERRACE = [0, 160, 260, 420, 650, 950, 1350, 1900, 2600, 3500], SAPLING = 22, FUEL = 1.7, BOTTLE = .3, STALL = 260;
 export const SLIDERS = {
   hours: [6, 13, .5], ripe: [40, 100, 5], donkey: [25, 100, 5], tractor: [10, 100, 5], oil: [20, 100, 5], price: [4, 16, .25], market: [0, 10, 1], super: [0, 10, 1], city: [0, 10, 1], spray: [0, 100, 5]
 };
@@ -65,11 +65,11 @@ export class Sim {
   constructor() {
     this.on = () => {};
     const s = this.s = {
-      v: 2, t: DAY * 1.5 / 24, money: 600, uid: 0, trees: {}, terr: [0], combs: 0, workers: [], seek: [], rides: [], folk: [], buckets: [], pile: 0, pileAge: 0, soil: .9, clean: 6, label: true,
+      v: 2, wide: 1, t: DAY * 1.5 / 24, money: 600, uid: 0, trees: {}, terr: [0], combs: 0, workers: [], seek: [], rides: [], folk: [], buckets: [], pile: 0, pileAge: 0, soil: .9, clean: 6, label: true,
       press: { miller: { kg: 0, age: 0, ripe: .9, oil: 18, q: .85 }, coop: { kg: 0, age: 0, ripe: .9, oil: 0, q: .74 }, own: { kg: 0, age: 0, ripe: .9, oil: 0, q: .85 } }, ownPress: 0, morale: {}, kids: [], market: { stock: 12, q: .85, stalls: 1 }, sent: { market: 0, super: 0, city: 0 }, room: { super: 40, city: 160 }, house: {}, stable: 2, shed: 2,
       set: { hours: 9, ripe: 80, donkey: 75, tractor: 60, oil: 50, price: 9, market: 8, super: 2, city: 0, spray: 0, press: "miller" }, books: [], done: {}, st: { kg: 0, litres: 0, sold: 0, refused: 0, trips: 0 }
     };
-    this.book(); [[3, .97], [4, .78], [5, .55], [2, .3]].forEach(([i, r]) => { s.trees[i] = { i, age: 1, kg: KG * r, r, net: 0 }; });
+    this.book(); [[8, .97], [9, .78], [10, .55], [7, .3]].forEach(([i, r]) => { s.trees[i] = { i, age: 1, kg: KG * r, r, net: 0 }; });
     this.addRide("donkey"); this.addRide("ape");
     this.addWorker(["You", "family", 30, "Came home from the city to try this.", 3, 3, 3, 3], "pick"); this.addWorker(["Avô António", "family", 74, "Raised the donkey. The donkey knows the way.", 2, 1, 4, 3], "drive"); this.addWorker(["Avó Maria", "family", 71, "Has had the same place on the market since 1983.", 2, 1, 1, 4], "sell"); this.offers(5);
   }
@@ -360,10 +360,12 @@ export class Sim {
     const s = this.s, n = Object.keys(s.trees).length, g = [
       ["mill", "Watch the first olives travel to the mill", s.st.trips > 0], ["sell", "Sell your first ten bottles on the square", s.st.sold >= 10], ["slide", "Set the price of a bottle under Run", s.done.price],
       ["plant", "Plant four more trees", n >= 8], ["hire", "Hire somebody outside the tavern", s.workers.length >= 4], ["carry", "Let one person only carry buckets", s.workers.some(w => w.job === "carry")], ["donkey", "Buy a second donkey", s.rides.filter(r => r.job === "olives" || r.kind === "donkey" || r.kind === "tractor").length >= 2],
-      ["terr", "Buy a second terrace", s.terr.length >= 2], ["house", "Buy a house, so that people from far away have a bed", !!(s.house.blue || s.house.school)], ["tractor", "Buy a tractor", s.rides.some(r => r.kind === "tractor")], ["city", "Sell oil in the city", (s.done.city = s.done.city || s.sent.city > 0)], ["forty", "Let 32 trees grow", n >= 32], ["kid", "Buy a bigger family house and have a child", this.family()[0] > 0], ["press", "Build your own press", !!s.ownPress], ["all", "Plant every terrace: 64 trees", n >= 64]
+      ["terr", "Buy a second terrace", s.terr.length >= 2], ["house", "Buy a house, so that people from far away have a bed", !!(s.house.blue || s.house.school)], ["tractor", "Buy a tractor", s.rides.some(r => r.kind === "tractor")], ["city", "Sell oil in the city", (s.done.city = s.done.city || s.sent.city > 0)], ["forty", "Let 32 trees grow", n >= 32], ["kid", "Buy a bigger family house and have a child", this.family()[0] > 0], ["press", "Build your own press", !!s.ownPress], ["all", "Let 64 trees grow", n >= 64]
     ]; const o = g.find(q => !q[2] && !s.done[q[0]]); for (const q of g) if (q[2]) s.done[q[0]] = 1; return o ? { id: o[0], text: o[1], n: g.indexOf(o) + 1, of: g.length } : null;
   }
   save() { return JSON.stringify(this.s); }
-  load(txt) { const o = JSON.parse(txt); if (!o || o.v !== 2 || !isFinite(o.money)) throw new Error("not a save"); const f = this.s; this.s = Object.assign({}, f, o); this.s.set = Object.assign({}, f.set, o.set); this.s.st = Object.assign({}, f.st, o.st); return this; }
+  load(txt) { const o = JSON.parse(txt); if (!o || o.v !== 2 || !isFinite(o.money)) throw new Error("not a save"); const f = this.s;
+    if (!o.wide) { /* terraces used to have eight places, now there are four more on the west side */ const to = i => Math.floor(i / 8) * 12 + i % 8 + 4, t = {}; for (const i in o.trees) { const n = to(+i); t[n] = Object.assign(o.trees[i], { i: n }); } o.trees = t; for (const w of o.workers) if (w.tree >= 0 && w.tree !== undefined) w.tree = to(w.tree); o.wide = 1; }
+    this.s = Object.assign({}, f, o); this.s.set = Object.assign({}, f.set, o.set); this.s.st = Object.assign({}, f.st, o.st); return this; }
 }
 export { SLOTS };

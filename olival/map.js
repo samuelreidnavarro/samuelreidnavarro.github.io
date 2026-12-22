@@ -1,6 +1,6 @@
 /* Olival: the shape of the land, with no drawing in it. One unit is about a metre and a half.
    x runs east, z runs south (towards the river and the viewer), heights go up. The simulation and the pictures both use this file. */
-export const X0 = -112, X1 = 178, Z0 = -84, Z1 = 78;
+export const X0 = -205, X1 = 235, Z0 = -150, Z1 = 146;
 
 export function h2(i, j) { const n = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return n - Math.floor(n); }
 export function noise(x, y) {
@@ -11,7 +11,7 @@ const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 export function ramp(a, b, x) { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }
 
 /* ---- the river: along the south, then a bend to the north between the village and the city ---- */
-const RIVER = [[-130, 50], [-90, 47], [-50, 50], [-10, 53], [30, 51], [68, 52], [98, 46], [115, 32], [121, 12], [121, -14], [128, -44], [142, -70], [150, -100]];
+const RIVER = [[-260, 30], [-215, 38], [-175, 52], [-130, 52], [-90, 47], [-50, 50], [-10, 53], [30, 51], [68, 52], [98, 46], [115, 32], [121, 12], [121, -14], [128, -44], [142, -70], [150, -100], [146, -130], [152, -190]];
 function near(path, x, z) {
   let best = 1e9, at = 0, k = 0;
   for (let i = 0; i < path.length - 1; i++) {
@@ -24,7 +24,7 @@ export const riverAt = (x, z) => near(RIVER, x, z).d;
 export const RIVER_W = 9.5;
 
 /* ---- the terraces of the olival ---- */
-export const TER = { n: 8, x0: -78, x1: -12, step: 9.2, rise: 3.2, base: 4.2, z: 30, per: 8 };
+export const TER = { n: 10, x0: -109.6, x1: -12, step: 9.2, rise: 3.2, base: 4.2, z: 30, per: 12 };
 export const bend = x => 4.5 * Math.sin(x * .052 + .6) + 1.6 * Math.sin(x * .13);
 /* height on the terraces: flat ground, then a wall */
 function terraceH(x, z) {
@@ -33,7 +33,7 @@ function terraceH(x, z) {
 }
 export const LANE = -8.5; /* the farm track that climbs along the east side of the terraces */
 const laneH = z => TER.base + clamp((TER.z - z) / TER.step - .4, -1, TER.n) * TER.rise;
-export function slot(i) { /* place i for a tree: eight on every terrace */
+export function slot(i) { /* place i for a tree: twelve on every terrace */
   const k = Math.floor(i / TER.per), c = i % TER.per, x = TER.x0 + 4.5 + c * 7.9 + (h2(i, 3) - .5) * 1.2, z = TER.z - (k + .43) * TER.step + bend(x) + (h2(i, 8) - .5) * 1.3;
   return { i, k, x, z };
 }
@@ -59,12 +59,20 @@ export const onRoad = (x, z) => near(ROAD, x, z);
 export const FLAT = [[5, -10, 20, 14.3], [33, 27, 9, 5.4], [74, 0, 30, 7.1], [146, 8, 22, 6.4]];
 export const PLACE = { load: [-6, -1.6], house: [6, -10], stable: [15.500, -6], shed: [-3, -14], own: [19, -15], mill: [33, 27], coop: [50, 1.5], blue: [84, -13], school: [96, -14], shop: [63.5, -1.5], family: [106, -4], manor: [84, -29], tavern: [61, -12], market: [76, 0], super: [94, 1], city: [146, 4] };
 
+/* the other bank: vineyards, a village and the railway along the water */
+export const RAIL = 16.5, SOUTH = [[-62, 96, 17], [22, 100, 20], [96, 92, 15]];
+export const southern = (x, z) => z > riverZ(x) && x < 112;
+export function riverZ(x) { for (let i = 1; i < RIVER.length; i++) { const a = RIVER[i - 1], b = RIVER[i]; if (b[0] > a[0] && x >= a[0] && x < b[0]) return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]); if (b[0] <= a[0]) break; } return 200; }
+function rawSouth(x, z, d) { const n = noise(x * .03 + 40, z * .03), m = noise(x * .11, z * .11 + 30); return 1.2 + 34 * Math.pow(clamp((d - 9) / 95, 0, 1.2), 1.1) * (.65 + n * .75) + (m - .5) * 1.8 * ramp(14, 40, d); }
 export function height(x, z) {
-  const rv = near(RIVER, x, z), d = rv.d, west = x < 121 + (z < 0 ? -z * .25 : 0) && z < 55;
+  const rv = near(RIVER, x, z), d = rv.d, south = southern(x, z), west = !south && x < 121 + (z < 0 ? -z * .25 : 0) && z < 60;
   const n = noise(x * .035 + 9, z * .035 + 4), m = noise(x * .11, z * .11 + 30);
-  let h = west ? 1.2 + 32 * Math.pow(clamp((d - 9) / 92, 0, 1.3), 1.12) * (.7 + n * .75) + (m - .5) * 2.2 * ramp(12, 40, d)
-    : 1.2 + (z > 40 ? 15 : 8) * Math.pow(clamp((d - 8) / 40, 0, 1.4), 1.2) * (.6 + n * .9) + (m - .5) * 1.6 * ramp(12, 40, d);
-  if (z < -40 && west) h += ramp(-40, -84, z) * 13 * (.4 + n);
+  const se = south || (x >= 112 && z > 32), e = se ? ramp(98, 126, x) : 1;
+  let h = se && e === 0 ? rawSouth(x, z, d) : west ? 1.2 + 32 * Math.pow(clamp((d - 9) / 92, 0, 1.3), 1.12) * (.7 + n * .75) + (m - .5) * 2.2 * ramp(12, 40, d)
+    : 1.2 + 15 * Math.pow(clamp((d - 8) / 45, 0, 1.9), 1.2) * (.6 + n * .9) * (z > 40 ? 1.2 : .7 + .5 * ramp(40, 90, d)) + (m - .5) * 1.6 * ramp(12, 40, d);
+  if (se && e > 0 && e < 1) h = rawSouth(x, z, d) * (1 - e) + h * e;
+  if (z < -40 && west) h += ramp(-40, -84, z) * 13 * (.4 + n) + ramp(-84, -150, z) * 16 * (.3 + noise(x * .02 + 3, z * .02));
+  if (south) { for (const f of SOUTH) { const q = Math.hypot(x - f[0], z - f[1]) / f[2]; if (q < 1.6) { const w = 1 - ramp(.75, 1.6, q); h = h * (1 - w) + (12 + (z - f[1]) * .12) * w; } } if (d < 24) { const w = 1 - ramp(18.5, 24, d); h = h * (1 - w) + 3.3 * w; } }
   /* the olival */
   const edge = ramp(TER.x0 - 9, TER.x0 - 1, x) * (1 - ramp(LANE - .5, LANE + 5, x)) * ramp(TER.z - TER.n * TER.step - 12, TER.z - TER.n * TER.step - 1, z) * (1 - ramp(TER.z + 4, TER.z + 12, z));
   if (edge > 0) { const lane = ramp(LANE - 4.4, LANE - 2.6, x), t = terraceH(x, z) * (1 - lane) + laneH(z) * lane; h = h * (1 - edge) + t * edge; }
