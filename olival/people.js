@@ -1,7 +1,7 @@
 /* Olival: the people. One skinned body each, with a face, clothes and shoes. A pose says where hands, feet, hips and head
    should be, and the elbows and knees follow. Poses flow into each other. */
-import * as T from "./three.min.js?v=10";
-import { toon, ink } from "./models.js?v=10";
+import * as T from "./three.min.js?v=11";
+import { toon, ink } from "./models.js?v=11";
 const V = (x, y, z) => new T.Vector3(x, y, z), lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, sin = Math.sin, cos = Math.cos;
 
 /* bones: 0 hips 1 chest 2 head, then upper arm, forearm (left 3 4, right 5 6), then thigh, shin, foot (left 7 8 9, right 10 11 12) */
@@ -77,6 +77,13 @@ const made = new Map();
 export function person(name, small = 1, crowd = false) {
   const id = name + crowd, L = looks(name); if (!made.has(id)) made.set(id, build(L, crowd)); const [g, h] = made.get(id), o = new T.Group(), bones = BIND.map(q => { const x = new T.Bone(); x.position.set(...q); return x; }), sk = new T.Skeleton(bones), body = new T.SkinnedMesh(g, toon), line = new T.SkinnedMesh(h, ink); o.add(...bones); for (const x of bones) x.updateMatrixWorld(); sk.calculateInverses();
   for (const m of [body, line]) { m.bind(sk, new T.Matrix4()); m.boundingSphere = new T.Sphere(V(0, 1.1, 0), 1.9); o.add(m); } body.castShadow = body.receiveShadow = true; o.scale.setScalar(small); o.userData = { bones, props: {}, ph: Math.random() * 9, p: null, old: L.old ? 1 : 0, size: small, step: 0, hands: [V(0, 0, 0), V(0, 0, 0)] }; pose(o, stand(0, o)); return o;
+}
+
+/* what you wear, chosen in front of the mirror: each part has a few kinds, numbered from 0 */
+export const WEAR = { hat: ["straw", "cap", "beanie", "scarf", "hair", "long", "bun", "bald"], shirt: ["#c0503c", "#3f6d9a", "#5e8a5a", "#e2b344", "#e4ddcd", "#8a5a86", "#26262c", "#d98148"], cut: 4, pant: PANT.length, hair: HAIR.length, skin: SKIN.length, face: 3 };
+export function dress(o, w) {
+  const L = LOOKS.You = { skin: w.skin || 0, shirt: WEAR.shirt[w.shirt || 0], pant: w.pant || 0, hat: WEAR.hat[w.hat || 0], hair: w.hair || 0, plaid: (w.cut || 0) === 0 ? 1 : 0, roll: 1, vest: w.cut === 2 ? "#4b443c" : 0, bib: w.cut === 3 ? "#3f5f86" : 0, beard: w.face === 1 ? 1 : 0, tache: w.face === 2 ? 1 : 0, cloth: WEAR.shirt[((w.shirt || 0) + 3) % 8] }; if (w.hat < 2 || w.hat > 3) L.cloth = 0;
+  made.delete("Youfalse"); const g = build(L, false); made.set("Youfalse", g); if (o) o.children.filter(m => m.isSkinnedMesh).forEach((m, i) => { m.geometry.dispose(); m.geometry = g[i]; });
 }
 
 /* ---- from a pose to the bones ---- */
