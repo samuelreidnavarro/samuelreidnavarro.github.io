@@ -1,11 +1,11 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.min.js?v=26";
-import * as M from "./people.js?v=26";
-import * as D from "./models.js?v=26";
-import { keepers } from "./npc.js?v=26";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ROAD } from "./map.js?v=26";
-import { JOBS, FOLK, RIDE, KG, SAPLING, KID } from "./sim.js?v=26";
+import * as T from "./three.min.js?v=27";
+import * as M from "./people.js?v=27";
+import * as D from "./models.js?v=27";
+import { keepers } from "./npc.js?v=27";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ROAD } from "./map.js?v=27";
+import { JOBS, FOLK, RIDE, KG, SAPLING, KID } from "./sim.js?v=27";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -247,9 +247,10 @@ export function walker(c) {
 
   /* ---- buttons, keys and fingers ---- */
   function ui() {
-    if (!me.on || me.paused) return; const l = hands(), quiet = talk || me.busy, txt = quiet ? "" : near ? near.txt : "", two = quiet ? "" : more ? more.txt : "", h = [me.first, txt, two, l ? Math.round(l.kg) : 0, talk ? 1 : 0, me.told, me.ride].join("|"); if (h === shown) return; shown = h; const kb = k => touch ? "" : `<kbd>${k}</kbd>`;
+    if (!me.on || me.paused) return; const l = hands(), r = ridden(), quiet = talk || me.busy, txt = quiet ? "" : near ? near.txt : "", two = quiet ? "" : more ? more.txt : "", spd = r ? Math.round(Math.abs(r.free ? r.free.v : 0) * 3.6) : 0, rkg = r ? Math.round(r.load) : 0, rob = r ? Math.round(r.ob || 0) : 0, h = [me.first, txt, two, l ? Math.round(l.kg) : 0, talk ? 1 : 0, me.told, me.ride, spd, rkg, rob].join("|"); if (h === shown) return; shown = h; const kb = k => touch ? "" : `<kbd>${k}</kbd>`;
     $("vw").textContent = me.first ? "First person" : "Third person";
-    $("wdo").innerHTML = `${me.ride && !quiet ? `<button class="btn quiet" data-w="horn">${kb("H")}${ridden() && ridden().kind === "donkey" ? "Hee-haw" : "Horn"}</button>` : ""}${txt ? `<button class="btn" data-w="use">${kb("E")}${esc(txt)}</button>` : ""}${two ? `<button class="btn quiet" data-w="more">${kb("F")}${esc(two)}</button>` : ""}${l && !quiet ? `<button class="btn quiet" data-w="down">${kb("Q")}Put down ${count() === 1 ? "the bucket" : count() + " buckets"}</button>` : ""}`; $("whelp").hidden = !!(txt || l || talk || touch || me.told);
+    const hud = r && !quiet ? (() => { const d = RIDE[r.kind], loadTxt = rob > 0 && rkg < 1 ? `${rob}/${d.oil} bottles` : rkg > 0 && rob > 0 ? `${rkg} kg · ${rob} btl` : `${rkg}/${d.cap} kg`; return `<div class="drivehud"><b>${esc(r.name)}</b><span>${spd} km/h</span><span>${loadTxt}</span></div>`; })() : "";
+    $("wdo").innerHTML = `${hud}${me.ride && !quiet ? `<button class="btn quiet" data-w="horn">${kb("H")}${ridden() && ridden().kind === "donkey" ? "Hee-haw" : "Horn"}</button>` : ""}${txt ? `<button class="btn" data-w="use">${kb("E")}${esc(txt)}</button>` : ""}${two ? `<button class="btn quiet" data-w="more">${kb("F")}${esc(two)}</button>` : ""}${l && !quiet ? `<button class="btn quiet" data-w="down">${kb("Q")}Put down ${count() === 1 ? "the bucket" : count() + " buckets"}</button>` : ""}`; $("whelp").hidden = !!(txt || l || talk || touch || me.told);
   }
   $("walk").addEventListener("click", e => { const b = e.target.closest("[data-w]"); if (!b) return; const k = b.dataset.w; if (k === "view") view(!me.first); else if (k === "use") use(); else if (k === "more") use(true); else if (k === "down") putDown(); else if (k === "horn") horn(); else if (k === "jump") jump(); b.blur(); });
   const pad = $("stick"), knob = pad.firstElementChild; function lever(e) { const r = pad.getBoundingClientRect(), R = r.width / 2; let x = (e.clientX - r.left - R) / R, y = (e.clientY - r.top - R) / R; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } stick = { x, y }; knob.style.transform = `translate(${x * R * .6}px,${y * R * .6}px)`; }

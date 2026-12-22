@@ -1,11 +1,11 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.min.js?v=26";
-import * as D from "./models.js?v=26";
-import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level } from "./map.js?v=26";
-import { RIDE, HOUSES, KID, KG } from "./sim.js?v=26";
-import * as M from "./people.js?v=26";
-import { Room, ROOMS } from "./rooms.js?v=26";
-import { BigTree, farTree, N, U } from "./bigtree.js?v=26";
+import * as T from "./three.min.js?v=27";
+import * as D from "./models.js?v=27";
+import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level } from "./map.js?v=27";
+import { RIDE, HOUSES, KID, KG } from "./sim.js?v=27";
+import * as M from "./people.js?v=27";
+import { Room, ROOMS } from "./rooms.js?v=27";
+import { BigTree, farTree, N, U } from "./bigtree.js?v=27";
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = 600; /* olives drawn on a full tree: far away, and within the render distance */
 export const SIGHT = [12, 28, 60, 1e4];
@@ -408,14 +408,21 @@ export class World {
     for (let j = 0, i = 0; j <= NZ; j++) for (let m = 0; m <= NX; m++, i++) { const u = m / NX * 2 - 1, v = j / NZ, f = car ? 2.1 + v * v * 24 : -4.5 + v * 11, w = car ? u * (1.3 + f * .36) : u * 5.5, X = x + s * f + k * w, Z = z + k * f - s * w; p.setXYZ(i, X, this.lie(X, Z) + .09, Z); const e = car ? (Math.exp(-Math.pow((Math.abs(u) - .36) * 2.7, 2)) * (1 - u * u)) * (1 - v) * Math.min(1, v * 9 + .25) * .85 : Math.max(0, 1 - Math.hypot(w, f - .6) / 5) * .36, q = e * night; c.setXYZ(i, q, q * .82, q * .5); } p.needsUpdate = c.needsUpdate = true;
   }
   lie(x, z) { const h = height(x, z), q = onRoad(x, z); if (q.d > 2.4) return h; const a = ROAD[q.k], b = ROAD[q.k + 1]; return Math.max(h, a[2] + (b[2] - a[2]) * q.t + .1); }
-  /* clouds of dust behind the wheels, and soft wisps of chimney/exhaust smoke */
+  /* clouds of dust behind the wheels, soft chimney smoke, and fluttering olive leaves */
   puff(x, y, z, s) { const l = this.puffs || (this.puffs = []); if (l.length < 60) l.push({ x: x + (Math.random() - .5) * .5, y, z: z + (Math.random() - .5) * .5, s: s * (.7 + Math.random() * .6), t: 0 }); }
   smoke(x, y, z, s = .35) { const l = this.smokes || (this.smokes = []); if (l.length < 44) l.push({ x: x + (Math.random() - .5) * .16, y, z: z + (Math.random() - .5) * .16, s: s * (.8 + Math.random() * .4), t: 0, max: 3.4 + Math.random() * 1.4 }); }
+  leaves(p, n = 10) { const l = this.flut || (this.flut = []); for (let i = 0; i < n && l.length < 90; i++) l.push({ x: p.x + (Math.random() - .5) * 1.1, y: p.y + (Math.random() - .5) * .6, z: p.z + (Math.random() - .5) * 1.1, vx: (Math.random() - .5) * 1.6, vy: .3 + Math.random() * .8, vz: (Math.random() - .5) * 1.6, a: Math.random() * 6.28, s: .7 + Math.random() * .6, t: 0, max: 1.6 + Math.random() * 1.1 }); }
   dusty(dt) {
     const O = this.O;
     if (this.puffs) {
       if (!this.pm) { this.pm = new T.InstancedMesh(new T.IcosahedronGeometry(.5, 1), new T.MeshBasicMaterial({ color: "#d9bd8c", transparent: true, opacity: .42, depthWrite: false }), 60); this.pm.frustumCulled = false; this.scene.add(this.pm); }
       this.puffs = this.puffs.filter(p => (p.t += dt) < 1.1); this.puffs.forEach((p, i) => { const k = p.t / 1.1; O.position.set(p.x, p.y + k * .9, p.z); O.rotation.set(p.x, p.t, 0); O.scale.setScalar(p.s * (.35 + 1.5 * k) * Math.min(1, (1 - k) * 2.2)); O.updateMatrix(); this.pm.setMatrixAt(i, O.matrix); }); this.pm.count = this.puffs.length; this.pm.instanceMatrix.needsUpdate = true; this.pm.material.color.set("#4a4a58").lerp(this.col.set("#d9bd8c"), this.wm.uniforms.day.value);
+    }
+    if (this.flut) {
+      if (!this.lm) { const g = new T.PlaneGeometry(.12, .042); this.lm = new T.InstancedMesh(g, new T.MeshToonMaterial({ color: "#8fa675", gradientMap: D.toon.gradientMap, side: T.DoubleSide }), 90); this.lm.frustumCulled = false; this.scene.add(this.lm); }
+      this.flut = this.flut.filter(f => (f.t += dt) < f.max);
+      this.flut.forEach((f, i) => { f.vy = Math.max(-1.05, f.vy - 2.6 * dt); f.vx *= Math.exp(-dt * 1.8); f.vz *= Math.exp(-dt * 1.8); f.x += (f.vx + Math.sin(f.t * 6 + f.a) * .45) * dt; f.y += f.vy * dt; f.z += (f.vz + Math.cos(f.t * 5 + f.a) * .45) * dt; const k = f.t / f.max; O.position.set(f.x, f.y, f.z); O.rotation.set(f.t * 5 + f.a, f.t * 3.5, Math.sin(f.t * 8 + f.a)); O.scale.setScalar(f.s * Math.min(1, (1 - k) * 3)); O.updateMatrix(); this.lm.setMatrixAt(i, O.matrix); });
+      this.lm.count = this.flut.length; this.lm.instanceMatrix.needsUpdate = true;
     }
     /* farmhouse & tavern chimney smoke */
     this.smAt = (this.smAt || 0) - dt;
@@ -435,7 +442,9 @@ export class World {
   camera(dt) {
     if (this.shot) return this.film(dt); if (this.eye) return this.sight(dt);
     const c = this.look, t = this.to; t.d = clamp(t.d, 3.5, 230); t.pitch = clamp(t.pitch, this.only !== undefined ? -.32 : .03, 1.555); t.x = clamp(t.x, X0 + 8, X1 - 8); t.z = clamp(t.z, Z0 + 10, Z1 - 8); const k = 1 - Math.exp(-dt * 9); for (const q of ["x", "z", "d", "yaw", "pitch", "lift"]) c[q] += (t[q] - c[q]) * k; const y = Math.max(1, height(c.x, c.z)); c.y0 = c.y0 === undefined ? y : c.y0 + (y - c.y0) * k;
-    const h = Math.cos(c.pitch) * c.d, p = this.cam.position; p.set(c.x + Math.sin(c.yaw) * h, c.y0 + c.lift + Math.sin(c.pitch) * c.d, c.z + Math.cos(c.yaw) * h); const g = Math.max(1.4, height(clamp(p.x, X0, X1), clamp(p.z, Z0, Z1))) + .7; if (p.y < g) p.y = g; this.cam.up.set(-Math.sin(c.yaw) * Math.sin(c.pitch), Math.cos(c.pitch), -Math.cos(c.yaw) * Math.sin(c.pitch)); this.cam.lookAt(c.x, c.y0 + c.lift, c.z); this.cam.updateMatrixWorld();
+    const h = Math.cos(c.pitch) * c.d, p = this.cam.position; p.set(c.x + Math.sin(c.yaw) * h, c.y0 + c.lift + Math.sin(c.pitch) * c.d, c.z + Math.cos(c.yaw) * h); const g = Math.max(1.4, height(clamp(p.x, X0, X1), clamp(p.z, Z0, Z1))) + .7; if (p.y < g) p.y = g;
+    if (this.punch > 0) { this.punch = Math.max(0, this.punch - dt * 5.5); const sh = this.punch * this.punch * .14; p.x += Math.sin(this.t * 68) * sh; p.y += Math.cos(this.t * 59) * sh; }
+    this.cam.up.set(-Math.sin(c.yaw) * Math.sin(c.pitch), Math.cos(c.pitch), -Math.cos(c.yaw) * Math.sin(c.pitch)); this.cam.lookAt(c.x, c.y0 + c.lift, c.z); this.cam.updateMatrixWorld();
   }
   /* a fixed look at something, for the games at the press and the stall */
   film(dt) { const q = this.shot, e = this.eye || {}, p = this.cam.position; if (!q.p) { q.p = p.clone(); q.l = new T.Vector3(e.x || p.x, (e.y || p.y) + 1.5, e.z || p.z); } const k = 1 - Math.exp(-dt * 4); q.p.lerp(this.v.set(...q.from), k); q.l.lerp(this.v.set(...q.at), k); p.copy(q.p); this.cam.up.set(0, 1, 0); this.cam.lookAt(q.l); this.cam.updateMatrixWorld(); for (const r of Object.values(this.rooms)) r.open(r.id === q.room ? p : null); }

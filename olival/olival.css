@@ -72,3 +72,22 @@ select[data-j] { display: block; margin-left: auto; margin-bottom: 4px; } select
 .aim { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 2; } .aim[hidden] { display: none; } .aim b { position: absolute; left: 50%; bottom: 15px; transform: translateX(-50%); background: var(--c); color: #fff; border: 2px solid var(--ink); border-radius: 9px; padding: 2px 8px; font-size: 14.5px; line-height: 1.15; white-space: nowrap; }
 .aim i { display: block; width: 26px; height: 26px; transform: rotate(var(--r)); } .aim i::before { content: ""; position: absolute; inset: 0; background: var(--ink); clip-path: polygon(0 12%, 100% 12%, 50% 100%); } .aim i::after { content: ""; position: absolute; inset: 4px 5px 6px; background: var(--c); clip-path: polygon(0 12%, 100% 12%, 50% 100%); }
 .aim.out b { bottom: 28px; } .working .aim, .beating .aim { display: none; }
+/* Pass 4: AAAA tree olive pop-up, driving HUD, tactile UI polish */
+.olival .topbar, #goal, #order, #side button, #card, #sheet, #talk, #join, .tag { box-shadow: 0 3px 0 rgba(43, 36, 32, .16), 0 8px 20px rgba(43, 36, 32, .12); }
+.olival .btn { transition: transform .08s ease, filter .12s ease; } .olival .btn:not(:disabled):active { transform: translateY(1px); }
+@media (hover: hover) { .olival .btn:not(:disabled):hover, .tag:hover, #side button:hover { filter: brightness(1.04); } }
+.treepop { position: absolute; left: 0; top: 0; pointer-events: none; opacity: 0; transition: opacity .18s ease; background: rgba(251, 245, 230, .96); border: 2px solid var(--ink); border-radius: 12px; padding: 7px 11px 8px; min-width: 178px; text-align: left; box-shadow: 0 4px 0 rgba(43, 36, 32, .18), 0 10px 22px rgba(43, 36, 32, .18); z-index: 3; }
+.treepop.on { opacity: 1; pointer-events: auto; }
+.treepop::after { content: ""; position: absolute; left: 50%; bottom: -8px; width: 12px; height: 12px; background: var(--paper); border-right: 2px solid var(--ink); border-bottom: 2px solid var(--ink); transform: translateX(-50%) rotate(45deg); }
+.tp-top { display: flex; align-items: center; gap: 8px; } .tp-ico { width: 24px; height: 24px; flex: none; }
+.treepop b { display: block; font-size: 16px; line-height: 1.1; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; } .treepop b i { font-style: normal; font-weight: 500; font-size: 13px; color: var(--soft); }
+.treepop em { display: inline-block; font-style: normal; font-size: 12px; font-weight: 700; padding: 1px 6px; border-radius: 5px; margin-top: 2px; }
+.tp-ready { background: #2f9a3f; color: #fff; } .tp-wait { background: var(--paper2); color: var(--soft); } .tp-grow { background: #dde6c5; color: #465820; } .tp-work { background: #e87b0c; color: #fff; }
+.tp-bar { height: 6px; border-radius: 4px; background: var(--paper2); border: 1px solid var(--line); overflow: hidden; margin: 6px 0 4px; } .tp-bar u { display: block; height: 100%; border-radius: 3px; transition: width .2s ease; }
+.tp-sub { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; color: var(--soft); font-variant-numeric: tabular-nums; }
+.drivehud { position: fixed; left: 50%; bottom: calc(max(26px, env(safe-area-inset-bottom)) + 58px); transform: translateX(-50%); display: flex; align-items: center; gap: 12px; background: rgba(251, 245, 230, .94); border: 2px solid var(--ink); border-radius: 999px; padding: 4px 14px; font-size: 14.5px; font-variant-numeric: tabular-nums; box-shadow: 0 3px 0 rgba(43, 36, 32, .16); white-space: nowrap; pointer-events: none; }
+.drivehud b { font-weight: 700; color: var(--ink); } .drivehud span { color: var(--soft); font-weight: 600; }
+.gauge.hot { border-color: var(--red); box-shadow: 0 0 0 3px rgba(178, 69, 47, .32); animation: pulseHot .35s infinite alternate; }
+@keyframes pulseHot { from { background: var(--paper2); } to { background: #f4d0c5; } }
+.mmeta { display: flex; justify-content: space-between; font-size: 13.5px; color: var(--soft); margin-top: 2px; }
+@media (max-width: 899px) { .drivehud { bottom: calc(max(30px, env(safe-area-inset-bottom)) + 106px); font-size: 13.5px; padding: 3px 11px; gap: 8px; } .treepop { min-width: 158px; padding: 6px 9px 7px; } }
