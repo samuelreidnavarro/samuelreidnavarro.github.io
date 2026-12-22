@@ -25,6 +25,7 @@ Several AIs work on this game, one at a time. Before editing: `git pull`, then `
 - Expanded hilltop village & Portuguese architecture (v35): widened `TOP` plateau to 35 village buildings with 3D shutters, stone sills, flower boxes, wrought-iron balconies, awnings, granite quoins, glowing streetlamps, stone benches, festive bunting, and painted shop signs (`TABERNA`, `OFICINA`, `LAGAR`, `COOPERATIVA`, `SUPERMERCADO`).
 - Lush valley foliage & wildflowers (v36): expanded wind-rippling cel-shaded grass meadows & riverbank reeds (`grassMesh`), instanced poppies/daisies/lavender/chamomile wildflowers (`flowerMesh`, both scaled by `gfx.foliage`), granite Douro boulders, and multi-tiered cypresses & umbrella stone pines.
 - Character models & living wildlife (v37): smoothed character shoulder sockets (`people.js`), added shirt collars, brass belt buckles, warm cheek shading, slimmer boots; added soaring valley swallows (`W.birds`) and fluttering meadow butterflies (`W.flies`).
+- Banco do Douro & farm loans (v38): walk-in neoclassical bank (`PLACE.bank`, `ROOMS.bank`) on the village square with Dr. Henrique (`npc.js`), three loan tiers (`LOANS` in `sim.js`), scaling credit limit (`creditLimit()`), midnight interest, penalty-free early repayment, and Money tab summary (`s.loan`, additive save field).
 - Third and first person only, no view from above. Every step of the line can be done by the player or by a hired person, who may have two jobs.
 
 ## Testing

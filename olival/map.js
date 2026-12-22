@@ -75,7 +75,7 @@ export const PLACE = {
   load: inY(-14, -1), house: inY(6, -13), stable: inY(21, -8), shed: inY(-7, -17), own: inY(25, -19),
   mill: [48, 38], coop: [88, 3], super: [138, 1], city: [208, 4],
   blue: inV(88, -15), school: inV(103, -15), shop: inV(62, -1.5), family: inV(110, -2), manor: inV(86, -33),
-  tavern: inV(60, -13), market: inV(76, 0), garage: inV(57, 19), hall: inV(81, -8)
+  tavern: inV(60, -13), market: inV(76, 0), garage: inV(57, 19), hall: inV(81, -8), bank: inV(49, -1.5)
 };
 
 /* the other bank: sweeping terraced vineyards, white hamlets and the riverside railway */

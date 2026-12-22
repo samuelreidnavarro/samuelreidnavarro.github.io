@@ -1,7 +1,7 @@
 /* Olival: the people. One skinned body each, with a face, clothes and shoes. A pose says where hands, feet, hips and head
    should be, and the elbows and knees follow. Poses flow into each other. */
-import * as T from "./three.min.js?v=37";
-import { cloth, ink } from "./models.js?v=37";
+import * as T from "./three.min.js?v=38";
+import { cloth, ink } from "./models.js?v=38";
 const V = (x, y, z) => new T.Vector3(x, y, z), lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, sin = Math.sin, cos = Math.cos;
 
 /* bones: 0 hips 1 chest 2 head, then upper arm, forearm (left 3 4, right 5 6), then thigh, shin, foot (left 7 8 9, right 10 11 12) */
@@ -32,7 +32,7 @@ const SKIN = ["#e8b48c", "#d79a6e", "#c58557", "#f0c5a0", "#a86d45"], SHIRT = ["
 const LOOKS = {
   "You": { skin: 0, shirt: "#c0503c", pant: 0, hat: "straw", hair: 0, plaid: 1, roll: 1 }, "Avô António": { skin: 1, shirt: "#e4ddcd", pant: 1, hat: "cap", hair: 3, vest: "#4b443c", tache: 1, old: 1 }, "Avó Maria": { skin: 0, shirt: "#3b3d47", pant: 2, hat: "scarf", hair: 3, skirt: "#34343d", apron: "#d9cfc0", old: 1, cloth: "#8a3b3b" },
   "Padre Anselmo": { skin: 1, shirt: "#26262c", pant: 2, hair: 3, belly: .25 },
-  "Senhor Albano": { skin: 1, shirt: "#e4ddcd", pant: 1, hat: "cap", hair: 3, apron: "#6b5a44", tache: 1, belly: .3, roll: 1 }, "Dona Teresa": { skin: 0, shirt: "#5e8a5a", pant: 2, hat: "bun", hair: 0, skirt: "#3c4652" }, "Sónia Prates": { skin: 3, shirt: "#c9382b", pant: 2, hat: "long", hair: 4, roll: 1 }, "Senhor Vasconcelos": { skin: 0, shirt: "#f3ebdc", pant: 2, hat: "hair", hair: 3, vest: "#2f3f5a", beard: 1 }, "Dona Amélia": { skin: 1, shirt: "#8a5a86", pant: 2, hat: "bun", hair: 3, skirt: "#4a4152", cloth: "#d9a441" }, "Zeca": { skin: 2, shirt: "#d8d2c2", pant: 0, hat: "cap", hair: 4, bib: "#3f5f86", tache: 1, roll: 1 },
+  "Senhor Albano": { skin: 1, shirt: "#e4ddcd", pant: 1, hat: "cap", hair: 3, apron: "#6b5a44", tache: 1, belly: .3, roll: 1 }, "Dona Teresa": { skin: 0, shirt: "#5e8a5a", pant: 2, hat: "bun", hair: 0, skirt: "#3c4652" }, "Sónia Prates": { skin: 3, shirt: "#c9382b", pant: 2, hat: "long", hair: 4, roll: 1 }, "Senhor Vasconcelos": { skin: 0, shirt: "#f3ebdc", pant: 2, hat: "hair", hair: 3, vest: "#2f3f5a", beard: 1 }, "Dona Amélia": { skin: 1, shirt: "#8a5a86", pant: 2, hat: "bun", hair: 3, skirt: "#4a4152", cloth: "#d9a441" }, "Dr. Henrique": { skin: 0, shirt: "#f5efe0", pant: 2, hat: "hair", hair: 3, vest: "#263c52", tache: 1 }, "Zeca": { skin: 2, shirt: "#d8d2c2", pant: 0, hat: "cap", hair: 4, bib: "#3f5f86", tache: 1, roll: 1 },
   "Zé da Adega": { skin: 1, shirt: "#8a5a86", pant: 1, hat: "cap", hair: 3, belly: .3, tache: 1, nose: 1 }, "Tó Garrafão": { skin: 2, shirt: "#5e8a5a", pant: 1, hat: "bald", hair: 0, belly: .42, beard: 1, nose: 1 }, "Chico Tinto": { skin: 1, shirt: "#d98148", pant: 0, hat: "cap", hair: 3, vest: "#5a4a3a", nose: 1 },
   "Finn": { skin: 3, shirt: "#47808a", pant: 1, hat: "hair", hair: 2, beard: 1, shorts: 1, roll: 1 }, "Lena": { skin: 3, shirt: "#e2b344", pant: 0, hat: "long", hair: 2, roll: 1, bib: "#5b7596" }, "Jonas": { skin: 0, shirt: "#5e8a5a", pant: 3, hat: "beanie", hair: 1, beard: 1, cloth: "#c0503c" }, "Malte": { skin: 3, shirt: "#d98148", pant: 0, hat: "straw", hair: 2, shorts: 1, roll: 1 }, "Frieda": { skin: 3, shirt: "#c0503c", pant: 0, hat: "long", hair: 5, bib: "#4f7a5a", roll: 1 }, "Bikram Thapa": { skin: 2, shirt: "#3f6d9a", pant: 1, hat: "hair", hair: 4, vest: "#39506b" }
 };

@@ -1,11 +1,11 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.min.js?v=37";
-import * as D from "./models.js?v=37";
-import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level } from "./map.js?v=37";
-import { RIDE, HOUSES, KID, KG } from "./sim.js?v=37";
-import * as M from "./people.js?v=37";
-import { Room, ROOMS } from "./rooms.js?v=37";
-import { BigTree, farTree, N, U } from "./bigtree.js?v=37";
+import * as T from "./three.min.js?v=38";
+import * as D from "./models.js?v=38";
+import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level } from "./map.js?v=38";
+import { RIDE, HOUSES, KID, KG } from "./sim.js?v=38";
+import * as M from "./people.js?v=38";
+import { Room, ROOMS } from "./rooms.js?v=38";
+import { BigTree, farTree, N, U } from "./bigtree.js?v=38";
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = 600; /* olives drawn on a full tree: far away, and within the render distance */
 export const SIGHT = [12, 28, 60, 1e4];
@@ -280,7 +280,7 @@ export class World {
     const vine = (x, z) => x > 86 && x < 134 && z > -74 && z < -26; let n = 0; for (let i = 0; i < 5000 && n < (this.small ? 250 : 430); i++) { const x = lerp(X0 + 4, X1 - 4, h2(i, 71)), z = lerp(Z0 + 4, Z1 - 4, h2(i, 72)); if (!clear(x, z) || vine(x, z)) continue; const y = height(x, z), k = h2(i, 73), s = .85 + h2(i, 74) * .6; n++; if (k < .44) D.pine(p, x, y, z, s); else if (k < .58) D.cypress(p, x, y, z, s); else D.bush(p, x, y, z, s * 1.15, ["#7f9456", "#93a05e", "#6d8650"][i % 3]); }
     for (let r = 0; r < 14; r++) for (let k = 0; k < 15; k++) { const x = 88 + k * 3, z = -72 + r * 3.1 + Math.sin(x * .08) * 1.8; if (onRoad(x, z).d < 6) continue; b.ball(.6, r % 2 ? "#8aa04e" : "#9aa956", x, height(x, z) + .6, z, 1.6, .8, .6, 0); }
     /* sculptural cypress landmarks framing the quinta, the lane and the hilltop village */
-    for (const q of [[-12, -23], [16, -26], [30, -13], [-32, -18], [-54, -29]].map(q => [q[0] + YARD[0], q[1] + YARD[1]]).concat([[64, -29], [82, -29], [48, 6], [46, -11], [96, 15]].map(q => [q[0] + VIL[0], q[1] + VIL[1]]))) D.cypress(p, q[0], height(...q), q[1], 1.25);
+    for (const q of [[-12, -23], [16, -26], [30, -13], [-32, -18], [-54, -29]].map(q => [q[0] + YARD[0], q[1] + YARD[1]]).concat([[64, -29], [82, -29], [41, 7], [46, -11], [96, 15]].map(q => [q[0] + VIL[0], q[1] + VIL[1]]))) D.cypress(p, q[0], height(...q), q[1], 1.25);
     /* vineyards on the other bank, in rows that follow the hill */
     const vg = new T.IcosahedronGeometry(.75, 0), at = []; for (let r = 0; r < 28; r++) for (let x = X0 + 8; x < 148; x += 2.6) { const z = riverZ(x) + 30 + r * 3.4; if (z > Z1 - 4 || !this.vines(x, z) || SOUTH.some(f => Math.hypot(x - f[0], z - f[1]) < f[2])) continue; at.push([x, z, r]); } const vm = new T.InstancedMesh(vg, new T.MeshToonMaterial({ gradientMap: D.toon.gradientMap }), at.length), O = new T.Object3D(), vc = new T.Color(); at.forEach((q, i) => { O.position.set(q[0], height(q[0], q[1]) + .55, q[1]); O.scale.set(1.5, .8, .7); O.rotation.y = h2(i, 6) * .5; O.updateMatrix(); vm.setMatrixAt(i, O.matrix); vm.setColorAt(i, vc.set(["#8aa04e", "#9aa956", "#b79a4a", "#a9803f"][Math.floor(noise(q[0] * .05, q[1] * .05) * 3.99)]).multiplyScalar(.92 + .16 * h2(i, 9))); }); this.scene.add(vm);
     /* granite Douro boulders along hillsides & riverbanks */
@@ -703,7 +703,7 @@ export class World {
     for (const i in s.trees) { const q = this.slots[i], k = this.scale(s.trees[i]); test(q.x, q.y + 2.6 * k, q.z, 2.3 * k, { t: "tree", id: +i, min: 11 }); } if (best) return best;
     const G = this.under(px, py); if (!G) return null; const [x, z] = G; const near = (p, r) => Math.hypot(x - p[0], z - p[1]) < r;
     if (x > TER.x0 - 3 && x < LANE - 2.5) { const u = (TER.z - (z - bend(x))) / TER.step, ro = Math.floor(u); let k = ro; if (k >= 0 && k < TER.n) { k = level(k); if (!s.terr.includes(k)) return { t: "terrace", id: k }; let b = -1, d = 4.2; for (let i = k * TER.per; i < (k + 1) * TER.per; i++) { const q = this.slots[i], e = Math.hypot(q.x - x, q.z - z); if (!s.trees[i] && e < d) { d = e; b = i; } } return b >= 0 ? { t: "slot", id: b } : null; } }
-    for (const [k, r] of [["own", 6], ["stable", 4.5], ["house", 5.5], ["shed", 4.5], ["mill", 7], ["coop", 8], ["shop", 4], ["super", 8], ["tavern", 5], ["blue", 4.5], ["school", 5.5], ["family", 5], ["manor", 6.5]]) if (near(PLACE[k], r)) return { t: "place", id: k }; if (near([76 + VIL[0], 1 + VIL[1]], 10)) return { t: "place", id: "market" }; if (near([PLACE.city[0] + 2, PLACE.city[1] + 2], 28)) return { t: "place", id: "city" }; if (near(PLACE.load, 5)) return { t: "place", id: "load" }; return null;
+    for (const [k, r] of [["own", 6], ["stable", 4.5], ["house", 5.5], ["shed", 4.5], ["mill", 7], ["coop", 8], ["shop", 4], ["super", 8], ["tavern", 5], ["bank", 5], ["blue", 4.5], ["school", 5.5], ["family", 5], ["manor", 6.5]]) if (near(PLACE[k], r)) return { t: "place", id: k }; if (near([76 + VIL[0], 1 + VIL[1]], 10)) return { t: "place", id: "market" }; if (near([PLACE.city[0] + 2, PLACE.city[1] + 2], 28)) return { t: "place", id: "city" }; if (near(PLACE.load, 5)) return { t: "place", id: "load" }; return null;
   }
   frameAt(dt, run) { this.frame = (this.frame || 0) + 1; this.t += dt; U.time.value = this.t; this.camera(dt); this.light(); this.closeup(dt * (run ? 1 : .0001)); if (this.look.pitch < .6 || this.only !== undefined) { const m = Object.keys(this.sim.s.trees).filter(i => this.blocks(i)).join(); if (m !== this.hid) { this.hid = m; this.dirty = true; } } this.trees(dt); if (run) this.fall(dt); this.dusty(dt); this.lifeTick(dt); this.wheels(dt * (run || 0), run > 0); this.trainGo(dt * (run || 0)); this.folk(dt, run || 0); this.beat = (this.beat || 0) - dt; if (this.beat < 0) { this.beat = .25; this.heaps(); } /* a slow computer gets fewer pixels instead of a slow game */
     this.slow = (this.slow || 0) * .97 + (dt > .034 ? .03 : 0) * 1; if (this.slow > .8 && (this.lessAt || 0) < this.t && (this.less || 0) < 3 && this.gfx && this.gfx.res < 2) { this.less = (this.less || 0) + 1; this.lessAt = this.t + 5; this.slow = 0; this.size(); } if (this.less > 1 && this.big && !this.big.lean) { this.big.lean = true; for (const m of this.big.g.children) if (m.geometry.attributes.along) m.castShadow = false; } this.r.render(this.scene, this.cam); }

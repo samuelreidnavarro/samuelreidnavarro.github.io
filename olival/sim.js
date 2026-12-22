@@ -1,5 +1,5 @@
 /* Olival: the farm itself, with nothing drawn. Every tree, picker, donkey and litre is followed one by one. */
-import { bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along } from "./map.js?v=37";
+import { bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along } from "./map.js?v=38";
 
 export const DAY = 640;                /* seconds in a day at normal speed */
 export const KG = 36, CYCLE = 5, GROWN = 5;  /* a grown tree carries 36 kg, ripe after five days; a sapling needs five days to grow up */
@@ -58,6 +58,11 @@ export const PRESS = {
 export const KID = { born: 3, days: 8 }; /* three days until the birth, then eight days to grow up; children never cost money */
 const KIDS = ["Matilde", "Tomás", "Leonor", "Duarte", "Benedita", "Vasco", "Carolina", "Simão"];
 export const TERRACE = [0, 160, 260, 420, 650, 950, 1350, 1900, 2600, 3500], SAPLING = 22, FUEL = 1.7, BOTTLE = .3, STALL = 260;
+export const LOANS = [
+  { id: "small", name: "Harvest credit", amount: 1000, rate: .012, text: "Quick cash for saplings, buckets or a donkey." },
+  { id: "mid", name: "Expansion loan", amount: 3500, rate: .01, text: "Enough for a new terrace, house or vehicle." },
+  { id: "big", name: "Estate mortgage", amount: 8000, rate: .0085, text: "For building your own press or growing the estate." }
+];
 export const SLIDERS = {
   hours: [6, 13, .5], ripe: [40, 100, 5], donkey: [25, 100, 5], pickup: [10, 100, 5], tractor: [10, 100, 5], oil: [20, 100, 5], price: [4, 16, .25], market: [0, 10, 1], super: [0, 10, 1], city: [0, 10, 1], spray: [0, 100, 5]
 };
@@ -74,7 +79,7 @@ export class Sim {
     this.on = () => {}; this.shut = -1;
     const s = this.s = {
       v: 2, wide: 1, high: 1, real: 1, soft: 1, mix: 1, open: 1, t: DAY * 1.5 / 24, money: 600, uid: 0, trees: {}, terr: [0], combs: 0, workers: [], seek: [], rides: [], folk: [], buckets: [], pile: 0, pileAge: 0, soil: .9, clean: 6, label: true,
-      press: { miller: { kg: 0, age: 0, ripe: .9, oil: 18, q: .85 }, coop: { kg: 0, age: 0, ripe: .9, oil: 0, q: .74 }, own: { kg: 0, age: 0, ripe: .9, oil: 0, q: .85 } }, ownPress: 0, morale: {}, kids: [], market: { stock: 12, q: .85, stalls: 1 }, sent: { market: 0, super: 0, city: 0 }, room: { super: 40, city: 160 }, house: {}, stable: 2, shed: 3, deal: {}, asked: {}, mine: {},
+      press: { miller: { kg: 0, age: 0, ripe: .9, oil: 18, q: .85 }, coop: { kg: 0, age: 0, ripe: .9, oil: 0, q: .74 }, own: { kg: 0, age: 0, ripe: .9, oil: 0, q: .85 } }, ownPress: 0, morale: {}, kids: [], market: { stock: 12, q: .85, stalls: 1 }, sent: { market: 0, super: 0, city: 0 }, room: { super: 40, city: 160 }, house: {}, stable: 2, shed: 3, deal: {}, asked: {}, mine: {}, loan: { debt: 0, rate: .012, borrowed: 0, paid: 0 },
       set: { hours: 9, ripe: 60, donkey: 75, pickup: 60, tractor: 60, oil: 50, price: 9, market: 8, super: 2, city: 0, spray: 0, press: "miller" }, books: [], done: {}, st: { kg: 0, litres: 0, sold: 0, refused: 0, trips: 0 }
     };
     this.book(); [[8, .97], [9, .78], [10, .55], [7, .3]].forEach(([i, r]) => { s.trees[i] = { i, age: 1, kg: KG * r, r, net: 0 }; });
@@ -101,15 +106,33 @@ export class Sim {
     const b = this.s.books, l = b.length > 1 ? b.slice(Math.max(0, b.length - 1 - n), -1) : b, o = { in: {}, out: {}, kg: 0, litres: 0, sold: 0, cut: 0, n: l.length };
     for (const p of l) { for (const k in p.in) o.in[k] = (o.in[k] || 0) + p.in[k]; for (const k in p.out) o.out[k] = (o.out[k] || 0) + p.out[k]; o.kg += p.kg; o.litres += p.litres; o.sold += p.sold; o.cut += p.cut || 0; } return o;
   }
-  /* what a litre costs to make: everything except things you buy to keep */
-  litreCost() { const o = this.sums(6); let x = 0; for (const k in o.out) if (k !== "invest") x += o.out[k]; return o.litres > 1 ? x / o.litres : 0; }
+  /* what a litre costs to make: everything except things you buy to keep or loan principal */
+  litreCost() { const o = this.sums(6); let x = 0; for (const k in o.out) if (k !== "invest" && k !== "repay") x += o.out[k]; return o.litres > 1 ? x / o.litres : 0; }
+  /* ---- Banco do Douro: farm credit & loans ---- */
+  creditLimit() { const s = this.s; return 4500 + (s.terr.length - 1) * 1500 + Object.keys(s.house).length * 1200 + (s.ownPress ? 2800 : 0); }
+  loanInfo() { const l = this.s.loan || (this.s.loan = { debt: 0, rate: .012, borrowed: 0, paid: 0 }); return { debt: l.debt || 0, rate: l.rate || .012, limit: this.creditLimit(), left: Math.max(0, this.creditLimit() - (l.debt || 0)) }; }
+  takeLoan(amount, rate = .012) {
+    const info = this.loanInfo(); if (amount <= 0 || amount > info.left + .01) return false;
+    const l = this.s.loan, next = l.debt + amount;
+    l.rate = next > 0 ? ((l.debt * (l.rate || rate)) + amount * rate) / next : rate;
+    l.debt = next; l.borrowed = (l.borrowed || 0) + amount;
+    this.earn("loan", amount); return true;
+  }
+  repayLoan(amount) {
+    const l = this.s.loan; if (!l || l.debt < .01) return 0;
+    const x = Math.min(amount, l.debt, Math.max(0, this.s.money)); if (x < .01) return 0;
+    l.debt = Math.max(0, l.debt - x); if (l.debt < .05) l.debt = 0;
+    l.paid = (l.paid || 0) + x; this.pay("repay", x); return x;
+  }
   dailyCosts() {
     const s = this.s, l = []; const add = (k, name, x, n) => l.push({ k, name, x, n });
     for (const w of s.workers) if (!w.kid) add("wages", w.name, this.wage(w), JOBS[w.job].name.toLowerCase() + ", " + FOLK[w.kind].name.toLowerCase());
     for (const r of s.rides) add(r.kind === "donkey" ? "feed" : "upkeep", r.name, RIDE[r.kind].keep, r.kind === "donkey" ? "hay, carrots and a bed in the stable" : "a place in the shed, oil and repairs");
     if (s.ownPress) add("upkeep", PRESS.own.name, PRESS.own.keep, "repairs and cleaning");
     for (const h in s.house) add("upkeep", HOUSES[h].name, HOUSES[h].keep, "repairs and taxes"); add("upkeep", s.market.stalls > 1 ? s.market.stalls + " market stalls" : "Market stall", 2.5 * s.market.stalls, "rent on the square");
-    const n = Object.keys(s.trees).length; if (s.set.spray) add("care", "Spray for the trees", n * .0012 * s.set.spray, s.set.spray + "% on " + n + " trees"); return l;
+    const n = Object.keys(s.trees).length; if (s.set.spray) add("care", "Spray for the trees", n * .0012 * s.set.spray, s.set.spray + "% on " + n + " trees");
+    if (s.loan && s.loan.debt > .5) add("interest", "Banco do Douro loan", s.loan.debt * (s.loan.rate || .012), `${(s.loan.rate * 100).toFixed(2)}% on €${Math.round(s.loan.debt).toLocaleString("en")}`);
+    return l;
   }
   wage(w) { const h = this.s.set.hours, d = FOLK[w.kind]; if (w.kid) return 0; return w.wage * (h > 9 && w.kind !== "family" && w.kind !== "wwoof" ? 1 + (h - 9) * .12 : 1); }
 
@@ -522,6 +545,6 @@ export class Sim {
       delete o.me; o.open = 1;
     }
     for (const r of o.rides) if (r.by === -7) r.by = 0; for (const c of o.folk) if (c.mg) c.gone = 1; o.folk = o.folk.filter(c => !c.gone);
-    this.s = Object.assign({}, f, o); this.s.set = Object.assign({}, f.set, o.set); this.s.st = Object.assign({}, f.st, o.st); return this; }
+    this.s = Object.assign({}, f, o); this.s.set = Object.assign({}, f.set, o.set); this.s.st = Object.assign({}, f.st, o.st); this.s.loan = Object.assign({}, f.loan, o.loan || {}); return this; }
 }
 export { SLOTS };

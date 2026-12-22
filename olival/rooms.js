@@ -1,8 +1,8 @@
 /* Olival: buildings you can walk into. Every wall is a separate piece, so that the ones between you and the camera can
    step aside, like in a doll's house. Each room has somebody behind the counter. */
-import * as T from "./three.min.js?v=37";
-import * as D from "./models.js?v=37";
-import { h2, height, PLACE } from "./map.js?v=37";
+import * as T from "./three.min.js?v=38";
+import * as D from "./models.js?v=38";
+import { h2, height, PLACE } from "./map.js?v=38";
 
 const PI = Math.PI, WOOD = "#a5753f", DARK = "#7a5634", STEEL = "#cfd3d2";
 
@@ -40,7 +40,20 @@ const INSIDE = {
     /* the wardrobe with a mirror, a rug, a chest */ p.box(1.2, 2.1, .55, WOOD, .1, 1.05, -2.6).box(.5, 1.6, .03, "#bcd3da", -.17, 1.1, -2.31).box(.04, .2, .05, "#e2c35a", .2, 1.05, -2.3).box(2.2, .03, 1.5, "#b2452f", 1.3, .07, .9).box(1.9, .035, 1.2, "#e6cf9c", 1.3, .07, .9).box(1, .5, .5, DARK, 3.3, .25, 1.9).box(1.04, .1, .54, WOOD, 3.3, .53, 1.9);
     return [[2.7, -1.5, .85, 1.15], [1.45, -2.5, .25, .2], [-2.6, -2.5, .9, .45], [-2.2, .6, 1, .75], [.1, -2.6, .6, .3], [3.3, 1.9, .5, .25]];
   },
-  garage(p) { p.box(2.4, .9, .6, "#5f7480", -1.6, .45, -2.1).box(2.4, 1, .05, "#a5753f", -1.6, 1.9, -2.42).box(.6, .1, .06, "#5a5a5a", -2.2, 2.1, -2.38).box(.1, .5, .06, "#5a5a5a", -1.4, 1.9, -2.38).box(.1, .6, .06, "#a8432f", -.9, 1.9, -2.38); for (let i = 0; i < 4; i++) p.cyl(.4, .4, .22, 12, "#2a2a2e", 2.6, .12 + i * .23, -1.9); p.box(.7, .8, .5, "#a8432f", 2.9, .4, .6).cyl(.28, .28, .8, 10, "#3f6d9a", 1.8, .4, -2.2); return [[-1.6, -2.1, 1.3, .4], [2.6, -1.9, .4, .4], [2.9, .6, .4, .3], [1.8, -2.2, .3, .3]]; }
+  garage(p) { p.box(2.4, .9, .6, "#5f7480", -1.6, .45, -2.1).box(2.4, 1, .05, "#a5753f", -1.6, 1.9, -2.42).box(.6, .1, .06, "#5a5a5a", -2.2, 2.1, -2.38).box(.1, .5, .06, "#5a5a5a", -1.4, 1.9, -2.38).box(.1, .6, .06, "#a8432f", -.9, 1.9, -2.38); for (let i = 0; i < 4; i++) p.cyl(.4, .4, .22, 12, "#2a2a2e", 2.6, .12 + i * .23, -1.9); p.box(.7, .8, .5, "#a8432f", 2.9, .4, .6).cyl(.28, .28, .8, 10, "#3f6d9a", 1.8, .4, -2.2); return [[-1.6, -2.1, 1.3, .4], [2.6, -1.9, .4, .4], [2.9, .6, .4, .3], [1.8, -2.2, .3, .3]]; },
+  bank(p) {
+    /* mahogany teller desk with brass bars, green banker's lamp, steel vault door & velvet seating */
+    counter(p, 0, -.75, 4.2, "#634128");
+    for (let i = 0; i < 9; i++) p.cyl(.022, .022, .72, 6, "#d9b44a", -1.8 + i * .45, 1.38, -.46);
+    p.box(3.8, .06, .06, "#d9b44a", 0, 1.74, -.46).box(.46, .08, .32, "#f3e8d0", -1.1, 1.05, -.75).cyl(.05, .07, .24, 6, "#d9b44a", 1.25, 1.14, -.7).box(.24, .14, .18, "#356b46", 1.25, 1.32, -.7);
+    /* heavy round steel vault door on the back wall */
+    p.box(1.9, 2.2, .16, "#7b848a", -2.1, 1.1, -2.72).cyl(.66, .66, .16, 14, "#5d666c", -2.1, 1.15, -2.6, PI / 2).cyl(.28, .28, .12, 10, "#d9b44a", -2.1, 1.15, -2.5, PI / 2);
+    /* ledger bookcase with leather-bound account books & waiting armchair */
+    p.box(2.2, 1.9, .4, DARK, 2.3, .95, -2.55);
+    for (let k = 0; k < 3; k++) { const y = .45 + k * .52; p.box(2.1, .05, .42, WOOD, 2.3, y, -2.52); for (let i = 0; i < 9; i++) p.box(.14, .32 + (i % 3) * .04, .28, ["#7a2f2a", "#2f4d6e", "#3e6340", "#8a6638", "#5a4258"][(i + k * 2) % 5], 1.48 + i * .2, y + .2, -2.48); }
+    p.box(.85, .44, .82, "#356b46", -2.65, .24, 1.45).box(.85, .56, .18, "#2c593a", -2.65, .64, 1.78).cyl(.28, .22, .45, 8, "#b85c38", 2.85, .22, 1.75).ball(.38, "#587d42", 2.85, .74, 1.75, 1, 1.2, 1, 1);
+    return [[0, -.75, 2.2, .42], [2.3, -2.55, 1.2, .35], [-2.65, 1.45, .5, .5], [2.85, 1.75, .35, .35]];
+  }
 };
 
 /* id, middle, size, colours, and who works there */
@@ -51,7 +64,8 @@ export const ROOMS = {
   city: { w: 8.2, d: 6, h: 3.5, ry: 0, wall: "#f3ebdc", trim: "#2f5d92", roof: "gable", dx: 1.4, door: 2, sign: ["AZEITES", 4, .7, "#2f5d92"], host: ["Senhor Vasconcelos", .6, -1.75] },
   house: { w: 8, d: 6, h: 3.4, ry: 0, wall: "#f8efdd", trim: "#2f5d92", roof: "gable", dx: .5, door: 1.5 },
   garage: { w: 7, d: 5.4, h: 3.3, ry: PI, wall: "#dfe3dc", trim: "#5f7480", roof: "gable", dx: .5, door: 3.4, sign: ["GARAGEM", 3.4, .6, "#5f7480"], host: ["Zeca", -.3, -.7] },
-  own: { w: 8.4, d: 6, h: 3.5, ry: 0, wall: "#ece4d4", trim: "#5c6a58", roof: "gable", dx: .5, door: 2.6, sign: ["LAGAR", 2.6, .55, "#5c6a58"] }
+  own: { w: 8.4, d: 6, h: 3.5, ry: 0, wall: "#ece4d4", trim: "#5c6a58", roof: "gable", dx: .5, door: 2.6, sign: ["LAGAR", 2.6, .55, "#5c6a58"] },
+  bank: { w: 7.4, d: 5.8, h: 3.8, ry: 0, wall: "#eee7d8", trim: "#2d4c68", roof: "flat", dx: 0, door: 2.2, sign: ["BANCO DO DOURO", 4.6, .68, "#2d4c68"], host: ["Dr. Henrique", 0, -1.65] }
 };
 
 export class Room {
@@ -65,13 +79,15 @@ export class Room {
     const L = dx - door / 2 + w / 2, R = w / 2 - dx - door / 2, zf = d / 2; add(0, 1, (p, v) => {
       p.box(L, h + 3, T0, o.wall, -w / 2 + L / 2, h / 2 - 1.5, zf).box(R, h + 3, T0, o.wall, w / 2 - R / 2, h / 2 - 1.5, zf).box(door, h - H, T0, o.wall, dx, H + (h - H) / 2, zf).box(L, .4, T0 + .08, trim, -w / 2 + L / 2, .2, zf).box(R, .4, T0 + .08, trim, w / 2 - R / 2, .2, zf).box(.16, H, .34, trim, dx - door / 2, H / 2, zf).box(.16, H, .34, trim, dx + door / 2, H / 2, zf).box(door + .3, .18, .34, trim, dx, H, zf);
       /* the door stands open */ if (id !== "super" && id !== "house") for (const s of door > 2.5 ? [-1, 1] : [-1]) { const q = door > 2.5 ? door / 2 : door; p.box(.08, H - .15, q * .92, trim, dx + s * (door / 2 + .02), H / 2, zf + .16 + q * .46); }
+      if (id === "bank") for (const sx of [-1, 1]) p.cyl(.22, .26, h, 10, "#dfd6c3", sx * (door / 2 + .55), h / 2, zf + .38).box(.62, .22, .62, "#d4cab5", sx * (door / 2 + .55), h - .05, zf + .38).box(.64, .22, .64, "#d4cab5", sx * (door / 2 + .55), .12, zf + .38);
       const n = Math.floor((L - .7) / 1.7), m = Math.floor((R - .7) / 1.7); for (let i = 0; i < n; i++) win(p, v, -w / 2 + L * (i + 1) / (n + 1), 1.75, zf); for (let i = 0; i < m; i++) win(p, v, w / 2 - R * (i + 1) / (m + 1), 1.75, zf);
     });
     if (id === "house") { /* your own door hangs on hinges, see swing() */ const q = new D.Pile(), n = door - .2; q.box(n, H - .15, .09, trim, n / 2, H / 2, 0); for (const y of [.75, 1.8]) q.box(n * .68, .75, .13, "#3f74a8", n / 2, y, 0); q.ball(.055, "#e2c35a", n - .14, 1.15, .09).ball(.055, "#e2c35a", n - .14, 1.15, -.09); this.leaf = D.mesh(q, .03); this.leaf.position.set(dx - door / 2 + .1, 0, zf + .06); this.walls[3].m.add(this.leaf);
       /* the blanket over somebody in bed */ const b = new D.Pile(); b.box(1.62, .16, 1.36, "#2f5d92", 2.7, .74, -1).box(1.02, .4, 1.3, "#2f5d92", 2.7, .88, -.98).box(1.06, .1, .22, "#fffaf0", 2.7, 1.06, -1.54); this.cover = D.mesh(b, .02); this.cover.visible = false; g.add(this.cover); }
     const f = new D.Pile(); f.box(w, .5, d, id === "garage" || id === "coop" ? "#b8b2a6" : "#c9a878", 0, -.2, 0).box(door + .8, .16, 1.2, "#cfc4b0", dx, -.06, zf + .5); if (id !== "garage" && id !== "coop") for (let i = 1; i < w / .9; i++) f.box(.03, .02, d - .2, low, -w / 2 + i * .9, .055, 0); const fl = D.mesh(f, 0); fl.castShadow = false; g.add(fl);
     const top = this.top = new T.Group(), r = new D.Pile(), TILE = "#c4643f"; r.box(w - .1, .1, d - .1, "#efe3cf", 0, h + .02, 0); if (o.roof === "gable") r.roof(w + .8, d * .34, d + .9, TILE, 0, h, 0).box(.5, 1.2, .5, o.wall, w * .3, h + d * .26, -d * .16).box(.62, .14, .62, TILE, w * .3, h + d * .26 + .66, -d * .16); else if (o.roof === "saw") for (let i = 0; i < 4; i++) r.at(-w * 3 / 8 + i * w / 4, 0, 0, PI / 2).roof(d + .3, 1.2, w / 4, "#8c9aa0", 0, h, 0); else r.box(w + .5, .5, d + .5, trim, 0, h + .28, 0).box(w * .6, .14, 1.6, trim, dx, 2.75, zf + .75);
-    r.at(0, 0, 0); if (id === "coop") for (let i = 0; i < 3; i++) r.cyl(.95, .95, 4.6, 12, STEEL, w / 2 + 1.25, 1.9, -2.4 + i * 2.1).add(new T.ConeGeometry(1, .7, 12), "#aab2b2", w / 2 + 1.25, 4.55, -2.4 + i * 2.1); top.add(D.mesh(r, .05)); g.add(top);
+    r.at(0, 0, 0); if (id === "coop") for (let i = 0; i < 3; i++) r.cyl(.95, .95, 4.6, 12, STEEL, w / 2 + 1.25, 1.9, -2.4 + i * 2.1).add(new T.ConeGeometry(1, .7, 12), "#aab2b2", w / 2 + 1.25, 4.55, -2.4 + i * 2.1);
+    top.add(D.mesh(r, .05)); g.add(top);
     if (o.sign) { const s = D.sign(o.sign[0], o.sign[1], o.sign[2], o.sign[3], "#fffaf0"); s.position.set(dx, o.roof === "flat" ? h + .28 : h - .42, zf + (o.roof === "flat" ? .29 : .13)); if (o.roof === "flat") s.scale.setScalar(.62); this.walls[3].m.add(s); }
     const q = new D.Pile(); q.gx = q.gy = q.gz = 0; const hard = INSIDE[id](q, g); g.add(D.mesh(q, .022)); this.press = g.userData.press;
     const S = (lx, lz, hw, hd, only) => solid.push([x + lx * c, z + lz * c, 0, hw, hd, h, id, only]); S(0, -d / 2, w / 2, .12); S(-w / 2, 0, .12, d / 2); S(w / 2, 0, .12, d / 2); S(-w / 2 + L / 2, zf, L / 2 - .05, .12); S(w / 2 - R / 2, zf, R / 2 - .05, .12); S(0, 0, w / 2, d / 2, "camera"); for (const b of hard) S(...b); if (id === "coop") S(w / 2 + 1.25, 0, .9, 3.3);
@@ -83,5 +99,5 @@ export class Room {
   world(lx, lz) { return [this.x + lx * this.c, this.z + lz * this.c]; }
   holds(px, pz, m = 0) { const [a, b] = this.local(px, pz); return Math.abs(a) < this.w / 2 + m && Math.abs(b) < this.d / 2 + m; }
   /* walls between the camera and the room are taken away, but only while you are inside */
-  open(cam) { const [a, b] = cam ? this.local(cam.x, cam.z) : [0, 0]; for (const w of this.walls) w.m.visible = !cam || (w.nx ? a * w.nx < this.w / 2 - .5 : b * w.nz < this.d / 2 - .5); this.top.visible = !cam || cam.y < this.y + this.h - .5; }
+  open(cam) { const [a, b] = cam ? this.local(cam.x, cam.z) : [0, 0]; for (const w of this.walls) w.m.visible = !cam || (w.nx ? a * w.nx < this.w / 2 - .5 : b * w.nz < this.d / 2 - .5); this.top.visible = !cam || cam.y < this.y + Math.min(2.3, this.h - .5); }
 }
