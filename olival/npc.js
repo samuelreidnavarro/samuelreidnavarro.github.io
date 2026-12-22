@@ -1,7 +1,7 @@
 /* Olival: what you can say to the people behind the counters, and what you can do with a cart, a donkey or a bed.
    Every option is [text, what happens, disabled]. */
-import { ORDERS, PRESS, RIDE, HOUSES, TERRACE, STALL, COMB } from "./sim.js?v=30";
-import { PLACE } from "./map.js?v=30";
+import { ORDERS, PRESS, RIDE, HOUSES, TERRACE, STALL, COMB } from "./sim.js?v=31";
+import { PLACE } from "./map.js?v=31";
 
 const pick = l => l[Math.floor(Math.random() * l.length)], sum = (l, f) => l.reduce((a, x) => a + f(x), 0), n0 = x => Math.floor(x + .01);
 const NO = ["Not today. Ask me again tomorrow.", "I have a family too, you know.", "Hm. No. But I like that you ask."], YES = ["You bargain like your grandmother. Fine.", "All right. But do not tell the others.", "Because it is you."], WORSE = ["That much? Now I feel insulted. It just got worse for you.", "Ha! For that joke you pay extra."], MAX = ["Lower than this I cannot go. Really.", "This is my last word, for good."], AGAIN = ["We talked about that today. Tomorrow is another day."];
@@ -65,7 +65,7 @@ export function keepers(c) {
       if (crates && s.pile > .5 && S.kgFree(r) > 1) out.push([`Load it from the crates${i(Math.round(Math.min(s.pile, S.kgFree(r))) + " kg")}`, () => c.shift("pile", r)]);
       if (r.load > .5) for (const id of ["mill", "coop", "own"]) if ((id !== "own" || s.ownPress) && d(W.rooms[id].doorAt) < 26) { out.push([`Bring the olives in ${id === "mill" ? "to the miller" : id === "coop" ? "to the cooperative" : "to your press"}${i(Math.round(r.load) + " kg")}`, () => { const x = S.deliver(JOBOF[id], r); c.sound("sell"); W.beat = 0; c.say(`${Math.round(x)} kg wait to be pressed.`); c.bye(); }]); break; }
       if (S.bottles(r) >= 1 && d(PLACE.market) < 17) out.push([`Put the bottles on the stall${i(n0(Math.min(S.bottles(r), S.room("market"))) + " fit")}`, () => { const x = S.toStall(r); c.sound("sell"); W.beat = 0; c.say(`${n0(x)} bottles stand on your stall.`); c.bye(); }, S.room("market") < 1]);
-      if (r.mine && r.by <= 0) out.push([`The others may use it again${r.ob > .5 ? i("they deliver the bottles") : ""}`, () => { S.shareRide(r); c.say(`Your drivers can use ${c.the(r)} again.`); c.bye(); }]);
+      if (r.by <= 0) out.push(!r.lock && !(r.mine && S.kept(r)) ? ["Keep it for me alone", () => { r.lock = 1; r.mine = 1; c.say(`Nobody else drives ${c.the(r)} now.`); c.bye(); }] : [`The others may use it${r.ob > .5 ? i("they deliver the bottles") : ""}`, () => { S.shareRide(r); c.say(`Your drivers can use ${c.the(r)} again.`); c.bye(); }]);
       out.push(["Leave it", c.bye]); return out;
     },
 rideText(r) { const d = RIDE[r.kind], o = S.bottles(r); return `${Math.round(r.load)} of ${d.cap} kg of olives, ${n0(o)} of ${d.oil} bottles. ${d.text}`; },
