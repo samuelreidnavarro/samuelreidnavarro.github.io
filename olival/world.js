@@ -1,11 +1,11 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.min.js?v=36";
-import * as D from "./models.js?v=36";
-import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level } from "./map.js?v=36";
-import { RIDE, HOUSES, KID, KG } from "./sim.js?v=36";
-import * as M from "./people.js?v=36";
-import { Room, ROOMS } from "./rooms.js?v=36";
-import { BigTree, farTree, N, U } from "./bigtree.js?v=36";
+import * as T from "./three.min.js?v=37";
+import * as D from "./models.js?v=37";
+import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level } from "./map.js?v=37";
+import { RIDE, HOUSES, KID, KG } from "./sim.js?v=37";
+import * as M from "./people.js?v=37";
+import { Room, ROOMS } from "./rooms.js?v=37";
+import { BigTree, farTree, N, U } from "./bigtree.js?v=37";
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = 600; /* olives drawn on a full tree: far away, and within the render distance */
 export const SIGHT = [12, 28, 60, 1e4];
@@ -30,7 +30,7 @@ export class World {
     this.sky = new T.HemisphereLight("#e6f2ff", "#727858", 1.15); this.sun = new T.DirectionalLight("#fff3dc", 2.55); this.sun.castShadow = true; this.sun.shadow.mapSize.set(2048, 2048); this.sun.shadow.bias = -.0006; this.sun.shadow.normalBias = .075;
     this.fill = new T.DirectionalLight("#9ec4ee", .34); this.scene.add(this.sky, this.sun, this.sun.target, this.fill);
     this.look = { x: this.small ? -42 : -38, z: this.small ? -50 : -53, d: this.small ? 50 : 54, yaw: .32, pitch: .74, lift: 1 }; this.to = { ...this.look }; this.t = 0; this.col = new T.Color(); this.col2 = new T.Color(); this.v = new T.Vector3(); this.sunDir = new T.Vector3(.5, .7, .4).normalize(); this.moonDir = new T.Vector3(-.5, .5, .3).normalize(); this.people = new Map(); this.rides = new Map(); this.crowd = new Map(); this.shake = new Float32Array(SLOTS); this.dirty = true; this.spin = 0;
-    this.solid = []; this.skyDome(); this.land(); this.far(); this.water(); this.roads(); this.walls(); this.town(); this.across(); this.green(); this.grove(); this.things(); this.applyGfx(this.gfx, false); this.size();
+    this.solid = []; this.skyDome(); this.land(); this.far(); this.water(); this.roads(); this.walls(); this.town(); this.across(); this.green(); this.grove(); this.things(); this.wildlife(); this.applyGfx(this.gfx, false); this.size();
   }
   applyGfx(patch, save = true) {
     Object.assign(this.gfx, patch);
@@ -389,6 +389,52 @@ export class World {
   drop(i, n, from) { const t = this.sim.s.trees[i]; if (!t) return; if (this.big && this.big.i === i) return this.knock(this.big.count(0) - Math.round(t.kg / KG * N)); this.shake[i] = 1; this.dirty = true; for (let k = 0; k < n && this.drops.length < 320; k++) { const p = from ? from[k % from.length].clone() : this.spot(i, Math.floor(Math.random() * P)); this.drops.push({ p, v: [(Math.random() - .5) * 2.2, Math.random() * 1.2, (Math.random() - .5) * 2.2], g: this.slots[i].y + .2, c: this.tint(t.r, k + i).getHex(), l: 1.6 + Math.random() }); } }
   fall(dt) { const O = this.O; let n = 0; this.drops = this.drops.filter(d => (d.l -= dt) > 0); for (const d of this.drops) { if (d.p.y > d.g || d.v[1] > 0) { d.v[1] -= 15 * dt; d.p.x += d.v[0] * dt; d.p.y += d.v[1] * dt; d.p.z += d.v[2] * dt; if (d.p.y <= d.g) { d.p.y = d.g; if (d.v[1] < -4) { d.v[1] *= -.28; d.v[0] *= .5; d.v[2] *= .5; } else d.v = [0, 0, 0]; } } O.position.copy(d.p); O.rotation.set(d.l * 4, 0, d.l * 3); O.scale.setScalar(d.s || 1.05); O.updateMatrix(); this.fl.setMatrixAt(n, O.matrix); this.fl.setColorAt(n, this.col.setHex(d.c)); n++; } this.fl.count = n; this.fl.instanceMatrix.needsUpdate = true; if (n) this.fl.instanceColor.needsUpdate = true; }
 
+  /* ---- living Douro wildlife: soaring swallows in the valley sky & butterflies over wildflowers ---- */
+  wildlife() {
+    this.birds = []; const bg = new D.Pile().box(.14, .1, .52, "#243044", 0, 0, 0).box(.12, .06, .34, "#f3eee2", 0, -.05, .04).tri([[0, .02, -.22], [-.14, .02, -.48], [.14, .02, -.48]], "#243044").geo();
+    const wgL = new D.Pile().tri([[0, 0, .12], [-.62, .05, -.08], [0, 0, -.14]], "#243044").geo();
+    const wgR = new D.Pile().tri([[0, 0, .12], [0, 0, -.14], [.62, .05, -.08]], "#243044").geo();
+    for (let i = 0; i < (this.small ? 10 : 18); i++) {
+      const g = new T.Group(), wl = new T.Mesh(wgL, D.toon2), wr = new T.Mesh(wgR, D.toon2);
+      g.add(new T.Mesh(bg, D.toon2), wl, wr);
+      const cx = lerp(-120, 150, h2(i, 511)), cz = lerp(-125, 45, h2(i, 512));
+      this.scene.add(g);
+      this.birds.push({ g, wl, wr, cx, cz, rx: 18 + h2(i, 513) * 32, rz: 14 + h2(i, 514) * 26, y: height(cx, cz) + 18 + h2(i, 515) * 22, sp: .14 + h2(i, 516) * .12, ph: h2(i, 517) * 6.28, dir: i % 2 ? 1 : -1 });
+    }
+    this.flies = []; const fc = ["#f7da48", "#f6f2e2", "#ef8e38", "#e8b44c"];
+    const flL = new T.PlaneGeometry(.11, .09); flL.translate(-.055, 0, 0);
+    const flR = new T.PlaneGeometry(.11, .09); flR.translate(.055, 0, 0);
+    for (let i = 0; i < (this.small ? 14 : 26); i++) {
+      const mat = new T.MeshBasicMaterial({ color: fc[i % 4], side: T.DoubleSide });
+      const g = new T.Group(), wl = new T.Mesh(flL, mat), wr = new T.Mesh(flR, mat);
+      wl.rotation.x = wr.rotation.x = -Math.PI / 2; g.add(wl, wr);
+      const cx = lerp(TER.x0 + 8, YARD[0] + 24, h2(i, 531)), cz = lerp(TER.z - TER.n * TER.step - 6, TER.z + 8, h2(i, 532));
+      this.scene.add(g);
+      this.flies.push({ g, wl, wr, cx, cz, r: 2.2 + h2(i, 533) * 3.8, sp: .55 + h2(i, 534) * .55, ph: h2(i, 535) * 6.28 });
+    }
+  }
+  lifeTick(dt) {
+    const day = this.wm.uniforms.day.value > .45, t = this.t;
+    if (this.birds) for (const b of this.birds) {
+      b.g.visible = day; if (!day) continue;
+      const a = t * b.sp * b.dir + b.ph, na = a + .05 * b.dir;
+      const x = b.cx + Math.cos(a) * b.rx, z = b.cz + Math.sin(a) * b.rz;
+      const nx = b.cx + Math.cos(na) * b.rx, nz = b.cz + Math.sin(na) * b.rz;
+      b.g.position.set(x, b.y + Math.sin(t * .7 + b.ph) * 2.4, z);
+      b.g.rotation.set(0, Math.atan2(nx - x, nz - z), -b.dir * .28);
+      const fl = Math.sin(t * 7.5 + b.ph * 3) > -.2 ? Math.sin(t * 10 + b.ph) * .55 : .08;
+      b.wl.rotation.z = fl; b.wr.rotation.z = -fl;
+    }
+    if (this.flies) for (const f of this.flies) {
+      f.g.visible = day && Math.hypot(f.cx - this.cam.position.x, f.cz - this.cam.position.z) < 55;
+      if (!f.g.visible) continue;
+      const a = t * f.sp + f.ph, x = f.cx + Math.cos(a) * f.r, z = f.cz + Math.sin(a * 1.3) * f.r * .8;
+      f.g.position.set(x, height(x, z) + .75 + Math.sin(t * 2.6 + f.ph) * .35, z);
+      f.g.rotation.y = Math.atan2(-Math.sin(a) * f.r, Math.cos(a * 1.3) * f.r * 1.04);
+      const fl = Math.sin(t * 18 + f.ph) * 1.05;
+      f.wl.rotation.z = fl; f.wr.rotation.z = -fl;
+    }
+  }
   /* ---- things that come and go ---- */
   pool(make, n) { return Array.from({ length: n }, () => { const o = make(); o.visible = false; this.scene.add(o); return o; }); }
   things() {
@@ -659,6 +705,6 @@ export class World {
     if (x > TER.x0 - 3 && x < LANE - 2.5) { const u = (TER.z - (z - bend(x))) / TER.step, ro = Math.floor(u); let k = ro; if (k >= 0 && k < TER.n) { k = level(k); if (!s.terr.includes(k)) return { t: "terrace", id: k }; let b = -1, d = 4.2; for (let i = k * TER.per; i < (k + 1) * TER.per; i++) { const q = this.slots[i], e = Math.hypot(q.x - x, q.z - z); if (!s.trees[i] && e < d) { d = e; b = i; } } return b >= 0 ? { t: "slot", id: b } : null; } }
     for (const [k, r] of [["own", 6], ["stable", 4.5], ["house", 5.5], ["shed", 4.5], ["mill", 7], ["coop", 8], ["shop", 4], ["super", 8], ["tavern", 5], ["blue", 4.5], ["school", 5.5], ["family", 5], ["manor", 6.5]]) if (near(PLACE[k], r)) return { t: "place", id: k }; if (near([76 + VIL[0], 1 + VIL[1]], 10)) return { t: "place", id: "market" }; if (near([PLACE.city[0] + 2, PLACE.city[1] + 2], 28)) return { t: "place", id: "city" }; if (near(PLACE.load, 5)) return { t: "place", id: "load" }; return null;
   }
-  frameAt(dt, run) { this.frame = (this.frame || 0) + 1; this.t += dt; U.time.value = this.t; this.camera(dt); this.light(); this.closeup(dt * (run ? 1 : .0001)); if (this.look.pitch < .6 || this.only !== undefined) { const m = Object.keys(this.sim.s.trees).filter(i => this.blocks(i)).join(); if (m !== this.hid) { this.hid = m; this.dirty = true; } } this.trees(dt); if (run) this.fall(dt); this.dusty(dt); this.wheels(dt * (run || 0), run > 0); this.trainGo(dt * (run || 0)); this.folk(dt, run || 0); this.beat = (this.beat || 0) - dt; if (this.beat < 0) { this.beat = .25; this.heaps(); } /* a slow computer gets fewer pixels instead of a slow game */
+  frameAt(dt, run) { this.frame = (this.frame || 0) + 1; this.t += dt; U.time.value = this.t; this.camera(dt); this.light(); this.closeup(dt * (run ? 1 : .0001)); if (this.look.pitch < .6 || this.only !== undefined) { const m = Object.keys(this.sim.s.trees).filter(i => this.blocks(i)).join(); if (m !== this.hid) { this.hid = m; this.dirty = true; } } this.trees(dt); if (run) this.fall(dt); this.dusty(dt); this.lifeTick(dt); this.wheels(dt * (run || 0), run > 0); this.trainGo(dt * (run || 0)); this.folk(dt, run || 0); this.beat = (this.beat || 0) - dt; if (this.beat < 0) { this.beat = .25; this.heaps(); } /* a slow computer gets fewer pixels instead of a slow game */
     this.slow = (this.slow || 0) * .97 + (dt > .034 ? .03 : 0) * 1; if (this.slow > .8 && (this.lessAt || 0) < this.t && (this.less || 0) < 3 && this.gfx && this.gfx.res < 2) { this.less = (this.less || 0) + 1; this.lessAt = this.t + 5; this.slow = 0; this.size(); } if (this.less > 1 && this.big && !this.big.lean) { this.big.lean = true; for (const m of this.big.g.children) if (m.geometry.attributes.along) m.castShadow = false; } this.r.render(this.scene, this.cam); }
 }
