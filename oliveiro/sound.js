@@ -1,7 +1,7 @@
 /* Oliveiro: every sound is made here, no recordings. A plucked string for picking, a hoof, a stone, a coin,
    and, if wanted, a guitar that makes up slow tunes over a minor key by itself. */
 (function (root) {
-  var ac = null, out = null, bus = null, S = { on: true, music: false }, strings = {}, timer = 0, beat = 0, next = 0, mel = 69;
+  var ac = null, out = null, bus = null, S = { on: true, music: false, mat: 0 }, strings = {}, timer = 0, beat = 0, next = 0, mel = 69;
   function ready() {
     if (!ac) { var K = root.AudioContext || root.webkitAudioContext; if (!K) return false; ac = new K(); out = ac.createGain(); out.gain.value = .5; out.connect(ac.destination); bus = ac.createGain(); bus.gain.value = .55; bus.connect(out);
       var d = ac.createDelay(1), f = ac.createGain(), lp = ac.createBiquadFilter(); d.delayTime.value = .29; f.gain.value = .28; lp.type = "lowpass"; lp.frequency.value = 1800; bus.connect(d); d.connect(lp); lp.connect(f); f.connect(d); f.connect(out); }
@@ -18,7 +18,10 @@
   function tone(f, f2, len, v, type) { var o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime; o.type = type || "sine"; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f2, t + len); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + len); o.connect(g); g.connect(out); o.start(t); o.stop(t + len + .02); }
   /* a cupful of olives tumbling onto a pile: a brush of leaves, then many small dull knocks, close together at first,
      then a few late ones that bounce. Painted sample by sample; n = how many olives, returns mono samples */
-  function tumble(sr, n, len) {
+  /* what they fall into: cloth and wicker, black plastic buckets, crates, deep bins. size: lower knocks; ring: how much the empty vessel hums, and where */
+  var MAT = [{ size: 1, ring: 0, f: 200 }, { size: 1.12, ring: 1.1, f: 285 }, { size: .92, ring: .5, f: 520 }, { size: 1.3, ring: 1.5, f: 165 }, { size: 1.3, ring: 1.3, f: 190 }];
+  function tumble(sr, n, len, mat) {
+    mat = MAT[mat || 0];
     var N = Math.floor(sr * len), d = new Float32Array(N), i, k, lp = 0, hp = 0;
     if (n > 5) for (i = 0; i < sr * .16; i++) { var w = Math.random() * 2 - 1; lp += (w - lp) * .45; hp += (lp - hp) * .12; var u = i / (sr * .16); d[i] += (lp - hp) * .1 * Math.sin(Math.PI * Math.sqrt(u)) * (.6 + .4 * Math.sin(i / sr * 190)); }
     function knock(t, v, size) {
@@ -27,16 +30,17 @@
         d[a + k] += v * on * (Math.sin(6.283 * f * q * (1 + .35 * e) + ph) * e * .75 + Math.sin(6.283 * f2 * q) * Math.exp(-q / (dec * .4)) * .38 + low * Math.exp(-q / (dec * .3)) * 1.3); }
     }
     for (i = 0; i < n; i++) {
-      var t = (n > 5 ? .045 : .004) + Math.pow(Math.random(), 1.5) * (len - .2) * .72, v = (.3 + Math.random() * .7) * (1 - .55 * t / len), z = .8 + Math.random() * .5;
+      var t = (n > 5 ? .045 : .004) + Math.pow(Math.random(), 1.5) * (len - .2) * .72, v = (.3 + Math.random() * .7) * (1 - .55 * t / len), z = (.8 + Math.random() * .5) * mat.size;
       knock(t, v, z); if (Math.random() < .5) { var g = .045 + Math.random() * .035; knock(Math.min(len - .1, t + g), v * .35, z * .92); if (Math.random() < .5) knock(Math.min(len - .1, t + g * 1.6), v * .16, z * .88); }
     }
+    if (mat.ring) { var R = Math.exp(-1 / (sr * .028)), co = 2 * R * Math.cos(6.283 * mat.f / sr), y1 = 0, y2 = 0, g = mat.ring * .035; for (i = 0; i < N; i++) { var y = d[i] * g + co * y1 - R * R * y2; y2 = y1; y1 = y; d[i] += y; } }
     var top = 0; for (i = 0; i < N; i++) { d[i] = Math.tanh(d[i] * .9); top = Math.max(top, Math.abs(d[i])); }
     for (i = 0; i < N; i++) d[i] *= .9 / top * Math.min(1, (N - i) / (sr * .03)); return d;
   }
   var cups = {}, turn = 0;
-  function cup(n, len) { var d = tumble(ac.sampleRate, n, len), b = ac.createBuffer(1, d.length, ac.sampleRate); b.getChannelData(0).set(d); (cups[n] = cups[n] || []).push(b); }
+  function cup(n, len, key) { var d = tumble(ac.sampleRate, n, len, S.mat), b = ac.createBuffer(1, d.length, ac.sampleRate); b.getChannelData(0).set(d); (cups[key] = cups[key] || []).push(b); }
   function olives(n, len, vol) {
-    var L = cups[n]; if (!L) { cup(n, len); L = cups[n]; for (var i = 0; i < 7; i++) setTimeout(cup, 60 + i * 70, n, len); }
+    var key = n + "/" + S.mat, L = cups[key]; if (!L) { cup(n, len, key); L = cups[key]; for (var i = 0; i < 7; i++) setTimeout(function () { if (key === n + "/" + S.mat) cup(n, len, key); }, 60 + i * 70); }
     turn = (turn + 1 + Math.floor(Math.random() * 4)) % L.length;
     var s = ac.createBufferSource(), g = ac.createGain(); s.buffer = L[turn]; s.playbackRate.value = .93 + Math.random() * .14; g.gain.value = vol; s.connect(g); g.connect(out); s.start();
   }
@@ -44,6 +48,7 @@
   var last = {}, scale = [69, 71, 72, 74, 76, 77, 80, 81], pick = 0;
   var FX = {
     pick: function () { olives(24, .62, .85); }, olive: function () { olives(3, .3, .8); },
+    whack: function () { tone(330, 120, .07, .4, "triangle"); tone(900, 420, .03, .16, "square"); },
     note: function () { pick = (pick + 1 + Math.floor(Math.random() * 3)) % scale.length; pluck(scale[pick], 0, .3); },
     drive: function () { tone(210, 90, .06, .3, "triangle"); setTimeout(function () { if (S.on) tone(180, 80, .06, .24, "triangle"); }, 85); },
     press: function () { tone(95, 42, .2, .55); }, sell: function () { tone(1320, 1310, .1, .1, "triangle"); setTimeout(function () { if (S.on) tone(1760, 1750, .22, .1, "triangle"); }, 60); },

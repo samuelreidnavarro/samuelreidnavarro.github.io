@@ -5,30 +5,57 @@
   function text(x, s, a, b, px, col, al) { x.font = "700 " + px + "px 'Alegreya Sans', sans-serif"; x.textAlign = al || "center"; x.fillStyle = col || C.b6; x.fillText(s, a, b); }
   function bar(x, part, col) { A.box(x, 12, 12, 120, 7, "rgba(255,255,255,.8)", C.b6, 1.2); x.fillStyle = col || C.b4; x.fillRect(12.6, 12.6, 118.8 * clamp(part, 0, 1), 5.8); }
 
-  /* 1. pick the ripe ones, leave the green ones */
-  function Harvest() { this.t = 0; this.len = 22; this.ol = []; this.got = 0; this.bad = 0; this.seen = 0; this.next = .4; this.pop = []; this.sh = 0; }
-  Harvest.info = { title: "The harvest", how: "Tap the dark olives. Leave the green ones until they turn.", buttons: [] };
+  /* 1. beat the branches with a pole: aim at the middle of a ripe cluster, then wait until the arms are ready again */
+  var REST = .72, REACH = 36;
+  function Harvest() { this.t = 0; this.len = 25; this.cl = []; this.got = 0; this.next = .1; this.fall = []; this.sh = 0; this.rest = 0; this.sw = 1; this.px = 200; this.aim = [200, 130]; this.say = []; this.first = 3; this.swings = 0; }
+  Harvest.info = { title: "The harvest", how: "Tap to swing the pole. Hit dark clusters right in the middle; two close together fall in one swing. Then rest your arms.", buttons: [] };
   Harvest.prototype = {
-    init: function (k) { this.tree = A.bigTree(k * 1.55); },
+    init: function (k) { this.tree = A.bigTree(k * 1.5); },
+    grow: function () {
+      var a, b, n = 0, big = 4 + Math.floor(Math.random() * 6), near = this.cl.length && Math.random() < .3 ? this.cl[Math.floor(Math.random() * this.cl.length)] : null, m = this;
+      do { if (near && n < 12) { var q = Math.random() * 6.283; a = near.x + Math.cos(q) * 44; b = near.y + Math.sin(q) * 40; } else { a = 60 + Math.random() * 280; b = 48 + Math.random() * 132; } n++; } while (n < 40 && (Math.pow((a - 200) / 152, 2) + Math.pow((b - 112) / 78, 2) > 1 || m.cl.some(function (c) { return Math.hypot(c.x - a, c.y - b) < 38; })));
+      var ol = []; for (var i = 0; i < big; i++) { var t = i * 2.4, r = 4.6 * Math.sqrt(i); ol.push([Math.cos(t) * r, Math.sin(t) * r * 1.15 + 2, Math.random() * .8 - .4]); }
+      this.cl.push({ x: a, y: b, ol: ol, t: this.first > 0 ? 2 : 0, ripe: 1.1 + Math.random() * 1.2, life: 5.2 + Math.random() * 1.5, wob: 0 }); this.first--;
+    },
     down: function (a, b) {
-      var best = null, bd = 26; this.ol.forEach(function (o) { var d = Math.hypot(o.x - a, o.y - b); if (d < bd) { bd = d; best = o; } }); if (!best) return;
-      this.ol.splice(this.ol.indexOf(best), 1); var ripe = best.t > best.ripe; this.sh = 1;
-      if (ripe) { this.got++; this.pop.push({ x: best.x, y: best.y, vy: -40, c: C.ripe, t: 0 }); root.OlvSound.play("olive"); } else { this.bad++; this.pop.push({ x: best.x, y: best.y, vy: 0, c: C.olive, t: 0, s: "Too green" }); root.OlvSound.play("no"); }
+      if (this.rest > 0) { this.early = .35; return; } this.rest = REST; this.sw = 0; this.swings++; this.aim = [a, b]; this.px = clamp(a + (a > 200 ? 26 : -26), 40, 360); root.OlvSound.play("whack"); this.hitNow = true;
+    },
+    strike: function () {
+      var a = this.aim[0], b = this.aim[1], m = this, n = 0, green = 0, hits = 0; this.sh = 1;
+      this.cl.forEach(function (c) {
+        var q = Math.hypot(c.x - a, c.y - b); if (q > REACH) return; c.wob = 1; if (c.t < c.ripe) { green = 1; c.t = Math.max(0, c.t - .5); return; }
+        var part = q < 15 ? 1 : 1 - (q - 15) / (REACH - 15) * .65, k = Math.max(1, Math.round(c.ol.length * part)); hits++; n += k;
+        c.ol.splice(c.ol.length - k, k).forEach(function (o) { m.fall.push({ x: c.x + o[0], y: c.y + o[1], vx: (Math.random() - .5) * 90, vy: -50 - Math.random() * 70, r: Math.random() * 6, g: 268 + Math.random() * 16 }); });
+      });
+      this.cl = this.cl.filter(function (c) { return c.ol.length; }); this.got += n;
+      if (n) { this.say.push({ s: "+" + n + (hits > 1 ? " double!" : ""), x: a, y: b - 24, t: 0, c: C.b6 }); root.OlvSound.play("pick"); } else this.say.push({ s: green ? "Still green" : "Only leaves", x: a, y: b - 24, t: 0, c: C.red });
     },
     step: function (dt) {
-      this.t += dt; this.next -= dt; this.sh = Math.max(0, this.sh - dt * 5); var m = this;
-      if (this.next <= 0 && this.t < this.len - 2.6) { var hurry = this.t / this.len, tries = 0, a, b; do { a = 62 + Math.random() * 276; b = 62 + Math.random() * 150; tries++; } while (tries < 30 && (Math.pow((a - 200) / 150, 2) + Math.pow((b - 128) / 88, 2) > 1 || this.ol.some(function (o) { return Math.hypot(o.x - a, o.y - b) < 40; })));
-        this.ol.push({ x: a, y: b, t: 0, ripe: .5 + Math.random() * .9, life: 1.75 - hurry * .55 }); this.next = .78 - hurry * .36; }
-      for (var i = this.ol.length - 1; i >= 0; i--) { var o = this.ol[i]; o.t += dt; if (o.t > o.ripe && !o.c) { o.c = 1; m.seen++; } if (o.t > o.ripe + o.life) { this.ol.splice(i, 1); this.pop.push({ x: o.x, y: o.y, vy: 0, c: C.ripe, t: 0, lost: 1 }); } }
-      for (i = this.pop.length - 1; i >= 0; i--) { var p = this.pop[i]; p.t += dt; p.vy += 500 * dt; p.y += p.vy * dt; if (p.t > .8) this.pop.splice(i, 1); }
+      this.t += dt; this.next -= dt; this.sh = Math.max(0, this.sh - dt * 4); this.rest = Math.max(0, this.rest - dt); this.early = Math.max(0, (this.early || 0) - dt); this.sw = Math.min(1, this.sw + dt / .13);
+      if (this.hitNow && this.sw >= 1) { this.hitNow = false; this.strike(); } if (this.next <= 0 && this.t < this.len - 2 && this.cl.length < 9) { this.grow(); this.next = this.first > 0 ? .05 : .8; }
+      for (var i = this.cl.length - 1; i >= 0; i--) { var c = this.cl[i]; c.t += dt; c.wob = Math.max(0, c.wob - dt * 2.5); if (c.t > c.ripe + c.life) { this.cl.splice(i, 1); for (var j = 0; j < c.ol.length; j++) this.fall.push({ x: c.x + c.ol[j][0], y: c.y + c.ol[j][1], vx: 0, vy: 0, r: 0, g: 290, lost: 1 }); } }
+      for (i = this.fall.length - 1; i >= 0; i--) { var p = this.fall[i]; if (p.y >= p.g) { if (p.lost) this.fall.splice(i, 1); continue; } p.vy += 560 * dt; p.x += p.vx * dt; p.y = Math.min(p.g, p.y + p.vy * dt); } if (this.fall.length > 170) this.fall.shift();
+      for (i = this.say.length - 1; i >= 0; i--) if ((this.say[i].t += dt) > .9) this.say.splice(i, 1);
       return this.t >= this.len;
     },
-    score: function () { return clamp((this.got - this.bad * .7) / Math.max(1, this.seen * .92), 0, 1); },
+    score: function () { return clamp(this.got / 165, 0, 1); },
     draw: function (x) {
-      x.save(); x.translate(200, 300); x.rotate(Math.sin(this.t * 40) * this.sh * .006); x.drawImage(this.tree, -228, -330, 465, 356); x.restore();
-      this.ol.forEach(function (o) { var ripe = o.t > o.ripe, s = Math.min(1, o.t * 5), late = o.t > o.ripe + o.life - .5; x.save(); x.translate(o.x, o.y); x.scale(s, s); if (ripe) { A.dot(x, 0, 0, 17, "rgba(248,244,233,.92)", late ? C.red : C.gold, 2.4); A.oval(x, 0, 1, 8, 10.5, .2, C.ripe, C.b6, 1.6); } else { A.dot(x, 0, 0, 13, "rgba(248,244,233,.6)"); A.oval(x, 0, 0, 5.5, 7.5, .2, C.olive, C.b6, 1.3); } A.oval(x, -2.6, -3.4, 1.5, 2.6, .4, "rgba(255,255,240,.85)"); x.restore(); });
-      this.pop.forEach(function (p) { if (p.s) text(x, p.s, p.x, p.y - 14, 13, C.red); A.oval(x, p.x, p.y, 6, 8, p.t * 5, p.c, C.b6, 1.2); });
-      bar(x, 1 - this.t / this.len); text(x, this.got + " picked", 388, 22, 14, C.b6, "right");
+      var m = this; x.save(); x.translate(200, 282); x.rotate(Math.sin(this.t * 40) * this.sh * .007); x.drawImage(this.tree, -222, -326, 450, 345); x.restore();
+      A.curve(x, "M20 278c60-16 300-16 360 0c8 12-20 18-180 18s-188-6-180-18z", "rgba(24,26,34,.30)", C.b5, 1.6);
+      this.fall.forEach(function (p) { A.oval(x, p.x, p.y, 4, 5, p.r + p.y * .02, C.ripe, C.b6, .9); });
+      this.cl.forEach(function (c) {
+        var ripe = c.t >= c.ripe, s = Math.min(1, .35 + c.t / c.ripe * .65), late = c.t > c.ripe + c.life - 1.3, R = 12 + Math.sqrt(c.ol.length) * 4.4; x.save(); x.translate(c.x + Math.sin(m.t * 30) * c.wob * 4 + (late ? Math.sin(m.t * 34) * 1.3 : 0), c.y); x.scale(s, s);
+        A.dot(x, 0, 2, R, ripe ? "rgba(255,250,236,.93)" : "rgba(255,250,236,.55)", ripe ? (late ? C.red : C.gold) : null, 2.6); [-.9, 0, .9].forEach(function (q) { A.oval(x, Math.sin(q) * R * .7, -R * .72, 10, 3, q * .9 + (q < 0 ? .3 : -.3), C.b4, C.b6, .9); });
+        c.ol.forEach(function (o) { A.oval(x, o[0], o[1], 4.7, 6, o[2], ripe ? C.ripe : C.olive, C.b6, 1.1); A.oval(x, o[0] - 1.5, o[1] - 2, 1, 1.7, .3, "rgba(255,255,240,.8)"); }); x.restore();
+      });
+      /* the beater and the pole */
+      var ready = this.rest <= 0, u = this.sw, bx = this.px, by = 292, hx = bx + (bx > 200 ? -10 : 10), hy = by - 62, back = Math.min(1, this.rest / REST * 1.4) * (u >= 1 ? 1 : 0), dx = this.aim[0] - hx, dy = this.aim[1] - hy, an = Math.atan2(dy, dx), L = Math.hypot(dx, dy); an += (dx < 0 ? 1 : -1) * ((1 - u) * .75 + (u >= 1 ? (1 - back) * .45 : 0)); L = Math.max(L, 60);
+      A.person(x, bx, by, 1.6, 1, bx > 200 ? -2.4 : -.7, 0); var ex = hx + Math.cos(an) * L, ey = hy + Math.sin(an) * L; x.globalAlpha = ready ? 1 : .8; A.ln(x, hx - Math.cos(an) * 16, hy - Math.sin(an) * 16, ex, ey, C.b6, 5.4); A.ln(x, hx - Math.cos(an) * 16, hy - Math.sin(an) * 16, ex, ey, C.gold2, 2.8); x.globalAlpha = 1;
+      if (this.sh > .6 && u >= 1) { x.globalAlpha = (this.sh - .6) * 2; A.dot(x, this.aim[0], this.aim[1], REACH * (1.5 - this.sh * .5), null, C.g, 4); x.globalAlpha = 1; }
+      this.say.forEach(function (q) { x.font = "800 18px 'Alegreya Sans', sans-serif"; x.textAlign = "center"; x.lineWidth = 5; x.strokeStyle = C.g; x.strokeText(q.s, q.x, q.y - q.t * 22); x.fillStyle = q.c; x.fillText(q.s, q.x, q.y - q.t * 22); });
+      /* arms: full when ready */
+      var ax = clamp(bx, 50, 350); A.box(x, ax - 32, 197, 64, 9, C.g, this.early ? C.red : C.b6, 1.7); x.fillStyle = ready ? C.gold : this.early ? C.red : C.b3; x.fillRect(ax - 31, 198, 62 * (1 - this.rest / REST), 7);
+      bar(x, 1 - this.t / this.len); text(x, this.got + " olives", 388, 22, 15, C.b6, "right");
     }
   };
 
@@ -59,7 +86,7 @@
       u = this.end - cam; if (u < W + 80) { q = this.gy(this.end); A.box(x, u + 8, q - 66, 90, 68, C.g, C.b6, 2); A.poly(x, [u, q - 64, u + 106, q - 64, u + 90, q - 88, u + 16, q - 88], C.b4, C.b6, 2); text(x, "Lagar", u + 53, q - 44, 16); }
       x.save(); x.translate(118, this.y + 1 + Math.sin(this.t * 40) * this.jolt * 2); x.rotate(this.rot);
       for (i = 0; i < this.load; i++) A.crate(x, -25 + (i % 5) * 11.5 * (i < 5 ? 1 : .9), -28 - Math.floor(i / 5) * 10, .66, true);
-      x.translate(4, 0); x.scale(1.25, 1.25); var body = A.vehicle; pickup(x, this.x / 9); x.restore();
+      x.translate(4, 0); x.scale(1.25, 1.25); var body = A.vehicle; A.use("metal"); pickup(x, this.x / 9); A.use("land"); x.restore();
       this.spill.forEach(function (s) { x.save(); x.translate(s.x - cam, s.y); x.rotate(s.r); A.crate(x, 0, 4, .66, true); x.restore(); });
       bar(x, this.x / this.end); text(x, this.load + " crates", 388, 22, 14, this.load < 6 ? C.red : C.b6, "right"); text(x, Math.round(this.v * .4) + " km/h", 388, 38, 12, C.b4, "right");
     }
@@ -113,12 +140,12 @@
 
   var JOBS = [Harvest, Drive, Press, Haggle], back = ["grove", "road", "mill", "market"];
   function backdrop(k, s) {
-    var c = A.cv(W * s, H * s), x = c.getContext("2d"), r = A.rnd(k + 41); x.scale(s, s); x.lineJoin = x.lineCap = "round"; A.sky(x, r, k === 2 ? 0 : k === 0 ? 0 : 330);
+    var c = A.cv(W * s, H * s), x = c.getContext("2d"), r = A.rnd(k + 41); x.scale(s, s); x.lineJoin = x.lineCap = "round"; A.use(["land", "land", "stone", "town"][k]); A.sky(x, r, k === 2 ? 0 : k === 0 ? 0 : 330);
     if (k === 0) { A.hill(x, 236, 7, 1, C.b0, C.b4); A.hatch(x, r, 0, 240, W, 60, 90, C.b2, 30, .05, .5); }
     if (k === 1) { A.hill(x, 130, 18, 2, C.b1, C.b2); A.hatch(x, r, 0, 130, W, 60, 60, C.b2, 26, .1, .5); A.hill(x, 172, 9, 4, C.b0, C.b3); }
     if (k === 2) { x.fillStyle = C.g; x.fillRect(0, 0, W, H); for (var j = 0; j < 8; j++) for (var i = -1; i < 7; i++) A.box(x, i * 66 + (j % 2) * 33, j * 32, 66, 32, r() < .4 ? C.b0 : C.g, C.b1, 1.2); A.box(x, 0, 256, W, 44, C.b1, C.b5, 2); }
     if (k === 3) { A.box(x, -10, 104, 130, 160, C.b1, C.b5, 2); for (i = 0; i < 9; i++) for (j = 0; j < 11; j++) if ((i + j) % 2) A.poly(x, [i * 14 - 3, 104 + j * 14, i * 14 + 4, 111 + j * 14, i * 14 - 3, 118 + j * 14, i * 14 - 10, 111 + j * 14], C.b2); A.box(x, 120, 128, 300, 140, C.g, C.b5, 2); A.box(x, 0, 264, W, 40, C.b0, C.b5, 2); A.hatch(x, r, 0, 268, W, 30, 40, C.b2, 40, 0, .6); }
-    return c;
+    A.use(""); return c;
   }
   root.OlvJobs = { list: JOBS, backdrop: backdrop };
 })(window);

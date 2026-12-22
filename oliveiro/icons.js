@@ -44,7 +44,28 @@
     sun: function (x) { for (var i = 0; i < 12; i++) { var t = i * .5236, q = i % 2 ? 18 : 15; A.ln(x, 20 + Math.cos(t) * 11, 20 + Math.sin(t) * 11, 20 + Math.cos(t) * q, 20 + Math.sin(t) * q, C.b4, 2); } A.dot(x, 20, 20, 9, C.gold2, C.b6, 1.7); },
     fly: function (x) { A.oval(x, 12, 14, 9, 4.5, .6, "rgba(198,211,234,.9)", C.b5, 1.2); A.oval(x, 28, 14, 9, 4.5, -.6, "rgba(198,211,234,.9)", C.b5, 1.2); A.oval(x, 20, 23, 6, 10, 0, C.gold2, C.b6, 1.6); [20, 25, 30].forEach(function (y) { A.ln(x, 15, y, 25, y, C.b6, 1.8); }); A.dot(x, 20, 11, 5, C.b5, C.b6, 1.2); A.dot(x, 17.5, 10, 1.6, C.red); A.dot(x, 22.5, 10, 1.6, C.red); }
   };
-  root.OlvIcon = function (id) {
+  Object.assign(I, {
+    k00: function (x) { A.curve(x, "M7 19c3-20 23-20 26 0", null, C.b6, 2.4); A.curve(x, "M4 19h32l-4 16h-24z", C.b1, C.b6, 1.6); for (var i = 0; i < 3; i++) A.ln(x, 6 + i, 23 + i * 4, 34 - i, 23 + i * 4, C.b4, 1.2); for (i = 0; i < 6; i++) A.ln(x, 9 + i * 4.4, 20, 11 + i * 3.6, 34, C.b4, 1); A.heap(x, 20, 19, 26, 8, 3, .8); },
+    k01: function (x) { A.curve(x, "M7 14c2-15 24-15 26 0", null, "#8b8f99", 2); A.poly(x, [6, 14, 34, 14, 30, 37, 10, 37], "#23252b", "#0e0f13", 1.6); A.ln(x, 11, 18, 13, 33, "#555a66", 2.4); A.oval(x, 20, 14, 14, 4.2, 0, C.olive, "#0e0f13", 1.5); A.heap(x, 20, 15, 22, 5, 4, .7); },
+    k02: function (x) { A.heap(x, 20, 16, 30, 10, 6, .9); A.box(x, 3, 15, 34, 20, C.b1, C.b6, 1.9); A.ln(x, 3, 21.5, 37, 21.5, C.b6, 1.4); A.ln(x, 3, 28, 37, 28, C.b6, 1.4); [12, 20, 28].forEach(function (p) { A.ln(x, p, 15, p, 35, C.b6, 1.4); }); }, k03: function (x) { A.heap(x, 20, 14, 30, 11, 5, 1); A.box(x, 3, 14, 34, 19, C.b2, C.b6, 1.8); for (var i = 0; i < 5; i++) A.ln(x, 8 + i * 6, 17, 8 + i * 6, 30, C.b5, 1.8); A.box(x, 5, 33, 7, 4, C.b5); A.box(x, 28, 33, 7, 4, C.b5); },
+    k04: function (x) { A.ln(x, 6, 13, 34, 13, C.b6, 2.4); [6, 34].forEach(function (p) { A.oval(x, p, 9, 6, 1.8, 0, C.b2, C.b6, 1); A.ln(x, p, 9, p, 14, C.b6, 1.6); }); A.box(x, 13, 10, 14, 9, C.b4, C.b6, 1.5); A.dot(x, 20, 21, 3, C.gold, C.b6, 1.2); A.poly(x, [18, 25, 22, 25, 32, 38, 8, 38], "rgba(241,201,87,.5)"); },
+    k10: function (x) { A.poly(x, [15, 4, 25, 4, 38, 37, 2, 37], plain() ? "#d9b98a" : C.b0, C.b6, 1.6); A.curve(x, "M17 5c1 8-6 18-8 31M23 5c-1 8 6 18 8 31", null, C.b3, 2); }, k11: function (x) { A.poly(x, [15, 4, 25, 4, 38, 37, 2, 37], C.b2, C.b6, 1.6); for (var j = 0; j < 5; j++) for (var i = -1; i < 2; i++) A.oval(x, 20 + (i + (j % 2) * .5 - .25) * (6 + j * 2.4), 9 + j * 6, 2 + j * .8, 1.6 + j * .35, 0, C.g, C.b5, 1); },
+    k12: function (x) { A.poly(x, [15, 4, 25, 4, 38, 37, 2, 37], C.b5, C.b6, 1.6); [6, 14, 25].forEach(function (y, i) { A.poly(x, [19.2 - i * .4, y, 20.8 + i * .4, y, 21.4 + i * .5, y + 5 + i * 2, 18.6 - i * .5, y + 5 + i * 2], C.g); }); }, k13: function (x) { A.ln(x, 8, 38, 8, 6, C.b5, 3); A.ln(x, 32, 38, 32, 6, C.b5, 3); A.box(x, 3, 5, 34, 18, C.b4, C.b6, 1.8); A.box(x, 7, 10, 14, 2.6, C.g); A.box(x, 7, 15, 10, 2.6, C.g); A.poly(x, [26, 19, 30, 10, 34, 19], C.g); },
+    k14: function (x) { A.box(x, 8, 5, 17, 32, C.g, C.b6, 1.8); A.poly(x, [18, 9, 11, 22, 16, 22, 14, 32, 22, 18, 17, 18], C.gold, C.b6, 1); A.curve(x, "M25 14c9 0 8 6 8 12s-4 7-5 2", null, C.b6, 2.2); },
+    k20: function (x) { A.dot(x, 20, 22, 15, "rgba(241,201,87,.4)"); A.curve(x, "M14 8c2-6 10-6 12 0", null, C.b6, 2); A.box(x, 13, 9, 14, 5, C.b4, C.b6, 1.5); A.box(x, 12, 14, 16, 18, C.g, C.b6, 1.8); A.curve(x, "M20 17c5 7 4 12 0 12s-5-5 0-12z", C.gold); A.box(x, 11, 32, 18, 5, C.b4, C.b6, 1.5); }, k21: function (x) { A.box(x, 12, 15, 24, 19, C.b4, C.b6, 1.8); A.dot(x, 13, 25, 10, C.b1, C.b6, 1.8); A.dot(x, 13, 25, 3, C.b5); A.box(x, 27, 6, 4, 9, C.b5, C.b6, 1.2); A.dot(x, 25, 5, 3, C.b2); for (var i = 0; i < 3; i++) A.ln(x, 27, 20 + i * 4, 33, 20 + i * 4, C.g, 1.6); },
+    k22: function (x) { A.dot(x, 20, 16, 11, C.gold2, C.b6, 1.8); A.curve(x, "M16 25v-6l4 -4 4 4v6", null, C.b6, 1.6); A.box(x, 15, 27, 10, 9, C.b2, C.b6, 1.6); A.ln(x, 15, 31, 25, 31, C.b6, 1.3); }, k23: function (x) { A.curve(x, "M8 12q12-12 24 0v17l-12 7-12-7z", "#e4e8ea", C.b6, 1.9); A.box(x, 12, 13, 5, 16, "#fff"); A.ln(x, 20, 36, 20, 39, C.gold, 2.6); A.dot(x, 26, 21, 3, C.b4, C.b6, 1.2); },
+    k24: function (x) { A.box(x, 4, 6, 32, 23, C.b6, C.b5, 2.2); A.curve(x, "M7 22l6-6 5 4 6-9 4 5 5-4", null, C.gold2, 2.2); A.ln(x, 20, 30, 20, 36, C.b6, 3); A.ln(x, 12, 36, 28, 36, C.b6, 3); }
+  });
+  function plain() { return A.isPlain(); }
+  [0, 1, 2, 3, 4].forEach(function (l) { I["k3" + l] = function (x) { A.vessel(x, 20, 36, 1.1, l); }; });
+  I.organic = function (x) { A.box(x, 2, 7, 36, 26, plain() ? "#6f9a3a" : C.b4, C.b6, 1.8); for (var i = 0; i < 12; i++) { var t = i * .5236; A.dot(x, 20 + Math.cos(t) * 10 * (1 + .25 * Math.cos(t)), 20 + Math.sin(t) * 7.5, 1.5, "#fff"); } };
+  I.tractor2 = I.tractor;
+  var GROUP = { picker: "cloth", pole: "cloth", nets: "land", shaker: "metal", straddle: "metal", alqueva: "water", ancient: "wood", rabelo: "water", mortar: "stone", stones: "stone", beam: "wood", coop: "town", cathedral: "town", door: "town", fair: "town", grocer: "wood", tasca: "metal", embassy: "stone", hand: "cloth", drop: "metal", leaf: "leaf", tank: "wood", gold: "leaf", clock: "stone", k00: "wood", k10: "wood", k11: "stone", k30: "wood" };
+  root.OlvIcon = function (id0) {
+    var id = id0; A.use(GROUP[id] || "metal"); try { return draw(id); } finally { A.use(""); }
+  };
+  root.OlvIcon.clear = function () { cache = {}; };
+  function draw(id) {
     if (cache[id]) return cache[id];
     var c = A.cv(132, 132), x = c.getContext("2d"); x.scale(3.3, 3.3); x.lineJoin = x.lineCap = "round"; if (I[id]) I[id](x);
     return cache[id] = c.toDataURL();

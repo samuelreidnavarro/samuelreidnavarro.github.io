@@ -67,6 +67,24 @@
     });
   });
 
+  /* The tools of each stage grow up in five steps; each step makes the stage 30% faster and changes the picture.
+     When all four stages have taken a step, a new age begins and everything works 15% faster. */
+  var kits = [
+    [["Wicker baskets", ""], ["Black plastic buckets", "Light, ugly, never break"], ["Ventilated crates", "The olives can breathe"], ["Bulk bins", "Half a tonne at a time"], ["Drone and soil sensors", "Every tree has a file"]],
+    [["Dirt track", ""], ["Cobbled road", "Slow, but no more mud"], ["Tarmac", "No more lost teeth"], ["Motorway", "With a toll, of course"], ["Electric road", "Charged by the wind on the hill"]],
+    [["Oil lamps and mules", ""], ["Diesel engine", "The mule retires with honours"], ["Electric motors", "Light in every corner"], ["Stainless steel", "Clean enough to eat from"], ["Screens and sensors", "The mill sends you messages"]],
+    [["Clay jugs", ""], ["Tin cans", "They stack, they shine"], ["Plastic jugs", "Five litres with a handle"], ["Labelled bottles", "Now it is a gift"], ["Bottles with a code", "Scan it and meet the tree"]]
+  ];
+  var KITCOST = [0, 2500, 5e5, 2.5e8, 1.5e11], ages = ["The old ways", "The age of plastic", "The age of tarmac", "The age of steel", "The age of sensors"];
+
+  /* Who buys the oil. swing: how much of the daily price they follow */
+  var channels = [
+    { id: "market", name: "Village market", need: 0, icon: "fair", good: "Pays the price of the day, and more for low acidity.", bad: "Nothing is promised.", price: 1, speed: 1, swing: 1 },
+    { id: "super", name: "Supermarket", need: 1e4, icon: "super", good: "Takes oil 60% faster, at a fixed price whatever the day. Sour oil up to 2% is fine.", bad: "Pays 10% less and nothing extra for quality.", price: .9, speed: 1.6, swing: 0 },
+    { id: "deli", name: "Fine shops", need: 1e5, icon: "bottle", good: "Pay 50% more, and low acidity counts double.", bad: "Buy half as fast. Oil above 0.8% goes for next to nothing.", price: 1.5, speed: .5, swing: 1 },
+    { id: "export", name: "Export", need: 5e6, icon: "ship", good: "Pays 20% more.", bad: "The price swings twice as wildly, up and down.", price: 1.2, speed: 1, swing: 2 }
+  ];
+
   /* Special upgrades. fx: tap (x), tapPct (+ share of the stage rate per tap), yield (+ L per kg), acid (- %),
      price (x), store (x), all (x), luck (golden olives come x sooner), s0..s3 (stage x), cool (minigame wait x), auto */
   function sp(id, icon, cost, name, text, fx) { upgrades.push({ id: id, icon: icon, cost: cost, name: name, text: text, fx: fx, special: true }); }
@@ -242,5 +260,17 @@
     ["Queue at the kitchen door reaches the next kitchen door.", function (g) { return g.s.n.door > 9; }]
   ];
 
-  root.OLV = { STAGES: STAGES, buildings: buildings, byId: byId, upgrades: upgrades, cultivars: cultivars, heirlooms: heirlooms, seasons: seasons, customers: customers, achievements: A, news: news };
+  news.push(
+    ["Black bucket found in tree. Tree unharmed, bucket immortal.", function (g) { return g.s.kit[0] === 1; }],
+    ["Last wicker basket retires to become a lampshade.", function (g) { return g.s.kit[0] > 1; }],
+    ["Motorway opens. Donkey takes the old road out of principle.", function (g) { return g.s.kit[1] === 3; }],
+    ["Mill now sends messages at night. Mostly about temperature.", function (g) { return g.s.kit[2] === 4; }],
+    ["Supermarket asks if olives could be more rectangular.", function (g) { return g.s.chan === "super"; }],
+    ["Fine shop describes your oil as shy.", function (g) { return g.s.chan === "deli"; }],
+    ["Container returns from abroad with a postcard.", function (g) { return g.s.chan === "export"; }],
+    ["Inspector finds a ladybird in the grove and gives it a certificate.", function (g) { return g.s.org.on; }],
+    ["Brussels sends form about the form.", function (g) { return g.s.org.on; }]
+  );
+
+  root.OLV = { kits: kits, KITCOST: KITCOST, ages: ages, channels: channels, STAGES: STAGES, buildings: buildings, byId: byId, upgrades: upgrades, cultivars: cultivars, heirlooms: heirlooms, seasons: seasons, customers: customers, achievements: A, news: news };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -42,6 +42,11 @@ body.olv { margin: 0; background: var(--bg); color: var(--ink); font-family: var
 .row.can .c { color: var(--olive); } .row.can { background: var(--glaze); } .row.can:hover { background: #fff6d8; } .row:active { background: var(--wash) !important; } .row.off { cursor: default; } .row:not(.can) img { opacity: .62; }
 .row.pop .own { animation: pop .25s; } @keyframes pop { 40% { transform: scale(1.35); } }
 
+.olv .row.kit { background: #eef1dc; border-bottom: 1.5px solid var(--cob2); } .olv .row.kit.can { background: var(--gold2); } .olv .row.kit.can .c { color: var(--ink); } .olv .row.kit.done { cursor: default; } .olv .row.way { background: var(--wash); } .row.way .c { color: var(--cob2); font-size: 14.5px; } .row.kit img, .row.way img { opacity: 1 !important; } .row.kit .d, .row.way .d { font-size: 13.5px; }
+.card.wide { width: min(100%, 560px); max-height: calc(100dvh - 24px); overflow-y: auto; } .olv .opt { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 12px; width: 100%; margin-top: 10px; padding: 10px; border: 1.5px solid var(--cob2); background: var(--glaze); font-size: 15px; line-height: 1.32; } .opt img { width: 52px; height: 52px; border: 1.5px solid var(--cob); background: #f8f4e9; } .opt b { font-size: 18px; } .opt i { font-style: normal; color: var(--red); } .opt em { font-style: normal; font-weight: 700; color: var(--olive); } .olv .opt.on { background: #fff3c9; border-width: 2.5px; } .olv .opt:disabled { opacity: .55; cursor: default; }
+/* tiles off: natural colours, wood and paper */
+body.plain { --glaze: #fffaf0; --ink: #33261a; --cob: #5c4229; --cob2: #64723a; --wash: #f0e6d2; --wash2: #dccdb1; --mid: #7a6650; } .plain .veil { background: rgba(51,38,26,.6); } .plain .panel-b { border-radius: 7px; } .plain .row img { border-radius: 5px; }
+
 .side { min-height: 0; min-width: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); }
 .page { overflow-y: auto; overscroll-behavior: contain; min-height: 0; -webkit-overflow-scrolling: touch; }
 .page h2 { font-size: 23px; line-height: 1.1; margin: 14px 12px 6px; color: var(--cob); } .page p { margin: 4px 12px 8px; font-size: 15.5px; line-height: 1.35; } .page .soft { color: var(--mid); }

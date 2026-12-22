@@ -1,12 +1,12 @@
 /* Oliveiro: the rules, with no drawing and no page. Olives (kg) go nets > mill yard > tank (L) > money. */
 (function (root) {
-  var D = root.OLV, GROW = 1.15, SEASON = 240, BASE_PRICE = 4, SELL_L = .15;
+  var D = root.OLV, GROW = 1.15, SEASON = 240, BASE_PRICE = 4, SELL_L = .15, CONVERT = 720, HELP = .3;
   function fresh() {
     return {
       v: 1, money: 0, run: 0, total: 0, nets: 0, yard: 0, oil: 0, n: {}, up: {}, ach: {}, cult: ["galega"],
       roots: 0, spent: 0, heir: {}, gen: 1, acid: .75, quality: false, rep: 0, wave: 1, waveV: 0, hist: [], hold: false, broker: false,
       clock: 0, orders: [], nextOrder: 60, buffs: [], ready: [0, 0, 0, 0], best: [0, 0, 0, 0], done: [0, 0, 0, 0], step: 0,
-      nextGold: 90, nextFly: 300, fly: 0, last: Date.now(),
+      kit: [0, 0, 0, 0], chan: "market", chanT: 0, org: { on: false, conv: 0, luck: 1, sub: 0 }, nextGold: 90, nextFly: 300, fly: 0, last: Date.now(),
       st: { taps: 0, orders: 0, gold: 0, flies: 0, cat: 0, years: 0, away: 0, kg: 0, litres: 0, time: 0 }
     };
   }
@@ -32,6 +32,10 @@
     s.buffs.forEach(function (b) { add(b.fx); });
     if (s.fly > 0) f.s0 *= .7;
     f["s" + D.seasons[this.season()].stage] *= 1.4;
+    s.kit.forEach(function (l, k) { f["s" + k] *= Math.pow(1.3, l); });
+    f.all *= Math.pow(1.15, this.age());
+    var ch = this.channel(); f.price *= ch.price; f.s3 *= ch.speed;
+    if (s.org.on) { f.s0 *= s.org.luck; if (s.org.conv <= 0) f.price *= 1.5; }
     var self = this; this.each = {};
     D.buildings.forEach(function (b) {
       var one = b.rate * (mult[b.id] || 1) * f.all * f["s" + b.stage];
@@ -41,13 +45,26 @@
     this.netCap = 120 * f.store + 180 * f.store * base[1];
     this.yardCap = 120 * f.store + 180 * f.store * base[2];
     this.tankCap = (120 * f.store + 300 * f.store * base[2]) * f.yield;
-    this.priceNow = BASE_PRICE * f.price * s.wave * this.gradeMult(s.acid);
+    this.priceNow = BASE_PRICE * f.price * this.wave() * this.gradeMult(s.acid);
   };
+  P.age = function () { return Math.min.apply(null, this.s.kit); };
+  P.channel = function () { var id = this.s.chan; return D.channels.filter(function (c) { return c.id === id; })[0] || D.channels[0]; };
+  P.wave = function () { return Math.max(.3, 1 + (this.s.wave - 1) * this.channel().swing); };
+  /* tools */
+  P.kitCost = function (k) { var l = this.s.kit[k] + 1; return l > 4 ? Infinity : Math.round(D.KITCOST[l] * [1, .9, 1.15, 1.05][k]); };
+  P.buyKit = function (k) { var c = this.kitCost(k), a = this.age(); if (!(c <= this.s.money)) return false; this.s.money -= c; this.s.kit[k]++; this.calc(); if (this.age() > a) this.on("age", this.age()); return true; };
+  /* who buys */
+  P.sellTo = function (id) { if (this.s.chanT > 0 || this.s.chan === id) return false; this.s.chan = id; this.s.chanT = 90; this.calc(); return true; };
+  /* organic: three seasons of waiting for the label; every season a new, unknown harvest; a subsidy paid at the end of each season */
+  P.roll = function () { return +(.5 + Math.random() * .85).toFixed(2); };
+  P.organic = function (on) { var o = this.s.org; o.on = on; o.conv = on ? CONVERT : 0; o.sub = 0; o.luck = on ? this.roll() : 1; this.calc(); };
+  P.harvest = function () { var l = this.s.org.luck; return l < .7 ? "poor" : l < .95 ? "fair" : l < 1.15 ? "good" : "bumper"; };
+  P.help = function () { var r = this.rate, o = this.s.org; return HELP * Math.min(r[0] / o.luck, r[1], r[2], r[3] * SELL_L / this.f.yield) * this.f.yield * this.priceNow; };
   P.season = function () { return Math.floor(this.s.clock / SEASON) % 4; };
   P.seasonPart = function () { return (this.s.clock % SEASON) / SEASON; };
   P.seasonLeft = function () { return SEASON - this.s.clock % SEASON; };
   P.grade = function () { var a = this.s.acid; return a <= .8 ? "Extra virgin" : a <= 2 ? "Virgin" : "Lamp oil"; };
-  P.gradeMult = function (a) { if (!this.s.quality) return 1; return a <= .8 ? 1.25 + Math.min(1, (.8 - a) / .7) * .85 : a <= 2 ? 1 : .5; };
+  P.gradeMult = function (a) { if (!this.s.quality) return 1; var c = this.s.chan; if (c === "super") return a > 2 ? .5 : 1.25; if (c === "deli") return a <= .8 ? 1.25 + Math.min(1, (.8 - a) / .7) * 1.7 : .5; return a <= .8 ? 1.25 + Math.min(1, (.8 - a) / .7) * .85 : a <= 2 ? 1 : .5; };
   /* litres a second the market can take */
   P.sellRate = function () { return this.rate[3] * SELL_L; };
   /* the slowest automated stage, and what the whole chain earns */
@@ -99,6 +116,12 @@
     var s = this.s, f = this.f, r = this.rate, x, y, i;
     s.clock += dt; s.st.time += dt;
     if (Math.floor((s.clock - dt) / (SEASON * 4)) < Math.floor(s.clock / (SEASON * 4))) s.st.years++;
+    if (s.chanT > 0) s.chanT -= dt;
+    if (s.org.on) {
+      if (s.org.conv > 0 && (s.org.conv -= dt) <= 0) { s.org.conv = 0; this.calc(); this.on("label"); }
+      s.org.sub += this.help() * dt;
+    }
+    if (Math.floor((s.clock - dt) / SEASON) < Math.floor(s.clock / SEASON) && s.org.on) { x = s.org.sub; s.org.sub = 0; s.org.luck = this.roll(); this.earn(x); this.calc(); this.on("subsidy", x); }
     /* orders first, then the market */
     var litres = this.sellRate() * dt, got = 0, slots = s.orders.filter(function (o) { return o.on; });
     for (i = 0; i < slots.length; i++) {
@@ -107,7 +130,7 @@
       x = Math.min(o.litres - o.have, s.oil); o.have += x; s.oil -= x;
       if (o.have >= o.litres - 1e-6) this.fill(o);
     }
-    var holding = s.hold || (s.broker && f.broker && s.wave < .97 && s.oil < this.tankCap * .97);
+    var holding = s.hold || (s.broker && f.broker && this.wave() < .97 && s.oil < this.tankCap * .97);
     this.holding = holding;
     x = holding ? 0 : Math.min(s.oil, litres); s.oil -= x; got = x * this.priceNow; this.earn(got);
     y = Math.min(s.yard, r[2] * dt, Math.max(0, this.tankCap - s.oil) / f.yield); s.yard -= y; s.oil += y * f.yield; s.st.litres += y * f.yield;
@@ -154,7 +177,7 @@
     if (acid > .8) acid = .8;
     if (acid) k *= 1.35;
     var m = Math.pow(10, Math.max(0, Math.floor(Math.log10(L)) - 1)); L = Math.max(5, Math.ceil(L / m) * m);
-    return { who: cu[0], why: cu[1], litres: L, have: 0, pay: L * BASE_PRICE * this.f.price * this.gradeMult(this.s.acid) * k, k: k, acid: acid, t: 420, on: false };
+    return { who: cu[0], why: cu[1], litres: L, have: 0, pay: L * BASE_PRICE * this.f.price * Math.max(1, this.gradeMult(this.s.acid)) * k, k: k, acid: acid, t: 420, on: false };
   };
   P.slots = function () { return this.s.heir.h5 ? 2 : 1; };
   P.accept = function (o) { if (this.s.orders.filter(function (q) { return q.on; }).length >= this.slots()) return false; o.on = true; o.t = Math.max(o.t, 360); return true; };
@@ -202,10 +225,10 @@
   /* time away: the slowest stage sets the pace */
   P.away = function (secs) {
     var s = this.s, t = Math.min(secs, 12 * 3600), i; s.st.away = Math.max(s.st.away, secs);
-    s.buffs = []; s.fly = 0; s.orders = s.orders.filter(function (o) { return (o.t -= secs) > 0; });
+    s.buffs = []; s.fly = 0; if (s.org.on) { s.org.conv = Math.max(0, s.org.conv - secs); s.org.luck = .9; } s.chanT = 0; s.orders = s.orders.filter(function (o) { return (o.t -= secs) > 0; });
     for (i = 0; i < 4; i++) s.ready[i] = Math.max(0, s.ready[i] - secs);
     this.calc();
-    var x = this.chain().income / s.wave * (s.hold ? 0 : 1) * t * (s.heir.h3 ? .8 : .5);
+    var x = this.chain().income / this.wave() * (s.org.on ? 1 + HELP : 1) * (s.hold ? 0 : 1) * t * (s.heir.h3 ? .8 : .5);
     this.earn(x); return x;
   };
   P.save = function () { this.s.last = Date.now(); return JSON.stringify(this.s); };
