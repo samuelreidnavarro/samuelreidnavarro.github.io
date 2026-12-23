@@ -86,9 +86,9 @@ i.bar { display: block; width: 100%; max-width: none; box-sizing: border-box; he
 select[data-j] { display: block; margin-left: auto; margin-bottom: 4px; } select[data-j2] { display: block; margin-left: auto; font-weight: 400; }
 /* missions: the card, the dot on the map and the sign in the valley share one colour */
 #goal { background: #2f9a3f; } #order { background: #e87b0c; } #goal small, #order small { display: flex; justify-content: space-between; gap: 14px; opacity: 1; } #goal em, #order em { font-style: normal; font-weight: 700; }
-.aim { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 2; } .aim[hidden] { display: none; } .aim b { position: absolute; left: 50%; bottom: 15px; transform: translateX(-50%); background: var(--c); color: #fff; border: 2px solid var(--ink); border-radius: 9px; padding: 2px 8px; font-size: 14.5px; line-height: 1.15; white-space: nowrap; }
-.aim i { display: block; width: 26px; height: 26px; transform: rotate(var(--r)); } .aim i::before { content: ""; position: absolute; inset: 0; background: var(--ink); clip-path: polygon(0 12%, 100% 12%, 50% 100%); } .aim i::after { content: ""; position: absolute; inset: 4px 5px 6px; background: var(--c); clip-path: polygon(0 12%, 100% 12%, 50% 100%); }
-.aim.out b { bottom: 28px; } .working .aim, .beating .aim { display: none; }
+.aim { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 2; } .aim[hidden] { display: none; } .aim b { position: absolute; left: 50%; bottom: 31px; transform: translateX(-50%); background: var(--c); color: #fff; border: 2px solid var(--ink); border-radius: 9px; padding: 2px 8px; font-size: 14.5px; line-height: 1.15; white-space: nowrap; }
+.aim i { display: block; width: 18px; height: 34px; opacity: .62; transform: rotate(var(--r)); } .aim svg { display: block; } .aim path { fill: var(--c); stroke: #fff; stroke-width: 1.6; stroke-linejoin: round; paint-order: stroke; }
+.aim.out b { bottom: 38px; } .working .aim, .beating .aim { display: none; }
 /* Pass 4: AAAA tree olive pop-up, driving HUD, tactile UI polish */
 .olival .topbar, #goal, #order, #side button, #card, #sheet, #talk, #join, .tag { box-shadow: 0 3px 0 rgba(43, 36, 32, .16), 0 8px 20px rgba(43, 36, 32, .12); }
 .olival .btn { transition: transform .08s ease, filter .12s ease; } .olival .btn:not(:disabled):active { transform: translateY(1px); }
@@ -278,3 +278,5 @@ select[data-j] { display: block; margin-left: auto; margin-bottom: 4px; } select
 [data-by="keys"] .olival .sel { outline: 3px solid var(--ink); outline-offset: 1px; } #pointer { position: absolute; left: 0; top: 0; z-index: 60; pointer-events: none; } #pointer[hidden] { display: none; } #pointer svg { display: block; margin: -1px 0 0 -2px; }
 #hint.tilt i { display: block; left: -17px; top: -17px; width: 34px; height: 34px; margin-left: -30px; animation: tilt 1.6s ease-in-out infinite alternate; } #hint.tilt i + i { margin-left: 30px; } @media (pointer: fine) { #hint.tilt i { display: none; } #hint.tilt b { top: 0; } }
 @keyframes tilt { from { transform: translateY(14px); } to { transform: translateY(-50px); } }
+/* the O at the top left opens the settings */
+.olival .sitenav button.site-icon { padding: 0; cursor: pointer; } body:has(#scene.on) .sitenav { display: none; } .olival #game { -webkit-touch-callout: none; }

@@ -1,25 +1,25 @@
 /* Olival: the clock, the fingers and the panels. The farm is in sim.js, the picture in world.js. */
-import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB, STAMINA, BOT } from "./sim.js?v=120";
-import { World } from "./world.js?v=120"; import { seedOf } from "./grove.js?v=120";
-import { TER, PLACE, STOP, VIL, level, slot, height, riverAt, inCity, inWest, along, onRoad, LANE, LAND, newLand } from "./map.js?v=120";
-import { U } from "./bigtree.js?v=120";
-import * as M from "./people.js?v=120";
-import { donkey } from "./donkey.js?v=120";
-import * as D from "./models.js?v=120";
-import * as T from "./three.full.js?v=120";
-import { walker, moodWord } from "./walk.js?v=120";
-import { chart, NAMES } from "./chart.js?v=120";
-import { music } from "./music.js?v=120";
-import { by, both, kb } from "./input.js?v=120";
-import { phone } from "./phone.js?v=120";
-import { report } from "./report.js?v=120";
-import { sky } from "./sky.js?v=120";
-import { selling } from "./games.js?v=120";
-import { pressing } from "./lagar.js?v=120";
+import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB, STAMINA, BOT } from "./sim.js?v=121";
+import { World } from "./world.js?v=121"; import { seedOf } from "./grove.js?v=121";
+import { TER, PLACE, STOP, VIL, level, slot, height, riverAt, inCity, inWest, along, onRoad, LANE, LAND, newLand } from "./map.js?v=121";
+import { U } from "./bigtree.js?v=121";
+import * as M from "./people.js?v=121";
+import { donkey } from "./donkey.js?v=121";
+import * as D from "./models.js?v=121";
+import * as T from "./three.full.js?v=121";
+import { walker, moodWord } from "./walk.js?v=121";
+import { chart, NAMES } from "./chart.js?v=121";
+import { music } from "./music.js?v=121";
+import { by, both, kb } from "./input.js?v=121";
+import { phone } from "./phone.js?v=121";
+import { report } from "./report.js?v=121";
+import { sky } from "./sky.js?v=121";
+import { selling } from "./games.js?v=121";
+import { pressing } from "./lagar.js?v=121";
 
-import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=120";
+import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=121";
 
-import * as cloud from "./cloud.js?v=120";
+import * as cloud from "./cloud.js?v=121";
 /* two farms: the free one, and the story of João Ribeiro */ const FARM = slotNow();
 const $ = id => document.getElementById(id), KEY = holdOf(FARM), eur = (x, d) => { const a = Math.abs(x), n = d === undefined ? (a < 100 ? 2 : 0) : d; return (x < 0 ? "−" : "") + "€" + a.toLocaleString("en", { minimumFractionDigits: n, maximumFractionDigits: n }); }, kg = x => Math.round(x) + " kg", li = x => (x < 10 ? x.toFixed(1) : Math.round(x)) + " L", pc = x => Math.round(x * 100) + "%", esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
 await cloud.begin(); /* with a code the farm may come from another device */
@@ -75,7 +75,7 @@ const PANEL = {
     return h + `<h3>Selling</h3>${sl("price", "Price of a bottle on the square")}<p class="q">Share of the oil that goes to each:</p>${sl("market", "The square")}${sl("super", "Supermarket")}${sl("city", "City")}`;
   },
   look() {
-    return `<h3>Farm</h3>${act("newgame", "New game")}<div class="seg">${[["story", "Story"], ["free", "Free farm"]].map(([id, n]) => `<button data-a="farm:${id}" class="${FARM === id ? "on" : ""}">${n}</button>`).join("")}</div><p class="q">${FARM === "story" ? "You play the story of João Ribeiro. The free farm is another farm without a story." : "This is your farm without a story. The story of João Ribeiro has a farm of its own."} Both are saved.</p>${story && story.on ? act("skiptale", "Skip the childhood", false, "quiet") : `<h3>Valley</h3>${act("valley:new", "Move this farm to a new valley", false, "quiet")}${LAND ? act("valley:0", "Move it to the first valley", false, "quiet") : ""}<p class="q">Every new farm gets a valley of its own. If you move this one, your trees, people, vehicles and money come along.</p>`}${cloud.page(act)}<h3>How you play</h3><div class="seg">${Object.entries(walk.MODES).map(([id, n]) => `<button data-a="control:${id}" class="${walk.way === id ? "on" : ""}">${n}</button>`).join("")}</div><p class="q">${walk.me.tap ? "Keep your finger or the mouse button down and you go that way: near you walk, further away you run. Or tap a place to walk there, tap twice to run. Tap somebody or something to go there and use it. A vehicle drives towards your finger, and backward when you hold just behind it." : by.touch ? "Walk with the stick and look around with your finger." : "Walk with W A S D and look around with the mouse."}${walk.me.tap ? " Pinch or scroll to come closer. Turn two fingers, or drag with the right mouse button, to turn the camera left and right, and up and down to tilt it (or hold Z or X). On the map, tap a place to walk all the way." : ""} You can also change this by tapping your money at the top.</p>${walk.me.tap ? `<label class="sl"><span>Camera angle<b id="tiltis">${deg()}</b></span><input type="range" id="tilt" min="29" max="83" step="1" value="${parseInt(deg())}"></label>` : ""}`;
+    return `<h3>Farm</h3>${act("newgame", "New game")}<div class="seg">${[["story", "Story"], ["free", "Free farm"]].map(([id, n]) => `<button data-a="farm:${id}" class="${FARM === id ? "on" : ""}">${n}</button>`).join("")}</div><p class="q">${FARM === "story" ? "You play the story of João Ribeiro. The free farm is another farm without a story." : "This is your farm without a story. The story of João Ribeiro has a farm of its own."} Both are saved.</p>${story && story.on ? act("skiptale", "Skip the childhood", false, "quiet") : `<h3>Valley</h3>${act("valley:new", "Move this farm to a new valley", false, "quiet")}${LAND ? act("valley:0", "Move it to the first valley", false, "quiet") : ""}<p class="q">Every new farm gets a valley of its own. If you move this one, your trees, people, vehicles and money come along.</p>`}${cloud.page(act)}<h3>How you play</h3><div class="seg">${Object.entries(walk.MODES).map(([id, n]) => `<button data-a="control:${id}" class="${walk.way === id ? "on" : ""}">${n}</button>`).join("")}</div><p class="q">${walk.me.tap ? "Keep your finger or the mouse button down and you go that way: near you walk, further away you run. Or tap a place to walk there, tap twice to run. Tap somebody or something to go there and use it. A vehicle drives towards your finger, and backward when you hold just behind it." : by.touch ? "Walk with the stick and look around with your finger." : "Walk with W A S D and look around with the mouse."}${walk.me.tap ? " Pinch or scroll to come closer. Turn two fingers, or drag with the right mouse button, to turn the camera left and right, and up and down to tilt it (or hold Z or X). On the map, tap a place to walk all the way." : ""} You can also change this by tapping your money at the top.</p>${walk.me.tap ? `<label class="sl"><span>Camera angle<b id="tiltis">${deg()}</b></span><input type="range" id="tilt" min="29" max="83" step="1" value="${parseInt(deg())}"></label>` : ""}<p class="q"><a href="index.html">Samuel Reid Navarro</a></p>`;
   },
   people() {
     const s = S.s, b = S.beds(), f = S.family(); let h = `<p class="q">${s.workers.length} people, ${eur(s.workers.reduce((a, w) => a + S.wage(w), 0), 0)} a day. ${b[0]} of ${b[1]} beds for WWOOFers are taken.${s.coming.length ? ` On the way: ${s.coming.map(p => `${esc(p.name)} from ${esc(p.from)}`).join(", ")}.` : ""}</p>`;
@@ -156,16 +156,16 @@ const stick = D.longpole(), comb = D.shaker(); stick.visible = comb.visible = fa
 const game = body => ({ S, W, $, el: $("join"), play, eur, say, float, body, btn: (a, txt, c = "") => act(a, txt, false, c) });
 const best = () => { const e = me ? me.position : { x: 0, z: 0 }; return Object.values(S.s.trees).filter(t => !t.by && (t.kg > 6 && t.r > .3 || t.spread) && t.age > .35).sort((a, b) => { const d = t => { const q = slot(t.i); return Math.hypot(q.x - e.x, q.z - e.z) - t.kg * t.r * .2; }; return d(a) - d(b); })[0]; };
 /* picking (harvest/): it happens at the tree itself, in the middle of the valley, and everything else goes on meanwhile */
-const css = new Promise(ok => { const l = document.createElement("link"); l.id = "hvcss"; l.rel = "stylesheet"; l.href = "olival/harvest/harvest.css?h=9"; l.onload = l.onerror = ok; document.head.append(l); });
+const css = new Promise(ok => { const l = document.createElement("link"); l.id = "hvcss"; l.rel = "stylesheet"; l.href = "olival/harvest/harvest.css?h=10"; l.onload = l.onerror = ok; document.head.append(l); });
 let inside = null, owed = false; const STILL = location.hostname === "localhost" && location.hash === "#still";
 let seen = null; async function pick1(t) {
   t.by = -1; join = { k: "own", phase: "own", speed, step(dt) { if (inside) inside.tick(dt); }, draw() { }, end() { }, down() { }, move() { }, up() { } }; pickOut(null); if (open) tab(""); const s = S.s, tale = !!(story && story.on);
   const finish = r => { inside = null; document.body.classList.remove("picking"); W.ease(.6); t.by = 0; t.kg = r.left; t.net = r.net; t.spread = r.spread ? 1 : 0; if (t.kg + t.net < 1.5) { t.kg = t.net = t.r = t.spread = 0; } if (t.spread) { t.lie = r.lie; t.lay = ++s.uid; /* only the last few keep every olive in its place, the farm must stay small enough to save */ Object.values(s.trees).filter(q => q.lie).sort((a, b) => b.lay - a.lay).slice(4).forEach(q => delete q.lie); } else delete t.lie; if (r.kg > .3) { S.leave(t.i, r.kg); s.tidy = (s.tidy === undefined ? .6 : s.tidy) + (r.clean - (s.tidy === undefined ? .6 : s.tidy)) * Math.min(.7, r.kg / 45); for (const g of ["pick", "carry"]) S.cheer(g, r.kg / KG); } if (r.kg > .5) { s.mine.beat = 1; say(`${Math.round(r.kg)} kg stand in buckets under the tree. Now they have to go up to the farmyard.`); } speed = join.speed || 1; join = null; W.dirty = true; W.beat = 0; last = performance.now(); ui(true); save(); if (owed) { owed = false; snd.onback(); } };
   let G = null, l = null; try {
-    await css; const { harvest } = await import("./harvest/harvest.js?h=9"), view_ = { tilt: walk.me.tilt || .88, turn: walk.me.turn || 0, d: walk.way === "hold" ? 11 : 8.5 }; seen = null; G = W.invite(t.i, walk.me, me);
+    await css; const { harvest } = await import("./harvest/harvest.js?h=10"), view_ = { tilt: walk.tilt, turn: walk.me.turn || 0, d: walk.way === "hold" ? 11 : 8.5 }; seen = null; G = W.invite(t.i, walk.me, me);
     G.api = await harvest({ host: G.host, seed: seedOf(W.slots[t.i].v), kg: t.kg, net: t.net || 0, lie: t.lie, olives: tale ? 1500 : 3200, tale, body: me, pose: M.pose, poses: M, view: walk.way, look: view_, shaker: s.combs > 0, price: s.combs || tale ? "" : eur(COMB, 0), acid: c => S.acid(S.quality(t.r, .4, c)), onView: v => { seen = v; }, onLeave: q => { l = q; me.userData.left = [q.x + W.slots[t.i].x, q.z + W.slots[t.i].z]; me.userData.look = [q.yaw, -q.pitch]; }, still: STILL,
-      onDone: r => { W.farewell(G, l, me, r.spread); finish(r); if (seen && seen !== walk.way) walk.mode(seen); if (seen === "hold") { walk.me.tilt = view_.tilt; walk.me.turn = view_.turn; } } });
-    me.userData.bones[2].scale.setScalar(me.userData.head || 1); inside = G.api; document.body.classList.add("picking"); W.ease(.7);
+      onDone: r => { W.farewell(G, l, me, r.spread); finish(r); if (seen && seen !== walk.way) walk.mode(seen); if (walk.me.tap) { walk.lean(view_.tilt); walk.me.turn = Math.abs(Math.sin(view_.turn / 2)) < .1 ? 0 : view_.turn; } else if (l) walk.adopt(l.fingers || []); } });
+    me.userData.bones[2].scale.setScalar(me.userData.head || 1); inside = G.api; { const f = walk.fingers; walk.clear(); document.body.classList.add("picking"); inside.adopt(f); } W.ease(.7);
   }
   catch (e) { /* the phone cannot do it: the old way of picking */ console.error(e); const h = document.getElementById("hv"); if (h) h.remove(); if (G) W.farewell(G, null, me, false); inside = null; document.body.classList.remove("picking"); me.userData.left = null; walk.outside(); t.kg += t.net || 0; t.net = 0; S.took(t); join = { k: "tree", speed }; start(t); shown1("tree"); }
 }
@@ -311,7 +311,7 @@ function busyRects() { const now = performance.now(); if (busyAt.t < 0 || now - 
 function clear(x, y, hw, hh) { for (let turn = 0; turn < 4; turn++) { const r = busyRects().find(r => x + hw > r[0] && x - hw < r[2] && y + hh > r[1] && y - hh < r[3]); if (!r) break; const go = [[r[0] - hw - 1, y], [r[2] + hw + 1, y], [x, r[1] - hh - 1], [x, r[3] + hh + 1]].filter(([a, b]) => a > hw && a < W.w - hw && b > hh && b < W.h - hh).sort((a, b) => Math.hypot(a[0] - x, a[1] - y) - Math.hypot(b[0] - x, b[1] - y))[0]; if (!go) break; [x, y] = go; } return [x, y]; }
 function pointers() {
   const on = !join && !open && !cell.open && !map.open && W.eye, l = on ? targets() : []; for (const id of ["goal", "order", "way"]) {
-    const o = l.find(o => o.id === id); let n = flags[id]; if (!o) { if (n) n.hidden = true; continue; } if (!n) { n = flags[id] = document.createElement("div"); n.className = "aim"; n.innerHTML = "<b></b><i></i>"; $("tags").append(n); } n.hidden = false; n.style.setProperty("--c", o.c);
+    const o = l.find(o => o.id === id); let n = flags[id]; if (!o) { if (n) n.hidden = true; continue; } if (!n) { n = flags[id] = document.createElement("div"); n.className = "aim"; n.innerHTML = '<b></b><i><svg viewBox="0 0 18 34" width="18" height="34"><path d="M9 32.500L1.500 2 9 8.500 16.500 2z"/></svg></i>'; $("tags").append(n); } n.hidden = false; n.style.setProperty("--c", o.c);
     const y = height(o.x, o.z) + 3.1 + Math.min(9, o.d * .03), p = W.screen(o.x, y, o.z), m = 46, x0 = W.w < 700 ? 40 : 60, top = W.w < 700 ? 262 : 150, low = W.h - (W.w < 700 ? 190 : 90); let x, yy, out = !p || p[0] < x0 || p[0] > W.w - x0 || p[1] < top - 70 || p[1] > low;
     if (!out) { x = p[0]; yy = p[1]; n.style.setProperty("--r", "0deg"); } else { const dx = o.x - walk.me.x, dz = o.z - walk.me.z, a = Math.atan2(-dx, -dz) - W.eye.yaw, s = -Math.sin(a), c = Math.cos(a), k = Math.min((W.w / 2 - x0) / Math.max(.001, Math.abs(s)), ((low - top) / 2) / Math.max(.001, Math.abs(c))); x = W.w / 2 + s * k; yy = (low + top) / 2 - c * k; if (c < .15) { x = s < 0 ? x0 : W.w - x0; yy = (low + top) / 2; } n.style.setProperty("--r", (Math.atan2(s, c) * 180 / Math.PI + 180) + "deg"); }
     const h = `${id === "goal" ? "" : esc(o.name) + " "}${Math.round(o.d)} m`; if (n.h !== h) { n.h = h; n.firstChild.textContent = h; n.bw = n.firstChild.offsetWidth; }
@@ -320,7 +320,7 @@ function pointers() {
   }
   for (const id of ["goal", "order"]) { const o = l.find(o => o.id === id), h = o ? `${Math.round(o.d)} m` : ""; for (const e of $(id).querySelectorAll("em")) if (e.textContent !== h) e.textContent = h; }
 }
-$("rb").onclick = () => { walk.north(); $("rb").blur(); }; $("vb").onclick = () => { if (above.on) return; walk.next(); $("vb").blur(); }; $("nb").onclick = () => tab(open ? "" : "farm");
+$("ob").onclick = () => { $("ob").blur(); if (join || story && story.scene) return; if (walk.talk) walk.bye(true); if (map.open) map.show(false); tab(open === "look" ? "" : "look"); }; $("rb").onclick = () => { walk.north(); $("rb").blur(); }; $("vb").onclick = () => { if (above.on) return; walk.next(); $("vb").blur(); }; $("nb").onclick = () => tab(open ? "" : "farm");
 const cv = $("view"), pt = new Map(); let pinch = 0, drag = null; const mouse = e => e.pointerType === "mouse";
 /* the tree minigame, the same in every way of walking: a tap hits (with a shaker it shakes that limb), a finger that stays down and moves turns the camera round the tree, two fingers go in between the branches */
 const LOOK = { near: 1.3, far: 20, round: 10, hold: .6, slip: 10 };
@@ -341,7 +341,12 @@ cv.addEventListener("pointermove", e => {
   if (pt.size > 1) { const mid = () => { const [a, b] = [...pt.values()]; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.hypot(a[0] - b[0], a[1] - b[1])]; }, a = mid(); pt.set(e.pointerId, [x, y]); const b = mid(); if (pinch) { pan(b[0] - a[0], b[1] - a[1]); zoom(a[2] / Math.max(1, b[2]), b[0], b[1]); if (join.phase === "beat") knows.beat = 1; } pinch = b[2]; return; }
   pt.set(e.pointerId, [x, y]); if (!drag) return; const dx = x - p[0], dy = y - p[1]; drag.m += Math.hypot(dx, dy); if (drag.m > LOOK.slip) { spin(dx, dy); if (drag.m > 60 && join.phase === "beat") knows.beat = 1; drag.vx = (drag.vx || 0) + dx * 14; drag.vy = (drag.vy || 0) + dy * 14; }
 });
-const up = e => { if (grips.has(e.pointerId)) return letGo(e.pointerId); if (!join) return (above.on ? above : walk).up(e); pt.delete(e.pointerId); pinch = 0; const g = drag; drag = null; if (join.k === "tree") { if (g && e.type === "pointerup" && !pt.size) { if (g.m > LOOK.slip) join.glide = [g.vx || 0, g.vy || 0]; else if (!g.turn && g.t < LOOK.hold) hit(g.x, g.y); } } else join.up(); if (e.type === "pointerup") walk.drop(e); }; cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+/* a finger that lands on somebody's name sign turns the camera too; only a short tap is for the sign */
+let onTag = null, tagged = false; $("tags").addEventListener("pointerdown", e => { const n = e.target.closest("button"); if (!n || e.pointerType !== "touch" || join || above.on || walk.me.tap) return; try { cv.setPointerCapture(e.pointerId); } catch (x) { /* fine */ } const r = cv.getBoundingClientRect(); onTag = { id: e.pointerId, n, x: e.clientX, y: e.clientY }; tagged = true; walk.down({ pointerId: e.pointerId, button: 0, timeStamp: e.timeStamp, offsetX: e.clientX - r.left, offsetY: e.clientY - r.top }); });
+$("tags").addEventListener("touchend", e => { if (tagged && e.cancelable) e.preventDefault(); tagged = false; }, { passive: false });
+/* a finger that starts at the very edge is for the game, not for Safari's way back */
+cv.addEventListener("touchstart", e => { const x = e.changedTouches[0].clientX; if (e.cancelable && (x < 30 || x > innerWidth - 30)) e.preventDefault(); }, { passive: false });
+const up = e => { if (onTag && onTag.id === e.pointerId) { const t = onTag; onTag = null; if (e.type === "pointerup" && Math.hypot(e.clientX - t.x, e.clientY - t.y) < 9) { walk.drop(e); return t.n.click(); } } if (grips.has(e.pointerId)) return letGo(e.pointerId); if (!join) return (above.on ? above : walk).up(e); pt.delete(e.pointerId); pinch = 0; const g = drag; drag = null; if (join.k === "tree") { if (g && e.type === "pointerup" && !pt.size) { if (g.m > LOOK.slip) join.glide = [g.vx || 0, g.vy || 0]; else if (!g.turn && g.t < LOOK.hold) hit(g.x, g.y); } } else join.up(); if (e.type === "pointerup") walk.drop(e); }; cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
 cv.addEventListener("wheel", e => { e.preventDefault(); if (!join) return (above.on ? above : walk).wheel(e); if (join.k === "tree") zoom(Math.exp(e.deltaY * (e.ctrlKey ? .01 : .0012)), e.offsetX, e.offsetY); }, { passive: false }); cv.addEventListener("contextmenu", e => e.preventDefault());
 const held = {}; addEventListener("keydown", e => {
   if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || e.ctrlKey || e.metaKey || e.altKey || resting || story.scene) return; const k = e.key.toLowerCase(); if (k === "m" && !join && !walk.talk) return map.show(!map.open); if (k === "escape") { if (map.open) return map.show(false); if (join) return endJoin(); if (cell.open) return cell.show(false); if (open) return tab(""); if (above.on && !walk.talk) return above.show(false); } if (map.open) return; if (k === "t" && !join && !walk.talk && S.s.phone) return cell.show(!cell.open); if (k === "g" && !join && !walk.talk && S.s.sky) return above.show(!above.on); if (!join && (open || cell.open) && walk.menu.key(e)) return e.preventDefault(); if (above.on && !walk.talk && !join) { if (above.key(e, true)) return e.preventDefault(); } else if (!join && !open && !cell.open && walk.key(e, true)) { e.preventDefault(); return; }
