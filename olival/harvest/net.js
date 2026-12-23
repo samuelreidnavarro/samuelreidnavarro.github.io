@@ -1,79 +1,115 @@
-// the net: one piece of real cloth with a hole in the middle for the trunk and a slit from there to one side. The cloth finds its own wrinkles, but it runs on rails (aim()): folded in a pile round the trunk, walked out by its four corners, and lifted at the corners it is a funnel in which the olives roll into one heap
-import * as T from "./three.js?v=3"; import { noise, clamp, smooth } from "./util.js?h=14"; import { top, base } from "./land.js?h=14"; import { netMat } from "./mats.js?h=14";
+// the net: one piece of cloth with a hole in the middle for the trunk and a slit from there to one side. It is not simulated: every knot follows a prepared movement (aim()), a little late, so that it looks soft and costs almost nothing.
+// Folded in a pile round the trunk, walked out by its four corners; then four steps, a corner each: lift it, walk along the edge to the next one, and that side of the net is drawn in and drives the olives ahead of it. After the fourth everything lies in one heap
+import * as T from "./three.js?v=3"; import { noise, clamp, smooth } from "./util.js?h=15"; import { top, base } from "./land.js?h=15"; import { netMat } from "./mats.js?h=15";
 export const NU = 62, NV = 62, CELL = .1, LEN = (NU - 1) * CELL, WID = (NV - 1) * CELL;
 /* the missing cells: the hole in the middle for the trunk, and the slit from there to the edge on the left (-x) */
 const H0 = 28, H1 = 32, SL = 30; export const hole = (i, j) => i >= H0 && i <= H1 && j >= H0 && j <= H1, open = (i, j) => hole(i, j) || j === SL && i < H0;
-/* corners 0 to 3: (-x -z) (+x -z) (-x +z) (+x +z). LO: how far the folded pile reaches from the trunk, R: how far the net reaches when it is open. HEAP: where the olives go, seen from the trunk, on the lower side and not behind the slit */
-const CX = [-1, 1, -1, 1], CZ = [-1, -1, 1, 1], LO = .78, R = LEN / 2, FOLD = .4, HX = 1.3, HZ = -.6;
+/* corners 0 to 3: (-x -z) (+x -z) (-x +z) (+x +z), so k ^ 1 is the neighbour along x and k ^ 2 the one along z. LO: how far the folded pile reaches from the trunk, R: how far the open net reaches */
+const CX = [-1, 1, -1, 1], CZ = [-1, -1, 1, 1], LO = .78, R = LEN / 2, FOLD = .4;
+/* drawing in: F0 where the drawn-in side ends, seen from the trunk, BACK how deep it lies there in folds, LAST how far the last corner comes in, HEAP where the olives go (in the last corner) */
+const F0 = .12, BACK = .5, LAST = .42, HEAP = 1.35, back = L => BACK * (1 - Math.exp(-L / BACK)), front = f => R - f * (R - F0);
 const tv = new T.Vector3(); export class Net {
   constructor(scene, trunk) {
-    const n = NU * NV; this.trunk = trunk; this.p = new Float32Array(n * 3); this.q = new Float32Array(n * 3); this.n = new Float32Array(n * 3); this.load = new Float32Array(n); this.lift = new Float32Array(n); this.lay = new Float32Array(n); this.outs = [0, 0, 0, 0]; this.ups = [0, 0, 0, 0]; this.wants = [0, 0, 0, 0]; this.did = [0, 0, 0, 0]; this.grip = null; this.goals = new Float32Array(n * 4); this.gy = new Float32Array(n); this.was = new Float32Array(n * 3); this.v = new Float32Array(n * 3); this.awake = 200;
-    const id = (i, j) => j * NU + i, cell = (i, j) => i >= 0 && j >= 0 && i < NU - 1 && j < NV - 1 && !open(i, j), sx = (i, j) => cell(i, j) || cell(i, j - 1), sz = (i, j) => cell(i, j) || cell(i - 1, j); this.dead = new Uint8Array(n); this.bl = new Float32Array(n * 4); this.nb = new Uint16Array(n * 4);
-    for (let j = 0, k = 0; j < NV; j++) for (let i = 0; i < NU; i++, k++) { const a = i / (NU - 1), b = j / (NV - 1); this.bl.set([(1 - a) * (1 - b), a * (1 - b), (1 - a) * b, a * b], k * 4); if (!cell(i, j) && !cell(i - 1, j) && !cell(i, j - 1) && !cell(i - 1, j - 1)) this.dead[k] = 1; this.nb.set([sx(i - 1, j) && i ? k - 1 : k, sx(i, j) && i < NU - 1 ? k + 1 : k, sz(i, j - 1) && j ? k - NU : k, sz(i, j) && j < NV - 1 ? k + NU : k], k * 4); }
-    this.aim(); for (let k = 0; k < n; k++) for (let c = 0; c < 3; c++) this.p[k * 3 + c] = this.goals[k * 4 + c];
-    this.q.set(this.p); const L = [], add = (a, b, r, s) => L.push([a, b, r, s]); const D = CELL * Math.SQRT2;
-    for (let j = 0; j < NV; j++) for (let i = 0; i < NU; i++) { if (i && sx(i - 1, j)) add(id(i - 1, j), id(i, j), CELL, 1); if (j && sz(i, j - 1)) add(id(i, j - 1), id(i, j), CELL, 1); if (cell(i - 1, j - 1)) { add(id(i - 1, j - 1), id(i, j), D, .22); add(id(i, j - 1), id(i - 1, j), D, .22); } if (i > 1 && sx(i - 1, j) && sx(i - 2, j)) add(id(i - 2, j), id(i, j), CELL * 2, .05); if (j > 1 && sz(i, j - 1) && sz(i, j - 2)) add(id(i, j - 2), id(i, j), CELL * 2, .05); }
-    for (let i = L.length - 1; i > 0; i--) { const j = (i * 7919 + 13) % (i + 1); [L[i], L[j]] = [L[j], L[i]]; } this.A = Uint16Array.from(L, l => l[0]); this.B = Uint16Array.from(L, l => l[1]); this.Rl = Float32Array.from(L, l => l[2]); this.K = Float32Array.from(L, l => l[3] * .5);
-    const g = this.g = new T.BufferGeometry(), I = [], cu = [], he = []; for (let j = 0; j < NV; j++) for (let i = 0; i < NU; i++) { cu.push(i * CELL, j * CELL); he.push(cell(i, j) && cell(i - 1, j) && cell(i, j - 1) && cell(i - 1, j - 1) ? 0 : 1); if (cell(i - 1, j - 1)) { const k = id(i, j); I.push(k, k - 1, k - NU, k - 1, k - NU - 1, k - NU); } } this.at = new T.BufferAttribute(this.p, 3); this.an = new T.BufferAttribute(this.n, 3); this.at.usage = this.an.usage = T.DynamicDrawUsage; g.setAttribute("position", this.at); g.setAttribute("normal", this.an); g.setAttribute("cu", new T.Float32BufferAttribute(cu, 2)); g.setAttribute("hem", new T.Float32BufferAttribute(he, 1)); g.setIndex(I);
-    const m = netMat(); m.userData.size.value.set(LEN, WID); this.mesh = new T.Mesh(g, m); this.mesh.castShadow = this.mesh.receiveShadow = true; this.mesh.frustumCulled = false; this.mesh.renderOrder = 2; const inv = new T.MeshDepthMaterial({ side: T.DoubleSide }); this.mesh.customDepthMaterial = inv; inv.alphaHash = true; inv.opacity = .72; scene.add(this.mesh); this.normals(); this.lifted();
+    const n = NU * NV; this.trunk = trunk; this.p = new Float32Array(n * 3); this.n = new Float32Array(n * 3); this.goals = new Float32Array(n * 3); this.outs = [0, 0, 0, 0]; this.fx = [0, 0, 0, 0]; this.fz = [0, 0, 0, 0]; this.did = []; this.part = null; this.high = 0; this.heaped = false; this.grip = null; this.awake = 1;
+    const id = (i, j) => j * NU + i, cell = (i, j) => i >= 0 && j >= 0 && i < NU - 1 && j < NV - 1 && !open(i, j), sx = (i, j) => cell(i, j) || cell(i, j - 1), sz = (i, j) => cell(i, j) || cell(i - 1, j); this.dead = new Uint8Array(n); this.bl = new Float32Array(n * 4); this.nb = new Uint16Array(n * 4); this.bump = new Float32Array(n);
+    for (let j = 0, k = 0; j < NV; j++) for (let i = 0; i < NU; i++, k++) { const a = i / (NU - 1), b = j / (NV - 1), h = noise(i * .26 + 31, j * .26), h2 = noise(i * .7 + 3, j * .7); /* it lies on the ground (Samuel), only the flattened grass keeps it off by a finger */ this.bump[k] = .006 + .035 * h * h2 + .012 * h2; this.bl.set([(1 - a) * (1 - b), a * (1 - b), (1 - a) * b, a * b], k * 4); if (!cell(i, j) && !cell(i - 1, j) && !cell(i, j - 1) && !cell(i - 1, j - 1)) this.dead[k] = 1; this.nb.set([sx(i - 1, j) && i ? k - 1 : k, sx(i, j) && i < NU - 1 ? k + 1 : k, sz(i, j - 1) && j ? k - NU : k, sz(i, j) && j < NV - 1 ? k + NU : k], k * 4); }
+    const g = this.g = new T.BufferGeometry(), I = [], cu = [], he = []; for (let j = 0; j < NV; j++) for (let i = 0; i < NU; i++) { cu.push(i * CELL, j * CELL); he.push(cell(i, j) && cell(i - 1, j) && cell(i, j - 1) && cell(i - 1, j - 1) ? 0 : 1); if (cell(i - 1, j - 1)) { const k = id(i, j); I.push(k, k - 1, k - NU, k - 1, k - NU - 1, k - NU); } } this.tri = Uint16Array.from(I); this.at = new T.BufferAttribute(this.p, 3); this.an = new T.BufferAttribute(this.n, 3); this.at.usage = this.an.usage = T.DynamicDrawUsage; g.setAttribute("position", this.at); g.setAttribute("normal", this.an); g.setAttribute("cu", new T.Float32BufferAttribute(cu, 2)); g.setAttribute("hem", new T.Float32BufferAttribute(he, 1)); g.setIndex(I);
+    const m = netMat(); m.userData.size.value.set(LEN, WID); this.mesh = new T.Mesh(g, m); this.mesh.castShadow = this.mesh.receiveShadow = true; this.mesh.frustumCulled = false; this.mesh.renderOrder = 2; const inv = new T.MeshDepthMaterial({ side: T.DoubleSide }); this.mesh.customDepthMaterial = inv; inv.alphaHash = true; inv.opacity = .72; scene.add(this.mesh); this.jump();
   }
-  /* how far it is out: at every corner, and the furthest */
-  get out() { return Math.min(...this.outs); } get wide() { return Math.max(...this.outs); } get up() { return Math.max(...this.ups); }
-  /* tufts and leaves of grass keep it a little off the ground, everywhere a bit different; folds lie on top of each other */
-  lifted() { const p = this.p; for (let k = 0; k < NU * NV; k++) { const x = p[k * 3], z = p[k * 3 + 2], h = noise(x * 2.6 + 31, z * 2.6), h2 = noise(x * 7 + 3, z * 7); this.lift[k] = .012 + .085 * h * h * h2 * 2 + .025 * h2 + this.lay[k]; } }
-  /* where every knot would like to be: x, y, z and how strongly. outs: how far each corner is walked out (0: folded in a pile round the trunk). ups: how high each corner is lifted: with all four up the net is one funnel that ends at the heap. grip: the corner in your hands */
+  /* how far it is out: at the corner that is least and most */
+  get out() { return Math.min(...this.outs); } get wide() { return Math.max(...this.outs); } get up() { return this.high; }
+  /* ---- the four steps ---- */
+  /* which corners can be lifted now, whatever order you choose: those that still have a neighbour to go to, and never one that would cut the rest in two */
+  choices() { if (this.heaped || this.out < 1) return []; if (this.part) return [this.part.k]; const u = [0, 1, 2, 3].filter(k => !this.did.includes(k)); return u.length === 3 ? u.filter(k => u.includes(k ^ 1) !== u.includes(k ^ 2)) : u; }
+  /* the corner it goes to; the last one goes inwards (-1) */
+  next(k) { const f = q => q !== k && !this.did.includes(q); return f(k ^ 1) ? k ^ 1 : f(k ^ 2) ? k ^ 2 : -1; }
+  begin(k) { if (!this.part) { const to = this.next(k); this.part = { k, to, u: 0, ax: to < 0 ? 2 : to === (k ^ 1) ? 0 : 1 }; } this.lifted = true; return this.part; }
+  /* corner k's folds for a step that has come as far as u. What was drawn in before on that side comes along */
+  fold(q, u) { const { k, ax } = q; if (ax === 2) { this.fx[k] = this.fz[k] = u * LAST; return; } const f = ax ? this.fz : this.fx, m = k ^ (ax ? 1 : 2); f[k] = u; if (this.did.includes(m)) f[m] = Math.max(f[m], u); }
+  finish() { const q = this.part; this.fold(q, 1); this.did.push(q.k); this.part = null; this.done = q; this.lifted = false; this.grip = null; this.awake = 40; if (this.did.length === 4) this.heaped = true; return q; }
+  release() { this.lifted = false; this.grip = null; this.awake = 40; }
+  /* the net lies open again */
+  spread() { this.did = []; this.part = this.done = null; this.heaped = false; this.lifted = false; this.opening = true; this.awake = 40; }
+  /* as it was left: which corners were done, one after the other */
+  replay(l) { for (const k of l) { if (!this.choices().includes(k)) break; this.begin(k); this.finish(); } this.done = null; this.jump(); }
+  /* how far a place is on the way of the step, 0 to 1 */
+  way(x, z) { const q = this.part, a = (x - this.trunk.x) * CX[q.k], b = (z - this.trunk.z) * CZ[q.k], c = q.ax === 2 ? (a + b) / 2 : q.ax ? b : a; let L = 0; for (let i = 0; i < 5; i++) L = Math.max(0, R - c + back(L)); return clamp(L / (R - F0) / (q.ax === 2 ? LAST : 1)); }
+  /* where the hand is, or has to go (u = 1) */
+  hand(o, u) { const q = this.part, L = u * (q.ax === 2 ? LAST : 1) * (R - F0), c = R - L + back(L), x = this.trunk.x + CX[q.k] * (q.ax === 1 ? this.side(0) : c), z = this.trunk.z + CZ[q.k] * (q.ax === 0 ? this.side(1) : c); return o.set(x, top(x, z), z); }
+  side(ax) { const f = (ax ? this.fz : this.fx)[this.part.k], L = f * (R - F0); return R - L + back(L); }
+  heap(o) { const k = this.heaped ? this.did[3] : this.part && this.part.ax === 2 ? this.part.k : 3, x = this.trunk.x + CX[k] * HEAP, z = this.trunk.z + CZ[k] * HEAP; return o.set(x, top(x, z), z); }
+  /* how much of a fold there is at a place across: the one corner's here, the other's there */
+  static mixed(f, a, b, c) { return f[a] === f[b] ? f[a] : f[a] + (f[b] - f[a]) * smooth(-.42, .42, c); }
+  /* where every knot belongs at this moment */
   aim() {
-    const g = this.goals, { outs, ups, bl, trunk } = this, ox = trunk.x, oz = trunk.z, hx = ox + HX, hz = oz + HZ, hy = top(hx, hz), G = this.grip, flat = outs.every(o => o >= 1), peak = Math.max(...ups), high = peak > 0;
-    for (let j = 0, k = 0, e = 0; j < NV; j++) for (let i = 0; i < NU; i++, k++, e += 4) {
-      const X = i * CELL - R, Z = j * CELL - R, b = k * 4; let ax = Math.abs(X), az = Math.abs(Z), m = 0, w = .05, wy = 0;
-      if (!flat) { const E = LO + (outs[0] * bl[b] + outs[1] * bl[b + 1] + outs[2] * bl[b + 2] + outs[3] * bl[b + 3]) * (R - LO); if (ax > E) { const f = (ax - E) / FOLD, q = Math.floor(f); ax = E - (q % 2 ? 1 - f + q : f - q) * FOLD * .92; m += q + 1; } if (az > E) { const f = (az - E) / FOLD, q = Math.floor(f); az = E - (q % 2 ? 1 - f + q : f - q) * FOLD * .92; m += q + 1; } if (m) { w = .3; wy = .06; } }
-      this.lay[k] = m * .011; let x = X < 0 ? -ax : ax, z = Z < 0 ? -az : az; const far = Math.max(Math.abs(X), Math.abs(Z));
-      /* the two sides of the slit lie one over the other */ if (!m && X < -.25 && az < .7) { z -= Math.sign(Z) * .085 * (1 - (az - .05) / .65) * Math.min(1, (-X - .25) / .4); w = .2; if (Z > 0 && az < .2) this.lay[k] = .012; }
-      let A = 0; if (high) { A = ups[0] * bl[b] + ups[1] * bl[b + 1] + ups[2] * bl[b + 2] + ups[3] * bl[b + 3]; /* the rest of the net comes up a little too, or the olives would run off the lower edge */ A = Math.max(A, .35 * peak + .65 * A); const s = 1 - .055 * A; x *= s; z *= s; }
-      x += ox; z += oz; let y = top(x, z) + .02 + this.lay[k];
-      /* a collar round the trunk, so that nothing rolls into the hole */ if (far < .6) { y += .13 * (1 - Math.max(0, far - .25) / .35); wy = Math.max(wy, .25); }
-      if (A > 0) { const d = Math.hypot(x - hx, z - hz), h = .29 * d + .36 * (1 - Math.exp(-d / .45)), a = Math.min(1, A * 1.15); y += Math.max(0, hy + .02 + h - y) * a; w = Math.max(w, .05 + .25 * A); wy = Math.max(wy, .35 * Math.min(1, A * 3)); }
-      if (G) { const c = G.k, dx = X - CX[c] * R, dz = Z - CZ[c] * R, f = G.s * Math.exp(-(dx * dx + dz * dz) / .5); if (f > .01) { x += (G.x + dx * .8 - x) * f; z += (G.z + dz * .8 - z) * f; y += (Math.max(G.y - .25 * Math.hypot(dx, dz), y) - y) * f; w = Math.max(w, .4 * f); wy = Math.max(wy, .4 * f); } }
-      g[e] = x; g[e + 1] = y; g[e + 2] = z; g[e + 3] = w; this.gy[k] = wy;
+    const g = this.goals, { outs, fx, fz, bl, trunk, bump } = this, ox = trunk.x, oz = trunk.z, G = this.grip, flat = outs.every(o => o >= 1), q = this.part || this.done, up = this.high, tr = trunk.r + .03;
+    for (let j = 0, k = 0, e = 0; j < NV; j++) for (let i = 0; i < NU; i++, k++, e += 3) {
+      const X = i * CELL - R, Z = j * CELL - R, b = k * 4, sx = X < 0 ? 0 : 1, sz = Z < 0 ? 0 : 2; let ax = Math.abs(X), az = Math.abs(Z), m = 0, y = bump[k], hx = 0, hz = 0;
+      if (!flat) { const E = LO + (outs[0] * bl[b] + outs[1] * bl[b + 1] + outs[2] * bl[b + 2] + outs[3] * bl[b + 3]) * (R - LO); if (ax > E) { const f = (ax - E) / FOLD, n = Math.floor(f); ax = E - (n % 2 ? 1 - f + n : f - n) * FOLD * .92; m += n + 1; } if (az > E) { const f = (az - E) / FOLD, n = Math.floor(f); az = E - (n % 2 ? 1 - f + n : f - n) * FOLD * .92; m += n + 1; } y += m * .011; if (m) y += .02 * Math.sin(X * 9 + Z * 7) * Math.min(1, m); }
+      else { /* drawn in: what lies behind the front is pushed together into folds */
+        const f1 = Net.mixed(fx, sx, sx + 2, Z), f2 = Net.mixed(fz, sz, sz + 1, X); let c = 0;
+        if (f1 > 0) { const F = front(f1), L = R - F, d = ax - F; if (d > 0) { const w = back(L) / L; hx = d / L; c = 1 - w; const h = noise(Z * 1.9 + 5, d * 1.1), t = d * 12 + 9 * h + Z * 1.4; ax = F + d * w + c * (.045 * Math.cos(t) + .09 * (noise(Z * 1.6 + 40, 2) - .5)) * Math.min(1, d * 3); y += c * (.02 + .10 * noise(Z * 2.7 + 9, d * 2.2) * (.55 + .45 * Math.sin(t))) * Math.min(1, d * 5); } }
+        if (f2 > 0) { const F = front(f2), L = R - F, d = az - F; if (d > 0) { const w = back(L) / L; hz = d / L; const c2 = 1 - w; const h = noise(X * 1.9 + 15, d * 1.1), t = d * 12 + 9 * h + X * 1.4; az = F + d * w + c2 * (.045 * Math.cos(t) + .09 * (noise(X * 1.6 + 70, 2) - .5)) * Math.min(1, d * 3); y += c2 * (.02 + .10 * noise(X * 2.7 + 19, d * 2.2) * (.55 + .45 * Math.sin(t))) * Math.min(1, d * 5); } }
+      }
+      let x = X < 0 ? -ax : ax, z = Z < 0 ? -az : az; const far = Math.max(Math.abs(X), Math.abs(Z));
+      /* the two sides of the slit lie one over the other */ if (!m && X < -.25 && Math.abs(Z) < .7) { z -= Math.sign(Z) * .085 * (1 - (Math.abs(Z) - .05) / .65) * Math.min(1, (-X - .25) / .4); if (Z > 0 && Z < .2) y += .012; }
+      { const d = Math.hypot(x, z); if (d < tr) { const s = tr / (d + 1e-4); x *= s; z *= s; } } x += ox; z += oz; y += top(x, z) + .01;
+      /* a collar round the trunk, so that nothing rolls into the hole */ if (far < .6) y += .04 * (1 - Math.max(0, far - .25) / .35);
+      /* the lifted side rises from the front to the hand */ if (up > 0 && q) { const h = q.ax === 2 ? Math.max(hx, hz) : q.ax ? hz : hx, mine = q.ax === 2 ? sx + sz === q.k : q.ax ? sz === (q.k & 2) : sx === (q.k & 1); if (h > 0 && mine) { const t = q.ax === 2 ? 1 : clamp((q.ax ? X * CX[q.k] : Z * CZ[q.k]) / R); y += up * .95 * Math.pow(h, 1.25) * (.2 + .8 * smooth(-.1, 1, t)); } }
+      if (G) { const c = G.k, dx = X - CX[c] * R, dz = Z - CZ[c] * R, r2 = dx * dx + dz * dz; if (r2 < 1.6) { const f = G.s * Math.exp(-r2 / .3); x += (G.x + dx * .7 - x) * f; z += (G.z + dz * .7 - z) * f; y += (Math.max(G.y - .3 * Math.sqrt(r2), y) - y) * f; } }
+      g[e] = x; g[e + 1] = y; g[e + 2] = z;
     }
   }
-  /* put it down at once as it was left */
-  set(out) { this.outs = Array.isArray(out) ? out.slice() : [out, out, out, out]; this.aim(); for (let k = 0; k < NU * NV; k++) for (let c = 0; c < 3; c++) this.p[k * 3 + c] = this.goals[k * 4 + c]; this.q.set(this.p); this.lifted(); this.awake = 60; this.alone = 0; this.moved = true; }
-  /* a corner, the place it belongs to, and the heap */
+  /* everything at its place at once */
+  jump() { this.aim(); this.p.set(this.goals); this.awake = 3; this.moved = true; }
+  set(out) { this.outs = Array.isArray(out) ? out.slice() : [out, out, out, out]; this.jump(); }
+  /* a corner, and the place it belongs to */
   edge(o, k) { const e = ((k > 1 ? NV - 1 : 0) * NU + (k % 2 ? NU - 1 : 0)) * 3; return o.set(this.p[e], this.p[e + 1], this.p[e + 2]); }
   place(o, k) { const x = this.trunk.x + CX[k] * R, z = this.trunk.z + CZ[k] * R; return o.set(x, top(x, z), z); }
-  heap(o) { const x = this.trunk.x + HX, z = this.trunk.z + HZ; return o.set(x, top(x, z), z); }
   /* how far from the trunk towards corner k a place is, 0 to 1 between the pile and the open net */
   along(k, x, z) { return (((x - this.trunk.x) * CX[k] + (z - this.trunk.z) * CZ[k]) / 2 - LO) / (R - LO); }
-  /* how much a place belongs to corner k */
-  share(k, x, z) { const a = clamp((x - this.trunk.x) / R / 2 + .5), b = clamp((z - this.trunk.z) / R / 2 + .5); return (k % 2 ? a : 1 - a) * (k > 1 ? b : 1 - b); }
-  /* corner k in the hand at x, z: it stays near its way, whatever you do */
-  hold(k, x, z, y, t, dt) { const lim = .9, d = LO + t * (R - LO), rx = this.trunk.x + CX[k] * d, rz = this.trunk.z + CZ[k] * d; let dx = x - rx, dz = z - rz; const m = Math.hypot(dx, dz); if (m > lim) { dx *= lim / m; dz *= lim / m; } const G = this.grip || (this.grip = { k, s: 0, x: rx, z: rz, y: 0 }); if (G.k !== k) Object.assign(G, { k, s: 0 }); const f = Math.min(1, dt * 9); if (G.s === 0) { this.edge(tv, k); G.x = tv.x; G.z = tv.z; } G.s = Math.min(1, G.s + dt * 5); G.x += (rx + dx - G.x) * f; G.z += (rz + dz - G.z) * f; G.y = y; }
+  /* corner k in the hand at x, z: it stays near its way (rx, rz), whatever you do */
+  hold(k, x, z, y, rx, rz, dt) { const lim = .5; let dx = x - rx, dz = z - rz; const m = Math.hypot(dx, dz); if (m > lim) { dx *= lim / m; dz *= lim / m; } let G = this.grip; if (!G || G.k !== k) { this.edge(tv, k); G = this.grip = { k, s: 0, x: tv.x, z: tv.z, y: tv.y }; } const f = 1 - Math.exp(-dt * 9); G.s = Math.min(1, G.s + dt * 4); G.x += (rx + dx - G.x) * f; G.z += (rz + dz - G.z) * f; G.y += (y - G.y) * f; }
+  pull(k, x, z, y, dt) { const d = LO + this.outs[k] * (R - LO); this.hold(k, x, z, y, this.trunk.x + CX[k] * d, this.trunk.z + CZ[k] * d, dt); }
   step(dt) {
-    const { ups, wants } = this, off = ups.some((u, k) => u !== wants[k]), up = this.up; if (!this.grip && !off && this.awake <= 0) return false; const busy = !!this.grip || off || up > .5; if (off) for (let k = 0; k < 4; k++) { const d = wants[k] - ups[k], m = dt * (d > 0 ? .9 : .8); ups[k] += clamp(d, -m, m); } this.aim(); this.alone = busy ? 0 : (this.alone || 0) + dt;
-    const calm = Math.max(0, 1 - Math.max(0, this.alone - .9) * .35), pw = dt * 60, tr0 = this.dt ? Math.min(2, dt / this.dt) : 1, fx = Math.pow(.975 * (.45 + .55 * calm), pw) * tr0, fy = Math.pow(.985 * (.45 + .55 * calm), pw) * tr0, p = this.p, q = this.q, n = NU * NV, A = this.A, B = this.B, Rl = this.Rl, K = this.K, g = -9.8 * dt * dt, ld = this.load; this.dt = dt; const soft = up > .02 ? .08 : .45, was = this.was, V = this.v; was.set(p); let mv = 0; const tx = this.trunk.x, tz = this.trunk.z, tr = this.trunk.r; if ((this.tick = (this.tick || 0) + 1) % 6 === 0) this.lifted();
-    for (let k = 0, e = 0; k < n; k++, e += 3) { const vx = (p[e] - q[e]) * fx, vy = (p[e + 1] - q[e + 1]) * fy, vz = (p[e + 2] - q[e + 2]) * fx; q[e] = p[e]; q[e + 1] = p[e + 1]; q[e + 2] = p[e + 2]; p[e] += vx; p[e + 1] += vy + g; p[e + 2] += vz; }
-    for (let it = 0; it < 7; it++) {
-      for (let c = 0; c < A.length; c++) { const a = A[c] * 3, b = B[c] * 3, dx = p[b] - p[a], dy = p[b + 1] - p[a + 1], dz = p[b + 2] - p[a + 2], d = Math.sqrt(dx * dx + dy * dy + dz * dz) + 1e-7, r = Rl[c]; let f = (d - r) / d * K[c]; if (d < r) f *= soft; p[a] += dx * f; p[a + 1] += dy * f; p[a + 2] += dz * f; p[b] -= dx * f; p[b + 1] -= dy * f; p[b + 2] -= dz * f; }
-    }
-    { const G = this.goals, gy = this.gy; for (let k = 0, e = 0, f = 0; k < n; k++, e += 3, f += 4) { const w = 1 - Math.pow(1 - G[f + 3], pw), wy = gy[k] ? 1 - Math.pow(1 - gy[k], pw) : 0, dx = (G[f] - p[e]) * w, dy = (G[f + 1] - p[e + 1]) * wy, dz = (G[f + 2] - p[e + 2]) * w; p[e] += dx; p[e + 1] += dy; p[e + 2] += dz; /* led, not thrown */ q[e] += dx * .8; q[e + 1] += dy * .8; q[e + 2] += dz * .8; } }
-    for (let k = 0, e = 0; k < n; k++, e += 3) {
-      const x = p[e], z = p[e + 2], w = ld[k], y = top(x, z) + Math.max(.006, this.lift[k] - w * .02); if (p[e + 1] < y) { p[e + 1] = y; const fr = w > .1 ? .75 : .55; p[e] -= (p[e] - q[e]) * fr; p[e + 2] -= (p[e + 2] - q[e + 2]) * fr; if (q[e + 1] < y) q[e + 1] = y; } else if (w > 0) p[e + 1] -= Math.min(.004, w * .0006);
-      const dx = p[e] - tx, dz = p[e + 2] - tz, d = dx * dx + dz * dz; if (d < tr * tr && p[e + 1] < this.trunk.top) { const s = tr / (Math.sqrt(d) + 1e-5); p[e] = tx + dx * s; p[e + 2] = tz + dz * s; }
-      const m = Math.abs(p[e] - q[e]) + Math.abs(p[e + 1] - q[e + 1]) + Math.abs(p[e + 2] - q[e + 2]); if (m > .06) { /* never faster than the eye can follow */ const s = .06 / m; q[e] = p[e] - (p[e] - q[e]) * s; q[e + 1] = p[e + 1] - (p[e + 1] - q[e + 1]) * s; q[e + 2] = p[e + 2] - (p[e + 2] - q[e + 2]) * s; } if (m > mv) mv = m; ld[k] = w * .96;
-    }
-    /* how fast it really moves, for what lies on it */ for (let e = 0; e < n * 3; e++) V[e] = (p[e] - was[e]) / dt;
-    this.awake = busy || mv > .0022 ? 60 : this.awake - 1; if (this.alone > 4) { this.awake = 0; q.set(p); } this.moved = true; return true;
+    const want = this.lifted ? 1 : 0; if (this.high !== want) { this.high = clamp(this.high + clamp(want - this.high, -dt * 1.7, dt * 2.2)); this.awake = 40; } if (!this.high && !this.part) this.done = null;
+    if (this.opening) { let on = 0; for (const f of [this.fx, this.fz]) for (let k = 0; k < 4; k++) { f[k] = Math.max(0, f[k] - dt * .9); if (f[k]) on = 1; } this.awake = 40; if (!on) this.opening = false; }
+    if (this.grip) this.awake = 40; if (this.awake <= 0) return false; this.awake--; this.aim(); const p = this.p, g = this.goals, f = 1 - Math.exp(-dt * 13); for (let e = 0; e < p.length; e++) p[e] += (g[e] - p[e]) * f; if (!this.awake) p.set(g); return this.moved = true;
   }
   normals() { const p = this.p, n = this.n, nb = this.nb; for (let e = 0, k = 0; e < NU * NV * 4; e += 4, k += 3) { const l = nb[e] * 3, r = nb[e + 1] * 3, u = nb[e + 2] * 3, d = nb[e + 3] * 3, ax = p[r] - p[l], ay = p[r + 1] - p[l + 1], az = p[r + 2] - p[l + 2], bx = p[d] - p[u], by = p[d + 1] - p[u + 1], bz = p[d + 2] - p[u + 2]; let x = by * az - bz * ay, y = bz * ax - bx * az, z = bx * ay - by * ax; const m = Math.sqrt(x * x + y * y + z * z) + 1e-9; n[k] = x / m; n[k + 1] = y / m; n[k + 2] = z / m; } }
   draw() { if (!this.moved) return; this.moved = false; this.normals(); this.at.needsUpdate = this.an.needsUpdate = true; }
+  /* ---- the olives on it, driven by the front. B: all that lies about; cover: how high the net is ---- */
+  drive(B, cover, dt) {
+    const q = this.part || this.done, { x: ox, z: oz } = this.trunk, tr = this.trunk.r + .07; let busy = 0; if (this.slots) return this.still ? 0 : this.pile(B, cover, dt);
+    const f = q && (q.ax ? this.fz : this.fx), a = 1 - Math.exp(-dt * 7), lim = 2.4 * dt, ease = 1 - Math.exp(-dt * 18);
+    for (let i = 0; i < B.n; i++) {
+      if (B.net[i] < 0 || B.st[i] !== 1 && B.st[i] !== 2) continue; let x = B.x[i], z = B.z[i], mv = 0;
+      if (q && q.ax < 2) { const s = q.ax ? CZ[q.k] : CX[q.k], w = Net.mixed(f, q.ax ? q.k & 2 : q.k & 1, q.ax ? (q.k & 2) + 1 : (q.k & 1) + 2, q.ax ? x - ox : z - oz); if (w > 0) { const r = (i * .61803399) % 1, c = ((q.ax ? z - oz : x - ox)) * s, to = front(w) - .05 - .62 * r * Math.sqrt(r); if (c > to + .002) { mv = -Math.min(lim, (c - to) * a) * s; if (q.ax) z += mv; else x += mv; const dx = x - ox, dz = z - oz, d = Math.hypot(dx, dz); if (d < tr) { x = ox + dx / (d + 1e-5) * tr; z = oz + dz / (d + 1e-5) * tr; } } } }
+      const h = cover.surf(x, z); if (h < -50) { if (mv) continue; B.st[i] = 1; B.net[i] = -1; B.rest[i] = 0; continue; } const r = B.rad[i], y = h + r, hop = mv ? Math.abs(mv) / lim * .012 * Math.abs(Math.sin(i + B.x[i] * 40 + B.z[i] * 40)) : 0; if (mv) { busy++; B.st[i] = 2; B.vx[i] = B.vy[i] = B.vz[i] = 0; if (i < B.N) B.turn(i, q.ax ? 1 : 0, 0, q.ax ? 0 : -1, mv / r * .7); else B.turn(i, 1, .4, .6, mv * 6); } else if (Math.abs(B.y[i] - y) < .001 || B.st[i] === 1) continue;
+      B.x[i] = x; B.z[i] = z; B.y[i] = B.y[i] < y ? y + hop : B.y[i] + (y + hop - B.y[i]) * ease; B.put(i);
+    }
+    B.dirty = true; return busy;
+  }
+  /* the last corner: every olive gets its place in the heap, and rolls there as you walk */
+  gather(B, cover) {
+    const c = this.heap(new T.Vector3()), l = [], d = []; for (let i = 0; i < B.n; i++) if (B.net[i] >= 0 && (B.st[i] === 1 || B.st[i] === 2)) (i < B.N ? l : d).push(i); const dist = i => (B.x[i] - c.x) ** 2 + (B.z[i] - c.z) ** 2; l.sort((a, b) => dist(a) - dist(b));
+    const S = .0212, H = .0165, SLOPE = .42, count = r => Math.floor(r * r / (S * S) * 3.3); let r0 = .06; for (; r0 < .8; r0 += .004) { let n = 0; for (let r = r0; r > 0; r -= H / SLOPE) n += count(r) || 1; if (n >= l.length) break; } const P = []; for (let r = r0, y = 0; r > 0 && P.length < l.length; r -= H / SLOPE, y += H) { const n = count(r) || 1; for (let j = 0; j < n && P.length < l.length; j++) { const a = j * 2.39996 + y * 700, q = Math.sqrt((j + .5) / n) * r, w = .006 * Math.sin(j * 7.7 + y * 900); P.push([c.x + Math.cos(a) * q + w, y, c.z + Math.sin(a) * q - w]); } }
+    const tall = (x, z) => { let y = 0; for (const p of P) if (p[1] > y && Math.abs(p[0] - x) < .026 && Math.abs(p[2] - z) < .026) y = p[1]; return y; }, slots = this.slots = new Map(); this.mound = { x: c.x, y: c.y, z: c.z, r: r0, h: r0 * SLOPE, got: l, dirt: [], lost: [] }; const set = (i, x, y, z, k) => slots.set(i, [B.x[i], B.z[i], x, Math.max(-50, cover.surf(x, z)) < -49 ? top(x, z) + y : cover.surf(x, z) + y, z, k]);
+    /* the outer olives lie outside, the nearest inside, a few change places */ P.sort((a, b) => Math.hypot(a[0] - c.x, a[2] - c.z) - Math.hypot(b[0] - c.x, b[2] - c.z)); l.forEach((i, j) => set(i, P[j][0], P[j][1] + B.rad[i], P[j][2], j / l.length));
+    /* leaves and twigs: as many as you can sort out by hand, on the heap and just below its skin. The wind takes the others */ const r = B.r, most = Math.round(Math.min(d.length, 12 + l.length / 90)); d.sort(() => r() - .5); d.forEach((i, j) => { if (j >= most) { this.mound.lost.push(i); return; } this.mound.dirt.push(i); const a = r() * 6.3, q = Math.sqrt(r()) * r0 * .88, x = c.x + Math.cos(a) * q, z = c.z + Math.sin(a) * q; set(i, x, tall(x, z) + (j % 3 === 0 ? .008 : .024 + r() * .008), z, .5 + r() * .5); }); this.ease = 0; this.still = false; return this.mound;
+  }
+  pile(B, cover, dt) {
+    const u = this.part ? this.part.u : 1; this.ease += (u - this.ease) * (1 - Math.exp(-dt * 5)); if (u >= 1 && this.ease > .985) this.ease = 1; const E = this.ease; this.still = E >= 1; for (const [i, q] of this.slots) { if (B.st[i] !== 1 && B.st[i] !== 2) continue; const e = smooth(0, 1, clamp(E * 1.6 - .6 * q[5])), x = q[0] + (q[2] - q[0]) * e, z = q[1] + (q[4] - q[1]) * e, dx = x - B.x[i], dz = z - B.z[i], h = cover.surf(x, z), y0 = (h < -50 ? top(x, z) : h) + B.rad[i]; B.st[i] = 2; B.x[i] = x; B.z[i] = z; B.y[i] = Math.max(y0, y0 + (q[3] - y0) * e * e * e); const m = Math.hypot(dx, dz); if (m > 1e-4) B.turn(i, dz, 0, -dx, Math.min(.6, m / B.rad[i] * .6)); if (i >= B.N && e > .6) B.align(i, .3 * Math.sin(i), 1, .3 * Math.cos(i), .2); B.put(i); }
+    for (const i of this.mound.lost) if (B.st[i] !== 5 && (i * .618) % 1 < E) { B.st[i] = 5; B.put(i); } B.dirty = true; return E < 1 ? 1 : 0;
+  }
 }
-// which net lies uppermost at a place: for olives that fall, for feet, and for the grass that gets pressed down
-const GC = .1, GN = 160; export class Cover {
-  constructor(nets, tex) { this.nets = nets; this.k = new Int32Array(GN * GN); this.y = new Float32Array(GN * GN); this.tex = tex; this.build(); }
-  build() { const { k, y } = this; k.fill(-1); y.fill(-1e3); this.nets.forEach((n, w) => { const p = n.p; for (let i = 0, e = 0; i < NU * NV; i++, e += 3) { if (n.dead[i]) continue; const a = Math.floor(p[e] / GC) + GN / 2, b = Math.floor(p[e + 2] / GC) + GN / 2, h = p[e + 1]; for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const x = a + dx, z = b + dz; if (x < 0 || z < 0 || x >= GN || z >= GN) continue; const c = z * GN + x, hh = h - (dx || dz ? .06 : 0); if (hh > y[c]) { y[c] = hh; k[c] = w * 65536 + i; } } } }); }
-  at(x, z) { const a = Math.floor(x / GC) + GN / 2, b = Math.floor(z / GC) + GN / 2; return a < 0 || b < 0 || a >= GN || b >= GN ? -1 : b * GN + a; }
-  over(x, z) { const c = this.at(x, z); return c < 0 || this.k[c] < 0 ? -1e3 : this.y[c]; }
-  press(B) { const d = this.tex.image.data; for (let j = 0, c = 0; j < GN; j++) for (let i = 0; i < GN; i++, c++) d[c * 4] = this.k[c] < 0 ? 255 : clamp((this.y[c] - base((i + .5 - GN / 2) * GC, (j + .5 - GN / 2) * GC)) / .25) * 250; /* olives in the grass press it down, so that none is lost from sight */ if (B) for (let i = 0; i < B.N; i++) if (B.net[i] < 0 && (B.st[i] === 1 || B.st[i] === 2)) { const c = this.at(B.x[i], B.z[i]); if (c >= 0 && this.k[c] < 0) d[c * 4] = 10; } this.tex.needsUpdate = true; }
+// how high the net lies at a place: for olives that fall and lie, for feet, and for the grass that gets pressed down
+const GC = .05, GN = 320, TN = 160; export class Cover {
+  constructor(nets, tex) { this.nets = nets; this.y = new Float32Array(GN * GN); this.tex = tex; this.build(); }
+  build() { const y = this.y; y.fill(-1e3); for (const n of this.nets) { const p = n.p, I = n.tri; for (let t = 0; t < I.length; t += 3) { const a = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3, ax = p[a] / GC + GN / 2 - .5, az = p[a + 2] / GC + GN / 2 - .5, bx = p[b] / GC + GN / 2 - .5, bz = p[b + 2] / GC + GN / 2 - .5, cx = p[c] / GC + GN / 2 - .5, cz = p[c + 2] / GC + GN / 2 - .5, D = (bx - ax) * (cz - az) - (cx - ax) * (bz - az); if (D < 1e-4 && D > -1e-4) continue; const x0 = Math.max(0, Math.ceil(Math.min(ax, bx, cx) - .05)), x1 = Math.min(GN - 1, Math.floor(Math.max(ax, bx, cx) + .05)), z0 = Math.max(0, Math.ceil(Math.min(az, bz, cz) - .05)), z1 = Math.min(GN - 1, Math.floor(Math.max(az, bz, cz) + .05)); for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) { const v = ((x - ax) * (cz - az) - (cx - ax) * (z - az)) / D, w = ((bx - ax) * (z - az) - (x - ax) * (bz - az)) / D; if (v < -.05 || w < -.05 || v + w > 1.05) continue; const h = p[a + 1] + (p[b + 1] - p[a + 1]) * v + (p[c + 1] - p[a + 1]) * w, k = z * GN + x; if (h > y[k]) y[k] = h; } } } }
+  /* -1000 where there is none */
+  surf(x, z) { const f = x / GC + GN / 2 - .5, g = z / GC + GN / 2 - .5, i = Math.floor(f), j = Math.floor(g); if (i < 0 || j < 0 || i >= GN - 1 || j >= GN - 1) return -1e3; const u = f - i, v = g - j, k = j * GN + i, y = this.y, a = y[k], b = y[k + 1], c = y[k + GN], d = y[k + GN + 1]; if (a > -99 && b > -99 && c > -99 && d > -99) return (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v; return y[(v < .5 ? j : j + 1) * GN + (u < .5 ? i : i + 1)]; }
+  over(x, z) { return this.surf(x, z); }
+  press(B) { const d = this.tex.image.data, y = this.y; for (let c = 0; c < TN * TN; c++) d[c * 4] = 255; /* no net is further out than 3.6 m */ const n0 = TN / 2 - 36, n1 = TN / 2 + 36; for (let j = n0; j < n1; j++) for (let i = n0, c = j * TN + n0; i < n1; i++, c++) { let h = -1e3; for (let b = Math.max(0, j * 2 - 1); b < Math.min(GN, j * 2 + 3); b += 1) for (let a = Math.max(0, i * 2 - 1); a < Math.min(GN, i * 2 + 3); a += 1) { const q = y[b * GN + a]; if (q > h) h = q; } d[c * 4] = h < -99 ? 255 : clamp((h - base((i + .5 - TN / 2) * .1, (j + .5 - TN / 2) * .1)) / .25) * 250; } /* olives in the grass press it down, so that none is lost from sight */ if (B) for (let i = 0; i < B.N; i++) if (B.net[i] < 0 && (B.st[i] === 1 || B.st[i] === 2)) { const a = Math.floor(B.x[i] / .1) + TN / 2, b = Math.floor(B.z[i] / .1) + TN / 2, c = b * TN + a; if (a >= 0 && b >= 0 && a < TN && b < TN && d[c * 4] === 255) d[c * 4] = 10; } this.tex.needsUpdate = true; }
 }
-export const pressTex = () => { const t = new T.DataTexture(new Uint8Array(GN * GN * 4).fill(255), GN, GN); t.needsUpdate = true; return t; };
+export const pressTex = () => { const t = new T.DataTexture(new Uint8Array(TN * TN * 4).fill(255), TN, TN); t.needsUpdate = true; return t; };
