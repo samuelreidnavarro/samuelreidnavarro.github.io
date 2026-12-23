@@ -1,6 +1,6 @@
 /* Olival: every model, built from simple shapes with a colour on each. Drawn with three flat tones and an ink line. */
-import * as T from "./three.min.js?v=68";
-import { h2, height, bend, TER } from "./map.js?v=68";
+import * as T from "./three.min.js?v=69";
+import { h2, height, bend, TER } from "./map.js?v=69";
 
 const CEL3 = new Uint8Array([92, 92, 92, 255, 178, 178, 178, 255, 255, 255, 255, 255, 255, 255, 255, 255]);
 const CEL4 = new Uint8Array([88, 88, 88, 255, 152, 152, 152, 255, 214, 214, 214, 255, 255, 255, 255, 255]);
@@ -193,36 +193,90 @@ export function giesta() { const p = new Pile(); for (let i = 0; i < 36; i++) { 
 /* a stake with a ribbon: here is room for a tree */
 export const stake = () => new Pile().cyl(.035, .045, 1.25, 5, "#d9b77c", 0, .6, 0).box(.13, .13, .13, "#fffaf0", 0, 1.12, 0).box(.32, .11, .02, "#e0452f", .2, 1.12, 0, .3).geo();
 export const yoke = () => { const g = new T.Group(); g.add(mesh(new Pile().box(2.1, .08, .1, "#a5753f", 0, 0, 0), .02)); g.userData.b = [-.95, -.62, .62, .95].map(x => { const b = bucket(.21); b.add(mesh(new Pile().cyl(.012, .012, .5, 4, "#cdbb94", 0, .72, 0), 0, false)); b.position.set(x, -.95, 0); g.add(b); return b; }); return g; };
-/* the net: a big square cloth. It lies over the terrace, hangs down over the wall and goes on over the terrace below.
-   k is how far it has been rolled out, pull how far it has been drawn together again */
+/* the net: a big square cloth with a slit from the upper edge to the trunk. It lies over the terrace, hangs down over the wall and goes on over the terrace below.
+   k is how far it has been laid out, pull how far it has been hauled in again. In between it is real cloth: every knot has a place it wants to go to (want),
+   but it also hangs on its neighbours, falls, drags over the ground and settles by itself (step). All of that happens in the net's own frame: a along the terrace, b downhill */
 const wall = (x, z) => { const u = (TER.z - (z - bend(x))) / TER.step, k = Math.floor(u); return u - k > .8 && u - k < .92 && k >= -1 && k < TER.n ? TER.base + (k + 1) * TER.rise + .2 : -99; };
-let weave; const NX = 30, NZ = 46, WIDE = 10.4, UPHILL = 3.3, LONG = 12.6;
+let weave, ties; const NX = 30, NZ = 46, WIDE = 10.4, UPHILL = 3.3, LONG = 12.6, HALF = NX / 2, NC = NX + 2, NN = NC * (NZ + 1), SLIT = Math.round(UPHILL / LONG * NZ);
+const ease = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+/* throwing it: how long the arms take, how long it flies; hauling it in: how many heaves */
+const SWING = .62, FLY = 1.25, HEAVES = 6;
 export class Net {
   constructor() {
-    if (!weave) { const c = document.createElement("canvas"), W = 1024, H = 1240; c.width = W; c.height = H; const x = c.getContext("2d"); x.fillStyle = "rgba(70,138,102,.5)"; x.fillRect(0, 0, W, H); for (let i = 0; i <= 118; i++) { x.strokeStyle = i % 8 ? "rgba(44,106,76,.85)" : "rgba(28,80,56,1)"; x.lineWidth = i % 8 ? 1.9 : 3.2; const q = i * 10.5; x.beginPath(); if (q < W) { x.moveTo(q, 0); x.lineTo(q, H); } x.moveTo(0, q); x.lineTo(W, q); x.stroke(); } x.strokeStyle = "#1d5138"; x.lineWidth = 18; x.strokeRect(6, 6, W - 12, H - 12); weave = new T.MeshLambertMaterial({ map: new T.CanvasTexture(c), transparent: true, side: T.DoubleSide, depthWrite: false }); weave.map.colorSpace = T.SRGBColorSpace; weave.map.anisotropy = 8; }
-    const g = new T.PlaneGeometry(1, 1, NX, NZ), n = (NX + 1) * (NZ + 1); this.mesh = new T.Mesh(g, weave); this.mesh.receiveShadow = true; this.mesh.frustumCulled = false; this.mesh.visible = false; this.h = new Float32Array(n); this.X = new Float32Array(n); this.Zz = new Float32Array(n); this.G = new Float32Array(n); this.k = 1; this.pull = 0; this.i = -1; this.v = new T.Vector3();
+    if (!weave) { const c = document.createElement("canvas"), W = 1024, H = 1240; c.width = W; c.height = H; const x = c.getContext("2d"); x.fillStyle = "rgba(70,138,102,.5)"; x.fillRect(0, 0, W, H); for (let i = 0; i <= 118; i++) { x.strokeStyle = i % 8 ? "rgba(44,106,76,.85)" : "rgba(28,80,56,1)"; x.lineWidth = i % 8 ? 1.9 : 3.2; const q = i * 10.5; x.beginPath(); if (q < W) { x.moveTo(q, 0); x.lineTo(q, H); } x.moveTo(0, q); x.lineTo(W, q); x.stroke(); } x.strokeStyle = "#1d5138"; x.lineWidth = 18; x.strokeRect(6, 6, W - 12, H - 12); weave = new T.MeshLambertMaterial({ map: new T.CanvasTexture(c), transparent: true, side: T.DoubleSide, depthWrite: false }); weave.map.colorSpace = T.SRGBColorSpace; weave.map.anisotropy = 8;
+      /* which knots hang together: neighbours, and one diagonal in every mesh */
+      ties = []; const at = (j, e) => j * NC + e; for (let j = 0; j <= NZ; j++) for (let e = 0; e < NC; e++) { const seam = e === HALF; if (e < NC - 1 && !(seam && j < SLIT)) ties.push(at(j, e), at(j, e + 1)); if (j < NZ) ties.push(at(j, e), at(j + 1, e)); if (j < NZ && e < NC - 1 && !seam) ties.push(at(j + (e + j) % 2, e), at(j + 1 - (e + j) % 2, e + 1)); } ties = new Uint16Array(ties); }
+    const g = new T.BufferGeometry(), F = () => new Float32Array(NN), uv = new Float32Array(NN * 2), ix = []; this.A = F(); this.B = F();
+    for (let j = 0; j <= NZ; j++) for (let e = 0; e < NC; e++) { const o = j * NC + e, u = (e > HALF ? e - 1 : e) / NX; uv[o * 2] = u; uv[o * 2 + 1] = 1 - j / NZ; this.A[o] = (u - .5) * WIDE; this.B[o] = j / NZ * LONG - UPHILL; if (j < NZ && e < NC - 1 && e !== HALF) ix.push(o, o + NC, o + 1, o + NC, o + NC + 1, o + 1); }
+    g.setAttribute("position", new T.BufferAttribute(new Float32Array(NN * 3), 3)); g.setAttribute("uv", new T.BufferAttribute(uv, 2)); g.setIndex(ix); this.mesh = new T.Mesh(g, weave); this.mesh.receiveShadow = true; this.mesh.frustumCulled = false; this.mesh.visible = false;
+    this.h = F(); this.G = F(); this.P = new Float32Array(NN * 3); this.O = new Float32Array(NN * 3); this.R = new Float32Array(ties.length / 2); this.D = F(); this.W = new Uint8Array(NN); this.t = new Float32Array(4); this.k = 1; this.pull = 0; this.clock = 9; this.i = -1; this.v = new T.Vector3(); this.c = new T.Vector3(); this.hand = null; this.tug = 0; this.full = 1; this.left = 0;
   }
   /* lay it out around the tree at q: along the terrace, and downhill over the edge */
   place(q, i) {
-    if (this.i === i) return; this.i = i; const s = (bend(q.x + .5) - bend(q.x - .5)), l = Math.hypot(1, s); this.q = q; this.tx = 1 / l; this.tz = s / l; const n = this.h.length; for (let j = 0; j <= NZ; j++) for (let e = 0; e <= NX; e++) { const o = j * (NX + 1) + e, a = (e / NX - .5) * WIDE, b = j / NZ * LONG - UPHILL, x = q.x + a * this.tx - b * this.tz, z = q.z + a * this.tz + b * this.tx; this.X[o] = x; this.Zz[o] = z; const up = d => height(x + d * this.tz, z - d * this.tx); this.G[o] = Math.max(up(0), up(.4), up(.8), up(1.1), wall(x, z)) + .1 + .035 * Math.sin(a * 2.3 + b) * Math.sin(b * 1.9 - a) + (e === 0 || e === NX || j === 0 || j === NZ ? .05 : 0); this.h[o] = this.G[o]; }
-    for (let r = 0; r < 14; r++) for (let j = 1; j < NZ; j++) for (let e = 0; e <= NX; e++) { const o = j * (NX + 1) + e; this.h[o] = Math.max(this.G[o], (this.h[o - NX - 1] + this.h[o + NX + 1]) / 2 - .02); } this.old = ""; for (let o = 0; o < n; o++) this.G[o] = this.h[o];
+    if (this.i === i) return; this.i = i; const s = (bend(q.x + .5) - bend(q.x - .5)), l = Math.hypot(1, s); this.q = q; this.tx = 1 / l; this.tz = s / l; const { A, B, G, h } = this;
+    for (let o = 0; o < NN; o++) { const a = A[o], b = B[o], [x, z] = this.out(a, b), up = d => height(x + d * this.tz, z - d * this.tx), e = o % NC, j = (o - e) / NC; G[o] = Math.max(up(0), up(.4), up(.8), up(1.1), wall(x, z)) + .1 + .035 * Math.sin(a * 2.3 + b) * Math.sin(b * 1.9 - a) + (e === 0 || e === NC - 1 || j === 0 || j === NZ ? .05 : 0); h[o] = G[o]; }
+    for (let r = 0; r < 14; r++) for (let o = NC; o < NN - NC; o++) h[o] = Math.max(G[o], (h[o - NC] + h[o + NC]) / 2 - .02);
+    /* the ground the cloth slides over is a little lower than the cloth at rest */ for (let o = 0; o < NN; o++) G[o] = h[o] - .035;
+    for (let n = 0; n < ties.length; n += 2) { const a = ties[n], b = ties[n + 1]; this.R[n / 2] = Math.hypot(A[a] - A[b], h[a] - h[b], B[a] - B[b]); }
+    /* the place on the open side of the tree where somebody stands to throw it out and to haul it in, looking over the whole net */
+    this.ca = .3 * WIDE; this.cb = .36 * LONG - UPHILL; const fa = -this.ca, fb = LONG / 2 - UPHILL - this.cb, fl = Math.hypot(fa, fb); this.fa = fa / fl; this.fb = fb / fl; const [cx, cz] = this.out(this.ca, this.cb); this.c.set(cx, this.floor(this.ca, this.cb), cz); const [sx, sz] = this.out(this.ca - this.fa * .8, this.cb - this.fb * .8); this.spot = [sx, sz]; const [ex, ez] = this.out(this.ca, this.cb + 0), [gx, gz] = this.out(this.ca + this.fa, this.cb + this.fb); this.look = Math.atan2(gx - ex, gz - ez);
+    /* how far every knot has to travel to get there. Whatever lies behind the trunk goes round it on the lower side */
+    const VA = -.15, VB = .85, vl = Math.hypot(this.ca - VA, this.cb - VB); this.far = 0; for (let o = 0; o < NN; o++) { const a = A[o], b = B[o], left = o % NC <= HALF, cross = a < -.01 ? b + (this.cb - b) * (-a / (this.ca - a)) : b; this.W[o] = left && cross < VB ? 1 : 0; this.D[o] = this.W[o] ? Math.hypot(a - VA, b - VB) + vl : Math.hypot(this.ca - a, this.cb - b); this.far = Math.max(this.far, this.D[o]); }
+    this.VA = VA; this.VB = VB; this.vl = vl; this.hand = null; this.clock = this.k > .5 ? 9 : 0; this.fresh = true; this.old = ""; this.rest(1);
   }
-  /* the place of a point of the cloth, u across and v downhill, both from 0 to 1 */
-  at(u, v, out) { const p = out || new T.Vector3(), a = Math.min(NX - .001, Math.max(0, u * NX)), b = Math.min(NZ - .001, Math.max(0, v * NZ)), i = Math.floor(a), j = Math.floor(b), o = j * (NX + 1) + i, f = a - i, g = b - j, L = A => (A[o] * (1 - f) + A[o + 1] * f) * (1 - g) + (A[o + NX + 1] * (1 - f) + A[o + NX + 2] * f) * g; return p.set(L(this.X), L(this.h), L(this.Zz)); }
-  /* the same, while it is still a roll or already drawn together */
-  now(u, v, out) {
-    const k = this.k, p = this.at(u, Math.min(v, k), out); if (v > k) { const r = .07 + .2 * (1 - k), a = Math.min(26, (v - k) * LONG / r); p.x += -this.tz * Math.sin(a) * r; p.z += this.tx * Math.sin(a) * r; p.y += (1 - Math.cos(a)) * r; }
-    if (this.pull > 0) {
-      /* taking it up: one side is folded over the middle, then the other, then the strip is drawn together from below and becomes a bundle */
-      const c = this.c || (this.c = new T.Vector3()), S = (a, b) => { const x = Math.min(1, Math.max(0, (this.pull - a) / (b - a))); return x * x * (3 - 2 * x); }, dx = c.x - this.q.x, dz = c.z - this.q.z, uc = Math.min(.86, Math.max(.14, (dx * this.tx + dz * this.tz) / WIDE + .5)), vc = Math.min(.94, Math.max(.06, (-dx * this.tz + dz * this.tx + UPHILL) / LONG)), side = u > uc ? 1 : -1, d = Math.abs(u - uc) - .1, s2 = S(.42, .84), s3 = S(.7, 1);
-      let a = u, y = 0; if (d > 0) { const far = Math.min(1, d * 1.6), s = side < 0 ? S(.02 + .06 * (1 - v), .3 + .08 * (1 - v)) : S(.16 + .06 * (1 - v), .46 + .06 * (1 - v)), g = s * Math.PI; a = uc + side * (.1 + d * Math.cos(g)); y = Math.sin(g) * d * WIDE * (.42 - .1 * far) + s * (side < 0 ? .035 : .06); }
-      a = uc + (Math.min(1, Math.max(0, a)) - uc) * (1 - .3 * s2) * (1 - .72 * s3); const w = Math.sin(v * 44 + u * 3), b = vc + (v - vc) * (1 - .8 * s2) * (1 - .7 * s3); this.at(a, b, p); y += s2 * (.1 + .13 * w) * (1 - .5 * s3) + s3 * .42 * Math.max(0, 1 - Math.pow((a - uc) * 16, 2)) * (.7 + .3 * Math.sin(u * 40)); p.y += y;
-    } return p;
+  out(a, b) { return [this.q.x + a * this.tx - b * this.tz, this.q.z + a * this.tz + b * this.tx]; }
+  into(x, z) { const dx = x - this.q.x, dz = z - this.q.z; return [dx * this.tx + dz * this.tz, -dx * this.tz + dz * this.tx]; }
+  floor(a, b, H = this.G) { const x = Math.min(NX - .001, Math.max(0, (a / WIDE + .5) * NX)), y = Math.min(NZ - .001, Math.max(0, (b + UPHILL) / LONG * NZ)), i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, o = j * NC + i + (i >= HALF ? 1 : 0); return (H[o] * (1 - f) + H[o + 1] * f) * (1 - g) + (H[o + NC] * (1 - f) + H[o + NC + 1] * f) * g; }
+  /* the place of a point of the cloth when it lies still, u across and v downhill, both from 0 to 1 */
+  at(u, v, out) { const a = (u - .5) * WIDE, b = v * LONG - UPHILL, [x, z] = this.out(a, b); return (out || new T.Vector3()).set(x, this.floor(a, b, this.h), z); }
+  /* the same, wherever it is now */
+  now(u, v, out) { const a = Math.min(NX - .001, Math.max(0, u * NX)), b = Math.min(NZ - .001, Math.max(0, v * NZ)), i = Math.floor(a), j = Math.floor(b), f = a - i, g = b - j, o = j * NC + i + (i >= HALF ? 1 : 0), P = this.P, L = c => (P[o * 3 + c] * (1 - f) + P[o * 3 + 3 + c] * f) * (1 - g) + (P[(o + NC) * 3 + c] * (1 - f) + P[(o + NC) * 3 + 3 + c] * f) * g, y = L(1), [x, z] = this.out(L(0), L(2)); return (out || new T.Vector3()).set(x, y, z); }
+  /* an olive on the net: it comes along, rolls ahead, and ends in the heap in the middle */
+  olive(u, v, out) {
+    const p = this.now(u, v, out); if (!this.pull) return p; const e = Math.min(NC - 1, Math.round(u * NX) + (u > .5 ? 1 : 0)), r = this.D[Math.min(NZ, Math.max(0, Math.round(v * NZ))) * NC + e] - this.taken(), t = ease(1.5, .1, r); if (!t) return p;
+    const n = Math.abs(Math.sin(u * 127.1 + v * 311.7) * 43758.5) % 1, m = Math.abs(Math.sin(u * 269.5 + v * 183.3) * 24634.6) % 1, w = Math.abs(Math.sin(u * 91.7 + v * 47.3) * 9631.2) % 1, d = Math.sqrt(n) * (.2 + .26 * Math.sqrt(this.full)), c = this.c, y = c.y + .06 + (.06 + .3 * Math.sqrt(this.full)) * (1 - n) * Math.sqrt(w); p.x += (c.x + Math.cos(m * 6.283) * d - p.x) * t; p.z += (c.z + Math.sin(m * 6.283) * d - p.z) * t; p.y += (y - p.y) * t; return p;
   }
   /* height and slope of the cloth at a place in the world, or nothing beside it */
   under(x, z) { const dx = x - this.q.x, dz = z - this.q.z, a = (dx * this.tx + dz * this.tz) / WIDE + .5, b = (-dx * this.tz + dz * this.tx + UPHILL) / LONG; if (a < 0 || a > 1 || b < 0 || b > 1) return null; const o = this.r || (this.r = { y: 0, sx: 0, sz: 0 }), v = this.v, e = .02, y = this.at(a, b, v).y, ya = this.at(a + e, b, v).y - this.at(a - e, b, v).y, yb = this.at(a, b + e, v).y - this.at(a, b - e, v).y, sa = Math.max(-1.2, Math.min(1.2, -ya / (2 * e * WIDE))), sb = Math.max(-1.2, Math.min(1.2, -yb / (2 * e * LONG))); o.y = y; o.sx = sa * this.tx - sb * this.tz; o.sz = sa * this.tz + sb * this.tx; return o; }
-  gatherAt(x, y, z) { (this.c || (this.c = new T.Vector3())).set(x, y, z); }
-  update() { const s = this.i + "," + this.k.toFixed(3) + "," + this.pull.toFixed(3); if (s === this.old) return; this.old = s; const g = this.mesh.geometry, p = g.attributes.position, v = this.v; for (let j = 0; j <= NZ; j++) for (let e = 0; e <= NX; e++) { this.now(e / NX, j / NZ, v); p.setXYZ(j * (NX + 1) + e, v.x, v.y, v.z); } p.needsUpdate = true; g.computeVertexNormals(); }
+  /* the hands that hold it: a point between them, in the world */
+  grab(o) { const h = o.userData.hands, v = this.v.copy(h[0]).add(h[1]).multiplyScalar(.5); o.updateMatrixWorld(); o.localToWorld(v); const [a, b] = this.into(v.x, v.z); this.hand = [a, v.y, b]; }
+  /* the heave that is going on: reach out during the first third, pull during the rest */
+  get heave() { return this.pull * HEAVES; }
+  taken() { const h = Math.min(HEAVES, this.heave), n = Math.floor(h); return (n + ease(.32, 1, h - n)) / HEAVES * (this.far + 1.2); }
+  get flying() { return Math.min(1, Math.max(0, (this.clock - SWING) / FLY)); }
+  /* where a knot wants to be: t = a, height, b and how much it insists */
+  want(o) {
+    const t = this.t, a = this.A[o], b = this.B[o], D = this.D[o], H = this.hand || [this.ca - this.fa * .35, this.c.y + 1, this.cb - this.fb * .35];
+    /* a crumpled bundle: soft waves, so that neighbours stay neighbours */ const ra = Math.sin(a * 1.9 + b * 1.25), rb = Math.sin(b * 2.05 - a * 1.35 + 1), rh = .5 + .5 * Math.sin(a * 1.55 + b * 1.75 + 2);
+    if (this.pull > 0) {
+      const r = D - this.taken(), done = ease(.93, 1, this.pull), n = ease(.7, -.5, r), bulk = Math.min(1, this.taken() / this.far); let x, y, z;
+      if (r > 0) this.way(o, r); else { t[0] = this.ca; t[2] = this.cb; } x = t[0]; z = t[2]; y = this.floor(x, z);
+      /* near the hands it comes up off the ground, and behind them it falls on the heap */ const ha = Math.max(0, 1 - Math.abs(r - .1) / 1.35), up = ha * ha * (3 - 2 * ha) * (1 - done) * Math.max(.15, 1 - Math.pow(((x - H[0]) * -this.fb + (z - H[2]) * this.fa) / 1.1, 2)); 
+      const R = .3 + .26 * bulk, px = this.ca + ra * R, pz = this.cb + rb * R, rr = Math.min(1, Math.hypot(ra, rb)), py = this.c.y + .03 + (.1 + .36 * bulk) * rr * rr * (.5 + .5 * rh); x += (px - x) * n; z += (pz - z) * n; y += (py - y) * n; x += (H[0] - x) * up; z += (H[2] - z) * up; y += (H[1] + .04 - y) * up;
+      t[0] = x; t[1] = y; t[2] = z; t[3] = Math.max(.05 + .3 * n, .75 * up); return;
+    }
+    const q = this.flying; if (q <= 0) { t[0] = H[0] + ra * .3; t[1] = H[1] - .12 + (rh - .6) * .42; t[2] = H[2] + rb * .3; t[3] = .6; return; }
+    if (q >= 1) { t[0] = a; t[1] = this.h[o]; t[2] = b; t[3] = Math.min(1, .06 + Math.max(0, this.clock - SWING - FLY) * .5); if (this.tug) { const e = Math.max(0, 1 - Math.hypot(a - WIDE / 2, b + UPHILL) / 3.2); t[1] += e * e * .5 * this.tug; } return; }
+    /* it flies out all at once, the edges first and highest, with waves running through it */
+    const f = 1 - Math.pow(1 - q, 2.1), far = D / this.far, th = Math.atan2(b - this.cb, a - this.ca), arc = Math.sin(3.14159 * Math.pow(q, .75)); this.way(o, D * f); const lie = this.floor(t[0], t[2], this.h), lo = Math.pow(1 - q, 1.6); t[0] += (H[0] - this.ca + ra * .3) * lo; t[2] += (H[2] - this.cb + rb * .3) * lo; t[1] = Math.max(lie, lie + (H[1] - this.c.y) * lo + arc * (.25 + 1.05 * Math.sqrt(far)) + arc * .2 * Math.sin(th * 7 + D * 1.7 - q * 9)); t[3] = .3;
+  }
+  /* on its way to the middle, with r metres to go */
+  way(o, r) { const t = this.t, a = this.A[o], b = this.B[o], D = this.D[o] || 1; if (this.W[o]) { if (r > this.vl) { const k = (r - this.vl) / Math.max(.01, D - this.vl); t[0] = this.VA + (a - this.VA) * k; t[2] = this.VB + (b - this.VB) * k; } else { const k = r / this.vl; t[0] = this.ca + (this.VA - this.ca) * k; t[2] = this.cb + (this.VB - this.cb) * k; } } else { const k = r / D; t[0] = this.ca + (a - this.ca) * k; t[2] = this.cb + (b - this.cb) * k; } }
+  /* put every knot straight where it wants to be; flat: simply lying there */
+  rest(flat) { const P = this.P, t = this.t; for (let o = 0; o < NN; o++) { if (flat && this.k >= 1 && !this.pull) { t[0] = this.A[o]; t[1] = this.h[o]; t[2] = this.B[o]; } else this.want(o); P[o * 3] = t[0]; P[o * 3 + 1] = t[1]; P[o * 3 + 2] = t[2]; } this.O.set(P); }
+  /* one sixtieth of a second of cloth */
+  step() {
+    const { P, O, R, t } = this, g = -9.8 / 3600; for (let o = 0; o < NN; o++) { const i = o * 3; this.want(o); const w = t[3], air = P[i + 1] - this.floor(P[i], P[i + 2]) > .06 ? .965 : .72; for (let c = 0; c < 3; c++) { const p = P[i + c], v = (p - O[i + c]) * air; O[i + c] = p; P[i + c] = p + v * (1 - w) + (c === 1 ? g * (1 - w) * (this.flying < 1 && !this.pull ? .35 : 1) : 0) + (t[c] - p) * w * (c === 1 && w < .1 ? .2 : 1); } }
+    for (let r = 0; r < 4; r++) for (let n = 0; n < ties.length; n += 2) { const a = ties[n] * 3, b = ties[n + 1] * 3, x = P[b] - P[a], y = P[b + 1] - P[a + 1], z = P[b + 2] - P[a + 2], d = Math.sqrt(x * x + y * y + z * z) || 1e-5, l = R[n / 2]; if (d < l && d > l * .55 && l > .01) continue; const k = (d - l) / d * (d > l ? .5 : .06); P[a] += x * k; P[a + 1] += y * k; P[a + 2] += z * k; P[b] -= x * k; P[b + 1] -= y * k; P[b + 2] -= z * k; }
+    for (let o = 0; o < NN; o++) { const i = o * 3, f = this.floor(P[i], P[i + 2]); if (P[i + 1] < f) { P[i + 1] = f; O[i + 1] = f; O[i] += (P[i] - O[i]) * .4; O[i + 2] += (P[i + 2] - O[i + 2]) * .4; } /* the trunk is in the way */ const a = P[i], b = P[i + 2], d = Math.hypot(a, b); if (d < .34 && d > .001 && P[i + 1] < this.h[o] + 3 && (this.pull || this.flying < 1)) { P[i] = a / d * .34; P[i + 2] = b / d * .34; } }
+  }
+  /* dt seconds later. near: somebody can see it well */
+  update(dt = 0, near = true) {
+    if (this.pull > 0 || this.k >= 1) { if (this.clock < SWING + FLY) this.clock = this.pull ? 9 : Math.max(this.clock, SWING + FLY); } this.clock += dt;
+    const still = !this.pull && this.clock > SWING + FLY + 1.6 && !this.tug, key = this.i + "," + (still ? "still" : this.pull === 1 && this.idle > 1.5 ? "heap" : this.pull.toFixed(4) + "," + this.clock.toFixed(3)); this.idle = this.pull === 1 ? (this.idle || 0) + dt : 0; if (key === this.old) return; this.old = key;
+    if (still || !near) this.rest(1); else { if (this.fresh) this.rest(0); this.left = Math.min(.09, this.left + dt); let n = 0; while (this.left >= 1 / 60 && n++ < 5) { this.step(); this.left -= 1 / 60; } } this.fresh = false;
+    const g = this.mesh.geometry, p = g.attributes.position.array, P = this.P; this.mesh.castShadow = !still && near; for (let o = 0; o < NN; o++) { const i = o * 3, a = P[i], b = P[i + 2]; p[i] = this.q.x + a * this.tx - b * this.tz; p[i + 1] = P[i + 1]; p[i + 2] = this.q.z + a * this.tz + b * this.tx; } g.attributes.position.needsUpdate = true; g.computeVertexNormals();
+  }
 }
 /* tools for beating, one unit long, so that they can reach any branch */
 export const longpole = () => mesh(new Pile().cyl(.016, .03, 1, 8, "#c49a5e", 0, .5, 0).cyl(.034, .034, .12, 8, "#8a5f35", 0, .1, 0), .008, false);

@@ -1,7 +1,7 @@
 /* Olival: the olive tree. grow() makes the skeleton, BigTree is the tree seen from close by with every shoot, leaf and olive
    (only one exists at a time), farTree is the same tree with fewer, wider leaves for the view over the land. */
-import * as T from "./three.min.js?v=68";
-import { toon, textured, hull, ink } from "./models.js?v=68";
+import * as T from "./three.min.js?v=69";
+import { toon, textured, hull, ink } from "./models.js?v=69";
 
 export const N = 4200;                      /* olives on a full tree */
 export const CROWN = 2.3;                   /* height of the middle of the crown */
@@ -130,11 +130,11 @@ export class BigTree {
     U.time.value += dt; U.hitT.value += dt; const O = this.O, all = this.moved, p = V(0, 0, 0), net = this.net && this.net.k > .9 ? this.net : null; let any = all; O.rotation.order = "XYZ"; for (let k = 0; k < N; k++) {
       const o = this.o[k]; if (o.st === 1) {
         this.world(k, p); o.v.y -= 13 * dt; p.addScaledVector(o.v, dt); const n = net && net.under(p.x, p.z), f = n ? n.y + .045 : ground(p.x, p.z) + .045;
-        if (p.y < f) { p.y = f; if (o.v.y < -1.6) { o.b++; o.v.y *= -(n ? .2 : .34); o.v.x = o.v.x * .6 + (n ? n.sx * 1.2 : 0); o.v.z = o.v.z * .6 + (n ? n.sz * 1.2 : 0); } else { const sx = n ? n.sx : 0, sz = n ? n.sz : 0; o.v.y = 0; o.v.x = (o.v.x + sx * 9 * dt) * Math.exp(-dt * (1.6 + 2.4 * o.sd2)); o.v.z = (o.v.z + sz * 9 * dt) * Math.exp(-dt * 2.6); o.b += dt * 3; if ((Math.hypot(o.v.x, o.v.z) < .16 && Math.hypot(sx, sz) < .18 + .3 * o.sd2) || o.b > 11) { o.v.set(0, 0, 0); o.st = 2; o.out = !n; } } } o.rx += o.v.z * dt * 9; o.rz -= o.v.x * dt * 9; o.p.copy(p).applyMatrix4(this.inv); }
-      else if (o.st === 4) { o.t += dt * 1.25; const t = clamp(o.t, 0, 1); if (t > 0) { p.copy(o.a).lerp(o.e, t * t * (3 - 2 * t)); p.y += Math.sin(t * 3.14) * o.up; o.p.copy(p); } if (o.t >= 1) o.st = 3; } else if (!all && this.gone[k] === o.st) continue;
+        if (p.y < f) { p.y = f; if (o.v.y < -1.6) { o.b++; o.v.y *= -(n ? .2 : .34); o.v.x = o.v.x * .6 + (n ? n.sx * 1.2 : 0); o.v.z = o.v.z * .6 + (n ? n.sz * 1.2 : 0); } else { const sx = n ? n.sx : 0, sz = n ? n.sz : 0; o.v.y = 0; o.v.x = (o.v.x + sx * 9 * dt) * Math.exp(-dt * (1.6 + 2.4 * o.sd2)); o.v.z = (o.v.z + sz * 9 * dt) * Math.exp(-dt * 2.6); o.b += dt * 3; if ((Math.hypot(o.v.x, o.v.z) < .16 && Math.hypot(sx, sz) < .18 + .3 * o.sd2) || o.b > 11 || (n && net.pull > 0)) { o.v.set(0, 0, 0); o.st = 2; o.out = !n; } } } o.rx += o.v.z * dt * 9; o.rz -= o.v.x * dt * 9; o.p.copy(p).applyMatrix4(this.inv); }
+      else if (o.st === 4) { o.t += dt * 1.25; const t = clamp(o.t, 0, 1); if (t > 0) { p.copy(o.a).lerp(o.e, t); p.y += 4 * t * (1 - t) * o.up; o.p.copy(p); } if (o.t >= 1) o.st = 3; } else if (!all && this.gone[k] === o.st) continue;
       any = true; this.gone[k] = o.st; O.position.copy(o.p); O.rotation.set(o.st ? o.rx : 0, 0, o.st === 2 ? 1.4 : o.rz); O.scale.setScalar(o.st === 3 ? 0 : 1); O.updateMatrix(); this.ol.setMatrixAt(k, O.matrix);
     } if (any) this.ol.instanceMatrix.needsUpdate = true; this.moved = false;
   }
   /* the net is lifted: what lies on it runs together and into the buckets at (x, z) */
-  pour(x, y, z, share = 1) { const e = this.local(x, y + .5, z); let n = 0; for (const o of this.o) if ((o.st === 2 || o.st === 1) && !o.out && Math.random() < share) { o.st = 4; o.a = o.p.clone(); o.e = e.clone().add(V((Math.random() - .5) * .15, 0, (Math.random() - .5) * .15)); o.up = .3 + Math.random() * .4; o.t = share < 1 ? 0 : -Math.random() * 2.4; n++; } return n; }
+  pour(x, y, z, share = 1) { const e = this.local(x, y + .5, z); let n = 0; /* the ones on top of the heap go first */ const l = this.o.filter(o => (o.st === 2 || o.st === 1) && !o.out && Math.random() < share).sort((a, b) => b.p.y - a.p.y); for (const o of l) { o.st = 4; o.a = o.p.clone(); o.e = e.clone().add(V((Math.random() - .5) * .15, 0, (Math.random() - .5) * .15)); o.up = .16 + Math.random() * .22; o.t = share < 1 ? 0 : -2.3 * n / l.length - Math.random() * .12; n++; } return n; }
 }

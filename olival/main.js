@@ -1,16 +1,16 @@
 /* Olival: the clock, the fingers and the panels. The farm is in sim.js, the picture in world.js. */
-import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB, STAMINA, BOT } from "./sim.js?v=68";
-import { World, GFX_PRESETS } from "./world.js?v=68";
-import { TER, PLACE, STOP, VIL, level, slot, height, riverAt, inCity, inWest, along, onRoad, LANE } from "./map.js?v=68";
-import { U } from "./bigtree.js?v=68";
-import * as M from "./people.js?v=68";
-import { donkey } from "./donkey.js?v=68";
-import * as D from "./models.js?v=68";
-import * as T from "./three.min.js?v=68";
-import { walker, moodWord } from "./walk.js?v=68";
-import { chart, NAMES } from "./chart.js?v=68";
-import { phone } from "./phone.js?v=68";
-import { pressing, selling } from "./games.js?v=68";
+import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB, STAMINA, BOT } from "./sim.js?v=69";
+import { World, GFX_PRESETS } from "./world.js?v=69";
+import { TER, PLACE, STOP, VIL, level, slot, height, riverAt, inCity, inWest, along, onRoad, LANE } from "./map.js?v=69";
+import { U } from "./bigtree.js?v=69";
+import * as M from "./people.js?v=69";
+import { donkey } from "./donkey.js?v=69";
+import * as D from "./models.js?v=69";
+import * as T from "./three.min.js?v=69";
+import { walker, moodWord } from "./walk.js?v=69";
+import { chart, NAMES } from "./chart.js?v=69";
+import { phone } from "./phone.js?v=69";
+import { pressing, selling } from "./games.js?v=69";
 
 const $ = id => document.getElementById(id), KEY = "olival:save", eur = (x, d) => { const a = Math.abs(x), n = d === undefined ? (a < 100 ? 2 : 0) : d; return (x < 0 ? "−" : "") + "€" + a.toLocaleString("en", { minimumFractionDigits: n, maximumFractionDigits: n }); }, kg = x => Math.round(x) + " kg", li = x => (x < 10 ? x.toFixed(1) : Math.round(x)) + " L", pc = x => Math.round(x * 100) + "%", esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
 const S = new Sim(); try { const t = localStorage.getItem(KEY); if (t) S.load(t); } catch (e) { /* start again */ }
@@ -157,7 +157,7 @@ let join0 = "pole";
 /* the tree stands still in the middle; you walk around it as it turns */
 const yard = (q, a) => { const y0 = height(q.x, q.z); for (const r of [4.4, 5]) { const x = q.x + Math.sin(a) * r, z = q.z + Math.cos(a) * r; if (height(x, z) - y0 > 1.3) return [x, z]; } for (const r of [3.5, 3, 2.5, 2]) { const x = q.x + Math.sin(a) * r, z = q.z + Math.cos(a) * r; if (Math.abs(height(x, z) - y0) < 1.2 || r === 2) return [x, z]; } };
 function start(t) {
-  const j = join, q = slot(t.i), y = height(q.x, q.z), a0 = Math.atan2(me.position.x - q.x, me.position.z - q.z); Object.assign(j, { t, q, phase: "lay", at: 0, got: 0, wait: 0, swing: 9, aim: null, hold: false, tip: null, side: .5 }); t.by = -1; W.only = t.i; Object.assign(W.to, { x: q.x, z: q.z, d: W.w < W.h ? 15.5 : W.h < 520 ? 15 : 13.5, yaw: a0 - .5, pitch: .16, lift: W.w > W.h && W.h < 520 ? 3 : W.small ? 4.2 : 3.6 }); Object.assign(W.look, W.to, { d: W.to.d * .8, y0: y }); W.closeup(.001); const b = W.big; j.unit = t.kg / Math.max(1, b.count(0)); bigNet.i = -1; bigNet.place(q, t.i); bigNet.k = .03; bigNet.pull = 0; bigNet.update(); bigNet.mesh.visible = true; b.net = bigNet; U.gripA.value = 0; U.show.value = -9; U.aim.value.set(9, 9); U.aimR.value = aimR(); me.visible = true; me.rotation.set(0, me.rotation.y, 0);
+  const j = join, q = slot(t.i), y = height(q.x, q.z), a0 = Math.atan2(me.position.x - q.x, me.position.z - q.z); Object.assign(j, { t, q, phase: "lay", at: 0, got: 0, wait: 0, swing: 9, aim: null, hold: false, tip: null, side: .5 }); t.by = -1; W.only = t.i; Object.assign(W.to, { x: q.x, z: q.z, d: W.w < W.h ? 15.5 : W.h < 520 ? 15 : 13.5, yaw: a0 - .5, pitch: .16, lift: W.w > W.h && W.h < 520 ? 3 : W.small ? 4.2 : 3.6 }); Object.assign(W.look, W.to, { d: W.to.d * .8, y0: y }); W.closeup(.001); const b = W.big; j.unit = t.kg / Math.max(1, b.count(0)); bigNet.i = -1; bigNet.place(q, t.i); bigNet.k = .03; bigNet.pull = 0; bigNet.i = -1; bigNet.place(q, t.i); bigNet.full = .5; { const [sx, sz] = bigNet.spot; me.position.set(sx, height(sx, sz), sz); me.rotation.set(0, bigNet.look, 0); me.userData.p = null; } j.cam = { d: W.to.d, lift: W.to.lift, pitch: W.to.pitch }; W.to.lift = 1.5; W.to.pitch = .34; W.look.lift = 1.7; W.look.pitch = .34; bigNet.update(); bigNet.mesh.visible = true; b.net = bigNet; U.gripA.value = 0; U.show.value = -9; U.aim.value.set(9, 9); U.aimR.value = aimR(); me.visible = true;
 }
 const aimR = () => (W.small ? .3 : .24) * (join && join.tool === "comb" ? .75 : 1);
 /* what your tool points at */
@@ -172,7 +172,7 @@ function shakeIt(dt) {
 }
 /* you, next to the tree, with the pole or the shaker in both hands, reaching for the spot that was touched */
 function reach(dt) {
-  const j = join, u = me.userData, q = j.q, on = j.phase === "beat" || j.phase === "lay", [tx, tz] = yard(q, W.look.yaw + j.side), dx = tx - me.position.x, dz = tz - me.position.z, l = Math.hypot(dx, dz), v = Math.min(l / dt, l > 3 ? 14 : 6.5), sp = l > .06 ? v : 0; if (sp) { me.position.x += dx / l * v * dt; me.position.z += dz / l * v * dt; } j.sp = (j.sp || 0) + (sp - (j.sp || 0)) * Math.min(1, dt * 10); u.step += Math.min(3.4, j.sp / 1.3) * dt; const px = me.position.x, pz = me.position.z, n = bigNet.under(px, pz); let y = height(px, pz); if (n && n.y < y + .5) y = Math.max(y, n.y); me.position.y += (y - me.position.y) * Math.min(1, dt * 12);
+  const j = join, u = me.userData, q = j.q, on = j.phase === "beat" || j.phase === "lay", [tx, tz] = yard(q, W.look.yaw + j.side), dx = tx - me.position.x, dz = tz - me.position.z, l = Math.hypot(dx, dz), v = Math.min(l / dt, l * 5, 6.5), sp = l > .06 ? v : 0; if (sp) { me.position.x += dx / l * v * dt; me.position.z += dz / l * v * dt; } j.sp = (j.sp || 0) + (sp - (j.sp || 0)) * Math.min(1, dt * 10); u.step += M.paces(j.sp) * dt; const px = me.position.x, pz = me.position.z, n = bigNet.under(px, pz); let y = height(px, pz); if (n && n.y < y + .5) y = Math.max(y, n.y); me.position.y += (y - me.position.y) * Math.min(1, dt * 12);
   const aim = j.want || vC.set(q.x, height(q.x, q.z) + 4, q.z); if (!j.tip) j.tip = aim.clone(); j.tip.lerp(aim, 1 - Math.exp(-dt * 26)); const face = Math.atan2(j.tip.x - px, j.tip.z - pz), far = Math.hypot(j.tip.x - px, j.tip.z - pz); let da = (far < .6 ? Math.atan2(q.x - px, q.z - pz) : face) - me.rotation.y; me.rotation.y += Math.atan2(Math.sin(da), Math.cos(da)) * Math.min(1, dt * 16); me.updateMatrixWorld();
   /* the stroke: up behind the shoulder, down fast, and a little bounce */
   const s = j.swing, up = j.tool === "comb" ? 0 : s < .12 ? 1 - s / .12 : s < .4 ? Math.sin((s - .12) / .28 * 1.57) * .55 : .55, base = vA.set(.2, 1.12 + .1 * up, .24 - .06 * up), tip = me.worldToLocal(vB.copy(j.tip)), d = tip.sub(base), L = Math.max(1.6, d.length()); d.normalize(); if (up) { d.y += up * .42; d.z -= up * .3; d.normalize(); } if (j.hold && j.tool === "comb") { base.x += Math.sin(j.at * 90) * .014; base.y += Math.cos(j.at * 77) * .014; }
@@ -181,8 +181,8 @@ function reach(dt) {
 /* lift the net: the olives run to the middle and into the buckets */
 /* somebody stands uphill of the tree and hauls the net in */
 function gather() {
-  const j = join; if (!j || j.phase !== "beat") return; j.phase = "gather"; j.at = 0; j.hold = false; stick.visible = comb.visible = false; U.gripA.value = 0; U.show.value = -9; U.aim.value.set(9, 9); const b = W.big, n = bigNet, p = n.at(.8, .36), a = Math.atan2(-n.tz, n.tx); n.gatherAt(p.x, p.y, p.z); j.lost = b.o.filter(o => o.st === 2 && o.out).length * j.unit; j.n = b.o.filter(o => (o.st === 1 || o.st === 2) && !o.out).length; j.got = j.n * j.unit; j.poured = false; j.a = a; W.to.x = p.x * .55 + W.to.x * .45; W.to.lift = 2.6; W.to.pitch = Math.max(.3, W.to.pitch); W.to.yaw = Math.round((W.look.yaw - .5) / 6.283) * 6.283 + .5;
-  me.position.set(p.x + n.tz * 1.05, height(p.x + n.tz, p.z - n.tx), p.z - n.tx * 1.05); me.rotation.set(0, a, 0); if (!j.pails) { j.pails = [-.34, .34].map(x => { const p = D.bucket(.3); p.position.x = x; return p; }); j.set = new T.Group(); j.set.add(...j.pails); W.scene.add(j.set); } const bx = p.x + n.tx * 1.15, bz = p.z + n.tz * 1.15; j.set.position.set(bx, height(bx, bz), bz); j.set.rotation.y = a; j.set.visible = true; W.load(j.set, 0); play("drive"); joinUI();
+  const j = join; if (!j || j.phase !== "beat") return; j.phase = "gather"; j.at = 0; j.hold = false; stick.visible = comb.visible = false; U.gripA.value = 0; U.show.value = -9; U.aim.value.set(9, 9); const b = W.big, n = bigNet, p = n.c, a = n.look, [sx, sz] = n.spot; n.full = 0; j.lost = b.o.filter(o => o.st === 2 && o.out).length * j.unit; j.n = b.o.filter(o => (o.st === 1 || o.st === 2) && !o.out).length; j.got = j.n * j.unit; j.poured = false; j.a = a; W.to.x = p.x * .55 + W.to.x * .45; W.to.lift = 2.6; W.to.pitch = Math.max(.3, W.to.pitch); W.to.yaw = Math.round((W.look.yaw - .5) / 6.283) * 6.283 + .5;
+  j.walk = 1; j.spot = [sx, sz]; n.full = Math.min(1, j.got / KG); if (!j.pails) { j.pails = [-.34, .34].map(x => { const p = D.bucket(.3); p.position.x = x; return p; }); j.set = new T.Group(); j.set.add(...j.pails); W.scene.add(j.set); } const bx = p.x - Math.cos(a) * 1.05, bz = p.z + Math.sin(a) * 1.05; j.set.position.set(bx, height(bx, bz), bz); j.set.rotation.y = a; j.set.visible = true; W.load(j.set, 0); play("drive"); joinUI();
 }
 /* write the result of the tree back to the farm */
 function settle() { const j = join, t = j.t; if (!t) return; const b = W.big; if (j.phase === "beat" || j.phase === "lay") j.got = b.o.filter(o => (o.st === 1 || o.st === 2) && !o.out).length * j.unit; t.by = 0; t.kg = b.count(0) * j.unit; if (t.kg < 1.5) { t.kg = 0; t.r = 0; } if (j.got > .3) S.leave(t.i, j.got); j.total = (j.total || 0) + j.got; const f = j.got / KG; if (f > .06) for (const g of ["pick", "carry"]) j.cheer = S.cheer(g, f); j.t = null; }
@@ -192,11 +192,13 @@ function endJoin() {
 }
 function joining(dt) {
   const j = join; S.recover(4, dt); if (j.k !== "tree") { j.step(dt, W.t); fits(); return; }
-  j.at += dt; j.wait -= dt; j.swing += dt; if (j.next && j.wait <= 0) hit(...j.next); if (j.phase === "lay") { const k = Math.min(1, j.at / 2.4); bigNet.k = .03 + .97 * k; if (k === 1) bigNet.k = 1; bigNet.update(); if (k === 1) { j.phase = "beat"; joinUI(); } } else if (j.phase === "beat") { shakeIt(dt); j.see = (j.see || 0) - dt; if (j.see < 0) { j.see = .3; joinUI(); } } else if (j.phase === "gather" || j.phase === "done") {
+  j.at += dt; j.wait -= dt; j.swing += dt; if (j.next && j.wait <= 0) hit(...j.next); if (j.phase === "lay") { const k = Math.min(1, j.at / 2.5); bigNet.k = k === 1 ? 1 : .03 + .96 * k; M.pose(me, M.cast(me, W.t, bigNet.clock / .62), Math.min(1, dt * 16)); if (bigNet.clock < .75) bigNet.grab(me); stick.visible = comb.visible = false; if (bigNet.clock < .5 && bigNet.clock + dt >= .5) play("rustle"); bigNet.update(dt); if (k === 1) { j.phase = "beat"; W.to.lift = j.cam.lift; W.to.pitch = j.cam.pitch; joinUI(); } } else if (j.phase === "beat") { bigNet.update(dt); shakeIt(dt); j.see = (j.see || 0) - dt; if (j.see < 0) { j.see = .3; joinUI(); } } else if (j.phase === "gather" || j.phase === "done") {
     /* haul the net in, then pour the olives into the buckets */
-    const PULL = 5; if (j.phase === "gather") { bigNet.pull = Math.min(1, j.at / PULL); bigNet.update(); if (j.at > PULL && !j.poured) { j.poured = true; W.big.pour(j.set.position.x, j.set.position.y, j.set.position.z); } if (j.poured) { const f = Math.min(1, (j.at - PULL) / 2.6); W.load(j.set, f * Math.min(1, j.got / 20)); } if (j.at > PULL + 3) { bigNet.mesh.visible = false; const lost = j.lost; settle(); S.s.mine.beat = 1; j.phase = "done"; j.set.visible = false; W.beat = 0; j.lost = lost; play("sell"); joinUI(); } } const t = W.t; M.pose(me, j.phase === "done" ? M.cheer(me, t) : j.poured ? M.scoop(me, t) : M.haul(me, t), Math.min(1, dt * 9));
+    const PULL = 5.4; if (j.walk) { /* first walk to where the net comes together */ const dx = j.spot[0] - me.position.x, dz = j.spot[1] - me.position.z, l = Math.hypot(dx, dz), v = Math.max(2.4, Math.min(6.5, l * 5)); j.at = 0; if (l < .1) { j.walk = 0; me.position.x = j.spot[0]; me.position.z = j.spot[1]; } else { const m = Math.min(1, v * dt / l), da = Math.atan2(dx, dz) - me.rotation.y; me.position.x += dx * m; me.position.z += dz * m; me.userData.step += M.paces(v) * dt; me.rotation.y += Math.atan2(Math.sin(da), Math.cos(da)) * Math.min(1, dt * 12); const px = me.position.x, pz = me.position.z, n = bigNet.under(px, pz); let y = height(px, pz); if (n && n.y < y + .5) y = Math.max(y, n.y); me.position.y += (y - me.position.y) * Math.min(1, dt * 14); M.pose(me, M.walk(me, v), Math.min(1, dt * 12)); bigNet.update(dt); return; } }
+    { const da = j.a - me.rotation.y; me.rotation.y += Math.atan2(Math.sin(da), Math.cos(da)) * Math.min(1, dt * 10); me.position.y += (height(me.position.x, me.position.z) - me.position.y) * Math.min(1, dt * 10); }
+    if (j.phase === "gather") { if (j.at < PULL) { bigNet.grab(me); const h = Math.floor(bigNet.heave + .7); if (h !== j.heave && h <= 6) { j.heave = h; play("rustle"); } } bigNet.pull = Math.min(1, Math.max(.001, j.at / PULL)); bigNet.update(dt); if (j.at > PULL && !j.poured) { j.poured = true; W.big.pour(j.set.position.x, j.set.position.y, j.set.position.z); } if (j.poured) { const f = Math.min(1, (j.at - PULL) / 2.6); W.load(j.set, f * Math.min(1, j.got / 20)); } if (j.at > PULL + 3) { bigNet.mesh.visible = false; const lost = j.lost; settle(); S.s.mine.beat = 1; j.phase = "done"; j.set.visible = false; W.beat = 0; j.lost = lost; play("sell"); joinUI(); } } const t = W.t; M.pose(me, j.phase === "done" ? M.cheer(me, t) : j.poured ? M.scoop(me, t) : M.haul(me, t, bigNet.heave), Math.min(1, dt * 14));
   }
-  if (j.phase === "beat" || j.phase === "lay") reach(dt);
+  if (j.phase === "beat") reach(dt);
 }
 /* on a wide, low screen the picture moves down below the panel */
 const fits = () => { const el = $("join"); W.panel = W.w > W.h && W.h < 620 ? el.offsetTop + el.offsetHeight : 0; };
