@@ -1,5 +1,5 @@
 // the grove: a hillside above the Douro, terraces with dry walls of schist, grass, earth, stones, the river and the mountains behind it
-import * as T from "./three.js?v=3"; import { rng, noise, fbm, clamp, mix, smooth } from "./util.js?h=17"; import { surface, litter, pass } from "./tex.js?h=17"; import { SUN, U, groundMat, rockMat, grassMat, barkMat, leafMat, swaying } from "./mats.js?h=17"; import { grow, wood, sprig, dress } from "./tree.js?h=17";
+import * as T from "./three.js?v=3"; import { rng, noise, fbm, clamp, mix, smooth } from "./util.js?h=18"; import { surface, litter, pass } from "./tex.js?h=18"; import { SUN, U, groundMat, rockMat, grassMat, barkMat, leafMat, swaying } from "./mats.js?h=18"; import { grow, wood, sprig, dress } from "./tree.js?h=18";
 export const EDGE = 4.4, STEP = 10, RISE = 1.05, SIZE = 44, NET = 16;
 let sd = 0; const wig = x => .9 * Math.sin(x * .13 + sd) + .5 * Math.sin(x * .31 + sd * 2) + .12 * Math.sin(x * 1.3);
 const ramp = x => smooth(4.6, 7, x) * (1 - smooth(11, 14, x));
@@ -12,6 +12,9 @@ function macro(x, z) {
 /* in the valley the ground is given: height(x, z) seen from the foot of the tree. Close by it is read from the fine grid, which is faster */
 let HOST = null;
 export function hostLand(height) { HOST = height; const F = FIELD, a = F.h = new Float32Array(F.n * F.n); for (let j = 0; j < F.n; j++) for (let i = 0; i < F.n; i++) a[j * F.n + i] = height((i - F.n / 2) * F.c, (j - F.n / 2) * F.c); }
+/* the ground round another tree, on a coarser grid; onLand() lets the code in between stand on it */
+export function gridLand(height) { const n = 220, c = .08, h = new Float32Array(n * n); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) h[j * n + i] = height((i - n / 2) * c, (j - n / 2) * c); return { n, c, h, at: height }; }
+export function onLand(l, f) { const F = FIELD, was = [F.n, F.c, F.h, HOST]; F.n = l.n; F.c = l.c; F.h = l.h; HOST = l.at; try { return f(); } finally { [F.n, F.c, F.h, HOST] = was; } }
 export function base(x, z) { if (HOST) return Math.abs(x) < 8.7 && Math.abs(z) < 8.7 ? FIELD.top(x, z) : HOST(x, z); const g = Math.hypot(x, z), a = 1 - smooth(26, 60, g), m = macro(x, z); let h = m; if (a > 0) h = mix(m, terr(x, z), a); if (g < 90) h += (.16 * (fbm(x * .55 + 7, z * .55 + sd, 3) - .5) + .05 * (noise(x * 2.3, z * 2.3) - .5)) * (1 - smooth(50, 90, g)) + .22 * Math.exp(-(x * x + z * z) / .55); return h; }
 export const gmask = (x, z) => { let v = .30 + .75 * fbm(x * .42 + 20, z * .42 + sd, 4); v -= .42 * Math.exp(-(x * x + z * z) / 1.1); const s = (z + wig(x) + EDGE) % STEP; const f = s < 0 ? s + STEP : s; v -= .25 * (1 - smooth(.3, 1, f)) * (1 - ramp(x)); return clamp(v); };
 const moss = (x, z) => smooth(.42, .72, fbm(x * .23 + 50, z * .23 + 11, 3));

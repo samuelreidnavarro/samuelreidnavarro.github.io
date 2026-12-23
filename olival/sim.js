@@ -1,18 +1,18 @@
 /* Olival: the farm itself, with nothing drawn. Every tree, picker, donkey and litre is followed one by one. */
-import { height, bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along, pad, MOVE, LAND } from "./map.js?v=142";
-import { FOLK, PEOPLE, SPOTS, HOURS, AROUND, TOWN, ONLINE, WEB, YOUTH, newYouth, inTown } from "./folk.js?v=142";
+import { height, bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along, pad, MOVE, LAND } from "./map.js?v=143";
+import { FOLK, PEOPLE, SPOTS, HOURS, AROUND, TOWN, ONLINE, WEB, YOUTH, newYouth, inTown } from "./folk.js?v=143";
 
 export const DAY = 640;                /* seconds in a day at normal speed */
 export const KG = 36, CYCLE = 5, GROWN = 5;  /* a grown tree carries 36 kg, ripe after five days; a sapling needs five days to grow up */
 /* shakers: a long pole with a rubber hook that grabs a limb and shakes all of it. Real investments (Samuel). x: how much faster a picker beats with it */
 export const SHAKERS = [
-  { name: "Cheap shaker", price: 500, x: 1.8, text: "It is loud and it is heavy, but it beats any stick." },
-  { name: "Medium shaker", price: 1000, x: 2.4, text: "This one shakes a wider piece of the tree, and harder." },
-  { name: "Good shaker", price: 1500, x: 3.2, text: "Carbon pole, the strongest motor I have. Hook it in and stand back." }
+  { name: "Cheap shaker", price: 500, x: 2.1, text: "It is loud and it is heavy, but it beats any stick." },
+  { name: "Medium shaker", price: 1000, x: 2.9, text: "This one shakes a wider piece of the tree, and harder." },
+  { name: "Good shaker", price: 1500, x: 4, text: "Carbon pole, the strongest motor I have. Hook it in and stand back." }
 ];
 /* things you buy once, and that go on helping */
 export const GEAR = {
-  nets: { name: "Wide nets", price: 180, text: "Your pickers spread and lift them in half the time." },
+  nets: { name: "Wide nets", price: 180, text: "Your pickers open them and draw them in faster." },
   boots: { name: "Good boots", price: 75, text: "Running tires you a third less." },
   sensors: { name: "Soil sensors", price: 1450, text: "They water and feed every tree at the right hour. All your trees ripen an eighth faster." }
 };
@@ -356,17 +356,17 @@ export class Sim {
       case "dig": { /* a hole, the young tree in it, and then the earth is pressed down with both hands */
         const t = w.t; w.t -= dt * v; if (t > SOIL && w.t <= SOIL) { if (!this.spare() || !this.plant(w.spot)) { w.spot = -1; w.st = "seek"; return; } w.today++; this.on("planted", w); } if (w.t <= 0) { w.spot = -1; w.unit = 1; w.st = "seek"; } break;
       }
-      case "go": if (this.move(w, walk, dt)) { const t = s.trees[w.tree]; w.st = "net"; w.t = t && t.spread ? .01 : this.owns("nets") ? 3 : 6; const q = slot(w.tree); w.a = Math.atan2(q.x - w.x, q.z - w.z); } break;
+      case "go": if (this.move(w, walk, dt)) { const t = s.trees[w.tree]; w.st = "net"; w.len = w.t = t && t.spread ? .01 : this.owns("nets") ? 10 : 13; const q = slot(w.tree); w.a = Math.atan2(q.x - w.x, q.z - w.z); } break;
       case "net": if ((w.t -= dt * v) <= 0) { w.st = "beat"; w.t = .5; if (s.trees[w.tree]) this.took(s.trees[w.tree]); } break;
       case "beat": {
         const t = s.trees[w.tree]; if (!t) { w.st = "seek"; return; }
         if ((w.t -= dt * v * (this.combed(w) ? SHAKERS[this.shaker(this.pickers().indexOf(w)) - 1].x : 1)) > 0) return; w.t = 1;
         if (w.kind === "drunk" && Math.random() < .006) { w.st = "nap"; w.t = DAY * .14; this.on("nap", w); return; }
-        const x = Math.min(t.kg, .95); t.kg -= x; t.net += x; this.on("beat", { w, t, x });
-        if (t.kg < .3 || this.hour > this.stop + .3) { w.st = "gather"; w.t = this.owns("nets") ? 5.8 : 9; } break;
+        const x = Math.min(t.kg, 1.2); t.kg -= x; t.net += x; this.on("beat", { w, t, x });
+        if (t.kg < .3 || this.hour > this.stop + .3) { w.st = "gather"; w.len = w.t = this.owns("nets") ? 12 : 15; } break;
       }
       case "gather": { /* lift the net, then fill two buckets at a time and stand them beside the tree */
-        const t = s.trees[w.tree]; if (!t) { w.st = "seek"; return; } if ((w.t -= dt * v) > 0) return; const x = Math.min(t.net, dt * 2.6 * v, BUCKETS - w.load); t.net -= x; w.load += x; w.ripe = t.r;
+        const t = s.trees[w.tree]; if (!t) { w.st = "seek"; return; } if ((w.t -= dt * v) > 0) return; const x = Math.min(t.net, dt * 4 * v, BUCKETS - w.load); t.net -= x; w.load += x; w.ripe = t.r;
         const end = t.net <= .001; if (end) t.net = 0; if (w.load >= BUCKETS - .01 || end) { if (w.load > .3) s.buckets.push({ id: ++s.uid, ...this.freeSpot(w.x + .9, w.z + .5), k: w.k, kg: w.load, r: w.ripe, by: 0 }); w.kg += w.load; w.today += w.load; w.load = 0; }
         if (end) { if (t.kg < .5) { t.kg = 0; t.r = 0; } t.by = 0; w.tree = -1; w.unit = 1; w.st = "seek"; } break;
       }
