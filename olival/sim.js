@@ -1,5 +1,5 @@
 /* Olival: the farm itself, with nothing drawn. Every tree, picker, donkey and litre is followed one by one. */
-import { bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along } from "./map.js?v=44";
+import { bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along } from "./map.js?v=45";
 
 export const DAY = 640;                /* seconds in a day at normal speed */
 export const KG = 36, CYCLE = 5, GROWN = 5;  /* a grown tree carries 36 kg, ripe after five days; a sapling needs five days to grow up */
@@ -63,6 +63,8 @@ export const LOANS = [
   { id: "mid", name: "Expansion loan", amount: 3500, rate: .01, text: "Enough for a new terrace, house or vehicle." },
   { id: "big", name: "Estate mortgage", amount: 8000, rate: .0085, text: "For building your own press or growing the estate." }
 ];
+/* your own stamina: how much you have after each kind of night, and what things cost. Running is per second, the rest per time */
+export const STAMINA = { bed: 100, start: 80, out: 60, none: 45, meal: 10, run: 3.4, jump: 5, hoe: 12, stroke: .4, shaker: .7, winded: 18, pause: 1.1 };
 export const SLIDERS = {
   hours: [6, 13, .5], ripe: [40, 100, 5], donkey: [25, 100, 5], pickup: [10, 100, 5], tractor: [10, 100, 5], oil: [20, 100, 5], price: [4, 16, .25], market: [0, 10, 1], super: [0, 10, 1], city: [0, 10, 1], spray: [0, 100, 5]
 };
@@ -95,6 +97,15 @@ export class Sim {
   /* the picking stops, but whatever lies in the crates can still go to the press in the evening */
   get dusk() { return clamp(this.stop + 3, 19, 21); }
   get working() { return this.hour >= this.start && this.hour < this.stop; }
+  /* ---- your stamina ---- */
+  /* the last night: in your bed, outside, none yet on the first day, or no sleep for more than a day */
+  get lastNight() { const q = this.s.slept, d = (this.s.t - (q ? q.t : 0)) / DAY; return d > 1.1 ? "none" : !q ? "start" : q.bed ? "bed" : "out"; }
+  get fresh() { return STAMINA[this.lastNight] + (this.s.ate === this.day ? STAMINA.meal : 0); }
+  get stamina() { const x = this.s.stam; return Number.isFinite(x) ? clamp(x, 0, this.fresh) : this.fresh; }
+  /* out of breath at nothing, and only good for running again after a short rest */
+  tire(x) { this.s.stam = Math.max(0, this.stamina - x); this.breath = STAMINA.pause; if (this.s.stam <= 0) this.winded = true; }
+  recover(rate, dt) { if (this.breath > 0) { this.breath -= dt; return; } this.s.stam = Math.min(this.fresh, this.stamina + rate * dt); if (this.s.stam >= STAMINA.winded) this.winded = false; }
+  refresh() { this.s.stam = this.fresh; this.winded = false; this.breath = 0; }
   /* ---- the books: one page a day ---- */
   book() { const b = this.s.books; b.push({ in: {}, out: {}, kg: 0, litres: 0, sold: 0, cut: 0 }); if (b.length > 29) b.shift(); return b[b.length - 1]; }
   get page() { return this.s.books[this.s.books.length - 1]; }

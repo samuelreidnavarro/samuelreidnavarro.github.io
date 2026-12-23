@@ -1,14 +1,14 @@
 /* Olival: the clock, the fingers and the panels. The farm is in sim.js, the picture in world.js. */
-import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB } from "./sim.js?v=44";
-import { World, GFX_PRESETS } from "./world.js?v=44";
-import { TER, PLACE, STOP, VIL, level, slot, height } from "./map.js?v=44";
-import { U } from "./bigtree.js?v=44";
-import * as M from "./people.js?v=44";
-import * as D from "./models.js?v=44";
-import * as T from "./three.min.js?v=44";
-import { walker, moodWord } from "./walk.js?v=44";
-import { chart, NAMES } from "./chart.js?v=44";
-import { pressing, selling } from "./games.js?v=44";
+import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB, STAMINA } from "./sim.js?v=45";
+import { World, GFX_PRESETS } from "./world.js?v=45";
+import { TER, PLACE, STOP, VIL, level, slot, height } from "./map.js?v=45";
+import { U } from "./bigtree.js?v=45";
+import * as M from "./people.js?v=45";
+import * as D from "./models.js?v=45";
+import * as T from "./three.min.js?v=45";
+import { walker, moodWord } from "./walk.js?v=45";
+import { chart, NAMES } from "./chart.js?v=45";
+import { pressing, selling } from "./games.js?v=45";
 
 const $ = id => document.getElementById(id), KEY = "olival:save", eur = (x, d) => { const a = Math.abs(x), n = d === undefined ? (a < 100 ? 2 : 0) : d; return (x < 0 ? "−" : "") + "€" + a.toLocaleString("en", { minimumFractionDigits: n, maximumFractionDigits: n }); }, kg = x => Math.round(x) + " kg", li = x => (x < 10 ? x.toFixed(1) : Math.round(x)) + " L", pc = x => Math.round(x * 100) + "%", esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
 const S = new Sim(); try { const t = localStorage.getItem(KEY); if (t) S.load(t); } catch (e) { /* start again */ }
@@ -159,12 +159,12 @@ const aimR = () => (W.small ? .3 : .24) * (join && join.tool === "comb" ? .75 : 
 /* what your tool points at */
 function point(x, y) { const j = join; if (!j || !W.big) return; U.aim.value.set(x / W.w * 2 - 1, 1 - y / W.h * 2); const d = W.ray(x, y); j.aim = W.big.touch(W.cam.position, d, j.tool === "comb"); U.show.value = j.tool === "comb" && j.aim ? j.aim.limb : -9; j.want = (j.want || new T.Vector3()).copy(j.aim || W.cam.position.clone().addScaledVector(d, W.look.d)); j.xy = [x, y]; return j.aim; }
 function hit(x, y) {
-  const j = join; if (j.phase !== "beat") return; const a = point(x, y), p = a && a.clone(); if (j.wait > 0) { j.next = [x, y]; return; } j.next = null; j.wait = .36; j.swing = 0; j.last = [x, y];
+  const j = join; if (j.phase !== "beat") return; const a = point(x, y), p = a && a.clone(); if (j.wait > 0) { j.next = [x, y]; return; } j.next = null; S.tire(STAMINA.stroke); j.wait = S.winded ? .7 : .36; j.swing = 0; j.last = [x, y];
   const r = document.createElement("div"); r.className = "hit"; r.style.left = x + "px"; r.style.top = y + "px"; $("tags").append(r); setTimeout(() => r.remove(), 360);
   setTimeout(() => { if (join !== j || j.phase !== "beat") return; play("branch"); if (!p) return; const n = W.big.strike(p, 1.7, .8); W.leaves(p, Math.min(18, 5 + Math.round(n * .15))); W.punch = Math.min(1, .35 + n * .01); if (n) setTimeout(() => play("pick"), 330); joinUI(); }, 120);
 }
 function shakeIt(dt) {
-  const j = join, on = j.hold && j.phase === "beat" && j.aim && j.tool === "comb"; U.gripA.value += ((on ? 1 : 0) - U.gripA.value) * Math.min(1, dt * 14); if (!on) return; U.grip.value = j.aim.limb; j.buzz = (j.buzz || 0) - dt; if (j.buzz > 0) return; j.buzz = .11; const n = W.big.shake(j.aim.limb, .11); play("shake"); if (n > 2) W.leaves(j.aim, Math.min(8, Math.ceil(n / 4))); j.fell = (j.fell || 0) + n; if (j.fell > 12) { j.fell = 0; setTimeout(() => play("pick"), 330); } joinUI();
+  const j = join, on = j.hold && j.phase === "beat" && j.aim && j.tool === "comb"; U.gripA.value += ((on ? 1 : 0) - U.gripA.value) * Math.min(1, dt * 14); if (!on) return; U.grip.value = j.aim.limb; j.buzz = (j.buzz || 0) - dt; if (j.buzz > 0) return; j.buzz = S.winded ? .24 : .11; S.tire(STAMINA.shaker * .11); const n = W.big.shake(j.aim.limb, .11); play("shake"); if (n > 2) W.leaves(j.aim, Math.min(8, Math.ceil(n / 4))); j.fell = (j.fell || 0) + n; if (j.fell > 12) { j.fell = 0; setTimeout(() => play("pick"), 330); } joinUI();
 }
 /* you, next to the tree, with the pole or the shaker in both hands, reaching for the spot that was touched */
 function reach(dt) {
@@ -187,7 +187,7 @@ function endJoin() {
   join = null; $("join").hidden = true; document.body.classList.remove("joined", "beating", "working"); speed = j.speed || 1; W.dirty = true; W.beat = 0; ui(true);
 }
 function joining(dt) {
-  const j = join; if (j.k !== "tree") return j.step(dt, W.t);
+  const j = join; S.recover(4, dt); if (j.k !== "tree") return j.step(dt, W.t);
   j.at += dt; j.wait -= dt; j.swing += dt; if (j.next && j.wait <= 0) hit(...j.next); if (j.phase === "lay") { const k = Math.min(1, j.at / 2.4); bigNet.k = .03 + .97 * k; if (k === 1) bigNet.k = 1; bigNet.update(); if (k === 1) { j.phase = "beat"; joinUI(); } } else if (j.phase === "beat") { shakeIt(dt); j.see = (j.see || 0) - dt; if (j.see < 0) { j.see = .3; joinUI(); } } else if (j.phase === "gather" || j.phase === "done") {
     /* haul the net in, then pour the olives into the buckets */
     const PULL = 5; if (j.phase === "gather") { bigNet.pull = Math.min(1, j.at / PULL); bigNet.update(); if (j.at > PULL && !j.poured) { j.poured = true; W.big.pour(j.set.position.x, j.set.position.y, j.set.position.z); } if (j.poured) { const f = Math.min(1, (j.at - PULL) / 2.6); W.load(j.set, f * Math.min(1, j.got / 20)); } if (j.at > PULL + 3) { bigNet.mesh.visible = false; const lost = j.lost; settle(); S.s.mine.beat = 1; j.phase = "done"; j.set.visible = false; W.beat = 0; j.lost = lost; play("sell"); joinUI(); } } const t = W.t; M.pose(me, j.phase === "done" ? M.cheer(me, t) : j.poured ? M.scoop(me, t) : M.haul(me, t), Math.min(1, dt * 9));
@@ -204,7 +204,7 @@ Object.assign(ACT, { stopjoin: () => endJoin(), pressmore: () => join.more(), ag
 
 /* ---- fingers and keys ---- */
 /* the night goes by behind a dark curtain */
-let resting = false; function rest(h, bed) { if (resting || join) return; resting = true; walk.keep(); walk.lie(bed, () => { $("dark").classList.add("on"); setTimeout(() => { let n = h / 24 * DAY; const go = () => { S.step(Math.min(n, 40)); n -= 40; if (n > 0) setTimeout(go, 0); else { S.s.slept = { t: S.s.t, bed: bed ? 1 : 0 }; say(bed ? "You slept in your own bed. You walk faster today." : "You slept on the ground. Your back hurts a little."); W.beat = 0; W.dirty = true; save(); ui(true); $("dark").classList.remove("on"); resting = false; walk.wake(); } }; go(); }, 700); }); }
+let resting = false; function rest(h, bed, nap) { if (resting || join) return; resting = true; walk.keep(); walk.lie(bed, () => { $("dark").classList.add("on"); setTimeout(() => { let n = h / 24 * DAY; const go = () => { S.step(Math.min(n, 40)); n -= 40; if (n > 0) setTimeout(go, 0); else { if (!nap) S.s.slept = { t: S.s.t, bed: bed ? 1 : 0 }; S.refresh(); say(nap ? "You rested. Your stamina is back." : bed ? "You slept in your own bed. You have full stamina and walk faster today." : "You slept on the ground. Your back hurts, and you have less stamina today."); W.beat = 0; W.dirty = true; save(); ui(true); $("dark").classList.remove("on"); resting = false; walk.wake(); } }; go(); }, 700); }); }
 const walk = walker({ step: (k, v) => { try { if (sound) snd.step(k, v); } catch (e) { /* silent */ } }, motor: (...a) => { try { snd.motor(...(sound ? a : [])); } catch (e) { /* silent */ } },  S, W, $, say, play, begin, pickOut, face, doing, eur, esc, ACT, rest, joined: () => !!join });
 const goalAt = () => { const g = S.goal(), p = PLACE, s = S.s; if (!g) return null; const pick = s.rides.find(r => r.kind === "pickup"), ride = r => { const o = r && W.rides.get(r.id); return o ? [o.position.x, o.position.z] : p.load; }, inside = k => W.rooms[k].doorAt, by = s.set.press === "miller" ? "mill" : s.set.press, t = best(), oil = Object.keys(s.press).find(k => s.press[k].oil >= 1);
   const freeSlot = () => { let bestS = null, bd = 1e9; for (let i = 0; i < SLOTS; i++) { const q = slot(i); if (!s.trees[i] && s.terr.includes(q.k)) { const d = Math.hypot(q.x - walk.me.x, q.z - walk.me.z); if (d < bd) { bd = d; bestS = [q.x, q.z]; } } } return bestS || p.hall; };
@@ -292,9 +292,15 @@ let sheetAt = 0; function ui(now) {
   const q = s.order; W.npc = W.npc.filter(n => n.room !== "order" || (q && n.id === "q" + q.id)); if (q && !W.npc.some(n => n.room === "order")) W.npc.push({ id: "q" + q.id, room: "order", name: q.name, x: q.x, z: q.z, a: Math.atan2(PLACE.mill[0] - q.x, PLACE.mill[1] - q.z) }); const qo = !!q && !q.done && !join && !open; $("order").hidden = !qo; if (qo) { const left = (q.end - s.t) / DAY * 24, h = `<small>${left > 1 ? Math.floor(left) + " h" : Math.max(1, Math.round(left * 60)) + " min"} left${S.tip(q) > 1 ? ", 20% more if you hurry" : ""}<em></em></small>${Math.floor(q.n)} bottles for ${esc(q.name)}, ${eur(q.price)} each`; if ($("order").h !== h) { $("order").innerHTML = h; $("order").h = h; } const G = $("goal"); $("order").style.top = (G.hidden ? 62 : G.offsetTop + G.offsetHeight + 6) + "px"; }
   const g = S.goal(); $("goal").hidden = !g || !!join || !!open; if (g) { const h = `<small>${g.n} of ${g.of}<em></em></small>${g.text}`; if ($("goal").h !== h) { $("goal").innerHTML = h; $("goal").h = h; } } if (sel) { const h = card(); if (h) put($("card"), h); else pickOut(null); } if (open && (now || performance.now() > sheetAt)) { sheetAt = performance.now() + 1500; put($("sheet"), book()); }
 }
+/* your stamina, always next to the round map wherever the map stands. The dark part is what a bad night took away */
+const stam = $("stam"); let stamH = ""; function stamina() {
+  const m = $("map"), top = !!join || !m.offsetWidth, full = STAMINA.bed + STAMINA.meal, x = S.stamina, h = [Math.round(x / full * 200), S.fresh, S.winded ? 1 : 0].join("|"); stam.hidden = !!open || map.open || top && !document.body.classList.contains("beating"); if (stam.hidden) return;
+  if (h !== stamH) { stamH = h; stam.classList.toggle("low", !!S.winded || x < 15); stam.querySelector("u").style.width = x / full * 100 + "%"; stam.querySelector("s").style.width = (1 - S.fresh / full) * 100 + "%"; stam.setAttribute("aria-valuenow", Math.round(x)); stam.setAttribute("aria-valuemax", S.fresh); }
+  const j = $("join"), a = top ? j : m, r = a.getBoundingClientRect(), below = r.bottom + 34 < W.h, w = top ? Math.min(180, r.width) : r.width, pos = `translate(${Math.round(r.left + (r.width - w) / 2)}px,${Math.round(below ? r.bottom + 5 : r.top - 31)}px)`; if (stam.pos !== pos) { stam.pos = pos; stam.style.transform = pos; stam.style.width = w + "px"; }
+}
 function save() { if (gone) return; walk.keep(); for (const t of Object.values(S.s.trees)) if (t.by === -1 && !join) t.by = 0; try { localStorage.setItem(KEY, S.save()); } catch (e) { /* no room */ } }
 addEventListener("pagehide", save); document.addEventListener("visibilitychange", () => { if (document.hidden) save(); }); addEventListener("resize", () => W.size());
 for (const t of Object.values(S.s.trees)) if (t.by === -1) t.by = 0; /* a farm saved in the middle of working along */
 function frame(now) { requestAnimationFrame(frame); const dt = Math.min(.1, (now - last) / 1000 || .016); last = now; if (document.hidden) return; step(dt); }
-function step(dt) { if (join) joining(dt); walk.step(dt); keys(dt); const night = join || walk.ride || walk.talk ? 1 : S.hour > 21.5 || S.hour < 5.8 ? 4 : 1; if (speed && !resting) S.step(dt * speed * night); W.frameAt(dt, speed); signs(); if (!join) map.step(dt); uiAt -= dt; if (uiAt < 0) { uiAt = .25; ui(); } saveAt += dt; if (saveAt > 15) { saveAt = 0; save(); } }
+function step(dt) { if (join) joining(dt); walk.step(dt); keys(dt); const night = join || walk.ride || walk.talk ? 1 : S.hour > 21.5 || S.hour < 5.8 ? 4 : 1; if (speed && !resting) S.step(dt * speed * night); W.frameAt(dt, speed); signs(); stamina(); if (!join) map.step(dt); uiAt -= dt; if (uiAt < 0) { uiAt = .25; ui(); } saveAt += dt; if (saveAt > 15) { saveAt = 0; save(); } }
 walk.start(); if (location.hostname === "localhost") window.OLT = { walk, S, W, step, ACT, tab, pickOut, hit, point, map, rest, goalAt, get join() { return join; }, get resting() { return resting; }, photo }; ui(true); if (!(location.hostname === "localhost" && location.hash === "#still")) requestAnimationFrame(frame); document.body.classList.add("ready");

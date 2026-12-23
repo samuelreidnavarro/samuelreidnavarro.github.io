@@ -1,11 +1,11 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.min.js?v=44";
-import * as M from "./people.js?v=44";
-import * as D from "./models.js?v=44";
-import { keepers } from "./npc.js?v=44";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ROAD } from "./map.js?v=44";
-import { JOBS, FOLK, RIDE, KG, SAPLING, KID } from "./sim.js?v=44";
+import * as T from "./three.min.js?v=45";
+import * as M from "./people.js?v=45";
+import * as D from "./models.js?v=45";
+import { keepers } from "./npc.js?v=45";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ROAD } from "./map.js?v=45";
+import { JOBS, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=45";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -54,7 +54,7 @@ export function walker(c) {
     if (r && me.first) { e.x += Math.sin(r.free.a) * q[1]; e.z += Math.cos(r.free.a) * q[1]; e.y = r.free.y; } if (now || was !== me.first) { W.size(); W.dirty = true; } body.userData.bones[2].scale.setScalar(me.first ? .001 : 1); body.visible = r && !SEAT[r.kind] ? false : me.first ? !r : (e.now || 9) > 1.25;
   }
   function view(f) { me.first = f; if (!f) me.pitch = clamp(me.pitch, -.2, 1.1); shown = ""; ui(); }
-  const jump = () => { if (me.ride || talk || me.busy || me.vy || count() > 2 || me.y > floor(me.x, me.z) + .1) return; me.vy = count() ? 4.4 : 6.6; c.step("land", 5); };
+  const jump = () => { if (me.ride || talk || me.busy || me.vy || count() > 2 || me.y > floor(me.x, me.z) + .1) return; me.vy = count() || S.winded ? 4.4 : 6.6; S.tire(STAMINA.jump); c.step("land", 5); };
   const inRoom = () => { for (const k in W.rooms) if (W.rooms[k].holds(me.x, me.z) && (k !== "own" || S.s.ownPress)) return k; return ""; };
   const floor = (x, z) => { let g = ground(x, z); for (const k in W.rooms) { const r = W.rooms[k]; if ((k !== "own" || S.s.ownPress) && r.holds(x, z, .3)) g = Math.max(g, r.y + .05); } return g; };
 
@@ -71,10 +71,11 @@ export function walker(c) {
   function wall(x, z) { for (let pass = 0; pass < 2; pass++) { const g = floor(x, z); for (let i = 0; i < 8; i++) { const a = i * .7854, dx = Math.sin(a), dz = Math.cos(a); for (const l of [.38, .76, 1.1]) if (floor(x + dx * l, z + dz * l) - g > 1.05 + l * .38) { x -= dx * (1.18 - l) * .48; z -= dz * (1.18 - l) * .48; break; } } } return [x, z]; }
   const input = () => { let f = 0, s = 0; if (key.w || key.arrowup) f++; if (key.s || key.arrowdown) f--; if (key.d || key.arrowright) s++; if (key.a || key.arrowleft) s--; if (stick) { f = -stick.y; s = stick.x; } if (me.ride) { if (pedal.gas) f = Math.max(f, 1); if (pedal.brake) f = -1; } return [f, s]; };
   /* a night in your bed makes you quick, a night outside less so, and no sleep at all makes you slow */
-  const fit = () => { const q = S.s.slept, d = q ? (S.s.t - q.t) / 640 : .3; return d > 1.1 ? .82 : (q && q.bed && d < .75 ? 1.15 : 1) * (S.s.ate === S.day ? 1.06 : 1); };
+  const fit = () => { const q = S.lastNight; return q === "none" ? .82 : (q === "bed" ? 1.15 : 1) * (S.s.ate === S.day ? 1.06 : 1); };
   const late = () => S.hour > 19.5 || S.hour < 5.5;
   function move(dt) {
-    const [f, s] = input(), l = Math.hypot(f, s), run = key.shift || (stick && l > .92), n = count(), want = talk || me.busy || l < .12 ? 0 : (run ? RUN : PACE)[n] * fit() * Math.min(1, l); me.v += (want - me.v) * Math.min(1, dt * 9); if (me.v < .05) me.v = 0;
+    const [f, s] = input(), l = Math.hypot(f, s), ask = key.shift || (stick && l > .92), n = count(), run = ask && !S.winded, want = talk || me.busy || l < .12 ? 0 : (run ? RUN : PACE)[n] * fit() * Math.min(1, l); me.v += (want - me.v) * Math.min(1, dt * 9); if (me.v < .05) me.v = 0;
+    pad.classList.toggle("sprint", !!stick && run && !!want); const x0 = me.x, z0 = me.z, y0 = floor(me.x, me.z);
     if (l > .12 && want) { const fx = -Math.sin(me.yaw), fz = -Math.cos(me.yaw), dir = Math.atan2(fx * f - fz * s, fz * f + fx * s), da = angle(dir - me.a); me.a += da * Math.min(1, dt * 11); me.bank = (me.bank || 0) + (clamp(da, -1, 1) * clamp((me.v - 3) / 5, 0, 1) - (me.bank || 0)) * Math.min(1, dt * 8); me.go = dir; }
     else me.bank = (me.bank || 0) * Math.exp(-dt * 10);
     if (me.v) {
@@ -99,6 +100,10 @@ export function walker(c) {
         }
       }
     }
+    /* running costs stamina: more with buckets, more uphill, less downhill. Walking, standing and sitting give it back */
+    const far = Math.hypot(me.x - x0, me.z - z0), climb = far > .001 ? clamp((floor(me.x, me.z) - y0) / far, -.4, 1) : 0;
+    if (run && want && far > .001) { S.tire(STAMINA.run * (1 + .3 * n) * (1 + climb) * dt); if (S.winded) { play("no"); if (!me.toldTired) { me.toldTired = 1; say("You are out of breath. Walk or stand still for a moment."); } } }
+    else if (!me.busy || me.busy.k !== "hack") S.recover(me.v > .3 ? (n > 2 ? 1 : 4) : 9, dt);
     const g = floor(me.x, me.z); if (me.vy > 0 || me.y > g + .05) { me.vy -= 17 * dt; me.y = Math.max(g, me.y + me.vy * dt); if (me.y === g) { if (me.vy < -2.5) { c.step(me.room ? "wood" : "land", 7); me.land = clamp(-me.vy / 8.5, .25, 1); if (!me.room) { W.stepPrint(me.x, me.z, me.a, -1, "boot"); W.stepPrint(me.x, me.z, me.a, 1, "boot"); W.puff(me.x, me.y + .12, me.z, .26); } } me.vy = 0; } } else { me.vy = 0; me.y += (g - me.y) * Math.min(1, dt * 14); }
     if (me.land > 0) me.land = Math.max(0, me.land - dt * 4.2);
   }
@@ -113,6 +118,7 @@ export function walker(c) {
     const r = ridden(); me.ride = 0; shown = ""; c.motor(); if (!r || !r.free) return; const f = r.free, w = r.kind === "donkey" ? 1.15 : 1.7; let best = null; for (const s of [1, -1]) { const x = f.x + Math.cos(f.a) * w * s, z = f.z - Math.sin(f.a) * w * s, [sx, sz] = solid(x, z), d = Math.hypot(sx - x, sz - z) + Math.abs(ground(x, z) - ground(f.x, f.z)); if (!best || d < best[2] - .3) best = [sx, sz, d]; } me.x = best[0]; me.z = best[1]; me.y = ground(me.x, me.z); me.a = f.a; me.v = 0; f.v = 0; S.parkRide(r); r.speed = 0;
   }
   function drive(dt) {
+    S.recover(6, dt);
     const r = ridden(); if (!r) return getOff(); const f = r.free, [top, acc, turn, rough] = DRIVE[r.kind]; let [g, s] = me.busy ? [0, 0] : input(); if (Math.abs(g) < .15) g = 0; if (Math.abs(s) < .12) s = 0; if (stick && !g && s && !pedal.brake) g = .35;
     if (key[" "] && Math.abs(f.v) > .1) { f.v *= Math.pow(.04, dt); g = 0; }
     const road = onRoad(f.x, f.z).d < 3, fx = Math.sin(f.a), fz = Math.cos(f.a), y0 = ground(f.x, f.z), hill = (ground(f.x + fx * 1.2, f.z + fz * 1.2) - y0) / 1.2, load = r.load / RIDE[r.kind].cap, max = top * (road ? 1 : rough) * (1 - .14 * load) * clamp(1 - hill * .55, .35, 1.12);
@@ -161,7 +167,7 @@ export function walker(c) {
 
   /* ---- four blows with the hoe, and the giestas are gone ---- */
   function hack(i) { const q = W.slots[i], d = Math.hypot(me.x - q.x, me.z - q.z) || 1, a = Math.atan2(q.x - me.x, q.z - me.z); free(); me.v = 0; me.busy = { k: "hack", t: 0, len: 3.5, i, n: 0, x: me.x, z: me.z, tx: q.x - Math.sin(a) * 1.35, tz: q.z - Math.cos(a) * 1.35, a, fn: () => { W.cut = null; S.clear(i); play("up"); W.dirty = true; } }; }
-  function hacking(o, b, dt) { const k = clamp((b.t - .3) / 3.1, 0, .9999) * 4, n = Math.floor(k + .26), m = clamp(b.t / .3, 0, 1); me.x = b.x + (b.tx - b.x) * m; me.z = b.z + (b.tz - b.z) * m; me.a = b.a; if (!me.first) { me.yaw += angle(b.a + Math.PI - 1 - me.yaw) * Math.min(1, dt * 2.5); me.still = 0; } if (n > b.n) { b.n = n; b.hit = W.t; play("branch"); c.step("grass", 5); } W.cut = { i: b.i, k: b.n / 4, w: b.hit ? Math.sin((W.t - b.hit) * 30) * Math.exp(-(W.t - b.hit) * 6) : 0 }; W.broom(); const h = M.chop(o, W.t, k % 1); W.held(o, "hoe", D.hoe, h); return h.p; }
+  function hacking(o, b, dt) { const k = clamp((b.t - .3) / 3.1, 0, .9999) * 4, n = Math.floor(k + .26), m = clamp(b.t / .3, 0, 1); me.x = b.x + (b.tx - b.x) * m; me.z = b.z + (b.tz - b.z) * m; me.a = b.a; if (!me.first) { me.yaw += angle(b.a + Math.PI - 1 - me.yaw) * Math.min(1, dt * 2.5); me.still = 0; } if (n > b.n) { b.n = n; b.hit = W.t; S.tire(STAMINA.hoe / 4); play("branch"); c.step("grass", 5); } W.cut = { i: b.i, k: b.n / 4, w: b.hit ? Math.sin((W.t - b.hit) * 30) * Math.exp(-(W.t - b.hit) * 6) : 0 }; W.broom(); const h = M.chop(o, W.t, k % 1); W.held(o, "hoe", D.hoe, h); return h.p; }
 
   /* ---- going to sleep: outside you lie down where you are, at home you walk to the bed, sit on it and get in ---- */
   const BED = [1.62, -1.32, 2.7], HIGH = .69;
@@ -189,6 +195,8 @@ export function walker(c) {
     if (!me.busy && !r && p) {
       if (me.land > 0) { const sq = Math.sin(me.land * Math.PI); p[1] -= sq * .12; p[3] += sq * .18; p[6] += sq * .12; }
       if (me.bank) p[4] += me.bank * .16;
+      /* out of breath: bent forward, chest going up and down */
+      const puffed = me.v < 1.2 && !n ? clamp(1 - S.stamina / 30, 0, 1) : 0; if (puffed) { p[3] += puffed * (.2 + Math.sin(t * 7) * .035); p[6] += puffed * .12; }
       if (!talk && me.v < 1.2 && near && near.x !== undefined) { const da = clamp(angle(Math.atan2(near.x - me.x, near.z - me.z) - me.a), -.65, .65); p[9] = p[9] * .3 + da * .7; }
     }
     W.hero = r ? null : o.position; S.hero = me; if (W.rooms.house.swing(dt, me.x, me.z)) play("creak"); M.pose(o, p, Math.min(1, dt * 11)); o.position.set(me.x, me.y, me.z); if (r) { o.rotation.set(r.free.tilt || 0, me.a, r.free.roll || 0, "YXZ"); } else { o.rotation.x = o.rotation.z = 0; o.rotation.y += angle(me.a - o.rotation.y) * Math.min(1, dt * 14); } if (me.first && !me.v && !talk && !me.busy && !r) me.a += angle(me.yaw + Math.PI - me.a) * Math.min(1, dt * 6);
@@ -219,14 +227,14 @@ export function walker(c) {
       const P = { own: 6.5, stable: 4, shed: 5, shop: 4.2, blue: 4.4, school: 4.8, family: 4.8, manor: 5.4 }, N = { own: "a place for your own press", stable: "the stable", shed: "the shed", shop: "the corner shop", blue: "the blue house", school: "the old school", family: "the family house", manor: "the manor" }; for (const k in P) if (k !== "own" || !s.ownPress) add(PLACE[k][0], PLACE[k][1], P[k], 3, { k: "see", o: { t: "place", id: k }, txt: `Look at ${N[k]}` });
       const row = rowAt(me.x, me.z); if (!l && row >= 0 && !s.terr.includes(row)) out.push({ k: "see", o: { t: "terrace", id: row }, txt: "Look at this terrace", s: 9 });
     }
-    more = best(two); if (!more && !me.room && late() && !l) more = { k: "sleep", txt: "Sleep here until morning" }; return best(out);
+    more = best(two); if (!more && !me.room && late() && !l) more = { k: "sleep", txt: "Sleep outside until morning" }; return best(out);
   }
   function use(second) {
     if (!me.on || me.busy || me.paused) return; if (talk) return choose(0); const n = second ? more : near; if (!n) return; const s = S.s; if (n.x !== undefined && n.k !== "see") { me.a = Math.atan2(n.x - me.x, n.z - me.z); me.v = 0; } nearAt = 0;
     if (n.k === "person") { const w = s.workers.find(w => w.id === n.id); if (!w) return; if (w.st === "nap") { S.wake(w.id); S.feel(w, -.03); play("knock"); return open(w, "worker", "What? Where? I was only looking for a net."); } return open(w, "worker"); }
     if (n.k === "seek") { const q = s.seek.find(q => q.id === n.id); return q && open(q, "seek"); } if (n.k === "folk") { const f = s.folk.find(f => f.id === n.id); return f && open(f, "folk"); } if (n.k === "kid") { const k = s.kids.find(k => k.id === n.id); return k && open(k, "kid"); }
     if (n.k === "npc") { const h = W.npc.find(h => h.id === n.id) || { id: "own", room: "own", name: "Your own press", x: n.x, z: n.z }; return open(h, "npc", K.hello(h.room)); }
-    if (n.k === "sleep") { c.rest((S.hour > 7 ? 31 : 7) - S.hour); return; } if (n.k === "table") { if (s.ate === S.day) return say("You have already eaten today."); s.ate = S.day; play("sell"); return say(pick(["Bread, soup and your own oil. You feel stronger, and everybody at the table is happier."])), s.workers.forEach(w => { if (w.kind === "family") S.feel(w, .08); }); } if (n.k === "mirror") { me.a = angle(me.yaw + .15); return open({ id: "mirror", name: "The mirror", x: me.x, z: me.z }, "mirror", "Tap to try things on."); } if (n.k === "chest") return ACT.tab("money"); if (n.k === "home") return late() ? c.rest((S.hour > 7 ? 31 : 7) - S.hour, 1) : open({ id: "home", name: "Your house", x: PLACE.house[0], z: PLACE.house[1] - 1 }, "home", "Your bed is where it always was."); if (n.k === "ridemenu") { const r = s.rides.find(r => r.id === n.id), o = r && W.rides.get(r.id); return o && open({ id: "ride" + r.id, r, name: r.name, x: o.position.x, z: o.position.z }, "ride", K.rideText(r)); }
+    if (n.k === "sleep") { c.rest((S.hour > 7 ? 31 : 7) - S.hour); return; } if (n.k === "table") { if (s.ate === S.day) return say("You have already eaten today."); s.ate = S.day; S.refresh(); play("sell"); return say(pick(["Bread, soup and your own oil. You have more stamina today, and everybody at the table is happier."])), s.workers.forEach(w => { if (w.kind === "family") S.feel(w, .08); }); } if (n.k === "mirror") { me.a = angle(me.yaw + .15); return open({ id: "mirror", name: "The mirror", x: me.x, z: me.z }, "mirror", "Tap to try things on."); } if (n.k === "chest") return ACT.tab("money"); if (n.k === "home") return late() ? c.rest((S.hour > 7 ? 31 : 7) - S.hour, 1) : open({ id: "home", name: "Your house", x: PLACE.house[0], z: PLACE.house[1] - 1 }, "home", "Your bed is where it always was."); if (n.k === "ridemenu") { const r = s.rides.find(r => r.id === n.id), o = r && W.rides.get(r.id); return o && open({ id: "ride" + r.id, r, name: r.name, x: o.position.x, z: o.position.z }, "ride", K.rideText(r)); }
     if (n.k === "bucket") lift(() => { const l = S.grab(me.x, me.z); if (!l) return; const h = hands(); s.hands = h ? { kg: Math.min(40, h.kg + l.kg), r: (h.r * h.kg + l.r * l.kg) / (h.kg + l.kg) } : l; }); else if (n.k === "scoop") lift(() => { const x = Math.min(10, s.pile); s.pile -= x; s.hands = { kg: x, r: s.pileRipe || .8, old: 1 }; });
     else if (n.k === "crates") { me.a = Math.PI; empty(.35, () => { const l = hands(); S.toPile(l.kg, l.r); if (l.old) { S.s.st.kg -= l.kg; S.page.kg -= l.kg; } s.hands = null; W.beat = 0; s.mine.up = 1; S.cheer("carry", .3); play("sell"); say(`${Math.round(l.kg)} kg in the crates. The carriers saw it and walk faster for a while.`); }); }
     else if (n.k === "fill") empty(1, () => { const l = hands(), r = s.rides.find(r => r.id === n.id); if (!r) return; const x = S.fillRide(r.id, l); if (l.old) { S.s.st.kg -= x; S.page.kg -= x; } r.mine = 1; s.mine.up = 1; if (l.kg < .3) s.hands = null; play("sell"); });
