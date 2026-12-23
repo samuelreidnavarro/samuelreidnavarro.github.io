@@ -1,11 +1,11 @@
 /* Olival: the story. João Ribeiro is a boy, and his father Francisco teaches him the whole line of the farm in about five
    minutes: pick, carry, drive, press, sell, hire, plant. Then a truck of a Spanish oil company kills the father, and the
    real game begins ten years later. The childhood is a small farm of its own in the same simulation; STEPS is the list. */
-import * as T from "./three.min.js?v=80";
-import * as D from "./models.js?v=80";
-import * as M from "./people.js?v=80";
-import { Sim, DAY } from "./sim.js?v=80";
-import { PLACE, STOP, SLOTS, LANE, TER, slot, road, along, ground } from "./map.js?v=80";
+import * as T from "./three.min.js?v=81";
+import * as D from "./models.js?v=81";
+import * as M from "./people.js?v=81";
+import { Sim, DAY } from "./sim.js?v=81";
+import { PLACE, STOP, SLOTS, LANE, TER, slot, road, along, ground } from "./map.js?v=81";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), angle = a => Math.atan2(Math.sin(a), Math.cos(a)), HOLDS = { free: "olival:save", story: "olival:story" };
 const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* no room */ } };
@@ -89,7 +89,7 @@ export function tale(c) {
   const STEPS = [
     { id: "pick", text: "Go to your father and harvest the olive tree with him", at: () => { const q = slot(TREE); return [q.x, q.z]; }, done: () => S.s.mine.beat && !join(),
       begin: () => { const q = slot(TREE); put(q.x + 3.4, q.z + 1.9, 1.4); tell("João! Come here, my boy.", "Today you do it all yourself: tree, cart and mill."); },
-      run: dt => { const j = join(), q = slot(TREE); if (!j) { pai.a = facing(); if (Math.hypot(walk.me.x - q.x, walk.me.z - q.z) < 5) once("t1", "This one is ripe. Start harvesting it."); return; } goTo(q.x + 5.6, q.z + .6, dt); if (j.phase === "beat") { once("t2", touch ? "Now hit the branches. Tap them, and slide to walk around the tree." : "Now hit the branches. Click them, and drag to walk around the tree."); if (W.big && W.big.count(0) * j.unit < 9) once("t3", "Good! That is enough. Lift the net."); } } },
+      run: dt => { const j = join(), q = slot(TREE); if (!j) { pai.a = facing(); if (Math.hypot(walk.me.x - q.x, walk.me.z - q.z) < 5) once("t1", "This one is ripe. Start harvesting it."); return; } goTo(q.x + 5.6, q.z + .6, dt); if (j.phase === "beat") { once("t2", touch ? "Now hit the branches. Tap to hit, or hold a branch and shake it. Swipe to look around for more olives." : "Now hit the branches. Click to hit, or hold a branch and shake it. Drag to look around for more olives."); if (W.big && W.big.count(0) * j.unit < 9) once("t3", "Good! That is enough. Lift the net."); } } },
     { id: "load", text: "Take the buckets and tip them into the cart", at: () => S.s.hands || !S.s.buckets.length ? cartAt() : [S.s.buckets[0].x, S.s.buckets[0].z], done: () => { const r = donkey(); return r.load > .5 && !S.s.hands && !S.s.buckets.some(b => b.kg > 2); },
       begin: () => tell("Look at that, your first harvest.", "Now carry the buckets to the cart. You can take both."), run: dt => { const q = slot(TREE); goTo(q.x + 9, q.z + 2.2, dt); if (S.s.hands && Math.hypot(walk.me.x - cart.x, walk.me.z - cart.z) < 7) once("l1", "Tip them in. Estrela does not mind."); if (S.s.pile > 1 && !S.s.hands) once("l2", "Not in the crates, João. Into the cart!"); } },
     { id: "mill", text: "Drive the cart down the road to Senhor Albano's mill", at: () => walk.me.ride ? W.rooms.mill.doorAt : donkey().load > .5 ? walk.me.x > 0 && Math.hypot(walk.me.x - W.rooms.mill.doorAt[0], walk.me.z - W.rooms.mill.doorAt[1]) < 24 ? W.rooms.mill.doorAt : cartAt() : cartAt(), done: () => S.s.mine.press,
