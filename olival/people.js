@@ -1,7 +1,7 @@
 /* Olival: the people. One skinned body each, with a face, clothes and shoes. A pose says where hands, feet, hips and head
    should be, and the elbows and knees follow. Poses flow into each other. */
-import * as T from "./three.min.js?v=64";
-import { cloth, inkMen as ink } from "./models.js?v=64";
+import * as T from "./three.min.js?v=65";
+import { cloth, inkMen as ink } from "./models.js?v=65";
 const V = (x, y, z) => new T.Vector3(x, y, z), lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, sin = Math.sin, cos = Math.cos;
 
 /* bones: 0 hips 1 chest 2 head, then upper arm, forearm (left 3 4, right 5 6), then thigh, shin, foot (left 7 8 9, right 10 11 12), 13 the eyelids, 14 15 the toes, 16 the jaw, 17 the irises */
@@ -212,7 +212,7 @@ export function pose(o, p, k = 1) {
   const g = Math.floor(now * .8 + u.ph), rest = say || g % 3 === 0 ? 0 : 1, ex = rest * sin(g * 7.3) * .0075, ey = rest * sin(g * 4.1) * .003; u.ex = (u.ex || 0) + (ex - (u.ex || 0)) * .4; u.ey = (u.ey || 0) + (ey - (u.ey || 0)) * .4; on(17, u.ex, EYE[1] + u.ey, EYE[2] - Math.abs(u.ex) * .12);
   QH.copy(b[0].quaternion);
   for (const s of [0, 1]) {
-    const sg = s ? 1 : -1, sh = V(sg * .235, .32, 0).applyQuaternion(QC).add(chest), to = V(q[10 + s * 3], q[11 + s * 3], q[12 + s * 3]), pl = V(sg * q[24], -.35, -1).applyQuaternion(QC); u.hands[s].copy(limb(b[3 + s * 2], b[4 + s * 2], sh, to, UP_ARM, FORE, pl, -1)); const hp = V(sg * .105, -.04, 0).applyQuaternion(QH).add(base), ft = V(q[16 + s * 4], q[17 + s * 4], q[18 + s * 4]), kn = V(sg * .12, 0, 1).applyQuaternion(QH), e = limb(b[7 + s * 3], b[8 + s * 3], hp, ft, THIGH, SHIN, kn);
+    const sg = s ? 1 : -1, sh = V(sg * .235, .32, 0).applyQuaternion(QC).add(chest), to = V(q[10 + s * 3], q[11 + s * 3], q[12 + s * 3]), pl = V(sg * q[24], -.35, -1).applyQuaternion(QC); u.hands[s].copy(limb(b[3 + s * 2], b[4 + s * 2], sh, to, UP_ARM, FORE, pl, -1)); const hp = V(sg * .105, -.04, 0).applyQuaternion(QH).add(base), ft = V(q[16 + s * 4], q[17 + s * 4], q[18 + s * 4]), kn = V(sg * (p.knees || .12), 0, 1).applyQuaternion(QH), e = limb(b[7 + s * 3], b[8 + s * 3], hp, ft, THIGH, SHIN, kn);
     /* a planted foot does not turn with the hips. When the heel comes up, the toes stay flat on the ground */
     const t = q[19 + s * 4], F = b[9 + s * 3], N = b[14 + s], yaw = sg * .1 + q[5] * .6 * (1 - u.live); F.position.copy(e); F.quaternion.setFromEuler(E.set(t, yaw, 0, "YXZ")); TB.set(0, -.07, TOE).applyQuaternion(F.quaternion).add(e); const near = 1 - smooth((TB.y - (p.grade || 0) * TB.z - .035) / .1), turn = t > 0 ? -Math.min(1.05, t) * (.25 + .75 * near) : 0; N.position.copy(TB); N.quaternion.copy(F.quaternion).multiply(QF.setFromEuler(E.set(turn, 0, 0)));
   }
@@ -259,6 +259,8 @@ export function walk(o, v = 2, grade = o.userData.grade || 0) {
   for (const s of [0, 1]) { const sg = s ? 1 : -1, ph = s ? 0 : .5, c = W(1, ph + .03), d = W(1, ph + .075), al = lerp(-.05 + .36 * calm * c, lerp(-.36, -.52, fast) + lerp(.52, .78, fast) * c, run), el = lerp(.2 + .17 * calm * (.5 + .5 * d), lerp(1.5, 1.72, fast) + .34 * d, run), h = shoulder(p, sg), a2 = al + el, i = 10 + s * 3; p[i] = h.x + sg * lerp(.035, .055, run) - sg * run * (.05 + .07 * Math.max(0, d)); p[i + 1] = h.y - UP_ARM * cos(al) - FORE * cos(a2); p[i + 2] = h.z + UP_ARM * sin(al) + FORE * sin(a2); }
   p[24] = lerp(.22, .1, run); p.live = 1; p.grade = grade; return p;
 }
+/* on a wall: hands and feet are on their stones [x, y, z] seen from the body, the hips swing to the side that carries, knees and elbows point outwards */
+export function scale(at, sway = 0, lean = 0) { const p = P0.slice(); p[0] = sway * .07; p[1] = .9 + .015 * Math.abs(sway); p[2] = -.05; p[3] = .1 + lean; p[4] = -sway * .06; p[6] = -.03; p[7] = sway * .1; p[8] = -.3 - lean * .5; p[9] = sway * .15; at.forEach((q, i) => { const n = [10, 13, 16, 20][i]; p[n] = q[0]; p[n + 1] = q[1]; p[n + 2] = q[2]; }); p[19] = p[23] = .2; p[24] = .95; p.knees = 1.3; p.live = 1; return p; }
 /* both hands on a stick that starts at b and points along d: hands at a and c along it */
 const clamp01 = x => Math.max(0, Math.min(1, x));
 export const grip = (p, b, d, a, c) => { for (const [i, k] of [[13, a], [10, c]]) { p[i] = b.x + d.x * k; p[i + 1] = b.y + d.y * k; p[i + 2] = b.z + d.z * k; } return p; };

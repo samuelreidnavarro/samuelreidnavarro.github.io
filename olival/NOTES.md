@@ -55,3 +55,8 @@ Several AIs work on this game, one at a time. Before editing: `git pull`, then `
 
 ## Testing
 `python3 -m http.server 8000`, open `/olival.html`. On localhost `window.OLT` gives access to the game; `/olival.html#still` stops the loop so that a test can call `OLT.step(dt)`. Check a phone size too.
+
+## Climbing the terrace walls
+- Push against a wall with free hands and the player takes hold; stick/WASD climbs, jump leaps up, E lets go. At a top edge the second action is "Climb down the wall". `me.climb` in `walk.js` holds the state; `climbing()` moves the body, `scaling()` places hands and feet.
+- The protruding stones are real: `holdAt` in `map.js` gives their places, `world.js` draws them and hands and feet reach for the same ones. Change them only there.
+- Stamina: `STAMINA.climb` per second and `leap` per jump, boots a third less, hanging still is free. Out of stamina means falling off.
