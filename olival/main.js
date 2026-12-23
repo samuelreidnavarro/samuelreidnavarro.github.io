@@ -1,22 +1,22 @@
 /* Olival: the clock, the fingers and the panels. The farm is in sim.js, the picture in world.js. */
-import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB, STAMINA, BOT } from "./sim.js?v=86";
-import { World, GFX_PRESETS } from "./world.js?v=86";
-import { TER, PLACE, STOP, VIL, level, slot, height, riverAt, inCity, inWest, along, onRoad, LANE, LAND, newLand } from "./map.js?v=86";
-import { U } from "./bigtree.js?v=86";
-import * as M from "./people.js?v=86";
-import { donkey } from "./donkey.js?v=86";
-import * as D from "./models.js?v=86";
-import * as T from "./three.min.js?v=86";
-import { walker, moodWord } from "./walk.js?v=86";
-import { chart, NAMES } from "./chart.js?v=86";
-import { phone } from "./phone.js?v=86";
-import { report } from "./report.js?v=86";
-import { sky } from "./sky.js?v=86";
-import { pressing, selling } from "./games.js?v=86";
+import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB, STAMINA, BOT } from "./sim.js?v=87";
+import { World } from "./world.js?v=87";
+import { TER, PLACE, STOP, VIL, level, slot, height, riverAt, inCity, inWest, along, onRoad, LANE, LAND, newLand } from "./map.js?v=87";
+import { U } from "./bigtree.js?v=87";
+import * as M from "./people.js?v=87";
+import { donkey } from "./donkey.js?v=87";
+import * as D from "./models.js?v=87";
+import * as T from "./three.min.js?v=87";
+import { walker, moodWord } from "./walk.js?v=87";
+import { chart, NAMES } from "./chart.js?v=87";
+import { phone } from "./phone.js?v=87";
+import { report } from "./report.js?v=87";
+import { sky } from "./sky.js?v=87";
+import { pressing, selling } from "./games.js?v=87";
 
-import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=86";
+import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=87";
 
-import * as cloud from "./cloud.js?v=86";
+import * as cloud from "./cloud.js?v=87";
 /* two farms: the free one, and the story of João Ribeiro */ const FARM = slotNow();
 const $ = id => document.getElementById(id), KEY = holdOf(FARM), eur = (x, d) => { const a = Math.abs(x), n = d === undefined ? (a < 100 ? 2 : 0) : d; return (x < 0 ? "−" : "") + "€" + a.toLocaleString("en", { minimumFractionDigits: n, maximumFractionDigits: n }); }, kg = x => Math.round(x) + " kg", li = x => (x < 10 ? x.toFixed(1) : Math.round(x)) + " L", pc = x => Math.round(x * 100) + "%", esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
 await cloud.begin(); /* with a code the farm may come from another device */
@@ -72,18 +72,7 @@ const PANEL = {
     return h + `<h3>Selling</h3>${sl("price", "Price of a bottle on the square")}<p class="q">Share of the oil that goes to each:</p>${sl("market", "The square")}${sl("super", "Supermarket")}${sl("city", "City")}`;
   },
   look() {
-    const s = S.s, g = W.gfx, k = s.set.sight === undefined ? (W.small ? 0 : 1) : s.set.sight;
-    const seg = (key, opts, cur) => `<div class="seg">${opts.map((n, i) => `<button data-a="gfx:${key}:${i}" class="${i === cur ? "on" : ""}">${n}</button>`).join("")}</div>`;
-    const match = Object.keys(GFX_PRESETS).find(p => Object.keys(GFX_PRESETS[p]).every(q => GFX_PRESETS[p][q] === g[q])) || "";
-    return `<h3>Farm</h3><div class="seg">${[["story", "Story"], ["free", "Free farm"]].map(([id, n]) => `<button data-a="farm:${id}" class="${FARM === id ? "on" : ""}">${n}</button>`).join("")}</div><p class="q">${FARM === "story" ? "You play the story of João Ribeiro. The free farm is another farm without a story." : "This is your farm without a story. The story of João Ribeiro has a farm of its own."} Both are saved.</p>${story && story.on ? act("skiptale", "Skip the childhood", false, "quiet") : `<h3>Valley</h3>${act("valley:new", "Move this farm to a new valley", false, "quiet")}${LAND ? act("valley:0", "Move it to the first valley", false, "quiet") : ""}<p class="q">Every new farm gets a valley of its own. If you move this one, your trees, people, vehicles and money come along.</p>`}${cloud.page(act)}<h3>How you play</h3><div class="seg four">${Object.entries(walk.MODES).map(([id, n]) => `<button data-a="control:${id}" class="${walk.way === id ? "on" : ""}">${n}</button>`).join("")}</div><p class="q">${{ tap: "Tap a place to walk there, tap twice to run. Tap somebody or something to go there and use it.", hold: "Keep your finger or the mouse button down and you go that way: near you walk, further away you run. A vehicle drives towards it too, and backward when you hold just behind it. Tap somebody or something to go there and use it." }[walk.way] || "Walk with the stick and look around with your finger, or use W A S D and the mouse."}${walk.me.tap ? " Pinch or scroll to come closer. On the map, tap a place to walk all the way." : ""} You can also change this by tapping your money at the top.</p><h3>Quality preset</h3><div class="seg">${[["low", "Low"], ["med", "Medium"], ["high", "High"], ["ultra", "Ultra"]].map(([id, n]) => `<button data-a="preset:${id}" class="${match === id ? "on" : ""}">${n}</button>`).join("")}</div><p class="q">Adjusts resolution, shadows, foliage and view distance together. Saved automatically.</p>
-      <h3>Resolution</h3>${seg("res", ["Low", "Medium", "High", "Full"], g.res)}<p class="q">Full draws every pixel of your screen. Now: ${W.cv.width} × ${W.cv.height}, ${Math.round(W.fps || 0)} pictures a second.</p>
-      <h3>Shadows</h3>${seg("shadow", ["Soft spots", "Sun, small", "Sun, medium", "Sun, large"], g.shadow)}<p class="q">Soft spots are the lightest for your device. The others follow the sun by day and the moon at night.</p>
-      <h3>Cel shading</h3>${seg("cel", ["Clear edge", "Soft"], g.cel)}
-      <h3>Ink outlines</h3>${seg("ink", ["Off", "People", "Everything"], g.ink)}
-      <h3>View distance</h3>${seg("dist", ["Near", "Far", "Valley-wide"], g.dist)}
-      <h3>Grass &amp; foliage</h3>${seg("foliage", ["Light", "Normal", "Lush"], g.foliage)}
-      <h3>Sky &amp; water effects</h3>${seg("fx", ["Standard", "Rich"], g.fx)}<p class="q">Sun halo, moonlit water glints, Fresnel sky reflections, and full painterly clouds.</p>
-      <h3>Olive detail distance</h3><div class="seg">${["12 m", "28 m", "60 m", "Everything"].map((n, i) => `<button data-a="sight:${i}" class="${i === k ? "on" : ""}">${n}</button>`).join("")}</div><p class="q">${k === 3 ? "Every tree on the land shows all of its olives." : `Trees within ${[12, 28, 60][k]} metres show all of their olives. Further away you see fewer, larger ones.`}</p>`;
+    return `<h3>Farm</h3><div class="seg">${[["story", "Story"], ["free", "Free farm"]].map(([id, n]) => `<button data-a="farm:${id}" class="${FARM === id ? "on" : ""}">${n}</button>`).join("")}</div><p class="q">${FARM === "story" ? "You play the story of João Ribeiro. The free farm is another farm without a story." : "This is your farm without a story. The story of João Ribeiro has a farm of its own."} Both are saved.</p>${story && story.on ? act("skiptale", "Skip the childhood", false, "quiet") : `<h3>Valley</h3>${act("valley:new", "Move this farm to a new valley", false, "quiet")}${LAND ? act("valley:0", "Move it to the first valley", false, "quiet") : ""}<p class="q">Every new farm gets a valley of its own. If you move this one, your trees, people, vehicles and money come along.</p>`}${cloud.page(act)}<h3>How you play</h3><div class="seg four">${Object.entries(walk.MODES).map(([id, n]) => `<button data-a="control:${id}" class="${walk.way === id ? "on" : ""}">${n}</button>`).join("")}</div><p class="q">${{ tap: "Tap a place to walk there, tap twice to run. Tap somebody or something to go there and use it.", hold: "Keep your finger or the mouse button down and you go that way: near you walk, further away you run. A vehicle drives towards it too, and backward when you hold just behind it. Tap somebody or something to go there and use it." }[walk.way] || "Walk with the stick and look around with your finger, or use W A S D and the mouse."}${walk.me.tap ? " Pinch or scroll to come closer. On the map, tap a place to walk all the way." : ""} You can also change this by tapping your money at the top.</p>`;
   },
   people() {
     const s = S.s, b = S.beds(), f = S.family(); let h = `<p class="q">${s.workers.length} people, ${eur(s.workers.reduce((a, w) => a + S.wage(w), 0), 0)} a day. ${b[0]} of ${b[1]} beds for WWOOFers are taken.${s.coming.length ? ` On the way: ${s.coming.map(p => `${esc(p.name)} from ${esc(p.from)}`).join(", ")}.` : ""}</p>`;
@@ -147,7 +136,7 @@ const ACT = {
   /* the land is worked out when the page opens, so moving means: note the new valley, save, and open the page again */
   valley: k => { if (story && story.on || join) return; if (sureV !== k || Date.now() - sure > 4000) { sure = Date.now(); sureV = k; say("Press it once more to move. Everybody starts again from home."); return; } save(); S.moveTo(k === "new" ? newLand() : 0); gone = true; try { localStorage.setItem(KEY, S.save()); } catch (e) { /* no room */ } location.reload(); },
   farm: k => { if (k === FARM) return; save(); swapTo(k); gone = true; location.reload(); }, skiptale: () => { tab(""); if (join) endJoin(); story.skip(); },
-  control: k => { walk.mode(k); drawn.sheet = ""; ui(true); play("up"); }, call: id => cell.call(+id), tab: k => tab(k), sight: k => { S.s.set.sight = +k; W.dirty = true; ui(true); }, gfx: (k, v) => { W.applyGfx({ [k]: +v }); drawn.sheet = ""; ui(true); play("up"); }, preset: id => { const p = GFX_PRESETS[id]; if (!p) return; W.applyGfx(p); S.s.set.sight = { low: 0, med: 1, high: 2, ultra: 3 }[id]; drawn.sheet = ""; ui(true); play("up"); }, shut: () => tab(""), close: () => pickOut(null), book: k => { bookDay = k; ui(true); }, buypress: () => { if (done(S.buyPress())) { say("Your press stands. You can press there yourself, or let somebody do it."); pickOut(null); map.shoot(); } }, kid: () => done(!!S.haveKid(), "award"),
+  control: k => { walk.mode(k); drawn.sheet = ""; ui(true); play("up"); }, call: id => cell.call(+id), tab: k => tab(k), shut: () => tab(""), close: () => pickOut(null), book: k => { bookDay = k; ui(true); }, buypress: () => { if (done(S.buyPress())) { say("Your press stands. You can press there yourself, or let somebody do it."); pickOut(null); map.shoot(); } }, kid: () => done(!!S.haveKid(), "award"),
   plantat: i => { if (done(S.plant(+i))) { W.shake[i] = 1; play("up"); } }, askfell: () => { if (sel) { sel.ask = 1; pickOut(sel); } }, spare: () => { if (sel) { sel.ask = 0; pickOut(sel); } }, fell: i => { done(S.fell(+i), "branch"); pickOut(null); }, terrace: k => { if (done(S.buyTerrace(+k))) { W.paint(); map.shoot(); pickOut(null); } }, house: k => done(S.buyHouse(k)), extra: k => done(S.extra(k)), see: (t, id) => pickOut({ t, id: +id }), join: (k, i) => { pickOut(null); above.show(false); walk.play(k, i); },
   find: (t, id) => { tab(""); cell.show(false); pickOut(null); if (above.on) { const o = { t, id: t === "place" ? id : +id }, p = where(o); if (p) { above.to(p[0], p[1]); if (t !== "place") pickOut(o); } return; } way = null; find = { t, id: t === "place" ? id : +id }; map.show(true); }, comb: () => { if (done(S.buyComb()) && join) joinUI(); }, speed: n => { speed = +n; ui(true); }, order: () => unfold("order"), goal: () => unfold("goal"), hag: (a, v) => join && join.act && join.act(a, v),
   reset: b => { if (Date.now() - sure > 4000) { sure = Date.now(); say("Press it once more to lose this farm and start again."); return; } cloud.leave(); localStorage.removeItem(KEY); gone = true; location.reload(); }
@@ -383,7 +372,9 @@ addEventListener("pagehide", save); document.addEventListener("visibilitychange"
 /* iPhone: a tap on the picture must not also press the button that has just appeared under the finger, two fingers must not zoom the page, and sound may only start when a finger is lifted */
 cv.addEventListener("touchend", e => { if (e.cancelable) e.preventDefault(); }, { passive: false }); for (const n of ["gesturestart", "gesturechange"]) document.addEventListener(n, e => e.preventDefault(), { passive: false }); addEventListener("touchend", () => { if (sound) snd.wake(); }, { passive: true, capture: true }); document.addEventListener("visibilitychange", () => { if (document.hidden) walk.clear(); });
 for (const t of Object.values(S.s.trees)) if (t.by === -1) t.by = 0; /* a farm saved in the middle of working along */
-function frame(now) { requestAnimationFrame(frame); const dt = Math.min(.1, (now - last) / 1000 || .016); last = now; if (document.hidden || gone) return; step(dt); }
+/* olival.html?fps shows how many pictures a second there are, to measure on a real phone */
+let meter = null, meterAt = 0, work = 0; if (/[?&]fps\b/.test(location.search)) { meter = document.createElement("div"); meter.id = "fps"; document.body.append(meter); }
+function frame(now) { requestAnimationFrame(frame); const dt = Math.min(.1, (now - last) / 1000 || .016); last = now; if (document.hidden || gone) return; const t = performance.now(); step(dt); if (meter) { work += (performance.now() - t - work) * .05; if (now > meterAt) { meterAt = now + 500; meter.textContent = `${Math.round(W.fps || 0)} a second`; meter.title = `${work.toFixed(1)} ms, step ${W.less || 0}`; } } }
 /* ---- what you hear around you. How loud something still is from where you stand, and on which side ---- */
 function hear(k, x, z, R, loud = 1, v) { const m = walk.me, dx = x - m.x, dz = z - m.z, d = Math.hypot(dx, dz); if (d > R) return; const g = loud * (1 - d / R) / (1 + d * d / 40) * (walk.me.room && !W.rooms[walk.me.room].holds(x, z) ? .3 : 1), pan = d < .5 ? 0 : (dx * Math.cos(m.yaw) - dz * Math.sin(m.yaw)) / d * .8; try { if (v !== undefined) snd.step(k, v, g, pan); else snd.near(k, g, pan); } catch (e) { /* silent */ } }
 W.heard = (k, x, z, v) => { if (sound && !resting) hear(k, x, z, k === "hoof" ? 30 : 16, .75, v); };

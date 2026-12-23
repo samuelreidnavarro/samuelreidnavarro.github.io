@@ -1,13 +1,12 @@
 /* Olival: every model, built from simple shapes with a colour on each. Drawn with three flat tones and an ink line. */
-import * as T from "./three.min.js?v=86";
-import { h2, height, bend, TER } from "./map.js?v=86";
+import * as T from "./three.min.js?v=87";
+import { h2, height, bend, TER } from "./map.js?v=87";
 
 /* ---- the light of a picture book: one clear edge between light and shade, soft enough to stay smooth in every pixel, blue in the shade, and full colours.
    steps: how light falls from the shaded side (left) to the sunny side (right). The two pieces of three.js below colour it, for everything at once ---- */
 const smooth = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 const steps = new T.DataTexture(new Uint8Array(256 * 4), 256, 1); steps.minFilter = steps.magFilter = 1006;
-export function setCel(mode) { for (let i = 0; i < 256; i++) { const d = i / 127.5 - 1, v = mode === 1 ? smooth(-.35, .75, d) : smooth(-.03, .09, d) * .8 + smooth(.5, .62, d) * .2; steps.image.data.fill(Math.round(v * 255), i * 4, i * 4 + 4); } steps.needsUpdate = true; }
-setCel(0);
+for (let i = 0; i < 256; i++) { const d = i / 127.5 - 1; steps.image.data.fill(Math.round((smooth(-.03, .09, d) * .8 + smooth(.5, .62, d) * .2) * 255), i * 4, i * 4 + 4); } steps.needsUpdate = true;
 { const C = T.ShaderChunk, put = (k, a, b) => { if (!C[k].includes(a)) throw new Error("three.js piece missing: " + k); C[k] = C[k].replace(a, b); };
   put("gradientmap_pars_fragment", "return vec3( textureLod( gradientMap, coord, 0.0 ).r );", "return mix( vec3( .26, .31, .44 ), vec3( 1.0, .99, .95 ), textureLod( gradientMap, coord, 0.0 ).r );");
   put("opaque_fragment", "gl_FragColor = vec4( outgoingLight, diffuseColor.a );", "outgoingLight = max( vec3( 0. ), mix( vec3( dot( outgoingLight, vec3( .3, .59, .11 ) ) ), outgoingLight, 1.2 ) );\ngl_FragColor = vec4( outgoingLight, diffuseColor.a );"); }
@@ -102,7 +101,7 @@ function stones() {
     hi[y * W + x] = edge * Math.max(.3, Math.min(1, .58 + out * .3 + tilt + (g1 - .5) * .14 + (g2 - .5) * .1)); id[y * W + x] = h2(ka, 823) * 255;
   }
   const d = new Uint8Array(W * H * 4), n8 = v => Math.max(0, Math.min(255, 127.5 + v * 127.5)); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const k = y * W + x, r = (x + 2) % W, l = (x + W - 2) % W, u = (y + 2) % H, o = (y + H - 2) % H; d[k * 4] = hi[k] * 255; d[k * 4 + 1] = id[k]; d[k * 4 + 2] = n8((hi[y * W + l] - hi[y * W + r]) * 2.1); d[k * 4 + 3] = n8((hi[o * W + x] - hi[u * W + x]) * 2.1); }
-  const t = new T.DataTexture(d, W, H); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = 1006; t.minFilter = 1008; /* linear, with smaller copies for far away */ t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
+  const t = new T.DataTexture(d, W, H); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = 1006; t.minFilter = 1008; /* linear, with smaller copies for far away */ t.generateMipmaps = true; t.anisotropy = 2; t.needsUpdate = true; return t;
 }
 /* wall: attribute "along" = metres along, metres up, and the direction of the wall on the ground (x, z) */
 export function wallFace() {
@@ -110,21 +109,19 @@ export function wallFace() {
     s.uniforms.uStones = map; s.vertexShader = "attribute vec4 along; varying vec4 sA; varying vec3 sP; varying vec3 sN;\n" + s.vertexShader.replace("void main() {", "void main() {\n sP = position; sN = normal; sA = along;");
     s.fragmentShader = "uniform sampler2D uStones; varying vec4 sA; vec3 wallN = vec3(0., 0., 1.);\n" + SURFACE.replace("vec3 surface(vec3 c){", `vec3 surface(vec3 c){
       vec3 T3=normalize(vec3(sA.z,0.,sA.w)),N3=normalize(sN),V=cameraPosition-sP; float dist=length(V); V/=dist; vec2 size=vec2(${STONES[0].toFixed(2)},${STONES[1].toFixed(2)}),uv=sA.xy/size,gx=dFdx(uv),gy=dFdy(uv);
-      /* walk along the line of sight into the wall until a stone is hit */
-      float deep=.17*(1.-smoothstep(16.,34.,dist)); vec2 go=-vec2(dot(V,T3),V.y)/max(dot(V,N3),.22)*deep/size; float hAt=1.;
-      if(deep>.004){ const int N=6; float d=0.,was=0.,h=textureGrad(uStones,uv,gx,gy).r,hw=1.; for(int i=0;i<N;i++){ if(1.-h<=d) break; was=d; hw=h; d+=1./float(N); h=textureGrad(uStones,uv+go*d,gx,gy).r; }
-        float over=d-(1.-h),under=(1.-hw)-was,f=over/max(over+under,1e-4); if(d>0.) uv+=go*mix(d,was,clamp(f,0.,1.)); }
+      /* two looks into the wall along the line of sight are enough for joints that look deep: this wall can fill the whole screen, so every look counts */
+      float deep=.1*(1.-smoothstep(12.,26.,dist)); if(deep>.004){ vec2 go=-vec2(dot(V,T3),V.y)/max(dot(V,N3),.35)*deep/size; float h=textureGrad(uStones,uv,gx,gy).r; vec2 u1=uv+go*(1.-h); h=.5*(h+textureGrad(uStones,u1,gx,gy).r); uv+=go*(1.-h); }
       vec4 t=textureGrad(uStones,uv,gx,gy); vec2 nn=(t.ba*2.-1.)*(1.-.55*smoothstep(20.,60.,dist)); wallN=normalize(N3+T3*nn.x*1.25+vec3(0.,1.,0.)*nn.y*1.25);
       /* a little shadow from the stone above, looking up towards the light */
-      float up=textureGrad(uStones,uv+vec2(.004,.016),gx,gy).r, shade=1.-.4*clamp((up-t.r-.12)*2.6,0.,1.)*(1.-smoothstep(20.,40.,dist));
-      vec2 p=uv*size; float w=max(length(dFdx(sP)),length(dFdy(sP))),id=t.g;
+      float shade=dist<34.?1.-.4*clamp((textureGrad(uStones,uv+vec2(.004,.016),gx,gy).r-t.r-.12)*2.6,0.,1.)*(1.-smoothstep(20.,34.,dist)):1.;
+      vec2 p=uv*size; float id=t.g;
       /* granite grey, warm schist, a few rusty and pale ones */
       vec3 st=id<.3?vec3(.36,.32,.265):id<.55?vec3(.29,.255,.215):id<.74?vec3(.45,.40,.325):id<.88?vec3(.36,.27,.19):vec3(.53,.48,.40);
       st=mix(vec3(.36,.315,.26),st,1.-.6*smoothstep(30.,90.,dist));
-      float k=1.14+(s2(p*1.1)-.5)*.14;
+      float k=1.14;
       /* moss in the joints and low down */
       
-      float mo=smoothstep(.58,.66,s2(p*.8+20.)*.8+s2(p*4.)*.2+.12*(1.-sA.y/size.y))*(1.-.6*smoothstep(.55,.8,t.r)); st=mix(st,vec3(.25,.36,.11),mo*.7);
+      float mo=smoothstep(.58,.66,s2(p*.8+20.)+.12*(1.-sA.y/size.y))*(1.-.6*smoothstep(.55,.8,t.r)); st=mix(st,vec3(.25,.36,.11),mo*.7);
       float joint=smoothstep(.02,.5,t.r); return c*st*k*shade*mix(.2,1.,joint);
     }
     vec3 unused(vec3 c){`) + "return c*k;}\n" + s.fragmentShader.replace("#include <color_fragment>", "#include <color_fragment>\n diffuseColor.rgb = surface(diffuseColor.rgb);").replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n normal = normalize((viewMatrix * vec4(wallN, 0.)).xyz);");
@@ -133,7 +130,7 @@ export function wallFace() {
 export const ink = new T.MeshBasicMaterial({ color: 0x241d19, side: T.BackSide });
 /* the line round people gets finer when you stand close, so that a face is not framed in black */
 export const inkMen = ink.clone(); inkMen.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace("void main() {", "attribute vec3 fat;\nvoid main() {").replace("#include <begin_vertex>", "#include <begin_vertex>\n transformed -= fat*(1.0-clamp(-(modelViewMatrix*vec4(position,1.0)).z/7.0,.3,1.0));"); };
-export function setInk(mode) { for (const m of [ink, inkMen]) { m.visible = mode > (m === ink ? 1 : 0); m.color.setHex(0x3a2c2a); } }
+for (const m of [ink, inkMen]) m.color.setHex(0x3a2c2a); ink.visible = false; /* the line round trees and animals is switched off, only people have theirs */
 export const glow = new T.MeshBasicMaterial({ color: 0x33424f });   /* windows: dark by day, warm at night */
 export const lamp = new T.MeshBasicMaterial({ color: 0xffe9a6 });   /* headlights: soft cream by day, bright warm glow at night */
 export const tail = new T.MeshBasicMaterial({ color: 0xa82e24 });   /* taillights: dark red by day, glowing ruby at night */
@@ -162,22 +159,22 @@ function round(g) {
   for (let i = 0; i < L; i++) { const k = Math.round(a[i * 3] * 200) * 73856093 ^ Math.round(a[i * 3 + 1] * 200) * 19349663 ^ Math.round(a[i * 3 + 2] * 200) * 83492791; const l = m.get(k); if (l !== undefined) next[i] = l; m.set(k, i); }
   for (const h of m.values()) for (let i = h; i >= 0; i = next[i]) { let x = 0, y = 0, z = 0; const p = i * 3; for (let j = h; j >= 0; j = next[j]) { const q = j * 3; if (o[p] * o[q] + o[p + 1] * o[q + 1] + o[p + 2] * o[q + 2] > .67 && Math.abs(a[p] - a[q]) + Math.abs(a[p + 1] - a[q + 1]) + Math.abs(a[p + 2] - a[q + 2]) < .02) { x += o[q]; y += o[q + 1]; z += o[q + 2]; } } const l = Math.hypot(x, y, z) || 1; n[p] = x / l; n[p + 1] = y / l; n[p + 2] = z / l; }
 }
-/* the ink line: the same shape a little fatter, seen from inside */
+/* the ink line: the same shape a little fatter, seen from inside. Only people show theirs */
 export function hull(g, w = .06) {
   const a = g.attributes.position, n = g.attributes.normal, m = new Map(), k = i => Math.round(a.getX(i) * 60) + "," + Math.round(a.getY(i) * 60) + "," + Math.round(a.getZ(i) * 60);
   for (let i = 0; i < a.count; i++) { const q = k(i), v = m.get(q) || [0, 0, 0]; v[0] += n.getX(i); v[1] += n.getY(i); v[2] += n.getZ(i); m.set(q, v); }
   const p = new Float32Array(a.count * 3); for (let i = 0; i < a.count; i++) { const v = m.get(k(i)), l = Math.hypot(...v) || 1; p[i * 3] = a.getX(i) + v[0] / l * w; p[i * 3 + 1] = a.getY(i) + v[1] / l * w; p[i * 3 + 2] = a.getZ(i) + v[2] / l * w; }
   const o = new T.BufferGeometry(); o.setAttribute("position", new T.BufferAttribute(p, 3)); return o;
 }
-export function mesh(pile, line = .05, shadow = true, mat = toon) { const g = pile.geo(), o = new T.Mesh(g, mat); o.castShadow = shadow; o.receiveShadow = true; if (line) { const l = new T.Mesh(hull(g, line), ink); o.add(l); } return o; }
+export function mesh(pile, line = .05, shadow = true, mat = toon) { const g = pile.geo(), o = new T.Mesh(g, mat); o.castShadow = shadow; o.receiveShadow = true; return o; }
 
 /* the same, but cut into squares of the map, so that only the squares in front of you are drawn */
 export function spread(pile, line = .05, shadow = true, mat = toon, cell = 90) {
-  const g = new T.Group(), m = new Map(), p = pile.p, c = pile.c; for (let i = 0; i < p.length; i += 9) { const k = Math.round((p[i] + p[i + 3] + p[i + 6]) / 3 / cell) * 999 + Math.round((p[i + 2] + p[i + 5] + p[i + 8]) / 3 / cell); let q = m.get(k); if (!q) m.set(k, q = new Pile()); for (let j = i; j < i + 9; j++) { q.p.push(p[j]); q.c.push(c[j]); } }
+  const g = new T.Group(), m = new Map(), p = pile.p, c = pile.c; g.userData.lots = 1; for (let i = 0; i < p.length; i += 9) { const k = Math.round((p[i] + p[i + 3] + p[i + 6]) / 3 / cell) * 999 + Math.round((p[i + 2] + p[i + 5] + p[i + 8]) / 3 / cell); let q = m.get(k); if (!q) m.set(k, q = new Pile()); for (let j = i; j < i + 9; j++) { q.p.push(p[j]); q.c.push(c[j]); } }
   for (const q of m.values()) g.add(mesh(q, line, shadow, mat)); return g;
 }
 /* many copies of one thing, also square by square. at: [x, z] of copy i, set: puts copy i into place j of a mesh */
-export function scatter(geo, mat, at, set, cell = 130) { const g = new T.Group(), m = new Map(); at.forEach((q, i) => { const k = Math.round(q[0] / cell) * 999 + Math.round(q[1] / cell); m.has(k) ? m.get(k).push(i) : m.set(k, [i]); }); for (const l of m.values()) { const o = new T.InstancedMesh(geo, mat, l.length); l.forEach((i, j) => set(o, i, j)); g.add(o); } return g; }
+export function scatter(geo, mat, at, set, cell = 130) { const g = new T.Group(), m = new Map(); g.userData.lots = 1; at.forEach((q, i) => { const k = Math.round(q[0] / cell) * 999 + Math.round(q[1] / cell); m.has(k) ? m.get(k).push(i) : m.set(k, [i]); }); for (const l of m.values()) { const o = new T.InstancedMesh(geo, mat, l.length); l.forEach((i, j) => set(o, i, j)); g.add(o); } return g; }
 
 /* ---- the olive tree: twisted trunk, silver-green cushions of leaves, and places where the olives hang ---- */
 export function tree(v) {
@@ -198,7 +195,8 @@ export function bucket(r = .24) { const g = new T.Group(); g.add(mesh(new Pile()
 export const pole = () => mesh(new Pile().cyl(.035, .045, 3.2, 5, "#c49a5e", 0, 1.3, 0), .02);
 /* a hoe, and wild broom: a sheaf of thin green rods full of yellow flowers */
 export const hoe = () => mesh(new Pile().cyl(.024, .028, 1.25, 6, "#b98a50", 0, .6, 0).box(.2, .035, .3, "#6f757b", 0, 1.2, .14).box(.07, .1, .07, "#4c5157", 0, 1.2, 0), .014);
-export function giesta() { const p = new Pile(); for (let i = 0; i < 36; i++) { const a = i * 2.4, r = .08 + .4 * h2(i, 301), t = .12 + r * 1.15 * (.6 + .5 * h2(i, 302)), l = 1 + .75 * h2(i, 303) - r * .5, x = Math.cos(a), z = Math.sin(a), sx = Math.sin(t) * l, sy = Math.cos(t) * l; p.add(new T.ConeGeometry(.034, l, 3, 1, true), ["#5d7a35", "#6f8c3c", "#4f6b31"][i % 3], x * (r + sx / 2), sy / 2, z * (r + sx / 2), t * z, 0, -t * x); for (let k = 0; k < 3; k++) { const q = .52 + k * .19 + h2(i * 5 + k, 304) * .06; p.add(new T.SphereGeometry(.056 + .026 * h2(i + k, 305), 3, 2), k % 2 ? "#f2c81e" : "#ffdf3d", x * (r + sx * q) + (h2(i, k + 306) - .5) * .09, sy * q, z * (r + sx * q) + (h2(k, i + 307) - .5) * .09, i, k * 2, 0); } } return p.geo(); }
+/* lite: for further away, a third of the twigs and those thicker */
+export function giesta(lite) { const p = new Pile(), big = lite ? 1.7 : 1; for (let i = 0; i < 36; i += lite ? 3 : 1) { const a = i * 2.4, r = .08 + .4 * h2(i, 301), t = .12 + r * 1.15 * (.6 + .5 * h2(i, 302)), l = 1 + .75 * h2(i, 303) - r * .5, x = Math.cos(a), z = Math.sin(a), sx = Math.sin(t) * l, sy = Math.cos(t) * l; p.add(new T.ConeGeometry(.034 * big, l, 3, 1, true), ["#5d7a35", "#6f8c3c", "#4f6b31"][i % 3], x * (r + sx / 2), sy / 2, z * (r + sx / 2), t * z, 0, -t * x); for (let k = 0; k < 3; k++) { const q = .52 + k * .19 + h2(i * 5 + k, 304) * .06; p.add(new T.SphereGeometry((.056 + .026 * h2(i + k, 305)) * big, 3, 2), k % 2 ? "#f2c81e" : "#ffdf3d", x * (r + sx * q) + (h2(i, k + 306) - .5) * .09, sy * q, z * (r + sx * q) + (h2(k, i + 307) - .5) * .09, i, k * 2, 0); } } return p.geo(); }
 /* a stake with a ribbon: here is room for a tree */
 export const stake = () => new Pile().cyl(.035, .045, 1.25, 5, "#d9b77c", 0, .6, 0).box(.13, .13, .13, "#fffaf0", 0, 1.12, 0).box(.32, .11, .02, "#e0452f", .2, 1.12, 0, .3).geo();
 export const yoke = () => { const g = new T.Group(); g.add(mesh(new Pile().box(2.1, .08, .1, "#a5753f", 0, 0, 0), .02)); g.userData.b = [-.95, -.62, .62, .95].map(x => { const b = bucket(.21); b.add(mesh(new Pile().cyl(.012, .012, .5, 4, "#cdbb94", 0, .72, 0), 0, false)); b.position.set(x, -.95, 0); g.add(b); return b; }); return g; };

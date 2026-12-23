@@ -240,3 +240,5 @@ select[data-j] { display: block; margin-left: auto; margin-bottom: 4px; } select
 /* the harvest: one bar for the whole way of the olives */
 #fx { position: absolute; inset: 0; overflow: hidden; pointer-events: none; } i.bar.flow { display: flex; } i.bar.flow u { flex: none; transition: width .25s; } i.bar.flow u:nth-child(1) { background: #6b3f5e; } i.bar.flow u:nth-child(2) { background: #3f8a66; } i.bar.flow u:nth-child(3) { background: #26202a; }
 #fx .float { color: var(--ink); font-variant-numeric: tabular-nums; }
+
+#fps { position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 6px); transform: translateX(-50%); z-index: 99; padding: 4px 12px; border-radius: 99px; background: #1d1a20; color: #fff; font: 700 18px "Alegreya Sans", sans-serif; pointer-events: none; }

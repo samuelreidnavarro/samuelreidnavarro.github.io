@@ -1,65 +1,56 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.min.js?v=86";
-import * as D from "./models.js?v=86";
-import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, HOLD, holdAt, wallAt, wallFoot, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=86";
-import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=86";
-import * as M from "./people.js?v=86";
-import { donkey, trot } from "./donkey.js?v=86";
-import { Room, ROOMS } from "./rooms.js?v=86";
-import { BigTree, farTree, N, U } from "./bigtree.js?v=86";
+import * as T from "./three.min.js?v=87";
+import * as D from "./models.js?v=87";
+import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, HOLD, holdAt, wallAt, wallFoot, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=87";
+import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=87";
+import * as M from "./people.js?v=87";
+import { donkey, trot } from "./donkey.js?v=87";
+import { Room, ROOMS } from "./rooms.js?v=87";
+import { BigTree, farTree, N, U } from "./bigtree.js?v=87";
 const groundAt = height, PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = 600; /* olives drawn on a full tree: far away, and within the render distance */
-export const SIGHT = [12, 28, 60, 1e4];
-export const GFX_PRESETS = {
-  low: { res: 1, shadow: 1, cel: 0, ink: 1, dist: 0, foliage: 0, fx: 0 },
-  med: { res: 3, shadow: 0, cel: 0, ink: 1, dist: 1, foliage: 1, fx: 1 },
-  high: { res: 3, shadow: 2, cel: 0, ink: 1, dist: 2, foliage: 2, fx: 1 },
-  ultra: { res: 3, shadow: 3, cel: 0, ink: 1, dist: 2, foliage: 2, fx: 1 }
-};
-function loadGfx(small) {
-  const def = Object.assign({}, small ? GFX_PRESETS.med : GFX_PRESETS.high);
-  /* v: settings kept from before the full resolution (2) and the picture-book look (3) get the new values once */
-  try { const raw = JSON.parse(localStorage.getItem("olival:gfx") || "null"); if (raw && typeof raw === "object") Object.assign(def, raw, raw.v ? {} : { res: 3 }, raw.v > 2 ? {} : { shadow: def.shadow, cel: 0, ink: 1 }); } catch (e) { /* defaults */ }
-  def.v = 3; return def;
-}
+/* There are no settings for the picture (Samuel, 2026-12-23): it has every pixel of the screen and should run at 60 a second. Sun shadows only where there is a mouse */
+const SIGHT = 12, FINGERS = typeof matchMedia !== "undefined" && matchMedia("(pointer: coarse)").matches;
 
 export class World {
   constructor(canvas, sim) {
     this.cv = canvas; this.sim = sim; this.small = Math.min(innerWidth, innerHeight) < 600;
-    this.gfx = loadGfx(this.small);
-    const r = this.r = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" }); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; r.toneMapping = 0; r.toneMappingExposure = 1;
+    this.sunny = !this.small && !FINGERS; try { localStorage.removeItem("olival:gfx"); } catch (e) { /* private */ }
+    const r = this.r = new T.WebGLRenderer({ canvas, /* where the dots are too small to see there are no steps to smooth, and that saves a lot of memory traffic */ antialias: (devicePixelRatio || 1) < 2.9, powerPreference: "high-performance" }); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; r.toneMapping = 0; r.toneMappingExposure = 1;
     this.scene = new T.Scene(); this.scene.background = new T.Color("#c5dce2"); this.scene.fog = new T.Fog("#c5dce2", 180, 640); this.cam = new T.PerspectiveCamera(34, 1, .25, 1300);
     this.sky = new T.HemisphereLight("#e6f2ff", "#727858", 1.15); this.sun = new T.DirectionalLight("#fff3dc", 2.55); this.sun.castShadow = true; this.sun.shadow.mapSize.set(2048, 2048); this.sun.shadow.bias = -.0006; this.sun.shadow.normalBias = .075;
     this.fill = new T.DirectionalLight("#9ec4ee", .34); this.scene.add(this.sky, this.sun, this.sun.target, this.fill);
     this.look = { x: this.small ? -42 : -38, z: this.small ? -50 : -53, d: this.small ? 50 : 54, yaw: .32, pitch: .74, lift: 1 }; this.to = { ...this.look }; this.t = 0; this.col = new T.Color(); this.col2 = new T.Color(); this.v = new T.Vector3(); this.sunDir = new T.Vector3(.5, .7, .4).normalize(); this.moonDir = new T.Vector3(-.5, .5, .3).normalize(); this.people = new Map(); this.rides = new Map(); this.crowd = new Map(); this.shake = new Float32Array(SLOTS); this.dirty = true; this.spin = 0;
-    this.solid = []; this.skyDome(); this.land(); this.far(); this.water(); this.roads(); this.walls(); this.town(); this.across(); this.green(); this.grove(); this.things(); this.wildlife(); this.softShadows(); this.applyGfx(this.gfx, false); this.size();
+    this.solid = []; this.skyDome(); this.land(); this.far(); this.water(); this.roads(); this.walls(); this.town(); this.across(); this.green(); this.grove(); this.things(); this.wildlife(); this.softShadows(); this.shadows(this.sunny); this.lots(); this.size();
   }
-  applyGfx(patch, save = true) {
-    Object.assign(this.gfx, patch);
-    const g = this.gfx;
-    if (save) try { localStorage.setItem("olival:gfx", JSON.stringify(g)); } catch (e) { /* private */ }
-    D.setCel(g.cel); D.setInk(g.ink);
-    const sSizes = [0, 1024, 2048, 4096], sz = sSizes[g.shadow] || 0;
-    this.sun.castShadow = sz > 0; this.r.shadowMap.enabled = sz > 0; if (this.soft) this.soft.visible = !sz;
-    if (sz > 0 && (this.sun.shadow.mapSize.x !== sz || !this.sun.shadow.map)) {
-      if (this.sun.shadow.map) { this.sun.shadow.map.dispose(); this.sun.shadow.map = null; }
-      this.sun.shadow.mapSize.set(sz, sz);
-    }
-    this.r.shadowMap.needsUpdate = true;
-    if (this.sm) this.sm.uniforms.fx.value = g.fx ? 1 : 0;
-    if (this.wm) this.wm.uniforms.fx.value = g.fx ? 1 : 0;
-    if (this.grassMesh) this.grassMesh.count = Math.round(this.grassMax * [.32, .68, 1][g.foliage] ?? 1);
-    if (this.vergeMesh) this.vergeMesh.count = Math.round(this.vergeMax * [.35, .7, 1][g.foliage] ?? 1);
-    if (this.flowerMesh) this.flowerMesh.count = Math.round(this.flowerMax * [.3, .65, 1][g.foliage] ?? 1);
-    this.less = 0; this.dim = 1; if (this.big) this.big.lean = false; this.size(); this.dirty = true;
+  /* real shadows from the sun, or soft spots */
+  shadows(sun) { this.sun.castShadow = this.r.shadowMap.enabled = sun; this.r.shadowMap.needsUpdate = true; this.soft.visible = !sun; }
+  /* Every picture has to be ready in a sixtieth of a second. When most of them are late for some seconds, something gives way, never the sharpness. If all of it
+     together does not help, the device itself shows fewer pictures (an iPhone in Low Power Mode shows 30), and everything comes back */
+  pace(dt) {
+    if (dt > .09 || dt <= 0) return; this.fps = (this.fps || 60) * .97 + .03 / Math.max(dt, .004); this.late = (this.late || 0) * .985 + (dt > .0195 ? .015 : 0);
+    const n = this.less || 0; if (n < 0 || this.late < .5 || this.t < (this.paceAt || (this.paceAt = this.t + 4))) return;
+    if (!n) this.was = this.fps; this.late = .2; this.paceAt = this.t + 4;
+    if (n >= 4) { if (this.fps < this.was * 1.12) { this.lighter(0); this.less = -1; } else this.paceAt = 1e9; return; } this.less = n + 1; this.lighter(this.less);
   }
-  /* a slow phone or computer never gets a blurred picture: other things give way, one after the other, until the game is opened again */
   lighter(n) {
-    if (n === 1) { this.sun.castShadow = false; this.r.shadowMap.enabled = false; this.soft.visible = true; }
-    else if (n === 2) for (const [m, k] of [[this.grassMesh, .35], [this.vergeMesh, .5], [this.flowerMesh, .5]]) { if (m) m.count = Math.round(m.count * k); }
-    else { this.dim = .6; if (this.sm) this.sm.uniforms.fx.value = 0; if (this.wm) this.wm.uniforms.fx.value = 0; }
+    if (n === 0) { this.shadows(this.sunny); this.dim = 1; this.sm.uniforms.fx.value = this.wm.uniforms.fx.value = 1; D.inkMen.visible = true; for (const c of this.plants) c.count = c.userData.all; }
+    if (n === 1) this.shadows(false);
+    if (n === 2) for (const c of this.plants) c.count = Math.ceil(c.userData.all * .4);
+    if (n === 3) { this.dim = .55; this.sm.uniforms.fx.value = this.wm.uniforms.fx.value = 0; }
+    if (n === 4) D.inkMen.visible = false;
   }
-  size() { const e = this.eye; const w = this.cv.clientWidth || innerWidth, h = this.cv.clientHeight || innerHeight; this.w = w; this.h = h; this.r.setPixelRatio(Math.min(devicePixelRatio || 1, [1, 1.5, 2, 4][this.gfx.res] || 4)); this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.fov = e ? (e.first ? (w < h ? 78 : 64) : w < h ? 62 : 48) : w < h ? 44 : 34; this.cam.updateProjectionMatrix(); }
+  /* what stands in lots (D.scatter, D.spread) is drawn only as far as you can see it: grass 120 metres, the rest until it is lost in the haze */
+  lots() {
+    this.lot = []; for (const g of this.scene.children) if (g.userData.lots) for (const c of g.children) { const b = c.isInstancedMesh ? (c.computeBoundingSphere(), c.boundingSphere) : (c.geometry.computeBoundingSphere(), c.geometry.boundingSphere); this.lot.push([c, b.center.x + g.position.x, b.center.z + g.position.z, b.radius, this.plants.includes(c) ? 120 : 0]); }
+  }
+  lotTick() { const p = this.cam.position, far = this.scene.fog.far; for (const q of this.lot) q[0].visible = Math.hypot(q[1] - p.x, q[2] - p.z) - q[3] < (q[4] || far); }
+  /* the height of the land for the camera, which asks hundreds of times in every picture: remembered on a grid of half metres */
+  rough(x, z) {
+    const NX = 1400, g = this.grid2 || (this.grid2 = new Float32Array(NX * 800).fill(NaN)), u = clamp((x - X0) * 2, 0, NX - 2), v = clamp((z - Z0) * 2, 0, 798), i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, at = (i, j) => { const k = j * NX + i, h = g[k]; return h === h ? h : g[k] = this.lie(X0 + i / 2, Z0 + j / 2); };
+    return (at(i, j) * (1 - a) + at(i + 1, j) * a) * (1 - b) + (at(i, j + 1) * (1 - a) + at(i + 1, j + 1) * a) * b;
+  }
+  size() { const e = this.eye; const w = this.cv.clientWidth || innerWidth, h = this.cv.clientHeight || innerHeight; this.w = w; this.h = h; this.r.setPixelRatio(devicePixelRatio || 1); this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.fov = e ? (e.first ? (w < h ? 78 : 64) : w < h ? 62 : 48) : w < h ? 44 : 34; this.cam.updateProjectionMatrix(); }
 
   /* ---- the sky: cel-shaded Douro gradient, moving sun & moon, stars and painterly stepped clouds ---- */
   skyDome() {
@@ -128,7 +119,7 @@ export class World {
           gl_FragColor = vec4(col, 1.);
         }`
     });
-    this.dome = new T.Mesh(new T.SphereGeometry(1050, 32, 20), this.sm); this.dome.frustumCulled = false; this.dome.renderOrder = -10; this.scene.add(this.dome);
+    this.dome = new T.Mesh(new T.SphereGeometry(1050, 32, 20), this.sm); this.dome.frustumCulled = false; this.dome.renderOrder = 5; /* after everything else, so that only the free sky is worked out */ this.scene.add(this.dome);
   }
   /* ---- the ground ---- */
   land() {
@@ -290,14 +281,14 @@ export class World {
   }
   softTick() {
     if (!this.soft.visible) return; const d = this.wm.uniforms.day.value; this.softMat.opacity = .14 + .3 * d; this.softBox.opacity = .12 + .24 * d;
-    const p = this.cam.position, n = [0, 0], M4 = this.sM || (this.sM = new T.Matrix4()), room = this.eye && this.eye.room, near = (x, z, r) => Math.abs(x - p.x) < r && Math.abs(z - p.z) < r, add = (k, ...q) => { if (n[k] < 260) { this.onLand(M4, ...q); this.softOne[k].setMatrixAt(n[k]++, M4); } };
+    const p = this.cam.position, n = [0, 0], room = this.eye && this.eye.room, near = (x, z, r) => Math.abs(x - p.x) < r && Math.abs(z - p.z) < r, keep = this.softKeep || (this.softKeep = new Map()), /* who: whose spot it is. It is only worked out again when that has moved */ add = (k, who, x, z, a, b = a, ry = 0, y) => { if (n[k] >= 260) return; let e = keep.get(who); if (!e) keep.set(who, e = { m: new T.Matrix4() }); if (!(Math.abs(e.x - x) + Math.abs(e.z - z) < .01 && e.a === a && Math.abs(e.ry - ry) < .01 && e.y === y)) { this.onLand(e.m, x, z, a, b, ry, y); Object.assign(e, { x, z, a, ry, y }); } this.softOne[k].setMatrixAt(n[k]++, e.m); }; if (keep.size > 900) keep.clear();
     /* a body in a room stands on the floor, which lies a little above the land */
-    const body = (o, r = .46) => { const q = o.position; if (o.visible && near(q.x, q.z, 60)) { const up = q.y - this.lie(q.x, q.z), floor = up > .015 && up < .5 && (room || this.hosts && [...this.hosts.values()].includes(o)); add(0, q.x, q.z, r, r, 0, floor ? q.y : undefined); } };
+    const body = (o, r = .46) => { const q = o.position; if (o.visible && near(q.x, q.z, 60)) { const up = q.y - this.lie(q.x, q.z), floor = up > .015 && up < .5 && (room || this.hosts && [...this.hosts.values()].includes(o)); add(0, o.userData || "hero", q.x, q.z, r, r, 0, floor ? q.y : undefined); } };
     for (const m of [this.people, this.crowd, this.seekers, this.hosts || new Map()]) for (const o of m.values()) if (!o.rotation.x) body(o); for (const l of this.locals || []) body(l.o); for (const o of this.kids) body(o, .34); if (this.hero) body({ position: this.hero, visible: true });
-    for (const l of [this.rides.values(), this.cars, this.far2 || [], this.graze]) for (const o of l) if (o.visible && near(o.position.x, o.position.z, 90)) { const e = o.userData.donkey; add(e ? 0 : 1, o.position.x, o.position.z, e ? .55 : 1.15, e ? 1.15 : 2.3, o.rotation.y); }
-    const t = this.sim.s.trees; for (const i in t) { const q = this.slots[i]; if (near(q.x, q.z, 110)) { const r = 1.9 * this.scale(t[i]); add(0, q.x, q.z, r); } }
-    for (const [k, x, z, r] of this.scrubAt) if (near(x, z, 60) && this.scrub[k].visible) add(0, x, z, r);
-    this.pairs.forEach(o => { if (o.visible && near(o.position.x, o.position.z, 40)) add(0, o.position.x, o.position.z, .75, .45); });
+    for (const l of [this.rides.values(), this.cars, this.far2 || [], this.graze]) for (const o of l) if (o.visible && near(o.position.x, o.position.z, 90)) { const e = o.userData.donkey; add(e ? 0 : 1, o.userData, o.position.x, o.position.z, e ? .55 : 1.15, e ? 1.15 : 2.3, o.rotation.y); }
+    const t = this.sim.s.trees; for (const i in t) { const q = this.slots[i]; if (near(q.x, q.z, 110)) { const r = 1.9 * this.scale(t[i]); add(0, "t" + i, q.x, q.z, r); } }
+    for (const [k, x, z, r] of this.scrubAt) if (near(x, z, 60) && this.scrub[k].visible) add(0, k * 1e6 + x * 100, x, z, r);
+    this.pairs.forEach(o => { if (o.visible && near(o.position.x, o.position.z, 40)) add(0, o, o.position.x, o.position.z, .75, .45); });
     this.softOne.forEach((o, k) => { o.count = n[k]; o.instanceMatrix.needsUpdate = true; });
   }
   /* what you cannot walk through */
@@ -463,35 +454,33 @@ export class World {
     const windCompile = sh => { sh.uniforms.uTime = U.time; sh.vertexShader = "uniform float uTime;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n  vec3 gp = (instanceMatrix * vec4(0., 0., 0., 1.)).xyz;\n  float wave = sin(uTime * 1.75 + gp.x * .19 + gp.z * .15) * .085 + sin(uTime * 3.1 + gp.x * .65 - gp.z * .4) * .028;\n  transformed.x += wave * position.y * 2.3; transformed.z += wave * .55 * position.y * 2.3;"); };
     const gmMat = new T.MeshToonMaterial({ gradientMap: D.toon.gradientMap, side: T.DoubleSide });
     gmMat.onBeforeCompile = windCompile;
-    const gm = new T.InstancedMesh(gg, gmMat, G.length), Oo = new T.Object3D();
-    G.forEach((q, i) => {
-      Oo.position.set(q[0], height(q[0], q[1]) - .02, q[1]); Oo.rotation.set(0, h2(i, 5) * 6.28, 0); Oo.scale.set(q[3] ? 1.1 : q[2], q[2], q[3] ? 1.1 : q[2]); Oo.updateMatrix(); gm.setMatrixAt(i, Oo.matrix);
-      gm.setColorAt(i, gc.set(q[3] ? "#63844a" : ["#8cbc48", "#78ac40", "#a6c454", "#66a03e", "#bfc05c"][Math.floor(h2(i, 8) * 5)]));
+    const Oo = new T.Object3D(); this.plants = []; this.grassMat = gmMat; const plant = (geo, mat, l, set) => { const g = D.scatter(geo, mat, l, set, 60); for (const c of g.children) { c.userData.all = c.count; this.plants.push(c); } this.scene.add(g); return g; };
+    plant(gg, gmMat, G, (gm, j, i) => { const q = G[i];
+      Oo.position.set(q[0], height(q[0], q[1]) - .02, q[1]); Oo.rotation.set(0, h2(i, 5) * 6.28, 0); Oo.scale.set(q[3] ? 1.1 : q[2], q[2], q[3] ? 1.1 : q[2]); Oo.updateMatrix(); gm.setMatrixAt(j, Oo.matrix);
+      gm.setColorAt(j, gc.set(q[3] ? "#63844a" : ["#8cbc48", "#78ac40", "#a6c454", "#66a03e", "#bfc05c"][Math.floor(h2(i, 8) * 5)]));
     });
-    gm.receiveShadow = true; this.grassMesh = gm; this.grassMax = G.length; this.scene.add(gm);
     /* tufts along the edges of the dirt road and low ones on its crown */
     const VG = [], inYard = (x, z, n, a, b, c, d) => { const [mx, mz] = MOVE[n]; return x > a + mx && x < b + mx && z > c + mz && z < d + mz; }; for (let i = 0; i < (this.small ? 1300 : 2400); i++) { const s = lerp(62, STOP.city - 14, h2(i, 401)), dirt = s < STOP.mill - 5, mid = dirt && i % 4 === 0, q = road(s), o = mid ? (h2(i, 402) - .5) * .4 : (i % 2 ? 1 : -1) * (dirt ? 1.75 + wide(s) : 2.15) + (i % 2 ? 1 : -1) * h2(i, 402) * .75, x = q.x - q.dz * o, z = q.z + q.dx * o; if (Math.abs(x - BRIDGE[0]) < 19 || noise(s * .3, mid ? 5 : i % 2 ? 1 : 9) < (mid ? .5 : .38) || Math.hypot(x - 8 - YARD[0], z + 11 - YARD[1]) < 21 || onRoad(x, z).d < (mid ? 0 : 1.6 + wide(s) * .9) || inYard(x, z, "mill", 40, 62, 27, 99) || inYard(x, z, "coop", 73, 102, -99, 13) || inYard(x, z, "super", 124, 150, -99, 10)) continue; VG.push([x, z, mid ? .3 + h2(i, 403) * .2 : .5 + h2(i, 403) * .6]); }
-    const tufts = new T.InstancedMesh(gg, gmMat, VG.length); VG.forEach((q, i) => { Oo.position.set(q[0], this.lie(q[0], q[1]) - .03, q[1]); Oo.rotation.set(0, h2(i, 404) * 6.28, 0); Oo.scale.setScalar(q[2]); Oo.updateMatrix(); tufts.setMatrixAt(i, Oo.matrix); tufts.setColorAt(i, gc.set(["#8cbc48", "#78ac40", "#a6c454", "#bfc05c"][Math.floor(h2(i, 405) * 4)])); }); tufts.receiveShadow = true; this.vergeMesh = tufts; this.vergeMax = VG.length; this.scene.add(tufts);
+    plant(gg, gmMat, VG, (tufts, j, i) => { const q = VG[i]; Oo.position.set(q[0], this.lie(q[0], q[1]) - .03, q[1]); Oo.rotation.set(0, h2(i, 404) * 6.28, 0); Oo.scale.setScalar(q[2]); Oo.updateMatrix(); tufts.setMatrixAt(j, Oo.matrix); tufts.setColorAt(j, gc.set(["#8cbc48", "#78ac40", "#a6c454", "#bfc05c"][Math.floor(h2(i, 405) * 4)])); });
     /* swaying Mediterranean wildflowers: poppies, golden daisies, Douro lavender & white chamomile */
     const fg = new D.Pile();
     for (let k = 0; k < 3; k++) { const a = k * 2.1, rx = Math.cos(a) * .12, rz = Math.sin(a) * .12, h = .24 + (k % 2) * .09; fg.cyl(.012, .015, h, 4, "#5d7d38", rx, h / 2, rz).ball(.065, "#ffffff", rx, h + .03, rz, 1.1, .75, 1.1, 0); }
     const flGeo = fg.geo(), flMat = new T.MeshToonMaterial({ vertexColors: true, gradientMap: D.toon.gradientMap });
     flMat.onBeforeCompile = windCompile;
-    const fm = new T.InstancedMesh(flGeo, flMat, FL.length);
     const fCols = ["#e04638", "#f4ca3a", "#8a68bd", "#f8f4e6", "#e87844"];
-    FL.forEach((q, i) => {
+    this.flowerMesh = plant(flGeo, flMat, FL, (fm, j, i) => { const q = FL[i];
       Oo.position.set(q[0], height(q[0], q[1]) - .02, q[1]); Oo.rotation.set(0, q[2] * 6.28, 0); Oo.scale.setScalar(.8 + h2(i, 315) * .65); Oo.updateMatrix();
-      fm.setMatrixAt(i, Oo.matrix); fm.setColorAt(i, gc.set(fCols[Math.floor(q[2] * fCols.length)]));
+      fm.setMatrixAt(j, Oo.matrix); fm.setColorAt(j, gc.set(fCols[Math.floor(q[2] * fCols.length)]));
     });
-    this.flowerMesh = fm; this.flowerMax = FL.length; this.scene.add(fm);
+    for (const c of this.plants) c.receiveShadow = true;
   }
   grove() {
-    const O = new T.Object3D(); this.O = O; this.slots = []; for (let i = 0; i < SLOTS; i++) { const q = slot(i); q.y = height(q.x, q.z); q.v = i % 3; q.ry = h2(i, 44) * 6.28; this.slots.push(q); }
-    this.kinds = [0, 1, 2].map(v => { const t = farTree(v, this.small), m0 = SLOTS / 3 + 1, w = new T.InstancedMesh(t.wood, D.bark, m0), l = new T.InstancedMesh(t.leaf, t.mat, m0), b = new T.InstancedMesh(D.hull(t.wood, .022), D.ink, m0); for (const m of [w, l, b]) { m.frustumCulled = false; this.scene.add(m); } w.castShadow = l.castShadow = true; l.receiveShadow = w.receiveShadow = true; return { t, all: [w, l, b] }; });
+    const O = new T.Object3D(); this.O = O; this.slots = []; for (let i = 0; i < SLOTS; i++) { const q = slot(i); q.y = height(q.x, q.z); q.v = i % 3; q.ry = h2(i, 44) * 6.28; this.slots.push(q); } { let lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (const q of this.slots) [q.x, q.y, q.z].forEach((v, i) => { lo[i] = Math.min(lo[i], v); hi[i] = Math.max(hi[i], v); }); this.farm = new T.Sphere(new T.Vector3((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2), Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2 + 9); }
+    this.kinds = [0, 1, 2].map(v => { const t = farTree(v, this.small), m0 = SLOTS / 3 + 1, w = new T.InstancedMesh(t.wood, D.bark, m0), l = new T.InstancedMesh(t.leaf, t.mat, m0); for (const m of [w, l]) { m.boundingSphere = this.farm; this.scene.add(m); } w.castShadow = l.castShadow = true; l.receiveShadow = w.receiveShadow = true; return { t, all: [w, l] }; });
     /* old olive trees that belong to nobody, and the groves of the neighbours */
     const wild = [[], [], []]; for (let i = 0, n = 0; i < 1600 && n < (this.small ? 42 : 82); i++) { const x = lerp(X0 + 10, 186, h2(i, 171)), z = lerp(Z0 + 10, Z1 - 8, h2(i, 172)); if (noise(x * .026 + 20, z * .026) < .52 || riverAt(x, z) < 30 || inWest(x, z, 1.1) || onRoad(x, z).d < 8 || (x > TER.x0 - 10 && x < LANE + 6 && flatZ(x, z) > TER.z - TER.n * TER.step - 7 && flatZ(x, z) < TER.z + 10) || Math.hypot(x - 8 - YARD[0], z + 11 - YARD[1]) < 30 || Math.hypot(x - PLACE.mill[0], z - PLACE.mill[1]) < 16 || Math.hypot((x - PLACE.coop[0]) / 1.3, z - PLACE.coop[1]) < 16 || Math.hypot((x - PLACE.super[0]) / 1.3, z - PLACE.super[1]) < 18 || Math.hypot((x - TOP[0]) / 1.18, z - TOP[1]) < 56 || SOUTH.some(f => Math.hypot(x - f[0], z - f[1]) < f[2] + 4) || (x > 84 + MOVE.vine[0] && x < 136 + MOVE.vine[0] && z > -76 && z < -24) || Math.hypot(x - QUINTA[0] + 3, z - QUINTA[1] - 2) < 18) continue; wild[n++ % 3].push([x, z, 1 + h2(i, 9) * .45, h2(i, 10) * 6.28]); this.under0.push([x, z, 2.3]); }
     wild.forEach((l, v) => { const k = this.kinds[v]; k.all.forEach((m, j) => { const q = new T.InstancedMesh(m.geometry, m.material, l.length); l.forEach((e, i) => { O.position.set(e[0], height(e[0], e[1]) - .08, e[1]); O.rotation.set(0, e[3], 0); O.scale.setScalar(e[2]); O.updateMatrix(); q.setMatrixAt(i, O.matrix); }); q.castShadow = j < 2; q.receiveShadow = j < 2; this.scene.add(q); }); });
-    this.ol = new T.InstancedMesh(new T.SphereGeometry(.05, 5, 3).scale(1, 1.3, 1), new T.MeshToonMaterial({ gradientMap: D.toon.gradientMap }), SLOTS * FULL); this.ol.frustumCulled = false; this.ol.setColorAt(0, new T.Color("#fff")); this.scene.add(this.ol);
+    this.ol = new T.InstancedMesh(new T.SphereGeometry(.05, 5, 3).scale(1, 1.3, 1), new T.MeshToonMaterial({ gradientMap: D.toon.gradientMap }), SLOTS * FULL); this.ol.boundingSphere = this.farm; this.ol.setColorAt(0, new T.Color("#fff")); this.scene.add(this.ol);
     this.fl = new T.InstancedMesh(D.olive(), this.ol.material, 320); this.fl.frustumCulled = false; this.fl.setColorAt(0, new T.Color("#fff")); this.scene.add(this.fl); this.drops = []; this.bigs = []; this.big = null; this.lay = new T.InstancedMesh(D.olive(), this.ol.material, 20 * 70); this.lay.frustumCulled = false; this.lay.setColorAt(0, new T.Color("#fff")); this.lay.count = 0; this.scene.add(this.lay);
   }
   /* a simple tree that would stand right before the lens is left out */
@@ -513,12 +502,12 @@ export class World {
     const m = new Map(), c = this.cam.position; for (const w of this.sim.s.workers) if (w.st === "hoe" && w.spot >= 0) { const k = clamp(1 - w.t / HOE, 0, .9999) * 4 + .26, n = Math.floor(k), a = (k - n) * HOE / 4; m.set(w.spot, { k: n / 4, w: n && a < .8 && Math.hypot(w.x - c.x, w.z - c.z) < 40 ? Math.sin(a * 30) * Math.exp(-a * 6) : 0 }); } return m;
   }
   broom() {
-    const cuts = this.cutting(), s = this.sim.s, sig = s.terr.length + "|" + Object.keys(s.trees).join() + "|" + Object.keys(s.clear || {}).join() + "|" + (this.cut ? this.cut.i + this.cut.k.toFixed(3) + this.cut.w.toFixed(2) : "") + [...cuts].map(c => c[0] + ":" + c[1].k + c[1].w.toFixed(2)).join(); if (sig === this.broomed) return; this.broomed = sig;
-    if (!this.gi) { const g = D.giesta(), st = D.stake(), mk = (a, m) => { const q = new T.InstancedMesh(a, m, SLOTS * 3); q.frustumCulled = false; this.scene.add(q); return q; }; this.gi = mk(g, D.toon); this.gi.castShadow = this.gi.receiveShadow = true; this.st = [mk(st, D.toon), mk(D.hull(st, .016), D.ink)]; this.st[0].castShadow = true; }
-    const O = this.O; let n = 0, m = 0; for (let i = 0; i < SLOTS; i++) { if (s.trees[i]) continue; const q = this.slots[i], own = s.terr.includes(q.k), c = this.cut && this.cut.i === i ? this.cut : cuts.get(i) || null;
-      if (!(s.clear && s.clear[i])) for (let j = 0; j < (own ? 3 : 1); j++) { const a = q.ry + j * 2.1, r = j ? .75 : .1, x = q.x + Math.cos(a) * r, z = q.z + Math.sin(a) * r, f = c ? clamp(1 - (c.k * 3 - j) , 0, 1) : 1; if (f <= 0) continue; O.position.set(x, height(x, z) - .04, z); O.rotation.set(c ? c.w * .16 : 0, a * 3, c ? (1 - f) * 1.1 + c.w * .1 : 0); O.scale.setScalar((own ? .72 : 1.05) * (1 + h2(i, 310 + j) * .5) * (.35 + .65 * f)); O.updateMatrix(); this.gi.setMatrixAt(n++, O.matrix); }
+    const cuts = this.cutting(), s = this.sim.s, px = this.cam.position.x, pz = this.cam.position.z, /* the full bush only near you */ sig = Math.round(px / 6) + "," + Math.round(pz / 6) + "|" + s.terr.length + "|" + Object.keys(s.trees).join() + "|" + Object.keys(s.clear || {}).join() + "|" + (this.cut ? this.cut.i + this.cut.k.toFixed(3) + this.cut.w.toFixed(2) : "") + [...cuts].map(c => c[0] + ":" + c[1].k + c[1].w.toFixed(2)).join(); if (sig === this.broomed) return; this.broomed = sig;
+    if (!this.gi) { const g = D.giesta(), st = D.stake(), mk = (a, m) => { const q = new T.InstancedMesh(a, m, SLOTS * 3); q.boundingSphere = this.farm; this.scene.add(q); return q; }; this.gi = mk(g, D.toon); this.gi2 = mk(D.giesta(true), D.toon); this.gi.castShadow = this.gi.receiveShadow = this.gi2.receiveShadow = true; this.st = [mk(st, D.toon)]; this.st[0].castShadow = true; }
+    const O = this.O; let n = 0, n2 = 0, m = 0; for (let i = 0; i < SLOTS; i++) { if (s.trees[i]) continue; const q = this.slots[i], own = s.terr.includes(q.k), c = this.cut && this.cut.i === i ? this.cut : cuts.get(i) || null;
+      if (!(s.clear && s.clear[i])) for (let j = 0; j < (own ? 3 : 1); j++) { const a = q.ry + j * 2.1, r = j ? .75 : .1, x = q.x + Math.cos(a) * r, z = q.z + Math.sin(a) * r, f = c ? clamp(1 - (c.k * 3 - j) , 0, 1) : 1; if (f <= 0) continue; O.position.set(x, height(x, z) - .04, z); O.rotation.set(c ? c.w * .16 : 0, a * 3, c ? (1 - f) * 1.1 + c.w * .1 : 0); O.scale.setScalar((own ? .72 : 1.05) * (1 + h2(i, 310 + j) * .5) * (.35 + .65 * f)); O.updateMatrix(); if (Math.hypot(q.x - px, q.z - pz) < 24) this.gi.setMatrixAt(n++, O.matrix); else this.gi2.setMatrixAt(n2++, O.matrix); }
       if (own) { const x = q.x + 1.25, z = q.z + .7; O.position.set(x, height(x, z) - .03, z); O.rotation.set(.04, q.ry, -.05); O.scale.setScalar(1); O.updateMatrix(); for (const e of this.st) e.setMatrixAt(m, O.matrix); m++; } }
-    this.gi.count = n; for (const e of this.st) e.count = m; for (const e of [this.gi, ...this.st]) e.instanceMatrix.needsUpdate = true;
+    this.gi.count = n; this.gi2.count = n2; for (const e of this.st) e.count = m; for (const e of [this.gi, this.gi2, ...this.st]) e.instanceMatrix.needsUpdate = true;
   }
   spot(i, k, out) { const q = this.slots[i], t = this.sim.s.trees[i], s = this.scale(t), p = this.kinds[q.v].t.spots[k % this.kinds[q.v].t.spots.length], c = Math.cos(q.ry), n = Math.sin(q.ry); out = out || new T.Vector3(); return out.set(q.x + (p[0] * c + p[2] * n) * s, q.y + p[1] * s, q.z + (-p[0] * n + p[2] * c) * s); }
   scale(t) { return 1.45 * (.26 + .74 * Math.pow(t.age, .8)); }
@@ -527,7 +516,7 @@ export class World {
     const s = this.sim.s, O = this.O; let any = false; for (let i = 0; i < SLOTS; i++) if (this.shake[i] > 0) { this.shake[i] = Math.max(0, this.shake[i] - dt * 1.7); any = true; }
     this.tick = (this.tick || 0) - dt; if (!any && !this.dirty && this.tick > 0) return; const full = this.dirty || this.tick <= 0; if (this.tick <= 0) this.tick = .6; this.dirty = false; const n = [0, 0, 0]; let k = 0;
     /* the olives are only laid out again when something about them changed */
-    const cx = this.cam.position.x, cz = this.cam.position.z, near = SIGHT[s.set.sight === undefined ? (this.small ? 0 : 1) : s.set.sight]; let sig = near, redo = false; if (full) { for (const i in s.trees) { const t = s.trees[i]; sig = (sig * 31 + +i * 7 + this.shown(t) * 3 + Math.round(t.r * 25) + Math.round(t.age * 60) * 11) % 1e9; } if (this.big) sig += this.big.i + 1; if (Math.hypot(cx - (this.olx || 0), cz - (this.olz || 0)) > 3) redo = true; if (sig !== this.sig) redo = true; if (redo) { this.sig = sig; this.olx = cx; this.olz = cz; } }
+    const cx = this.cam.position.x, cz = this.cam.position.z, near = this.small ? SIGHT : 28; let sig = near, redo = false; if (full) { for (const i in s.trees) { const t = s.trees[i]; sig = (sig * 31 + +i * 7 + this.shown(t) * 3 + Math.round(t.r * 25) + Math.round(t.age * 60) * 11) % 1e9; } if (this.big) sig += this.big.i + 1; if (Math.hypot(cx - (this.olx || 0), cz - (this.olz || 0)) > 3) redo = true; if (sig !== this.sig) redo = true; if (redo) { this.sig = sig; this.olx = cx; this.olz = cz; } }
     for (let i = 0; i < SLOTS; i++) { const t = s.trees[i]; if (!t || (this.big && this.big.i === i) || this.blocks(i)) continue; const q = this.slots[i], w = this.shake[i], a = this.scale(t); O.position.set(q.x, q.y - .05, q.z); O.rotation.set(Math.sin(this.t * 34) * .035 * w, q.ry, Math.cos(this.t * 29) * .035 * w); O.scale.setScalar(a); O.updateMatrix(); for (const m of this.kinds[q.v].all) m.setMatrixAt(n[q.v], O.matrix); n[q.v]++;
       /* olives look smaller the further away they are. They only grow a little with the distance, so that you can still tell which trees are full */ const far = Math.hypot(q.x - this.cam.position.x, q.z - this.cam.position.z), many = far < 40 ? 2 : 1, big = (many > 1 ? .8 : 1) * Math.pow(Math.max(far, 15) / 15, .45), out = clamp((far - 9) / 14, 0, 1) * 1.7, ox = (this.cam.position.x - q.x) / far * out, oz = (this.cam.position.z - q.z) / far * out, few = far > 75 ? 2 : 1; if (redo && far < near + 3) { /* every olive in its own size */ const z = .6 * Math.pow(Math.max(far, 20) / 20, .45); for (let j = 0, l = this.shown(t) * FULL / P; j < l; j++) { const o = (j * 7) % FULL; this.spot(i, o, this.v); /* hang them on the outside, where the leaves do not cover them */ const e = 1.02 + .025 * (j % 3) + clamp(far / 200, 0, .12), b = .12 + clamp((far - 6) / 26, 0, 1.4); O.position.set(q.x + (this.v.x - q.x) * e + (cx - q.x) / far * b, this.v.y - (j % 4) * .07, q.z + (this.v.z - q.z) * e + (cz - q.z) / far * b); O.rotation.set(0, j, .2); O.scale.setScalar(z); O.updateMatrix(); this.ol.setMatrixAt(k, O.matrix); this.ol.setColorAt(k, this.tint(t.r, o + i)); k++; } } else if (redo) for (let j = 0, l = this.shown(t) * many; j < l; j += few) { const o = (j * 7) % (P * many); this.spot(i, o, this.v); O.position.set(this.v.x + ox, this.v.y, this.v.z + oz); O.rotation.set(0, j, .2); O.scale.setScalar(big); O.updateMatrix(); this.ol.setMatrixAt(k, O.matrix); this.ol.setColorAt(k, this.tint(t.r, o + i)); k++; } }
     this.kinds.forEach((q, v) => q.all.forEach(m => { m.count = n[v]; m.instanceMatrix.needsUpdate = true; })); if (redo) { this.ol.count = k; for (const [a, m] of [[this.ol.instanceMatrix, 16], [this.ol.instanceColor, 3]]) { a.clearUpdateRanges(); a.addUpdateRange(0, k * m); a.needsUpdate = true; } }
@@ -628,7 +617,7 @@ export class World {
     if (this.lastSeason !== this.sim.season) {
       this.paint();
       const se = this.sim.season || 0;
-      if (this.grassMesh) this.grassMesh.material.color.set(["#ffffff", "#c4d4be", "#dcffc8", "#fff0c2"][se]);
+      this.grassMat.color.set(["#ffffff", "#c4d4be", "#dcffc8", "#fff0c2"][se]);
       if (this.flowerMesh) this.flowerMesh.visible = se !== 1;
     }
     /* diegetic farmhouse interior: gold stack scales with cash & organic certificate hangs on the wall when earned */
@@ -769,7 +758,7 @@ export class World {
     this.sunDir.set(Math.cos(sa) * .9, Math.sin(sa) * .88, .34 + .18 * Math.max(0, Math.sin(sa))).normalize();
     this.moonDir.set(Math.cos(ma) * .88, Math.sin(ma) * .82, .38).normalize();
     const useMoon = this.sunDir.y < .04 && this.moonDir.y > .04, active = useMoon ? this.moonDir : this.sunDir;
-    const distScale = ([.72, 1, 1.45][this.gfx ? this.gfx.dist : 2] || 1) * (this.dim || 1);
+    const distScale = (this.small ? 1 : 1.45) * (this.dim || 1);
     a.set("#1c2b50").lerp(b.set("#ffc592"), Math.sqrt(day)).lerp(b.set("#c4e6f2"), day * (1 - low * .8));
     this.scene.background.copy(a); this.scene.fog.color.copy(a); this.scene.fog.near = lerp(115, 195, day) * distScale; this.scene.fog.far = lerp(420, 660, day) * distScale;
     if (this.dome) {
@@ -800,7 +789,7 @@ export class World {
     for (let i = 0; i < this.hills.length; i++) { const m = this.hills[i]; m.material.color.set("#223150").lerp(b.set("#ffdcb4"), day * low * .35).lerp(m.userData.c, day * (1 - low * .25)).lerp(a, .04 + i * .04); }
     /* position global shadow caster cleanly along the active sun or moon direction */
     const c = this.look, d = 110, elev = Math.max(.24, active.y), horiz = Math.hypot(active.x, active.z) || 1, hScale = Math.sqrt(Math.max(0, 1 - elev * elev)) / horiz;
-    const R = this.eye ? (this.gfx && this.gfx.shadow === 3 ? 52 : 36) : clamp(c.d * .6 + (c.pitch < .5 ? 8 : 0), 13, 102);
+    const R = this.eye ? 36 : clamp(c.d * .6 + (c.pitch < .5 ? 8 : 0), 13, 102);
     /* the shadow map moves in whole dots, so that the edges of shadows do not crawl while you walk */
     const lx = active.x * hScale, lz = active.z * hScale, lh = Math.hypot(lx, lz) || 1, dot = 2 * R / this.sun.shadow.mapSize.x, rx = lz / lh, rz = -lx / lh, ux = -elev * lx / lh, uz = -elev * lz / lh, au = c.x * rx + c.z * rz, av = c.x * ux + c.y0 * lh + c.z * uz, du = Math.round(au / dot) * dot - au, dv = Math.round(av / dot) * dot - av, tx = c.x + rx * du + ux * dv, ty = c.y0 + lh * dv, tz = c.z + rz * du + uz * dv;
     this.sun.position.set(tx + lx * d, ty + elev * d, tz + lz * d); this.sun.target.position.set(tx, ty, tz);
@@ -887,7 +876,7 @@ export class World {
   sight(dt) {
     const e = this.eye, c = this.look, p = this.cam.position, cp = Math.cos(e.pitch), f = [-Math.sin(e.yaw) * cp, -Math.sin(e.pitch), -Math.cos(e.yaw) * cp]; Object.assign(c, { x: e.x, z: e.z, y0: e.y, yaw: e.yaw, pitch: e.pitch, d: 8, lift: 1 }); Object.assign(this.to, { x: e.x, z: e.z, yaw: e.yaw, pitch: e.pitch, d: 8, lift: 1 }); this.cam.up.set(0, 1, 0);
     if (e.first) { p.set(e.x - Math.sin(e.yaw) * .16, e.y + e.h, e.z - Math.cos(e.yaw) * .16); this.cam.lookAt(p.x + f[0], p.y + f[1], p.z + f[2]); }
-    else { const lift = [0, .3, .6, .9, 1.15, 1.32], In = e.room, off = e.tap ? 0 : e.drive || In ? .15 : .55; if (In) { e.pitch = Math.max(e.pitch, .3); f[0] = -Math.sin(e.yaw) * Math.cos(e.pitch); f[1] = -Math.sin(e.pitch); f[2] = -Math.cos(e.yaw) * Math.cos(e.pitch); } const far = e.tap ? (In ? Math.min(e.d, this.w < this.h ? 22 : 14) : e.d) : In ? Math.min(e.d, 6.4) : e.d; e.sy = e.sy === undefined ? e.y : e.sy + (e.y - e.sy) * (1 - Math.exp(-dt * 18)); { /* from above you look a little ahead of a vehicle */ const k = 1 - Math.exp(-dt * 1.6); e.ax = (e.ax || 0) + ((e.tap && e.ahead ? Math.sin(e.dir) * e.ahead : 0) - (e.ax || 0)) * k; e.az = (e.az || 0) + ((e.tap && e.ahead ? Math.cos(e.dir) * e.ahead : 0) - (e.az || 0)) * k; if (!e.tap) e.ax = e.az = 0; } const hx = e.x + e.ax + Math.cos(e.yaw) * off, hy = e.sy + (e.drive || 1.75), hz = e.z + e.az - Math.sin(e.yaw) * off, back = f => { let d = .6; for (; d < far; d += .2) { const x = hx - f[0] * (d + .3), y = hy - f[1] * (d + .3), z = hz - f[2] * (d + .3); const w = Math.min(.9, d * .3); if (y < Math.max(this.lie(x, z), this.lie(x, z - w), this.lie(x, z + w), this.lie(x - w, z), this.lie(x + w, z)) + .28 || this.solid.some(b => { if (In ? b[6] === In : b[6] && !b[7] || b[6] === "own" && !this.own.visible || (typeof b[6] === "string" && b[6].startsWith("stall") && +b[6].slice(5) >= this.sim.s.market.stalls)) return false; const dx = x - b[0], dz = z - b[1]; if (Math.abs(dx) > 13 || Math.abs(dz) > 13) return false; const q = Math.cos(b[2]), s = Math.sin(b[2]); return Math.abs(dx * q - dz * s) < b[3] + .28 && Math.abs(dx * s + dz * q) < b[4] + .28 && y < this.lie(b[0], b[1]) + b[5] + 1.5; })) break; } return d; }, dir = q => [-Math.sin(e.yaw) * Math.cos(q), -Math.sin(q), -Math.cos(e.yaw) * Math.cos(q)]; /* no room behind you: look from higher up */ let up = 0, d = e.tap && In ? far : back(f); if (e.tap) { /* the camera never comes closer, it only looks over a house that stands in the way */ if (d < far - .3) for (const u of [.12, .24, .36, .5]) { up = u; if (back(dir(Math.min(1.45, e.pitch + u))) >= far - .3) break; } } else if (d < Math.min(3.4, far)) for (const u of lift) { const q = back(dir(Math.min(1.47, e.pitch + u))); if (q > d + .3) { d = q; up = u; } if (d > 3.4) break; } e.up = (e.up || 0) + (up - (e.up || 0)) * (1 - Math.exp(-dt * 6)); const g = dir(Math.min(1.47, e.pitch + e.up)); f[0] = g[0]; f[1] = g[1]; f[2] = g[2]; d = e.tap ? far : Math.min(d, Math.max(back(f), .6)); e.now = e.now === undefined ? d : e.now + (d - e.now) * (1 - Math.exp(-dt * (d < e.now ? 22 : 5.5))); d = e.now; p.set(hx - f[0] * d, hy - f[1] * d, hz - f[2] * d); e.low = (e.low || 0) + ((e.talk ? 1.05 : 0) - (e.low || 0)) * (1 - Math.exp(-dt * 6)); this.cam.lookAt(hx, hy - e.low, hz); }
+    else { const lift = [0, .3, .6, .9, 1.15, 1.32], In = e.room, off = e.tap ? 0 : e.drive || In ? .15 : .55; if (In) { e.pitch = Math.max(e.pitch, .3); f[0] = -Math.sin(e.yaw) * Math.cos(e.pitch); f[1] = -Math.sin(e.pitch); f[2] = -Math.cos(e.yaw) * Math.cos(e.pitch); } const far = e.tap ? (In ? Math.min(e.d, this.w < this.h ? 22 : 14) : e.d) : In ? Math.min(e.d, 6.4) : e.d; e.sy = e.sy === undefined ? e.y : e.sy + (e.y - e.sy) * (1 - Math.exp(-dt * 18)); { /* from above you look a little ahead of a vehicle */ const k = 1 - Math.exp(-dt * 1.6); e.ax = (e.ax || 0) + ((e.tap && e.ahead ? Math.sin(e.dir) * e.ahead : 0) - (e.ax || 0)) * k; e.az = (e.az || 0) + ((e.tap && e.ahead ? Math.cos(e.dir) * e.ahead : 0) - (e.az || 0)) * k; if (!e.tap) e.ax = e.az = 0; } const hx = e.x + e.ax + Math.cos(e.yaw) * off, hy = e.sy + (e.drive || 1.75), hz = e.z + e.az - Math.sin(e.yaw) * off, back = f => { let d = .6; for (; d < far; d += .2) { const x = hx - f[0] * (d + .3), y = hy - f[1] * (d + .3), z = hz - f[2] * (d + .3); const w = Math.min(.9, d * .3); if (y < Math.max(this.rough(x, z), this.rough(x, z - w), this.rough(x, z + w), this.rough(x - w, z), this.rough(x + w, z)) + .28 || this.solid.some(b => { if (In ? b[6] === In : b[6] && !b[7] || b[6] === "own" && !this.own.visible || (typeof b[6] === "string" && b[6].startsWith("stall") && +b[6].slice(5) >= this.sim.s.market.stalls)) return false; const dx = x - b[0], dz = z - b[1]; if (Math.abs(dx) > 13 || Math.abs(dz) > 13) return false; const q = Math.cos(b[2]), s = Math.sin(b[2]); return Math.abs(dx * q - dz * s) < b[3] + .28 && Math.abs(dx * s + dz * q) < b[4] + .28 && y < this.rough(b[0], b[1]) + b[5] + 1.5; })) break; } return d; }, dir = q => [-Math.sin(e.yaw) * Math.cos(q), -Math.sin(q), -Math.cos(e.yaw) * Math.cos(q)]; /* no room behind you: look from higher up */ let up = 0, d = e.tap && In ? far : back(f); if (e.tap) { /* the camera never comes closer, it only looks over a house that stands in the way */ if (d < far - .3) for (const u of [.12, .24, .36, .5]) { up = u; if (back(dir(Math.min(1.45, e.pitch + u))) >= far - .3) break; } } else if (d < Math.min(3.4, far)) for (const u of lift) { const q = back(dir(Math.min(1.47, e.pitch + u))); if (q > d + .3) { d = q; up = u; } if (d > 3.4) break; } e.up = (e.up || 0) + (up - (e.up || 0)) * (1 - Math.exp(-dt * 6)); const g = dir(Math.min(1.47, e.pitch + e.up)); f[0] = g[0]; f[1] = g[1]; f[2] = g[2]; d = e.tap ? far : Math.min(d, Math.max(back(f), .6)); e.now = e.now === undefined ? d : e.now + (d - e.now) * (1 - Math.exp(-dt * (d < e.now ? 22 : 5.5))); d = e.now; p.set(hx - f[0] * d, hy - f[1] * d, hz - f[2] * d); e.low = (e.low || 0) + ((e.talk ? 1.05 : 0) - (e.low || 0)) * (1 - Math.exp(-dt * 6)); this.cam.lookAt(hx, hy - e.low, hz); }
     /* subtle speed FOV sense when driving */
     const baseFov = e.tap ? (this.w < this.h ? 46 : 38) : e.first ? (this.w < this.h ? 78 : 64) : this.w < this.h ? 62 : 48, wantFov = baseFov + (e.fovBoost || 0);
     if (Math.abs(this.cam.fov - wantFov) > .05) { this.cam.fov += (wantFov - this.cam.fov) * (1 - Math.exp(-dt * 5)); this.cam.updateProjectionMatrix(); }
@@ -914,6 +903,5 @@ export class World {
   /* from where the camera is now it glides to wherever it belongs next, in s seconds */
   ease(s) { this.mix = { p: this.cam.position.clone(), q: this.cam.quaternion.clone(), f: this.mix && this.mix.b ? this.mix.f : this.cam.fov, t: 0, s }; }
   blend(dt) { const m = this.mix, c = this.cam; m.t += dt; const k = Math.min(1, m.t / m.s), e = k * k * (3 - 2 * k); m.b = c.fov; if (k >= 1) { this.mix = null; c.updateProjectionMatrix(); return; } c.position.lerpVectors(m.p, c.position, e); c.quaternion.copy(m.q.clone().slerp(c.quaternion, e)); c.fov = m.f + (m.b - m.f) * e; const g = height(clamp(c.position.x, X0, X1), clamp(c.position.z, Z0, Z1)) + .5; if (c.position.y < g) c.position.y = g; c.updateProjectionMatrix(); c.updateMatrixWorld(); }
-  frameAt(dt, run) { this.frame = (this.frame || 0) + 1; this.t += dt; U.time.value = this.t; if (this.mix && this.mix.b) this.cam.fov = this.mix.b; this.camera(dt); if (this.mix) this.blend(dt); this.light(); this.closeup(dt * (run ? 1 : .0001)); if (this.look.pitch < .6 || (this.eye && this.eye.tap) || this.only !== undefined) { const m = Object.keys(this.sim.s.trees).filter(i => this.blocks(i)).join(); if (m !== this.hid) { this.hid = m; this.dirty = true; } } this.trees(dt); if (run) this.fall(dt); this.dusty(dt); this.lifeTick(dt); this.wheels(dt * (run || 0), run > 0); this.machines(dt * (run || 0), run > 0); this.trainGo(dt * (run || 0)); this.folk(dt, run || 0); this.beat = (this.beat || 0) - dt; if (this.beat < 0) { this.beat = .25; this.heaps(); } /* pictures per second, for the settings */ this.fps = (this.fps || 60) * .97 + .03 / Math.max(dt, .004);
-    this.slow = (this.slow || 0) * .97 + (dt > .036 ? .03 : 0); if (this.slow > .8 && (this.lessAt || 0) < this.t && (this.less || 0) < 3) { this.less = (this.less || 0) + 1; this.lessAt = this.t + 5; this.slow = 0; this.lighter(this.less); } this.softTick(); this.r.render(this.scene, this.cam); }
+  frameAt(dt, run) { this.frame = (this.frame || 0) + 1; this.t += dt; U.time.value = this.t; if (this.mix && this.mix.b) this.cam.fov = this.mix.b; this.camera(dt); if (this.mix) this.blend(dt); this.light(); this.closeup(dt * (run ? 1 : .0001)); if (this.look.pitch < .6 || (this.eye && this.eye.tap) || this.only !== undefined) { const m = Object.keys(this.sim.s.trees).filter(i => this.blocks(i)).join(); if (m !== this.hid) { this.hid = m; this.dirty = true; } } this.trees(dt); if (run) this.fall(dt); this.dusty(dt); this.lifeTick(dt); this.wheels(dt * (run || 0), run > 0); this.machines(dt * (run || 0), run > 0); this.trainGo(dt * (run || 0)); this.folk(dt, run || 0); this.beat = (this.beat || 0) - dt; if (this.beat < 0) { this.beat = .25; this.heaps(); } this.pace(dt); this.lotTick(); this.softTick(); this.r.render(this.scene, this.cam); }
 }

@@ -1,13 +1,13 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.min.js?v=86";
-import * as M from "./people.js?v=86";
-import * as D from "./models.js?v=86";
-import { keepers } from "./npc.js?v=86";
-import { tapper } from "./tap.js?v=86";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, HOLD, holdAt, wallAt, wallFoot } from "./map.js?v=86";
-import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=86";
-import { WEB } from "./folk.js?v=86";
+import * as T from "./three.min.js?v=87";
+import * as M from "./people.js?v=87";
+import * as D from "./models.js?v=87";
+import { keepers } from "./npc.js?v=87";
+import { tapper } from "./tap.js?v=87";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, HOLD, holdAt, wallAt, wallFoot } from "./map.js?v=87";
+import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=87";
+import { WEB } from "./folk.js?v=87";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
