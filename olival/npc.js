@@ -1,7 +1,7 @@
 /* Olival: what you can say to the people behind the counters, and what you can do with a cart, a donkey or a bed.
    Every option is [text, what happens, disabled]. */
-import { ORDERS, PRESS, RIDE, HOUSES, TERRACE, STALL, COMB, LOANS, GEAR, PHONE } from "./sim.js?v=56";
-import { PLACE } from "./map.js?v=56";
+import { ORDERS, PRESS, RIDE, HOUSES, TERRACE, STALL, COMB, LOANS, GEAR, PHONE } from "./sim.js?v=57";
+import { PLACE } from "./map.js?v=57";
 
 const pick = l => l[Math.floor(Math.random() * l.length)], sum = (l, f) => l.reduce((a, x) => a + f(x), 0), n0 = x => Math.floor(x + .01);
 const NO = ["Not today. Ask me again tomorrow.", "I have a family too, you know.", "Hm. No. But I like that you ask."], YES = ["You bargain like your grandmother. Fine.", "All right. But do not tell the others.", "Because it is you."], WORSE = ["That much? Now I feel insulted. It just got worse for you.", "Ha! For that joke you pay extra."], MAX = ["Lower than this I cannot go. Really.", "This is my last word, for good."], AGAIN = ["We talked about that today. Tomorrow is another day."];
@@ -15,20 +15,20 @@ export function keepers(c) {
   const bargain = (t, k, what) => [[`A little ${what}, for me?`, () => { const r = S.haggle(k, false); c.sound(r === "yes" ? "award" : "no"); t.txt = line(r); t.step = ""; }], [`A lot ${what}, or we stop talking.${i("risky")}`, () => { const r = S.haggle(k, true); c.sound(r === "yes" ? "award" : "no"); t.txt = line(r); t.step = ""; }], ["Leave it as it is.", () => { t.step = ""; t.txt = "Good."; }]];
 
   function press(t, id, only) {
-    const s = S.s, k = JOBOF[id], m = s.press[k], door = W.rooms[id].doorAt, l = about(door, 26), full = l.filter(r => r.load > .5), h = c.hands(), kg = sum(full, r => r.load) + (h ? h.kg : 0), room = l.filter(r => S.roomB(r) >= 1), mine = id === "own", out = [];
+    const s = S.s, k = JOBOF[id], m = s.press[k], door = W.rooms[id].doorAt, l = about(door, 26), full = l.filter(r => r.load > .5), h = c.hands(), kg = sum(full, r => r.load) + (h ? h.kg : 0), room = l.filter(r => S.roomB(r) >= 1), free = !h && !c.box(), mine = id === "own", out = [];
     if (t.step === "terms") return bargain(t, k, "less");
     /* the same lines in the same places every time: what is not possible now is grey, not gone */
     if (kg > .5 || !only) out.push([kg > .5 ? `${mine ? "Bring in" : "I brought"} ${Math.round(kg)} kg of olives.` : `I bring olives.${i("none at the door")}`, () => { for (const r of full) S.deliver(k, r); if (h) { S.deliver(k, h); c.empty(); } c.sound("sell"); W.beat = 0; t.txt = mine ? "They lie in the hopper." : m.ripe > .85 ? "Black and soft. That gives a lot of oil." : m.ripe > .6 ? "Nice colour. Good olives." : "Still very green. Little oil, but a fine one."; }, kg <= .5]);
     if (k !== "coop" && (m.kg >= 4 || !only)) out.push([`${mine ? "Press them" : "Let me press them myself."}${i(mine ? "up to 60 kg" : "more oil, and he keeps half his share")}`, () => c.begin("press", k), m.kg < 4]);
-    if (m.oil >= 1 || !only) out.push([m.oil < 1 ? `My oil, please.${i("none ready yet")}` : `${mine ? "Load" : "I will take my oil,"} ${n0(m.oil)} bottles${mine ? "" : "."}${room.length ? "" : i("park something at the door first")}`, () => { let x = 0; for (const r of room.sort((a, b) => S.roomB(b) - S.roomB(a))) x += S.fetchOil(k, r); c.sound("buy"); W.beat = 0; t.txt = `${n0(x)} bottles are on ${c.the(room[0])}. ${m.oil >= 1 ? "The rest did not fit." : "Drive carefully."}`; }, !room.length || m.oil < 1]);
+    if (m.oil >= 1 || !only) out.push([m.oil < 1 ? `My oil, please.${i("none ready yet")}` : `${mine ? "Load" : "I will take my oil,"} ${n0(m.oil)} bottles${mine ? "" : "."}${room.length ? "" : i(free ? "twelve at a time in a crate" : "your hands are full")}`, () => { if (!room.length) return c.crate(m); let x = 0; for (const r of room.sort((a, b) => S.roomB(b) - S.roomB(a))) x += S.fetchOil(k, r); c.sound("buy"); W.beat = 0; t.txt = `${n0(x)} bottles are on ${c.the(room[0])}. ${m.oil >= 1 ? "The rest did not fit." : "Drive carefully."}`; }, !room.length && !free || m.oil < 1]);
     if (only) return out; if (mine) return [...out, [s.set.press === k ? "My people bring the olives here" : "Send all olives here", () => { S.usePress(k); t.txt = "From now on everything is pressed here."; }, s.set.press === k], ["Leave it", c.bye]];
     if (s.set.press === k) { if (k !== "coop") out.push(["My people bring their olives here.", () => {}, true]); else out.push(["I want to leave the cooperative.", () => { S.usePress(s.ownPress ? "own" : "miller"); c.sound("press"); t.txt = `Then I cross out your name. Your people bring their olives to ${s.ownPress ? "your own press" : "Senhor Albano"} from now on. What is pressed here is still yours.`; }]); }
     else out.push([k === "coop" ? "I want to join the cooperative." : "My people will bring all olives here.", () => { S.usePress(k); c.sound("press"); t.txt = k === "coop" ? "Welcome. You can leave whenever you like, just tell me." : "Good. Fresh ones, please, not from last week."; }]);
     out.push([`How much do you keep?${i(Math.round(S.cut(k) * 100) + "% now")}`, () => { t.step = "terms"; t.txt = k === "coop" ? `${Math.round(S.cut(k) * 100)}% of the oil, and we mix everything. In return we take as much as you bring.` : `${Math.round(S.cut(k) * 100)}% of the oil. I work slowly, but it is your own oil that you get back.`; }], ["Até logo.", c.bye]); return out;
   }
   function shop(t, id) {
-    const s = S.s, l = about(W.rooms[id].doorAt, 28).filter(r => S.bottles(r) >= 1), n = Math.min(sum(l, r => S.bottles(r)), Math.max(0, s.room[id])), out = []; if (t.step === "terms") return bargain(t, id, "more");
-    out.push([!l.length ? `I bring oil.${i("no bottles at the door")}` : `I brought ${n0(sum(l, r => S.bottles(r)))} bottles.${i(n < 1 ? "they have enough for today" : eur(S.bulk(id, l[0].q)) + " each")}`, () => { let e = 0; for (const r of l) e += S.sellTo(id, r); s.mine[id] = 1; c.sound("sell"); t.txt = `${eur(e, 0)}. ${id === "super" ? "I put them next to the wine." : "The restaurants will fight over it."}`; }, n < 1]);
+    const s = S.s, l = [...(c.box() ? [c.box()] : []), ...about(W.rooms[id].doorAt, 28).filter(r => S.bottles(r) >= 1)], n = Math.min(sum(l, r => S.bottles(r)), Math.max(0, s.room[id])), out = []; if (t.step === "terms") return bargain(t, id, "more");
+    out.push([!l.length ? `I bring oil.${i("no bottles at the door")}` : `I brought ${n0(sum(l, r => S.bottles(r)))} bottles.${i(n < 1 ? "they have enough for today" : eur(S.bulk(id, l[0].q)) + " each")}`, () => { let e = 0; for (const r of l) e += S.sellTo(id, r); S.crateGone(); s.mine[id] = 1; c.sound("sell"); t.txt = `${eur(e, 0)}. ${id === "super" ? "I put them next to the wine." : "The restaurants will fight over it."}`; }, n < 1]);
     out.push([`Can you pay more?${i(eur(S.bulk(id)) + " now")}`, () => { t.step = "terms"; t.txt = "Tell me what you want."; }]);
     out.push(s.set[id] ? ["My driver will not come any more.", () => { s.set[id] = 0; t.txt = "A pity. The door is open."; }] : ["My driver can bring you oil regularly.", () => { s.set[id] = 4; t.txt = `Good. ${id === "super" ? "Forty" : "A hundred and sixty"} bottles a day at most.`; }], ["Good day.", c.bye]); return out;
   }
@@ -80,8 +80,8 @@ export function keepers(c) {
     return out;
   }
   function order(t) {
-    const o = S.s.order; if (!o || o.done) return [["Adeus!", c.bye]]; const l = about([o.x, o.z], 17).filter(r => S.bottles(r) >= 1), n = Math.min(o.n, sum(l, r => S.bottles(r)));
-    return [[`Here ${n0(n) === 1 ? "is 1 bottle" : `are ${n0(n)} bottles`}.${i(l.length ? eur(n * o.price * S.tip(o), 0) : "park close by with the oil first")}`, () => { const e = S.bring(l); c.sound("award"); W.beat = 0; t.txt = S.s.order.done ? `${eur(e, 0)}. Thank you! I will tell everybody about you.` : `${eur(e, 0)} for these. But I still need ${n0(S.s.order.n)} more.`; }, !l.length], ["I am on my way.", c.bye]];
+    const o = S.s.order; if (!o || o.done) return [["Adeus!", c.bye]]; const l = [...(c.box() ? [c.box()] : []), ...about([o.x, o.z], 17).filter(r => S.bottles(r) >= 1)], n = Math.min(o.n, sum(l, r => S.bottles(r)));
+    return [[`Here ${n0(n) === 1 ? "is 1 bottle" : `are ${n0(n)} bottles`}.${i(l.length ? eur(n * o.price * S.tip(o), 0) : "park close by with the oil first")}`, () => { const e = S.bring(l); S.crateGone(); c.sound("award"); W.beat = 0; t.txt = S.s.order.done ? `${eur(e, 0)}. Thank you! I will tell everybody about you.` : `${eur(e, 0)} for these. But I still need ${n0(S.s.order.n)} more.`; }, !l.length], ["I am on my way.", c.bye]];
   }
   return {
     about, /* the people you pay at the press can do the same for you as the miller */
@@ -100,6 +100,7 @@ export function keepers(c) {
       if (r.load > .5) { for (const q of about(at, 9)) if (q !== r && S.kgFree(q) > 1) out.push([`Move the olives to ${c.the(q)}`, () => c.shift(r, q)]); if (crates) out.push(["Unload the olives into the crates", () => c.shift(r, "pile")]); if (!h || h.kg < 31) out.push(["Take a bucket down", () => { c.bye(); c.take(r); }]); }
       if (crates && s.pile > .5 && S.kgFree(r) > 1) out.push([`Load it from the crates${i(Math.round(Math.min(s.pile, S.kgFree(r))) + " kg")}`, () => c.shift("pile", r)]);
       if (r.load > .5) for (const id of ["mill", "coop", "own"]) if ((id !== "own" || s.ownPress) && d(W.rooms[id].doorAt) < 26) { out.push([`Bring the olives in ${id === "mill" ? "to the miller" : id === "coop" ? "to the cooperative" : "to your press"}${i(Math.round(r.load) + " kg")}`, () => { const x = S.deliver(JOBOF[id], r); c.sound("sell"); W.beat = 0; c.say(`${Math.round(x)} kg wait to be pressed.`); c.bye(); }]); break; }
+      if (S.bottles(r) >= 1 && !h && !c.box()) out.push([`Take a crate of bottles down${i(n0(Math.min(12, S.bottles(r))) + " of " + n0(S.bottles(r)))}`, () => c.crate(r)]);
       if (S.bottles(r) >= 1 && d(PLACE.market) < 17) out.push([`Put the bottles on the stall${i(n0(Math.min(S.bottles(r), S.room("market"))) + " fit")}`, () => { const x = S.toStall(r); c.sound("sell"); W.beat = 0; c.say(`${n0(x)} bottles stand on your stall.`); c.bye(); }, S.room("market") < 1]);
       if (r.by <= 0) out.push(!r.lock && !(r.mine && S.kept(r)) ? ["Keep it for me alone", () => { r.lock = 1; r.mine = 1; c.say(`Nobody else drives ${c.the(r)} now.`); c.bye(); }] : [`The others may use it${r.ob > .5 ? i("they deliver the bottles") : ""}`, () => { S.shareRide(r); c.say(`Your drivers can use ${c.the(r)} again.`); c.bye(); }]);
       out.push(["Leave it", c.bye]); return out;

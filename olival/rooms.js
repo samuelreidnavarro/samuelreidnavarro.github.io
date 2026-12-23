@@ -1,8 +1,8 @@
 /* Olival: buildings you can walk into. Every wall is a separate piece, so that the ones between you and the camera can
    step aside, like in a doll's house. Each room has somebody behind the counter. */
-import * as T from "./three.min.js?v=56";
-import * as D from "./models.js?v=56";
-import { h2, height, PLACE } from "./map.js?v=56";
+import * as T from "./three.min.js?v=57";
+import * as D from "./models.js?v=57";
+import { h2, height, PLACE } from "./map.js?v=57";
 
 const PI = Math.PI, WOOD = "#a5753f", DARK = "#7a5634", STEEL = "#cfd3d2";
 
@@ -25,16 +25,15 @@ export function presser() {
 /* ---- furniture ---- */
 const shelf = (p, x, z, w, ry = 0, n = 3) => { p.at(p.gx + x, p.gy, p.gz + z, ry); p.box(w, .06, .42, WOOD, 0, .1, 0).box(.06, .5 * n + .5, .42, DARK, -w / 2, (.5 * n + .5) / 2, 0).box(.06, .5 * n + .5, .42, DARK, w / 2, (.5 * n + .5) / 2, 0); for (let k = 0; k < n; k++) { const y = .45 + k * .52; p.box(w, .05, .42, WOOD, 0, y, 0); for (let i = 0; i < w / .2 - 1; i++) { const a = -w / 2 + .15 + i * .2, c = ["#6d7f2e", "#55702f", "#a8432f", "#e2b344", "#3f6d9a", "#8a5a86"][Math.floor(h2(i + k * 7, Math.round(x * 3 + z * 5)) * (p.mixed ? 6 : 2))]; p.cyl(.06, .06, .24, 6, c, a, y + .15, 0).cyl(.02, .035, .1, 5, "#e2c35a", a, y + .31, 0); } } p.at(p.gx, p.gy, p.gz); };
 const counter = (p, x, z, w, c = WOOD) => p.box(w, .95, .62, c, x, .48, z).box(w + .12, .07, .74, "#e9dfca", x, .98, z);
-const crateBox = (p, x, y, z) => p.box(.9, .42, .62, "#b98f55", x, y + .21, z).box(.8, .05, .52, "#26202a", x, y + .41, z);
 const tank = (p, x, z, r = .62, h = 2.4) => p.cyl(r, r, h, 14, STEEL, x, h / 2 + .15, z).add(new T.ConeGeometry(r * 1.03, .35, 14), "#aab2b2", x, h + .32, z).cyl(.05, .05, .16, 6, "#5a5a5a", x, .5, z + r, PI / 2).box(.24, .24, .03, "#f3ebdc", x, h * .62, z + r);
 
 /* what stands inside. x to the right, z towards the door. Returns the places you cannot walk through: [x, z, half width, half depth] */
 const INSIDE = {
-  mill(p, g) { counter(p, 2.5, -.9, 2.2); shelf(p, 2.7, -2.9, 2.6); for (let i = 0; i < 4; i++) crateBox(p, -3.6 + (i % 2) * 1, Math.floor(i / 2) * .44, 2); p.cyl(.34, .34, .9, 10, STEEL, 3.7, .45, 1.6).cyl(.34, .34, .9, 10, STEEL, 2.95, .45, 2); p.box(1.3, .7, .05, "#f3ebdc", 2.4, 2.3, -3.18); const m = presser(); m.position.set(-2.6, .12, -1.3); g.add(m); g.userData.press = m; return [[2.5, -.9, 1.2, .4], [2.7, -2.9, 1.4, .3], [-2.6, -1.3, 1.45, 1.4], [.3, -1.3, 1.1, .8], [-3.1, 2, 1, .4], [3.4, 1.8, .7, .5]]; },
-  coop(p) { counter(p, 0, -.6, 3.4, "#5e8a5a"); for (let i = 0; i < 6; i++) tank(p, -4.9 + i * 1.95, -3.1, .74, 2.7); p.box(4.6, .1, .8, "#33343a", 3.5, .8, 1).box(.1, .8, .7, "#5f7480", 1.5, .4, 1).box(.1, .8, .7, "#5f7480", 5.5, .4, 1); for (let i = 0; i < 4; i++) p.ball(.3, "#29232c", 1.9 + i * 1.05, .95, 1, 1.4, .5, 1, 0); for (let i = 0; i < 6; i++) crateBox(p, -5 + (i % 3) * 1, Math.floor(i / 3) * .44, 1.4); return [[0, -.6, 1.8, .4], [0, -3.1, 5.8, .8], [3.5, 1, 2.3, .45], [-4, 1.4, 1.5, .4]]; },
+  mill(p, g) { counter(p, 2.5, -.9, 2.2); shelf(p, 2.7, -2.9, 2.6); p.box(1.3, .7, .05, "#f3ebdc", 2.4, 2.3, -3.18); const m = presser(); m.position.set(-2.6, .12, -1.3); g.add(m); g.userData.press = m; return [[2.5, -.9, 1.2, .4], [2.7, -2.9, 1.4, .3], [-2.6, -1.3, 1.45, 1.4], [.3, -1.3, 1.1, .8]]; },
+  coop(p) { counter(p, 0, -.6, 3.4, "#5e8a5a"); for (let i = 0; i < 6; i++) tank(p, -4.9 + i * 1.95, -3.1, .74, 2.7); p.box(4.6, .1, .8, "#33343a", 3.5, .8, 1).box(.1, .8, .7, "#5f7480", 1.5, .4, 1).box(.1, .8, .7, "#5f7480", 5.5, .4, 1); for (let i = 0; i < 4; i++) p.ball(.3, "#29232c", 1.9 + i * 1.05, .95, 1, 1.4, .5, 1, 0); return [[0, -.6, 1.8, .4], [0, -3.1, 5.8, .8], [3.5, 1, 2.3, .45]]; },
   super(p) { p.mixed = 1; for (const x of [-4.6, -2.4]) shelf(p, x, -.6, 3.6, PI / 2, 3); shelf(p, .2, -3.4, 5, 0, 4); shelf(p, 4.6, -3.4, 3, 0, 4); counter(p, 2.6, .6, 2.6, "#c9382b"); p.box(.5, .3, .4, "#33343a", 3.1, 1.17, .6).box(1.7, 1.7, .7, "#e9f0f0", 5.4, .85, -1).box(1.5, .5, .1, "#79aebb", 5.4, 1.2, -.63); return [[-4.6, -.6, .3, 1.8], [-2.4, -.6, .3, 1.8], [.2, -3.4, 2.5, .3], [4.6, -3.4, 1.5, .3], [2.6, .6, 1.4, .4], [5.4, -1, .9, .4]]; },
   city(p) { shelf(p, -1.9, -2.6, 3.4, 0, 4); shelf(p, 1.9, -2.6, 3.4, 0, 4); shelf(p, -3.6, .2, 2.8, PI / 2, 4); counter(p, .6, -.9, 3, "#2f5d92"); p.cyl(.4, .36, 1, 12, DARK, 3, .5, 1.6).cyl(.42, .42, .08, 12, "#5a4326", 3, .75, 1.6).cyl(.42, .42, .08, 12, "#5a4326", 3, .25, 1.6); return [[0, -2.6, 3.7, .3], [-3.6, .2, .3, 1.4], [.6, -.9, 1.6, .4], [3, 1.6, .4, .4]]; },
-  own(p, g) { for (let i = 0; i < 2; i++) tank(p, 3.1, -2 + i * 1.4, .56, 2); for (let i = 0; i < 4; i++) crateBox(p, 2.6 + (i % 2) * .95, Math.floor(i / 2) * .44, 1.9); const m = presser(); m.position.set(-2.1, .12, -1); g.add(m); g.userData.press = m; return [[3.1, -1.3, .6, 1.3], [3.1, 1.9, 1, .4], [-2.1, -1, 1.45, 1.4], [.8, -1, 1.1, .8]]; },
+  own(p, g) { for (let i = 0; i < 2; i++) tank(p, 3.1, -2 + i * 1.4, .56, 2); const m = presser(); m.position.set(-2.1, .12, -1); g.add(m); g.userData.press = m; return [[3.1, -1.3, .6, 1.3], [-2.1, -1, 1.45, 1.4], [.8, -1, 1.1, .8]]; },
   house(p, g) {
     /* the bed */ p.box(1.7, .3, 2.3, DARK, 2.7, .25, -1.5).box(1.6, .22, 2.2, "#fffaf0", 2.7, .5, -1.5).box(1.66, .12, 1.45, "#2f5d92", 2.7, .62, -1.12).box(1.66, .02, .16, "#fffaf0", 2.7, .69, -.75).box(1.2, .16, .4, "#fffaf0", 2.7, .69, -2.25).box(1.7, .95, .1, DARK, 2.7, .55, -2.62).box(.5, .5, .4, WOOD, 1.45, .25, -2.5).cyl(.05, .07, .22, 6, "#e2c35a", 1.45, .61, -2.5).cyl(.15, .2, .2, 8, "#fff2cc", 1.45, .8, -2.5);
     /* the fireplace, a pot over glowing embers */ p.box(1.7, 1.2, .7, "#efe3cf", -2.6, .6, -2.55).box(1, .8, .1, "#2b2420", -2.6, .45, -2.18).box(1.9, .12, .85, DARK, -2.6, 1.25, -2.5).box(1.1, 2.2, .5, "#efe3cf", -2.6, 2.4, -2.65).cyl(.26, .2, .3, 9, "#3a3a3e", -2.6, .42, -2.1).cyl(.07, .07, .25, 6, "#55702f", -3.2, 1.43, -2.4).cyl(.1, .07, .16, 7, "#3f6d9a", -2.1, 1.39, -2.4);
@@ -66,6 +65,15 @@ const INSIDE = {
   }
 };
 
+/* where your own things stand in a press: the middle of the crates with olives, and the middle of the table with your bottles */
+const STOCK = { mill: [[-2.75, 2.05], [3.95, 1.55]], coop: [[-4.5, 1.9], [5.6, 2.55]], own: [[-2.65, 1.95], [3.65, 1.45]] };
+const ROOMY = 240, TABLE = 72; /* kg of olives and bottles that fit inside; what is more stands outside */
+/* one crate: a wooden box, and the olives in it as a heap of their own that rises */
+function crate20() {
+  const p = new D.Pile(), W = "#b98f55"; p.box(.92, .05, .66, "#8a6638", 0, .04, 0); for (const y of [.13, .28, .43]) p.box(.96, .11, .04, W, 0, y, .33).box(.96, .11, .04, W, 0, y, -.33).box(.04, .11, .66, W, .46, y, 0).box(.04, .11, .66, W, -.46, y, 0); for (const a of [-1, 1]) for (const b of [-1, 1]) p.box(.07, .5, .07, "#a67c46", a * .43, .25, b * .29);
+  const o = new D.Pile(); o.box(.88, .06, .6, "#231d26", 0, -.03, 0); for (let i = 0; i < 70; i++) { const x = (i % 10) / 9 - .5, z = Math.floor(i / 10) / 6 - .5; o.ball(.052, ["#26202a", "#1d191f", "#3d2a3c", "#2f2733", "#56632f"][Math.floor(h2(i, 5) * 4.6)], x * .8 + h2(i, 1) * .05, .02 + (.25 - x * x) * .16 + h2(i, 2) * .03, z * .52 + h2(i, 3) * .04, 1.2, 1, 1, 0); }
+  return [D.mesh(p, .014), D.mesh(o, 0, false)];
+}
 /* id, middle, size, colours, and who works there */
 export const ROOMS = {
   mill: { w: 9, d: 6.6, h: 3.5, ry: PI, wall: "#e9dfca", trim: "#5e8a5a", roof: "gable", dx: .4, door: 2.2, sign: ["LAGAR", 3, .6, "#5e8a5a"], host: ["Senhor Albano", 2.4, -1.8] },
@@ -102,9 +110,18 @@ export class Room {
     top.add(D.mesh(r, .05)); g.add(top);
     if (o.sign) { const s = D.sign(o.sign[0], o.sign[1], o.sign[2], o.sign[3], "#fffaf0"); s.position.set(dx, o.roof === "flat" ? h + .28 : h - .42, zf + (o.roof === "flat" ? .29 : .13)); if (o.roof === "flat") s.scale.setScalar(.62); this.walls[3].m.add(s); }
     const q = new D.Pile(); q.gx = q.gy = q.gz = 0; const hard = INSIDE[id](q, g); g.add(D.mesh(q, .022)); this.press = g.userData.press;
+    if (STOCK[id]) this.stocking(hard);
     const S = (lx, lz, hw, hd, only) => solid.push([x + lx * c, z + lz * c, 0, hw, hd, h, id, only]); S(0, -d / 2, w / 2, .12); S(-w / 2, 0, .12, d / 2); S(w / 2, 0, .12, d / 2); S(-w / 2 + L / 2, zf, L / 2 - .05, .12); S(w / 2 - R / 2, zf, R / 2 - .05, .12); S(0, 0, w / 2, d / 2, "camera"); for (const b of hard) S(...b); if (id === "coop") S(w / 2 + 1.25, 0, .9, 3.3);
     this.doorAt = [x + dx * c, z + (zf + 1.6) * c]; if (o.host) this.host = { id: "h" + id, room: id, name: o.host[0], x: x + o.host[1] * c, z: z + o.host[2] * c, a: o.ry, y: this.y + .05 };
   }
+  /* your olives in crates and your bottles on a table, exactly as many as there are */
+  stocking(hard) {
+    const [[ox, oz], [bx, bz]] = STOCK[this.id], s = this.st = new T.Group(), [wood, heap] = crate20(); this.g.add(s); this.boxes = []; for (let i = 0; i < 12; i++) { const a = new T.Group(), o = heap.clone(), f = i % 6; a.add(wood.clone(), o); a.position.set(ox + (f % 3 - 1) * 1.02, .05 + Math.floor(i / 6) * .5, oz + (Math.floor(f / 3) - .5) * -.74); a.rotation.y = (h2(i, 9) - .5) * .06; s.add(a); this.boxes.push([a, o]); }
+    const t = new D.Pile(); t.box(.86, .07, 2.3, WOOD, bx, .84, bz).box(.8, .05, 2.2, WOOD, bx, .2, bz); for (const a of [-1, 1]) for (const b of [-1, 1]) t.box(.08, .84, .08, DARK, bx + a * .37, .42, bz + b * 1.08); s.add(D.mesh(t, .022));
+    const slots = [], box = []; for (const y of [.88, .23]) for (let k = 0; k < 3; k++) { const z = bz + (k - 1) * .74; box.push([bx, y, z, slots.length]); for (let i = 0; i < 12; i++) slots.push([bx + (i % 3 - 1) * .19, y + .05, z + (Math.floor(i / 3) - 1.5) * .165, .8]); } this.rack = D.bottleRack(slots, box, .62, .7); s.add(this.rack.g);
+    hard.push([ox, oz, 1.55, .74], [bx, bz, .45, 1.15]); this.spots = { olives: [ox, oz], oil: [bx, bz] };
+  }
+  stock(kg, oil) { const n = Math.ceil(Math.min(kg, ROOMY) / 20 - .01); this.boxes.forEach(([a, o], i) => { a.visible = i < 6 || i < n; const f = Math.max(0, Math.min(1, (kg - i * 20) / 20)); o.visible = f > .02; o.position.y = .1 + .36 * f; }); this.rack.set(Math.min(TABLE, Math.floor(oil + .01)), TABLE); return [Math.max(0, kg - ROOMY), Math.max(0, oil - TABLE)]; }
   /* the door opens for whoever comes near and falls shut behind them; tells when it starts to open */
   swing(dt, x, z) { const [a, b] = this.local(x, z), near = Math.hypot(a - this.o.dx, b - this.d / 2) < 2.3, was = this.ajar || 0; this.ajar = was + ((near ? 1 : 0) - was) * Math.min(1, dt * (near ? 6 : 2.6)); this.leaf.rotation.y = -1.75 * this.ajar; const go = near && !this.near; this.near = near; return go; }
   local(px, pz) { return [(px - this.x) * this.c, (pz - this.z) * this.c]; }

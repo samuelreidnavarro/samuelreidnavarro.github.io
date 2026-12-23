@@ -1,5 +1,5 @@
 /* Olival: the farm itself, with nothing drawn. Every tree, picker, donkey and litre is followed one by one. */
-import { bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along } from "./map.js?v=56";
+import { bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along } from "./map.js?v=57";
 
 export const DAY = 640;                /* seconds in a day at normal speed */
 export const KG = 36, CYCLE = 5, GROWN = 5;  /* a grown tree carries 36 kg, ripe after five days; a sapling needs five days to grow up */
@@ -89,7 +89,7 @@ export class Sim {
   constructor() {
     this.on = () => {}; this.shut = -1;
     const s = this.s = {
-      v: 2, wide: 1, high: 1, real: 1, curve: 1, soft: 1, mix: 1, open: 1, t: DAY * 1.5 / 24, money: 600, uid: 0, trees: {}, terr: [0], combs: 0, workers: [], seek: [], rides: [], folk: [], buckets: [], pile: 0, pileAge: 0, soil: .9, clean: 6, label: true,
+      v: 2, wide: 1, high: 1, real: 1, curve: 1, soft: 1, mix: 1, open: 1, t: DAY * 1.5 / 24, money: 600, uid: 0, trees: {}, terr: [0], combs: 0, workers: [], seek: [], rides: [], folk: [], buckets: [], boxes: [], box: null, pile: 0, pileAge: 0, soil: .9, clean: 6, label: true,
       press: { miller: { kg: 0, age: 0, ripe: .9, oil: 18, q: .85 }, coop: { kg: 0, age: 0, ripe: .9, oil: 0, q: .74 }, own: { kg: 0, age: 0, ripe: .9, oil: 0, q: .85 } }, ownPress: 0, morale: {}, kids: [], market: { stock: 12, q: .85, stalls: 1 }, sent: { market: 0, super: 0, city: 0 }, room: { super: 40, city: 160 }, house: {}, stable: 2, shed: 3, deal: {}, asked: {}, mine: {}, loan: { debt: 0, rate: .012, borrowed: 0, paid: 0 },
       set: { hours: 9, ripe: 60, donkey: 75, pickup: 60, truck: 30, jeep: 60, tractor: 60, oil: 50, price: 9, market: 8, super: 2, city: 0, spray: 0, press: "miller" }, books: [], done: {}, st: { kg: 0, litres: 0, sold: 0, refused: 0, trips: 0 }
     };
@@ -502,8 +502,14 @@ export class Sim {
   takeB(r, n) { const x = Math.min(n, r.ob || 0); r.ob = (r.ob || 0) - x; if (r.ob < .01) r.ob = 0; return x; }
   /* olives go from one place to another, x kg at a time */
   shift(r, to, x) { const s = this.s; if (r === "pile") { x = Math.min(x, s.pile, this.kgFree(to)); if (x <= 0) return 0; to.ripe = (to.ripe * to.load + (s.pileRipe || .8) * x) / (to.load + x); to.load += x; s.pile -= x; return x; } x = Math.min(x, r.load, to === "pile" ? 1e9 : this.kgFree(to)); if (x <= 0) return 0; if (to === "pile") { r.out = 1; const k = s.st.kg, p = this.page.kg; this.toPile(x, r.ripe); s.st.kg = k; this.page.kg = p; } else { to.ripe = (to.ripe * to.load + r.ripe * x) / (to.load + x); to.load += x; } r.load -= x; if (r.load < .05) r.load = 0; return x; }
-  deliver(k, l) { const m = this.s.press[k], x = l.load === undefined ? l.kg : l.load, n = m.kg + x; if (x <= 0) return 0; m.age = (m.age * m.kg + (l.age || 0) * x) / n; m.ripe = (m.ripe * m.kg + (l.ripe || l.r || .8) * x) / n; m.kg = n; if (l.load === undefined) { l.kg = 0; this.s.st.kg += x; this.page.kg += x; } else { l.load = 0; l.age = 0; } this.s.st.trips++; this.s.mine.press = 1; return x; }
+  deliver(k, l, most = 1e9) { const m = this.s.press[k], x = Math.min(most, l.load === undefined ? l.kg : l.load), n = m.kg + x; if (x <= 0) return 0; m.age = (m.age * m.kg + (l.age || 0) * x) / n; m.ripe = (m.ripe * m.kg + (l.ripe || l.r || .8) * x) / n; m.kg = n; if (l.load === undefined) { l.kg -= x; if (!l.old) { this.s.st.kg += x; this.page.kg += x; } } else { l.load -= x; if (l.load < .05) l.load = l.age = 0; } if (!(l.load || l.kg)) this.s.st.trips++; this.s.mine.press = 1; return x; }
   fetchOil(k, r) { const m = this.s.press[k], x = this.putB(r, m.oil, m.q); m.oil -= x; return x; }
+  /* a crate of twelve bottles that you carry yourself. It counts as a very small vehicle: ob = bottles, q = how good */
+  crateUp(from) { const s = this.s, m = from.oil === undefined ? from : null; let n, q; if (m) { n = Math.min(12, Math.floor((m.ob || 0) + .01)); q = m.q; if (n < 1) return 0; this.takeB(m, n); } else { n = Math.min(12, Math.floor(from.oil + .01)); q = from.q; if (n < 1) return 0; from.oil = Math.max(0, from.oil - n); } s.box = { ob: n, q }; return n; }
+  crateIn(r) { const b = this.s.box; if (!b) return 0; const x = this.putB(r, b.ob, b.q); b.ob -= x; this.crateGone(); return x; }
+  crateBack(k) { const b = this.s.box, m = this.s.press[k]; if (!b) return; m.q = (m.q * m.oil + b.q * b.ob) / (m.oil + b.ob || 1); m.oil += b.ob; this.s.box = null; }
+  crateDown(x, z) { const b = this.s.box; if (!b) return; this.s.boxes.push({ id: ++this.s.uid, x, z, ob: b.ob, q: b.q }); this.s.box = null; }
+  crateGone() { if (this.s.box && this.s.box.ob < .5) this.s.box = null; }
   toStall(r) { const m = this.s.market, x = this.takeB(r, Math.max(0, this.room("market"))); if (x > 0) { m.q = (m.q * m.stock + r.q * x) / (m.stock + x); m.stock += x; this.s.mine.stall = 1; } return x; }
   sellTo(o, r) { const s = this.s, q = r.q, x = this.takeB(r, Math.max(0, s.room[o])), e = x * this.bulk(o, q); if (x <= 0) return 0; s.room[o] -= x; s.sent[o] += x; this.earn(o, e); this.pay("bottles", x * BOTTLE); this.page.sold += x; s.st.sold += x; return e; }
   /* asking for a better deal: once a day with everybody. k is who, big how much you dare */

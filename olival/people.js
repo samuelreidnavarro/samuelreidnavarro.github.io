@@ -1,7 +1,7 @@
 /* Olival: the people. One skinned body each, with a face, clothes and shoes. A pose says where hands, feet, hips and head
    should be, and the elbows and knees follow. Poses flow into each other. */
-import * as T from "./three.min.js?v=56";
-import { cloth, ink } from "./models.js?v=56";
+import * as T from "./three.min.js?v=57";
+import { cloth, ink } from "./models.js?v=57";
 const V = (x, y, z) => new T.Vector3(x, y, z), lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, sin = Math.sin, cos = Math.cos;
 
 /* bones: 0 hips 1 chest 2 head, then upper arm, forearm (left 3 4, right 5 6), then thigh, shin, foot (left 7 8 9, right 10 11 12), 13 the eyelids, 14 15 the toes */
@@ -278,6 +278,8 @@ const laden = (o, v, w) => { const p = walk(o, v); p[1] -= .03 * w; p[0] *= 1 + 
 export function yoke(o, v) { const p = v > .2 ? laden(o, v, 1) : stand(o.userData.ph, o, 0); p[10] = -.52; p[13] = .52; p[11] = 1.5 + (p[1] - .93) - p[4] * .4; p[14] = 1.5 + (p[1] - .93) + p[4] * .4; p[12] = p[15] = .04; p[6] = .1; p[8] = -.12; p[24] = 1; return p; }
 /* a bucket in each hand, or one: then you lean away from it and the free arm goes out for balance */
 export function buckets(o, v, n = 2) { const go = v > .2, p = go ? laden(o, v, .8) : stand(o.userData.ph, o, 0), s = go ? sin(o.userData.step * 6.283) : 0, c = go ? cos(o.userData.step * 12.566) : 0, f = n === 1 ? p[10] : 0, g = p[11], h = p[12]; p[10] = -.33 + p[0]; p[13] = .33 + p[0]; p[11] = p[14] = .89 + (p[1] - .92) * .8 - .012 * c; p[12] = .03 + s * .075; p[15] = .03 - s * .075; p[6] = .12; if (n === 1) { p[4] += .1; p[13] = .35; p[10] = f - .15; p[11] = g + .1; p[12] = h * .8; } return p; }
+/* a crate held in front with both hands, close to the belly, leaning back a little against the weight */
+export function carryCrate(o, v) { const p = v > .2 ? laden(o, v, .5) : stand(o.userData.ph, o, 0), d = p[1] - .93; p[6] = -.03; p[8] = .1; p[10] = -.325 + p[0]; p[13] = .325 + p[0]; p[11] = p[14] = 1.03 + d; p[12] = p[15] = .37; p[24] = .9; return p; }
 export function bike(o, a) { const p = P0.slice(); p[1] = .93; p[2] = -.22; p[3] = .3; p[6] = .22; p[8] = -.3; p[10] = -.27; p[13] = .27; p[11] = p[14] = 1.03; p[12] = p[15] = .4; for (const s of [0, 1]) { const w = a + s * 3.1416, i = 16 + s * 4; p[i] = s ? .1 : -.1; p[i + 1] = .4 + cos(w) * .15; p[i + 2] = sin(w) * .15; p[i + 3] = .25 + .2 * sin(w); } return p; }
 export function sit(o, t, shake = 0) { const p = P0.slice(), j = sin(t * 31) * .008 * shake; p[1] = .52 + j; p[2] = -.1; p[3] = -.08; p[6] = .15; p[10] = -.18; p[13] = .18; p[11] = p[14] = .92 + j; p[12] = p[15] = .42; p[16] = -.19; p[20] = .19; p[17] = p[21] = .14; p[18] = p[22] = .42; p[9] = .3 * sin(t * .6); p[8] = -.05; return p; }
 /* going to sleep: k runs from 0 (standing) over 1 (sitting down) to 2 (flat on the back). On the ground, or on a bed that is h high */

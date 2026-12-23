@@ -1,16 +1,16 @@
 /* Olival: the clock, the fingers and the panels. The farm is in sim.js, the picture in world.js. */
-import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB, STAMINA } from "./sim.js?v=56";
-import { World, GFX_PRESETS } from "./world.js?v=56";
-import { TER, PLACE, STOP, VIL, level, slot, height } from "./map.js?v=56";
-import { U } from "./bigtree.js?v=56";
-import * as M from "./people.js?v=56";
-import { donkey } from "./donkey.js?v=56";
-import * as D from "./models.js?v=56";
-import * as T from "./three.min.js?v=56";
-import { walker, moodWord } from "./walk.js?v=56";
-import { chart, NAMES } from "./chart.js?v=56";
-import { phone } from "./phone.js?v=56";
-import { pressing, selling } from "./games.js?v=56";
+import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB, STAMINA } from "./sim.js?v=57";
+import { World, GFX_PRESETS } from "./world.js?v=57";
+import { TER, PLACE, STOP, VIL, level, slot, height } from "./map.js?v=57";
+import { U } from "./bigtree.js?v=57";
+import * as M from "./people.js?v=57";
+import { donkey } from "./donkey.js?v=57";
+import * as D from "./models.js?v=57";
+import * as T from "./three.min.js?v=57";
+import { walker, moodWord } from "./walk.js?v=57";
+import { chart, NAMES } from "./chart.js?v=57";
+import { phone } from "./phone.js?v=57";
+import { pressing, selling } from "./games.js?v=57";
 
 const $ = id => document.getElementById(id), KEY = "olival:save", eur = (x, d) => { const a = Math.abs(x), n = d === undefined ? (a < 100 ? 2 : 0) : d; return (x < 0 ? "−" : "") + "€" + a.toLocaleString("en", { minimumFractionDigits: n, maximumFractionDigits: n }); }, kg = x => Math.round(x) + " kg", li = x => (x < 10 ? x.toFixed(1) : Math.round(x)) + " L", pc = x => Math.round(x * 100) + "%", esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
 const S = new Sim(); try { const t = localStorage.getItem(KEY); if (t) S.load(t); } catch (e) { /* start again */ }
@@ -212,7 +212,7 @@ const walk = walker({ step: (k, v) => { try { if (sound) snd.step(k, v); } catch
 const cell = phone({ S, $, play, face, ridePic, doing, riding, esc, hhmm, call: id => { if (open) tab(""); pickOut(null); walk.call(id); }, blocked: () => !!join || !!walk.talk || resting || !!walk.me.busy || map.open, opened: () => { if (open) tab(""); pickOut(null); walk.free(); walk.clear(); walk.me.v = 0; } });
 const goalAt = () => { const g = S.goal(), p = PLACE, s = S.s; if (!g) return null; const pick = s.rides.find(r => r.kind === "pickup"), ride = r => { const o = r && W.rides.get(r.id); return o ? [o.position.x, o.position.z] : p.load; }, inside = k => W.rooms[k].doorAt, by = s.set.press === "miller" ? "mill" : s.set.press, t = best(), oil = Object.keys(s.press).find(k => s.press[k].oil >= 1);
   const freeSlot = () => { let bestS = null, bd = 1e9; for (let i = 0; i < SLOTS; i++) { const q = slot(i); if (!s.trees[i] && s.terr.includes(q.k)) { const d = Math.hypot(q.x - walk.me.x, q.z - walk.me.z); if (d < bd) { bd = d; bestS = [q.x, q.z]; } } } return bestS || p.hall; };
-  return { beat: () => { if (!t) return null; const q = slot(t.i); return [q.x, q.z]; }, up: () => s.hands || !s.buckets.length ? [p.load[0] + 3.2, p.load[1] - 2.2] : [s.buckets[0].x, s.buckets[0].z], mill: () => pick && pick.load > 20 && by !== "own" ? inside(by) : ride(pick), pressed: () => inside("mill"), stall: () => s.rides.some(r => S.bottles(r) >= 1) ? p.market : oil ? inside(oil === "miller" ? "mill" : oil) : inside("mill"), sell: () => p.market, hire: () => p.tavern, plant: freeSlot, carry: () => { const w = s.workers.find(w => w.name !== "You"); return w && w.st !== "home" ? [w.x, w.z] : p.tavern; }, terr: () => p.hall, donkey: () => inside("garage"), phone: () => inside("tools"), super: () => inside("super"), house: () => p.hall, city: () => inside("city"), tractor: () => inside("garage"), forty: freeSlot, kid: () => p.hall, press: () => p.own, all: freeSlot }[g.id]?.() || null; };
+  return { beat: () => { if (!t) return null; const q = slot(t.i); return [q.x, q.z]; }, up: () => s.hands || !s.buckets.length ? [p.load[0] + 3.2, p.load[1] - 2.2] : [s.buckets[0].x, s.buckets[0].z], mill: () => pick && pick.load > 20 && by !== "own" ? inside(by) : ride(pick), pressed: () => inside("mill"), stall: () => s.box || s.rides.some(r => S.bottles(r) >= 1) ? p.market : oil ? inside(oil === "miller" ? "mill" : oil) : inside("mill"), sell: () => p.market, hire: () => p.tavern, plant: freeSlot, carry: () => { const w = s.workers.find(w => w.name !== "You"); return w && w.st !== "home" ? [w.x, w.z] : p.tavern; }, terr: () => p.hall, donkey: () => inside("garage"), phone: () => inside("tools"), super: () => inside("super"), house: () => p.hall, city: () => inside("city"), tractor: () => inside("garage"), forty: freeSlot, kid: () => p.hall, press: () => p.own, all: freeSlot }[g.id]?.() || null; };
 const map = chart({ S, W, $, me: () => ({ x: walk.me.x, z: walk.me.z, a: walk.me.a, yaw: W.look.yaw, ride: walk.me.ride }), mark, free: () => { walk.free(); walk.clear(); }, targets: () => targets() });
 /* where to go. Each one has a colour, and it is the same on its card, on the map and in the valley */
 const GREEN = "#2f9a3f", ORANGE = "#e87b0c", PINK = "#d6318a"; let aims = [], aimsAt = 0; function targets() {

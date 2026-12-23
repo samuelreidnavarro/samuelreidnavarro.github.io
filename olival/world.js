@@ -1,12 +1,12 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.min.js?v=56";
-import * as D from "./models.js?v=56";
-import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, CITY, END, WEST, STREET, inCity, VLANE, inWest } from "./map.js?v=56";
-import { RIDE, HOUSES, KID, KG } from "./sim.js?v=56";
-import * as M from "./people.js?v=56";
-import { donkey, trot } from "./donkey.js?v=56";
-import { Room, ROOMS } from "./rooms.js?v=56";
-import { BigTree, farTree, N, U } from "./bigtree.js?v=56";
+import * as T from "./three.min.js?v=57";
+import * as D from "./models.js?v=57";
+import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, CITY, END, WEST, STREET, inCity, VLANE, inWest } from "./map.js?v=57";
+import { RIDE, HOUSES, KID, KG } from "./sim.js?v=57";
+import * as M from "./people.js?v=57";
+import { donkey, trot } from "./donkey.js?v=57";
+import { Room, ROOMS } from "./rooms.js?v=57";
+import { BigTree, farTree, N, U } from "./bigtree.js?v=57";
 const PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = 600; /* olives drawn on a full tree: far away, and within the render distance */
 export const SIGHT = [12, 28, 60, 1e4];
@@ -576,13 +576,14 @@ export class World {
   pool(make, n) { return Array.from({ length: n }, () => { const o = make(); o.visible = false; this.scene.add(o); return o; }); }
   things() {
     this.nets = Array.from({ length: this.small ? 8 : 14 }, () => { const n = new D.Net(); this.scene.add(n.mesh); return n; }); this.pairs = this.pool(() => { const g = new T.Group(); for (const x of [-.32, .32]) { const b = D.bucket(.27); b.position.x = x; g.add(b); } return g; }, 24); const box = () => { const g = new T.Group(); g.add(D.mesh(new D.Pile().box(1.1, .5, .75, "#b98f55", 0, .25, 0).box(1, .06, .65, "#5d4a31", 0, .47, 0), .03)); const p = new D.Pile(); for (let i = 0; i < 26; i++) p.ball(.088, ["#26202a", "#1d191f", "#5d6b2f", "#2f2733"][i % 7 === 3 ? 2 : i % 2 ? 1 : 3], -.42 + (i % 7) * .14 + h2(i, 1) * .05, .53 + h2(i, 2) * .05, -.24 + Math.floor(i / 7) * .16 + h2(i, 3) * .04, 1.15, 1, 1, 0); g.add(D.mesh(p, 0, false)); return g; };
-    this.pile = this.pool(box, 24); const can = () => D.mesh(new D.Pile().cyl(.32, .32, .85, 10, "#cfd3d2", 0, .42, 0).cyl(.12, .3, .18, 8, "#aab2b2", 0, .94, 0).box(.34, .3, .04, "#e2c35a", 0, .45, .31), .03); this.yard = {}; for (const k of ["miller", "coop", "own"]) this.yard[k] = { box: this.pool(box, 14), can: this.pool(can, 12) };
+    this.pile = this.pool(box, 24); this.crates12 = this.pool(D.twelve, 10); const can = () => D.mesh(new D.Pile().cyl(.32, .32, .85, 10, "#cfd3d2", 0, .42, 0).cyl(.12, .3, .18, 8, "#aab2b2", 0, .94, 0).box(.34, .3, .04, "#e2c35a", 0, .45, .31), .03); this.yard = {}; for (const k of ["miller", "coop", "own"]) this.yard[k] = { box: this.pool(box, 14), can: this.pool(can, 12) };
     this.kids = [0, 1, 2, 3, 4].map(i => { const o = M.person("kid" + i, .62); o.visible = false; this.scene.add(o); return o; }); this.seekers = new Map(); this.ring = new T.Mesh(new T.RingGeometry(1.15, 1.35, 32), new T.MeshBasicMaterial({ color: 0xfff3c4, side: T.DoubleSide, depthTest: false, transparent: true })); this.ring.rotation.x = -Math.PI / 2; this.ring.visible = false; this.ring.renderOrder = 9; this.scene.add(this.ring);
   }
   yardAt(k) { return k === "miller" ? [PLACE.mill[0] + 6.2, PLACE.mill[1] - 2, PLACE.mill[0] + 6.4, PLACE.mill[1] + 1] : k === "coop" ? [PLACE.coop[0] - 12, PLACE.coop[1] + 2.5, PLACE.coop[0] - 11.8, PLACE.coop[1] + 6] : [PLACE.own[0] + 5.6, PLACE.own[1] + 1.4, PLACE.own[0] + 5.7, PLACE.own[1] - 1.5]; }
   heaps() {
     const s = this.sim.s, lay = (l, n, x, z, w, dx, dz, dy, m = 0) => l.forEach((o, i) => { o.visible = i < Math.max(n, m); if (m) o.children[1].visible = i < n; if (o.visible) { const c = i % w, r = Math.floor(i / w) % 2, y = Math.floor(i / (w * 2)); o.position.set(x + c * dx, height(x, z) + y * dy, z + r * dz); } }); lay(this.pile, Math.ceil(s.pile / 20), PLACE.load[0] + 1.4, PLACE.load[1] - 3.6, 4, 1.25, .95, .55, 8);
-    for (const k in this.yard) { const m = s.press[k], [x, z, cx, cz] = this.yardAt(k); lay(this.yard[k].box, Math.ceil(m.kg / 20), x, z, 4, 1.25, .95, .55); lay(this.yard[k].can, Math.ceil(m.oil / 6), cx, cz, 6, .72, .8, 0); }
+    for (const k in this.yard) { const m = s.press[k], [x, z, cx, cz] = this.yardAt(k), R = this.rooms[k === "miller" ? "mill" : k], [kg, oil] = R.stock(m.kg, m.oil); R.st.visible = Math.hypot(R.x - this.cam.position.x, R.z - this.cam.position.z) < 50; lay(this.yard[k].box, Math.ceil(kg / 20), x, z, 4, 1.25, .95, .55); lay(this.yard[k].can, Math.ceil(oil / 6), cx, cz, 6, .72, .8, 0); }
+    this.crates12.forEach((o, i) => { const b = s.boxes[i]; o.visible = !!b; if (b) { o.position.set(b.x, this.lie(b.x, b.z), b.z); o.userData.set(b.ob); } });
     this.pairs.forEach((o, i) => { const b = s.buckets[i]; o.visible = !!b; if (b) { o.position.set(b.x, height(b.x, b.z), b.z); this.load(o, b.kg / 20); o.children[1].visible = b.kg > 10.2; } }); this.stalls.forEach((o, i) => { o.visible = i < s.market.stalls; const n = Math.max(0, Math.min(45, s.market.stock - i * 45)); if (o.userData.bottles && o.userData.bottles.set) o.userData.bottles.set(n, 45); }); this.scrub.forEach((m, k) => m.visible = !s.terr.includes(k)); this.broom(); this.own.visible = !!s.ownPress; this.site.visible = !s.ownPress;
     /* update seasonal ground, grass & wildflower visuals automatically when the season turns */
     if (this.lastSeason !== this.sim.season) {
@@ -658,6 +659,8 @@ export class World {
   }
   /* a pair of buckets in the hands of whoever carries them */
   pails(o, f, move, n = 2) { const u = o.userData, g = this.prop(o, "hands", () => { const g = new T.Group(); for (const x of [-1, 1]) g.add(D.bucket(.2)); return g; }); g.children.forEach((b, i) => { const h = u.hands[i]; b.position.set(h.x * 1.12, h.y - .56, h.z); b.rotation.x = move ? Math.sin(u.step * 6.283 + i * 3.14) * .12 : 0; b.visible = n > 1 || i === 1; }); if (n > 1) this.load(g, f); else { const h = g.children[1].userData.fill, q = clamp(f * 2, 0, 1); h.visible = q > .05; h.position.y = -.24 * (1 - q); } }
+  /* a crate of bottles in both hands */
+  cratePut(o, n, move) { const u = o.userData, g = this.prop(o, "twelve", D.twelve); g.userData.set(n); g.position.set(u.p[0], (u.hands[0].y + u.hands[1].y) / 2 - .1, .42 + (move ? 0 : .01)); g.rotation.z = move ? Math.sin(u.step * 6.283) * .03 : 0; }
   /* a bucket that is being tipped out */
   tipped(o, h, f) { const g = this.prop(o, "tip", () => { const g = new T.Group(), b = D.bucket(.22); b.position.y = -.2; g.add(b); return g; }); g.position.set(h.x, h.y, h.z); g.rotation.x = h.tilt; const q = g.children[0].userData.fill; q.visible = f > .05; q.position.y = -.24 * (1 - f); }
   /* a few olives on their way down */

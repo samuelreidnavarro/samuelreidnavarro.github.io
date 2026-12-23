@@ -1,6 +1,6 @@
 /* Olival: every model, built from simple shapes with a colour on each. Drawn with three flat tones and an ink line. */
-import * as T from "./three.min.js?v=56";
-import { h2, height, bend, TER } from "./map.js?v=56";
+import * as T from "./three.min.js?v=57";
+import { h2, height, bend, TER } from "./map.js?v=57";
 
 const CEL3 = new Uint8Array([92, 92, 92, 255, 178, 178, 178, 255, 255, 255, 255, 255, 255, 255, 255, 255]);
 const CEL4 = new Uint8Array([88, 88, 88, 255, 152, 152, 152, 255, 214, 214, 214, 255, 255, 255, 255, 255]);
@@ -262,6 +262,8 @@ function gridRack(cx, cz, bx, bz, cw, cd, y, zMid, bScale = .78) {
   }
   return bottleRack(slots, boxes, cw, cd);
 }
+/* a crate of twelve bottles to carry. set(n): how many are in it */
+export function twelve() { const r = gridRack(1, 1, 4, 3, .66, .5, 0, 0, .78); r.g.userData.set = n => r.set(n, 12); r.set(12, 12); return r.g; }
 const crate = (n) => { const g = new T.Group(); for (let i = 0; i < n; i++) { const p = new Pile().box(.52, .3, .4, "#c49a5e", 0, .15, 0); for (let k = 0; k < 6; k++) p.cyl(.06, .06, .34, 6, "#55702f", -.16 + (k % 3) * .16, .36, k < 3 ? -.09 : .09).cyl(.025, .03, .16, 5, "#e2c35a", -.16 + (k % 3) * .16, .6, k < 3 ? -.09 : .09); const m = mesh(p, .02); g.add(m); } return g; };
 export function ape(v = 0) {
   const g = new T.Group(), c = ["#5f9fb5", "#7fae7a", "#e0a63f"][v % 3], p = new Pile(); p.box(1.16, .9, .9, c, 0, .95, .9).box(1, .5, .7, c, 0, 1.62, .82).box(.9, .4, .04, "#2d3e4a", 0, 1.6, 1.19).box(.04, .36, .5, "#2d3e4a", -.51, 1.6, .82).box(.04, .36, .5, "#2d3e4a", .51, 1.6, .82).box(1.4, .1, 1.7, "#d8d2c2", 0, .72, -.45).box(.08, .34, 1.7, c, -.68, .92, -.45).box(.08, .34, 1.7, c, .68, .92, -.45).box(1.4, .34, .08, c, 0, .92, -1.28); g.add(mesh(p, .045));
