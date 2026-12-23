@@ -1,13 +1,13 @@
 /* Olival: the story. João Ribeiro is a boy, and his father Francisco teaches him the whole line of the farm in about five
    minutes: pick, carry, drive, press, sell, hire, plant. Then a truck of a Spanish oil company kills the father, and the
    real game begins ten years later. The childhood is a small farm of its own in the same simulation; STEPS is the list. */
-import * as T from "./three.min.js?v=102";
-import * as D from "./models.js?v=102";
-import * as M from "./people.js?v=102";
-import { lastMorning } from "./film.js?v=102";
-import { slotNow, holdOf } from "./land.js?v=102";
-import { Sim, DAY } from "./sim.js?v=102";
-import { PLACE, STOP, SLOTS, LANE, TER, slot, road, along, ground } from "./map.js?v=102";
+import * as T from "./three.min.js?v=103";
+import * as D from "./models.js?v=103";
+import * as M from "./people.js?v=103";
+import { lastMorning } from "./film.js?v=103";
+import { slotNow, holdOf } from "./land.js?v=103";
+import { Sim, DAY } from "./sim.js?v=103";
+import { PLACE, STOP, SLOTS, LANE, TER, slot, road, along, ground } from "./map.js?v=103";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* no room */ } };
@@ -18,7 +18,7 @@ export { slotNow, holdOf };
 export const swapTo = k => put("olival:slot", k);
 
 /* the farm as it is when the story begins */
-const TREE = 10, BOY = { hat: 1, shirt: 3, cut: 0, pant: 1, hair: 1 }, at = (day, h) => (day * 24 + h - 6) / 24 * DAY;
+const TREE = 10, BOY = { kid: 1, hat: 1, shirt: 3, cut: 0, pant: 1, hair: 1 }, at = (day, h) => (day * 24 + h - 6) / 24 * DAY;
 export function childhood(S) {
   const s = S.s, r = s.rides.find(r => r.kind === "donkey"); s.workers = s.workers.filter(w => w.name === "You"); s.workers[0].age = 12; s.workers[0].about = "João Ribeiro. Helps his father."; s.rides = [r]; Object.assign(r, { cart: 1, lock: 1, free: { x: PLACE.load[0] - 3, z: PLACE.load[1] + 1.5, a: 1.5, v: 0 } });
   s.story = { on: 1, i: 0 }; s.t = at(0, 8.5); s.money = 0; s.label = false; s.press.miller.oil = 0; s.market.stock = 0; s.look = { ...BOY }; s.trees = {};
@@ -48,7 +48,7 @@ function ravenTruck() {
   const g = new T.Group(), v = D.truck(1); g.add(v, D.mesh(new D.Pile().box(2.24, 2.5, 4.5, "#f2ead6", 0, 2.4, -1.25).box(2.3, .12, 4.56, "#aa151b", 0, 3.68, -1.25), .05));
   for (const s of [-1, 1]) { const m = side(4.3, 2.3); m.position.set(s * 1.17, 2.42, -1.25); m.rotation.y = s * Math.PI / 2; g.add(m); } const b = side(2.1, 2.3); b.position.set(0, 2.42, -3.56); b.rotation.y = Math.PI; g.add(b); g.userData.wheels = v.userData.wheels; return g;
 }
-const hatModel = () => D.mesh(new D.Pile().cyl(.33, .35, .025, 18, "#e3c77c", 0, .02, 0).cyl(.15, .18, .15, 14, "#e3c77c", 0, .1, 0).cyl(.183, .186, .045, 14, "#5a3d24", 0, .055, 0), .012);
+const hatModel = () => D.mesh(new D.Pile().cyl(.33, .35, .025, 18, "#d9c08c", 0, .02, 0).cyl(.14, .18, .13, 14, "#d9c08c", 0, .09, 0).cyl(.183, .186, .045, 14, "#5a3d24", 0, .055, 0), .012);
 
 /* ---- the story itself ---- */
 export function tale(c) {

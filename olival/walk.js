@@ -1,14 +1,14 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.min.js?v=102";
-import * as M from "./people.js?v=102";
-import * as D from "./models.js?v=102";
-import { keepers } from "./npc.js?v=102";
-import { tapper } from "./tap.js?v=102";
-import { hints } from "./hints.js?v=102";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, wallAt, wallFoot } from "./map.js?v=102";
-import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=102";
-import { WEB } from "./folk.js?v=102";
+import * as T from "./three.min.js?v=103";
+import * as M from "./people.js?v=103";
+import * as D from "./models.js?v=103";
+import { keepers } from "./npc.js?v=103";
+import { tapper } from "./tap.js?v=103";
+import { hints } from "./hints.js?v=103";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, wallAt, wallFoot } from "./map.js?v=103";
+import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=103";
+import { WEB } from "./folk.js?v=103";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -68,7 +68,7 @@ export function walker(c) {
   function eye(now) {
     const o = talk && !me.first && who(), at = o ? o.position : talk && !me.first && !me.ride ? me : null; /* at the mirror or on the phone you look at yourself */
     const e = W.eye || (W.eye = {}), was = e.first, r = ridden(), q = r && EYES[r.kind]; Object.assign(e, { x: me.x, y: me.y - (me.low || 0), z: me.z, yaw: me.yaw, pitch: me.pitch, d: talk ? Math.min(me.d, (talk.top < W.h * .45 || talk.left) && !me.ride ? 3.3 : 5) : r && me.hold ? far() * (r.kind === "donkey" ? 1 : 1.12) + Math.abs(me.v) * .5 : r && r.kind !== "donkey" ? me.d * 1.45 + Math.abs(me.v) * .09 : me.tap ? far() : me.d, talk: !!talk, ahead: r && me.hold ? me.v * .3 : 0, dir: me.a, tap: !!me.tap && !talk && (!r || me.hold) && (!me.busy || me.busy.k !== "sleep"), face: at ? [at.x, (at.y === undefined ? ground(at.x, at.z) : at.y) + 1.75, at.z] : null, top: talk ? talk.top : 0, left: talk ? talk.left : 0, first: me.first, room: me.room, drive: r ? 1.9 : 0, fovBoost: r && r.kind !== "donkey" ? clamp(Math.abs(me.v) / 26, 0, 1) * 5.5 : 0, h: r ? q[0] : (1.83 + (body.userData.p[1] - .935)) * body.userData.size });
-    if (r && me.first) { e.x += Math.sin(r.free.a) * q[1]; e.z += Math.cos(r.free.a) * q[1]; e.y = r.free.y; } if (now || was !== me.first) { W.size(); W.dirty = true; } body.userData.bones[2].scale.setScalar(me.first && !(W.mix && W.mix.t < W.mix.s * .7) ? .001 : 1); body.visible = r && !SEAT[r.kind] ? false : me.first ? !r : (e.now || 9) > 1.25;
+    if (r && me.first) { e.x += Math.sin(r.free.a) * q[1]; e.z += Math.cos(r.free.a) * q[1]; e.y = r.free.y; } if (now || was !== me.first) { W.size(); W.dirty = true; } body.userData.bones[2].scale.setScalar(me.first && !(W.mix && W.mix.t < W.mix.s * .7) ? .001 : body.userData.head || 1); body.visible = r && !SEAT[r.kind] ? false : me.first ? !r : (e.now || 9) > 1.25;
   }
   function view(f) { me.first = f; if (!f) me.pitch = clamp(me.pitch, -.2, 1.1); shown = ""; ui(); }
   const jump = () => { if (me.climb || me.ride || talk || me.busy || me.vy || count() > 2 || me.y > floor(me.x, me.z) + .1) return; me.vy = count() || S.winded ? 4.4 : 6.6; S.tire(STAMINA.jump); c.step("land", 5); };
@@ -322,7 +322,7 @@ export function walker(c) {
   /* a game takes over the picture, and gives it back afterwards */
   /* one more bucket into your hands */
   function hold() { const l = S.grab(me.x, me.z), h = hands(), s = S.s; if (l) s.hands = h ? { kg: Math.min(40, h.kg + l.kg), r: (h.r * h.kg + l.r * l.kg) / (h.kg + l.kg) } : l; }
-  function play_(k, x) { if (hands() || box()) putDown(); free(); me.v = 0; me.paused = true; if (k === "tree") W.ease(1); /* here you see yourself, with your head on */ body.userData.bones[2].scale.setScalar(1); W.eye = null; W.beam(0, 0, 0, ""); c.motor(); W.size(); $("walk").hidden = true; W.prop(body, ""); begin(k, x, body); if (!c.joined()) back(); }
+  function play_(k, x) { if (hands() || box()) putDown(); free(); me.v = 0; me.paused = true; if (k === "tree") W.ease(1); /* here you see yourself, with your head on */ body.userData.bones[2].scale.setScalar(body.userData.head || 1); W.eye = null; W.beam(0, 0, 0, ""); c.motor(); W.size(); $("walk").hidden = true; W.prop(body, ""); begin(k, x, body); if (!c.joined()) back(); }
   function back() { me.paused = false; W.shot = null; S.boss(true); if (body.userData.left) { [me.x, me.z] = body.userData.left; body.userData.left = null; me.y = floor(me.x, me.z); me.a = body.rotation.y; me.yaw = angle(me.a + Math.PI); } me.room = inRoom(); body.visible = true; W.prop(body, ""); $("walk").hidden = false; shown = ""; eye(true); if (me.all) { me.all = 0; lift(() => { for (let k = 0; k < 4 && count() < 4; k++) hold(); }); } }
 
   /* ---- talking ---- */
@@ -424,7 +424,7 @@ export function walker(c) {
   return {
     get on() { return !!me.on && !me.paused; }, me, get body() { return body; }, start, use, view, mode, north, tapper: T_, MODES, get way() { return way(); }, next() { const l = Object.keys(MODES); mode(l[(l.indexOf(way()) + 1) % l.length]); }, call,
     /* the camera drone is in the air (sky.js): you stand where you are and look at your phone, and the picture no longer follows you */
-    aloft(on) { me.sky = on; T_.stop(); this.clear(); free(); me.v = 0; near = more = null; shown = ""; if (on) { W.eye = null; body.visible = true; body.userData.bones[2].scale.setScalar(1); W.size(); W.dirty = true; ui(); } else eye(true); }, choose, look, bye, free, mount, get talk() { return talk; }, get near() { return near; }, get more() { return more; }, get ride() { return ridden(); },
+    aloft(on) { me.sky = on; T_.stop(); this.clear(); free(); me.v = 0; near = more = null; shown = ""; if (on) { W.eye = null; body.visible = true; body.userData.bones[2].scale.setScalar(body.userData.head || 1); W.size(); W.dirty = true; ui(); } else eye(true); }, choose, look, bye, free, mount, get talk() { return talk; }, get near() { return near; }, get more() { return more; }, get ride() { return ridden(); },
     /* a finger or the mouse on the picture; two fingers come closer or go further away */
     down(e) { fingers.set(e.pointerId, [e.offsetX, e.offsetY]); if (fingers.size > 1) { gap = 0; twist = null; looking = null; return; } looking = { spin: me.tap && e.button === 2, id: e.pointerId, x: e.offsetX, y: e.offsetY, m: 0, t: e.timeStamp, at: performance.now() }; },
     move(e) { if (fingers.has(e.pointerId)) fingers.set(e.pointerId, [e.offsetX, e.offsetY]); if (fingers.size > 1) { const [a, b] = [...fingers.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (gap) zoom(gap / d); gap = d; if (me.tap && (!me.ride || me.hold)) { /* two fingers that turn, turn the view with them */ const q = Math.atan2(b[1] - a[1], b[0] - a[0]); if (twist) { const by = angle(q - twist.q); twist.q = q; twist.all += by; if (twist.on || Math.abs(twist.all) > .16) { twist.on = 1; me.turn = angle((me.turn || 0) + by); H_.did("turn", Math.abs(by) * 2); me.yaw = angle(me.yaw + by); } } else twist = { q, all: 0 }; } return; } if (!looking || looking.id !== e.pointerId || locked) return; const dx = e.offsetX - looking.x, dy = e.offsetY - looking.y; looking.m += Math.hypot(dx, dy); looking.x = e.offsetX; looking.y = e.offsetY; if (looking.spin) { me.turn = angle((me.turn || 0) - dx * .007); H_.did("turn", Math.abs(dx) * .014); me.yaw = angle(me.yaw - dx * .007); return; } turn(dx * (touch ? 1.5 : 1.2), dy * (touch ? 1.4 : 1.2)); },

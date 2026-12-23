@@ -1,12 +1,12 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.min.js?v=102";
-import * as D from "./models.js?v=102";
-import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, WALL, wallFoot, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=102";
-import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=102";
-import * as M from "./people.js?v=102";
-import { donkey, trot } from "./donkey.js?v=102";
-import { Room, ROOMS } from "./rooms.js?v=102";
-import { BigTree, farTree, N, U } from "./bigtree.js?v=102";
+import * as T from "./three.min.js?v=103";
+import * as D from "./models.js?v=103";
+import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, WALL, wallFoot, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=103";
+import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=103";
+import * as M from "./people.js?v=103";
+import { donkey, trot } from "./donkey.js?v=103";
+import { Room, ROOMS } from "./rooms.js?v=103";
+import { BigTree, farTree, N, U } from "./bigtree.js?v=103";
 const groundAt = height, PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = 600; /* olives drawn on a full tree: far away, and within the render distance */
 /* There are no settings for the picture (Samuel, 2026-12-23): it has every pixel of the screen and should run at 60 a second. Sun shadows everywhere */
@@ -32,15 +32,14 @@ export class World {
     if (dt > .09 || dt <= 0) return; this.fps = (this.fps || 60) * .97 + .03 / Math.max(dt, .004); this.late = (this.late || 0) * .985 + (this.fps < 46 ? .015 : 0);
     const n = this.less || 0; if (n < 0 || this.late < .5 || this.t < (this.paceAt || (this.paceAt = this.t + 4))) return;
     if (!n) this.was = this.fps; this.late = .2; this.paceAt = this.t + 4;
-    if (n >= 4) { if (this.fps < this.was * 1.12) { this.lighter(0); this.less = -1; } else this.paceAt = 1e9; return; } this.less = n + 1; this.lighter(this.less);
+    if (n >= 3) { if (this.fps < this.was * 1.12) { this.lighter(0); this.less = -1; } else this.paceAt = 1e9; return; } this.less = n + 1; this.lighter(this.less);
   }
   lighter(n) {
     const thin = k => { this.thin = k; if (this.mead) this.mead.key = "-"; for (const c of this.plants) c.count = Math.ceil(c.userData.all * k); };
-    if (n === 0) { thin(1); this.dim = 1; this.sm.uniforms.fx.value = this.wm.uniforms.fx.value = 1; D.inkMen.visible = true; this.every = 2; }
+    if (n === 0) { thin(1); this.dim = 1; this.sm.uniforms.fx.value = this.wm.uniforms.fx.value = 1; this.every = 2; }
     if (n === 1) thin(.4);
     if (n === 2) { this.dim = .55; this.sm.uniforms.fx.value = this.wm.uniforms.fx.value = 0; }
-    if (n === 3) D.inkMen.visible = false;
-    if (n === 4) this.every = 3;
+    if (n === 3) this.every = 3;
   }
   /* walls, streets and other big things that throw shadows, cut into squares, so that neither the picture nor the shadow map has to draw the whole valley */
   pieces() { const l = []; this.scene.traverse(o => { if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || !o.castShadow || (o.parent && o.parent.userData.lots)) return; const g = o.geometry; if ((g.index || g.attributes.position).count < 9000) return; g.computeBoundingSphere(); if (g.boundingSphere.radius > 30) l.push(o); }); for (const o of l) D.chop(o); }

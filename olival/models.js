@@ -1,6 +1,6 @@
 /* Olival: every model, built from simple shapes with a colour on each. Drawn with three flat tones and an ink line. */
-import * as T from "./three.min.js?v=102";
-import { h2, height, bend, TER, wallTop } from "./map.js?v=102";
+import * as T from "./three.min.js?v=103";
+import { h2, height, bend, TER, wallTop } from "./map.js?v=103";
 
 /* ---- the light of a picture book: one clear edge between light and shade, soft enough to stay smooth in every pixel, blue in the shade, and full colours.
    steps: how light falls from the shaded side (left) to the sunny side (right). The two pieces of three.js below colour it, for everything at once ---- */
@@ -49,7 +49,8 @@ vec3 surface(vec3 c){
     c=mix(c,vec3(.50,.37,.21),track*.6*fade); k=mix(k,1.+(k-1.)*.5,track*fade)-bank*.2*fade; }`,
   /* stone: broad flat faces and clean spots of moss */ `
   k=1.+(smoothstep(.4,.6,s2(q*2.2))-.5)*.22+(s2(q*9.)-.5)*.3*far(9.,w); c*=vec3(1.04,.95,.78); c=mix(c,vec3(.42,.40,.24),smoothstep(.6,.7,s2(q*3.1+20.))*.4);`,
-  /* clothes and skin: plain colours, the cut and the light do the rest */ ``,
+  /* clothes and skin: people.js paints them; close by you see that cloth is woven */ `
+  k=1.+(s2(sP.xy*vec2(130.,150.)+sP.z*90.)-.5)*.13*far(130.,w)*step(sP.y,1.58);`,
   /* yards */ `
   q=sP.xz; vec2 p1=pebble(q*2.6,.3); k=1.+(smoothstep(.44,.52,s2(q*.8))-.5)*.08+p1.x*(p1.y-.4)*.3*far(3.,w);`,
   /* bark: a few long folds */ `
@@ -134,9 +135,7 @@ export function wallFace() {
   }; m.customProgramCacheKey = () => "wall"; return m;
 }
 export const ink = new T.MeshBasicMaterial({ color: 0x241d19, side: T.BackSide });
-/* the line round people gets finer when you stand close, so that a face is not framed in black */
-export const inkMen = ink.clone(); inkMen.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace("void main() {", "attribute vec3 fat;\nvoid main() {").replace("#include <begin_vertex>", "#include <begin_vertex>\n transformed -= fat*(1.0-clamp(-(modelViewMatrix*vec4(position,1.0)).z/7.0,.3,1.0));"); };
-for (const m of [ink, inkMen]) m.color.setHex(0x3a2c2a); ink.visible = false; /* the line round trees and animals is switched off, only people have theirs */
+ink.color.setHex(0x3a2c2a); ink.visible = false; /* the ink line is switched off: the light parts things from each other */
 export const glow = new T.MeshBasicMaterial({ color: 0x33424f });   /* windows: dark by day, warm at night */
 export const lamp = new T.MeshBasicMaterial({ color: 0xffe9a6 });   /* headlights: soft cream by day, bright warm glow at night */
 export const tail = new T.MeshBasicMaterial({ color: 0xa82e24 });   /* taillights: dark red by day, glowing ruby at night */
@@ -165,7 +164,7 @@ function round(g) {
   for (let i = 0; i < L; i++) { const k = Math.round(a[i * 3] * 200) * 73856093 ^ Math.round(a[i * 3 + 1] * 200) * 19349663 ^ Math.round(a[i * 3 + 2] * 200) * 83492791; const l = m.get(k); if (l !== undefined) next[i] = l; m.set(k, i); }
   for (const h of m.values()) for (let i = h; i >= 0; i = next[i]) { let x = 0, y = 0, z = 0; const p = i * 3; for (let j = h; j >= 0; j = next[j]) { const q = j * 3; if (o[p] * o[q] + o[p + 1] * o[q + 1] + o[p + 2] * o[q + 2] > .67 && Math.abs(a[p] - a[q]) + Math.abs(a[p + 1] - a[q + 1]) + Math.abs(a[p + 2] - a[q + 2]) < .02) { x += o[q]; y += o[q + 1]; z += o[q + 2]; } } const l = Math.hypot(x, y, z) || 1; n[p] = x / l; n[p + 1] = y / l; n[p + 2] = z / l; }
 }
-/* the ink line: the same shape a little fatter, seen from inside. Only people show theirs */
+/* the ink line: the same shape a little fatter, seen from inside. Switched off at present */
 export function hull(g, w = .06) {
   const a = g.attributes.position, n = g.attributes.normal, m = new Map(), k = i => Math.round(a.getX(i) * 60) + "," + Math.round(a.getY(i) * 60) + "," + Math.round(a.getZ(i) * 60);
   for (let i = 0; i < a.count; i++) { const q = k(i), v = m.get(q) || [0, 0, 0]; v[0] += n.getX(i); v[1] += n.getY(i); v[2] += n.getZ(i); m.set(q, v); }
