@@ -1,7 +1,7 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
 import * as T from "./three.min.js?v=57";
 import * as D from "./models.js?v=57";
-import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, CITY, END, WEST, STREET, inCity, VLANE, inWest } from "./map.js?v=57";
+import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad } from "./map.js?v=57";
 import { RIDE, HOUSES, KID, KG } from "./sim.js?v=57";
 import * as M from "./people.js?v=57";
 import { donkey, trot } from "./donkey.js?v=57";
@@ -614,9 +614,9 @@ export class World {
       /* where the work happens around the tree */
       if (net) {
         const cu = .8, cv = .36, spot = net.at(cu, cv, W); net.gatherAt(spot.x, spot.y, spot.z); const down = Math.atan2(-net.tz, net.tx);
-        if (w.st === "net") { net.k = clamp(1.02 - w.t / 6, .04, 1); net.pull = 0; const e = net.at(.7, clamp(net.k - .06, 0, .58), W); x = e.x; z = e.z; ang = down; fast = 4 * run + 1; }
+        if (w.st === "net") { net.k = clamp(1.02 - w.t / (this.sim.owns("nets") ? 3 : 6), .04, 1); net.pull = 0; const e = net.at(.7, clamp(net.k - .06, 0, .58), W); x = e.x; z = e.z; ang = down; fast = 4 * run + 1; }
         else if (w.st === "beat" || w.st === "nap") { net.k = 1; net.pull = 0; const n = Math.floor((1 - tree.kg / KG) * 11), a = down + ((w.tree + w.id) % 2 ? 1 : -1) * (1.35 - n * .27), r = 3.15; /* on the open side, where you can see them */ x = q.x + Math.sin(a) * r; z = q.z + Math.cos(a) * r; ang = Math.atan2(q.x - x, q.z - z); fast = 2.2 * run + .5; }
-        else if (w.t > 0) { net.k = 1; net.pull = clamp(1 - w.t / 5, 0, 1); x = spot.x + net.tz * 1.05; z = spot.z - net.tx * 1.05; ang = down; fast = 4 * run + 1; }
+        else if (w.t > 0) { net.k = 1; net.pull = clamp(1 - w.t / (this.sim.owns("nets") ? 2.5 : 5), 0, 1); x = spot.x + net.tz * 1.05; z = spot.z - net.tx * 1.05; ang = down; fast = 4 * run + 1; }
         else { net.k = 1; net.pull = 1; x = spot.x + net.tz * .95; z = spot.z - net.tx * .95; ang = down; fast = 3 * run; }
       }
       /* nobody jumps: the body walks to where it should be */
@@ -670,6 +670,20 @@ export class World {
   fillmaker() { const g = new T.Group(), p = new D.Pile(); for (const [x, z] of [[.57, .46], [.62, -.06]]) { const b = D.bucket(.23); b.position.set(x, 0, z); g.add(b); } for (let i = 0; i < 11; i++) p.ball(.045, ["#26202a", "#1d191f", "#2f2733"][i % 3], (h2(i, 1) - .5) * .17, h2(i, 2) * .07, (h2(i, 3) - .5) * .15, 1, 1.2, 1, 0); g.add(D.mesh(p, 0, false)); return g; }
   pairmaker() { const g = new T.Group(); for (const x of [-.34, .34]) { const b = D.bucket(.27); b.position.x = x; g.add(b); } return g; }
   load(g, f) { g.children.forEach((b, i) => { if (!b.userData.fill) return; const h = b.userData.fill, q = clamp(f * 2 - i, 0, 1); h.visible = q > .05; h.position.y = -.3 * (1 - q) * .8; }); }
+  /* robots and drones: the simulation says where they are and what they do, here they get height, tilt and moving parts */
+  machines(dt, run) {
+    const s = this.sim.s, l = s.bots || [], m = this.bots || (this.bots = []); l.forEach((b, i) => {
+      let o = m[i]; if (!o) { o = m[i] = b.kind === "robot" ? D.robot() : D.drone(); this.scene.add(o); const p = pad(i), q = this.put(D.mesh(new D.Pile().cyl(.95, 1, .1, 20, "#8d9698", 0, .05, 0).cyl(.6, .6, .11, 20, b.kind === "robot" ? "#e2762c" : "#2b8a99", 0, .06, 0), .02), ...p); q.receiveShadow = true; o.position.set(b.x, height(b.x, b.z) + .1, b.z); }
+      const u = o.userData, p = o.position, near = Math.hypot(b.x - this.cam.position.x, b.z - this.cam.position.z) < 170, k = Math.min(1, dt * 7), dx = b.x - p.x, dz = b.z - p.z; o.visible = near; const v = Math.hypot(dx, dz) / Math.max(dt, .001); u.v = (u.v || 0) + (Math.min(12, v) - (u.v || 0)) * k; let da = b.a - o.rotation.y; o.rotation.y += Math.atan2(Math.sin(da), Math.cos(da)) * Math.min(1, dt * 5); p.x += dx * Math.min(1, dt * 12); p.z += dz * Math.min(1, dt * 12); if (Math.hypot(dx, dz) > 12) { p.x = b.x; p.z = b.z; }
+      const g = height(p.x, p.z); if (b.kind === "drone") {
+        const idle = b.st === "pad" && Math.hypot(b.x - pad(i)[0], b.z - pad(i)[1]) < .1, low = b.st === "lift" || b.st === "drop", want = idle ? g + .1 : low ? g + 1.5 : Math.max(g, height(b.x + Math.sin(b.a) * 9, b.z + Math.cos(b.a) * 9)) + 8.5; p.y += (want - p.y) * Math.min(1, dt * (low ? 2.6 : 2)); const spin = idle && p.y - g < .3 ? 0 : 1; u.sp = (u.sp || 0) + (spin - (u.sp || 0)) * Math.min(1, dt * 2); u.rot.forEach((r, j) => { r.rotation.y += dt * 46 * u.sp * (j % 2 ? 1 : -1); }); o.rotation.x = clamp(u.v * .022, 0, .24); o.rotation.z = Math.sin(this.t * 1.7 + i) * .03 * u.sp; u.hang.visible = b.load > .1; u.hang.rotation.x = -o.rotation.x + Math.sin(this.t * 2.3) * .06;
+      } else {
+        const shake = b.st === "shake" && run; p.y = g; const c = Math.cos(o.rotation.y), n = Math.sin(o.rotation.y); o.rotation.x = -Math.atan2(height(p.x + n * .5, p.z + c * .5) - height(p.x - n * .5, p.z - c * .5), 1); const up = b.st === "grip" || b.st === "shake" ? .62 : .12; u.arm.rotation.x += (up - u.arm.rotation.x) * Math.min(1, dt * 3); u.arm.rotation.z = shake ? Math.sin(this.t * 44) * .05 : 0; u.head.rotation.y = b.st === "pad" ? Math.sin(this.t * .5 + i) * .5 : Math.sin(this.t * 1.1 + i) * .18; u.head.rotation.x = b.st === "shake" ? -.35 : 0;
+        if (shake && near && (u.at = (u.at || 0) - dt) < 0) { u.at = .16; const q = this.slots[b.tree]; if (q) this.arc({ x: q.x + (Math.random() - .5) * 2, y: q.y + 2.6 + Math.random(), z: q.z + (Math.random() - .5) * 2 }, { x: p.x + n * .5, y: p.y + .9, z: p.z + c * .5 }, b.ripe || .8, 2); }
+      }
+    });
+    while (m.length > l.length) this.scene.remove(m.pop());
+  }
   wheels(dt, run) {
     const s = this.sim.s, idle = {}, near = p => Math.round(p / 25); for (const r of s.rides) {
       let o = this.rides.get(r.id); if (!o) { o = r.kind === "donkey" ? donkey() : D.vehicle(r.kind, r.kind === "ape" ? r.id : r.name.length); this.scene.add(o); this.rides.set(r.id, o); } o.userData.seen = this.frame; const u = o.userData, q = road(r.s), f = r.load / RIDE[r.kind].cap; let side = r.dir > 0 ? .75 : -.75, x = q.x - q.dz * side, z = q.z + q.dx * side, y = q.h + .12, a = Math.atan2(q.dx * r.dir, q.dz * r.dir);
@@ -835,8 +849,8 @@ export class World {
     for (const i in s.trees) { const q = this.slots[i], k = this.scale(s.trees[i]); test(q.x, q.y + 2.6 * k, q.z, 2.3 * k, { t: "tree", id: +i, min: 11 }); } if (best) return best;
     const G = this.under(px, py); if (!G) return null; const [x, z] = G; const near = (p, r) => Math.hypot(x - p[0], z - p[1]) < r;
     if (x > TER.x0 - 3 && x < LANE - 2.5) { const u = (TER.z - (z - bend(x))) / TER.step, ro = Math.floor(u); let k = ro; if (k >= 0 && k < TER.n) { k = level(k); if (!s.terr.includes(k)) return { t: "terrace", id: k }; let b = -1, d = 4.2; for (let i = k * TER.per; i < (k + 1) * TER.per; i++) { const q = this.slots[i], e = Math.hypot(q.x - x, q.z - z); if (!s.trees[i] && e < d) { d = e; b = i; } } return b >= 0 ? { t: "slot", id: b } : null; } }
-    for (const [k, r] of [["own", 6], ["stable", 4.5], ["house", 5.5], ["shed", 4.5], ["mill", 7], ["coop", 8], ["shop", 4], ["super", 8], ["stand", 8], ["tools", 5], ["tavern", 5], ["bank", 5], ["blue", 4.5], ["school", 5.5], ["family", 5], ["manor", 6.5]]) if (near(PLACE[k], r)) return { t: "place", id: k }; if (near([76 + VIL[0], 1 + VIL[1]], 10)) return { t: "place", id: "market" }; if (near([PLACE.city[0] + 2, PLACE.city[1] + 2], 28)) return { t: "place", id: "city" }; if (near(PLACE.load, 5)) return { t: "place", id: "load" }; return null;
+    for (const [k, r] of [["own", 6], ["stable", 4.5], ["house", 5.5], ["shed", 4.5], ["mill", 7], ["coop", 8], ["shop", 4], ["super", 8], ["stand", 8], ["tools", 5], ["tech", 7], ["tavern", 5], ["bank", 5], ["blue", 4.5], ["school", 5.5], ["family", 5], ["manor", 6.5]]) if (near(PLACE[k], r)) return { t: "place", id: k }; if (near([76 + VIL[0], 1 + VIL[1]], 10)) return { t: "place", id: "market" }; if (near([PLACE.city[0] + 2, PLACE.city[1] + 2], 28)) return { t: "place", id: "city" }; if (near(PLACE.load, 5)) return { t: "place", id: "load" }; return null;
   }
-  frameAt(dt, run) { this.frame = (this.frame || 0) + 1; this.t += dt; U.time.value = this.t; this.camera(dt); this.light(); this.closeup(dt * (run ? 1 : .0001)); if (this.look.pitch < .6 || this.only !== undefined) { const m = Object.keys(this.sim.s.trees).filter(i => this.blocks(i)).join(); if (m !== this.hid) { this.hid = m; this.dirty = true; } } this.trees(dt); if (run) this.fall(dt); this.dusty(dt); this.lifeTick(dt); this.wheels(dt * (run || 0), run > 0); this.trainGo(dt * (run || 0)); this.folk(dt, run || 0); this.beat = (this.beat || 0) - dt; if (this.beat < 0) { this.beat = .25; this.heaps(); } /* a slow computer gets fewer pixels instead of a slow game */
+  frameAt(dt, run) { this.frame = (this.frame || 0) + 1; this.t += dt; U.time.value = this.t; this.camera(dt); this.light(); this.closeup(dt * (run ? 1 : .0001)); if (this.look.pitch < .6 || this.only !== undefined) { const m = Object.keys(this.sim.s.trees).filter(i => this.blocks(i)).join(); if (m !== this.hid) { this.hid = m; this.dirty = true; } } this.trees(dt); if (run) this.fall(dt); this.dusty(dt); this.lifeTick(dt); this.wheels(dt * (run || 0), run > 0); this.machines(dt * (run || 0), run > 0); this.trainGo(dt * (run || 0)); this.folk(dt, run || 0); this.beat = (this.beat || 0) - dt; if (this.beat < 0) { this.beat = .25; this.heaps(); } /* a slow computer gets fewer pixels instead of a slow game */
     this.slow = (this.slow || 0) * .97 + (dt > .034 ? .03 : 0) * 1; if (this.slow > .8 && (this.lessAt || 0) < this.t && (this.less || 0) < 3 && this.gfx && this.gfx.res < 2) { this.less = (this.less || 0) + 1; this.lessAt = this.t + 5; this.slow = 0; this.size(); } if (this.less > 1 && this.big && !this.big.lean) { this.big.lean = true; for (const m of this.big.g.children) if (m.geometry.attributes.along) m.castShadow = false; } this.r.render(this.scene, this.cam); }
 }

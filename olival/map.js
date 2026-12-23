@@ -84,6 +84,8 @@ export const along = (x, z) => { const q = nearRoad(x, z); return LEN[q.k] + (LE
 export const STOP = { market: along(-88, -116), load: along(-2, -80.5), stable: along(18, -78.5), own: along(34, -76), mill: along(48, 28), coop: along(88, 13.5), super: along(136, 11.5), city: along(206, 12.5) };
 /* the city on the far bank: a wide flat place [middle x, z, half width, half depth, height], the avenue runs through it and one street goes round the middle blocks */
 export const CITY = [300, 10, 100, 62, 6.8], END = LEN[LEN.length - 1];
+/* where robots and drones stand and charge, behind the shed */
+export const pad = i => [9.4 + i % 2 * 2.4, -100.6 - Math.floor(i / 2) * 2.3];
 export const inWest = (x, z, m = 1) => Math.hypot((x - WEST[0]) / (WEST[2] * m), (z - WEST[1]) / (WEST[3] * m)) < 1;
 export const inCity = (x, z, m = 1) => Math.hypot((x - CITY[0]) / (CITY[2] * m), (z - CITY[1]) / (CITY[3] * m)) < 1;
 export const STREET = (() => { const [x0, z0, x1, z1, r] = [262, -34, 338, 50, 9], p = []; for (const [x, z, a] of [[x1 - r, z0 + r, -1.5708], [x1 - r, z1 - r, 0], [x0 + r, z1 - r, 1.5708], [x0 + r, z0 + r, 3.1416]]) for (let k = 0; k <= 6; k++) p.push([x + Math.cos(a + k * .2618) * r, z + Math.sin(a + k * .2618) * r]); p.push(p[0]); return p; })();
@@ -105,7 +107,7 @@ export const PLACE = {
   mill: [48, 38], coop: [88, 3], super: [138, 1], city: [208, 4],
   blue: inV(88, -15), school: inV(103, -15), shop: inV(62, -1.5), family: inV(110, -2), manor: inV(86, -33),
   tavern: inV(60, -13), market: inV(76, 0), garage: inV(57, 19), hall: inV(81, -8), bank: inV(49, -1.5),
-  stand: [283, .4], tools: [-168, -128]
+  stand: [283, .4], tools: [-168, -128], tech: [322, .6]
 };
 
 /* the other bank: sweeping terraced vineyards, white hamlets and the riverside railway */

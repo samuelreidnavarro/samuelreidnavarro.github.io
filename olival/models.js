@@ -328,6 +328,19 @@ export function sport(v = 0) {
   g.userData = axle(g, [[-.74, 1.25, 1], [.74, 1.25, 1], [-.74, -1.2, 0], [.74, -1.2, 0]], .34, .26, "#d5d5d5"); return g;
 }
 export const vehicle = (k, v = 0) => ({ tractor, ape, pickup, van, truck, jeep, sport, banger }[k] || van)(v);
+/* the picking robot: tracks, a round white body, two eyes, and a long arm that grips a branch */
+export function robot() {
+  const g = new T.Group(), W = "#f1f3f1", O = "#e2762c", d = "#2c3036", p = new Pile(); for (const s of [-1, 1]) p.box(.26, .34, 1.15, d, s * .42, .22, 0).cyl(.17, .17, .27, 10, d, s * .42, .22, .57, 0, Math.PI / 2).cyl(.17, .17, .27, 10, d, s * .42, .22, -.57, 0, Math.PI / 2).box(.28, .1, .7, O, s * .42, .42, 0);
+  p.box(.7, .2, .9, "#8d9698", 0, .42, 0).cyl(.34, .42, .8, 14, W, 0, .92, -.05).cyl(.35, .35, .1, 14, O, 0, 1.2, -.05).box(.5, .34, .4, "#c49a5e", 0, .7, .5).box(.44, .05, .34, "#26202a", 0, .86, .5); g.add(mesh(p, .025));
+  const head = new T.Group(); head.position.set(0, 1.5, -.05); head.add(mesh(new Pile().box(.56, .34, .4, W, 0, 0, 0).box(.48, .22, .04, d, 0, 0, .2).cyl(.012, .012, .3, 5, d, .2, .3, 0).ball(.04, O, .2, .46, 0), .02)); const e = new T.Mesh(new Pile().cyl(.055, .055, .03, 12, "#fff", -.11, .01, .225, Math.PI / 2).cyl(.055, .055, .03, 12, "#fff", .11, .01, .225, Math.PI / 2).geo(), new T.MeshBasicMaterial({ color: "#7ef0e0" })); head.add(e); g.add(head);
+  const arm = new T.Group(); arm.position.set(.42, 1.12, 0); arm.add(mesh(new Pile().ball(.13, O, 0, 0, 0).cyl(.05, .06, 1.5, 8, "#b9c0c2", 0, .75, 0).cyl(.07, .07, .16, 8, O, 0, 1.5, 0).box(.06, .3, .06, d, -.1, 1.68, 0, 0, 0, .25).box(.06, .3, .06, d, .1, 1.68, 0, 0, 0, -.25), .02)); arm.rotation.x = .25; g.add(arm);
+  g.userData = { head, arm }; return g;
+}
+/* the carrier drone: four rotors, two skids and a hook */
+export function drone() {
+  const g = new T.Group(), d = "#2c3036", p = new Pile().box(.62, .2, .8, "#f1f3f1", 0, .42, 0).box(.4, .08, .5, "#2b8a99", 0, .55, 0).box(.16, .1, .06, d, 0, .4, .42), rot = []; for (const s of [-1, 1]) { p.box(.05, .05, .9, d, s * .34, .04, 0).box(.04, .34, .04, d, s * .33, .2, .24).box(.04, .34, .04, d, s * .33, .2, -.24); for (const q of [-1, 1]) { p.box(.07, .06, .75, d, s * .48, .46, q * .48, s * q * .785).cyl(.07, .08, .16, 8, "#e2762c", s * .74, .5, q * .74); const r = new T.Group(); r.position.set(s * .74, .6, q * .74); r.add(new T.Mesh(new Pile().box(.92, .015, .07, "#4a5058", 0, 0, 0).geo(), toon)); g.add(r); rot.push(r); } } g.add(mesh(p, .02));
+  const hang = new T.Group(); hang.add(mesh(new Pile().cyl(.012, .012, .8, 4, d, 0, -.1, 0), 0)); const b = bucket(.27); b.position.y = -1.05; hang.add(b); hang.visible = false; g.add(hang); g.userData = { rot, hang }; return g;
+}
 /* boxes of bottles that can stand on anything */
 export const bottles = n => crate(n);
 export function car(v) { const g = new T.Group(), c = ["#d9d3c4", "#a43d32", "#50708c", "#e0b84e", "#58725a"][v % 5], p = new Pile().box(1.2, .5, 2.4, c, 0, .62, 0).box(1.04, .46, 1.2, "#2d3e4a", 0, 1.08, -.1).box(1.06, .08, 1.1, c, 0, 1.34, -.1); g.add(mesh(p, .04)); g.add(new T.Mesh(new Pile().box(.18, .12, .06, "#fff", -.42, .64, 1.21).box(.18, .12, .06, "#fff", .42, .64, 1.21).geo(), lamp)); g.add(new T.Mesh(new Pile().box(.18, .11, .06, "#fff", -.42, .64, -1.21).box(.18, .11, .06, "#fff", .42, .64, -1.21).geo(), tail)); const wh = [], st = []; for (const q of [[-.56, .75, 1], [.56, .75, 1], [-.56, -.75, 0], [.56, -.75, 0]]) { const piv = new T.Group(); piv.position.set(q[0], .28, q[1]); const o = wheel(.28, .18, "#c9c9c9"); piv.add(o); g.add(piv); wh.push([o, .28]); if (q[2]) st.push(piv); } g.userData = { wheels: wh, steer: st }; return g; }

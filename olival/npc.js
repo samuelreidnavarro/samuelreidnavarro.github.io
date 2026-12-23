@@ -1,6 +1,6 @@
 /* Olival: what you can say to the people behind the counters, and what you can do with a cart, a donkey or a bed.
    Every option is [text, what happens, disabled]. */
-import { ORDERS, PRESS, RIDE, HOUSES, TERRACE, STALL, COMB, LOANS, GEAR, PHONE } from "./sim.js?v=57";
+import { ORDERS, PRESS, RIDE, HOUSES, TERRACE, STALL, COMB, LOANS, GEAR, PHONE, BOT } from "./sim.js?v=57";
 import { PLACE } from "./map.js?v=57";
 
 const pick = l => l[Math.floor(Math.random() * l.length)], sum = (l, f) => l.reduce((a, x) => a + f(x), 0), n0 = x => Math.floor(x + .01);
@@ -50,6 +50,12 @@ export function keepers(c) {
     return [buy(`A shaker${s.combs ? ", one more" : ""}`, COMB, () => { c.ACT.comb(); t.txt = "Hook it on a limb and hold on tight. One picker uses one, or you yourself."; }, s.combs >= 8 ? "you have enough" : ""),
       ...["nets", "boots"].map(k => buy(GEAR[k].name, GEAR[k].price, () => { S.buyGear(k); t.txt = GEAR[k].text; }, S.owns(k) ? "yours already" : "")), [`A cell phone${i(s.phone ? "yours already" : eur(PHONE, 0))}`, () => { if (!S.buyPhone()) return; c.sound("ring"); t.txt = "The numbers of all your people are in it. Now you can call them from anywhere and give them other work."; }, !!s.phone || !S.can(PHONE)], ["Até logo.", c.bye]];
   }
+  /* the near future, in the city */
+  function tech(t) {
+    const s = S.s, buy = (txt, x, fn, no) => [`${txt}${i(no || eur(x, 0))}`, () => { fn(); c.sound("award"); }, !!no || !S.can(x)];
+    return [...["robot", "drone"].map(k => { const n = S.botsOf(k), d = BOT[k]; return buy(`${d.name}${n ? ", one more" : ""}`, d.price, () => { if (S.buyBot(k)) t.txt = `${d.text} It waits for you behind the shed at your quinta.`; }, n >= d.most ? "you have " + n : ""); }),
+      buy(GEAR.sensors.name, GEAR.sensors.price, () => { S.buyGear("sensors"); t.txt = GEAR.sensors.text; }, S.owns("sensors") ? "yours already" : ""), ["What do they do?", () => { t.txt = `The robot shakes the trees. The drone carries the buckets. The sensors look after the soil. Electricity is ${eur(BOT.robot.power)} a day for a robot and ${eur(BOT.drone.power)} for a drone.`; }], ["See you in the future.", c.bye]];
+  }
   function bank(t) {
     const info = S.loanInfo();
     if (t.step === "borrow") {
@@ -90,10 +96,10 @@ export function keepers(c) {
       const s = S.s; if (id === "own") { const m = s.press.own; return `${Math.round(m.kg)} kg of olives wait, ${n0(m.oil)} bottles are ready.`; }
       if (id === "mill" || id === "coop") { const m = s.press[JOBOF[id]], x = m.kg > 1 ? `${Math.round(m.kg)} kg of yours are waiting` : "Nothing of yours is waiting", y = m.oil >= 1 ? `, and ${n0(m.oil)} bottles are ready` : ""; return `${id === "mill" ? pick(["Bom dia. Mind the step.", "Do you smell that? That is money.", "This press is older than both of us."]) : pick(["Good morning. Name and number, please.", "Please do not lean on the tanks."])} ${x}${y}.`; }
       if (id === "order") { const o = S.s.order; return o ? `${ORDERS[o.i][4]} I need ${n0(o.n)} bottles ${ORDERS[o.i][1]}, and I pay ${eur(o.price)} each.${S.tip(o) > 1 ? " A fifth more if I get them soon." : ""}` : "Good day."; }
-      return { super: "Welcome. People ask for your oil, but they also look at the price.", city: "Come in, come in. In the city they pay for a good story, and for a good oil.", hall: "The mayor, the land office and the post office, that is all me. What do you need?", stand: "Welcome to Stand Douro. Please do not touch the red one unless you mean it.", garage: "If it has wheels, I can fix it. If it has legs, I know somebody. Tools? Go to Firmino, down the lane.", tools: pick(["Bom dia. If it is made of iron or rope, I have it.", "Touch it, lift it, that costs nothing."]), bank: S.loanInfo().debt >= 1 ? `Bom dia. Your loan stands at ${eur(S.loanInfo().debt, 0)} (${eur(S.loanInfo().debt * S.loanInfo().rate)} a day). How may Banco do Douro assist you?` : `Bom dia! A fine olive grove is better collateral than gold. Your credit limit is ${eur(S.loanInfo().limit, 0)}.` }[id];
+      return { super: "Welcome. People ask for your oil, but they also look at the price.", city: "Come in, come in. In the city they pay for a good story, and for a good oil.", hall: "The mayor, the land office and the post office, that is all me. What do you need?", tech: pick(["Boa tarde. Do not mind the drone, it is only curious.", "Everything in here is awake. You can touch it."]), stand: "Welcome to Stand Douro. Please do not touch the red one unless you mean it.", garage: "If it has wheels, I can fix it. If it has legs, I know somebody. Tools? Go to Firmino, down the lane.", tools: pick(["Bom dia. If it is made of iron or rope, I have it.", "Touch it, lift it, that costs nothing."]), bank: S.loanInfo().debt >= 1 ? `Bom dia. Your loan stands at ${eur(S.loanInfo().debt, 0)} (${eur(S.loanInfo().debt * S.loanInfo().rate)} a day). How may Banco do Douro assist you?` : `Bom dia! A fine olive grove is better collateral than gold. Your credit limit is ${eur(S.loanInfo().limit, 0)}.` }[id];
     },
-    sub(id) { return { order: "Waits for your oil", mill: "The miller", coop: "The cooperative", super: "The supermarket", city: "Oil merchant in the city", hall: "Mayor", garage: "The garage", tools: "Tool shop", stand: "Car dealer in the city", own: "At the quinta", bank: "Banco do Douro" }[id]; },
-    options(t) { const id = t.w.room; return id === "order" ? order(t) : id === "hall" ? hall(t) : id === "garage" ? garage(t) : id === "stand" ? garage(t, 1) : id === "tools" ? tools(t) : id === "bank" ? bank(t) : JOBOF[id] ? press(t, id) : shop(t, id); },
+    sub(id) { return { order: "Waits for your oil", mill: "The miller", coop: "The cooperative", super: "The supermarket", city: "Oil merchant in the city", hall: "Mayor", garage: "The garage", tools: "Tool shop", tech: "Robots and drones", stand: "Car dealer in the city", own: "At the quinta", bank: "Banco do Douro" }[id]; },
+    options(t) { const id = t.w.room; return id === "order" ? order(t) : id === "hall" ? hall(t) : id === "garage" ? garage(t) : id === "stand" ? garage(t, 1) : id === "tools" ? tools(t) : id === "tech" ? tech(t) : id === "bank" ? bank(t) : JOBOF[id] ? press(t, id) : shop(t, id); },
     /* what can be done with something that has wheels or legs */
     ride(t) {
       const s = S.s, r = t.w.r, o = W.rides.get(r.id), out = []; if (!o) return [["Leave it", c.bye]]; const at = [o.position.x, o.position.z], d = p => Math.hypot(p[0] - at[0], p[1] - at[1]), crates = d(c.CRATES) < 11, h = c.hands();
