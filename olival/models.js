@@ -1,6 +1,6 @@
 /* Olival: every model, built from simple shapes with a colour on each. Drawn with three flat tones and an ink line. */
-import * as T from "./three.min.js?v=51";
-import { h2, height, bend, TER } from "./map.js?v=51";
+import * as T from "./three.min.js?v=52";
+import { h2, height, bend, TER } from "./map.js?v=52";
 
 const CEL3 = new Uint8Array([92, 92, 92, 255, 178, 178, 178, 255, 255, 255, 255, 255, 255, 255, 255, 255]);
 const CEL4 = new Uint8Array([88, 88, 88, 255, 152, 152, 152, 255, 214, 214, 214, 255, 255, 255, 255, 255]);
@@ -82,6 +82,49 @@ export function textured(m, kind) {
 }
 const plain = o => new T.MeshToonMaterial(Object.assign({ vertexColors: true, gradientMap: steps }, o));
 export const toon = textured(plain(), 0), toon2 = textured(plain({ side: T.DoubleSide }), 0), earth = textured(plain(), 1), stone = textured(plain(), 2), cloth = textured(plain(), 3), lane = textured(plain({ side: T.DoubleSide }), 6), bark = textured(plain(), 5);
+/* ---- dry stone walls. One picture of loose stones is worked out once when the game starts: r = how far a stone stands out, g = which stone,
+   b and a = where its face looks. The wall itself is flat; the graphics card looks into the picture at a slant, so the joints are really deep.
+   The picture covers STONES[0] metres of wall, STONES[1] high, and repeats. ---- */
+export const STONES = [11, 3.42];
+function stones() {
+  const W = 1024, H = 512, NX = 17, NY = 11, px = new Float32Array(NX * NY), py = new Float32Array(NX * NY), pw = new Float32Array(NX * NY), ax = STONES[0], ay = STONES[1], cx = ax / NX, cy = ay / NY, S = 1.75; /* S: stones lie flat, wider than high */
+  for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const k = j * NX + i; px[k] = (i + .5 + (j % 2) * .5 + (h2(i, j + 700) - .5) * .62) * cx; py[k] = (j + .5 + (h2(i, j + 740) - .5) * .5) * cy; pw[k] = (h2(i, j + 780) - .4) * .034; }
+  const hi = new Float32Array(W * H), id = new Uint8Array(W * H), grain = (x, y, n) => { /* noise that repeats after n cells */ const i = Math.floor(x), j = Math.floor(y); let u = x - i, v = y - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); const q = (a, b) => h2((a % n + n) % n, (b % (n / 2) + n / 2) % (n / 2) + 800); return (q(i, j) * (1 - u) + q(i + 1, j) * u) * (1 - v) + (q(i, j + 1) * (1 - u) + q(i + 1, j + 1) * u) * v; };
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const g1 = grain(x / 32, y / 32, 32), g2 = grain(x / 8, y / 8, 128), X = (x + .5) / W * ax + (g1 - .5) * .1, Y = (y + .5) / H * ay + (g2 - .5) * .022 + (g1 - .5) * .05, ci = Math.floor(X / cx), cj = Math.floor(Y / cy); let a = 1e9, b = 1e9, ka = 0, kb = 0, axx = 0, ayy = 0, bxx = 0, byy = 0;
+    for (let j = cj - 1; j <= cj + 1; j++) for (let i = ci - 2; i <= ci + 2; i++) { const jj = (j + NY) % NY, ii = (i + NX) % NX, k = jj * NX + ii, qx = px[k] + (i - ii) * cx, qy = py[k] + (j - jj) * cy, dx = X - qx, dy = (Y - qy) * S, d = dx * dx + dy * dy - pw[k]; if (d < a) { b = a; kb = ka; bxx = axx; byy = ayy; a = d; ka = k; axx = qx; ayy = qy; } else if (d < b) { b = d; kb = k; bxx = qx; byy = qy; } }
+    const e = (b - a) / (2 * Math.hypot(bxx - axx, (byy - ayy) * S) + .001), t = Math.max(0, Math.min(1, (e - .012) / .075)), edge = Math.sqrt(1 - (1 - t) * (1 - t)), out = h2(ka, 820), tilt = (h2(ka, 821) - .5) * (X - axx) * .9 + (h2(ka, 822) - .5) * (Y - ayy) * 1.4;
+    hi[y * W + x] = edge * Math.max(.3, Math.min(1, .58 + out * .3 + tilt + (g1 - .5) * .14 + (g2 - .5) * .1)); id[y * W + x] = h2(ka, 823) * 255;
+  }
+  const d = new Uint8Array(W * H * 4), n8 = v => Math.max(0, Math.min(255, 127.5 + v * 127.5)); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const k = y * W + x, r = (x + 2) % W, l = (x + W - 2) % W, u = (y + 2) % H, o = (y + H - 2) % H; d[k * 4] = hi[k] * 255; d[k * 4 + 1] = id[k]; d[k * 4 + 2] = n8((hi[y * W + l] - hi[y * W + r]) * 2.1); d[k * 4 + 3] = n8((hi[o * W + x] - hi[u * W + x]) * 2.1); }
+  const t = new T.DataTexture(d, W, H); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = 1006; t.minFilter = 1008; /* linear, with smaller copies for far away */ t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
+}
+/* wall: attribute "along" = metres along, metres up, and the direction of the wall on the ground (x, z) */
+export function wallFace() {
+  const m = plain(), map = { value: stones() }; m.onBeforeCompile = s => {
+    s.uniforms.uStones = map; s.vertexShader = "attribute vec4 along; varying vec4 sA; varying vec3 sP; varying vec3 sN;\n" + s.vertexShader.replace("void main() {", "void main() {\n sP = position; sN = normal; sA = along;");
+    s.fragmentShader = "uniform sampler2D uStones; varying vec4 sA; vec3 wallN = vec3(0., 0., 1.);\n" + SURFACE.replace("vec3 surface(vec3 c){", `vec3 surface(vec3 c){
+      vec3 T3=normalize(vec3(sA.z,0.,sA.w)),N3=normalize(sN),V=cameraPosition-sP; float dist=length(V); V/=dist; vec2 size=vec2(${STONES[0].toFixed(2)},${STONES[1].toFixed(2)}),uv=sA.xy/size,gx=dFdx(uv),gy=dFdy(uv);
+      /* walk along the line of sight into the wall until a stone is hit */
+      float deep=.17*(1.-smoothstep(16.,34.,dist)); vec2 go=-vec2(dot(V,T3),V.y)/max(dot(V,N3),.22)*deep/size; float hAt=1.;
+      if(deep>.004){ const int N=10; float d=0.,was=0.,h=textureGrad(uStones,uv,gx,gy).r,hw=1.; for(int i=0;i<N;i++){ if(1.-h<=d) break; was=d; hw=h; d+=1./float(N); h=textureGrad(uStones,uv+go*d,gx,gy).r; }
+        float over=d-(1.-h),under=(1.-hw)-was,f=over/max(over+under,1e-4); if(d>0.) uv+=go*mix(d,was,clamp(f,0.,1.)); }
+      vec4 t=textureGrad(uStones,uv,gx,gy); vec2 nn=(t.ba*2.-1.)*(1.-.55*smoothstep(20.,60.,dist)); wallN=normalize(N3+T3*nn.x*1.25+vec3(0.,1.,0.)*nn.y*1.25);
+      /* a little shadow from the stone above, looking up towards the light */
+      float up=textureGrad(uStones,uv+vec2(.004,.016),gx,gy).r, shade=1.-.4*clamp((up-t.r-.12)*2.6,0.,1.)*(1.-smoothstep(20.,40.,dist));
+      vec2 p=uv*size; float w=max(length(dFdx(sP)),length(dFdy(sP))),id=t.g;
+      /* granite grey, warm schist, a few rusty and pale ones */
+      vec3 st=id<.3?vec3(.36,.32,.265):id<.55?vec3(.29,.255,.215):id<.74?vec3(.45,.40,.325):id<.88?vec3(.36,.27,.19):vec3(.53,.48,.40);
+      st=mix(vec3(.36,.315,.26),st,1.-.6*smoothstep(30.,90.,dist));
+      float k=1.+(s2(p*vec2(9.,22.)+id*40.)-.5)*.3*far(22.,w)+(s2(p*46.)-.5)*.26*far(46.,w)+(s2(p*1.1)-.5)*.16;
+      /* lichen on the faces, moss in the joints and low down */
+      float li=smoothstep(.62,.74,s2(p*5.5+id*30.)*.7+s2(p*19.)*.3)*step(.5,s2(p*.7+9.))*smoothstep(.5,.7,t.r)*far(8.,w); st=mix(st,vec3(.56,.55,.38),li*.5);
+      float mo=smoothstep(.56,.72,s2(p*.8+20.)*.75+s2(p*6.)*.25+.12*(1.-sA.y/size.y))*(1.-.6*smoothstep(.55,.8,t.r)); st=mix(st,vec3(.2,.25,.09),mo*.65);
+      float joint=smoothstep(.02,.5,t.r); return c*st*k*shade*mix(.2,1.,joint);
+    }
+    vec3 unused(vec3 c){`) + "return c*k;}\n" + s.fragmentShader.replace("#include <color_fragment>", "#include <color_fragment>\n diffuseColor.rgb = surface(diffuseColor.rgb);").replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n normal = normalize((viewMatrix * vec4(wallN, 0.)).xyz);");
+  }; m.customProgramCacheKey = () => "wall"; return m;
+}
 export const ink = new T.MeshBasicMaterial({ color: 0x241d19, side: T.BackSide });
 export function setInk(mode) { ink.visible = mode > 0; ink.color.setHex(mode === 2 ? 0x16110e : 0x2b2420); }
 export const glow = new T.MeshBasicMaterial({ color: 0x33424f });   /* windows: dark by day, warm at night */
