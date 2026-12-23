@@ -1,11 +1,11 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.min.js?v=65";
-import * as M from "./people.js?v=65";
-import * as D from "./models.js?v=65";
-import { keepers } from "./npc.js?v=65";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, HOLD, holdAt, wallAt, wallFoot } from "./map.js?v=65";
-import { JOBS, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=65";
+import * as T from "./three.min.js?v=66";
+import * as M from "./people.js?v=66";
+import * as D from "./models.js?v=66";
+import { keepers } from "./npc.js?v=66";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, HOLD, holdAt, wallAt, wallFoot } from "./map.js?v=66";
+import { JOBS, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=66";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -65,7 +65,7 @@ export function walker(c) {
     for (const [bx, bz, ry, hw, hd, , id, only] of W.solid) { if (only || (id === "own" && !S.s.ownPress) || (typeof id === "string" && id.startsWith("stall") && +id.slice(5) >= S.s.market.stalls)) continue; const dx = x - bx, dz = z - bz; if (Math.abs(dx) > 14 || Math.abs(dz) > 14) continue; const c = Math.cos(ry), s = Math.sin(ry); let lx = dx * c - dz * s, lz = dx * s + dz * c; const q = id ? Math.min(r, .42) : r, ox = hw + q - Math.abs(lx), oz = hd + q - Math.abs(lz); if (ox > 0 && oz > 0) { if (ox < oz) lx += Math.sign(lx || 1) * ox; else lz += Math.sign(lz || 1) * oz; x = bx + lx * c + lz * s; z = bz - lx * s + lz * c; } }
     /* carts, vehicles and road traffic are solid too */
     for (const v of S.s.rides) { const o = v.id !== me.ride && W.rides.get(v.id); if (!o) continue; const p = o.position, dx = x - p.x, dz = z - p.z; if (Math.abs(dx) > 5.5 || Math.abs(dz) > 5.5) continue; const a = o.rotation.y, c = Math.cos(a), s = Math.sin(a), b = BODY[v.kind]; let lx = dx * c - dz * s, lz = dx * s + dz * c - b[2]; const q = Math.min(r, .5), ox = b[0] + q - Math.abs(lx), oz = b[1] + q - Math.abs(lz); if (ox > 0 && oz > 0) { if (ox < oz) lx += Math.sign(lx || 1) * ox; else lz += Math.sign(lz || 1) * oz; lz += b[2]; x = p.x + lx * c + lz * s; z = p.z - lx * s + lz * c; } }
-    if (W.cars) for (const o of W.cars) { const p = o.position, dx = x - p.x, dz = z - p.z; if (Math.abs(dx) > 4.5 || Math.abs(dz) > 4.5) continue; const a = o.rotation.y, c = Math.cos(a), s = Math.sin(a); let lx = dx * c - dz * s, lz = dx * s + dz * c; const q = Math.min(r, .55), ox = .65 + q - Math.abs(lx), oz = 1.25 + q - Math.abs(lz); if (ox > 0 && oz > 0) { if (ox < oz) lx += Math.sign(lx || 1) * ox; else lz += Math.sign(lz || 1) * oz; x = p.x + lx * c + lz * s; z = p.z - lx * s + lz * c; } }
+    if (W.cars) for (const o of W.cars) { if (o.userData.thin) continue; const p = o.position, dx = x - p.x, dz = z - p.z; if (Math.abs(dx) > 4.5 || Math.abs(dz) > 4.5) continue; const a = o.rotation.y, c = Math.cos(a), s = Math.sin(a); let lx = dx * c - dz * s, lz = dx * s + dz * c; const q = Math.min(r, .55), ox = .65 + q - Math.abs(lx), oz = 1.25 + q - Math.abs(lz); if (ox > 0 && oz > 0) { if (ox < oz) lx += Math.sign(lx || 1) * ox; else lz += Math.sign(lz || 1) * oz; x = p.x + lx * c + lz * s; z = p.z - lx * s + lz * c; } }
     for (const i in S.s.trees) { const q = W.slots[i], dx = x - q.x, dz = z - q.z, d = Math.hypot(dx, dz), m = .4 + trunk + .55 * S.s.trees[i].age; if (d < m && d > .001) { x = q.x + dx / d * m; z = q.z + dz / d * m; } } return [x, z];
   }
   /* a terrace wall is too high to walk up: it keeps you at arm's length, so that you never stand inside the stones */
