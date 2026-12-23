@@ -1,5 +1,5 @@
 // the net: two halves of real cloth, one on each side of the trunk. The cloth finds its own wrinkles, but it runs on rails (goal()): pulled out it always lies wide and flat, lifted at the edge it is always a bowl in which the olives roll into one heap
-import * as T from "./three.js?v=3"; import { noise, clamp, smooth } from "./util.js?v=3"; import { top, base } from "./land.js?v=3"; import { netMat } from "./mats.js?v=3";
+import * as T from "./three.js?v=3"; import { noise, clamp, smooth } from "./util.js?v=4"; import { top, base } from "./land.js?v=4"; import { netMat } from "./mats.js?v=4";
 export const NU = 60, NV = 35, CELL = .092, LEN = (NU - 1) * CELL, WID = (NV - 1) * CELL, HEAP = 1.0;
 export class Net {
   constructor(scene, side, trunk) {
