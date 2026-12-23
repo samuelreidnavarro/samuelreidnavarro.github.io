@@ -1,9 +1,9 @@
 /* Olival: the machine that makes the oil, and working it yourself. Everything you need to know is on the machine: two dials
    with a green part, a crank, a valve, the mats, the oil. Nothing of it is drawn over the picture (Samuel, 2026-12-23).
    presser() is what stands in the mill and in your own press; pressing() is the work, seen with your own eyes. */
-import * as T from "./three.full.js?v=125";
-import * as D from "./models.js?v=125";
-import { both, kb } from "./input.js?v=125";
+import * as T from "./three.full.js?v=126";
+import * as D from "./models.js?v=126";
+import { both, kb } from "./input.js?v=126";
 
 const PI = Math.PI, TAU = PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, k) => a + (b - a) * k, rnd = (a, b) => a + Math.random() * (b - a);
 

@@ -1,6 +1,6 @@
 /* Olival: the farm itself, with nothing drawn. Every tree, picker, donkey and litre is followed one by one. */
-import { height, bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along, pad, MOVE, LAND } from "./map.js?v=125";
-import { FOLK, PEOPLE, SPOTS, HOURS, AROUND, TOWN, ONLINE, WEB, YOUTH, newYouth, inTown } from "./folk.js?v=125";
+import { height, bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along, pad, MOVE, LAND } from "./map.js?v=126";
+import { FOLK, PEOPLE, SPOTS, HOURS, AROUND, TOWN, ONLINE, WEB, YOUTH, newYouth, inTown } from "./folk.js?v=126";
 
 export const DAY = 640;                /* seconds in a day at normal speed */
 export const KG = 36, CYCLE = 5, GROWN = 5;  /* a grown tree carries 36 kg, ripe after five days; a sapling needs five days to grow up */
@@ -94,7 +94,7 @@ export class Sim {
   constructor() {
     this.on = () => {}; this.shut = -1;
     const s = this.s = {
-      v: 2, meet: 1, coming: [], movers: [], wide: 1, high: 1, real: 1, curve: 1, soft: 1, mix: 1, open: 1, south: 1, land: LAND, t: DAY * 1.5 / 24, money: 250, uid: 0, trees: {}, terr: [0], combs: 0, workers: [], seek: [], rides: [], folk: [], buckets: [], boxes: [], box: null, pile: 0, pileAge: 0, soil: .9, clean: 6, label: true,
+      v: 2, meet: 1, coming: [], movers: [], wide: 1, high: 1, real: 1, curve: 1, soft: 1, mix: 1, open: 1, south: 1, north: 1, land: LAND, t: DAY * 1.5 / 24, money: 250, uid: 0, trees: {}, terr: [0], combs: 0, workers: [], seek: [], rides: [], folk: [], buckets: [], boxes: [], box: null, pile: 0, pileAge: 0, soil: .9, clean: 6, label: true,
       press: { miller: { kg: 0, age: 0, ripe: .9, oil: 18, q: .85 }, coop: { kg: 0, age: 0, ripe: .9, oil: 0, q: .74 }, own: { kg: 0, age: 0, ripe: .9, oil: 0, q: .85 } }, ownPress: 0, morale: {}, kids: [], market: { stock: 12, q: .85, stalls: 1 }, sent: { market: 0, super: 0, city: 0 }, room: { super: 40, city: 160 }, house: {}, stable: 2, shed: 3, deal: {}, asked: {}, mine: {}, loan: { debt: 0, rate: .012, borrowed: 0, paid: 0 },
       set: { hours: 9, ripe: 60, donkey: 75, pickup: 60, truck: 30, jeep: 60, tractor: 60, oil: 50, price: 9, market: 8, super: 2, city: 0, spray: 0, press: "miller" }, books: [], done: {}, st: { kg: 0, litres: 0, sold: 0, refused: 0, trips: 0 }
     };
@@ -380,19 +380,17 @@ export class Sim {
   post(w, dt, on) {
     const s = this.s; if (w.job === "press" && (on || w.st !== "work") && this.haul(w, dt)) return; if (w.st === "post") {
       let n = 0; if (w.job === "sell") { const used = s.workers.filter(q => q !== w && q.job === "sell" && q.stall !== undefined).map(q => q.stall); while (used.includes(n)) n++; if (n >= s.market.stalls) { w.why = "There is no stall left."; if (!on) this.leaveRoad(w); return; } w.stall = n; w.path = [[VIL[0] + 69.5 + n * 4.4, VIL[1] - 1.5]]; }
-      else if (w.job === "office") w.path = [[PLACE.house[0] - 4, PLACE.house[1] + 5]]; else { w.path = s.ownPress ? [[PLACE.own[0], PLACE.own[1] + 5], [PLACE.own[0], PLACE.own[1] + 1.6], [PLACE.own[0] - .6, PLACE.own[1] + .6]] : [...this.roundMill, ...[5, 1.6].map(z => [PLACE.mill[0] + .4, PLACE.mill[1] + z]), [PLACE.mill[0] - .6, PLACE.mill[1] + .6]]; } w.why = ""; w.to = -1; w.st = "topost";
+      else if (w.job === "office") w.path = [[PLACE.house[0] - 4, PLACE.house[1] + 5]]; else { w.path = s.ownPress ? [[PLACE.own[0], PLACE.own[1] + 5], [PLACE.own[0], PLACE.own[1] + 1.6], [PLACE.own[0] - .6, PLACE.own[1] + .6]] : [...[5, 1.6].map(z => [PLACE.mill[0] + .4, PLACE.mill[1] + z]), [PLACE.mill[0] - .6, PLACE.mill[1] + .6]]; } w.why = ""; w.to = -1; w.st = "topost";
     }
     if (w.st === "topost") { if (this.move(w, 3.4, dt)) { w.st = "work"; w.a = w.job === "press" ? -2.4 : 0; } } else if (w.st === "work") { if (!on) this.leaveRoad(w); } else w.st = "post";
   }
   /* whoever works at a press also takes in what you bring: they walk to your vehicle, take the olives out and carry them to the press */
-  get pressAt() { const own = this.s.ownPress, P = own ? PLACE.own : PLACE.mill; return { k: own ? "own" : "miller", door: [P[0] + .4, P[1] + 5], way: [[P[0] + .4, P[1] + 1.6], [P[0] - .6, P[1] + .6]], R: own ? 12 : 26 }; }
-  /* the mill looks at the river and the road runs behind it: the way round the house, from the road to the door */
-  get roundMill() { const [x, z] = PLACE.mill; return [[x - 6.2, z - 5.4], [x - 6.2, z + 5]]; }
+  get pressAt() { const own = this.s.ownPress, P = own ? PLACE.own : PLACE.mill; return { k: own ? "own" : "miller", door: [P[0] + .4, P[1] + 5], way: [[P[0] + .4, P[1] + 1.6], [P[0] - .6, P[1] + .6]], R: own ? 12 : 16 }; }
   brought() { const p = this.pressAt; return this.s.rides.filter(r => r.by <= 0 && r.by !== -7 && r.free && r.load > .5 && Math.abs(r.free.v || 0) < .4 && Math.hypot(r.free.x - p.door[0], r.free.z - p.door[1]) < p.R); }
   pour(w) { const m = this.s.press[w.hop], x = w.load, n = m.kg + x; if (x > 0) { m.age = (m.age * m.kg + (w.old || 0) * x) / n; m.ripe = (m.ripe * m.kg + (w.ripe || .8) * x) / n; m.kg = n; this.s.mine.press = 1; } w.load = 0; w.hop = ""; w.old = 0; }
   haul(w, dt) {
-    const s = this.s, p = this.pressAt, behind = z => p.k === "miller" && z < PLACE.mill[1] - 2, back = () => { w.path = [...(behind(w.z) ? this.roundMill : []), p.door, ...p.way]; w.to = -1; w.st = "tohop"; };
-    if (w.st === "work") { const r = this.brought().find(r => !s.workers.some(q => q !== w && q.car === r.id && q.st === "tocar" && r.load <= YOKE)); if (!r) return false; const b = this.beside(w, r, r.free.x, r.free.z, r.free.a, p.door); w.car = r.id; w.path = [p.way[0], p.door, ...(behind(b.z) ? this.roundMill.reverse() : []), [b.x, b.z]]; w.to = -1; w.st = "tocar"; return true; }
+    const s = this.s, p = this.pressAt, back = () => { w.path = [p.door, ...p.way]; w.to = -1; w.st = "tohop"; };
+    if (w.st === "work") { const r = this.brought().find(r => !s.workers.some(q => q !== w && q.car === r.id && q.st === "tocar" && r.load <= YOKE)); if (!r) return false; const b = this.beside(w, r, r.free.x, r.free.z, r.free.a, p.door); w.car = r.id; w.path = [p.way[0], p.door, [b.x, b.z]]; w.to = -1; w.st = "tocar"; return true; }
     if (w.st === "tocar") { if (this.move(w, 4, dt)) { const r = this.brought().find(r => r.id === w.car && Math.hypot(r.free.x - w.x, r.free.z - w.z) < 4.2); if (r) { const x = Math.min(BUCKETS, r.load); w.load = x; w.ripe = r.ripe; w.old = r.age || 0; w.hop = p.k; r.load -= x; if (r.load < .05) { r.load = 0; r.age = 0; s.st.trips++; } } w.car = 0; back(); } return true; }
     if (w.st === "tohop") { if (this.move(w, 3.6, dt)) { if (w.hop) { this.pour(w); this.on("drop", w); } w.st = "work"; w.a = -2.4; } return true; }
     return false;
@@ -406,7 +404,7 @@ export class Sim {
   }
   office() { return this.s.workers.some(w => w.job === "office"); }
   cut(k) { return Math.max(0, PRESS[k].cut - (this.s.deal[k] || 0) - (this.office() ? .05 : 0) - (k === "miller" && !this.s.ownPress && this.miller() ? .04 : 0)); }
-  leaveRoad(w) { w.stall = undefined; w.st = "leave"; w.lane = "road"; if (w.job === "press" && !this.s.ownPress && Math.hypot(w.x - PLACE.mill[0], w.z - PLACE.mill[1]) < 8) { const p = this.pressAt; w.lane = "mill"; w.path = [p.way[0], p.door, ...this.roundMill.reverse()]; w.to = -1; } }
+  leaveRoad(w) { w.stall = undefined; w.st = "leave"; w.lane = "road"; if (w.job === "press" && !this.s.ownPress && Math.hypot(w.x - PLACE.mill[0], w.z - PLACE.mill[1]) < 8) { const p = this.pressAt; w.lane = "mill"; w.path = [p.way[0], p.door]; w.to = -1; } }
   selling(n) { return this.s.workers.find(w => w.job === "sell" && w.stall === n && w.st === "work"); }
   /* a driver looks for the thing on wheels or hooves that needs them most */
   /* what a vehicle would do next, and how badly it is needed. Everything with wheels or legs carries both olives and oil, one of the two per trip */
@@ -723,6 +721,13 @@ export class Sim {
     if (!o.south) { /* the mill turned round, the garage and the internet café moved to where their doors look south: nothing may be left inside a wall */
       const C = MOVE.city, was = [PLACE.garage, PLACE.cafe, [VIL[0] + 57, VIL[1] + 20], [322 + C[0], 24.4 + C[1]], [328 + C[0], 24.4 + C[1]]], in_ = q => was.some(p => Math.abs(q.x - p[0]) < 6.6 && Math.abs(q.z - p[1]) < 5);
       for (const r of o.rides || []) if (r.free && in_(r.free)) { delete r.free; Object.assign(r, { st: "tied", by: 0, mine: 0, s: STOP.stable }); } for (const q of o.boxes || []) if (in_(q)) q.z += 8; for (const w of o.workers || []) if (w.job === "press" && w.st === "work" && !o.ownPress) w.st = "post"; if (o.me && in_(o.me)) delete o.me; o.south = 1;
+    }
+    if (!o.north) { /* the mill moved to the other side of its road, with the door onto it: whatever stood at the old one or stands where it is now goes to the roadside in front, and whoever works there walks over */
+      const [x, z] = PLACE.mill, [ox, oz] = [48 + MOVE.mill[0], 38 + MOVE.mill[1]], was = along(ox, oz - 10), in_ = q => q.x > x - 6 && q.x < x + 10.5 && Math.abs(q.z - z) < 5.2 || Math.abs(q.x - ox) < 12 && Math.abs(q.z - oz) < 11;
+      let n = 0; const out = d => { const q = road(STOP.mill + (n++ % 6 - 2) * 4.8); return { x: q.x - q.dz * d, z: q.z + q.dx * d, a: Math.atan2(q.dx, q.dz) }; };
+      for (const r of o.rides || []) { if (r.free && in_(r.free)) r.free = { ...out(4.6), v: 0 }; if (Math.abs((r.s || 0) - was) < 2) r.s = STOP.mill; } for (const l of [o.boxes, o.buckets]) for (const q of l || []) if (in_(q)) { const p = out(7.4); q.x = p.x; q.z = p.z; }
+      for (const w of o.workers || []) if (!o.ownPress && w.job === "press" && w.st !== "home" && Math.hypot(w.x - ox, w.z - oz) < 26) { if (w.hop && w.load > 0) o.press.miller.kg += w.load; Object.assign(w, { st: "post", lane: "road", path: [], load: 0, hop: "", car: 0 }); }
+      if (o.me && in_(o.me)) Object.assign(o.me, { x: x + .4, z: z + 6.5 }); o.north = 1;
     }
     /* professionals and seasonal workers wait in the city now, WWOOFers are only reached from the internet café */ const meet = o.meet; o.meet = 1; if (!meet) o.seek = (o.seek || []).filter(q => q.kind !== "wwoof").map(q => inTown(q) ? Object.assign(q, { town: 1 }) : q);
     for (const r of o.rides) if (r.by === -7) r.by = 0; for (const c of o.folk) if (c.mg) c.gone = 1; o.folk = o.folk.filter(c => !c.gone);

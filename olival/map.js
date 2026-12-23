@@ -1,6 +1,6 @@
 /* Olival: the shape of the land, with no drawing in it. One unit is about a metre and a half.
    x runs east, z runs south (towards the river and the viewer), heights go up. The simulation and the pictures both use this file. */
-import { plan, flow, slotNow, holdOf } from "./land.js?v=125";
+import { plan, flow, slotNow, holdOf } from "./land.js?v=126";
 export const X0 = -245, X1 = 430, Z0 = -195, Z1 = 185;
 
 export function h2(i, j) { const n = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return n - Math.floor(n); }
@@ -116,7 +116,7 @@ function nearRoad(x, z) {
 let offT = 0; function off(a, b, x, z) { const dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz), 0, 1), u = x - a[0] - dx * t, v = z - a[1] - dz * t; offT = t; return Math.sqrt(u * u + v * v); }
 function seg(a, b, x, z) { const dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz), 0, 1); return [Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t), t]; }
 export const along = (x, z) => { const q = nearRoad(x, z); return LEN[q.k] + (LEN[q.k + 1] - LEN[q.k]) * q.t; };
-export const STOP = { market: along(...by("village", -88, -116)), load: along(-2, -80.5), stable: along(18, -78.5), own: along(34, -76), mill: along(...by("mill", 48, 28)), coop: along(...by("coop", 88, 13.5)), super: along(...by("super", 136, 11.5)), city: along(...by("city", 206, 12.5)) };
+export const STOP = { market: along(...by("village", -88, -116)), load: along(-2, -80.5), stable: along(18, -78.5), own: along(34, -76), mill: along(...by("mill", 58, 26.2)), coop: along(...by("coop", 88, 13.5)), super: along(...by("super", 136, 11.5)), city: along(...by("city", 206, 12.5)) };
 /* the city on the far bank: a wide flat place [middle x, z, half width, half depth, height], the avenue runs through it and one street goes round the middle blocks */
 export const CITY = by("city", 300, 10, 100, 62, 6.8), END = LEN[LEN.length - 1];
 /* where robots and drones stand and charge, behind the shed */
@@ -135,13 +135,14 @@ export const wide = s => .85 * ramp(M0, M0 + 14, s) * (1 - ramp(M1, M1 + 9, s));
 /* what you stand on: the ground, or the road where there is one */
 export function ground(x, z) { const q = nearRoad(x, z), h = height(x, z); if (q.d > 3.2) return streetD(x, z) < 2.4 ? h + .08 : h; if (q.d > 2.4 + wide(LEN[q.k])) return h; const a = ROAD[q.k], b = ROAD[q.k + 1]; return Math.max(h, a[2] + (b[2] - a[2]) * q.t + .1); }
 
-/* ---- flat places: centre, size, height ---- */
+/* ---- flat places: centre, size, height. The second one is where the mill used to stand, now a meadow by the river; the last one is the mill's yard, cut into the foot of the hill.
+   It only shapes the ground on the spot and is left out of the grid of a grown valley, so that valleys people already play in stay as they are ---- */
 export const TOP = [VIL[0] + 74, VIL[1] - 6, 48, HIGH];
-export const FLAT = [[...inY(8, -11), 29, 38.0], by("mill", 48, 36, 15, 6.0), by("coop", 88, 3, 18, 7.3, 2.0), by("super", 136, 1, 19, 7.5), by("city", 210, 9, 25, 6.8)];
-/* every place you use has its door on the south side, so that it looks at you in the view from above, where north is always up (Samuel, 2026-12-23) */
+export const FLAT = [[...inY(8, -11), 29, 38.0], by("mill", 48, 36, 15, 6.0), by("coop", 88, 3, 18, 7.3, 2.0), by("super", 136, 1, 19, 7.5), by("city", 210, 9, 25, 6.8), by("mill", 57, 17, 12.5, 6.5, 1.65)];
+/* every place you use stands on the north side of its road with its door to the south, onto the road, so that it looks at you in the view from above, where north is always up (Samuel, 2026-12-23) */
 export const PLACE = {
   load: inY(-14, -1), house: inY(6, -13), stable: inY(21, -8), shed: inY(-7, -17), own: inY(25, -19),
-  mill: by("mill", 48, 38), coop: by("coop", 88, 3), super: by("super", 138, 1), city: by("city", 208, 4),
+  mill: by("mill", 57, 15.5), coop: by("coop", 88, 3), super: by("super", 138, 1), city: by("city", 208, 4),
   blue: inV(88, -15), school: inV(103, -15), shop: inV(62, -1.5), family: inV(110, -2), manor: inV(86, -33),
   tavern: inV(60, -13), market: inV(76, 0), garage: inV(40.2, -1.3), hall: inV(81, -8), bank: inV(49, -1.5),
   stand: by("city", 283, .4), tools: by("village", -168, -128), tech: by("city", 322, .6), cafe: by("city", 307, .6)
@@ -224,7 +225,7 @@ const G = L && (() => {
   for (let x = TER.x0 - 12; x <= LANE - 6; x += 9) for (const f of [low - 13, low - 21]) { const z = f + bend(Math.max(TER.x0 - 14, x)); if (Math.hypot((x - TOP[0]) / 1.18, z - TOP[1]) > 46 && z > TOP[1] + 20) put(x, z, f === low - 13 ? 38.2 : (38.6 + HIGH) / 2, .7); }
   for (let z = low; z < TER.z; z += 8) for (const e of [8, 17]) put(LANE + e, z, laneH(z) + .5 + e * .12, .6);
   disc(YARD[0] + 8, YARD[1] - 11, 27, 27, 38, 8, 1); disc(TOP[0], TOP[1], 54, 46, HIGH, 10, 1); disc(WEST[0], WEST[1], 39, 30, HIGH, 10, 1); disc(CITY[0], CITY[1], 100, 62, CITY[4], 14, 1);
-  for (const f of FLAT.slice(1)) disc(f[0], f[1], f[2], f[2], f[3], 7, 1);
+  for (const f of FLAT.slice(1, 5)) disc(f[0], f[1], f[2], f[2], f[3], 7, 1);
   SOUTH.forEach((f, i) => { for (let a = 0; a < 6.2; a += .7) for (const r of [.3, .65, 1]) { const z = f[1] + Math.sin(a) * f[2] * r; put(f[0] + Math.cos(a) * f[2] * r, z, L.southUp[i] + (z - f[1]) * .11); } }); disc(QUINTA[0] - 4, QUINTA[1] + 2, 14, 9, 14, 6, 1);
   for (let s = 0; s < END; s += 3) { const q = road(s); put(q.x, q.z, q.h, s < STOP.mill ? 1.3 : .8); }
   /* how far the ground has to go up or down, on wide squares */

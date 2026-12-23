@@ -1,14 +1,14 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.full.js?v=125";
-import * as D from "./models.js?v=125";
-import { prepare, SKYV, SKYF, SKY, WIND, TX, LEAF, RINGS, leafDepth, lightsThrough } from "./real.js?v=125"; import { Grove } from "./grove.js?v=125"; import { expo, U as HU, rockMat } from "./harvest/mats.js?h=14"; import { stone as pebble, blade } from "./harvest/land.js?h=14"; import { rng } from "./harvest/util.js?h=14";
-import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, WALL, wallFoot, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=125";
-import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=125";
-import * as M from "./people.js?v=125";
-import { donkey, trot } from "./donkey.js?v=125";
-import { Room, ROOMS } from "./rooms.js?v=125";
-import { lagarLight } from "./lagar.js?v=125";
-import { BigTree, N, U } from "./bigtree.js?v=125";
+import * as T from "./three.full.js?v=126";
+import * as D from "./models.js?v=126";
+import { prepare, SKYV, SKYF, SKY, WIND, TX, LEAF, RINGS, leafDepth, lightsThrough } from "./real.js?v=126"; import { Grove } from "./grove.js?v=126"; import { expo, U as HU, rockMat } from "./harvest/mats.js?h=14"; import { stone as pebble, blade } from "./harvest/land.js?h=14"; import { rng } from "./harvest/util.js?h=14";
+import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, WALL, wallFoot, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=126";
+import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=126";
+import * as M from "./people.js?v=126";
+import { donkey, trot } from "./donkey.js?v=126";
+import { Room, ROOMS } from "./rooms.js?v=126";
+import { lagarLight } from "./lagar.js?v=126";
+import { BigTree, N, U } from "./bigtree.js?v=126";
 const groundAt = height, PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = 600; /* olives drawn on a full tree: far away, and within the render distance */
 /* There are no settings for the picture (Samuel, 2026-12-23): it has every pixel of the screen and should run at 60 a second. Sun shadows everywhere */
@@ -179,7 +179,7 @@ export class World {
       /* no ruler was used here: the paving ends where the last houses stand, sometimes sooner, sometimes later */
       if (LAND && cx > 180) { const e = 5 * (noise(x * .13, z * .13) - .5) + 9 * (noise(x * .04 + 9, z * .04) - .5), box = (x0, z0, x1, z1) => Math.max(x0 - cx, cx - x1, z0 - cz, cz - z1), q = Math.min(box(186, -20, 262, 37), box(250, -44, 350, 60), box(340, -4, 391, 32)); k.lerp(m.set("#c8bda7"), .8 * (1 - ramp(1, 5, q + e))); } if (cx > 293 && cx < 311 && cz > 17 && cz < 45 || cx > 262 && cx < 338 && cz > -31 && cz < -14) k.lerp(m.set(PAL[2]), .75);
       /* paved yards in front of the places you drive to */
-      for (const [a, b, c2, d, q] of [yard("mill", 39, 27, 61, 50, "#c8b58c"), yard("coop", 73, 6, 102, 13, "#b8b0a0"), yard("super", 124, 5, 150, 10, "#b8b0a0"), [PLACE.garage[0] - 5, PLACE.garage[1] + 1, PLACE.garage[0] + 8, PLACE.garage[1] + 9, "#c8b58c"], [PLACE.stable[0] - 5, PLACE.stable[1] - 6, PLACE.own[0] + 5, PLACE.stable[1] + 5, "#cfbb8f"]]) if (x > a && x < c2 && z > b && z < d) k.lerp(m.set(q), .85);
+      for (const [a, b, c2, d, q] of [yard("mill", 49, 11, 68, 32, "#c8b58c"), yard("coop", 73, 6, 102, 13, "#b8b0a0"), yard("super", 124, 5, 150, 10, "#b8b0a0"), [PLACE.garage[0] - 5, PLACE.garage[1] + 1, PLACE.garage[0] + 8, PLACE.garage[1] + 9, "#c8b58c"], [PLACE.stable[0] - 5, PLACE.stable[1] - 6, PLACE.own[0] + 5, PLACE.stable[1] + 5, "#cfbb8f"]]) if (x > a && x < c2 && z > b && z < d) k.lerp(m.set(q), .85);
       const j = (.94 + f * .11) * ao; c.setXYZ(i, k.r * j, k.g * j, k.b * j);
     } c.needsUpdate = true;
   }
@@ -223,7 +223,7 @@ export class World {
     };
     /* the valley road, with its corners rounded: setts in the village and from the mill to the city, dirt in between */
     const end = END, soft = s => { let x = 0, z = 0, w = Math.min(3, s, end - s); for (let k = -3; k <= 3; k++) { const q = road(s + k / 3 * w); x += q.x / 7; z += q.z / 7; } return [x, z]; };
-    ribbon(soft, end, s => s < STOP.mill - 20 ? 2 * (1 - ramp(52, 64, s)) : ramp(STOP.mill - 9, STOP.mill - 1, s) + ramp(STOP.city - 22, STOP.city - 14, s), (x, z) => { const h = height(x, z); return Math.max(ground(x, z), h + .1); }, wide);
+    ribbon(soft, end, s => s < STOP.mill - 28 ? 2 * (1 - ramp(52, 64, s)) : ramp(STOP.mill - 18, STOP.mill - 10, s) + ramp(STOP.city - 22, STOP.city - 14, s), (x, z) => { const h = height(x, z); return Math.max(ground(x, z), h + .1); }, wide);
     /* the street round the middle of the city */
     { const L = [0]; for (let i = 1; i < STREET.length; i++) L.push(L[i - 1] + Math.hypot(STREET[i][0] - STREET[i - 1][0], STREET[i][1] - STREET[i - 1][1])); const len = L[L.length - 1], at = s => { s = (s + len) % len; let i = 1; while (i < L.length - 1 && L[i] < s) i++; const t = (s - L[i - 1]) / (L[i] - L[i - 1]); return [lerp(STREET[i - 1][0], STREET[i][0], t), lerp(STREET[i - 1][1], STREET[i][1], t)]; }; ribbon(at, len - .01, () => 2, (x, z) => height(x, z) + .07, () => 0);
       const l = VLANE.reduce((a, q, i) => i ? a + Math.hypot(q[0] - VLANE[i - 1][0], q[1] - VLANE[i - 1][1]) : 0, 0); ribbon(s => { let i = 1, d; for (; i < VLANE.length; i++) { d = Math.hypot(VLANE[i][0] - VLANE[i - 1][0], VLANE[i][1] - VLANE[i - 1][1]); if (s <= d || i === VLANE.length - 1) break; s -= d; } const t = Math.min(1, s / d); return [lerp(VLANE[i - 1][0], VLANE[i][0], t), lerp(VLANE[i - 1][1], VLANE[i][1], t)]; }, l, () => 2, (x, z) => height(x, z) + .07, () => 0); }
@@ -378,7 +378,7 @@ export class World {
     const wp = [L.house[0] + 7.2, L.house[1] + 5.8]; this.put(D.well(), ...wp); this.solid.push([wp[0], wp[1], 0, .95, .95, 2.8]);
     for (const [p, b] of [
       [[L.load[0] - 4.2, L.load[1] + 3.2], [["← VILA", 2.38, .2], ["LAGAR →", 1.95, -.25]]],
-      [[53.5 + MOVE.mill[0], 22.8 + MOVE.mill[1]], [["← QUINTA", 2.38, -.6], ["CIDADE →", 1.95, .25]]],
+      [[48.6 + MOVE.mill[0], 21.4 + MOVE.mill[1]], [["← QUINTA", 2.38, -.6], ["CIDADE →", 1.95, .25]]],
       [[154 + MOVE.bridge[0], 15.8 + MOVE.bridge[1]], [["← VALE", 2.38, .1], ["PORTO →", 1.95, 0]]]
     ]) { this.put(D.signpost(b), ...p); this.solid.push([p[0], p[1], 0, .25, .25, 2.7]); }
     const km = new D.Pile(); for (let s = 35; s < STOP.city - 10; s += 46) { const q = road(s), x = q.x - q.dz * (2.6 + wide(s)), z = q.z + q.dx * (2.6 + wide(s)); if (Math.abs(x - BRIDGE[0]) < 15) continue; km.at(x, height(x, z), z, Math.atan2(q.dx, q.dz)).box(.28, .66, .18, "#f0e8d6", 0, .33, 0).box(.3, .16, .2, "#b2452f", 0, .6, 0); } km.at(0, 0, 0); this.scene.add(D.mesh(km, .018));
@@ -611,7 +611,7 @@ export class World {
     this.pile = this.pool(box, 24); this.solid.push([PLACE.load[0] + 3.28, PLACE.load[1] - 4.32, 0, 2.43, .86, 1.2, "crates"]); this.crates12 = this.pool(D.twelve, 10); const can = () => D.mesh(new D.Pile().cyl(.32, .32, .85, 10, "#cfd3d2", 0, .42, 0).cyl(.12, .3, .18, 8, "#aab2b2", 0, .94, 0).box(.34, .3, .04, "#e2c35a", 0, .45, .31), .03); this.yard = {}; for (const k of ["miller", "coop", "own"]) this.yard[k] = { box: this.pool(box, 14), can: this.pool(can, 12) };
     this.kids = [0, 1, 2, 3, 4].map(i => { const o = M.person("kid" + i, .62); o.visible = false; this.scene.add(o); return o; }); this.seekers = new Map(); this.ring = new T.Mesh(new T.RingGeometry(1.15, 1.35, 32), new T.MeshBasicMaterial({ color: 0xfff3c4, side: T.DoubleSide, depthTest: false, transparent: true })); this.ring.rotation.x = -Math.PI / 2; this.ring.visible = false; this.ring.renderOrder = 9; this.scene.add(this.ring);
   }
-  yardAt(k) { return k === "miller" ? [PLACE.mill[0] + 6.2, PLACE.mill[1] - 2, PLACE.mill[0] + 6.4, PLACE.mill[1] + 1] : k === "coop" ? [PLACE.coop[0] - 12, PLACE.coop[1] + 2.5, PLACE.coop[0] - 11.8, PLACE.coop[1] + 6] : [PLACE.own[0] + 5.6, PLACE.own[1] + 1.4, PLACE.own[0] + 5.7, PLACE.own[1] - 1.5]; }
+  yardAt(k) { return k === "miller" ? [PLACE.mill[0] + 5.3, PLACE.mill[1] - 3.3, PLACE.mill[0] + 5.2, PLACE.mill[1] - 1.4] : k === "coop" ? [PLACE.coop[0] - 12, PLACE.coop[1] + 2.5, PLACE.coop[0] - 11.8, PLACE.coop[1] + 6] : [PLACE.own[0] + 5.6, PLACE.own[1] + 1.4, PLACE.own[0] + 5.7, PLACE.own[1] - 1.5]; }
   /* crates and cans outside are as solid as walls, as far as they reach */
   inYard(k, a, b) { const y = this.yard[k], [x, z, cx, cz] = this.yardAt(k), set = (o, x, z, n, w, dx, dz, hw, hd) => { const c = Math.min(n, w) - 1, r = n > w ? 1 : 0; o[0] = x + c * dx / 2; o[1] = z + r * dz / 2; o[3] = n ? hw + c * dx / 2 : -9; o[4] = hd + r * dz / 2; }; if (!y.solid) { y.solid = [0, 1].map(() => [0, 0, 0, -9, 0, 1, "crates"]); this.solid.push(...y.solid); } set(y.solid[0], x, z, Math.min(a, 14), 4, 1.25, .95, .55, .38); set(y.solid[1], cx, cz, Math.min(b, 12), 6, .72, .8, .32, .32); }
   heaps() {
@@ -812,7 +812,7 @@ lagarLight(day);
   }
   lie(x, z) { return ground(x, z); }
   /* setts or plaster under your feet: the square, the city and the road in and near them */
-  paved(x, z) { if (inCity(x, z)) return true; const q = onRoad(x, z); if (q.d < 2.6) { const s = along(x, z); return s < 58 || s > STOP.mill - 5; } return Math.hypot((x - TOP[0]) / 1.18, z - TOP[1]) < TOP[2] * .52; }
+  paved(x, z) { if (inCity(x, z)) return true; const q = onRoad(x, z); if (q.d < 2.6) { const s = along(x, z); return s < 58 || s > STOP.mill - 14; } return Math.hypot((x - TOP[0]) / 1.18, z - TOP[1]) < TOP[2] * .52; }
   /* clouds of dust behind the wheels, soft chimney smoke, fluttering olive leaves, and footprints/tracks */
   /* boot: x, z is the body, and the foot has just come down `ahead` metres in front of it. side: 1 left, -1 right */
   stepPrint(x, z, ang, side = 1, kind = "boot", ahead = 0) {
