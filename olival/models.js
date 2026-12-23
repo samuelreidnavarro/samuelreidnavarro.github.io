@@ -1,6 +1,6 @@
 /* Olival: every model, built from simple shapes with a colour on each. Drawn with three flat tones and an ink line. */
-import * as T from "./three.min.js?v=61";
-import { h2, height, bend, TER } from "./map.js?v=61";
+import * as T from "./three.min.js?v=62";
+import { h2, height, bend, TER } from "./map.js?v=62";
 
 const CEL3 = new Uint8Array([92, 92, 92, 255, 178, 178, 178, 255, 255, 255, 255, 255, 255, 255, 255, 255]);
 const CEL4 = new Uint8Array([88, 88, 88, 255, 152, 152, 152, 255, 214, 214, 214, 255, 255, 255, 255, 255]);
@@ -74,8 +74,10 @@ vec3 surface(vec3 c){
   if(e>edge) discard; return o;`];
 export const CONTOUR = 2.4;
 export const VERGE = { value: new T.Color("#8da158") }; /* the grass on the road follows the season */
+/* what is turned away from the sun is in the shade in any case: asking the shadow map there only draws stripes */
+const SHADE = "#include <shadowmap_pars_fragment>\n#if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0\n#define getShadow(a,b,c,d,e,f) (getShadow(a,b,c,d,e,f)*smoothstep(.0,.14,dot(geometryNormal,directLight.direction)))\n#endif";
 export function textured(m, kind) {
-  const was = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { was && was.call(m, s, r); s.vertexShader = s.vertexShader.replace("void main() {", "varying vec3 sP; varying vec3 sN;\nvoid main() {\n sP = position; sN = normal;"); s.fragmentShader = s.fragmentShader.replace("void main() {", SURFACE.replace("varying vec3 sP;", "#define CONTOUR " + CONTOUR.toFixed(1) + "\nvarying vec3 sP;") + KIND[kind] + "\n  return c*clamp(k,.45,1.5);\n}\nvoid main() {").replace("#include <color_fragment>", "#include <color_fragment>\n diffuseColor.rgb = surface(diffuseColor.rgb);"); };
+  const was = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { was && was.call(m, s, r); s.vertexShader = s.vertexShader.replace("void main() {", "varying vec3 sP; varying vec3 sN;\nvoid main() {\n sP = position; sN = normal;"); s.fragmentShader = s.fragmentShader.replace("#include <shadowmap_pars_fragment>", SHADE).replace("void main() {", SURFACE.replace("varying vec3 sP;", "#define CONTOUR " + CONTOUR.toFixed(1) + "\nvarying vec3 sP;") + KIND[kind] + "\n  return c*clamp(k,.45,1.5);\n}\nvoid main() {").replace("#include <color_fragment>", "#include <color_fragment>\n diffuseColor.rgb = surface(diffuseColor.rgb);"); };
   if (kind === 1) { const go = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { go(s, r); s.vertexShader = "attribute float grove; varying float sG;\n" + s.vertexShader.replace("sP = position;", "sP = position; sG = grove;"); s.fragmentShader = "varying float sG;\n" + s.fragmentShader; }; }
   if (kind === 6) { const go = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { go(s, r); s.uniforms.uVerge = VERGE; s.uniforms.uGrass = { value: 1 }; s.vertexShader = "attribute vec4 lane; varying vec4 sR;\n" + s.vertexShader.replace("sP = position;", "sP = position; sR = lane;"); s.fragmentShader = "varying vec4 sR; uniform vec3 uVerge; uniform float uGrass;\n" + s.fragmentShader; }; }
   const key = m.customProgramCacheKey ? m.customProgramCacheKey.bind(m) : () => ""; m.customProgramCacheKey = () => key() + "|surface" + kind; return m;

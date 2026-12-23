@@ -1,12 +1,12 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.min.js?v=61";
-import * as D from "./models.js?v=61";
-import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad } from "./map.js?v=61";
-import { RIDE, HOUSES, KID, KG } from "./sim.js?v=61";
-import * as M from "./people.js?v=61";
-import { donkey, trot } from "./donkey.js?v=61";
-import { Room, ROOMS } from "./rooms.js?v=61";
-import { BigTree, farTree, N, U } from "./bigtree.js?v=61";
+import * as T from "./three.min.js?v=62";
+import * as D from "./models.js?v=62";
+import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad } from "./map.js?v=62";
+import { RIDE, HOUSES, KID, KG } from "./sim.js?v=62";
+import * as M from "./people.js?v=62";
+import { donkey, trot } from "./donkey.js?v=62";
+import { Room, ROOMS } from "./rooms.js?v=62";
+import { BigTree, farTree, N, U } from "./bigtree.js?v=62";
 const PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = 600; /* olives drawn on a full tree: far away, and within the render distance */
 export const SIGHT = [12, 28, 60, 1e4];
@@ -749,7 +749,9 @@ export class World {
     /* position global shadow caster cleanly along the active sun or moon direction */
     const c = this.look, d = 110, elev = Math.max(.24, active.y), horiz = Math.hypot(active.x, active.z) || 1, hScale = Math.sqrt(Math.max(0, 1 - elev * elev)) / horiz;
     const R = this.eye ? (this.gfx && this.gfx.shadow === 3 ? 52 : 36) : clamp(c.d * .6 + (c.pitch < .5 ? 8 : 0), 13, 102);
-    this.sun.position.set(c.x + active.x * hScale * d, c.y0 + elev * d, c.z + active.z * hScale * d); this.sun.target.position.set(c.x, c.y0, c.z);
+    /* the shadow map moves in whole dots, so that the edges of shadows do not crawl while you walk */
+    const lx = active.x * hScale, lz = active.z * hScale, lh = Math.hypot(lx, lz) || 1, dot = 2 * R / this.sun.shadow.mapSize.x, rx = lz / lh, rz = -lx / lh, ux = -elev * lx / lh, uz = -elev * lz / lh, au = c.x * rx + c.z * rz, av = c.x * ux + c.y0 * lh + c.z * uz, du = Math.round(au / dot) * dot - au, dv = Math.round(av / dot) * dot - av, tx = c.x + rx * du + ux * dv, ty = c.y0 + lh * dv, tz = c.z + rz * du + uz * dv;
+    this.sun.position.set(tx + lx * d, ty + elev * d, tz + lz * d); this.sun.target.position.set(tx, ty, tz);
     const q = this.sun.shadow.camera; if (q.right !== R) { q.left = q.bottom = -R; q.right = q.top = R; q.near = 1; q.far = 290; q.updateProjectionMatrix(); }
   }
   /* light on the ground in front of you at night: two headlights, or a lantern. A sheet that lies on the land */

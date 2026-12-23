@@ -1,11 +1,11 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.min.js?v=61";
-import * as M from "./people.js?v=61";
-import * as D from "./models.js?v=61";
-import { keepers } from "./npc.js?v=61";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground } from "./map.js?v=61";
-import { JOBS, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=61";
+import * as T from "./three.min.js?v=62";
+import * as M from "./people.js?v=62";
+import * as D from "./models.js?v=62";
+import { keepers } from "./npc.js?v=62";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground } from "./map.js?v=62";
+import { JOBS, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=62";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -337,7 +337,7 @@ export function walker(c) {
     document.body.classList.toggle("driving", !!r);
     $("vw").textContent = me.first ? "First person" : "Third person";
     const hud = r && !quiet ? (() => { const d = RIDE[r.kind], loadTxt = rob > 0 && rkg < 1 ? `${rob}/${d.oil} bottles` : rkg > 0 && rob > 0 ? `${rkg} kg · ${rob} btl` : `${rkg}/${d.cap} kg`; return `<div class="drivehud"><b>${esc(r.name)}</b><span>${spd} km/h</span><span>${loadTxt}</span></div>`; })() : "";
-    $("wdo").innerHTML = `${hud}${me.ride && !quiet ? `<button class="btn quiet" data-w="horn">${kb("H")}${ridden() && ridden().kind === "donkey" ? "Hee-haw" : "Horn"}</button>` : ""}${txt ? `<button class="btn" data-w="use">${kb("E")}${esc(txt)}</button>` : ""}${two ? `<button class="btn quiet" data-w="more">${kb("F")}${esc(two)}</button>` : ""}${(l || box()) && !quiet ? `<button class="btn quiet" data-w="down">${kb("Q")}Put down ${!l ? "the bottles" : count() === 1 ? "the bucket" : count() + " buckets"}</button>` : ""}`; $("whelp").hidden = !!(txt || l || box() || talk || touch || me.told);
+    $("wdo").innerHTML = `${hud}${me.ride && !quiet ? `<button class="btn quiet" data-w="horn">${kb("H")}${ridden() && ridden().kind === "donkey" ? "Hee-haw" : "Horn"}</button>` : ""}${txt ? `<button class="btn" data-w="use">${kb("E")}${esc(txt)}</button>` : ""}${two ? `<button class="btn quiet" data-w="more">${kb("F")}${esc(two)}</button>` : ""}${(l || box()) && !quiet ? `<button class="btn quiet" data-w="down">${kb("Q")}Put down ${!l ? "the bottles" : count() === 1 ? "the bucket" : count() + " buckets"}</button>` : ""}`; $("whelp").hidden = !!(txt || two || l || box() || talk || touch || me.told);
   }
   const press = k => { if (k === "use") use(); else if (k === "more") use(true); else if (k === "down") putDown(); else if (k === "horn") horn(); else if (k === "jump") jump(); };
   /* an iPhone sends no click for a second finger, so fingers act at once when they land, and the click that would follow is stopped */
