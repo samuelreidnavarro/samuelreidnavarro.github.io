@@ -1,11 +1,11 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.min.js?v=55";
-import * as M from "./people.js?v=55";
-import * as D from "./models.js?v=55";
-import { keepers } from "./npc.js?v=55";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground } from "./map.js?v=55";
-import { JOBS, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=55";
+import * as T from "./three.min.js?v=56";
+import * as M from "./people.js?v=56";
+import * as D from "./models.js?v=56";
+import { keepers } from "./npc.js?v=56";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground } from "./map.js?v=56";
+import { JOBS, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=56";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -189,7 +189,8 @@ export function walker(c) {
     const o = body, u = o.userData, t = W.t, load = hands(), n = count(), r = ridden(); let p, prop = "";
     if (me.busy) { const b = me.busy; b.t += dt; const k = Math.min(1, b.t / b.len); if (b.k === "lift") { p = M.bend(o, k); if (k > .5 && !b.done) { b.done = true; b.fn(); } if (n && k > .5) prop = "hands"; } else if (b.k === "tip") { prop = "tip"; const h = M.tip(o, k); p = h.p; tipping(o, h, k, b); } else if (b.k === "hack") { p = hacking(o, b, dt); prop = "hoe"; } else if (b.k === "sleep") p = dozing(o, b, dt); else if (b.k === "shift") { p = M.toil(o, t * 1.6); shifting(b, dt); } if (k >= 1) { if (!b.done && b.fn) b.fn(); if (me.busy === b) me.busy = null; shown = ""; } }
     else if (r) p = r.kind === "donkey" ? M.mount(o, t, me.v) : M.sit(o, t, 1); else if (n) { prop = "hands"; } else if (talk) p = M.talk(o, t, true); else if (me.y > floor(me.x, me.z) + .14) { p = M.stand(t, o); p[17] = .34; p[18] = .16; p[19] = -.1; p[21] = .22; p[22] = -.22; p[23] = .5; p[10] = -.42; p[13] = .42; p[11] = p[14] = 1.15; p[6] = .12; } else p = me.v > .3 ? M.walk(o, me.v) : M.stand(t, o);
-    if (prop === "hands") { const v = talk || me.busy ? 0 : me.v; if (n > 2) { const g = W.prop(o, "yoke", D.yoke), q = p || M.yoke(o, v); g.position.set(0, 1.52 + (u.p[1] - .93), -.02); g.rotation.z = Math.sin(u.step * 6.283) * .05; g.userData.b.forEach((b, i) => { b.visible = i === 0 || i === 3 || n === 4 || i === 2; b.rotation.x = Math.sin(u.step * 12.566 + i) * (v > .3 ? .1 : .02); b.position.y = -.95 + (v > .3 ? Math.sin(u.step * 12.566 + i) * .03 : 0); }); p = q; } else { p = p || M.buckets(o, v, n); W.pails(o, load.kg / 20, v > .3, n); } } else if (prop !== "tip" && prop !== "hoe") W.prop(o, "");
+    if (!me.busy && !r && !n && !me.first && (talk ? talk.call : c.reading())) { p = M.ring(o, t, !!talk); prop = "cell"; const g = W.prop(o, "cell", D.cell), h = u.hands[1]; g.position.set(h.x, h.y + .05, h.z + (talk ? 0 : .03)); g.rotation.set(talk ? .15 : -.75, talk ? 1.35 : 0, 0); }
+    if (prop === "hands") { const v = talk || me.busy ? 0 : me.v; if (n > 2) { const g = W.prop(o, "yoke", D.yoke), q = p || M.yoke(o, v); g.position.set(0, 1.52 + (u.p[1] - .93), -.02); g.rotation.z = Math.sin(u.step * 6.283) * .05; g.userData.b.forEach((b, i) => { b.visible = i === 0 || i === 3 || n === 4 || i === 2; b.rotation.x = Math.sin(u.step * 12.566 + i) * (v > .3 ? .1 : .02); b.position.y = -.95 + (v > .3 ? Math.sin(u.step * 12.566 + i) * .03 : 0); }); p = q; } else { p = p || M.buckets(o, v, n); W.pails(o, load.kg / 20, v > .3, n); } } else if (prop !== "tip" && prop !== "hoe" && prop !== "cell") W.prop(o, "");
     /* landing cushion, turn banking, and subtle head-look toward nearby interest */
     if (!me.busy && !r && p) {
       if (me.land > 0) { const sq = Math.sin(me.land * Math.PI); p[1] -= sq * .12; p[3] += sq * .18; p[6] += sq * .12; }
@@ -244,11 +245,17 @@ export function walker(c) {
   function back() { me.paused = false; W.shot = null; S.boss(true); if (body.userData.left) { [me.x, me.z] = body.userData.left; body.userData.left = null; me.y = floor(me.x, me.z); me.a = body.rotation.y; me.yaw = angle(me.a + Math.PI); } me.room = inRoom(); body.visible = true; W.prop(body, ""); $("walk").hidden = false; shown = ""; eye(true); }
 
   /* ---- talking ---- */
-  function open(w, k, txt) {
-    talk = { w, k, step: "", txt: txt || hello(w, k) }; S.talking = k === "ride" || k === "home" || k === "mirror" ? 0 : w.id; free(); play("note"); draw(); const o = who(); if (o && !me.ride) me.aim = Math.atan2(me.x - o.position.x, me.z - o.position.z) + (me.first ? 0 : me.room ? .35 : .62);
+  function open(w, k, txt, call) {
+    talk = { w, k, call, step: "", txt: txt || hello(w, k) }; S.talking = call || k === "ride" || k === "home" || k === "mirror" ? 0 : w.id; free(); play("note"); draw(); const o = who(); if (o && !me.ride) me.aim = Math.atan2(me.x - o.position.x, me.z - o.position.z) + (me.first ? 0 : me.room ? .35 : .62);
   }
-  const who = () => ({ worker: () => W.people.get(talk.w.id), seek: () => W.seekers.get(talk.w.id), folk: () => W.crowd.get(talk.w.id), npc: () => ({ position: talk.w }) }[talk.k] || (() => null))();
-  function bye() { if (!talk) return; talk = null; S.talking = 0; $("talk").hidden = true; document.body.classList.remove("talking"); me.aim = undefined; shown = ""; }
+  const who = () => talk.call ? null : ({ worker: () => W.people.get(talk.w.id), seek: () => W.seekers.get(talk.w.id), folk: () => W.crowd.get(talk.w.id), npc: () => ({ position: talk.w }) }[talk.k] || (() => null))();
+  function bye(off) { if (!talk) return; const call = talk.call && !off; talk = null; S.talking = 0; $("talk").hidden = true; document.body.classList.remove("talking"); me.aim = undefined; shown = ""; if (call) c.hungUp(); }
+  /* the same talk over the phone: wherever they are, whatever they do */
+  function call(id) {
+    const w = S.s.workers.find(w => w.id === id); if (!w || talk || me.paused || !me.on) return; let t = "";
+    if (w.st === "nap") { S.wake(id); S.feel(w, -.03); t = "What? Yes! I am awake. I was only looking for a net."; } else if (S.hour > 22 || S.hour < 5.5) { S.feel(w, -.04); t = pick(["Boss? Do you know what time it is?", "Is something on fire? No? Then why do you call?"]); }
+    me.v = 0; open(w, "worker", t, 1);
+  }
   function hello(w, k) {
     if (k === "seek") return `${w.about} Looking for work, yes. ${eur(w.wage, 0)} a day.`; if (k === "folk") return w.st === "leave" && w.has ? "I just bought some. My kitchen smells of it already." : pick(STRANGER); if (k === "kid") return S.kidAge(w) < 5 ? "…" : pick(["Catch me!", "When can I help?", "The donkey bit my hat."]);
     const m = S.mood(w); if (m < .42) return pick(SOUR); if (m > .85 && Math.random() < .6) return pick(GLAD); return pick(HELLO[w.name] || HELLO[w.kid ? "kid" : w.kind] || HELLO.local);
@@ -262,7 +269,7 @@ export function walker(c) {
     if (k === "seek") { const no = S.why(w); return [...LINE.map(j => [`${DO[j]}${dots(w, j)}${heads(S.crew(j).first)}`, () => take(j), !!no, "a", ""]), ...LINE.map(j => [`${DO[j]}${heads(S.crew(j).also)}`, () => {}, true, "b", ""]), ["Not today.", bye]]; }
     if (k === "folk") return [...(w.st === "stroll" || w.st === "leave" && !w.has ? [["Come and try my oil.", () => { if (w.st === "leave") { w.st = "come"; w.called = 1; } else S.call(w.id); say2(pick(["Why not?", "Only a small bottle, then.", "If it is as good as they say."])); }]] : []), ["Good day.", bye]]; if (k === "kid") return [["Play nicely.", bye]];
     if (step === "gone") return [["Goodbye.", bye]];
-    const rd = w.st === "drive" && S.s.rides.find(r => r.id === w.ride);
+    const rd = !talk.call && w.st === "drive" && S.s.rides.find(r => r.id === w.ride);
     const one = S.first(w), lead = JOBS[one].kid, soon = () => { talk.step = ""; }, r2 = "talk-red";
     /* always the same buttons in the same places: first job, second job, what you say, goodbye. What only sometimes makes sense stands above them. */
     const first = j => { if (j === one) return say2(`${DOING[j]} is what I do, boss.`); S.setJob(w.id, j); say2(j === "drive" && !S.has(w, "drive") ? "All right. " + S.idleWhy(w) : pick(["Good, a change.", "All right, I will do that.", "If you think I can."])); };
@@ -271,16 +278,16 @@ export function walker(c) {
       ...LINE.map(j => [`${DO[j]}${dots(w, j)}${heads(S.crew(j).first)}`, () => first(j), false, "a", j === one ? "on" : ""]),
       ...LINE.map(j => [`${DO[j]}${heads(S.crew(j).also)}`, () => second(j), lead || j === one, "b", j === w.also ? "on" : ""]),
       ...(step === "fire" ? [["Yes. Take your things.", () => { const n = w.name; S.fire(w.id); play("knock"); talk.step = "gone"; talk.txt = pick(GONE); say(`${n} no longer works for you. The others saw it.`); }, false, "x", r2], ["No, stay.", () => { soon(); talk.txt = "You scared me."; }, false, "x"]] : [
-        ...(w.job === "press" && ["work", "tocar", "tohop"].includes(w.st) ? K.helper(talk) : []),
+        ...(!talk.call && w.job === "press" && ["work", "tocar", "tohop"].includes(w.st) ? K.helper(talk) : []),
         ...(rd ? [[`I will take ${the(rd)} from here.`, () => { bye(); mount(rd); }]] : []),
-        ...(w.job === "sell" && w.st === "work" ? [["Let me stand here for a while.", () => { bye(); if (S.s.market.stock < 1) say("There is no oil on the stall."); else play_("market", w.stall || 0); }]] : []),
+        ...(!talk.call && w.job === "sell" && w.st === "work" ? [["Let me stand here for a while.", () => { bye(); if (S.s.market.stock < 1) say("There is no oil on the stall."); else play_("market", w.stall || 0); }]] : []),
         ...(w.job === "pick" && w.any !== S.day ? [["Pick olives now, ripe or not.", () => { w.any = S.day; if (w.st === "idle") w.t = 0; const t = S.find(w); say2(t ? "If you say so. I am on my way." : S.hour > S.stop - .3 || S.hour < S.start ? "Now? The working day is over, boss. You can make it longer in the notebook." : "There is nothing on the trees, boss."); }]] : [])].map(o => [o[0], o[1], o[2], "x"])),
       ["Well done.", () => { const r = S.thank(w.id); say2(pick(r === "again" ? ENOUGH : THANKS)); play("award"); }, false, "c"],
       ["Work harder!", () => { const r = S.harder(w.id); say2(pick(r === "again" ? AGAIN : r === "angry" ? ANGRY : PUSHED)); play("knock"); }, false, "c"],
       ...(w.kid ? ["lead", "office"].map(j => [j === "lead" ? "Cheer the others" : "Manage the farm", () => first(j), false, "c", j === one ? "on" : ""]) : [
         ["A raise <i>€2 a day</i>", () => { S.raise(w.id); say2(pick(RICHER)); play("sell"); }, false, "c"],
-        ["Let go", () => { talk.step = "fire"; talk.txt = S.mood(w) > .6 ? "Me? But I like it here." : "Are you serious?"; }, w.kind === "family" || step === "fire", "c"]]),
-      ["Carry on.", bye]
+        [talk.call ? "Let go <i>face to face</i>" : "Let go", () => { talk.step = "fire"; talk.txt = S.mood(w) > .6 ? "Me? But I like it here." : "Are you serious?"; }, w.kind === "family" || step === "fire" || !!talk.call, "c"]]),
+      [talk.call ? "Hang up" : "Carry on.", () => bye()]
     ];
   }
   const say2 = t => { if (talk) { talk.txt = t; talk.step = ""; } };
@@ -291,9 +298,9 @@ export function walker(c) {
     /* the last option is always the way out and always lies at the bottom; everything is measured from the bottom, so a long answer never moves a button */
     const low = {}, last = talk.o.length - 1; talk.o.forEach((o, i) => { if (i < last) (low[o[3] || ""] = low[o[3] || ""] || []).push(i); });
     const btn = (i, cls = "") => { const o = talk.o[i]; return `<button data-t="${i}" class="${cls} ${o[4] || ""}" ${o[4] === "on" ? 'aria-pressed="true"' : ""} ${o[2] ? "disabled" : ""}>${touch || i > 9 ? "" : `<kbd>${(i + 1) % 10}</kbd>`}<span>${o[0]}</span></button>`; }, row = (g, cls) => low[g] ? `<div class="${cls}">${low[g].map(i => btn(i)).join("")}</div>` : "";
-    el.classList.toggle("work", !!low.a); el.innerHTML = `<div class="top"><header>${known ? `<img class="pic" src="${face(w)}" alt="">` : ""}<div><b>${esc(k === "folk" ? "Somebody from the village" : w.name)}</b><span>${mine ? `<u id="tdo">${doing(w)}</u> ${w.kid ? "Your child" : `${eur(S.wage(w))} a day`}, ${moodWord(m)}${w.push > S.s.t ? ", hurrying" : ""}.` : k === "seek" ? `${FOLK[w.kind].name}, ${w.age}` : k === "kid" ? S.kidAge(w) + " years old" : k === "npc" ? K.sub(w.room) : k === "ride" ? RIDE[w.r.kind].name : ""}</span>${mine ? `<i class="bar ${m < .42 ? "out" : ""}"><u style="width:${m * 100}%"></u></i>` : ""}</div><button class="x" data-t="x" aria-label="Close">×</button></header><p>${esc(talk.txt)}</p>${low.a ? `${row("x", "opts")}</div><div class="fix">${row("c", "opts say")}<div class="jobs"><h4>${k === "seek" ? S.why(w) || `Hire them. First job${FOLK[w.kind].fee ? ` <i>${eur(FOLK[w.kind].fee, 0)} to start</i>` : ""}` : "First job"}</h4>${row("a", "five")}<h4>Second job <i>${k === "seek" ? "once they work for you" : w.also ? "tap again for none" : "when the first is done"}</i></h4>${row("b", "five")}</div>` : `${row("", "opts")}</div><div class="fix">`}${btn(talk.o.length - 1, "leave")}</div>`; el.hidden = false; document.body.classList.add("talking"); if (seen !== talk.w) { seen = talk.w; el.firstChild.scrollTop = 0; }
+    el.classList.toggle("work", !!low.a); el.innerHTML = `<div class="top"><header>${known ? `<img class="pic" src="${face(w)}" alt="">` : ""}<div><b>${esc(k === "folk" ? "Somebody from the village" : w.name)}</b><span>${mine ? `${talk.call ? "On the phone. " : ""}<u id="tdo">${doing(w)}</u> ${w.kid ? "Your child" : `${eur(S.wage(w))} a day`}, ${moodWord(m)}${w.push > S.s.t ? ", hurrying" : ""}.` : k === "seek" ? `${FOLK[w.kind].name}, ${w.age}` : k === "kid" ? S.kidAge(w) + " years old" : k === "npc" ? K.sub(w.room) : k === "ride" ? RIDE[w.r.kind].name : ""}</span>${mine ? `<i class="bar ${m < .42 ? "out" : ""}"><u style="width:${m * 100}%"></u></i>` : ""}</div><button class="x" data-t="x" aria-label="Close">×</button></header><p>${esc(talk.txt)}</p>${low.a ? `${row("x", "opts")}</div><div class="fix">${row("c", "opts say")}<div class="jobs"><h4>${k === "seek" ? S.why(w) || `Hire them. First job${FOLK[w.kind].fee ? ` <i>${eur(FOLK[w.kind].fee, 0)} to start</i>` : ""}` : "First job"}</h4>${row("a", "five")}<h4>Second job <i>${k === "seek" ? "once they work for you" : w.also ? "tap again for none" : "when the first is done"}</i></h4>${row("b", "five")}</div>` : `${row("", "opts")}</div><div class="fix">`}${btn(talk.o.length - 1, "leave")}</div>`; el.hidden = false; document.body.classList.add("talking"); if (seen !== talk.w) { seen = talk.w; el.firstChild.scrollTop = 0; }
   }
-  let seen = null; $("talk").addEventListener("click", e => { const b = e.target.closest("[data-t]"); if (!b) return; if (b.dataset.t === "x") bye(); else choose(+b.dataset.t); });
+  let seen = null; $("talk").addEventListener("click", e => { const b = e.target.closest("[data-t]"); if (!b) return; if (b.dataset.t === "x") bye(true); else choose(+b.dataset.t); });
 
   /* ---- buttons, keys and fingers ---- */
   function ui() {
@@ -324,7 +331,7 @@ export function walker(c) {
   const fingers = new Map(); let gap = 0;
 
   return {
-    get on() { return !!me.on && !me.paused; }, me, start, use, view, choose, look, bye, free, mount, get talk() { return talk; }, get near() { return near; }, get more() { return more; }, get ride() { return ridden(); },
+    get on() { return !!me.on && !me.paused; }, me, start, use, view, call, choose, look, bye, free, mount, get talk() { return talk; }, get near() { return near; }, get more() { return more; }, get ride() { return ridden(); },
     /* a finger or the mouse on the picture; two fingers come closer or go further away */
     down(e) { fingers.set(e.pointerId, [e.offsetX, e.offsetY]); if (fingers.size > 1) { gap = 0; looking = null; return; } looking = { id: e.pointerId, x: e.offsetX, y: e.offsetY, m: 0, t: e.timeStamp }; },
     move(e) { if (fingers.has(e.pointerId)) fingers.set(e.pointerId, [e.offsetX, e.offsetY]); if (fingers.size > 1) { const [a, b] = [...fingers.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (gap) zoom(gap / d); gap = d; return; } if (!looking || looking.id !== e.pointerId || locked) return; const dx = e.offsetX - looking.x, dy = e.offsetY - looking.y; looking.m += Math.hypot(dx, dy); looking.x = e.offsetX; looking.y = e.offsetY; turn(dx * (touch ? 1.5 : 1.2), dy * (touch ? 1.4 : 1.2)); },

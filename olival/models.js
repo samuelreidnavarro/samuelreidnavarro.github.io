@@ -1,6 +1,6 @@
 /* Olival: every model, built from simple shapes with a colour on each. Drawn with three flat tones and an ink line. */
-import * as T from "./three.min.js?v=55";
-import { h2, height, bend, TER } from "./map.js?v=55";
+import * as T from "./three.min.js?v=56";
+import { h2, height, bend, TER } from "./map.js?v=56";
 
 const CEL3 = new Uint8Array([92, 92, 92, 255, 178, 178, 178, 255, 255, 255, 255, 255, 255, 255, 255, 255]);
 const CEL4 = new Uint8Array([88, 88, 88, 255, 152, 152, 152, 255, 214, 214, 214, 255, 255, 255, 255, 255]);
@@ -329,6 +329,7 @@ export const vehicle = (k, v = 0) => ({ tractor, ape, pickup, van, truck, jeep, 
 /* boxes of bottles that can stand on anything */
 export const bottles = n => crate(n);
 export function car(v) { const g = new T.Group(), c = ["#d9d3c4", "#a43d32", "#50708c", "#e0b84e", "#58725a"][v % 5], p = new Pile().box(1.2, .5, 2.4, c, 0, .62, 0).box(1.04, .46, 1.2, "#2d3e4a", 0, 1.08, -.1).box(1.06, .08, 1.1, c, 0, 1.34, -.1); g.add(mesh(p, .04)); g.add(new T.Mesh(new Pile().box(.18, .12, .06, "#fff", -.42, .64, 1.21).box(.18, .12, .06, "#fff", .42, .64, 1.21).geo(), lamp)); g.add(new T.Mesh(new Pile().box(.18, .11, .06, "#fff", -.42, .64, -1.21).box(.18, .11, .06, "#fff", .42, .64, -1.21).geo(), tail)); const wh = [], st = []; for (const q of [[-.56, .75, 1], [.56, .75, 1], [-.56, -.75, 0], [.56, -.75, 0]]) { const piv = new T.Group(); piv.position.set(q[0], .28, q[1]); const o = wheel(.28, .18, "#c9c9c9"); piv.add(o); g.add(piv); wh.push([o, .28]); if (q[2]) st.push(piv); } g.userData = { wheels: wh, steer: st }; return g; }
+export function cell() { return mesh(new Pile().box(.075, .16, .024, "#2b2f36", 0, 0, 0).box(.058, .1, .006, "#a9d3dc", 0, .018, -.014), .008, false); }
 export function bicycle() { const g = new T.Group(); for (const z of [-.55, .55]) { const w = new T.Mesh(new T.TorusGeometry(.36, .035, 5, 16), new T.MeshBasicMaterial({ color: 0x2a2a2e })); w.rotation.y = Math.PI / 2; w.position.set(0, .38, z); g.add(w); } g.add(mesh(new Pile().box(.05, .05, 1, "#a8432f", 0, .72, 0).box(.05, .5, .05, "#a8432f", 0, .6, -.2).box(.05, .6, .05, "#a8432f", 0, .72, .5).box(.6, .05, .05, "#3b3430", 0, 1.02, .5).box(.18, .06, .26, "#3b2f28", 0, .88, -.24), .02)); return g; }
 
 /* ---- houses: detailed cel-shaded Portuguese Douro architecture ---- */

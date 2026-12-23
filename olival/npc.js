@@ -1,7 +1,7 @@
 /* Olival: what you can say to the people behind the counters, and what you can do with a cart, a donkey or a bed.
    Every option is [text, what happens, disabled]. */
-import { ORDERS, PRESS, RIDE, HOUSES, TERRACE, STALL, COMB, LOANS, GEAR } from "./sim.js?v=55";
-import { PLACE } from "./map.js?v=55";
+import { ORDERS, PRESS, RIDE, HOUSES, TERRACE, STALL, COMB, LOANS, GEAR, PHONE } from "./sim.js?v=56";
+import { PLACE } from "./map.js?v=56";
 
 const pick = l => l[Math.floor(Math.random() * l.length)], sum = (l, f) => l.reduce((a, x) => a + f(x), 0), n0 = x => Math.floor(x + .01);
 const NO = ["Not today. Ask me again tomorrow.", "I have a family too, you know.", "Hm. No. But I like that you ask."], YES = ["You bargain like your grandmother. Fine.", "All right. But do not tell the others.", "Because it is you."], WORSE = ["That much? Now I feel insulted. It just got worse for you.", "Ha! For that joke you pay extra."], MAX = ["Lower than this I cannot go. Really.", "This is my last word, for good."], AGAIN = ["We talked about that today. Tomorrow is another day."];
@@ -48,7 +48,7 @@ export function keepers(c) {
   function tools(t) {
     const s = S.s, buy = (txt, x, fn, no) => [`${txt}${i(no || eur(x, 0))}`, () => { fn(); c.sound("buy"); }, !!no || !S.can(x)];
     return [buy(`A shaker${s.combs ? ", one more" : ""}`, COMB, () => { c.ACT.comb(); t.txt = "Hook it on a limb and hold on tight. One picker uses one, or you yourself."; }, s.combs >= 8 ? "you have enough" : ""),
-      ...["nets", "boots"].map(k => buy(GEAR[k].name, GEAR[k].price, () => { S.buyGear(k); t.txt = GEAR[k].text; }, S.owns(k) ? "yours already" : "")), ["Até logo.", c.bye]];
+      ...["nets", "boots"].map(k => buy(GEAR[k].name, GEAR[k].price, () => { S.buyGear(k); t.txt = GEAR[k].text; }, S.owns(k) ? "yours already" : "")), [`A cell phone${i(s.phone ? "yours already" : eur(PHONE, 0))}`, () => { if (!S.buyPhone()) return; c.sound("ring"); t.txt = "The numbers of all your people are in it. Now you can call them from anywhere and give them other work."; }, !!s.phone || !S.can(PHONE)], ["Até logo.", c.bye]];
   }
   function bank(t) {
     const info = S.loanInfo();

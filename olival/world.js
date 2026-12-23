@@ -1,12 +1,12 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.min.js?v=55";
-import * as D from "./models.js?v=55";
-import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, CITY, END, WEST, STREET, inCity, VLANE, inWest } from "./map.js?v=55";
-import { RIDE, HOUSES, KID, KG } from "./sim.js?v=55";
-import * as M from "./people.js?v=55";
-import { donkey, trot } from "./donkey.js?v=55";
-import { Room, ROOMS } from "./rooms.js?v=55";
-import { BigTree, farTree, N, U } from "./bigtree.js?v=55";
+import * as T from "./three.min.js?v=56";
+import * as D from "./models.js?v=56";
+import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, CITY, END, WEST, STREET, inCity, VLANE, inWest } from "./map.js?v=56";
+import { RIDE, HOUSES, KID, KG } from "./sim.js?v=56";
+import * as M from "./people.js?v=56";
+import { donkey, trot } from "./donkey.js?v=56";
+import { Room, ROOMS } from "./rooms.js?v=56";
+import { BigTree, farTree, N, U } from "./bigtree.js?v=56";
 const PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = 600; /* olives drawn on a full tree: far away, and within the render distance */
 export const SIGHT = [12, 28, 60, 1e4];

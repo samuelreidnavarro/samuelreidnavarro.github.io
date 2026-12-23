@@ -1,7 +1,7 @@
 /* Olival: the people. One skinned body each, with a face, clothes and shoes. A pose says where hands, feet, hips and head
    should be, and the elbows and knees follow. Poses flow into each other. */
-import * as T from "./three.min.js?v=55";
-import { cloth, ink } from "./models.js?v=55";
+import * as T from "./three.min.js?v=56";
+import { cloth, ink } from "./models.js?v=56";
 const V = (x, y, z) => new T.Vector3(x, y, z), lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, sin = Math.sin, cos = Math.cos;
 
 /* bones: 0 hips 1 chest 2 head, then upper arm, forearm (left 3 4, right 5 6), then thigh, shin, foot (left 7 8 9, right 10 11 12), 13 the eyelids, 14 15 the toes */
@@ -296,4 +296,6 @@ export function sell(o, t) { const p = stand(t, o), f = (t * .16 + o.userData.ph
 export function toil(o, t) { const p = stand(t, o, 0), a = t * 2.6; p[10] = -.16; p[13] = .16; p[11] = 1.1 + .13 * sin(a); p[14] = 1.1 + .13 * sin(a + 3.14); p[12] = .4 + .1 * cos(a); p[15] = .4 + .1 * cos(a + 3.14); p[3] = .12; p[6] = .12; p[8] = .12; p[7] = .12 * sin(a); return p; }
 export function drink(o, t) { const p = stand(t, o), f = (t * .11 + o.userData.ph) % 1, w = smooth(f * 9) * (1 - smooth((f - .24) * 11)); p[13] = lerp(.24, .05, w); p[14] = lerp(1.12, 1.72, w); p[15] = lerp(.34, .25, w); p[8] -= .28 * w; p[10] = -.27; p[11] = 1.02; p[12] = -.02; return p; }
 export function cheer(o, t) { const p = stand(t, o, 0), c = Math.abs(sin(t * 6)); p[1] += .03 * c; for (const i of [10, 13]) { const s = i === 10 ? -1 : 1; p[i] = s * (.04 + .16 * c); p[i + 1] = 1.42 + .06 * c; p[i + 2] = .38; } p[8] = -.08; return p; }
+/* a phone in the right hand: at the ear, or in front of you to look at it */
+export function ring(o, t, ear) { const p = stand(t, o, 0); if (ear) { p[13] = .15; p[14] = 1.6; p[15] = .1; p[7] = -.12; p[8] = .03 * sin(t * 1.7); } else { p[13] = .1; p[14] = 1.24; p[15] = .36; p[8] = .34; p[9] = 0; } return p; }
 export function hold(o, t, v) { const p = v > .2 ? walk(o, v) : stand(t, o); p[13] = .36; p[14] = 1.18; p[15] = .16; return p; }
