@@ -1,12 +1,12 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.min.js?v=91";
-import * as D from "./models.js?v=91";
-import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, WALL, wallFoot, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=91";
-import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=91";
-import * as M from "./people.js?v=91";
-import { donkey, trot } from "./donkey.js?v=91";
-import { Room, ROOMS } from "./rooms.js?v=91";
-import { BigTree, farTree, N, U } from "./bigtree.js?v=91";
+import * as T from "./three.min.js?v=92";
+import * as D from "./models.js?v=92";
+import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, WALL, wallFoot, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=92";
+import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=92";
+import * as M from "./people.js?v=92";
+import { donkey, trot } from "./donkey.js?v=92";
+import { Room, ROOMS } from "./rooms.js?v=92";
+import { BigTree, farTree, N, U } from "./bigtree.js?v=92";
 const groundAt = height, PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = 600; /* olives drawn on a full tree: far away, and within the render distance */
 /* There are no settings for the picture (Samuel, 2026-12-23): it has every pixel of the screen and should run at 60 a second. Sun shadows only where there is a mouse */
@@ -244,7 +244,15 @@ export class World {
     /* the farm track beside the terraces */
     const z0 = TER.z + 2, l0 = TER.n * TER.step + 9.6; ribbon(s => [LANE + Math.sin(s * .13) * .22, z0 - s], l0, () => 0, (x, z) => height(x, z) + .02, () => 0);
     /* the iron arch bridge over the Douro */
-    const [BX, BZ] = BRIDGE, b = new D.Pile(), I = "#5f7480"; b.box(24, .5, 4.6, I, BX, 8.55, BZ); for (const z of [BZ - 2.2, BZ + 2.2]) { b.box(24, .1, .1, I, BX, 10.3, z); for (let i = 0; i <= 16; i++) b.box(.1, 1.1, .1, I, BX - 12 + i * 1.5, 9.75, z); let o = null; for (let i = 0; i <= 14; i++) { const a = i / 14 * Math.PI, q = [BX - Math.cos(a) * 10.5, .2 + Math.sin(a) * 7.6]; if (o) { const dx = q[0] - o[0], dy = q[1] - o[1]; b.box(Math.hypot(dx, dy) + .15, .5, .4, I, (q[0] + o[0]) / 2, (q[1] + o[1]) / 2, z, 0, 0, Math.atan2(dy, dx)); if (i < 14) b.box(.16, 8.4 - q[1], .16, I, q[0], (8.4 + q[1]) / 2, z); } o = q; } } b.box(2.4, 9.4, 5.4, "#cdbfa6", BX - 11.4, 4, BZ).box(2.4, 9.4, 5.4, "#cdbfa6", BX + 11.4, 4, BZ); this.scene.add(D.mesh(b, .05));
+    const b = new D.Pile(), I = "#5f7480", s0 = along(...BRIDGE), R = 12.6, n = 17;
+    /* it follows the road: at(d, o) is a point d metres past the middle and o to the side, with the height of the road there. The piece between two such points is a beam */
+    const at = (d, o) => { const q = road(s0 + d); return [q.x - q.dz * o, q.h, q.z + q.dx * o]; }, beam = (p, q, h, w, y, c = I, more = .06) => { const dx = q[0] - p[0], dy = q[1] - p[1], dz = q[2] - p[2], l = Math.hypot(dx, dz); b.box(Math.hypot(l, dy) + more, h, w, c, (p[0] + q[0]) / 2, (p[1] + q[1]) / 2 + y, (p[2] + q[2]) / 2, -Math.atan2(dz, dx), 0, Math.atan2(dy, l)); };
+    for (let i = 0; i < n; i++) beam(at(-R + i * 2 * R / n, 0), at(-R + (i + 1) * 2 * R / n, 0), .5, 4.7, -.33);
+    for (const o of [-2.25, 2.25]) {
+      for (let i = 0; i <= n; i++) { const p = at(-R + i * 2 * R / n, o); b.box(.1, 1.3, .1, I, p[0], p[1] + .5, p[2]); if (i < n) { const q = at(-R + (i + 1) * 2 * R / n, o); beam(p, q, .1, .1, 1.15); this.solid.push([(p[0] + q[0]) / 2, (p[2] + q[2]) / 2, -Math.atan2(q[2] - p[2], q[0] - p[0]), R / n + .1, .22, 10]); } }
+      let l = null; for (let i = 0; i <= 14; i++) { const a = i / 14 * Math.PI, d = -Math.cos(a) * 10.5, top = at(d, o), q = [top[0], .2 + Math.sin(a) * 7.6, top[2]]; if (l) { beam(l, q, .5, .4, 0, I, .15); if (i < 14) b.box(.16, top[1] - .4 - q[1], .16, I, q[0], (top[1] - .4 + q[1]) / 2, q[2]); } l = q; }
+    }
+    for (const d of [-11.4, 11.4]) { const p = at(d - 1.2, 0), q = at(d + 1.2, 0), y = Math.min(p[1], q[1]) - .2; b.box(2.4, y + .7, 5.4, "#cdbfa6", (p[0] + q[0]) / 2, (y - .7) / 2, (p[2] + q[2]) / 2, -Math.atan2(q[2] - p[2], q[0] - p[0])); } this.scene.add(D.mesh(b, .05));
   }
   walls() { /* dry stone walls: a face of loose stones (D.wallFace), heavy slabs along the top, and stones that have come down at the foot */
     const p = new D.Pile(), pos = [], nor = [], col = [], along = [], id = [], tint = ["#a89a84", "#97897a", "#b8aa92", "#8c8072", "#c2b59c", "#a5876a"], H = WALL + .17;
@@ -301,7 +309,6 @@ export class World {
     this.solid.push([L.shed[0], L.shed[1] - 1.7, 0, 2.75, .18, 2.8], [L.shed[0] - 2.7, L.shed[1], 0, .18, 1.75, 2.8], [L.shed[0] + 2.7, L.shed[1], 0, .18, 1.75, 2.8]);
     this.solid.push([L.house[0] - 5.7, L.house[1] + 1, 0, .9, .55, 1.4]); /* quinta pergola table */
     /* iron bridge guardrails so you never fall into the river */
-    this.solid.push([BRIDGE[0], BRIDGE[1] - 2.3, 0, 12.4, .22, 10], [BRIDGE[0], BRIDGE[1] + 2.3, 0, 12.4, .22, 10]);
     this.npc = Object.values(this.rooms).filter(r => r.host).map(r => r.host); this.npc.push({ id: "hhall", room: "hall", name: "Dona Amélia", x: L.hall[0], z: L.hall[1], a: .3 });
     const V = (x, z) => [x + VIL[0], z + VIL[1]]; this.block(this.put(D.church(), ...V(73, -23)), .5);
     const t = new D.Town(), col = ["#f5ede0", "#f0e1c4", "#f7f1e4", "#ebd9c5", "#f1d6c6", "#f2dfa6", "#dce5dc", "#e8c4b4"], trim = ["#3f6d9a", "#d9a441", "#a8432f", "#5e8a5a", "#5c6a72"], H = (x, z, ry, w, h, d, o) => { this.solid.push([x, z, ry, w / 2, d / 2, h]); t.house(x, height(x, z), z, ry, w, h, d, o); };
