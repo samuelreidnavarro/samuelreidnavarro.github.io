@@ -1,22 +1,23 @@
 /* Olival: the clock, the fingers and the panels. The farm is in sim.js, the picture in world.js. */
-import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB, STAMINA, BOT } from "./sim.js?v=93";
-import { World } from "./world.js?v=93";
-import { TER, PLACE, STOP, VIL, level, slot, height, riverAt, inCity, inWest, along, onRoad, LANE, LAND, newLand } from "./map.js?v=93";
-import { U } from "./bigtree.js?v=93";
-import * as M from "./people.js?v=93";
-import { donkey } from "./donkey.js?v=93";
-import * as D from "./models.js?v=93";
-import * as T from "./three.min.js?v=93";
-import { walker, moodWord } from "./walk.js?v=93";
-import { chart, NAMES } from "./chart.js?v=93";
-import { phone } from "./phone.js?v=93";
-import { report } from "./report.js?v=93";
-import { sky } from "./sky.js?v=93";
-import { pressing, selling } from "./games.js?v=93";
+import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB, STAMINA, BOT } from "./sim.js?v=94";
+import { World } from "./world.js?v=94";
+import { TER, PLACE, STOP, VIL, level, slot, height, riverAt, inCity, inWest, along, onRoad, LANE, LAND, newLand } from "./map.js?v=94";
+import { U } from "./bigtree.js?v=94";
+import * as M from "./people.js?v=94";
+import { donkey } from "./donkey.js?v=94";
+import * as D from "./models.js?v=94";
+import * as T from "./three.min.js?v=94";
+import { walker, moodWord } from "./walk.js?v=94";
+import { chart, NAMES } from "./chart.js?v=94";
+import { music } from "./music.js?v=94";
+import { phone } from "./phone.js?v=94";
+import { report } from "./report.js?v=94";
+import { sky } from "./sky.js?v=94";
+import { pressing, selling } from "./games.js?v=94";
 
-import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=93";
+import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=94";
 
-import * as cloud from "./cloud.js?v=93";
+import * as cloud from "./cloud.js?v=94";
 /* two farms: the free one, and the story of João Ribeiro */ const FARM = slotNow();
 const $ = id => document.getElementById(id), KEY = holdOf(FARM), eur = (x, d) => { const a = Math.abs(x), n = d === undefined ? (a < 100 ? 2 : 0) : d; return (x < 0 ? "−" : "") + "€" + a.toLocaleString("en", { minimumFractionDigits: n, maximumFractionDigits: n }); }, kg = x => Math.round(x) + " kg", li = x => (x < 10 ? x.toFixed(1) : Math.round(x)) + " L", pc = x => Math.round(x * 100) + "%", esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
 await cloud.begin(); /* with a code the farm may come from another device */
@@ -364,7 +365,8 @@ let tick = 0; function signs() {
 
 /* ---- the bar on top ---- */
 const SND = on => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/>${on ? '<path d="M16.5 9c1.5 1.5 1.5 4.5 0 6M19 6.500c3 3 3 8 0 11"/>' : '<path d="M17 9.500l5 5M22 9.500l-5 5"/>'}</svg>`;
-const sndUi = () => { $("snd").innerHTML = SND(sound) + `<span>${sound ? "Sound on" : "Sound off"}</span>`; }; sndUi(); $("snd").onclick = () => { sound = !sound; localStorage.setItem("olival:sound", sound ? "1" : "0"); airAt = 9; sndUi(); if (sound) { snd.wake(); play("up"); } };
+let tunes = localStorage.getItem("olival:music") !== "0"; const NOTE = on => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="18" r="2.500"/><circle cx="17" cy="16" r="2.500"/><path d="M9.500 18V6l10-2v12"/>${on ? "" : '<path d="M3 3l18 18"/>'}</svg>`;
+const sndUi = () => { $("snd").innerHTML = SND(sound) + `<span>${sound ? "Sound on" : "Sound off"}</span>`; $("mus").hidden = !sound; $("mus").innerHTML = NOTE(tunes) + `<span>${tunes ? "Music on" : "Music off"}</span>`; }; sndUi(); $("mus").onclick = () => { tunes = !tunes; localStorage.setItem("olival:music", tunes ? "1" : "0"); sndUi(); snd.wake(); }; const band = music(snd, () => sound && tunes); $("snd").onclick = () => { sound = !sound; localStorage.setItem("olival:sound", sound ? "1" : "0"); airAt = 9; sndUi(); if (sound) { snd.wake(); play("up"); } };
 $("speed").innerHTML = [[0, "❚❚", "Pause"], [1, "1×", "Normal"], [2, "2×", "Fast"], [4, "4×", "Very fast"]].map(q => `<button data-a="speed:${q[0]}" title="${q[2]}" aria-label="${q[2]}">${q[1]}</button>`).join(""); $("goal").dataset.a = "goal"; $("order").dataset.a = "order";
 /* a mission shows itself in full once, then it folds into a small sign. A tap opens it again for a while, another tap closes it. Behind a wheel nothing opens by itself */
 /* time with the game on the screen, so that loading does not count */
