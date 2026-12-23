@@ -1,5 +1,5 @@
 /* Olival: the farm itself, with nothing drawn. Every tree, picker, donkey and litre is followed one by one. */
-import { bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along, pad } from "./map.js?v=63";
+import { bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along, pad } from "./map.js?v=64";
 
 export const DAY = 640;                /* seconds in a day at normal speed */
 export const KG = 36, CYCLE = 5, GROWN = 5;  /* a grown tree carries 36 kg, ripe after five days; a sapling needs five days to grow up */
@@ -480,8 +480,9 @@ export class Sim {
   visitors() { const s = this.s; return 24 * [1, 1.65, 2.15, 2.5][s.market.stalls - 1] + (s.house.shop ? 14 : 0); }
   square(dt) {
     const s = this.s, h = this.hour, open = h > 8.5 && h < 19; if (open && Math.random() < this.visitors() * dt / (DAY * 10.5 / 24) && s.folk.length < 22) {
-      const a = Math.random() * 6.28, n = Math.floor(Math.random() * s.market.stalls); if (n !== this.shut && (this.selling(n) || s.house.shop)) s.folk.push({ id: ++s.uid, x: VIL[0] + 74 + Math.cos(a) * 19, z: VIL[1] - 3 + Math.sin(a) * 12, hx: VIL[0] + 74 + Math.cos(a) * 19, hz: VIL[1] - 3 + Math.sin(a) * 12, n, st: "come", look: Math.floor(Math.random() * 6), t: 0, a: 0, path: [], to: -1, k: -1 });
+      const a = Math.random() * 6.28, n = Math.floor(Math.random() * s.market.stalls); if (n !== this.shut && (this.selling(n) || s.house.shop)) s.folk.push({ id: ++s.uid, x: VIL[0] + 74 + Math.cos(a) * 19, z: VIL[1] + 4 + Math.abs(Math.sin(a)) * 6, hx: VIL[0] + 74 + Math.cos(a) * 19, hz: VIL[1] + 4 + Math.abs(Math.sin(a)) * 6, n, st: "come", look: Math.floor(Math.random() * 6), t: 0, a: 0, path: [], to: -1, k: -1 });
     }
+    /* everybody comes and goes along the open side of the square, in front of the stalls: behind them stand houses, tables and the fountain */
     for (const c of s.folk) {
       if (c.id === this.talking) continue; if (c.mg) { /* the market game leads them */ this.move(c, c.mg === 2 ? 3.4 : 2.7, dt); continue; }
       const q = s.folk.filter(o => o !== c && o.n === c.n && (o.st === "buy" || o.st === "line") && o.id < c.id).length, tx = VIL[0] + 69.5 + c.n * 4.4, tz = VIL[1] + 1.5 + q * 1.1;
@@ -576,7 +577,7 @@ export class Sim {
     this.orders(); if (Math.floor(s.t / 2) !== Math.floor((s.t - dt) / 2)) this.unclaim(); if (this.day !== d0) this.night();
   }
   /* the boss calls people over: somebody strolls across the square, and comes to the stall when asked */
-  stroll() { const s = this.s, l = Math.random() < .5 ? 1 : -1, z = VIL[1] - 5 + Math.random() * 10, X = VIL[0] + 74, c = { id: ++s.uid, x: X - l * 17, z, hx: X + l * 17, hz: z + Math.random() * 3, n: Math.floor(Math.random() * s.market.stalls), st: "stroll", t: 0, a: 0, path: [[X + l * 17, z]], to: -1, k: -1 }; s.folk.push(c); return c; }
+  stroll() { const s = this.s, l = Math.random() < .5 ? 1 : -1, z = VIL[1] + 4.5 + Math.random() * 4.5, X = VIL[0] + 74, c = { id: ++s.uid, x: X - l * 17, z, hx: X + l * 17, hz: z + Math.random() * 3, n: Math.floor(Math.random() * s.market.stalls), st: "stroll", t: 0, a: 0, path: [[X + l * 17, z]], to: -1, k: -1 }; s.folk.push(c); return c; }
   call(id) { const c = this.s.folk.find(c => c.id === id); if (!c || c.st !== "stroll") return false; c.st = "come"; c.called = 1; return true; }
   /* olives the boss knocked down stand in buckets under the tree */
   leave(i, kg) { const q = slot(i), t = this.s.trees[i]; for (let n = 0; kg > .3; n++) { const x = Math.min(20, kg); this.s.buckets.push({ id: ++this.s.uid, x: q.x + 1.5 + n * .9, z: q.z + .9, k: q.k, kg: x, r: t ? t.r || .8 : .8, by: 0 }); kg -= x; } }

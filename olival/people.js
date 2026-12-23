@@ -1,7 +1,7 @@
 /* Olival: the people. One skinned body each, with a face, clothes and shoes. A pose says where hands, feet, hips and head
    should be, and the elbows and knees follow. Poses flow into each other. */
-import * as T from "./three.min.js?v=63";
-import { cloth, inkMen as ink } from "./models.js?v=63";
+import * as T from "./three.min.js?v=64";
+import { cloth, inkMen as ink } from "./models.js?v=64";
 const V = (x, y, z) => new T.Vector3(x, y, z), lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, sin = Math.sin, cos = Math.cos;
 
 /* bones: 0 hips 1 chest 2 head, then upper arm, forearm (left 3 4, right 5 6), then thigh, shin, foot (left 7 8 9, right 10 11 12), 13 the eyelids, 14 15 the toes, 16 the jaw, 17 the irises */
@@ -53,7 +53,7 @@ const LOOKS = {
   "Finn": { skin: 3, shirt: "#47808a", pant: 1, hat: "hair", hair: 2, beard: 1, shorts: 1, roll: 1 }, "Lena": { fem: 1, skin: 3, shirt: "#e2b344", pant: 0, hat: "long", hair: 2, roll: 1, bib: "#5b7596" }, "Jonas": { skin: 0, shirt: "#5e8a5a", pant: 3, hat: "beanie", hair: 1, beard: 1, cloth: "#c0503c" }, "Malte": { skin: 3, shirt: "#d98148", pant: 0, hat: "straw", hair: 2, shorts: 1, roll: 1 }, "Frieda": { fem: 1, skin: 3, shirt: "#c0503c", pant: 0, hat: "long", hair: 5, bib: "#4f7a5a", roll: 1 }, "Bikram Thapa": { skin: 2, shirt: "#3f6d9a", pant: 1, hat: "hair", hair: 4, vest: "#39506b" }
 };
 function looks(name) {
-  if (LOOKS[name]) return LOOKS[name]; let s = 0; for (const c of name) s = (s * 31 + c.charCodeAt(0)) % 9973; const r = k => (Math.floor(s / k) % 97) / 97, woman = /a$|e$|^(Inês|Carmo|Isabel)/.test(name.split(" ")[0]) || (/\d/.test(name) && s % 2);
+  if (LOOKS[name]) return LOOKS[name]; let s = 0; for (const c of name) s = (s * 31 + c.charCodeAt(0)) % 9973; if (/^v\d/.test(name)) s = s * 7919 % 9973; /* neighbours in the list should not look alike */ const r = k => (Math.floor(s / k) % 97) / 97, woman = /a$|e$|^(Inês|Carmo|Isabel)/.test(name.split(" ")[0]) || (/\d/.test(name) && s % 2);
   return { fem: woman, skin: s % 5, shirt: SHIRT[(s >> 2) % 8], pant: (s >> 1) % 5, hair: (s >> 3) % 6, cloth: SHIRT[(s >> 4) % 8], hat: woman ? ["long", "scarf", "straw", "bun"][s % 4] : ["straw", "hair", "cap", "beanie", "hair"][s % 5], roll: r(7) > .4, plaid: r(11) > .7, vest: !woman && r(13) > .66 ? "#5a4f42" : 0, skirt: woman && r(17) > .5 ? PANT[(s >> 2) % 5] : 0, apron: woman && r(19) > .55 ? "#e4dccb" : 0, beard: !woman && r(23) > .6, tache: !woman && r(29) > .6, belly: r(31) > .75 ? .22 : 0, bib: r(37) > .8 ? "#55708f" : 0 };
 }
 const shade = (c, k) => "#" + new T.Color(c).multiplyScalar(k).getHexString();
@@ -68,6 +68,7 @@ const TRUNK_F = [[.8, .125, -.006, .105], [.86, .172, -.012, .134], [.93, .19, -
 const LINE = { short: [[0, 1.958], [.55, 1.95], [.95, 1.925], [1.15, 1.86], [1.3, 1.8], [1.42, 1.815], [1.52, 1.872], [1.75, 1.862], [1.95, 1.78], [2.3, 1.71], [3.15, 1.7]], long: [[0, 1.975], [.5, 1.953], [.85, 1.91], [1.1, 1.85], [1.3, 1.822], [1.45, 1.835], [1.58, 1.872], [1.8, 1.83], [2.1, 1.72], [3.15, 1.66]], up: [[0, 1.96], [.55, 1.945], [.95, 1.91], [1.25, 1.85], [1.5, 1.862], [1.9, 1.78], [2.4, 1.73], [3.15, 1.72]], ring: [[0, 2.05], [.8, 2.05], [1.12, 1.9], [1.3, 1.81], [1.42, 1.82], [1.52, 1.872], [1.75, 1.862], [1.95, 1.78], [2.3, 1.71], [3.15, 1.7]], scarf: [[0, 1.95], [.5, 1.935], [.85, 1.88], [1.05, 1.79], [1.15, 1.7], [1.35, 1.655], [3.15, 1.65]] };
 
 function build(L, crowd) {
+  if (L.apron && L.bib) L = Object.assign({}, L, { bib: 0 });
   const b = new Body(), skin = SKIN[L.skin], pant = PANT[L.pant], hair = HAIR[L.hair], shirt = L.shirt, dark = shade(shirt, .74), fem = L.fem, belly = L.belly || 0, F = cos, H = [[2, 1]], leg = L.bib || pant, one = i => [[i, 1]];
   const blush = mix(skin, "#d4553f", .34), lip = mix(skin, "#a8392f", fem ? .55 : .3), stubble = mix(skin, hair, fem || L.old || L.hair === 2 ? 0 : .16);
 

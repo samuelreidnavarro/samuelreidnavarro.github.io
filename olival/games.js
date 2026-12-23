@@ -1,7 +1,7 @@
 /* Olival: two pieces of work you can do yourself. Pressing: keep the stones turning, then hold the pressure.
    Selling: people come to your stall, make an offer, and you decide how far you go. */
-import * as M from "./people.js?v=63";
-import { VIL, height } from "./map.js?v=63";
+import * as M from "./people.js?v=64";
+import { VIL, height } from "./map.js?v=64";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], half = x => Math.round(x * 2) / 2;
 
@@ -40,7 +40,8 @@ const WHO = [
 const TASTE = ["Mm. Pepper at the end. Very good.", "Oh. That tastes of grass and almonds."], BAD = ["Hm. It is a bit flat.", "My lamp would like it."], UP = ["That is a lot. I can give you", "Come on. Let us say", "My last offer is"], LEAVE = ["No, no. Goodbye.", "Then I buy it at the supermarket."], DEAL = ["Here you are.", "Good. Wrap it well, please.", "All right, all right."];
 export function selling(c, stall, body) {
   const { S, W, play, eur, btn } = c, s = S.s, X = VIL[0] + 69.5 + stall * 4.4, Z = VIL[1], g = { body, stall, k: "market", left: 80, got: 0, sold: 0, line: [], cur: null, next: .3, walk: 1, ui: "" }, mate = s.workers.find(w => w.stall === stall && w.st === "work"), tall = W.w < W.h;
-  const x0 = X; if (mate) W.alone = o => o === W.people.get(mate.id); body.position.set(x0, height(x0, Z - 1.5), Z - 1.5); body.rotation.set(0, 0, 0); body.userData.left = [x0, Z - 1.5]; const y = body.position.y; W.shot = { from: tall ? [X + 1.2, y + 3.9, Z - 8.4] : [X + 2.6, y + 3.1, Z - 6.8], at: [X + (tall ? .3 : -.2), y + (tall ? .6 : 1), Z + 2] }; S.shut = stall; for (const f of s.folk) if (f.n === stall && (f.st === "come" || f.st === "line" || f.st === "buy")) f.st = "leave";
+  /* nobody else stands or walks behind this stall while you do */
+  const x0 = X; W.alone = o => o !== body && Math.abs(o.position.x - X) < 2.2 && o.position.z > Z - 3.4 && o.position.z < Z + .2; body.position.set(x0, height(x0, Z - 1.5), Z - 1.5); body.rotation.set(0, 0, 0); body.userData.left = [x0, Z - 1.5]; const y = body.position.y; W.shot = { from: tall ? [X + 1.2, y + 3.9, Z - 8.4] : [X + 2.6, y + 3.1, Z - 6.8], at: [X + (tall ? .3 : -.2), y + (tall ? .6 : 1), Z + 2] }; S.shut = stall; for (const f of s.folk) if (f.n === stall && (f.st === "come" || f.st === "line" || f.st === "buy")) f.st = "leave";
   const fair = () => 9.3 * S.mult(s.market.q), rnd = (a, b) => a + Math.random() * (b - a);
   function guest(near) { let r = Math.random() * WHO.reduce((a, w) => a + w.w, 0), t = WHO[0]; for (const w of WHO) if ((r -= w.w) < 0) { t = w; break; } const sd = Math.random() < .5 ? -1 : 1, q = { id: ++s.uid, mg: 1, t, x: near ? near.x : X + sd * rnd(11, 15), z: near ? near.z : Z + rnd(6, 12), hx: X - sd * 16, hz: Z + rnd(5, 11), n: stall, st: "mg", a: 0, path: [], to: -1, k: -1, want: Math.round(rnd(t.buy[0], t.buy[1])), lim: fair() * t.lim * rnd(.86, 1.14), pat: 3, wait: 26, taste: 0 }; q.offer = Math.max(1, half(q.lim * rnd(.55, .74))); s.folk.push(q); g.line.push(q); return q; }
   function passer() { const l = Math.random() < .5 ? 1 : -1, z = Z + rnd(5.500, 9.500), q = { id: ++s.uid, mg: 2, x: X - l * 15, z, hx: X + l * 16, hz: z + rnd(-1, 1), n: stall, st: "mg", a: 0, path: [[X + l * 16, z]], to: -1, k: -1, pass: 1 }; s.folk.push(q); }

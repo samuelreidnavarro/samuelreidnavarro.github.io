@@ -1,12 +1,12 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.min.js?v=63";
-import * as D from "./models.js?v=63";
-import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad } from "./map.js?v=63";
-import { RIDE, HOUSES, KID, KG } from "./sim.js?v=63";
-import * as M from "./people.js?v=63";
-import { donkey, trot } from "./donkey.js?v=63";
-import { Room, ROOMS } from "./rooms.js?v=63";
-import { BigTree, farTree, N, U } from "./bigtree.js?v=63";
+import * as T from "./three.min.js?v=64";
+import * as D from "./models.js?v=64";
+import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad } from "./map.js?v=64";
+import { RIDE, HOUSES, KID, KG } from "./sim.js?v=64";
+import * as M from "./people.js?v=64";
+import { donkey, trot } from "./donkey.js?v=64";
+import { Room, ROOMS } from "./rooms.js?v=64";
+import { BigTree, farTree, N, U } from "./bigtree.js?v=64";
 const PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = 600; /* olives drawn on a full tree: far away, and within the render distance */
 export const SIGHT = [12, 28, 60, 1e4];
@@ -556,7 +556,11 @@ export class World {
       const fl = Math.sin(t * 18 + f.ph) * 1.05;
       f.wl.rotation.z = fl; f.wr.rotation.z = -fl;
     }
-    if (this.locals) for (const l of this.locals) {
+    if (this.locals && !this.rounds) { /* everybody gets a round that leads past houses, stalls and the fountain, not through them */
+      const free = (x, z) => !this.solid.some(b => { if (b[7] === "camera") return false; const dx = x - b[0], dz = z - b[1]; if (Math.abs(dx) > 14 || Math.abs(dz) > 14) return false; const q = Math.cos(b[2]), s = Math.sin(b[2]); return Math.abs(dx * q - dz * s) < b[3] + .5 && Math.abs(dx * s + dz * q) < b[4] + .5; }) && !Object.values(this.rooms).some(r => r.holds(x, z, .5));
+      this.rounds = this.locals.map((l, i) => { const { cx, cz, rx, rz } = l; for (let k = 0; k < 900; k++) { const far = Math.min(9, k * .012), X = cx + (h2(k, i * 3) * 2 - 1) * far, Z = cz + (h2(k, i * 3 + 1) * 2 - 1) * far, m = 1 - h2(k, i * 3 + 2) * Math.min(.62, k * .003), A = k ? rx * m : rx, B = k ? rz * (.55 + .45 * m) : rz; let ok = 1; for (let q = 0; q < 64 && ok; q++) if (!free(X + Math.cos(q * .09817) * A, Z + Math.sin(q * .09817) * B)) ok = 0; if (ok) { Object.assign(l, { cx: X, cz: Z, rx: A, rz: B, sp: l.sp * Math.min(2, rx / A) }); return 1; } } l.off = 1; return 0; });
+    }
+    if (this.locals) for (const l of this.locals) { if (l.off) continue; l.o.userData.seen = this.frame;
       const show = h > 8 && h < 20.5 && Math.hypot(l.cx - this.cam.position.x, l.cz - this.cam.position.z) < 120;
       l.o.visible = show; if (!show) continue;
       const pause = Math.sin(t * .22 + l.ph * 2) > .72;
@@ -650,7 +654,7 @@ export class World {
   /* two people never stand in the same place: they step aside, and drift back when there is room again */
   apart(dt) {
     const l = [], R = .68; /* while you press or sell, whoever is in the same place steps out for a moment */ for (const m of [this.people, this.crowd, this.seekers, this.hosts || new Map()]) for (const o of m.values()) { const u = o.userData; if (u.hid) { u.hid = false; if (m === this.hosts || m === this.crowd) o.visible = true; } if (this.alone && o.visible && this.alone(o)) { o.visible = false; u.hid = true; } }
-    for (const m of [this.people, this.crowd, this.seekers, this.hosts || new Map()]) for (const o of m.values()) if (o.visible && o.userData.seen === this.frame) { const u = o.userData, fix = m === this.hosts || m === this.seekers || o.rotation.x !== 0; u.bx = o.position.x; u.bz = o.position.z; if (!fix && u.ax) { o.position.x += u.ax; o.position.z += u.az; } l.push([o, fix ? 0 : 1]); }
+    for (const m of [this.people, this.crowd, this.seekers, this.hosts || new Map(), this.strolling || (this.strolling = new Map((this.locals || []).map((l, i) => [i, l.o])))]) for (const o of m.values()) if (o.visible && o.userData.seen === this.frame) { const u = o.userData, fix = m === this.hosts || m === this.seekers || o.rotation.x !== 0; u.bx = o.position.x; u.bz = o.position.z; if (!fix && u.ax) { o.position.x += u.ax; o.position.z += u.az; } l.push([o, fix ? 0 : 1]); }
     if (this.hero) l.push([{ position: this.hero, userData: {} }, 0]);
     for (let r = 0; r < 3; r++) for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) { const a = l[i], b = l[j], n = a[1] + b[1]; if (!n) continue; const p = a[0].position, q = b[0].position; let dx = q.x - p.x, dz = q.z - p.z; if (Math.abs(dx) > R || Math.abs(dz) > R || Math.abs(p.y - q.y) > 1.6) continue; let d = Math.hypot(dx, dz); if (d >= R) continue; if (d < .02) { dx = Math.cos(i * 2.4 + j); dz = Math.sin(i * 2.4 + j); d = 1; } const k = (R - (d === 1 ? 0 : d)) / d / n; p.x -= dx * k * a[1]; p.z -= dz * k * a[1]; q.x += dx * k * b[1]; q.z += dz * k * b[1]; }
     const back = Math.exp(-dt * 2.5), most = dt * 3 + .02; for (const [o, m] of l) if (m) { const u = o.userData; let x = (o.position.x - u.bx), z = (o.position.z - u.bz); const wx = x - (u.ax || 0), wz = z - (u.az || 0), w = Math.hypot(wx, wz); if (w > most && w > 0) { x = (u.ax || 0) + wx * most / w; z = (u.az || 0) + wz * most / w; } o.position.x = u.bx + x; o.position.z = u.bz + z; u.ax = x * back; u.az = z * back; if (Math.hypot(u.ax, u.az) < .003) u.ax = u.az = 0; }
