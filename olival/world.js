@@ -1,11 +1,11 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.min.js?v=43";
-import * as D from "./models.js?v=43";
-import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level } from "./map.js?v=43";
-import { RIDE, HOUSES, KID, KG } from "./sim.js?v=43";
-import * as M from "./people.js?v=43";
-import { Room, ROOMS } from "./rooms.js?v=43";
-import { BigTree, farTree, N, U } from "./bigtree.js?v=43";
+import * as T from "./three.min.js?v=44";
+import * as D from "./models.js?v=44";
+import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level } from "./map.js?v=44";
+import { RIDE, HOUSES, KID, KG } from "./sim.js?v=44";
+import * as M from "./people.js?v=44";
+import { Room, ROOMS } from "./rooms.js?v=44";
+import { BigTree, farTree, N, U } from "./bigtree.js?v=44";
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = 600; /* olives drawn on a full tree: far away, and within the render distance */
 export const SIGHT = [12, 28, 60, 1e4];
@@ -47,6 +47,7 @@ export class World {
     if (this.sm) this.sm.uniforms.fx.value = g.fx ? 1 : 0;
     if (this.wm) this.wm.uniforms.fx.value = g.fx ? 1 : 0;
     if (this.grassMesh) this.grassMesh.count = Math.round(this.grassMax * [.32, .68, 1][g.foliage] ?? 1);
+    if (this.vergeMesh) this.vergeMesh.count = Math.round(this.vergeMax * [.35, .7, 1][g.foliage] ?? 1);
     if (this.flowerMesh) this.flowerMesh.count = Math.round(this.flowerMax * [.3, .65, 1][g.foliage] ?? 1);
     this.less = 0; this.size(); this.dirty = true;
   }
@@ -127,6 +128,8 @@ export class World {
     for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const x = X0 + i * sx, k = (j * (nx + 1) + i) * 3; let z = Z0 + j * sz, y = height(x, z);
       /* at a terrace wall the ground runs level up to the stones and starts again at their foot, so that no ditch shows behind them */
       if (x > TER.x0 - 2 && x < LANE - 3.6) { const q = (TER.z + bend(x) - z) / TER.step - .855, n = Math.round(q), zc = TER.z - (n + .855) * TER.step + bend(x), d = z - zc; if (n >= -1 && n < TER.n) { if (d < 0 && d > -1.8) { y = height(x, zc - 1.9); if (d > -sz) z = zc - .12; } else if (d >= 0 && d <= sz) { y = height(x, zc + .55); z = zc + .12; } } }
+      /* the ground lies a little lower under a road, so that it never shows through */
+      const rd = onRoad(x, z).d; if (rd < 2.6) y -= .14 * (1 - ramp(1.3, 2.6, rd)); else if (Math.abs(x - LANE) < 2.4 && z < TER.z + 2 && z > TER.z - TER.n * TER.step - 1) y -= .12 * (1 - ramp(1.2, 2.4, Math.abs(x - LANE)));
       p[k] = x; p[k + 1] = y; p[k + 2] = z; if (i < nx && j < nz) { const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1; id.push([a, b, c, d]); } }
     const Y = i => p[i * 3 + 1], tri = id.flatMap(([a, b, c, d]) => Math.abs(Y(a) - Y(d)) < Math.abs(Y(b) - Y(c)) ? [a, c, d, a, d, b] : [a, c, b, b, c, d]);
     const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(p, 3)); g.setAttribute("color", new T.BufferAttribute(new Float32Array(p.length), 3)); g.setIndex(new T.BufferAttribute(new Uint32Array(tri), 1)); g.computeVertexNormals(); this.ground = new T.Mesh(g, D.earth); this.ground.receiveShadow = true; this.scene.add(this.ground); this.paint();
@@ -160,6 +163,7 @@ export class World {
       ["#739e46", "#9bb358", "#5b893c", "#b5a072", "#8fa854", "#6b9342", "#8ea74e"], /* Spring: lush emerald bloom */
       ["#a4a758", "#cbb26e", "#87934c", "#c6a572", "#b3a55e", "#949950", "#b8aa62"]  /* Summer: sun-baked golden straw */
     ][se];
+    D.VERGE.value.set(PAL[0]);
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i), y = p.getY(i), z = p.getZ(i), up = n.getY(i), v = noise(x * .08, z * .08), f = h2(Math.round(x * 3), Math.round(z * 3)); k.set(PAL[0]).lerp(m.set(PAL[1]), ramp(.35, .75, v)).lerp(m.set(PAL[2]), ramp(.58, .9, noise(x * .025 + 5, z * .025)));
       if (up < .8) k.lerp(m.set("#998d6e"), ramp(0, 1, (.8 - up) * 3.5) * .72); if (y < 1.5) k.lerp(m.set("#d4be8c"), ramp(1.5, .6, y) || 1 - ramp(.6, 1.5, y));
@@ -216,10 +220,18 @@ export class World {
     this.boats = [[-60, 66, .1], [55, 68, -.1], [168, -28, 1.6]].map(b => { const o = D.boat(); o.position.set(b[0], .35, b[1]); o.rotation.y = b[2]; this.scene.add(o); return o; });
   }
   roads() {
-    const p = new D.Pile(), n = 960, len = STOP.city + 14; const at = (s, o, up) => { const q = road(s); return [q.x - q.dz * o, q.h + up, q.z + q.dx * o]; };
-    for (let i = 0; i < n; i++) { const a = i / n * len, b = (i + 1) / n * len, t = a > STOP.mill, c = t ? "#8c8a88" : "#d6bd92"; p.tri([at(a, -1.75, .1), at(a, 1.75, .1), at(b, 1.75, .1)], c).tri([at(a, -1.75, .1), at(b, 1.75, .1), at(b, -1.75, .1)], c); if (t && i % 4 < 2) p.tri([at(a, -.07, .14), at(a, .07, .14), at(b, .07, .14)], "#f1ead8").tri([at(a, -.07, .14), at(b, .07, .14), at(b, -.07, .14)], "#f1ead8"); }
-    for (const q of ROAD.slice(1, -1)) p.add(new T.CylinderGeometry(1.76, 1.76, .02, 18), q[0] > 60 && q[1] > 4 ? "#8c8a88" : "#d6bd92", q[0], q[2] + .08, q[1]);
-    const m = new T.Mesh(p.geo(), D.street); m.receiveShadow = true; this.scene.add(m);
+    /* a ribbon laid over the ground. The surface itself (wheel tracks, setts, ragged edges) is drawn by D.lane from metres across, metres along and paving */
+    const ribbon = (at, len, pave, up) => {
+      const O = [-2.6, -2, -1, 0, 1, 2, 2.6], W = O.length, n = Math.ceil(len / .7), pos = [], lane = [], col = [], id = [], c = new T.Color("#dcc295");
+      for (let i = 0; i <= n; i++) { const s = i / n * len, a = at(Math.max(0, s - .4)), b = at(Math.min(len, s + .4)), q = at(s), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, dx = (b[0] - a[0]) / l, dz = (b[1] - a[1]) / l, over = Math.abs(q[0] - BRIDGE[0]) < 17;
+        for (let k = 0; k < W; k++) { const o = over ? clamp(O[k], -2.1, 2.1) : O[k], x = q[0] - dz * o, z = q[1] + dx * o; pos.push(x, up(x, z) - (Math.abs(o) > 2.3 ? .05 : 0), z); lane.push(o, s, pave(s)); col.push(c.r, c.g, c.b); if (i < n && k < W - 1) { const v = i * W + k; id.push(v, v + 1, v + W, v + 1, v + W + 1, v + W); } } }
+      const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute("lane", new T.BufferAttribute(new Float32Array(lane), 3)); g.setAttribute("color", new T.BufferAttribute(new Float32Array(col), 3)); g.setIndex(new T.BufferAttribute(new Uint32Array(id), 1)); g.computeVertexNormals(); const m = new T.Mesh(g, D.lane); m.receiveShadow = true; this.scene.add(m);
+    };
+    /* the valley road, with its corners rounded: setts in the village and from the mill to the city, dirt in between */
+    const end = STOP.city + 14, soft = s => { let x = 0, z = 0, w = Math.min(3, s, end - s); for (let k = -3; k <= 3; k++) { const q = road(s + k / 3 * w); x += q.x / 7; z += q.z / 7; } return [x, z]; };
+    ribbon(soft, end, s => s < STOP.mill - 20 ? 2 * (1 - ramp(52, 64, s)) : ramp(STOP.mill - 9, STOP.mill - 1, s) + ramp(STOP.city - 22, STOP.city - 14, s), (x, z) => { const q = onRoad(x, z), a = ROAD[q.k], b = ROAD[q.k + 1], h = height(x, z); return (q.d > 2.4 ? h : Math.max(h, a[2] + (b[2] - a[2]) * q.t)) + .1; });
+    /* the farm track beside the terraces */
+    const z0 = TER.z + 2, l0 = TER.n * TER.step + 9.6; ribbon(s => [LANE + Math.sin(s * .13) * .22, z0 - s], l0, () => 0, (x, z) => height(x, z) + .02);
     /* the iron arch bridge over the Douro */
     const [BX, BZ] = BRIDGE, b = new D.Pile(), I = "#5f7480"; b.box(24, .5, 4.6, I, BX, 8.55, BZ); for (const z of [BZ - 2.2, BZ + 2.2]) { b.box(24, .1, .1, I, BX, 10.3, z); for (let i = 0; i <= 16; i++) b.box(.1, 1.1, .1, I, BX - 12 + i * 1.5, 9.75, z); let o = null; for (let i = 0; i <= 14; i++) { const a = i / 14 * Math.PI, q = [BX - Math.cos(a) * 10.5, .2 + Math.sin(a) * 7.6]; if (o) { const dx = q[0] - o[0], dy = q[1] - o[1]; b.box(Math.hypot(dx, dy) + .15, .5, .4, I, (q[0] + o[0]) / 2, (q[1] + o[1]) / 2, z, 0, 0, Math.atan2(dy, dx)); if (i < 14) b.box(.16, 8.4 - q[1], .16, I, q[0], (8.4 + q[1]) / 2, z); } o = q; } } b.box(2.4, 9.4, 5.4, "#cdbfa6", BX - 11.4, 4, BZ).box(2.4, 9.4, 5.4, "#cdbfa6", BX + 11.4, 4, BZ); this.scene.add(D.mesh(b, .05));
   }
@@ -358,6 +370,9 @@ export class World {
       gm.setColorAt(i, gc.set(q[3] ? "#63844a" : ["#86a048", "#74923e", "#9eaa52", "#65843c", "#b7ad5e"][Math.floor(h2(i, 8) * 5)]));
     });
     gm.receiveShadow = true; this.grassMesh = gm; this.grassMax = G.length; this.scene.add(gm);
+    /* tufts along the edges of the dirt road and low ones on its crown */
+    const VG = []; for (let i = 0; i < (this.small ? 1300 : 2400); i++) { const s = lerp(62, STOP.city - 14, h2(i, 401)), dirt = s < STOP.mill - 5, mid = dirt && i % 4 === 0, q = road(s), o = mid ? (h2(i, 402) - .5) * .4 : (i % 2 ? 1 : -1) * (dirt ? 1.75 : 2.15) + (i % 2 ? 1 : -1) * h2(i, 402) * .75, x = q.x - q.dz * o, z = q.z + q.dx * o; if (Math.abs(x - BRIDGE[0]) < 19 || noise(s * .3, mid ? 5 : i % 2 ? 1 : 9) < (mid ? .5 : .38) || Math.hypot(x - 8 - YARD[0], z + 11 - YARD[1]) < 21 || onRoad(x, z).d < (mid ? 0 : 1.6) || (x > 40 && x < 62 && z > 27) || (x > 73 && x < 102 && z < 13) || (x > 124 && x < 150 && z < 10)) continue; VG.push([x, z, mid ? .3 + h2(i, 403) * .2 : .5 + h2(i, 403) * .6]); }
+    const tufts = new T.InstancedMesh(gg, gmMat, VG.length); VG.forEach((q, i) => { Oo.position.set(q[0], this.lie(q[0], q[1]) - .03, q[1]); Oo.rotation.set(0, h2(i, 404) * 6.28, 0); Oo.scale.setScalar(q[2]); Oo.updateMatrix(); tufts.setMatrixAt(i, Oo.matrix); tufts.setColorAt(i, gc.set(["#86a048", "#74923e", "#9eaa52", "#b7ad5e"][Math.floor(h2(i, 405) * 4)])); }); tufts.receiveShadow = true; this.vergeMesh = tufts; this.vergeMax = VG.length; this.scene.add(tufts);
     /* swaying Mediterranean wildflowers: poppies, golden daisies, Douro lavender & white chamomile */
     const fg = new D.Pile();
     for (let k = 0; k < 3; k++) { const a = k * 2.1, rx = Math.cos(a) * .12, rz = Math.sin(a) * .12, h = .24 + (k % 2) * .09; fg.cyl(.012, .015, h, 4, "#5d7d38", rx, h / 2, rz).ball(.065, "#ffffff", rx, h + .03, rz, 1.1, .75, 1.1, 0); }
@@ -672,8 +687,8 @@ export class World {
   lie(x, z) { const h = height(x, z), q = onRoad(x, z); if (q.d > 2.4) return h; const a = ROAD[q.k], b = ROAD[q.k + 1]; return Math.max(h, a[2] + (b[2] - a[2]) * q.t + .1); }
   /* clouds of dust behind the wheels, soft chimney smoke, fluttering olive leaves, and footprints/tracks */
   stepPrint(x, z, ang, side = 1, kind = "boot") {
-    /* skip deep water and paved asphalt east of the mill */
-    const q = onRoad(x, z); if (q.d < 2.2 && q.k > 7) return;
+    /* skip deep water and the paved stretches: the village, and everything east of the mill */
+    const q = onRoad(x, z); if (q.d < 2.2 && (q.k < 2 || q.k > 14)) return;
     if (height(x, z) < .42) return;
     const off = kind === "boot" ? .14 * side : kind === "hoof" ? .24 * side : .68 * side;
     const px = x + Math.cos(ang) * off, pz = z - Math.sin(ang) * off, py = this.lie(px, pz) + .028;
