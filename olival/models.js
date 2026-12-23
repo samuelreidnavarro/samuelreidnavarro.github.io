@@ -1,8 +1,8 @@
 /* Olival: every model, built from simple shapes with a colour on each. What it is made of (plaster, tiles, wood, stone, leaves) comes from real.js. */
-import * as T from "./three.full.js?v=143";
-import { hull as shell, tyre, chrome } from "./cars.js?v=143";
-import { TX, ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=143";
-import { h2, height, bend, TER, wallTop } from "./map.js?v=143";
+import * as T from "./three.full.js?v=144";
+import { hull as shell, tyre, chrome } from "./cars.js?v=144";
+import { TX, ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=144";
+import { h2, height, bend, TER, wallTop } from "./map.js?v=144";
 
 /* ---- a surface for everything. The graphics card finds out from the place on the object, its colour and its slope what it is made of, and lays the pictures of real.js over it.
    kind 0: things (plaster, tiles, wood, metal, leaves), 1: the ground, 2: rock, 3: clothes and skin, 4: roads (asphalt of the yards), 5: bark, 6: the valley road and the farm track, 7: slabs of schist, 8: painted metal ---- */
@@ -711,7 +711,7 @@ export function coop() { const t = new Town(), a = t.a; a.box(11, 4.6, 6, "#e4dd
 export function ownpress() { const t = new Town(), a = t.a; a.box(7, 4.2, 4.6, "#ece4d4", 0, 1.2, 0).box(7.5, .22, 5.2, "#5c6a58", 0, 3.45, 0, 0, .06).box(2.8, 2.4, .1, "#33424f", -1, 1.2, 2.33); for (let i = 0; i < 3; i++) a.cyl(.6, .6, 2.5, 12, "#cfd3d2", 4.5, 1.35, -1.4 + i * 1.4).add(new T.ConeGeometry(.62, .4, 12), "#aab2b2", 4.5, 2.8, -1.4 + i * 1.4); t.win(1.9, 1.7, 2.33, 1.2, 1); return t.meshes(); }
 export function site() { const p = new Pile(); p.box(7, .2, 4.6, "#b7ab93", 0, .1, 0).box(.12, 1, .12, "#8a6a42", -3.4, .5, 2.2).box(.12, 1, .12, "#8a6a42", 3.4, .5, 2.2).box(.12, 1, .12, "#8a6a42", 3.4, .5, -2.2).box(.12, 1, .12, "#8a6a42", -3.4, .5, -2.2).box(6.8, .06, .06, "#c8703a", 0, .9, 2.2).box(6.8, .06, .06, "#c8703a", 0, .9, -2.2); return mesh(p); }
 export function church() { const t = new Town(), a = t.a; t.house(0, 0, 0, 0, 5.4, 5.6, 9.4, { trim: "#d9a441", rh: 2.1, chimney: 0, roof: TILE, balcony: 0, shut: 0 }); a.at(0, 0, 0).box(1.9, 2.4, .28, "#d5cab2", 0, 1.2, 4.72).box(1.4, 2.1, .3, "#7a4a2a", 0, 1.05, 4.74).box(2.4, .22, .65, "#cfc4b0", 0, .11, 5.05).cyl(.68, .68, .12, 12, "#d5cab2", 0, 3.7, 4.72, Math.PI / 2).cyl(.48, .48, .14, 12, "#3f6d9a", 0, 3.7, 4.74, Math.PI / 2).box(2.5, 9.6, 2.5, WALL, -3.5, 3.8, 3.5).box(2.74, .32, 2.74, "#d9a441", -3.5, 8.6, 3.5).box(2.68, .22, 2.68, "#d5cab2", -3.5, 5.8, 3.5).add(new T.ConeGeometry(1.78, 2.7, 4), "#5f7f8c", -3.5, 10.0, 3.5, 0, Math.PI / 4).box(.1, 1.1, .1, "#5a4326", -3.5, 11.7, 3.5).box(.56, .1, .1, "#5a4326", -3.5, 11.9, 3.5).box(.85, 1.25, .14, "#2d2a26", -3.5, 7.3, 4.76).ball(.34, "#d9a441", -3.5, 7.3, 4.76); return t.meshes(); }
-export function stall(i) { const p = new Pile(), c = ["#c0503c", "#3f6d9a", "#5e8a5a", "#d9a441"][i % 4]; for (const x of [-1.6, 1.6]) for (const z of [-.7, .9]) p.box(.12, 2.6, .12, "#a5753f", x, 1.3, z); p.box(3.5, .14, 1, "#c49a5e", 0, 1.08, .4).box(3.4, .9, .08, "#e9dfca", 0, .6, .86); for (let k = 0; k < 7; k++) p.box(.54, .08, 2.2, k % 2 ? "#f7f1e3" : c, -1.62 + k * .54, 2.72, .15, 0, .16).box(.54, .34, .06, k % 2 ? "#f7f1e3" : c, -1.62 + k * .54, 2.42, 1.24); const g = new T.Group(); g.add(mesh(p));
+export function stall(g) {
   /* 45 exact individual bottles matching the stall's 45-bottle capacity 1-to-1 */
   const slots = []; for (let row = 0; row < 3; row++) for (let col = 0; col < 15; col++) slots.push([-1.54 + col * .22, 1.15, .12 + row * .26, .82]);
   const bRack = bottleRack(slots, []); g.add(bRack.g); g.userData.bottles = bRack; return g; }

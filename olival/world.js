@@ -1,15 +1,16 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.full.js?v=143";
-import * as D from "./models.js?v=143";
-import { prepare, SKYV, SKYF, SKY, WIND, TX, LEAF, RINGS, leafDepth, lightsThrough } from "./real.js?v=143"; import { Grove, seedOf } from "./grove.js?v=143"; import { expo, U as HU, rockMat } from "./harvest/mats.js?h=18"; import { Crew } from "./harvest/crew.js?h=18"; import { rod as rodOf, shaker as shakerOf } from "./harvest/tools.js?h=18"; import { stone as pebble, blade } from "./harvest/land.js?h=18"; import { rng } from "./harvest/util.js?h=18";
-import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, WALL, wallFoot, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=143";
-import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=143";
-import * as M from "./people.js?v=143";
-import { donkey, trot } from "./donkey.js?v=143";
-import { Room, ROOMS } from "./rooms.js?v=143";
-import { lagarLight } from "./lagar.js?v=143";
-import { BigTree, N, U } from "./bigtree.js?v=143";
-import { LAMPS, horizon } from "./real.js?v=143"; /* the light of the street lamps and the haze */
+import * as T from "./three.full.js?v=144";
+import * as D from "./models.js?v=144";
+import { prepare, SKYV, SKYF, SKY, WIND, TX, LEAF, RINGS, leafDepth, lightsThrough } from "./real.js?v=144"; import { Grove, seedOf } from "./grove.js?v=144"; import { expo, U as HU, rockMat } from "./harvest/mats.js?h=18"; import { Crew } from "./harvest/crew.js?h=18"; import { rod as rodOf, shaker as shakerOf } from "./harvest/tools.js?h=18"; import { stone as pebble, blade } from "./harvest/land.js?h=18"; import { rng } from "./harvest/util.js?h=18";
+import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, WALL, wallFoot, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=144";
+import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=144";
+import * as M from "./people.js?v=144";
+import { donkey, trot } from "./donkey.js?v=144";
+import { Room, ROOMS } from "./rooms.js?v=144";
+import { lagarLight } from "./lagar.js?v=144";
+import { BigTree, N, U } from "./bigtree.js?v=144";
+import { LAMPS, horizon } from "./real.js?v=144"; /* the light of the street lamps and the haze */
+import * as Q from "./props.js?v=144";
 const groundAt = height, PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = 600; /* olives drawn on a full tree: far away, and within the render distance */
 /* There are no settings for the picture (Samuel, 2026-12-23): it has every pixel of the screen and should run at 60 a second. Sun shadows everywhere */
@@ -360,22 +361,17 @@ export class World {
     t.a.at(234 + MOVE.city[0], height(234 + MOVE.city[0], -10 + MOVE.city[1]) - 1, -10 + MOVE.city[1]).box(4.8, 19, 4.8, "#cfc0a2", 0, 9.5, 0).box(5.4, .5, 5.4, "#e9dfca", 0, 15, 0).box(3.6, 5.2, 3.6, "#cfc0a2", 0, 21, 0).add(new T.ConeGeometry(2.4, 4.2, 8), "#b9a98a", 0, 25.6, 0).at(0, 0, 0);
     this.scene.add(t.meshes(.06, 1)); this.moved("city", () => this.city(cc, trim)); this.moved("village", () => this.west(col, trim));
     /* village fountain, stone benches, potted shrubs, wrought-iron streetlamps, festive bunting & painted signs */
-    this.stalls = [0, 1, 2, 3].map(i => { const p = V(69.5 + i * 4.4, -.3); this.solid.push([p[0], p[1] + .3, 0, 1.78, .6, 2.6, "stall" + i]); return this.put(D.stall(i), ...p); }); const f = new D.Pile(); f.cyl(2.1, 2.3, .72, 12, "#cdbfa6", 0, .36, 0).cyl(1.88, 1.88, .08, 12, "#63a3b6", 0, .74, 0).cyl(.32, .42, 1.8, 8, "#cdbfa6", 0, 1.15, 0).cyl(.95, .52, .32, 10, "#cdbfa6", 0, 2.05, 0).cyl(.18, .22, .48, 8, "#cdbfa6", 0, 2.4, 0).ball(.22, "#9bd2e0", 0, 2.68, 0, 1, 1.2, 1, 0); this.put(D.mesh(f), ...V(76, -9.5)); this.solid.push([...V(76, -9.5), 0, 2.2, 2.2, 2.4]);
+    this.stalls = [0, 1, 2, 3].map(i => { const p = V(69.5 + i * 4.4, -.3); this.solid.push([p[0], p[1] + .3, 0, 1.78, .6, 2.6, "stall" + i]); return this.put(D.stall(Q.stand(i)), ...p); }); this.put(Q.fountain(), ...V(76, -9.5)); this.solid.push([...V(76, -9.5), 0, 2.2, 2.2, 2.4]);
     const vp = new D.Pile(), vl = new D.Pile();
     /* stone benches & terracotta olive/citrus planters framing the village square */
-    for (const [bx, bz, bry] of [[71.5, -11.8, .4], [80.5, -11.8, -.4], [69.5, -6.5, 1.57], [83, -6.5, -1.57]]) { const p = V(bx, bz), y = height(...p); vp.at(p[0], y, p[1], bry).box(1.7, .12, .52, "#cfc4b0", 0, .5, 0).box(.24, .46, .46, "#b5aa96", -.62, .23, 0).box(.24, .46, .46, "#b5aa96", .62, .23, 0); this.solid.push([p[0], p[1], bry, .88, .3, .7]); }
-    for (const [px, pz] of [[67, -14.5], [84, -14.5], [64.8, 1.5], [85.5, 1.5], [56, -9.5], [94, -10.5]]) { const p = V(px, pz), y = height(...p); vp.at(p[0], y, p[1], 0).cyl(.34, .24, .52, 8, "#b85c38", 0, .26, 0).cyl(.37, .36, .08, 8, "#c96a44", 0, .52, 0).ball(.42, "#5b7d42", 0, .92, 0, 1, 1.15, 1, 1); }
+    for (const [bx, bz, bry] of [[71.5, -11.8, .4], [80.5, -11.8, -.4], [69.5, -6.5, 1.57], [83, -6.5, -1.57]]) { const p = V(bx, bz), y = height(...p); Q.bench(vp, p[0], y, p[1], bry); this.solid.push([p[0], p[1], bry, .88, .3, .7]); }
+    for (const [px, pz] of [[67, -14.5], [84, -14.5], [64.8, 1.5], [85.5, 1.5], [56, -9.5], [94, -10.5]]) { const p = V(px, pz), y = height(...p); vp.at(p[0], y, p[1], 0); Q.pot(vp, 0, 0, 0, .36); vp.ball(.42, "#5b7d42", 0, .92, 0, 1, 1.15, 1, 1); }
     /* wrought-iron streetlamps glowing warmly at dusk/night across the village & farmyard */
     for (const p of [V(67, -3.5), V(84, -3.5), V(66, -15.5), V(84, -15.5), V(54, 4), V(76, 4), V(98, 4), V(44, -8), [PLACE.house[0] - 4, PLACE.house[1] + 8.5], [PLACE.load[0] + 6, PLACE.load[1] + 5.4]]) {
-      const y = height(...p); vp.at(p[0], y, p[1], 0).cyl(.09, .14, .7, 6, "#2c2b2e", 0, .35, 0).cyl(.055, .07, 3.1, 6, "#2c2b2e", 0, 2.2, 0).box(.36, .08, .36, "#2c2b2e", 0, 3.78, 0).add(new T.ConeGeometry(.28, .22, 4), "#2c2b2e", 0, 4.18, 0, 0, .78);
-      vl.at(p[0], y, p[1], 0).box(.24, .32, .24, "#ffffff", 0, 3.96, 0);
+      const y = height(...p); vp.at(0, 0, 0); vl.at(0, 0, 0); Q.lamppost(vp, vl, p[0], y, p[1]);
     }
     /* festive village bunting strung high above the square */
-    const bCols = ["#c9382b", "#e3b93c", "#3f6d9a", "#5e8a5a", "#f5ede0"];
-    for (const [A, B] of [[V(62.5, -10.5), V(71, -18)], [V(75, -18), V(86, -13)], [V(64, -1.5), V(86, -13)]]) {
-      const ya = height(...A) + 4.3, yb = height(...B) + 4.5, steps = 11;
-      for (let k = 1; k < steps; k++) { const u = k / steps, sag = Math.sin(u * Math.PI) * .95, x = lerp(A[0], B[0], u), z = lerp(A[1], B[1], u), y = lerp(ya, yb, u) - sag, a = Math.atan2(B[0] - A[0], B[1] - A[1]); vp.at(x, y, z, a).add(new T.ConeGeometry(.18, .34, 3), bCols[k % 5], 0, -.16, 0, Math.PI, 0, 0); }
-    }
+    this.scene.add(Q.bunting([[V(62.5, -10.5), V(71, -18)], [V(75, -18), V(86, -13)], [V(64, -1.5), V(86, -13)]].map(([A, B]) => [[A[0], height(...A) + 4.3, A[1]], [B[0], height(...B) + 4.5, B[1]]])));
     vp.at(0, 0, 0); vl.at(0, 0, 0); this.scene.add(D.mesh(vp, .025), new T.Mesh(vl.geo(), D.lamp));
     /* painted shop & landmark signs */
     for (const [txt, p, dy, ry, w, h, bg, fg] of [
@@ -398,7 +394,7 @@ export class World {
     /* the fence */ const [x0, z0, x1, z1] = [-192, -110, -164, -96]; for (const [ax, az, bx, bz] of [[x0, z0, x1, z0], [x1, z0, x1, z1], [x1, z1, x0, z1], [x0, z1, x0, z0]]) { const l = Math.hypot(bx - ax, bz - az), n = Math.round(l / 2), ry = -Math.atan2(bz - az, bx - ax); for (let i = 0; i < n; i++) { const a = [lerp(ax, bx, i / n), lerp(az, bz, i / n)], b = [lerp(ax, bx, (i + 1) / n), lerp(az, bz, (i + 1) / n)], ya = height(...a), yb = height(...b), q = Math.atan2(yb - ya, l / n); p.box(.14, 1.2, .14, "#7a5634", a[0], ya + .55, a[1]); for (const y of [.5, .95]) p.box(l / n + .05, .09, .06, "#a5753f", (a[0] + b[0]) / 2, (ya + yb) / 2 + y, (a[1] + b[1]) / 2, ry, 0, q); } this.solid.push([(ax + bx) / 2, (az + bz) / 2, 0, Math.abs(bx - ax) / 2 + .1, Math.abs(bz - az) / 2 + .1, 1.2]); }
     { const y = height(-168, -99.5); p.ball(.9, "#e0c25a", -168, y + .5, -99.5, 1.2, .8, 1).box(2.2, .5, .7, "#8a6a42", -187, height(-187, -107.5) + .35, -107.5).box(2, .06, .5, "#72a6b8", -187, height(-187, -107.5) + .58, -107.5); }
     /* barrels, tools and buckets before the shop */ const S = [PLACE.tools[0] - VX, PLACE.tools[1] - VZ]; p.cyl(.36, .36, .95, 10, "#a5753f", S[0] + 2.9, F + .47, S[1] + 3.5).cyl(.2, .15, .34, 9, "#9fb0b5", S[0] + 2, F + .18, S[1] + 3.5).cyl(.2, .15, .34, 9, "#9fb0b5", S[0] + 1.5, F + .18, S[1] + 3.7); for (let i = 0; i < 4; i++) p.cyl(.025, .025, 1.5, 5, "#a5753f", S[0] + 2.8 + i * .08, F + 1.3, S[1] + 3.4 + (i % 2) * .16, .06, (i - 1.5) * .08); this.solid.push([S[0] + 2.9, S[1] + 3.5, 0, .4, .4, 1.4]);
-    for (const [x, z] of [[-146, -118.6], [-176, -122.4], [-196, -116.2]]) { p.cyl(.09, .14, .7, 6, "#2c2b2e", x, F + .35, z).cyl(.055, .07, 3.1, 6, "#2c2b2e", x, F + 2.2, z).box(.36, .08, .36, "#2c2b2e", x, F + 3.78, z); lamp.box(.24, .32, .24, "#fff", x, F + 3.96, z); this.solid.push([x, z, 0, .2, .2, 4]); }
+    for (const [x, z] of [[-146, -118.6], [-176, -122.4], [-196, -116.2]]) { Q.lamppost(p, lamp, x, F, z); this.solid.push([x, z, 0, .2, .2, 4]); }
     this.scene.add(t.meshes(.06), D.mesh(p, .025), new T.Mesh(lamp.geo(), D.lamp)); this.graze = [[-183, -103, .7], [-173, -101, 2.6], [-178, -106.5, -1.2]].map(([x, z, a]) => { const o = donkey(); this.put(o, x, z, a); return o; });
   }
   /* the new part of the city: an avenue with shops, a garden in the middle, houses round it and the station at the end */
@@ -416,10 +412,10 @@ export class World {
     a.at(0, 0, 0); this.scene.add(t.meshes(.06, 1));
     /* the garden: a round basin, trees, benches; trees and lamps along the avenue */
     const g = new D.Pile(), lamp = new D.Pile(), tree = (x, z, s) => { g.cyl(.14 * s, .2 * s, 2.2 * s, 6, "#7b5a42", x, F + 1.1 * s, z).ball(1.25 * s, "#66794a", x, F + 2.9 * s, z, 1, .92, 1).ball(.85 * s, "#738552", x + .5 * s, F + 3.5 * s, z + .3 * s, 1, .85, 1); this.solid.push([x, z, 0, .25, .25, 3]); };
-    g.cyl(3, 3.2, .7, 18, "#cdbfa6", 302, F + .35, 31).cyl(2.75, 2.75, .08, 18, "#63a3b6", 302, F + .71, 31).cyl(.3, .45, 2.2, 8, "#cdbfa6", 302, F + 1.3, 31).cyl(1.2, .6, .3, 12, "#cdbfa6", 302, F + 2.4, 31).ball(.3, "#9bd2e0", 302, F + 2.75, 31, 1, 1.2, 1); this.solid.push([302, 31, 0, 2.9, 2.9, 1]);
+    { const o = Q.fountain(1.3); o.position.set(302, F, 31); this.scene.add(o); } this.solid.push([302, 31, 0, 2.9, 2.9, 1]);
     for (const [x, z] of [[295, 21], [309, 21], [295, 31], [309, 31], [295, 41], [309, 41], [302, 42]]) tree(x, z, 1 + h2(x, z) * .25); for (const [x, z] of [[298, 26], [306, 26], [298, 36.5], [306, 36.5]]) { g.box(1.8, .12, .5, "#a5753f", x, F + .5, z).box(.2, .46, .46, "#4a4a4a", x - .65, F + .23, z).box(.2, .46, .46, "#4a4a4a", x + .65, F + .23, z); this.solid.push([x, z, 0, .95, .3, .7]); }
     for (const [x, z] of [[272, -20], [284, -23], [296, -18], [308, -24], [320, -19], [331, -23]]) tree(x, z, 1.25);
-    for (let x = 232; x < 376; x += 12) { if (Math.abs(x - 262) < 6 || Math.abs(x - 338) < 6) continue; for (const z of [9.7, 18.3]) { if (z < 10 && x > 270 && x < 332) continue; (x / 12) % 2 < 1 ? tree(x, z, .8) : (g.cyl(.09, .14, .7, 6, "#2c2b2e", x, F + .35, z).cyl(.055, .07, 3.4, 6, "#2c2b2e", x, F + 2.3, z).box(.36, .08, .36, "#2c2b2e", x, F + 4.1, z), lamp.box(.26, .34, .26, "#fff", x, F + 4.3, z), this.solid.push([x, z, 0, .2, .2, 4])); } }
+    for (let x = 232; x < 376; x += 12) { if (Math.abs(x - 262) < 6 || Math.abs(x - 338) < 6) continue; for (const z of [9.7, 18.3]) { if (z < 10 && x > 270 && x < 332) continue; (x / 12) % 2 < 1 ? tree(x, z, .8) : (Q.lamppost(g, lamp, x, F, z, 4.1), this.solid.push([x, z, 0, .2, .2, 4])); } }
     this.scene.add(D.spread(g, .03), new T.Mesh(lamp.geo(), D.lamp));
     /* what the dealer has standing outside */
     for (const [k, x, z, r] of [["truck", 296, .5, .3], ["jeep", 272, 1.4, .5], ["van", 267.6, 1.4, .5]]) { (this.far2 || (this.far2 = [])).push(this.put(D.vehicle(k), x, z, r)); this.solid.push([x, z, r, 1, k === "truck" ? 3 : 2.1, 2]); }
