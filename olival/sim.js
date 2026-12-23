@@ -1,5 +1,5 @@
 /* Olival: the farm itself, with nothing drawn. Every tree, picker, donkey and litre is followed one by one. */
-import { bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along } from "./map.js?v=50";
+import { bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along } from "./map.js?v=51";
 
 export const DAY = 640;                /* seconds in a day at normal speed */
 export const KG = 36, CYCLE = 5, GROWN = 5;  /* a grown tree carries 36 kg, ripe after five days; a sapling needs five days to grow up */
@@ -171,6 +171,8 @@ export class Sim {
   setJob(id, job) { if (job === "drive") this.lend(); const w = this.s.workers.find(w => w.id === id); if (!w || (JOBS[job].kid && !w.kid)) return false; if (w.also === job) w.also = this.first(w) === job ? "" : this.first(w); w.main = job; this.change(w, job); return true; }
   setAlso(id, job) { if (job === "drive") this.lend(); const w = this.s.workers.find(w => w.id === id); if (!w || job && JOBS[job].kid) return false; if (job === this.first(w)) return false; const was = w.also; w.main = this.first(w); w.also = job; if (was && w.job === was) this.change(w, w.main); return true; }
   first(w) { return w.main || w.job; }
+  /* how many of your people have this as their first and as their second job. You yourself are not counted */
+  crew(job) { const l = this.s.workers.filter(w => w.name !== "You"); return { first: l.filter(w => this.first(w) === job).length, also: l.filter(w => w.also === job).length }; }
   /* is there something to do in this job right now? */
   has(w, job) {
     const s = this.s, h = this.hour, day = this.working && h < this.stop - .3; switch (job) {

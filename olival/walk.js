@@ -1,11 +1,11 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.min.js?v=50";
-import * as M from "./people.js?v=50";
-import * as D from "./models.js?v=50";
-import { keepers } from "./npc.js?v=50";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground } from "./map.js?v=50";
-import { JOBS, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=50";
+import * as T from "./three.min.js?v=51";
+import * as M from "./people.js?v=51";
+import * as D from "./models.js?v=51";
+import { keepers } from "./npc.js?v=51";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground } from "./map.js?v=51";
+import { JOBS, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=51";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -256,10 +256,11 @@ export function walker(c) {
   }
   /* the five jobs of the line, always in this order */
   const LINE = ["pick", "carry", "drive", "sell", "press"], DO = { pick: "Pick", carry: "Carry", drive: "Drive", sell: "Sell", press: "Press" }, DOING = { pick: "Picking", carry: "Carrying", drive: "Driving", sell: "Selling", press: "Pressing", lead: "Cheering", office: "Managing" };
+  const heads = n => `<small>${n ? n + (n === 1 ? " person" : " people") : "nobody"}</small>`;
   const dots = (w, j) => `<i>${"●".repeat(Math.round(w.skill[JOBS[j].skill]))}${"○".repeat(5 - Math.round(w.skill[JOBS[j].skill]))}</i>`;
   function options() {
     const { w, k, step } = talk; if (k === "npc") return K.options(talk); if (k === "ride") return K.ride(talk); if (k === "home") return K.home(); if (k === "mirror") { const v = S.s.look || (S.s.look = {}), N = { hat: "Hat or hair", shirt: "Colour of the shirt", cut: "Kind of shirt", pant: "Trousers", hair: "Colour of the hair", skin: "Skin", face: "Beard" }; return [...Object.keys(N).map(q => { const n = M.WEAR[q].length || M.WEAR[q]; return [`${N[q]} <i>${(v[q] || 0) + 1} of ${n}</i>`, () => { v[q] = ((v[q] || 0) + 1) % n; M.dress(body, v); play("up"); }]; }), ["Done.", bye]]; }
-    if (k === "seek") { const no = S.why(w); return [...LINE.map(j => [`${DO[j]}${dots(w, j)}`, () => take(j), !!no, "a", ""]), ...LINE.map(j => [DO[j], () => {}, true, "b", ""]), ["Not today.", bye]]; }
+    if (k === "seek") { const no = S.why(w); return [...LINE.map(j => [`${DO[j]}${dots(w, j)}${heads(S.crew(j).first)}`, () => take(j), !!no, "a", ""]), ...LINE.map(j => [`${DO[j]}${heads(S.crew(j).also)}`, () => {}, true, "b", ""]), ["Not today.", bye]]; }
     if (k === "folk") return [...(w.st === "stroll" || w.st === "leave" && !w.has ? [["Come and try my oil.", () => { if (w.st === "leave") { w.st = "come"; w.called = 1; } else S.call(w.id); say2(pick(["Why not?", "Only a small bottle, then.", "If it is as good as they say."])); }]] : []), ["Good day.", bye]]; if (k === "kid") return [["Play nicely.", bye]];
     if (step === "gone") return [["Goodbye.", bye]];
     const rd = w.st === "drive" && S.s.rides.find(r => r.id === w.ride);
@@ -268,8 +269,8 @@ export function walker(c) {
     const first = j => { if (j === one) return say2(`${DOING[j]} is what I do, boss.`); S.setJob(w.id, j); say2(j === "drive" && !S.has(w, "drive") ? "All right. " + S.idleWhy(w) : pick(["Good, a change.", "All right, I will do that.", "If you think I can."])); };
     const second = j => { if (j === w.also) { S.setAlso(w.id, ""); return say2("Good. One thing at a time."); } S.setAlso(w.id, j); say2(`${DOING[one]} first, then ${DOING[j].toLowerCase()}. ${j === "drive" ? "When there are olives in the crates, I bring them away." : "I will remember."}`); };
     return [
-      ...LINE.map(j => [`${DO[j]}${dots(w, j)}`, () => first(j), false, "a", j === one ? "on" : ""]),
-      ...LINE.map(j => [DO[j], () => second(j), lead || j === one, "b", j === w.also ? "on" : ""]),
+      ...LINE.map(j => [`${DO[j]}${dots(w, j)}${heads(S.crew(j).first)}`, () => first(j), false, "a", j === one ? "on" : ""]),
+      ...LINE.map(j => [`${DO[j]}${heads(S.crew(j).also)}`, () => second(j), lead || j === one, "b", j === w.also ? "on" : ""]),
       ...(step === "fire" ? [["Yes. Take your things.", () => { const n = w.name; S.fire(w.id); play("knock"); talk.step = "gone"; talk.txt = pick(GONE); say(`${n} no longer works for you. The others saw it.`); }, false, "x", r2], ["No, stay.", () => { soon(); talk.txt = "You scared me."; }, false, "x"]] : [
         ...(w.job === "press" && ["work", "tocar", "tohop"].includes(w.st) ? K.helper(talk) : []),
         ...(rd ? [[`I will take ${the(rd)} from here.`, () => { bye(); mount(rd); }]] : []),

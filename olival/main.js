@@ -1,15 +1,15 @@
 /* Olival: the clock, the fingers and the panels. The farm is in sim.js, the picture in world.js. */
-import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB, STAMINA } from "./sim.js?v=50";
-import { World, GFX_PRESETS } from "./world.js?v=50";
-import { TER, PLACE, STOP, VIL, level, slot, height } from "./map.js?v=50";
-import { U } from "./bigtree.js?v=50";
-import * as M from "./people.js?v=50";
-import { donkey } from "./donkey.js?v=50";
-import * as D from "./models.js?v=50";
-import * as T from "./three.min.js?v=50";
-import { walker, moodWord } from "./walk.js?v=50";
-import { chart, NAMES } from "./chart.js?v=50";
-import { pressing, selling } from "./games.js?v=50";
+import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB, STAMINA } from "./sim.js?v=51";
+import { World, GFX_PRESETS } from "./world.js?v=51";
+import { TER, PLACE, STOP, VIL, level, slot, height } from "./map.js?v=51";
+import { U } from "./bigtree.js?v=51";
+import * as M from "./people.js?v=51";
+import { donkey } from "./donkey.js?v=51";
+import * as D from "./models.js?v=51";
+import * as T from "./three.min.js?v=51";
+import { walker, moodWord } from "./walk.js?v=51";
+import { chart, NAMES } from "./chart.js?v=51";
+import { pressing, selling } from "./games.js?v=51";
 
 const $ = id => document.getElementById(id), KEY = "olival:save", eur = (x, d) => { const a = Math.abs(x), n = d === undefined ? (a < 100 ? 2 : 0) : d; return (x < 0 ? "−" : "") + "€" + a.toLocaleString("en", { minimumFractionDigits: n, maximumFractionDigits: n }); }, kg = x => Math.round(x) + " kg", li = x => (x < 10 ? x.toFixed(1) : Math.round(x)) + " L", pc = x => Math.round(x * 100) + "%", esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
 const S = new Sim(); try { const t = localStorage.getItem(KEY); if (t) S.load(t); } catch (e) { /* start again */ }
@@ -93,7 +93,7 @@ const PANEL = {
   }
 };
 const stats = c => `<span class="st">${Object.keys(SKILL).map(k => `<u>${SKILL[k]}<i style="--n:${c.skill[k]}"></i></u>`).join("")}</span>`;
-const jobs = w => `<select data-j="${w.id}" aria-label="First job of ${esc(w.name)}">${Object.keys(JOBS).filter(j => !JOBS[j].kid || w.kid).map(j => `<option value="${j}" ${S.first(w) === j ? "selected" : ""}>${JOBS[j].name}</option>`).join("")}</select><select data-j2="${w.id}" aria-label="Second job of ${esc(w.name)}"><option value="">Only that</option>${Object.keys(JOBS).filter(j => !JOBS[j].kid && j !== S.first(w)).map(j => `<option value="${j}" ${w.also === j ? "selected" : ""}>then ${JOBS[j].name.toLowerCase()}</option>`).join("")}</select>`;
+const jobs = w => `<select data-j="${w.id}" aria-label="First job of ${esc(w.name)}">${Object.keys(JOBS).filter(j => !JOBS[j].kid || w.kid).map(j => `<option value="${j}" ${S.first(w) === j ? "selected" : ""}>${JOBS[j].name} (${S.crew(j).first})</option>`).join("")}</select><select data-j2="${w.id}" aria-label="Second job of ${esc(w.name)}"><option value="">Only that</option>${Object.keys(JOBS).filter(j => !JOBS[j].kid && j !== S.first(w)).map(j => `<option value="${j}" ${w.also === j ? "selected" : ""}>then ${JOBS[j].name.toLowerCase()} (${S.crew(j).also})</option>`).join("")}</select>`;
 const person = w => `<div class="who"><button class="face" data-a="see:person:${w.id}" aria-label="Show ${esc(w.name)}">${img(face(w))}</button><div><b>${esc(w.name)}</b><span data-doing="${w.id}">${doing(w)}</span>${stats(w)}</div><div class="end">${jobs(w)}<small>${S.wage(w) ? eur(S.wage(w)) + " a day" : "free"}</small></div></div>`;
 function doing(w) {
   const s = S.s, k = Math.round(w.load); if (w.st === "boss") return walk && walk.open ? "Walking around the farm." : "Beating a tree with you."; if (w.st === "home") return S.hour > 21 || S.hour < 6 ? "Asleep." : "At home."; if (w.st === "nap") return "Asleep under a tree."; if (w.lane === "road" && w.st === "leave") return "Cycling home."; if (w.st === "leave") return "Walking home."; if (w.st === "start") return "On the way to work."; if (w.st === "toride") return "On the way to " + (s.rides.find(r => r.id === w.ride) || {}).name + ".";
