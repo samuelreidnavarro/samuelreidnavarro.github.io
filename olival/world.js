@@ -1,12 +1,12 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.min.js?v=59";
-import * as D from "./models.js?v=59";
-import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad } from "./map.js?v=59";
-import { RIDE, HOUSES, KID, KG } from "./sim.js?v=59";
-import * as M from "./people.js?v=59";
-import { donkey, trot } from "./donkey.js?v=59";
-import { Room, ROOMS } from "./rooms.js?v=59";
-import { BigTree, farTree, N, U } from "./bigtree.js?v=59";
+import * as T from "./three.min.js?v=60";
+import * as D from "./models.js?v=60";
+import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad } from "./map.js?v=60";
+import { RIDE, HOUSES, KID, KG } from "./sim.js?v=60";
+import * as M from "./people.js?v=60";
+import { donkey, trot } from "./donkey.js?v=60";
+import { Room, ROOMS } from "./rooms.js?v=60";
+import { BigTree, farTree, N, U } from "./bigtree.js?v=60";
 const PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = 600; /* olives drawn on a full tree: far away, and within the render distance */
 export const SIGHT = [12, 28, 60, 1e4];
@@ -600,7 +600,8 @@ export class World {
 
   /* ---- people ---- */
   prop(o, name, make) { const p = o.userData.props; for (const k in p) p[k].visible = k === name; if (name && !p[name]) { p[name] = make(); o.add(p[name]); } return name ? p[name] : null; }
-  someone(map, id, name, scale, crowd) { let o = map.get(id); if (!o) { o = M.person(name, scale, crowd); this.scene.add(o); map.set(id, o); } o.userData.seen = this.frame; return o; }
+  /* somebody in the crowd gets a proper face once you talk with them. saying: until when the words last, so that the mouth moves with them */
+  someone(map, id, name, scale, crowd) { let o = map.get(id); const was = o && !crowd && o.userData.crowd ? o : null; if (was) { this.scene.remove(was); o = null; } if (!o) { o = M.person(name, scale, crowd); this.scene.add(o); map.set(id, o); o.userData.crowd = crowd; if (was) { const { p, step, v, pos } = was.userData; Object.assign(o.userData, { p, step, v, pos }); o.position.copy(was.position); o.rotation.copy(was.rotation); } } o.userData.seen = this.frame; o.userData.say = this.sim.talking === id && performance.now() < this.sim.saying ? 1 : 0; return o; }
   /* a tool that both hands hold: it starts at b and points along d */
   held(o, name, make, h) { const m = this.prop(o, name, make); m.position.copy(h.b); m.quaternion.setFromUnitVectors(this.up || (this.up = new T.Vector3(0, 1, 0)), h.d); return m; }
   /* the net that belongs to a tree which somebody is working on */
@@ -642,7 +643,7 @@ export class World {
     }
     for (const n of this.nets) { if (n.use !== this.frame) { n.mesh.visible = false; if (n.i !== -1 && n.use < this.frame - 2) n.i = -1; } else n.update(); } if (this.only === undefined) U.gripA.value += ((gripping ? .8 : 0) - U.gripA.value) * Math.min(1, dt * 9); this.lay.count = ln; if (ln) { this.lay.instanceMatrix.needsUpdate = true; this.lay.instanceColor.needsUpdate = true; }
     /* people of the village */
-    for (const c of s.folk) { const o = this.someone(this.crowd, c.id, c.name || "v" + c.id % 23, .96, !c.name), u = o.userData, d = u.pos ? Math.hypot(c.x - u.pos.x, c.z - u.pos.z) : 0, v = run && dt ? d / dt / run : 0; u.pos = { x: c.x, z: c.z }; u.v = (u.v || 0) + (Math.min(6, v) - (u.v || 0)) * Math.min(1, dt * 12); if (u.v > .3) u.step += M.paces(Math.min(3.4, u.v)) / Math.min(3.4, u.v) * d; o.position.set(c.x, height(c.x, c.z), c.z); const tk = this.sim.talking === c.id; let da = (tk && c.look !== undefined ? c.look : c.a) - o.rotation.y; o.rotation.y += Math.atan2(Math.sin(da), Math.cos(da)) * E; M.pose(o, u.v > .3 ? M.walk(o, Math.min(3.4, u.v)) : tk ? M.talk(o, t) : M.stand(t, o), E); }
+    for (const c of s.folk) { const o = this.someone(this.crowd, c.id, c.name || "v" + c.id % 23, .96, !c.name && c.mg !== 2 && this.sim.talking !== c.id && !(this.crowd.has(c.id) && !this.crowd.get(c.id).userData.crowd)), u = o.userData, d = u.pos ? Math.hypot(c.x - u.pos.x, c.z - u.pos.z) : 0, v = run && dt ? d / dt / run : 0; u.pos = { x: c.x, z: c.z }; u.v = (u.v || 0) + (Math.min(6, v) - (u.v || 0)) * Math.min(1, dt * 12); if (u.v > .3) u.step += M.paces(Math.min(3.4, u.v)) / Math.min(3.4, u.v) * d; o.position.set(c.x, height(c.x, c.z), c.z); const tk = this.sim.talking === c.id; let da = (tk && c.look !== undefined ? c.look : c.a) - o.rotation.y; o.rotation.y += Math.atan2(Math.sin(da), Math.cos(da)) * E; M.pose(o, u.v > .3 ? M.walk(o, Math.min(3.4, u.v)) : tk ? M.talk(o, t) : M.stand(t, o), E); }
     s.seek.forEach((c, i) => { const o = this.someone(this.seekers, c.id, c.name, 1), q = [[57.7, -6.6, 1.2], [60.4, -6.4, -1.4], [63.6, -5.6, 2.6], [64.800, -8.2, .9], [67.2, -6.8, -1.6]][i % 5].map((v, j) => v + (VIL[j] || 0)); o.visible = this.sim.hour > 7 && this.sim.hour < 23; o.position.set(q[0], height(q[0], q[1]), q[1]); const tk = this.sim.talking === c.id; o.rotation.y += Math.atan2(Math.sin((tk && c.look !== undefined ? c.look : q[2]) - o.rotation.y), Math.cos((tk && c.look !== undefined ? c.look : q[2]) - o.rotation.y)) * E; const g = this.prop(o, "glass", () => D.mesh(new D.Pile().cyl(.045, .035, .13, 7, "#7a2f3c", 0, 0, 0), .01, false)); g.position.copy(o.userData.hands[1]); g.position.z += .05; g.position.y += .03; M.pose(o, M.drink(o, t), E); });
     for (const c of this.npc) { const e = this.eye; if (e && Math.hypot(e.x - c.x, e.z - c.z) > 80) continue; const o = this.someone(this.hosts || (this.hosts = new Map()), c.id, c.name, 1), tk = this.sim.talking === c.id, d = (tk && c.look !== undefined ? c.look : c.a) - o.rotation.y; o.position.set(c.x, c.y === undefined ? height(c.x, c.z) : c.y, c.z); o.rotation.y += Math.atan2(Math.sin(d), Math.cos(d)) * E; M.pose(o, tk ? M.talk(o, t) : M.stand(t, o), E); }
     this.kids.forEach((o, i) => { const k = s.kids[i]; o.visible = !!k && k.day >= KID.born && this.sim.hour > 8 && this.sim.hour < 20; if (!o.visible) return; const a = t * .55 + i * 2, x = PLACE.family[0] - 4 + Math.cos(a) * 2.4, z = PLACE.family[1] + 6 + Math.sin(a) * 1.8, z0 = .4 + .035 * this.sim.kidAge(k); o.scale.setScalar(z0); const kv = 1.15 / z0; if (run) o.userData.step += M.paces(kv) * dt; o.position.set(x, height(x, z), z); o.rotation.y = -a; k.x = x; k.z = z; M.pose(o, M.walk(o, kv), E); });
@@ -836,7 +837,10 @@ export class World {
     /* subtle speed FOV sense when driving */
     const baseFov = e.first ? (this.w < this.h ? 78 : 64) : this.w < this.h ? 62 : 48, wantFov = baseFov + (e.fovBoost || 0);
     if (Math.abs(this.cam.fov - wantFov) > .05) { this.cam.fov += (wantFov - this.cam.fov) * (1 - Math.exp(-dt * 5)); this.cam.updateProjectionMatrix(); }
-    this.cam.updateMatrixWorld(); for (const r of Object.values(this.rooms)) if (r.id === e.room && !e.first) r.open(p); else r.open(null);
+    this.cam.updateMatrixWorld();
+    /* while you talk, the picture slides up until the face you talk to is in the free part above the words */
+    const oy = this.oy || 0, at = e.face && this.screen(...e.face), to = at ? clamp(at[1] + oy - e.top * .6, 0, this.h * .5) : 0, ny = Math.abs(to - oy) < .4 ? to : oy + (to - oy) * (1 - Math.exp(-dt * 6)); if (ny !== oy || (ny && this.oh !== this.h + this.w)) { this.oy = ny; this.oh = this.h + this.w; if (ny) this.cam.setViewOffset(this.w, this.h, 0, ny, this.w, this.h); else this.cam.clearViewOffset(); this.cam.updateMatrixWorld(); }
+    for (const r of Object.values(this.rooms)) if (r.id === e.room && !e.first) r.open(p); else r.open(null);
   }
   pan(dx, dy) { const c = this.to, k = 2 * Math.tan(this.cam.fov * Math.PI / 360) * this.look.d / this.h, a = this.look.yaw, x = -dx * k, z = -dy * k / Math.max(.35, Math.sin(this.look.pitch)); c.x += x * Math.cos(a) + z * Math.sin(a); c.z += -x * Math.sin(a) + z * Math.cos(a); }
   ray(px, py) { return new T.Vector3(px / this.w * 2 - 1, 1 - py / this.h * 2, .5).unproject(this.cam).sub(this.cam.position).normalize(); }

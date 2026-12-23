@@ -1,6 +1,6 @@
 /* Olival: every model, built from simple shapes with a colour on each. Drawn with three flat tones and an ink line. */
-import * as T from "./three.min.js?v=59";
-import { h2, height, bend, TER } from "./map.js?v=59";
+import * as T from "./three.min.js?v=60";
+import { h2, height, bend, TER } from "./map.js?v=60";
 
 const CEL3 = new Uint8Array([92, 92, 92, 255, 178, 178, 178, 255, 255, 255, 255, 255, 255, 255, 255, 255]);
 const CEL4 = new Uint8Array([88, 88, 88, 255, 152, 152, 152, 255, 214, 214, 214, 255, 255, 255, 255, 255]);
@@ -126,7 +126,9 @@ export function wallFace() {
   }; m.customProgramCacheKey = () => "wall"; return m;
 }
 export const ink = new T.MeshBasicMaterial({ color: 0x241d19, side: T.BackSide });
-export function setInk(mode) { ink.visible = mode > 0; ink.color.setHex(mode === 2 ? 0x16110e : 0x2b2420); }
+/* the line round people gets finer when you stand close, so that a face is not framed in black */
+export const inkMen = ink.clone(); inkMen.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace("void main() {", "attribute vec3 fat;\nvoid main() {").replace("#include <begin_vertex>", "#include <begin_vertex>\n transformed -= fat*(1.0-clamp(-(modelViewMatrix*vec4(position,1.0)).z/7.0,.3,1.0));"); };
+export function setInk(mode) { for (const m of [ink, inkMen]) { m.visible = mode > 0; m.color.setHex(mode === 2 ? 0x16110e : 0x2b2420); } }
 export const glow = new T.MeshBasicMaterial({ color: 0x33424f });   /* windows: dark by day, warm at night */
 export const lamp = new T.MeshBasicMaterial({ color: 0xffe9a6 });   /* headlights: soft cream by day, bright warm glow at night */
 export const tail = new T.MeshBasicMaterial({ color: 0xa82e24 });   /* taillights: dark red by day, glowing ruby at night */
