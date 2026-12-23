@@ -1,7 +1,7 @@
 /* Olival: the olive tree. grow() makes the skeleton, BigTree is the tree seen from close by with every shoot, leaf and olive
    (only one exists at a time), farTree is the same tree with fewer, wider leaves for the view over the land. */
-import * as T from "./three.min.js?v=92";
-import { toon, textured, hull, ink } from "./models.js?v=92";
+import * as T from "./three.min.js?v=93";
+import { toon, textured, hull, ink } from "./models.js?v=93";
 
 export const N = 4200;                      /* olives on a full tree */
 export const CROWN = 2.3;                   /* height of the middle of the crown */
@@ -68,10 +68,10 @@ function alive(m, kind) {
     Object.assign(s.uniforms, U); const inst = kind !== "wood", leaf = kind === "leaf";
     s.vertexShader = `uniform float lens,time,hitT,power,aimR,aspect,grip,gripA; uniform vec3 hit; uniform vec2 aim; attribute float limb; varying float vLimb; varying float vDep;\n${leaf ? "attribute vec3 root; attribute float along;\n" : ""}` + s.vertexShader.replace("#include <defaultnormal_vertex>", `#include <defaultnormal_vertex>
       ${leaf ? `transformedNormal = normalize(normalize(transformedNormal) * .55 + normalize(normalMatrix * ((instanceMatrix * vec4(0., 0., 0., 1.)).xyz - vec3(0., ${CROWN.toFixed(1)}, 0.))) * .8);` : ""}`).replace("#include <project_vertex>", `
-      vec4 mvPosition = vec4(transformed, 1.); vec3 mid = ${leaf ? "(instanceMatrix * vec4(root, 1.)).xyz" : inst ? "(instanceMatrix * vec4(0., 0., 0., 1.)).xyz" : "position"}; vec3 wm = (modelMatrix * vec4(mid, 1.)).xyz; vLimb = limb;
-      ${inst ? "float near = smoothstep(lens * .72, lens + .001, -(viewMatrix * vec4(wm, 1.)).z); mvPosition.xyz = mix(" + (leaf ? "root" : "vec3(0.)") + ", mvPosition.xyz, near);" : ""}
+      vec4 mvPosition = vec4(transformed, 1.); vec3 mid = ${leaf ? "(instanceMatrix * vec4(root, 1.)).xyz" : inst ? "(instanceMatrix * vec4(0., 0., 0., 1.)).xyz" : "position"}; vec3 wm = (modelMatrix * vec4(mid, 1.)).xyz; vLimb = limb; float lies = step(limb, -6.5);
+      ${inst ? "float near = smoothstep(lens * .72, lens + .001, -(viewMatrix * vec4(wm, 1.)).z); near = max(near, lies); mvPosition.xyz = mix(" + (leaf ? "root" : "vec3(0.)") + ", mvPosition.xyz, near);" : ""}
       ${leaf ? "vec4 cp = projectionMatrix * viewMatrix * vec4(wm, 1.); float ad = length((cp.xy / cp.w - aim) * vec2(aspect, 1.)); mvPosition.xyz = mix(root, mvPosition.xyz, mix(.12, 1., smoothstep(aimR * .45, aimR + .0001, ad)));" : ""}
-      ${inst ? "mvPosition = instanceMatrix * mvPosition;" : ""} vec4 wp = modelMatrix * mvPosition; float far = length(mid.xz) * .4 ${leaf ? "+ along * .8" : ""};
+      ${inst ? "mvPosition = instanceMatrix * mvPosition;" : ""} vec4 wp = modelMatrix * mvPosition; float far = (1. - lies) * length(mid.xz) * .4 ${leaf ? "+ along * .8" : ""};
       float f = power * exp(-hitT * 3.2) * smoothstep(2.1, 0., distance(wm, hit)), g = step(abs(limb - grip), .5) * gripA * (.35 + far);
       wp.xyz += f * vec3(sin(hitT * 41. + wm.x * 4.), .5 * sin(hitT * 37. + wm.z * 5.), cos(hitT * 35. + wm.y * 4.)) * .17
         + g * vec3(sin(time * 74. + wm.y * 2.), .7 * sin(time * 69. + wm.x * 2.), sin(time * 81. + wm.z)) * .075 + gripA * far * .012 * sin(time * 74.)
@@ -106,7 +106,7 @@ export class BigTree {
     for (const i of [0, 1, 2]) { const l = L.filter(s => s.kind === i), g = geo[i], m = new T.InstancedMesh(g, lm, l.length); g.setAttribute("limb", at(1, l.map(s => s.limb))); l.forEach((s, j) => { O.position.copy(s.p); O.rotation.set(s.roll, s.y, s.pitch); O.scale.setScalar(s.s); O.updateMatrix(); s.m = O.matrix.clone(); m.setMatrixAt(j, O.matrix); m.setColorAt(j, tone(c, s.l, R())); }); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; this.g.add(m); }
     /* olives sit in small bunches along the shoots, more on the outside where the sun comes */
     const S = [], lim = [], ts = L.filter(s => s.kind < 2 || R() < .5).sort(() => R() - .5); for (let i = 0; S.length < N; i++) { const s = ts[i % ts.length]; if (R() > s.rim * s.rim * 1.1) continue; const a = geo[s.kind].userData.at, n = 3 + Math.floor(R() * 6), f = 1 + R() * 6; for (let j = 0; j < n && S.length < N; j++) { const u = Math.min(11.9, f + j * .45), q = a[Math.floor(u)].clone().lerp(a[Math.floor(u) + 1], u % 1).applyMatrix4(s.m); S.push(q.add(V((R() - .5) * .075, -.028 - R() * .03, (R() - .5) * .075))); lim.push(s.limb); } }
-    this.home = S; const g = new T.SphereGeometry(.0195, 8, 6); g.scale(1, 1.28, 1); g.setAttribute("limb", at(1, lim)); this.limbOf = lim; this.ol = new T.InstancedMesh(g, alive(new T.MeshToonMaterial({ gradientMap: toon.gradientMap }), "olive"), N); const h = new T.SphereGeometry(.0238, 6, 4); h.scale(1, 1.25, 1); h.setAttribute("limb", g.attributes.limb); this.line = new T.InstancedMesh(h, alive(ink.clone(), "olive2"), N); this.line.instanceMatrix = this.ol.instanceMatrix; for (const m of [this.ol, this.line]) m.frustumCulled = false; this.ol.setColorAt(0, c); this.g.add(this.ol, this.line);
+    this.home = S; this.limbAt = at(1, lim); const g = new T.SphereGeometry(.0195, 8, 6); g.scale(1, 1.28, 1); g.setAttribute("limb", this.limbAt); this.limbOf = lim; this.ol = new T.InstancedMesh(g, alive(new T.MeshToonMaterial({ gradientMap: toon.gradientMap }), "olive"), N); const h = new T.SphereGeometry(.0238, 6, 4); h.scale(1, 1.25, 1); h.setAttribute("limb", g.attributes.limb); this.line = new T.InstancedMesh(h, alive(ink.clone(), "olive2"), N); this.line.instanceMatrix = this.ol.instanceMatrix; for (const m of [this.ol, this.line]) m.frustumCulled = false; this.ol.setColorAt(0, c); this.g.add(this.ol, this.line);
     this.o = S.map((p, i) => ({ st: 0, p: p.clone(), v: V(0, 0, 0), rx: R() * 6, rz: (R() - .5) * .7, sd: R(), sd2: R(), ord: (i * 1013) % N, limb: lim[i], i })); this.gone = new Uint8Array(N); this.nodes = k.nodes.filter(o => o.i > k.last && o.r > .008); this.net = null;
   }
   /* stand in for tree i. kg on the tree and on the net decide how many olives there are */
@@ -126,13 +126,15 @@ export class BigTree {
   /* the branch closest to a line of sight, preferring what is in front. hook: only wood thick enough to grab */
   touch(o, d, hook, wide = hook ? 1.6 : .75) { let best = null, bd = 1e9; const p = V(0, 0, 0); for (const t of this.nodes) { if (hook ? t.limb < 0 || t.r < .02 : t.r > .05) continue; p.copy(t.p).applyMatrix4(this.g.matrixWorld).sub(o); const a = p.dot(d), q = Math.sqrt(Math.max(0, p.lengthSq() - a * a)); if (q < wide && a > 0) { const e = q + a * (hook ? .1 : .14); if (e < bd) { bd = e; best = o.clone().add(p); best.limb = t.limb; best.node = t; } } } return best; }
   /* fall, bounce, roll down the net and lie still. ground(x, z) gives the height of the earth */
+  /* draws olive number i of the net at a place in the world, lying down */
+  layer(size = 1) { const v = V(0, 0, 0), M = this.ol.instanceMatrix.array; return (i, x, y, z, t) => { const o = this.net.who[i], k = o.i * 16, c = Math.cos(t) * size, s = Math.sin(t) * size; v.set(x, y, z).applyMatrix4(this.inv); o.p.copy(v); M[k] = 0; M[k + 1] = size; M[k + 2] = 0; M[k + 3] = 0; M[k + 4] = c; M[k + 5] = 0; M[k + 6] = s; M[k + 7] = 0; M[k + 8] = s; M[k + 9] = 0; M[k + 10] = -c; M[k + 11] = 0; M[k + 12] = v.x; M[k + 13] = v.y; M[k + 14] = v.z; M[k + 15] = 1; }; }
   step(dt, ground) {
     U.time.value += dt; U.hitT.value += dt; const O = this.O, all = this.moved, p = V(0, 0, 0), net = this.net && this.net.k > .9 ? this.net : null; let any = all; O.rotation.order = "XYZ"; for (let k = 0; k < N; k++) {
       const o = this.o[k]; if (o.st === 1) {
         this.world(k, p); o.v.y -= 13 * dt; p.addScaledVector(o.v, dt); const n = net && net.under(p.x, p.z), f = n ? n.y + .045 : ground(p.x, p.z) + .045;
         if (p.y < f) { p.y = f; if (o.v.y < -1.6) { o.b++; o.v.y *= -(n ? .2 : .34); o.v.x = o.v.x * .6 + (n ? n.sx * 1.2 : 0); o.v.z = o.v.z * .6 + (n ? n.sz * 1.2 : 0); } else { const sx = n ? n.sx : 0, sz = n ? n.sz : 0; o.v.y = 0; o.v.x = (o.v.x + sx * 9 * dt) * Math.exp(-dt * (1.6 + 2.4 * o.sd2)); o.v.z = (o.v.z + sz * 9 * dt) * Math.exp(-dt * 2.6); o.b += dt * 3; if ((Math.hypot(o.v.x, o.v.z) < .16 && Math.hypot(sx, sz) < .18 + .3 * o.sd2) || o.b > 11 || (n && net.pull > 0)) { o.v.set(0, 0, 0); o.st = 2; o.out = !n; } } } o.rx += o.v.z * dt * 9; o.rz -= o.v.x * dt * 9; o.p.copy(p).applyMatrix4(this.inv); }
       else if (o.st === 4) { o.t += dt * 1.25; const t = clamp(o.t, 0, 1); if (t > 0) { p.copy(o.a).lerp(o.e, t); p.y += 4 * t * (1 - t) * o.up; o.p.copy(p); } if (o.t >= 1) o.st = 3; } else if (!all && this.gone[k] === o.st) continue;
-      any = true; this.gone[k] = o.st; O.position.copy(o.p); O.rotation.set(o.st ? o.rx : 0, 0, o.st === 2 ? 1.4 : o.rz); O.scale.setScalar(o.st === 3 ? 0 : 1); O.updateMatrix(); this.ol.setMatrixAt(k, O.matrix);
+      any = true; this.gone[k] = o.st; /* off the tree: no wind, no lens */ { const l = o.st ? -7 : o.limb; if (this.limbAt.array[k] !== l) { this.limbAt.array[k] = l; this.limbAt.needsUpdate = true; } } O.position.copy(o.p); O.rotation.set(o.st ? o.rx : 0, 0, o.st === 2 ? 1.4 : o.rz); O.scale.setScalar(o.st === 3 ? 0 : 1); O.updateMatrix(); this.ol.setMatrixAt(k, O.matrix);
     } if (any) this.ol.instanceMatrix.needsUpdate = true; this.moved = false;
   }
   /* the net is tipped: the next n olives, those nearest to the buckets first, run over its edge into the pair of buckets around (x, z) */

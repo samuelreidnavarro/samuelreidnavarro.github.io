@@ -1,13 +1,13 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.min.js?v=92";
-import * as M from "./people.js?v=92";
-import * as D from "./models.js?v=92";
-import { keepers } from "./npc.js?v=92";
-import { tapper } from "./tap.js?v=92";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, wallAt, wallFoot } from "./map.js?v=92";
-import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=92";
-import { WEB } from "./folk.js?v=92";
+import * as T from "./three.min.js?v=93";
+import * as M from "./people.js?v=93";
+import * as D from "./models.js?v=93";
+import { keepers } from "./npc.js?v=93";
+import { tapper } from "./tap.js?v=93";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, wallAt, wallFoot } from "./map.js?v=93";
+import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=93";
+import { WEB } from "./folk.js?v=93";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -437,10 +437,10 @@ export function walker(c) {
       if (talk) { const w = talk.w, list = { worker: S.s.workers, seek: S.s.seek, folk: S.s.folk, kid: S.s.kids }[talk.k], o = talk.fresh ? null : who(); if (o && talk.step !== "gone") { me.a = Math.atan2(o.position.x - me.x, o.position.z - me.z); w.look = angle(me.a + Math.PI); if (Math.hypot(o.position.x - me.x, o.position.z - me.z) > 9) bye(); } else if (talk.step !== "gone" && list && !list.includes(w)) bye(); if (talk && $("tdo")) { const d = doing(w); if ($("tdo").textContent !== d) $("tdo").textContent = d; } }
       if (talk && me.aim !== undefined) { me.yaw += angle(me.aim - me.yaw) * Math.min(1, dt * 5); me.pitch += ((me.first ? .16 : me.room ? .3 : .14) - me.pitch) * Math.min(1, dt * 5); }
       T_.hold(me.hold && looking && fingers.size === 1 && !talk && !me.busy && (looking.m > 10 || performance.now() - looking.at > 180) ? looking : null, ridden());
-      if (T_.on) T_.step(dt, talk || me.busy || me.ride || key.w || key.a || key.s || key.d || key.arrowup || key.arrowdown || key.arrowleft || key.arrowright);
+      if (T_.on) T_.step(dt, talk || me.busy || me.ride || key.w || key.a || key.s || key.d || key.arrowup || key.arrowdown || key.arrowleft || key.arrowright); if (me.paused) return; /* arriving there started a game: the camera is no longer yours */
       if (me.tap && !talk && (!me.ride || me.hold) && !me.busy) { const k = Math.min(1, dt * 4); me.yaw += angle(0 - me.yaw) * k; me.pitch += (PITCH - me.pitch) * k; } else if (me.tap && me.ride) me.pitch += (.26 - me.pitch) * Math.min(1, dt * 4);
       if (me.ride) drive(dt); else { me.ra = undefined; move(dt); me.room = inRoom(); }
-      const rd = ridden(); W.beam(rd ? rd.free.x : me.x, rd ? rd.free.z : me.z, me.a, rd && rd.kind !== "donkey" ? "car" : ""); show(dt); if (me.sky) return ui(); eye(); nearAt -= dt; if (nearAt < 0) { nearAt = .12; near = look(); ui(); }
+      const rd = ridden(); W.beam(rd ? rd.free.x : me.x, rd ? rd.free.z : me.z, me.a, rd && rd.kind !== "donkey" ? "car" : ""); show(dt); if (me.sky) return ui(); eye(); nearAt -= dt; if (nearAt < 0) { nearAt = .12; near = look(); W.keep = near && near.k === "tree" ? near.id : -1; ui(); }
     }
   };
   function zoom(f) { if (me.tap && (!me.ride || me.hold)) { me.td = clamp(far() * f, 11, 55); return; } me.d = clamp(me.d * f, 2.6, 16); }

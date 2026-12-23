@@ -242,3 +242,5 @@ select[data-j] { display: block; margin-left: auto; margin-bottom: 4px; } select
 #fx .float { color: var(--ink); font-variant-numeric: tabular-nums; }
 
 #fps { position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 6px); transform: translateX(-50%); z-index: 99; padding: 4px 12px; border-radius: 99px; background: #1d1a20; color: #fff; font: 700 18px "Alegreya Sans", sans-serif; pointer-events: none; }
+.corner { position: absolute; left: 0; top: 0; width: 46px; height: 46px; margin: -23px; box-sizing: border-box; border: 4px solid #fffaf0; border-radius: 50%; background: rgba(255, 250, 240, .28); box-shadow: 0 0 0 2px var(--ink), inset 0 0 0 1.5px var(--ink); } .corner[hidden] { display: none; } .corner.on { background: rgba(255, 210, 62, .6); }
+.olival div.note { pointer-events: none; } /* a finger goes through to what lies behind it */
