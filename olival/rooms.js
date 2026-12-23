@@ -1,8 +1,8 @@
 /* Olival: buildings you can walk into. Every wall is a separate piece, so that the ones between you and the camera can
    step aside, like in a doll's house. Each room has somebody behind the counter. */
-import * as T from "./three.min.js?v=66";
-import * as D from "./models.js?v=66";
-import { h2, height, PLACE } from "./map.js?v=66";
+import * as T from "./three.min.js?v=67";
+import * as D from "./models.js?v=67";
+import { h2, height, PLACE } from "./map.js?v=67";
 
 const PI = Math.PI, WOOD = "#a5753f", DARK = "#7a5634", STEEL = "#cfd3d2";
 
@@ -101,7 +101,7 @@ export class Room {
     g.position.set(x, this.y, z); g.rotation.y = o.ry; scene.add(g); this.walls = [];
     const add = (nx, nz, make) => { const p = new D.Pile(), v = new D.Pile(); make(p, v); const m = D.mesh(p, .045); if (v.p.length) m.add(new T.Mesh(v.geo(), D.glow)); g.add(m); this.walls.push({ m, nx, nz }); }, low = "#cbbfa6";
     const win = (p, v, x, y, z, s) => { if (s) { p.box(.32, 1.05, 1.15, "#fffaf0", x, y, z); v.box(.36, .85, .95, "#fff", x, y, z); } else { p.box(1.15, 1.05, .32, "#fffaf0", x, y, z); v.box(.95, .85, .36, "#fff", x, y, z); } };
-    add(0, -1, (p, v) => { p.box(w, h + 3, T0, o.wall, 0, h / 2 - 1.5, -d / 2).box(w + .06, .4, T0 + .08, trim, 0, .2, -d / 2); if (id !== "coop" && id !== "city") win(p, v, w * .3, 2, -d / 2); });
+    add(0, -1, (p, v) => { p.box(w, h + 3, T0, o.wall, 0, h / 2 - 1.5, -d / 2).box(w + .06, .4, T0 + .08, trim, 0, .2, -d / 2); /* only where no shelf or board hangs in front */ if (!["coop", "city", "mill", "super", "tools", "tech", "bank"].includes(id)) win(p, v, w * .3, 2, -d / 2); });
     for (const s of [-1, 1]) add(s, 0, (p, v) => { p.box(T0, h + 3, d, o.wall, s * w / 2, h / 2 - 1.5, 0).box(T0 + .08, .4, d + .06, trim, s * w / 2, .2, 0); win(p, v, s * w / 2, 1.9, .9, 1); win(p, v, s * w / 2, 1.9, -d / 2 + 1.3, 1); });
     const L = dx - door / 2 + w / 2, R = w / 2 - dx - door / 2, zf = d / 2; add(0, 1, (p, v) => {
       p.box(L, h + 3, T0, o.wall, -w / 2 + L / 2, h / 2 - 1.5, zf).box(R, h + 3, T0, o.wall, w / 2 - R / 2, h / 2 - 1.5, zf).box(door, h - H, T0, o.wall, dx, H + (h - H) / 2, zf).box(L, .4, T0 + .08, trim, -w / 2 + L / 2, .2, zf).box(R, .4, T0 + .08, trim, w / 2 - R / 2, .2, zf).box(.16, H, .34, trim, dx - door / 2, H / 2, zf).box(.16, H, .34, trim, dx + door / 2, H / 2, zf).box(door + .3, .18, .34, trim, dx, H, zf);

@@ -1,12 +1,12 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.min.js?v=66";
-import * as D from "./models.js?v=66";
-import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, HOLD, holdAt, wallAt, wallFoot, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad } from "./map.js?v=66";
-import { RIDE, HOUSES, KID, KG } from "./sim.js?v=66";
-import * as M from "./people.js?v=66";
-import { donkey, trot } from "./donkey.js?v=66";
-import { Room, ROOMS } from "./rooms.js?v=66";
-import { BigTree, farTree, N, U } from "./bigtree.js?v=66";
+import * as T from "./three.min.js?v=67";
+import * as D from "./models.js?v=67";
+import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, HOLD, holdAt, wallAt, wallFoot, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad } from "./map.js?v=67";
+import { RIDE, HOUSES, KID, KG } from "./sim.js?v=67";
+import * as M from "./people.js?v=67";
+import { donkey, trot } from "./donkey.js?v=67";
+import { Room, ROOMS } from "./rooms.js?v=67";
+import { BigTree, farTree, N, U } from "./bigtree.js?v=67";
 const PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = 600; /* olives drawn on a full tree: far away, and within the render distance */
 export const SIGHT = [12, 28, 60, 1e4];
@@ -826,7 +826,7 @@ export class World {
   }
   /* ---- the camera ---- */
   /* the whole picture slides up by so many points (or down, below 0), to make room for a panel */
-  slide(to, dt) { const oy = this.oy || 0, ny = Math.abs(to - oy) < .4 ? to : oy + (to - oy) * (1 - Math.exp(-dt * 6)); if (ny === oy && (!ny || this.oh === this.h + this.w)) return; this.oy = ny; this.oh = this.h + this.w; if (ny) this.cam.setViewOffset(this.w, this.h, 0, ny, this.w, this.h); else this.cam.clearViewOffset(); this.cam.updateMatrixWorld(); }
+  slide(to, dt, side = 0) { const go = (a, b) => Math.abs(b - a) < .4 ? b : a + (b - a) * (1 - Math.exp(-dt * 6)), oy = this.oy || 0, ox = this.ox || 0, ny = go(oy, to), nx = go(ox, side); if (ny === oy && nx === ox && (!(nx || ny) || this.oh === this.h + this.w)) return; this.oy = ny; this.ox = nx; this.oh = this.h + this.w; if (nx || ny) this.cam.setViewOffset(this.w, this.h, nx, ny, this.w, this.h); else this.cam.clearViewOffset(); this.cam.updateMatrixWorld(); }
   camera(dt) {
     if (this.shot) return this.film(dt); if (this.eye) return this.sight(dt);
     const c = this.look, t = this.to; t.d = clamp(t.d, 3.5, 230); t.pitch = clamp(t.pitch, this.only !== undefined ? -.32 : .03, 1.555); t.x = clamp(t.x, X0 + 8, X1 - 8); t.z = clamp(t.z, Z0 + 10, Z1 - 8); const k = 1 - Math.exp(-dt * 9); for (const q of ["x", "z", "d", "yaw", "pitch", "lift"]) c[q] += (t[q] - c[q]) * k; const y = Math.max(1, height(c.x, c.z)); c.y0 = c.y0 === undefined ? y : c.y0 + (y - c.y0) * k;
@@ -846,7 +846,7 @@ export class World {
     if (Math.abs(this.cam.fov - wantFov) > .05) { this.cam.fov += (wantFov - this.cam.fov) * (1 - Math.exp(-dt * 5)); this.cam.updateProjectionMatrix(); }
     this.cam.updateMatrixWorld();
     /* while you talk, the picture slides up until the face you talk to is in the free part above the words */
-    const oy = this.oy || 0, at = e.face && this.screen(...e.face), to = at ? clamp(at[1] + oy - e.top * .6, 0, this.h * .5) : 0; this.slide(to, dt);
+    const oy = this.oy || 0, at = e.face && this.screen(...e.face), right = e.left > 200; /* the panel stands at the bottom, or on the right */ this.slide(!at ? 0 : right ? clamp(at[1] + oy - this.h * .4, -this.h * .2, this.h * .5) : clamp(at[1] + oy - e.top * .6, 0, this.h * .5), dt, at && right ? clamp(at[0] + (this.ox || 0) - e.left * .62, -this.w * .4, this.w * .4) : 0);
     for (const r of Object.values(this.rooms)) if (r.id === e.room && !e.first) r.open(p); else r.open(null);
   }
   pan(dx, dy) { const c = this.to, k = 2 * Math.tan(this.cam.fov * Math.PI / 360) * this.look.d / this.h, a = this.look.yaw, x = -dx * k, z = -dy * k / Math.max(.35, Math.sin(this.look.pitch)); c.x += x * Math.cos(a) + z * Math.sin(a); c.z += -x * Math.sin(a) + z * Math.cos(a); }
