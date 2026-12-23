@@ -1,14 +1,15 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.full.js?v=137";
-import * as D from "./models.js?v=137";
-import { prepare, SKYV, SKYF, SKY, WIND, TX, LEAF, RINGS, leafDepth, lightsThrough } from "./real.js?v=137"; import { Grove } from "./grove.js?v=137"; import { expo, U as HU, rockMat } from "./harvest/mats.js?h=17"; import { stone as pebble, blade } from "./harvest/land.js?h=17"; import { rng } from "./harvest/util.js?h=17";
-import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, WALL, wallFoot, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=137";
-import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=137";
-import * as M from "./people.js?v=137";
-import { donkey, trot } from "./donkey.js?v=137";
-import { Room, ROOMS } from "./rooms.js?v=137";
-import { lagarLight } from "./lagar.js?v=137";
-import { BigTree, N, U } from "./bigtree.js?v=137";
+import * as T from "./three.full.js?v=138";
+import * as D from "./models.js?v=138";
+import { prepare, SKYV, SKYF, SKY, WIND, TX, LEAF, RINGS, leafDepth, lightsThrough } from "./real.js?v=138"; import { Grove } from "./grove.js?v=138"; import { expo, U as HU, rockMat } from "./harvest/mats.js?h=17"; import { stone as pebble, blade } from "./harvest/land.js?h=17"; import { rng } from "./harvest/util.js?h=17";
+import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, WALL, wallFoot, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=138";
+import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=138";
+import * as M from "./people.js?v=138";
+import { donkey, trot } from "./donkey.js?v=138";
+import { Room, ROOMS } from "./rooms.js?v=138";
+import { lagarLight } from "./lagar.js?v=138";
+import { BigTree, N, U } from "./bigtree.js?v=138";
+import { LAMPS, horizon } from "./real.js?v=138"; /* the light of the street lamps and the haze */
 const groundAt = height, PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = 600; /* olives drawn on a full tree: far away, and within the render distance */
 /* There are no settings for the picture (Samuel, 2026-12-23): it has every pixel of the screen and should run at 60 a second. Sun shadows everywhere */
@@ -26,7 +27,7 @@ export class World {
     this.solid = []; this.rests = new Map(); this.hung = new Map(); this.guest = null; }
   /* builds the valley piece by piece. After every piece tell(0 to 1) shows how far it is; the numbers are the share of the time each one takes */
   async build(tell) {
-    const l = [[21, () => prepare(this.r, FINGERS)], [2, () => this.skyDome()], [15, () => this.land()], [5, () => this.far()], [2, () => this.water()], [4, () => this.roads()], [14, () => this.walls()], [20, () => this.town()], [2, () => this.across()], [8, () => this.green()], [8, () => this.grove()], [7, () => this.things()], [2, () => { this.wildlife(); this.softShadows(); this.shadows(this.sunny); }], [6, () => { this.pieces(); this.lots(); this.size(); }]], all = l.reduce((a, q) => a + q[0], 0); let n = 0;
+    const l = [[21, () => prepare(this.r, FINGERS)], [2, () => this.skyDome()], [15, () => this.land()], [5, () => this.far()], [2, () => this.water()], [4, () => this.roads()], [14, () => this.walls()], [20, () => this.town()], [2, () => this.across()], [8, () => this.green()], [8, () => this.grove()], [7, () => this.things()], [2, () => { this.wildlife(); this.softShadows(); this.shadows(this.sunny); }], [6, () => { this.pieces(); this.lots(); this.size(); this.lanterns(); }]], all = l.reduce((a, q) => a + q[0], 0); let n = 0;
     for (const [k, f] of l) { f(); n += k; await tell(n / all); }
   }
   /* the first picture, without drawing it: then the chip prepares all materials side by side, while the bar still moves */
@@ -770,7 +771,7 @@ export class World {
     const distScale = (this.small ? 1 : 1.45) * (this.dim || 1);
     const S = this.sunDir, up = S.y, gold = 1 - ramp(.05, .42, up), K = this.colour || (this.colour = [new T.Color(), new T.Color()]); this.skyLight();
     /* the haze has the colour of the sky low over the hills */
-    a.setRGB(.055, .075, .13).lerp(b.setRGB(.27, .23, .27), ramp(-.17, -.03, up)).lerp(b.setRGB(.60, .49, .46), ramp(-.03, .09, up)).lerp(b.setRGB(.655, .735, .845), ramp(.07, .36, up)); a.convertLinearToSRGB(); this.scene.background = null;
+    { const v = this.v.set(0, 0, -1).applyQuaternion(this.cam.quaternion), l = Math.hypot(v.x, v.z) * Math.hypot(S.x, S.z) || 1; horizon(S, clamp((v.x * S.x + v.z * S.z) / l, -1, 1), a); a.multiplyScalar(lerp(.80, .86, day)); a.convertLinearToSRGB(); } this.scene.background = null;
     { const l = K[0].copy(a).convertSRGBToLinear(); this.scene.fog.color.setRGB(l.r, l.g, l.b); } this.scene.fog.near = 60; this.scene.fog.far = lerp(2600, 4200, day) * (this.dim || 1);
     if (this.dome) { this.dome.position.copy(this.cam.position); const u = this.sm.uniforms; u.t.value = this.t; u.sun.value.copy(S); u.moon.value.copy(this.moonDir); }
     const w = this.wm.uniforms; w.fogc.value.copy(this.scene.fog.color).convertLinearToSRGB(); w.fogs.value.set(60, this.scene.fog.far); w.day.value = .16 + .84 * day; w.low.value = low * day; w.t.value = WIND.value = this.t; w.sun.value.copy(S); w.shine.value.copy(active);
@@ -781,7 +782,7 @@ export class World {
     this.scene.environmentIntensity = lerp(1.5, .66, ramp(-.12, .25, up)); this.sky.intensity = lerp(.10, 0, day); this.sky.color.set("#6a86c2"); this.sky.groundColor.set("#222b3e"); this.fill.intensity = 0; this.fill.color.set("#9ec4ee"); this.fill.position.set(-active.x * 60, 32, -active.z * 60);
     /* the eye opens when it gets dark */ this.r.toneMappingExposure = lerp(3.6, 1, ramp(-.14, .10, up));
 lagarLight(day);
-    D.glow.emissive.set("#ffa24a"); D.glow.emissiveIntensity = .85 * night; D.lamp.color.set("#fff6cc").multiplyScalar(1 + 3 * night); D.tail.color.set("#ff3b28").multiplyScalar(.35 + 1.4 * night);
+    D.glow.emissive.set("#ffa24a"); D.glow.emissiveIntensity = .85 * night; D.lamp.color.set("#fff6cc").multiplyScalar(1 + 3 * night); this.lampOn = night; D.tail.color.set("#ff3b28").multiplyScalar(.35 + 1.4 * night);
     const hr = this.rooms && this.rooms.house;
     if (hr && hr.g.userData.fire) { const fl = hr.g.userData.fire, f = 1 + .14 * Math.sin(this.t * 11) + .08 * Math.sin(this.t * 19.3); fl.scale.set(f, .9 + .25 * Math.sin(this.t * 14), f); }
     const inId = (this.shot && this.shot.room) || (this.eye && this.eye.room) || "";
@@ -792,6 +793,18 @@ lagarLight(day);
       this.fill.color.lerp(b.set(warm), .35 + .55 * night); this.fill.intensity = (.7 + .9 * night) * flk;
     }
     this.shadowRings(active);
+  }
+  /* where the street lamps are, read from the scene; and the halo each of them has in the evening */
+  lanterns() {
+    const V = new T.Vector3(), l = this.lampAt = []; for (const o of this.scene.children) if (o.isMesh && o.material === D.lamp) { o.updateMatrixWorld(); const p = o.geometry.attributes.position; for (let i = 0; i + 35 < p.count; i += 36) { let x = 0, y = 0, z = 0; for (let j = i; j < i + 36; j++) { x += p.getX(j) / 36; y += p.getY(j) / 36; z += p.getZ(j) / 36; } l.push(V.set(x, y, z).applyMatrix4(o.matrixWorld).clone()); } }
+    if (!l.length) return; const g = new T.BufferGeometry().setFromPoints(l), m = this.haloMat = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { k: { value: 0 }, h: { value: 1 } }, vertexShader: "uniform float h; varying float f; void main(){ vec4 p=modelViewMatrix*vec4(position,1.); f=smoothstep(260.,40.,-p.z); p.xyz*=1.-.5/max(1.,length(p.xyz)); gl_Position=projectionMatrix*p; gl_PointSize=clamp(h*projectionMatrix[1][1]*1.5/-p.z,2.,512.); }", fragmentShader: "uniform float k; varying float f; void main(){ float r=length(gl_PointCoord-.5)*2.; float a=max(0.,1.-r); gl_FragColor=vec4(vec3(1.,.62,.28)*(a*a*a*.30+pow(a,12.)*.5)*k*f,1.); }" });
+    const o = this.halo = new T.Points(g, m); o.frustumCulled = false; o.visible = false; this.scene.add(o);
+  }
+  /* before every picture: the nearest lamps, seen from the camera. The furthest of them is always at nought, so none switches on or off */
+  lampLight() {
+    const l = this.lampAt, k = this.lampOn || 0; if (this.halo) { this.halo.visible = k > .01; this.haloMat.uniforms.k.value = k; this.haloMat.uniforms.h.value = this.r.domElement.height; } if (!l || k <= .01) { LAMPS[3] = 0; return; }
+    const c = this.cam, near = this.lampNear || (this.lampNear = l.map(p => ({ p, d: 0 }))), e = this.eye, at = e ? this.v.set(e.x, c.position.y, e.z) : this.v.set(this.look.x, 0, this.look.z); for (const q of near) q.d = Math.hypot(q.p.x - at.x, q.p.z - at.z); near.sort((a, b) => a.d - b.d); const n = LAMPS.length / 4, last = near[n] ? near[n].d : 1e9;
+    c.updateMatrixWorld(); for (let i = 0; i < n; i++) { const q = near[i]; if (!q) { LAMPS[i * 4 + 3] = 0; continue; } const p = this.v.copy(q.p).applyMatrix4(c.matrixWorldInverse); LAMPS.set([p.x, p.y - .12, p.z, Math.max(i ? 0 : 1e-6, 5 * k * clamp((last - q.d) / Math.max(1, last * .25), 0, 1) * clamp((90 - q.d) / 30, 0, 1))], i * 4); }
   }
   /* three rings of shadows around you: sharp close by, coarser further out, the last one holds the whole valley with its hills.
      The first two are renewed in every picture, so that everything that moves has its shadow under it; when it is the turn of the last one the second waits, so that no picture takes much longer than the others.
@@ -915,5 +928,5 @@ lagarLight(day);
   /* from where the camera is now it glides to wherever it belongs next, in s seconds */
   ease(s) { this.mix = { p: this.cam.position.clone(), q: this.cam.quaternion.clone(), f: this.mix && this.mix.b ? this.mix.f : this.cam.fov, t: 0, s }; }
   blend(dt) { const m = this.mix, c = this.cam; m.t += dt; const k = Math.min(1, m.t / m.s), e = k * k * (3 - 2 * k); m.b = c.fov; if (k >= 1) { this.mix = null; c.updateProjectionMatrix(); return; } c.position.lerpVectors(m.p, c.position, e); c.quaternion.copy(m.q.clone().slerp(c.quaternion, e)); c.fov = m.f + (m.b - m.f) * e; const g = height(clamp(c.position.x, X0, X1), clamp(c.position.z, Z0, Z1)) + .5; if (c.position.y < g) c.position.y = g; c.updateProjectionMatrix(); c.updateMatrixWorld(); }
-  frameAt(dt, run) { this.frame = (this.frame || 0) + 1; this.t += dt; U.time.value = this.t; if (!this.guest) HU.uT.value = this.t; if (this.mix && this.mix.b) this.cam.fov = this.mix.b; this.camera(dt); if (this.mix) this.blend(dt); this.light(); if (this.guest && this.guest.focus) this.r.toneMappingExposure = expo(this.r.toneMappingExposure, this.guest.focus); this.closeup(dt * (run ? 1 : .0001)); if (this.look.pitch < .6 || (this.eye && this.eye.tap) || this.only !== undefined) { const m = Object.keys(this.sim.s.trees).filter(i => this.blocks(i)).join(); if (m !== this.hid) { this.hid = m; this.dirty = true; } } this.trees(dt); if (run) this.fall(dt); this.dusty(dt); this.lifeTick(dt); this.wheels(dt * (run || 0), run > 0); this.machines(dt * (run || 0), run > 0); this.trainGo(dt * (run || 0)); this.folk(dt, run || 0); this.beat = (this.beat || 0) - dt; if (this.beat < 0) { this.beat = .25; this.heaps(); } this.pace(dt); this.lotTick(); this.meadow(); this.softTick(); /* the first picture: ask for all materials at once, so that the chip can prepare them side by side */ if (this.dry) return; if (!this.asked) { this.asked = true; this.r.compile(this.scene, this.cam); } this.r.render(this.scene, this.cam); }
+  frameAt(dt, run) { this.frame = (this.frame || 0) + 1; this.t += dt; U.time.value = this.t; if (!this.guest) HU.uT.value = this.t; if (this.mix && this.mix.b) this.cam.fov = this.mix.b; this.camera(dt); if (this.mix) this.blend(dt); this.light(); if (this.guest && this.guest.focus) this.r.toneMappingExposure = expo(this.r.toneMappingExposure, this.guest.focus); this.closeup(dt * (run ? 1 : .0001)); if (this.look.pitch < .6 || (this.eye && this.eye.tap) || this.only !== undefined) { const m = Object.keys(this.sim.s.trees).filter(i => this.blocks(i)).join(); if (m !== this.hid) { this.hid = m; this.dirty = true; } } this.trees(dt); if (run) this.fall(dt); this.dusty(dt); this.lifeTick(dt); this.wheels(dt * (run || 0), run > 0); this.machines(dt * (run || 0), run > 0); this.trainGo(dt * (run || 0)); this.folk(dt, run || 0); this.beat = (this.beat || 0) - dt; if (this.beat < 0) { this.beat = .25; this.heaps(); } this.pace(dt); this.lotTick(); this.meadow(); this.softTick(); /* the first picture: ask for all materials at once, so that the chip can prepare them side by side */ this.lampLight(); if (this.dry) return; if (!this.asked) { this.asked = true; this.r.compile(this.scene, this.cam); } this.r.render(this.scene, this.cam); }
 }

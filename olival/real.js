@@ -1,6 +1,6 @@
 /* Olival: what makes the valley look real. Surfaces worked out once at the start, leaves, the sky, and the light with its three rings of shadows.
    models.js makes the materials from this, world.js the light and the plants. The surfaces of the harvest (harvest/tex.js) are used here too. */
-import * as T from "./three.full.js?v=137";
+import * as T from "./three.full.js?v=138";
 import { surface as made, litter, pass } from "./harvest/tex.js?h=17";
 
 /* ---- light. Three directional lights stand in the scene: the first one shines, the other two only bring their shadow map, one ring around the other.
@@ -79,6 +79,23 @@ export function prepare(R, small) {
   for (const [k, w, h, b] of [["dirt", S, S, 7], ["rock", S, S, 6], ["bark", 512, S, 7], ["wood", 512, 512, 4], ["bush", S, S, 5]]) { const m = made(R, k, w, h, b); keep(k, copy(m.map, w, h), copy(m.normalMap, w, h), w, h); m.free(); }
   { const m = litter(R, S); keep("turf", copy(m.map, S, S), copy(m.normalMap, S, S), S); m.free(); } keep("plaster", ...own("plaster", S, 3.2), S); keep("sett", ...own("sett", S, 5.5), S);
   ATLAS.value = atlas(small ? 256 : 512);
+}
+
+/* ---- street lamps. The nearest ones light everything around them, without shadows. xyz: where they are, seen from the camera; w: how strong, 0 by day. Every standard material of three.js hears them ---- */
+const MANY = matchMedia("(pointer: coarse)").matches ? 5 : 8; export const LAMPS = new Float32Array(MANY * 4); /* one flat list, so that every material shares the very same numbers */
+for (const k of ["standard", "physical"]) T.ShaderLib[k].uniforms.uLamps = { value: LAMPS };
+T.ShaderChunk.lights_pars_begin += `\nuniform vec4 uLamps[ ${MANY} ];\n`;
+T.ShaderChunk.lights_fragment_end += `
+#if defined( STANDARD )
+if( uLamps[ 0 ].w > 0. ) for( int i = 0; i < ${MANY}; i ++ ) { vec3 l = uLamps[ i ].xyz - geometryPosition; float d2 = dot( l, l ), a = uLamps[ i ].w * max( 0., 1. - d2 / 300. ); if( a > 0. ) { l *= inversesqrt( d2 ); float n = saturate( dot( geometryNormal, l ) * .85 + .15 ), h = saturate( dot( geometryNormal, normalize( l + geometryViewDir ) ) ); a *= a / uLamps[ i ].w / ( d2 + 1.2 ); reflectedLight.directDiffuse += vec3( 1., .60, .27 ) * a * n * ( material.diffuseColor + ( 1. - material.roughness ) * .6 * pow( h, 40. ) ); } }
+#endif
+`;
+
+/* the colour of the sky low over the hills, the same sum as skyc() below. to: +1 towards the sun, -1 away from it */
+export function horizon(sun, to, out) {
+  const ss = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, y = .035, e = sun.y, day = ss(-.16, .22, e), gold = ss(-.20, .02, e) * (1 - ss(.06, .42, e)), side = .32 + .68 * Math.pow(Math.max(0, .5 + .5 * to), 1.5), s = Math.max(0, to * Math.hypot(sun.x, sun.z) + y * e), g0 = ss(0, .42, Math.pow(y, .72)), dim = 1 + (.45 - 1) * ss(0, .5, y), k = ss(-.02, .16, y);
+  const A = [.40, .58, .86], B = [.065, .19, .55], H = [.80, .86, .93], G = [.95, .52, .26], G2 = [.16, .23, .45], F = [.34, .36, .50], N = [.0042, .0068, .0150], P = [1, .40, .14], Q = [1, .82, .55], l = (a, b, t) => a + (b - a) * t, pw = Math.sqrt(y), f = Math.pow(s, 7) * .16 * ss(-.14, .05, e), t = ss(0, .35, e);
+  const c = [0, 1, 2].map(i => { let c = l(H[i], l(A[i], B[i], pw), k); c = l(c, l(F[i] * dim, l(G[i], G2[i], g0), side), gold * (1 - .55 * ss(0, .42, e))); return c * day * day + N[i] * (1 + 1.4 * Math.exp(-y * 5)) * (1 - day) + l(P[i], Q[i], t) * f; }); return out.setRGB(c[0], c[1], c[2]);
 }
 
 /* ---- leaves: eight little pictures of twigs, drawn leaf by leaf. A crown is made of many of them. Colours are light and nearly grey, the plant tints them ---- */
