@@ -1,16 +1,16 @@
 /* Olival: the clock, the fingers and the panels. The farm is in sim.js, the picture in world.js. */
-import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB, STAMINA, BOT } from "./sim.js?v=75";
-import { World, GFX_PRESETS } from "./world.js?v=75";
-import { TER, PLACE, STOP, VIL, level, slot, height, riverAt, inCity, inWest, along, onRoad, LANE } from "./map.js?v=75";
-import { U } from "./bigtree.js?v=75";
-import * as M from "./people.js?v=75";
-import { donkey } from "./donkey.js?v=75";
-import * as D from "./models.js?v=75";
-import * as T from "./three.min.js?v=75";
-import { walker, moodWord } from "./walk.js?v=75";
-import { chart, NAMES } from "./chart.js?v=75";
-import { phone } from "./phone.js?v=75";
-import { pressing, selling } from "./games.js?v=75";
+import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB, STAMINA, BOT } from "./sim.js?v=76";
+import { World, GFX_PRESETS } from "./world.js?v=76";
+import { TER, PLACE, STOP, VIL, level, slot, height, riverAt, inCity, inWest, along, onRoad, LANE } from "./map.js?v=76";
+import { U } from "./bigtree.js?v=76";
+import * as M from "./people.js?v=76";
+import { donkey } from "./donkey.js?v=76";
+import * as D from "./models.js?v=76";
+import * as T from "./three.min.js?v=76";
+import { walker, moodWord } from "./walk.js?v=76";
+import { chart, NAMES } from "./chart.js?v=76";
+import { phone } from "./phone.js?v=76";
+import { pressing, selling } from "./games.js?v=76";
 
 const $ = id => document.getElementById(id), KEY = "olival:save", eur = (x, d) => { const a = Math.abs(x), n = d === undefined ? (a < 100 ? 2 : 0) : d; return (x < 0 ? "−" : "") + "€" + a.toLocaleString("en", { minimumFractionDigits: n, maximumFractionDigits: n }); }, kg = x => Math.round(x) + " kg", li = x => (x < 10 ? x.toFixed(1) : Math.round(x)) + " L", pc = x => Math.round(x * 100) + "%", esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
 const S = new Sim(); try { const t = localStorage.getItem(KEY); if (t) S.load(t); } catch (e) { /* start again */ }
@@ -68,7 +68,7 @@ const PANEL = {
     const seg = (key, opts, cur) => `<div class="seg">${opts.map((n, i) => `<button data-a="gfx:${key}:${i}" class="${i === cur ? "on" : ""}">${n}</button>`).join("")}</div>`;
     const match = Object.keys(GFX_PRESETS).find(p => Object.keys(GFX_PRESETS[p]).every(q => GFX_PRESETS[p][q] === g[q])) || "";
     return `<h3>How you walk</h3><div class="seg">${[["stick", "Stick"], ["tap", "Tap to walk"]].map(([id, n]) => `<button data-a="control:${id}" class="${(walk.me.tap ? "tap" : "stick") === id ? "on" : ""}">${n}</button>`).join("")}</div><p class="q">${walk.me.tap ? "Tap a place to walk there, tap twice to run. Tap somebody or something to go there and use it. Pinch to come closer. The camera always looks north. On the map, tap a place to walk all the way." : "Walk with the stick and look around with your finger. The eye button on the screen also changes this."}</p><h3>Quality preset</h3><div class="seg">${[["low", "Low"], ["med", "Medium"], ["high", "High"], ["ultra", "Ultra"]].map(([id, n]) => `<button data-a="preset:${id}" class="${match === id ? "on" : ""}">${n}</button>`).join("")}</div><p class="q">Adjusts resolution, shadow sharpness, foliage, view distance, and cel effects together. Saved automatically.</p>
-      <h3>Resolution</h3>${seg("res", ["0.75×", "1×", "1.5×", "Native"], g.res)}<p class="q">Higher values make cel outlines and leaves razor-sharp on Retina and iPad screens.</p>
+      <h3>Resolution</h3>${seg("res", ["Low", "Medium", "High", "Full"], g.res)}<p class="q">Full draws every pixel of your screen. Now: ${W.cv.width} × ${W.cv.height}, ${Math.round(W.fps || 0)} pictures a second.</p>
       <h3>Shadows</h3>${seg("shadow", ["Off", "Medium", "High", "Ultra"], g.shadow)}<p class="q">Real-time shadows cast globally from the moving sun by day and the moon at night.</p>
       <h3>Cel shading</h3>${seg("cel", ["Crisp 3-band", "Soft 4-band"], g.cel)}
       <h3>Ink outlines</h3>${seg("ink", ["Off", "Classic", "Deep ink"], g.ink)}

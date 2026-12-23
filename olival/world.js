@@ -1,25 +1,26 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.min.js?v=75";
-import * as D from "./models.js?v=75";
-import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, HOLD, holdAt, wallAt, wallFoot, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad } from "./map.js?v=75";
-import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=75";
-import * as M from "./people.js?v=75";
-import { donkey, trot } from "./donkey.js?v=75";
-import { Room, ROOMS } from "./rooms.js?v=75";
-import { BigTree, farTree, N, U } from "./bigtree.js?v=75";
+import * as T from "./three.min.js?v=76";
+import * as D from "./models.js?v=76";
+import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, HOLD, holdAt, wallAt, wallFoot, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad } from "./map.js?v=76";
+import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=76";
+import * as M from "./people.js?v=76";
+import { donkey, trot } from "./donkey.js?v=76";
+import { Room, ROOMS } from "./rooms.js?v=76";
+import { BigTree, farTree, N, U } from "./bigtree.js?v=76";
 const PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = 600; /* olives drawn on a full tree: far away, and within the render distance */
 export const SIGHT = [12, 28, 60, 1e4];
 export const GFX_PRESETS = {
-  low: { res: 0, shadow: 1, cel: 0, ink: 1, dist: 0, foliage: 0, fx: 0 },
-  med: { res: 1, shadow: 2, cel: 0, ink: 1, dist: 1, foliage: 1, fx: 1 },
-  high: { res: 2, shadow: 2, cel: 0, ink: 2, dist: 2, foliage: 2, fx: 1 },
+  low: { res: 1, shadow: 1, cel: 0, ink: 1, dist: 0, foliage: 0, fx: 0 },
+  med: { res: 3, shadow: 2, cel: 0, ink: 1, dist: 1, foliage: 1, fx: 1 },
+  high: { res: 3, shadow: 2, cel: 0, ink: 2, dist: 2, foliage: 2, fx: 1 },
   ultra: { res: 3, shadow: 3, cel: 0, ink: 2, dist: 2, foliage: 2, fx: 1 }
 };
 function loadGfx(small) {
   const def = Object.assign({}, small ? GFX_PRESETS.med : GFX_PRESETS.high);
-  try { const raw = JSON.parse(localStorage.getItem("olival:gfx") || "null"); if (raw && typeof raw === "object") Object.assign(def, raw); } catch (e) { /* defaults */ }
-  return def;
+  /* v: settings kept from before the picture was drawn in every pixel of the screen get the full resolution once */
+  try { const raw = JSON.parse(localStorage.getItem("olival:gfx") || "null"); if (raw && typeof raw === "object") Object.assign(def, raw, raw.v ? {} : { res: 3 }); } catch (e) { /* defaults */ }
+  def.v = 2; return def;
 }
 
 export class World {
@@ -50,9 +51,15 @@ export class World {
     if (this.grassMesh) this.grassMesh.count = Math.round(this.grassMax * [.32, .68, 1][g.foliage] ?? 1);
     if (this.vergeMesh) this.vergeMesh.count = Math.round(this.vergeMax * [.35, .7, 1][g.foliage] ?? 1);
     if (this.flowerMesh) this.flowerMesh.count = Math.round(this.flowerMax * [.3, .65, 1][g.foliage] ?? 1);
-    this.less = 0; this.size(); this.dirty = true;
+    this.less = 0; this.dim = 1; if (this.big) this.big.lean = false; this.size(); this.dirty = true;
   }
-  size() { const e = this.eye; const w = this.cv.clientWidth || innerWidth, h = this.cv.clientHeight || innerHeight; this.w = w; this.h = h; const rScale = [.75, 1, 1.5, 2][this.gfx ? this.gfx.res : 2] || 1.5; this.r.setPixelRatio(Math.min(devicePixelRatio || 1, rScale) * [1, .85, .7, .55][this.less || 0]); this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.fov = e ? (e.first ? (w < h ? 78 : 64) : w < h ? 62 : 48) : w < h ? 44 : 34; this.cam.updateProjectionMatrix(); }
+  /* a slow phone or computer never gets a blurred picture: other things give way, one after the other, until the game is opened again */
+  lighter(n) {
+    if (n === 1) { this.sun.castShadow = false; this.r.shadowMap.enabled = false; }
+    else if (n === 2) for (const [m, k] of [[this.grassMesh, .35], [this.vergeMesh, .5], [this.flowerMesh, .5]]) { if (m) m.count = Math.round(m.count * k); }
+    else { this.dim = .6; if (this.sm) this.sm.uniforms.fx.value = 0; if (this.wm) this.wm.uniforms.fx.value = 0; }
+  }
+  size() { const e = this.eye; const w = this.cv.clientWidth || innerWidth, h = this.cv.clientHeight || innerHeight; this.w = w; this.h = h; this.r.setPixelRatio(Math.min(devicePixelRatio || 1, [1, 1.5, 2, 4][this.gfx.res] || 4)); this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.fov = e ? (e.first ? (w < h ? 78 : 64) : w < h ? 62 : 48) : w < h ? 44 : 34; this.cam.updateProjectionMatrix(); }
 
   /* ---- the sky: cel-shaded Douro gradient, moving sun & moon, stars and painterly stepped clouds ---- */
   skyDome() {
@@ -737,7 +744,7 @@ export class World {
     this.sunDir.set(Math.cos(sa) * .9, Math.sin(sa) * .88, .34 + .18 * Math.max(0, Math.sin(sa))).normalize();
     this.moonDir.set(Math.cos(ma) * .88, Math.sin(ma) * .82, .38).normalize();
     const useMoon = this.sunDir.y < .04 && this.moonDir.y > .04, active = useMoon ? this.moonDir : this.sunDir;
-    const distScale = [.72, 1, 1.45][this.gfx ? this.gfx.dist : 2] || 1;
+    const distScale = ([.72, 1, 1.45][this.gfx ? this.gfx.dist : 2] || 1) * (this.dim || 1);
     a.set("#192742").lerp(b.set("#efa970"), day).lerp(b.set("#c7dfe4"), day * (1 - low * .8));
     this.scene.background.copy(a); this.scene.fog.color.copy(a); this.scene.fog.near = lerp(115, 195, day) * distScale; this.scene.fog.far = lerp(420, 660, day) * distScale;
     if (this.dome) {
@@ -878,6 +885,6 @@ export class World {
     if (x > TER.x0 - 3 && x < LANE - 2.5) { const u = (TER.z - (z - bend(x))) / TER.step, ro = Math.floor(u); let k = ro; if (k >= 0 && k < TER.n) { k = level(k); if (!s.terr.includes(k)) return { t: "terrace", id: k }; let b = -1, d = 4.2; for (let i = k * TER.per; i < (k + 1) * TER.per; i++) { const q = this.slots[i], e = Math.hypot(q.x - x, q.z - z); if (!s.trees[i] && e < d) { d = e; b = i; } } return b >= 0 ? { t: "slot", id: b } : null; } }
     for (const [k, r] of [["own", 6], ["stable", 4.5], ["house", 5.5], ["shed", 4.5], ["mill", 7], ["coop", 8], ["shop", 4], ["super", 8], ["stand", 8], ["tools", 5], ["tech", 7], ["cafe", 7], ["tavern", 5], ["bank", 5], ["blue", 4.5], ["school", 5.5], ["family", 5], ["manor", 6.5]]) if (near(PLACE[k], r)) return { t: "place", id: k }; if (near([76 + VIL[0], 1 + VIL[1]], 10)) return { t: "place", id: "market" }; if (near([PLACE.city[0] + 2, PLACE.city[1] + 2], 28)) return { t: "place", id: "city" }; if (near(PLACE.load, 5)) return { t: "place", id: "load" }; return null;
   }
-  frameAt(dt, run) { this.frame = (this.frame || 0) + 1; this.t += dt; U.time.value = this.t; this.camera(dt); this.light(); this.closeup(dt * (run ? 1 : .0001)); if (this.look.pitch < .6 || (this.eye && this.eye.tap) || this.only !== undefined) { const m = Object.keys(this.sim.s.trees).filter(i => this.blocks(i)).join(); if (m !== this.hid) { this.hid = m; this.dirty = true; } } this.trees(dt); if (run) this.fall(dt); this.dusty(dt); this.lifeTick(dt); this.wheels(dt * (run || 0), run > 0); this.machines(dt * (run || 0), run > 0); this.trainGo(dt * (run || 0)); this.folk(dt, run || 0); this.beat = (this.beat || 0) - dt; if (this.beat < 0) { this.beat = .25; this.heaps(); } /* a slow computer gets fewer pixels instead of a slow game */
-    this.slow = (this.slow || 0) * .97 + (dt > .034 ? .03 : 0) * 1; if (this.slow > .8 && (this.lessAt || 0) < this.t && (this.less || 0) < 3 && this.gfx && this.gfx.res < 2) { this.less = (this.less || 0) + 1; this.lessAt = this.t + 5; this.slow = 0; this.size(); } if (this.less > 1 && this.big && !this.big.lean) { this.big.lean = true; for (const m of this.big.g.children) if (m.geometry.attributes.along) m.castShadow = false; } this.r.render(this.scene, this.cam); }
+  frameAt(dt, run) { this.frame = (this.frame || 0) + 1; this.t += dt; U.time.value = this.t; this.camera(dt); this.light(); this.closeup(dt * (run ? 1 : .0001)); if (this.look.pitch < .6 || (this.eye && this.eye.tap) || this.only !== undefined) { const m = Object.keys(this.sim.s.trees).filter(i => this.blocks(i)).join(); if (m !== this.hid) { this.hid = m; this.dirty = true; } } this.trees(dt); if (run) this.fall(dt); this.dusty(dt); this.lifeTick(dt); this.wheels(dt * (run || 0), run > 0); this.machines(dt * (run || 0), run > 0); this.trainGo(dt * (run || 0)); this.folk(dt, run || 0); this.beat = (this.beat || 0) - dt; if (this.beat < 0) { this.beat = .25; this.heaps(); } /* pictures per second, for the settings */ this.fps = (this.fps || 60) * .97 + .03 / Math.max(dt, .004);
+    this.slow = (this.slow || 0) * .97 + (dt > .036 ? .03 : 0); if (this.slow > .8 && (this.lessAt || 0) < this.t && (this.less || 0) < 3) { this.less = (this.less || 0) + 1; this.lessAt = this.t + 5; this.slow = 0; this.lighter(this.less); } this.r.render(this.scene, this.cam); }
 }
