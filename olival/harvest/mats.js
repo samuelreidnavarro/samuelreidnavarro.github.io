@@ -1,7 +1,15 @@
 // materials: physically based, with the few extra lines that leaves, ground and net need
-import * as T from "./three.js?v=2";
+import * as T from "./three.js?v=3";
 export const SUN = new T.Vector3(-.74, .50, .42).normalize();
-export const U = { uT: { value: 0 }, uHit: { value: [0, 1, 2, 3].map(() => new T.Vector4(0, -99, 0, 0)) }, uDir: { value: [0, 1, 2, 3].map(() => new T.Vector4(0, 0, 0, 99)) }, uNet: { value: null }, uShake: { value: new T.Vector4(0, -99, 0, 0) } };
+export const U = { uT: { value: 0 }, uHit: { value: [0, 1, 2, 3].map(() => new T.Vector4(0, -99, 0, 0)) }, uDir: { value: [0, 1, 2, 3].map(() => new T.Vector4(0, 0, 0, 99)) }, uNet: { value: null }, uShake: { value: new T.Vector4(0, -99, 0, 0) }, uFocus: { value: 0 } };
+// focus: everything turns black and white, only olives shine like gold. It rides on the exposure (1 is off, 9 is all of it), a number that every material knows already
+T.ShaderChunk.tonemapping_pars_fragment = T.ShaderChunk.tonemapping_pars_fragment.replace("vec3 CustomToneMapping( vec3 color ) { return color; }", `vec3 CustomToneMapping( vec3 color ) { float f = ( toneMappingExposure - 1. ) / 8.; vec3 c = ACESFilmicToneMapping( color / toneMappingExposure ); float l = dot( c, vec3( .3, .59, .11 ) );
+#ifdef OLIVE
+ return mix( c, vec3( 1., .62, .09 ) * ( .75 + 1.6 * l ) + l * .25, f );
+#else
+ return mix( c, vec3( l * l * .55 + l * .22 ), f );
+#endif
+}`);
 // everything on the tree moves by this one rule: a breath of wind, and the last four blows running through the crown
 export const SWAY = `uniform float uT; uniform vec4 uHit[4]; uniform vec4 uDir[4]; uniform vec4 uShake;
 vec3 sway(vec3 p, float f){ float g=.5+.5*sin(uT*.55+p.x*.6+p.z*.4); vec3 o=vec3(sin(uT*1.7+p.x*2.1+p.y*1.3),.4*sin(uT*2.3+p.z*3.),cos(uT*1.5+p.z*2.+p.y))*.011*g*f; o+=vec3(sin(uT*7.+p.x*19.+p.y*11.),sin(uT*8.3+p.z*23.),cos(uT*6.1+p.y*17.))*.0022*g*f;
@@ -29,7 +37,7 @@ export function leafMat(o = {}) {
 export function barkMat(t) { return new T.MeshStandardMaterial({ map: t.map, normalMap: t.normalMap, normalScale: new T.Vector2(1.5, 1.5), roughness: .95 }); }
 // loose olives and hanging ones: wax bloom on the skin, colour of each its own
 export function oliveMat() {
-  const m = new T.MeshStandardMaterial({ roughness: .3 }); m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vO; varying float vI;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvO=position*60.; vI=fract(float(gl_InstanceID)*.61803);"); s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec3 vO; varying float vI; float hh(vec3 p){ return fract(sin(dot(p,vec3(12.99,78.23,37.7)))*43758.5); } float vn(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(hh(i),hh(i+vec3(1,0,0)),f.x),mix(hh(i+vec3(0,1,0)),hh(i+vec3(1,1,0)),f.x),f.y),mix(mix(hh(i+vec3(0,0,1)),hh(i+vec3(1,0,1)),f.x),mix(hh(i+vec3(0,1,1)),hh(i+vec3(1,1,1)),f.x),f.y),f.z); } float blo;`).replace("#include <color_fragment>", `#include <color_fragment>\n vec3 q=vO+vI*50.; float a=vn(q*1.6), b=vn(q*9.); blo=smoothstep(.45,.8,a)*.5*(1.-smoothstep(.10,.22,diffuseColor.g)); diffuseColor.rgb*=.8+.4*a; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.17,.15,.20),blo*.55); diffuseColor.rgb+=step(.86,b)*vec3(.03,.026,.02);`).replace("#include <roughnessmap_fragment>", "float roughnessFactor=mix(.24,.62,blo*1.6);"); }; m.customProgramCacheKey = () => "olive"; return m;
+  const m = new T.MeshStandardMaterial({ roughness: .3 }); m.defines.OLIVE = ""; m.onBeforeCompile = s => { s.uniforms.uFocus = U.uFocus; s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nuniform float uFocus; varying vec3 vO; varying float vI;").replace("#include <begin_vertex>", "#include <begin_vertex>\ntransformed*=1.+.35*uFocus; vO=position*60.; vI=fract(float(gl_InstanceID)*.61803);"); s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec3 vO; varying float vI; float hh(vec3 p){ return fract(sin(dot(p,vec3(12.99,78.23,37.7)))*43758.5); } float vn(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(hh(i),hh(i+vec3(1,0,0)),f.x),mix(hh(i+vec3(0,1,0)),hh(i+vec3(1,1,0)),f.x),f.y),mix(mix(hh(i+vec3(0,0,1)),hh(i+vec3(1,0,1)),f.x),mix(hh(i+vec3(0,1,1)),hh(i+vec3(1,1,1)),f.x),f.y),f.z); } float blo;`).replace("#include <color_fragment>", `#include <color_fragment>\n vec3 q=vO+vI*50.; float a=vn(q*1.6), b=vn(q*9.); blo=smoothstep(.45,.8,a)*.5*(1.-smoothstep(.10,.22,diffuseColor.g)); diffuseColor.rgb*=.8+.4*a; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.17,.15,.20),blo*.55); diffuseColor.rgb+=step(.86,b)*vec3(.03,.026,.02);`).replace("#include <roughnessmap_fragment>", "float roughnessFactor=mix(.24,.62,blo*1.6);"); }; m.customProgramCacheKey = () => "olive"; return m;
 }
 // ground: earth, dry and green grass and moss, mixed by the map of the place
 export function groundMat(dirt, grass, splat, size) {
