@@ -1,7 +1,7 @@
 /* Olival: the people. Realistic procedural 3D characters with true human proportions (~7.4 heads tall),
    sculpted anatomical torsos/shoulders/glutes/limbs/hands, tailored layered PBR clothing, sculpted faces,
    and smooth soft-IK posing. 100% pure JS code — zero external model or texture files. */
-import * as T from "./three.full.js?v=134";
+import * as T from "./three.full.js?v=135";
 const V = (x, y, z) => new T.Vector3(x, y, z), lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, sin = Math.sin, cos = Math.cos, abs = Math.abs;
 
 /* bones: 0 hips 1 chest 2 head, then upper arm, forearm (left 3 4, right 5 6), then thigh, shin, foot (left 7 8 9, right 10 11 12), 13 eyelids, 14 15 toes, 16 jaw, 17 irises */
@@ -419,8 +419,10 @@ function build(L, crowd) {
   const pantYs = ys.filter(y => y <= 1.068);
   b.mat = M_CLOTH;
   b.grid(pantYs.length - 1, n, (i, a) => torsoPt(pantYs[i], a), i => spine(pantYs[i]), (i, a) => {
-    const y = (pantYs[i] + pantYs[i + 1]) / 2;
-    if (!crowd && y > .90 && abs(wrap(a)) < .09) return shade(leg, .84);
+    const y = (pantYs[i] + pantYs[i + 1]) / 2, wa = abs(wrap(a));
+    if (!crowd && y > .90 && wa < .09) return shade(leg, .84); /* trouser fly seam */
+    if (!crowd && !L.skirt && y > .95 && y < 1.03 && abs(wa - 1.25) < .10) return shade(leg, .88); /* side pocket slant */
+    if (!crowd && !L.skirt && y > .94 && y < .99 && abs(abs(wrap(a - 3.1416)) - .55) < .24) return shade(leg, .87); /* back welt pockets */
     return leg;
   }, { uvU: 2.6, uvV: .9 });
   if (L.bib || L.skirt) {
@@ -551,45 +553,54 @@ function build(L, crowd) {
     const u = s < 0 ? 3 : 5, f = u + 1, O = one(f), U = one(u);
     const up = k => k >= 1 ? U : [[1, 1 - k], [u, k]], el = k => k >= 1 ? O : k <= 0 ? U : [[u, 1 - k], [f, k]];
     const X = (x, y) => s * (x + shOff * smooth((y - .90) / .50)), end = L.roll ? 1.125 : .915;
-    /* Anatomical sloped shoulder-to-wrist arm: top rings tilt naturally downward (~22°) following the trapezius-to-deltoid curve
-       so sleeves NEVER form flat boxy coat-hanger shelves! */
+    /* Anatomical sloped shoulder-to-wrist arm with angle-aware deltoid/armpit skinning:
+       top deltoid follows the upper arm smoothly while the inner armpit crease blends gently with the chest
+       so raising arms overhead (beat, chop, cast, yoke, cheer) NEVER pinches or collapses the shoulder! */
     const R = [
       [1.490, .112, .034, .048, .10, -.010, .036],
-      [1.472, .142, .050, .062, .28, -.010, .032],
-      [1.448, .168, .059, .068, .54, -.009, .024],
-      [1.415, .188, .062, .068, .80, -.008, .012],
-      [1.372, .197, .058, .063, .96, -.009, .003],
+      [1.472, .142, .051, .063, .28, -.010, .032],
+      [1.448, .168, .060, .069, .54, -.009, .024],
+      [1.415, .188, .062, .069, .78, -.008, .012],
+      [1.372, .197, .058, .063, .95, -.009, .003],
       [1.312, .202, .053, .057, 1.0, -.011, 0],
-      [1.244, .205, .049, .053, -.10, -.013, 0],
-      [1.200, .208, .047, .051, -.32, -.014, 0],
-      [1.164, .209, .049, .053, -.58, -.013, 0],
+      [1.244, .205, .049, .053, -.12, -.013, 0],
+      [1.200, .208, .047, .051, -.34, -.014, 0],
+      [1.164, .209, .050, .054, -.58, -.013, 0],
       [1.110, .210, .047, .050, -.82, -.009, 0],
       [1.042, .210, .040, .043, -.96, -.003, 0],
       [.972, .210, .033, .036, -1.0, .001, 0],
       [.912, .210, .028, .033, -1.0, .004, 0]
     ];
-    const pick = crowd ? R.filter((_, i) => i % 2 === 0 || i === 8) : R, w = r => r[4] > 0 ? up(r[4]) : el(-r[4]), nn = crowd ? 7 : 16;
+    const pick = crowd ? R.filter((_, i) => i % 2 === 0 || i === 8) : R, nn = crowd ? 7 : 16;
+    const armW = (r, a = 0) => {
+      if (r[4] <= 0) return el(-r[4]);
+      if (r[4] >= .99) return U;
+      /* outer deltoid (s*sin(a) > 0) carries slightly more upper-arm weight; inner armpit stays softly anchored to ribcage */
+      const out = s * sin(a);
+      const k = clamp(r[4] + out * .14 * (1 - abs(r[4] - .5) * 1.6), .06, .98);
+      return up(k);
+    };
     /* Bare forearm & wrist (M_SKIN) */
     b.mat = M_SKIN;
     const bare = pick.filter(r => r[0] < end + .075);
-    b.tube(bare.map(r => [[X(r[1], r[0]), r[0], r[5]], r[2] * thin * .91, r[3] * thin * .91, w(r)]), nn, () => skin, false, { uvU: 1.4, uvV: 1.6 });
+    b.tube(bare.map(r => [[X(r[1], r[0]), r[0], r[5]], r[2] * thin * .91, r[3] * thin * .91, a => armW(r, a)]), nn, () => skin, false, { uvU: 1.4, uvV: 1.6 });
     /* Tailored sleeve with sloped anatomical deltoid cap & 3D rolled cuff (uses crisp woven M_PLAID when plaid!) */
     b.mat = L.plaid && !crowd ? M_PLAID : M_CLOTH;
     const slRows = pick.filter(r => r[0] > end + .008);
     const e = along(R.slice().reverse(), end);
     const allSl = [
-      ...slRows.map(r => [X(r[1], r[0]), r[0], r[5], (r[2] + .007) * thin, (r[3] + .007) * thin, w(r), r[6]]),
-      [X(e[0], end), end + (L.roll ? .044 : .034), e[4], (e[1] + .016) * thin, (e[2] + .016) * thin, el(-e[3]), 0],
-      [X(e[0], end), end + .022, e[4], (e[1] + .017) * thin, (e[2] + .017) * thin, el(-e[3]), 0],
-      [X(e[0], end), end + .004, e[4], (e[1] + .014) * thin, (e[2] + .014) * thin, el(-e[3]), 0],
-      [X(e[0], end), end, e[4], (e[1] + .004) * thin, (e[2] + .004) * thin, el(-e[3]), 0]
+      ...slRows.map(r => [X(r[1], r[0]), r[0], r[5], (r[2] + .007) * thin, (r[3] + .007) * thin, a => armW(r, a), r[6]]),
+      [X(e[0], end), end + (L.roll ? .044 : .034), e[4], (e[1] + .016) * thin, (e[2] + .016) * thin, () => el(-e[3]), 0],
+      [X(e[0], end), end + .022, e[4], (e[1] + .017) * thin, (e[2] + .017) * thin, () => el(-e[3]), 0],
+      [X(e[0], end), end + .004, e[4], (e[1] + .014) * thin, (e[2] + .014) * thin, () => el(-e[3]), 0],
+      [X(e[0], end), end, e[4], (e[1] + .004) * thin, (e[2] + .004) * thin, () => el(-e[3]), 0]
     ];
     b.grid(allSl.length - 1, nn, (i, a) => {
       const r = allSl[allSl.length - 1 - i];
       const fold = !crowd && r[1] < 1.38 ? 1 + .024 * sin(a * 5 + r[1] * 28) : 1;
       const dy = -r[6] * Math.max(0, s * sin(a));
       return [r[0] + sin(a) * r[3] * fold, r[1] + dy, r[2] + cos(a) * r[4] * fold];
-    }, i => allSl[allSl.length - 1 - i][5], (i) => {
+    }, (i, a) => allSl[allSl.length - 1 - i][5](a), (i) => {
       const k = allSl.length - 2 - i;
       if (k >= slRows.length) return shade(shirt, k === slRows.length + 1 ? .86 : .93);
       return shirt;
@@ -1140,7 +1151,15 @@ export function walk(o, v = 2, grade = o.userData.grade || 0) {
     p[i] = h.x + sg * (lerp(.022, .036, run) - crossIn); p[i + 1] = h.y - UP_ARM * cos(al) - FORE * cos(a2); p[i + 2] = h.z + UP_ARM * sin(al) + FORE * sin(a2); }
   p[24] = lerp(.17, .15, run); p.live = 1; p.grade = grade; return p;
 }
-export function scale(at, sway = 0, lean = 0) { const p = P0.slice(); p[0] = sway * .07; p[1] = .9 + .015 * abs(sway); p[2] = -.05; p[3] = .1 + lean; p[4] = -sway * .06; p[6] = -.03; p[7] = sway * .1; p[8] = -.28 - lean * .45; p[9] = sway * .15; at.forEach((q, i) => { const n = [10, 13, 16, 20][i]; p[n] = q[0]; p[n + 1] = q[1]; p[n + 2] = q[2]; }); p[19] = p[23] = .2; p[24] = .85; p.knees = 1.15; p.live = 1; return p; }
+export function scale(at, sway = 0, lean = 0) {
+  /* Dynamic schist terrace wall climb: engaged core, active chest pull over slab, head looking up at coping stones */
+  const p = P0.slice();
+  p[0] = sway * .07; p[1] = .905 + .018 * abs(sway) + .02 * lean; p[2] = -.04 - .025 * lean;
+  p[3] = .12 + lean * 1.15; p[4] = -sway * .07; p[6] = -.04 + .06 * lean; p[7] = sway * .12;
+  p[8] = -.30 - lean * .42; p[9] = sway * .14;
+  at.forEach((q, i) => { const n = [10, 13, 16, 20][i]; p[n] = q[0]; p[n + 1] = q[1]; p[n + 2] = q[2]; });
+  p[19] = p[23] = .22; p[24] = .82; p.knees = 1.12; p.live = 1; return p;
+}
 const clamp01 = x => Math.max(0, Math.min(1, x));
 export const grip = (p, b, d, a, c) => { for (const [i, k] of [[13, a], [10, c]]) { p[i] = b.x + d.x * k; p[i + 1] = b.y + d.y * k; p[i + 2] = b.z + d.z * k; } return p; };
 export function beat(o, t, k, feet) {
@@ -1160,12 +1179,48 @@ export function chop(o, t, k) {
 }
 export function shaker(o, t, on, feet) { const p = feet || stand(t, o, 0), j = on ? .012 : 0, b = V(.22 + sin(t * 71) * j, .96 + sin(t * 83) * j, .14), d = V(-.1, 1, .45).normalize(); grip(p, b, d, .08, .50); p[1] -= .045; p[3] = .03; p[6] = -.04 + sin(t * 77) * j * .8; p[8] = -.38; if (!feet) { p[16] = -.18; p[18] = .2; p[20] = .18; p[22] = -.16; } p[24] = .60; return { p, b, d }; }
 export function push(o, v) { const p = walk(o, v); p[1] = .83; p[3] = .72; p[6] = .35; p[8] = -.35; p[2] = -.12; for (const i of [10, 13]) { p[i] = i === 10 ? -.21 : .21; p[i + 1] = .38; p[i + 2] = .64; } return p; }
-export function lift(o, t, k, v = 0, tip = 0) { const go = v > .3, p = go ? walk(o, v) : stand(t, o, 0), y = p[1]; if (go) { p[1] = y - .05; p[3] += .1; } else { p[1] = lerp(.66, .88, k); p[2] = lerp(-.16, -.05, k); p[3] = lerp(.78, .16, k); p[16] = -.16; p[18] = .26; p[20] = .17; p[22] = -.24; p[21] = .12; p[24] = .48; } p[6] = lerp(.3, .12, k) - .12 * tip; p[8] = lerp(-.1, .16, k) + .1 * tip; for (const i of [10, 13]) { const s = i === 10 ? -1 : 1; p[i] = s * .18; p[i + 1] = lerp(.2, 1.10 + (go ? (y - .92) * .8 : 0), k) + .16 * tip; p[i + 2] = lerp(.56, .44, k) + .1 * tip; } return p; }
-export function cast(o, t, k) { const p = stand(t, o, 0), w = smooth(k / .55) * (1 - smooth((k - .6) / .4)), up = smooth((k - .62) / .42) * (1 - smooth((k - 1.35) / .9)), end = smooth((k - 1.35) / .9); p[1] = .92 - .12 * w + .02 * up; p[2] = -.1 * w + .1 * up; p[3] = .22 * w + .06 * up; p[5] = -.35 * w; p[6] = .16 * w - .12 * up; p[7] = -.45 * w; p[8] = -.12 * up + .1 * end; p[16] = -.16; p[18] = .26; p[20] = .17; p[22] = -.24; p[23] = .5 * up; p[21] = .095 + .06 * up; p[24] = .48; for (const i of [10, 13]) { const s = i === 10 ? -1 : 1, x = s * .14, y = 1.00, z = .32; p[i] = lerp(lerp(x, x + .22, w), s * .46, up); p[i + 1] = lerp(lerp(y, .72, w), 1.56, up); p[i + 2] = lerp(lerp(z, .12, w), .58, up); if (end) { p[i] = lerp(p[i], s * .22, end); p[i + 1] = lerp(p[i + 1], .885, end); p[i + 2] = lerp(p[i + 2], .045, end); } } return p; }
-export function tug(o, t, k) { const p = stand(t, o, 0); p[1] = .68; p[2] = -.14 - .06 * k; p[3] = .72 - .2 * k; p[6] = .3; p[8] = -.2; p[16] = -.15; p[18] = .2; p[20] = .16; p[22] = -.22; p[23] = .25; p[24] = .48; for (const i of [10, 13]) { p[i] = (i === 10 ? -1 : 1) * .15; p[i + 1] = .22 + .34 * k; p[i + 2] = .54 - .14 * k; } return p; }
+export function lift(o, t, k, v = 0, tip = 0) {
+  const go = v > .3, p = go ? walk(o, v) : stand(t, o, 0), y = p[1], liftC = smooth(k);
+  if (go) { p[1] = y - .045; p[3] += .12; p[6] += .06; }
+  else { p[1] = lerp(.64, .89, liftC); p[2] = lerp(-.16, -.04, liftC); p[3] = lerp(.76, .14, liftC); p[16] = -.16; p[18] = .26; p[20] = .17; p[22] = -.24; p[21] = .11; p[24] = .46; }
+  p[6] = lerp(.32, .10, liftC) - .14 * tip; p[8] = lerp(-.08, .15, liftC) + .10 * tip;
+  for (const i of [10, 13]) { const s = i === 10 ? -1 : 1; p[i] = s * lerp(.17, .22, liftC); p[i + 1] = lerp(.22, 1.08 + (go ? (y - .92) * .75 : 0), liftC) + .16 * tip; p[i + 2] = lerp(.55, .44, liftC) + .10 * tip; }
+  return p;
+}
+export function cast(o, t, k) {
+  /* Athletic olive-net cast: deep hip-coiled windup -> sweeping forward launch -> grounded follow-through */
+  const p = stand(t, o, 0), w = smooth(k / .52) * (1 - smooth((k - .58) / .38)), up = smooth((k - .60) / .40) * (1 - smooth((k - 1.32) / .85)), end = smooth((k - 1.32) / .85);
+  p[1] = .92 - .13 * w + .025 * up; p[2] = -.11 * w + .11 * up; p[3] = .24 * w + .08 * up; p[5] = -.38 * w + .14 * up;
+  p[6] = .18 * w - .12 * up; p[7] = -.46 * w + .18 * up; p[8] = -.10 * up + .08 * end; p[9] = .24 * w - .10 * up;
+  p[16] = -.16; p[18] = .26; p[20] = .17; p[22] = -.24; p[23] = .48 * up; p[21] = .095 + .055 * up; p[24] = .44;
+  for (const i of [10, 13]) { const s = i === 10 ? -1 : 1, x = s * .15, y = 1.00, z = .32; p[i] = lerp(lerp(x, x + .24, w), s * .42, up); p[i + 1] = lerp(lerp(y, .70, w), 1.48, up); p[i + 2] = lerp(lerp(z, .10, w), .58, up); if (end) { p[i] = lerp(p[i], s * .21, end); p[i + 1] = lerp(p[i + 1], .89, end); p[i + 2] = lerp(p[i + 2], .065, end); } }
+  return p;
+}
+export function tug(o, t, k) {
+  /* Grounded net haul: weight shifts back into heels as hands heave the olive-laden corner in */
+  const p = stand(t, o, 0), pull = smooth(k);
+  p[1] = lerp(.68, .75, pull); p[2] = lerp(-.12, -.20, pull); p[3] = lerp(.70, .38, pull);
+  p[6] = lerp(.32, .16, pull); p[8] = lerp(-.16, -.26, pull);
+  p[16] = -.16; p[18] = .24; p[20] = .17; p[22] = -.24; p[23] = .26; p[24] = .44;
+  for (const i of [10, 13]) { p[i] = (i === 10 ? -1 : 1) * lerp(.15, .18, pull); p[i + 1] = lerp(.22, .62, pull); p[i + 2] = lerp(.54, .34, pull); }
+  return p;
+}
 export function fill(o, t, f, far) { const p = stand(t, o, 0), down = smooth(1 - abs(f - .12) / .12), lift = smooth((f - .2) / .26) * (1 - smooth((f - .76) / .2)), pour = smooth((f - .5) / .1) * (1 - smooth((f - .72) / .08)); p[1] = .52; p[2] = -.1; p[3] = lerp(.5 + .1 * down, .2, lift); p[5] = lerp(0, .3, lift); p[6] = lerp(.32, .12, lift); p[7] = lerp(0, far ? .75 : .5, lift); p[8] = .12; p[16] = -.14; p[18] = .3; p[20] = .14; p[21] = .16; p[22] = -.42; p[23] = 1.1; const x = lerp(0, far ? .56 : .52, lift), y = lerp(.13 - .05 * down, .66, lift), z = lerp(.65, far ? .02 : .42, lift); for (const i of [10, 13]) { const s = i === 10 ? -1 : 1, g = .09 + .07 * pour + .08 * Math.max(0, 1 - f / .1); p[i] = x + s * g * (lift > .5 && far ? .6 : 1); p[i + 1] = y + .04 * pour; p[i + 2] = z + (lift > .5 ? s * -.05 : 0); } return { p, x, y, z, held: f > .16 && f < .66, pour: f > .52 && f < .72 }; }
-export function bend(o, k) { const p = stand(0, o, 0), b = smooth(1 - abs(k - .5) * 2.1); p[1] = lerp(.93, .72, b); p[2] = -.12 * b; p[3] = .75 * b; p[6] = .04 + .3 * b; p[8] = -.28 * b; for (const i of [10, 13]) { p[i] = (i === 10 ? -1 : 1) * .28; p[i + 1] = lerp(.885, .5, b); p[i + 2] = lerp(.045, .38, b); } return p; }
-export function tip(o, k) { const p = stand(0, o, 0), up = smooth(k / .24) * (1 - smooth((k - .84) / .16)), t = smooth((k - .26) / .3) * (1 - smooth((k - .8) / .08)), x = 0, y = lerp(.72, 1.10, up), z = lerp(.3, .54, up); p[3] = .1 * up + .1 * t; p[6] = .08 + .12 * t; p[8] = .22; p[1] -= .02 * up; for (const i of [10, 13]) { const s = i === 10 ? -1 : 1; p[i] = s * .22; p[i + 1] = y + (s < 0 ? -.1 : .02) + .06 * t; p[i + 2] = z - .1 + (s < 0 ? -.1 * t : 0); } p[18] = .16; p[22] = -.1; p[24] = .68; return { p, x, y, z, tilt: t * 2.05 }; }
+export function bend(o, k) {
+  /* Natural knee-flex bucket pickup (athletic squat + hip counterbalance, not a rigid waist hinge!) */
+  const p = stand(0, o, 0), b = smooth(1 - abs(k - .5) * 2.1);
+  p[1] = lerp(.93, .67, b); p[2] = -.15 * b; p[3] = .62 * b; p[6] = .04 + .28 * b; p[8] = -.14 * b;
+  p[16] = -.13; p[18] = .14 * b; p[20] = .13; p[22] = -.14 * b; p[24] = .30;
+  for (const i of [10, 13]) { p[i] = (i === 10 ? -1 : 1) * lerp(.21, .26, b); p[i + 1] = lerp(.89, .46, b); p[i + 2] = lerp(.07, .38, b); }
+  return p;
+}
+export function tip(o, k) {
+  /* Grounded two-hand bucket pour: hips brace back, shoulders lift & rotate smoothly as olives tumble out */
+  const p = stand(0, o, 0), up = smooth(k / .24) * (1 - smooth((k - .84) / .16)), t = smooth((k - .26) / .3) * (1 - smooth((k - .8) / .08)), x = 0, y = lerp(.72, 1.08, up), z = lerp(.30, .52, up);
+  p[1] -= .035 * up; p[2] = -.05 * up - .03 * t; p[3] = .08 * up + .12 * t; p[6] = .07 + .14 * t; p[7] = -.08 * t; p[8] = .18 + .08 * t;
+  for (const i of [10, 13]) { const s = i === 10 ? -1 : 1; p[i] = s * .21; p[i + 1] = y + (s < 0 ? -.09 : .03) + .06 * t; p[i + 2] = z - .09 + (s < 0 ? -.10 * t : 0); }
+  p[16] = -.14; p[18] = .18; p[20] = .14; p[22] = -.14; p[24] = .62; return { p, x, y, z, tilt: t * 2.05 };
+}
 export function talk(o, t, mine) {
   const p = stand(t, o, 0), i = o.userData.ph, ax = o.userData.fem ? .194 : .222, say = o.userData.say || (mine ? .35 : .8), w = smooth(sin(t * .85 + i) * 1.4 + .15) * (.45 + .55 * say), g = sin(t * 4.2 + i) * .042 * w, g2 = cos(t * 2.9 + i) * .032 * w;
   p[4] = .042; p[0] = .026; p[5] = -.08; p[7] = .09 + .04 * sin(t * 1.3 + i); p[6] += .02; p[8] = .055 * sin(t * 2.3 + i) - (mine ? .02 : 0); p[9] = .08 * sin(t * 1.05 + i);
@@ -1211,9 +1266,43 @@ export function mount(o, t, v) {
   p[16] = -.35; p[20] = .35; p[17] = p[21] = -.06; p[18] = p[22] = .50; p[19] = p[23] = -.12;
   p[8] = -.06 - .08 * g; p[9] = v ? .09 * sin(t * .5) : .32 * sin(t * .48); p[24] = .44; return p;
 }
-export function sell(o, t) { const p = stand(t, o), f = (t * .16 + o.userData.ph) % 1; if (f < .4) { p[10] = -.17; p[11] = 1.12; p[12] = .34; const w = smooth(f * 10) * (1 - smooth((f - .33) * 14)); p[13] = lerp(.26, .42, w); p[14] = lerp(.90, 1.88 + .05 * sin(t * 9), w); p[15] = lerp(.05, .15 + .1 * sin(t * 9), w); p[8] = -.1 * w; } else { const g = sin(t * 2.2) * .5 + .5; p[10] = lerp(-.24, .02, g); p[13] = lerp(.26, .12, g); p[11] = 1.14 + .1 * sin(t * 4.4); p[14] = 1.14 - .08 * sin(t * 4.4); p[12] = p[15] = .38; p[6] = .14; p[8] = .2; p[9] = .3 * sin(t * .8); } return p; }
-export function toil(o, t) { const p = stand(t, o, 0), a = t * 2.6; p[10] = -.15; p[13] = .15; p[11] = 1.08 + .13 * sin(a); p[14] = 1.08 + .13 * sin(a + 3.14); p[12] = .38 + .1 * cos(a); p[15] = .38 + .1 * cos(a + 3.14); p[3] = .12; p[6] = .12; p[8] = .12; p[7] = .12 * sin(a); return p; }
-export function drink(o, t) { const p = stand(t, o), f = (t * .11 + o.userData.ph) % 1, w = smooth(f * 9) * (1 - smooth((f - .24) * 11)); p[13] = lerp(.22, .05, w); p[14] = lerp(1.10, 1.68, w); p[15] = lerp(.32, .24, w); p[8] -= .28 * w; p[10] = -.23; p[11] = 1.00; p[12] = -.02; return p; }
-export function cheer(o, t) { const p = stand(t, o, 0), c = abs(sin(t * 6)); p[1] += .03 * c; for (const i of [10, 13]) { const s = i === 10 ? -1 : 1; p[i] = s * (.04 + .15 * c); p[i + 1] = 1.40 + .06 * c; p[i + 2] = .36; } p[8] = -.08; return p; }
-export function ring(o, t, ear) { const p = stand(t, o, 0); if (ear) { p[13] = .14; p[14] = 1.58; p[15] = .09; p[7] = -.12; p[8] = .03 * sin(t * 1.7); } else { p[13] = .09; p[14] = 1.22; p[15] = .34; p[8] = .34; p[9] = 0; } return p; }
+export function sell(o, t) {
+  /* Warm Douro market vendor: natural shoulder-height beckoning wave & lively bottle-presenting gestures */
+  const p = stand(t, o), f = (t * .16 + o.userData.ph) % 1;
+  if (f < .4) {
+    const w = smooth(f * 10) * (1 - smooth((f - .33) * 14)), sw = sin(t * 7.5);
+    p[10] = -.19; p[11] = 1.06; p[12] = .28;
+    p[13] = lerp(.23, .36 + .05 * sw, w); p[14] = lerp(.90, 1.56 + .04 * cos(t * 7.5), w); p[15] = lerp(.07, .24 + .04 * sw, w);
+    p[4] -= .02 * w; p[7] = -.08 * w; p[8] = -.07 * w; p[24] = .34;
+  } else {
+    const g = sin(t * 2.2) * .5 + .5;
+    p[10] = lerp(-.23, -.04, g); p[13] = lerp(.24, .12, g); p[11] = 1.10 + .07 * sin(t * 4.2); p[14] = 1.10 - .06 * sin(t * 4.2);
+    p[12] = p[15] = .34; p[6] = .11; p[8] = .14; p[9] = .28 * sin(t * .8); p[24] = .30;
+  }
+  return p;
+}
+export function toil(o, t) {
+  const p = stand(t, o, 0), a = t * 2.6;
+  p[10] = -.16; p[13] = .16; p[11] = 1.07 + .11 * sin(a); p[14] = 1.07 + .11 * sin(a + 3.14);
+  p[12] = .36 + .08 * cos(a); p[15] = .36 + .08 * cos(a + 3.14);
+  p[3] = .11; p[6] = .11 + .02 * sin(a * 2); p[7] = .12 * sin(a); p[8] = .12 + .03 * cos(a); p[9] = -.05 * sin(a); p[24] = .32; return p;
+}
+export function drink(o, t) {
+  const p = stand(t, o), f = (t * .11 + o.userData.ph) % 1, w = smooth(f * 9) * (1 - smooth((f - .24) * 11));
+  p[13] = lerp(.21, .06, w); p[14] = lerp(1.06, 1.56, w); p[15] = lerp(.29, .24, w);
+  p[6] -= .05 * w; p[8] -= .24 * w; p[10] = -.21; p[11] = .96; p[12] = .02; p[24] = .28; return p;
+}
+export function cheer(o, t) {
+  const p = stand(t, o, 0), c = abs(sin(t * 5.6)), s2 = sin(t * 5.6);
+  p[1] += .034 * c; p[4] = .03 * s2; p[6] = -.05 * c; p[8] = -.10 - .05 * c;
+  p[10] = -.22 - .08 * c; p[11] = 1.24 + .22 * c; p[12] = .26;
+  p[13] = .24 + .09 * c; p[14] = 1.38 + .26 * c; p[15] = .22;
+  p[24] = .46; return p;
+}
+export function ring(o, t, ear) {
+  const p = stand(t, o, 0), br = sin(t * 1.4 + o.userData.ph);
+  if (ear) { p[13] = .15; p[14] = 1.56 + .005 * br; p[15] = .10; p[7] = -.10; p[4] += .02; p[8] = .03 * sin(t * 1.7); p[24] = .34; }
+  else { p[13] = .09; p[14] = 1.18 + .005 * br; p[15] = .32; p[10] = -.16; p[11] = 1.04; p[12] = .22; p[6] += .05; p[8] = .30; p[9] = 0; p[24] = .26; }
+  return p;
+}
 export function hold(o, t, v) { const p = v > .2 ? walk(o, v) : stand(t, o); p[13] = .32; p[14] = 1.16; p[15] = .15; return p; }
