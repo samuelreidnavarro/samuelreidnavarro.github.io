@@ -1,8 +1,8 @@
 /* Olival: every model, built from simple shapes with a colour on each. What it is made of (plaster, tiles, wood, stone, leaves) comes from real.js. */
-import * as T from "./three.full.js?v=141";
-import { hull as shell, tyre, chrome } from "./cars.js?v=141";
-import { TX, ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=141";
-import { h2, height, bend, TER, wallTop } from "./map.js?v=141";
+import * as T from "./three.full.js?v=142";
+import { hull as shell, tyre, chrome } from "./cars.js?v=142";
+import { TX, ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=142";
+import { h2, height, bend, TER, wallTop } from "./map.js?v=142";
 
 /* ---- a surface for everything. The graphics card finds out from the place on the object, its colour and its slope what it is made of, and lays the pictures of real.js over it.
    kind 0: things (plaster, tiles, wood, metal, leaves), 1: the ground, 2: rock, 3: clothes and skin, 4: roads (asphalt of the yards), 5: bark, 6: the valley road and the farm track, 7: slabs of schist, 8: painted metal ---- */
@@ -51,7 +51,12 @@ vec3 surface(vec3 c){
   /* from further away: the grain of scrub and grass that the small pictures have lost */
   float off=smoothstep(.02,.20,w); land*=mix(1.,.55+.95*g3.a+.35*(n3-.5),off*.75);
   /* rock comes out where it is steep */
-  float ro=smoothstep(.80,.66,n.y+.16*(n3-.5)+.10*(n4-.5)); if(ro>.01){ vec2 s0=a.x>a.z?sP.zy:sP.xy; vec2 sx=a.x>a.z?dX.zy:dX.xy, sy=a.x>a.z?dY.zy:dY.xy; vec4 r1=textureGrad(tRock,s0*.31,sx*.31,sy*.31), r2=textureGrad(tRock,s0*.09+.3,sx*.09,sy*.09); vec3 rc=mix(r1.rgb,r2.rgb,.4)*(.85+.4*n2); land=mix(land,rc,ro); rN=mix(rN,textureGrad(tRockN,s0*.31,sx*.31,sy*.31).xyz*2.-1.,ro); rA=mix(rA,.55+.45*r1.a,ro); }
+  float ro=smoothstep(.82,.64,n.y+.16*(n3-.5)+.10*(n4-.5)); if(ro>.01){ bool ax=a.x>a.z; vec2 s0=ax?sP.zy:sP.xy, sx=ax?dX.zy:dX.xy, sy=ax?dY.zy:dY.xy; vec4 r1=textureGrad(tRock,s0*.62,sx*.62,sy*.62), r2=textureGrad(tRock,s0.yx*.21+.3,sx.yx*.21,sy.yx*.21); float lr=dot(r1.rgb,vec3(.333)), l2=dot(r2.rgb,vec3(.333));
+    /* beds of schist, a little tilted, broken into blocks: every block stands out differently, the joints between them are dark */
+    vec2 b0=s0; b0.y+=.30*s0.x+1.1*s2(s0*.23)+.22*s2(s0*1.3); vec2 vp=b0*vec2(.62,1.75)+vec2(1.3*s2(s0*.5+3.),.35*s2(s0*2.1)), vi=floor(vp), vf=fract(vp), vb=vec2(0.); float f1=9., f2=9.; for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 g=vec2(x,y); float r=s1(vi+g), r_=s1(vi+g+11.7); vec2 o=g+vec2(r,r_)*.86+.07-vf; float l=max(abs(o.x)*.92+abs(o.y)*.28,abs(o.y)); if(l<f1){ f2=f1; f1=l; vb=vi+g; } else if(l<f2) f2=l; }
+    float hb=s1(vb+3.1), h2_=s1(vb+5.3), wr=max(length(sx),length(sy)), ed=(f2-f1)*.45+.035*(lr*3.-.5), bf=clamp(.5-(vf.y-(vb.y-vi.y)-.5),0.,1.), str=s2(vec2(b0.x*.7,b0.y*11.))*.6+s2(vec2(b0.x*1.6,b0.y*27.))*.4;
+    float joint=(1.-smoothstep(.0,.07+wr,ed))*(.35+.65*smoothstep(.3,.6,n2*.5+s2(s0*.9)*.5))*(1.-smoothstep(.10,.45,wr)), ledge=smoothstep(.45,.62,s2(vec2(b0.x*.35,b0.y*1.1)+9.))*(1.-smoothstep(.3,.9,wr)); /* thin layers */ hb=mix(hb,str,.45); vec3 rc=mix(mix(vec3(.17,.155,.135),vec3(.29,.225,.145),smoothstep(.2,.9,hb*.6+.5*n2)),vec3(.23,.12,.065),smoothstep(.62,.95,h2_)*.55); rc*=(.62+.55*hb*(1.-smoothstep(.2,.8,wr))+.27*smoothstep(.2,.8,wr))*clamp(.42+lr*2.1,.42,1.3)*(.66+l2*1.0); rc=mix(rc,vec3(.36,.35,.29),smoothstep(.60,.75,s2(s0*2.3+hb*9.)*.6+lr*.9)*.45);
+    rc=mix(rc,vec3(.13,.145,.05)*(.6+g1.a),ledge*smoothstep(.35,.65,n4*.5+n2*.5)*.8); rc*=1.-.78*joint; ro=smoothstep(.30,.55,ro+(lr*2.-.6)*.35+(hb-.5)*.35*step(ro,.98)); land=mix(land,rc,ro); vec3 rn=textureGrad(tRockN,s0*.62,sx*.62,sy*.62).xyz*2.-1.; rn.xy+=(vec2(hb,h2_)-.5)*.75*(1.-smoothstep(.15,.7,wr))+vec2(0.,(str-.5)*1.1)*(1.-smoothstep(.05,.3,wr)); rN=mix(rN,rn,ro); rA=mix(rA,(.55+.45*r1.a)*(1.-.6*joint),ro); rR=mix(rR,.86,ro); }
   if(cob>.01){ vec4 t=tx(tSett,.34); vec3 cc=t.rgb*vec3(1.42,1.34,1.18)*(.80+.40*s2(q*.4)); land=mix(land,cc,cob); rN=mix(rN,bump(tSettN,.34,1.),cob); rA=mix(rA,.5+.5*smoothstep(.1,.5,t.a),cob); rR=mix(rR,.78,cob); }
   c=land;
   /* old groves: narrow tracks along the contours, bare earth with a darker bank above it */
