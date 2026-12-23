@@ -3,7 +3,7 @@
 Several AIs work on this game, one at a time. Before editing: `git pull`, then `git log -10 --stat -- olival oliveiro/sound.js` and read what changed. Commit small, say in the message what changed for the player, push to `main` (that publishes).
 
 ## Files
-- `map.js` land, terraces, road, places. `sim.js` all rules, no drawing, runs in Node.
+- `land.js` a new valley from a number (`plan(seed)`). `map.js` land, terraces, road, places. `sim.js` all rules, no drawing, runs in Node.
 - `models.js` things, materials (`textured()` = surfaces). `people.js` bodies and poses: one function per movement, each returns a pose array. `bigtree.js` the detailed tree.
 - `world.js` scene, drawing of people, trees, giestas. `rooms.js` interiors. `chart.js` maps.
 - `walk.js` the player: moving, driving, actions, sleeping, hoeing. `npc.js` shop talk. `tap.js` point and click. `games.js` tree, press and market games. `main.js` panels and missions.
@@ -79,7 +79,12 @@ Several AIs work on this game, one at a time. Before editing: `git pull`, then `
 - The film (`finale`, `film`) shows no violence: dark at the moment of the crash, then the hat on the road. Places come from `map.js`, not from numbers.
 
 - Same farm on several devices (`cloud.js`, Samuel, 2026-12-23): a code of eight signs opens the farm on another device (the story and the free farm each have their own code, `olival:cloud:free` and `olival:cloud:story`), anyone with the code may play it. The whole text of `S.save()` is synced, so everything that belongs to a farm must be in `S.s`, never in a localStorage key of its own. The server is `cloud/worker.js` with `cloud/schema.sql` (Cloudflare Worker and D1 database, no secrets); its address is `HOME` in `cloud.js`, and while that is empty the whole thing is hidden. One open page plays a farm at a time. A farm from online is written to localStorage and the page reloads, because `map.js` reads the save when it loads. Two states that both went on: the player chooses, the other one is put aside (`olival:kept`, listed in Settings).
+- Generated valleys (2026-12-23): every new farm gets a valley of its own from the number `s.land` (0 or missing = the first valley, drawn by hand, for old saves; it must stay exactly as it is). `map.js` reads the number once when the page opens (`LAND`) and works out everything from it, so whoever changes it has to load the page again (`ACT.valley`, `S.moveTo`). The same number must give the same valley on every device: in `land.js` only `rand()`, never `Math.random()`, and a change there changes the valley of everybody who already plays in one. If the shape has to change later, keep the old way for old numbers.
+  - The farm (house, yard, terraces, farm track) keeps its coordinates. Village, mill, cooperative, supermarket, bridge and city move: `MOVE[place]` is how far. Never write map numbers for them; use `PLACE`, `VIL`, `STOP`, `road()`, `height()`, or old numbers plus `MOVE`. `W.moved(place, build)` builds with the numbers of the first valley and shifts the result.
+  - `good()` throws away drafts that do not work (road touching itself, river at a house, walls too crooked). `flatZ(x, z)` answers whether something lies in the grove, now that the terraces wind.
+  - Ground: `hills()` are the bare spurs and ravines, then all places, the road and the terraces pull the ground to their height (`put()`), so nothing stands on an island. It is worked out once on a grid, `height()` only reads it: cheaper than in the first valley.
 ## Testing
+On localhost `?land=N` opens valley N; with `#still` and no number it is the first valley. Test both kinds.
 `python3 -m http.server 8000`, open `/olival.html`. On localhost `window.OLT` gives access to the game; `/olival.html#still` stops the loop so that a test can call `OLT.step(dt)`. Check a phone size too.
 
 ## Climbing the terrace walls

@@ -1,7 +1,7 @@
 /* Olival: the other way to play, point and click. You look down from the south, always the same way. Tap a place and you walk there,
    tap it twice and you run, tap somebody or something and you go there and use it. This file finds the way and walks it;
    walk.js still moves the body, so that walls, stamina, climbing and footsteps are the same in both ways. */
-import { TER, LANE, X0, X1, Z0, Z1 } from "./map.js?v=84";
+import { TER, LANE, X0, X1, Z0, Z1, flatZ } from "./map.js?v=85";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 /* how high above the ground the middle of a thing is, and how big it is to a finger, in metres */
@@ -21,7 +21,7 @@ export function tapper({ S, W, me, floor, solid, list, fire, hands, say, tags })
     const h = i => { if (H[i] !== H[i]) H[i] = floor(X(i), Z(i)); return H[i]; }, w = Math.round(1 / c);
     /* can you stand there: not in the river, not in a wall, not right under a terrace wall */
     const open = i => { if (free[i]) return free[i] === 1; const a = i % nx, b = Math.floor(i / nx), x = X(i), z = Z(i), y = h(i); let ok = y > .3; if (ok && Math.hypot(x - ax, z - az) > .8) { for (const j of [a >= w ? i - w : i, a < nx - w ? i + w : i, b >= w ? i - w * nx : i, b < nz - w ? i + w * nx : i]) if (h(j) - y > 1.45) { ok = false; break; } if (ok) { const [sx, sz] = solid(x, z, .5, 0, !crowd); ok = Math.hypot(sx - x, sz - z) < .1; } } free[i] = ok ? 1 : 2; return ok; };
-    const walls = (x, z) => x > TER.x0 - 1 && x < LANE - 5 && z > TER.z - TER.n * TER.step - 12 && z < TER.z + 12, climb = !hands();
+    const walls = (x, z) => x > TER.x0 - 1 && x < LANE - 5 && flatZ(x, z) > TER.z - TER.n * TER.step - 12 && flatZ(x, z) < TER.z + 12, climb = !hands();
     /* the finger may be on a wall or in a bush: take the nearest place where you can stand */
     if (!rad) { const g = at(bx, bz); if (!open(g)) { let best = -1, bd = 1e9; const a = g % nx, b = Math.floor(g / nx), R = Math.round(5 / c); for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) { if (a + i < 0 || a + i >= nx || b + j < 0 || b + j >= nz) continue; const q = g + i + j * nx, d = Math.hypot(i, j) * c + Math.abs(h(q) - h(g)) * .6; if (d < bd && open(q)) { bd = d; best = q; } } if (best >= 0) { bx = X(best); bz = Z(best); } } }
     const by = floor(bx, bz), heap = [], push = (i, f) => { let k = heap.length; heap.push([f, i]); while (k) { const p = (k - 1) >> 1; if (heap[p][0] <= f) break; heap[k] = heap[p]; k = p; } heap[k] = [f, i]; }, pop = () => { const top = heap[0], e = heap.pop(), n = heap.length; if (n) { let k = 0; for (;;) { let q = 2 * k + 1; if (q >= n) break; if (q + 1 < n && heap[q + 1][0] < heap[q][0]) q++; if (heap[q][0] >= e[0]) break; heap[k] = heap[q]; k = q; } heap[k] = e; } return top[1]; };

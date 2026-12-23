@@ -1,19 +1,19 @@
 /* Olival: the story. João Ribeiro is a boy, and his father Francisco teaches him the whole line of the farm in about five
    minutes: pick, carry, drive, press, sell, hire, plant. Then a truck of a Spanish oil company kills the father, and the
    real game begins ten years later. The childhood is a small farm of its own in the same simulation; STEPS is the list. */
-import * as T from "./three.min.js?v=84";
-import * as D from "./models.js?v=84";
-import * as M from "./people.js?v=84";
-import { Sim, DAY } from "./sim.js?v=84";
-import { PLACE, STOP, SLOTS, LANE, TER, slot, road, along, ground } from "./map.js?v=84";
+import * as T from "./three.min.js?v=85";
+import * as D from "./models.js?v=85";
+import * as M from "./people.js?v=85";
+import { slotNow, holdOf } from "./land.js?v=85";
+import { Sim, DAY } from "./sim.js?v=85";
+import { PLACE, STOP, SLOTS, LANE, TER, slot, road, along, ground } from "./map.js?v=85";
 
-const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), angle = a => Math.atan2(Math.sin(a), Math.cos(a)), HOLDS = { free: "olival:save", story: "olival:story" };
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* no room */ } };
 export const RIVAL = "Cuervo Negro";
 
 /* ---- two farms side by side: "free" is the farm without a story, "story" is this one. Each has a save of its own ---- */
-export const slotNow = () => { const q = get("olival:slot"); if (HOLDS[q]) return q; return get(HOLDS.free) || location.hostname === "localhost" && location.hash === "#still" ? "free" : "story"; };
-export const holdOf = k => HOLDS[k];
+export { slotNow, holdOf };
 export const swapTo = k => put("olival:slot", k);
 
 /* the farm as it is when the story begins */
