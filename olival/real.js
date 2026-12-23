@@ -1,6 +1,6 @@
 /* Olival: what makes the valley look real. Surfaces worked out once at the start, leaves, the sky, and the light with its three rings of shadows.
    models.js makes the materials from this, world.js the light and the plants. The surfaces of the harvest (harvest/tex.js) are used here too. */
-import * as T from "./three.full.js?v=116";
+import * as T from "./three.full.js?v=117";
 import { surface as made, litter, pass } from "./harvest/tex.js?w=2";
 
 /* ---- light. Three directional lights stand in the scene: the first one shines, the other two only bring their shadow map, one ring around the other.
@@ -117,7 +117,7 @@ float fs(vec2 p){ float s=0.,a=.5; for(int i=0;i<5;i++){ s+=a*vs(p); p=mat2(1.6,
 vec3 skyc(vec3 d, vec3 sun){
   float y=max(d.y,0.), e=sun.y, day=smoothstep(-.16,.22,e), gold=smoothstep(-.20,.02,e)*(1.-smoothstep(.06,.42,e)), s=max(dot(d,sun),0.);
   vec3 c=mix(vec3(.40,.58,.86),vec3(.065,.19,.55),pow(y,.5)); c=mix(vec3(.80,.86,.93),c,smoothstep(-.02,.16,y));
-  vec3 g=mix(vec3(.95,.52,.26),vec3(.16,.23,.45),smoothstep(0.,.42,pow(y,.72))); float side=.32+.68*pow(.5+.5*dot(normalize(vec3(d.x,0.,d.z)+1e-4),normalize(vec3(sun.x,0.,sun.z)+1e-4)),1.5); g=mix(vec3(.34,.36,.50)*mix(1.,.45,smoothstep(0.,.5,y)),g,side);
+  vec3 g=mix(vec3(.95,.52,.26),vec3(.16,.23,.45),smoothstep(0.,.42,pow(y,.72))); float side=.32+.68*pow(max(0.,.5+.5*dot(normalize(vec3(d.x,0.,d.z)+1e-4),normalize(vec3(sun.x,0.,sun.z)+1e-4))),1.5); g=mix(vec3(.34,.36,.50)*mix(1.,.45,smoothstep(0.,.5,y)),g,side);
   c=mix(c,g,gold*(1.-.55*smoothstep(.0,.42,e)));
   c*=day*day; c+=vec3(.0042,.0068,.0150)*(1.+1.4*exp(-y*5.))*(1.-day);
   c+=mix(vec3(1.,.40,.14),vec3(1.,.82,.55),smoothstep(0.,.35,e))*(pow(s,7.)*.16+pow(s,60.)*.35)*smoothstep(-.14,.05,e); return c; }`;
@@ -132,6 +132,7 @@ void main(){ vec3 d=normalize(vD), c=skyc(d,sun); float e=sun.y, day=smoothstep(
     if(night>.01&&d.y>0.){ vec2 q=d.xz/(d.y+.34)*150., i=floor(q), f=fract(q)-.5; float r=hs(i), r2=hs(i+19.3); vec2 o=(vec2(r,r2)-.5)*.6; c+=mix(vec3(.75,.86,1.),vec3(1.,.9,.75),r2)*step(.955,r)*smoothstep(.10+.10*r2*r2,.0,length(f-o))*(.65+.35*sin(t*(1.6+r*4.)+r*62.))*smoothstep(.02,.25,d.y)*night*(.25+r2*r2)*(1.-cl);
       vec3 mn=normalize(moon); float md=dot(d,mn); if(mn.y>-.05){ vec3 X=normalize(cross(vec3(0,1,0),mn)),Y=cross(mn,X); vec2 u=vec2(dot(d,X),dot(d,Y))*46.; float disc=smoothstep(.99968,.99978,md); c+=vec3(.55,.66,.9)*(pow(max(md,0.),700.)*.10+pow(max(md,0.),40.)*.012)*night; c=mix(c,vec3(.92,.93,.88)*(.55+.5*fs(u*1.7+3.)),disc*night*(1.-.6*cl)); } }
   }
+  /* one broken number in here would spread through the light of the sky and turn the whole world black */ if(!(c.r+c.g+c.b<1e4)) c=vec3(.2,.25,.35); c=clamp(c,0.,1000.);
   gl_FragColor=vec4(c,1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
