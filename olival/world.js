@@ -1,13 +1,13 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.full.js?v=112";
-import * as D from "./models.js?v=112";
-import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, WALL, wallFoot, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=112";
-import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=112";
-import * as M from "./people.js?v=112";
-import { donkey, trot } from "./donkey.js?v=112";
-import { Room, ROOMS } from "./rooms.js?v=112";
-import { lagarLight } from "./lagar.js?v=112";
-import { BigTree, farTree, N, U } from "./bigtree.js?v=112";
+import * as T from "./three.full.js?v=113";
+import * as D from "./models.js?v=113";
+import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, WALL, wallFoot, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=113";
+import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=113";
+import * as M from "./people.js?v=113";
+import { donkey, trot } from "./donkey.js?v=113";
+import { Room, ROOMS } from "./rooms.js?v=113";
+import { lagarLight } from "./lagar.js?v=113";
+import { BigTree, farTree, N, U } from "./bigtree.js?v=113";
 const groundAt = height, PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = 600; /* olives drawn on a full tree: far away, and within the render distance */
 /* There are no settings for the picture (Samuel, 2026-12-23): it has every pixel of the screen and should run at 60 a second. Sun shadows everywhere */
@@ -533,7 +533,7 @@ export class World {
   /* a simple tree that would stand right before the lens is left out */
   /* olives that fell beside the net stay on the ground, the oldest ones give way after a few thousand */
   strew(b) { if (!this.lost) { this.lost = new T.InstancedMesh(new T.SphereGeometry(.028, 5, 4).scale(1, 1.2, 1), new T.MeshLambertMaterial({ color: "#1d1a20" }), 3000); this.lost.count = 0; this.lostAt = 0; this.lost.frustumCulled = false; this.scene.add(this.lost); } const O = this.O, v = this.v; for (const o of b.o) if (o.st === 2 && o.out) { b.world(o.i, v); O.position.copy(v); O.rotation.set(o.rx, 0, 1.4); O.scale.setScalar(1); O.updateMatrix(); this.lost.setMatrixAt(this.lostAt, O.matrix); this.lostAt = (this.lostAt + 1) % 3000; this.lost.count = Math.max(this.lost.count, this.lostAt); if (!this.lostAt) this.lost.count = 3000; o.st = 3; b.moved = true; } this.lost.instanceMatrix.needsUpdate = true; }
-  blocks(i) { const c = this.cam.position, q = this.slots[i], e = this.eye; if (this.part && !e && i !== this.only) { /* a free view of the net: no other crown in between */ const l = this.look, dx = l.x - c.x, dz = l.z - c.z, L = dx * dx + dz * dz || 1, t = clamp(((q.x - c.x) * dx + (q.z - c.z) * dz) / L, 0, 1); if (Math.hypot(c.x + dx * t - q.x, c.z + dz * t - q.z) < 6.5) return true; } if (e) { if (e.first) return false; if (e.tap) { /* the tree you can pick stays: you are about to tap it */ if (i === this.keep) return false; const x = q.x - e.x, y = q.z - e.z, sn = Math.sin(e.yaw), cs = Math.cos(e.yaw), z = x * sn + y * cs; return z > .2 && z < 4.2 && Math.abs(x * cs - y * sn) < 1.9; } const dx = e.x - c.x, dz = e.z - c.z, l = dx * dx + dz * dz || 1, t = clamp(((q.x - c.x) * dx + (q.z - c.z) * dz) / l, 0, .8); return Math.hypot(c.x + dx * t - q.x, c.z + dz * t - q.z) < 5.2 - 2 * t; } return c.y < q.y + 8.5 && Math.hypot(c.x - q.x, c.z - q.z) < (this.only !== undefined ? 6.5 : 5); }
+  blocks(i) { const c = this.cam.position, q = this.slots[i], e = this.eye; if (this.part && !e && i !== this.only) { /* a free view of the net: no other crown in between */ const l = this.look, dx = l.x - c.x, dz = l.z - c.z, L = dx * dx + dz * dz || 1, t = clamp(((q.x - c.x) * dx + (q.z - c.z) * dz) / L, 0, 1); if (Math.hypot(c.x + dx * t - q.x, c.z + dz * t - q.z) < 6.5) return true; } if (e) { if (e.first) return false; if (e.tap) { /* the tree you can pick stays: you are about to tap it */ if (i === this.keep) return false; const x = q.x - e.x, y = q.z - e.z, sn = Math.sin(e.yaw), cs = Math.cos(e.yaw), z = x * sn + y * cs; return z > .2 && z < Math.min(9, 5.1 / Math.tan(e.pitch)) && Math.abs(x * cs - y * sn) < 1.9; } const dx = e.x - c.x, dz = e.z - c.z, l = dx * dx + dz * dz || 1, t = clamp(((q.x - c.x) * dx + (q.z - c.z) * dz) / l, 0, .8); return Math.hypot(c.x + dx * t - q.x, c.z + dz * t - q.z) < 5.2 - 2 * t; } return c.y < q.y + 8.5 && Math.hypot(c.x - q.x, c.z - q.z) < (this.only !== undefined ? 6.5 : 5); }
   /* close by, one tree becomes the detailed one */
   closeup(dt) {
     const s = this.sim.s; let i = this.only !== undefined ? this.only : -1; if (i < 0 && this.look.d < 33) { /* the finest tree is for people at work; the others stay as they are */ let d = 9; for (const k in s.trees) { const w = s.trees[k].by > 0 && s.workers.find(w => w.id === s.trees[k].by); if (!w || (w.st !== "beat" && w.st !== "gather" && w.st !== "net")) continue; const q = this.slots[k], e = Math.hypot(q.x - this.look.x, q.z - this.look.z) - (this.big && this.big.i === +k ? 1.2 : 0) - (this.eye && s.trees[k].by ? 2 : 0); if (s.trees[k].age > .35 && e < d) { d = e; i = +k; } } }

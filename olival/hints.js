@@ -1,11 +1,12 @@
 /* the first minutes in the view from above: a ring shows where to put your finger and what happens.
    Each hint goes away for good once you did it, and none is shown over a talk, a panel or a piece of the story. */
-import { by } from "./input.js?v=112";
+import { by } from "./input.js?v=113";
 const KEY = "olival:hints";
 export function hints({ W, me, box }) {
   const put = () => by.touch ? "Hold" : "Hold the mouse button", LIST = [
     ["walk", () => `${put()} here to walk`, 1e9], ["run", () => `${put()} further away to run`, 30], ["tap", () => by.touch ? "Or tap where you want to go" : "Or click where you want to go", 30],
-    ["zoom", () => by.touch ? "Pinch to zoom" : "Scroll to zoom", 15], ["turn", () => by.touch ? "Turn two fingers to turn the camera" : "Drag with the right mouse button to turn the camera", 15]];
+    ["zoom", () => by.touch ? "Pinch to zoom" : "Scroll to zoom", 15], ["turn", () => by.touch ? "Turn two fingers to turn the camera" : "Drag with the right mouse button to turn the camera", 15],
+    ["tilt", () => by.touch ? "Move two fingers up or down to tilt the camera" : "Hold Z or X to tilt the camera", 15]];
   let n = 0, did = 0, seen = 0, wait = .8, shown = -1, el = null; try { n = Math.min(LIST.length, +localStorage.getItem(KEY) || 0); } catch (e) { /* not kept */ }
   const next = () => { n++; did = seen = 0; wait = .9; try { localStorage.setItem(KEY, n); } catch (e) { /* not kept */ } };
   return {

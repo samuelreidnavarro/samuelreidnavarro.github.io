@@ -1,25 +1,25 @@
 /* Olival: the clock, the fingers and the panels. The farm is in sim.js, the picture in world.js. */
-import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB, STAMINA, BOT } from "./sim.js?v=112";
-import { World } from "./world.js?v=112";
-import { TER, PLACE, STOP, VIL, level, slot, height, riverAt, inCity, inWest, along, onRoad, LANE, LAND, newLand } from "./map.js?v=112";
-import { U } from "./bigtree.js?v=112";
-import * as M from "./people.js?v=112";
-import { donkey } from "./donkey.js?v=112";
-import * as D from "./models.js?v=112";
-import * as T from "./three.full.js?v=112";
-import { walker, moodWord } from "./walk.js?v=112";
-import { chart, NAMES } from "./chart.js?v=112";
-import { music } from "./music.js?v=112";
-import { by, both, kb } from "./input.js?v=112";
-import { phone } from "./phone.js?v=112";
-import { report } from "./report.js?v=112";
-import { sky } from "./sky.js?v=112";
-import { selling } from "./games.js?v=112";
-import { pressing } from "./lagar.js?v=112";
+import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB, STAMINA, BOT } from "./sim.js?v=113";
+import { World } from "./world.js?v=113";
+import { TER, PLACE, STOP, VIL, level, slot, height, riverAt, inCity, inWest, along, onRoad, LANE, LAND, newLand } from "./map.js?v=113";
+import { U } from "./bigtree.js?v=113";
+import * as M from "./people.js?v=113";
+import { donkey } from "./donkey.js?v=113";
+import * as D from "./models.js?v=113";
+import * as T from "./three.full.js?v=113";
+import { walker, moodWord } from "./walk.js?v=113";
+import { chart, NAMES } from "./chart.js?v=113";
+import { music } from "./music.js?v=113";
+import { by, both, kb } from "./input.js?v=113";
+import { phone } from "./phone.js?v=113";
+import { report } from "./report.js?v=113";
+import { sky } from "./sky.js?v=113";
+import { selling } from "./games.js?v=113";
+import { pressing } from "./lagar.js?v=113";
 
-import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=112";
+import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=113";
 
-import * as cloud from "./cloud.js?v=112";
+import * as cloud from "./cloud.js?v=113";
 /* two farms: the free one, and the story of João Ribeiro */ const FARM = slotNow();
 const $ = id => document.getElementById(id), KEY = holdOf(FARM), eur = (x, d) => { const a = Math.abs(x), n = d === undefined ? (a < 100 ? 2 : 0) : d; return (x < 0 ? "−" : "") + "€" + a.toLocaleString("en", { minimumFractionDigits: n, maximumFractionDigits: n }); }, kg = x => Math.round(x) + " kg", li = x => (x < 10 ? x.toFixed(1) : Math.round(x)) + " L", pc = x => Math.round(x * 100) + "%", esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
 await cloud.begin(); /* with a code the farm may come from another device */
@@ -67,7 +67,7 @@ function slInfo(k) {
     case "spray": return [v ? v + "%" : "none", v === 0 ? (s.label ? "Organic certificate: every bottle sells for 15% more." : `Organic certificate comes back after ${6 - s.clean} more days without spray.`) + ` A tree ripens in ${(1 / S.ripening()).toFixed(1)} days. Soil ${pc(s.soil)}.` : `A tree ripens in ${(1 / S.ripening()).toFixed(1)} days instead of ${((1 + .008 * v) / S.ripening()).toFixed(1)}. Acidity goes up by about ${(S.acid(S.quality(.9, .3)) - S.acid(S.quality(.9, .3) + .0032 * v)).toFixed(1)} points${s.label ? ", and tonight you lose the organic certificate" : ", no organic certificate"}. Soil ${pc(s.soil)}, ${v > 35 ? "getting worse" : "slowly recovering"}.`];
   } return ["", ""];
 }
-const sl = (k, n) => { const i = slInfo(k); return slide(k, n, i[0], i[1]); }, act = (a, txt, dis = false, c = "") => `<button class="btn ${c}" data-a="${a}" ${dis ? "disabled" : ""}>${a === "stopjoin" ? kb("Esc") : ""}${txt}</button>`;
+const deg = () => `${Math.round(walk.tilt * 180 / Math.PI)}°`; const sl = (k, n) => { const i = slInfo(k); return slide(k, n, i[0], i[1]); }, act = (a, txt, dis = false, c = "") => `<button class="btn ${c}" data-a="${a}" ${dis ? "disabled" : ""}>${a === "stopjoin" ? kb("Esc") : ""}${txt}</button>`;
 const PANEL = {
   farm: () => view.overview(bookDay),
   run() {
@@ -75,7 +75,7 @@ const PANEL = {
     return h + `<h3>Selling</h3>${sl("price", "Price of a bottle on the square")}<p class="q">Share of the oil that goes to each:</p>${sl("market", "The square")}${sl("super", "Supermarket")}${sl("city", "City")}`;
   },
   look() {
-    return `<h3>Farm</h3>${act("newgame", "New game")}<div class="seg">${[["story", "Story"], ["free", "Free farm"]].map(([id, n]) => `<button data-a="farm:${id}" class="${FARM === id ? "on" : ""}">${n}</button>`).join("")}</div><p class="q">${FARM === "story" ? "You play the story of João Ribeiro. The free farm is another farm without a story." : "This is your farm without a story. The story of João Ribeiro has a farm of its own."} Both are saved.</p>${story && story.on ? act("skiptale", "Skip the childhood", false, "quiet") : `<h3>Valley</h3>${act("valley:new", "Move this farm to a new valley", false, "quiet")}${LAND ? act("valley:0", "Move it to the first valley", false, "quiet") : ""}<p class="q">Every new farm gets a valley of its own. If you move this one, your trees, people, vehicles and money come along.</p>`}${cloud.page(act)}<h3>How you play</h3><div class="seg">${Object.entries(walk.MODES).map(([id, n]) => `<button data-a="control:${id}" class="${walk.way === id ? "on" : ""}">${n}</button>`).join("")}</div><p class="q">${walk.me.tap ? "Keep your finger or the mouse button down and you go that way: near you walk, further away you run. Or tap a place to walk there, tap twice to run. Tap somebody or something to go there and use it. A vehicle drives towards your finger, and backward when you hold just behind it." : by.touch ? "Walk with the stick and look around with your finger." : "Walk with W A S D and look around with the mouse."}${walk.me.tap ? " Pinch or scroll to come closer. Turn two fingers, or drag with the right mouse button, to turn the camera. On the map, tap a place to walk all the way." : ""} You can also change this by tapping your money at the top.</p>`;
+    return `<h3>Farm</h3>${act("newgame", "New game")}<div class="seg">${[["story", "Story"], ["free", "Free farm"]].map(([id, n]) => `<button data-a="farm:${id}" class="${FARM === id ? "on" : ""}">${n}</button>`).join("")}</div><p class="q">${FARM === "story" ? "You play the story of João Ribeiro. The free farm is another farm without a story." : "This is your farm without a story. The story of João Ribeiro has a farm of its own."} Both are saved.</p>${story && story.on ? act("skiptale", "Skip the childhood", false, "quiet") : `<h3>Valley</h3>${act("valley:new", "Move this farm to a new valley", false, "quiet")}${LAND ? act("valley:0", "Move it to the first valley", false, "quiet") : ""}<p class="q">Every new farm gets a valley of its own. If you move this one, your trees, people, vehicles and money come along.</p>`}${cloud.page(act)}<h3>How you play</h3><div class="seg">${Object.entries(walk.MODES).map(([id, n]) => `<button data-a="control:${id}" class="${walk.way === id ? "on" : ""}">${n}</button>`).join("")}</div><p class="q">${walk.me.tap ? "Keep your finger or the mouse button down and you go that way: near you walk, further away you run. Or tap a place to walk there, tap twice to run. Tap somebody or something to go there and use it. A vehicle drives towards your finger, and backward when you hold just behind it." : by.touch ? "Walk with the stick and look around with your finger." : "Walk with W A S D and look around with the mouse."}${walk.me.tap ? " Pinch or scroll to come closer. Turn two fingers, or drag with the right mouse button, to turn the camera left and right, and up and down to tilt it (or hold Z or X). On the map, tap a place to walk all the way." : ""} You can also change this by tapping your money at the top.</p>${walk.me.tap ? `<label class="sl"><span>Camera angle<b id="tiltis">${deg()}</b></span><input type="range" id="tilt" min="29" max="83" step="1" value="${parseInt(deg())}"></label>` : ""}`;
   },
   people() {
     const s = S.s, b = S.beds(), f = S.family(); let h = `<p class="q">${s.workers.length} people, ${eur(s.workers.reduce((a, w) => a + S.wage(w), 0), 0)} a day. ${b[0]} of ${b[1]} beds for WWOOFers are taken.${s.coming.length ? ` On the way: ${s.coming.map(p => `${esc(p.name)} from ${esc(p.from)}`).join(", ")}.` : ""}</p>`;
@@ -146,6 +146,7 @@ const ACT = {
 }; let gone = false; cloud.onStop(() => { save(); gone = true; });
 ACT.code = async (k, i) => { await cloud.press(k, i, () => { save(); return S.save(); }, say); drawn.sheet = ""; ui(true); };
 $("game").addEventListener("click", e => { const b = e.target.closest("[data-a]"); if (!b || b.disabled) return; if (sound) snd.wake(); const [k, ...a] = b.dataset.a.split(":"); ACT[k](...a); });
+$("game").addEventListener("input", e => { if (e.target.id !== "tilt") return; e.target.dataset.busy = 1; walk.lean(+e.target.value * Math.PI / 180); $("tiltis").textContent = deg(); });
 $("game").addEventListener("input", e => { const k = e.target.dataset.s; if (!k) return; S.s.set[k] = +e.target.value; e.target.dataset.busy = 1; if (k === "price") S.s.done.price = 1; for (const o of [k, "market", "super", "city"]) { const i = slInfo(o); document.querySelectorAll(`[data-v="${o}"]`).forEach(n => n.textContent = i[0]); document.querySelectorAll(`[data-n="${o}"]`).forEach(n => n.textContent = i[1]); } document.querySelectorAll(`input[data-s="${k}"]`).forEach(n => { if (n !== e.target) n.value = e.target.value; }); });
 $("game").addEventListener("change", e => { delete e.target.dataset.busy; }); $("game").addEventListener("focusin", e => { if (e.target.tagName === "SELECT") e.target.dataset.busy = 1; }); $("game").addEventListener("focusout", e => { if (e.target.dataset) delete e.target.dataset.busy; });
 document.addEventListener("pointerup", () => document.querySelectorAll("input[data-busy]").forEach(n => { delete n.dataset.busy; }));
@@ -282,7 +283,7 @@ Object.assign(ACT, { stopjoin: () => endJoin(), pressmore: () => join.more(), ag
 /* ---- fingers and keys ---- */
 /* the night goes by behind a dark curtain */
 let resting = false; function rest(h, bed, nap) { if (resting || join) return; resting = true; walk.keep(); walk.lie(bed, () => { $("dark").classList.add("on"); setTimeout(() => { let n = h / 24 * DAY; const go = () => { S.step(Math.min(n, 40)); n -= 40; if (n > 0) setTimeout(go, 0); else { if (!nap) S.s.slept = { t: S.s.t, bed: bed ? 1 : 0 }; S.refresh(); say(nap ? "You rested. Your stamina is back." : bed ? "You slept in your own bed. You have full stamina and walk faster today." : "You slept on the ground. Your back hurts, and you have less stamina today."); W.beat = 0; W.dirty = true; save(); ui(true); $("dark").classList.remove("on"); resting = false; walk.wake(); } }; go(); }, 700); }); }
-const walk = walker({ voice: (...a) => { try { if (sound) snd.voice(...a); } catch (e) { /* silent */ } }, step: (k, v) => { try { if (sound) snd.step(k, v); } catch (e) { /* silent */ } }, motor: (...a) => { try { if (sound && a.length) a[0] = { truck: "tractor", jeep: "pickup", sport: "pickup", banger: "ape" }[a[0]] || a[0]; snd.motor(...(sound ? a : [])); } catch (e) { /* silent */ } },  S, W, $, say, play, begin, pickOut, face, doing, eur, esc, ACT, rest, joined: () => !!join || !!story && story.scene > 1, reading: () => cell.open || above.on, hungUp: () => { if (!above.on) cell.show(true); } });
+const walk = walker({ voice: (...a) => { try { if (sound) snd.voice(...a); } catch (e) { /* silent */ } }, step: (k, v) => { try { if (sound) snd.step(k, v); } catch (e) { /* silent */ } }, motor: (...a) => { try { if (sound && a.length) a[0] = { truck: "tractor", jeep: "pickup", sport: "pickup", banger: "ape" }[a[0]] || a[0]; snd.motor(...(sound ? a : [])); } catch (e) { /* silent */ } },  S, W, $, say, play, begin, pickOut, shut: id => { if (id === "card") pickOut(null); else if (id === "phone") cell.show(false); else tab(""); }, face, doing, eur, esc, ACT, rest, joined: () => !!join || !!story && story.scene > 1, reading: () => cell.open || above.on, hungUp: () => { if (!above.on) cell.show(true); } });
 const view = report({ S, W, face, doing, esc, eur });
 const cell = phone({ view, day: () => bookDay, S, $, play, face, ridePic, doing, riding, esc, hhmm, call: id => { if (open) tab(""); pickOut(null); walk.call(id); }, blocked: () => !!join || !!walk.talk || resting || !!walk.me.busy || map.open, opened: () => { if (open) tab(""); pickOut(null); walk.free(); walk.clear(); walk.me.v = 0; } });
 const above = sky({ S, W, $, walk, say, play, tap: o => { pickOut(o); if (o) play("up"); }, blocked: () => !!join || !!walk.talk || resting || !!walk.me.busy || !!walk.me.climb, opened: () => { if (open) tab(""); cell.show(false); map.show(false); pickOut(null); } });
@@ -337,7 +338,7 @@ cv.addEventListener("pointermove", e => {
 const up = e => { if (grips.has(e.pointerId)) return letGo(e.pointerId); if (!join) return (above.on ? above : walk).up(e); pt.delete(e.pointerId); pinch = 0; const g = drag; drag = null; if (join.k === "tree") { if (g && e.type === "pointerup" && !pt.size) { if (g.m > LOOK.slip) join.glide = [g.vx || 0, g.vy || 0]; else if (!g.turn && g.t < LOOK.hold) hit(g.x, g.y); } } else join.up(); if (e.type === "pointerup") walk.drop(e); }; cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
 cv.addEventListener("wheel", e => { e.preventDefault(); if (!join) return (above.on ? above : walk).wheel(e); if (join.k === "tree") zoom(Math.exp(e.deltaY * (e.ctrlKey ? .01 : .0012)), e.offsetX, e.offsetY); }, { passive: false }); cv.addEventListener("contextmenu", e => e.preventDefault());
 const held = {}; addEventListener("keydown", e => {
-  if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || e.ctrlKey || e.metaKey || e.altKey || resting || story.scene) return; const k = e.key.toLowerCase(); if (k === "m" && !join && !walk.talk) return map.show(!map.open); if (k === "escape") { if (map.open) return map.show(false); if (join) return endJoin(); if (cell.open) return cell.show(false); if (open) return tab(""); if (above.on && !walk.talk) return above.show(false); } if (map.open) return; if (k === "t" && !join && !walk.talk && S.s.phone) return cell.show(!cell.open); if (k === "g" && !join && !walk.talk && S.s.sky) return above.show(!above.on); if (above.on && !walk.talk && !join) { if (above.key(e, true)) return e.preventDefault(); } else if (!join && !open && !cell.open && walk.key(e, true)) { e.preventDefault(); return; }
+  if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || e.ctrlKey || e.metaKey || e.altKey || resting || story.scene) return; const k = e.key.toLowerCase(); if (k === "m" && !join && !walk.talk) return map.show(!map.open); if (k === "escape") { if (map.open) return map.show(false); if (join) return endJoin(); if (cell.open) return cell.show(false); if (open) return tab(""); if (above.on && !walk.talk) return above.show(false); } if (map.open) return; if (k === "t" && !join && !walk.talk && S.s.phone) return cell.show(!cell.open); if (k === "g" && !join && !walk.talk && S.s.sky) return above.show(!above.on); if (!join && (open || cell.open) && walk.menu.key(e)) return e.preventDefault(); if (above.on && !walk.talk && !join) { if (above.key(e, true)) return e.preventDefault(); } else if (!join && !open && !cell.open && walk.key(e, true)) { e.preventDefault(); return; }
   held[k] = 1; if (k === " " && join && join.k === "tree" && !e.repeat && e.target.tagName !== "BUTTON") hit(...(join.xy || [W.w / 2, W.h / 2])); if ((k === " " && join || k === "e" && join && join.k === "press" || k === "p") && e.target.tagName !== "BUTTON") { e.preventDefault(); if (join && join.k === "press") { if (!e.repeat) join.down(); } else if (!join) { speed = speed ? 0 : 1; ui(true); } } else if ((k === "tab" || k === "n") && !join && !walk.talk) { e.preventDefault(); tab(open ? "" : "farm"); } else if (join && join.k === "market" && /^[1-4]$/.test(k)) { const b = $("join").querySelectorAll(".hag button")[+k - 1]; if (b && !b.disabled) b.click(); } });
 addEventListener("keyup", e => { above.key(e, false); walk.key(e, false); if (/^[ e]$/i.test(e.key) && join && join.up) join.up(); delete held[e.key.toLowerCase()]; }); addEventListener("blur", () => { for (const k in held) delete held[k]; if (join && join.k === "press") join.up(); walk.clear(); above.clear(); });
 function keys(dt) { if (!join || join.k !== "tree") return; const x = (held.arrowleft || held.a ? 1 : 0) - (held.arrowright || held.d ? 1 : 0), y = (held.arrowup || held.w ? 1 : 0) - (held.arrowdown || held.s ? 1 : 0); if (x || y) spin(x * 420 * dt, y * 300 * dt); }

@@ -1,0 +1,47 @@
+/* Olival: menus with the keyboard, and the mouse that belongs to the camera.
+   In first and third person the mouse stays captured while you talk to somebody or stand at your bed: arrows or W A S D choose, E or Enter
+   takes it, Q goes back, and moving the mouse shows a pointer of our own. The notebook and the phone let the mouse go and take it back when they close. */
+const MOVE = { arrowup: [0, -1], w: [0, -1], arrowdown: [0, 1], s: [0, 1], arrowleft: [-1, 0], a: [-1, 0], arrowright: [1, 0], d: [1, 0] };
+export function menus({ $, view, wants, close }) {
+  let box = null, at = 0, since = 0, sel = null, own = false, had = false, was = true, tried = 0, x = 0, y = 0, dot = null; const down = new Set();
+  const seen = e => e.offsetWidth > 0 && getComputedStyle(e).visibility !== "hidden";
+  const list = () => [...box.querySelectorAll("button, input, select")].filter(e => !e.disabled && !e.classList.contains("x") && seen(e));
+  const mark = (l, i) => { at = Math.max(0, Math.min(l.length - 1, i)); if (sel !== l[at]) { if (sel) sel.classList.remove("sel"); sel = l[at] || null; if (sel) sel.classList.add("sel"); } };
+  /* the menu that is open now. What is drawn again keeps its place in the list */
+  function look() {
+    const b = ["talk", "phone", "sheet", "card"].map($).find(e => e && !e.hidden) || null;
+    if (b !== box) { if (sel) sel.classList.remove("sel"); sel = null; box = b; since = performance.now(); down.clear(); point(false); if (b) { const l = list(), on = l.findIndex(e => e.classList.contains("on")); mark(l, b.id === "talk" && on > 0 ? on : 0); } }
+    else if (b && (!sel || !sel.isConnected || sel.disabled)) mark(list(), at);
+    return b;
+  }
+  /* the nearest one in that direction, what lies straight ahead first */
+  function go([dx, dy]) {
+    const l = list(); if (!sel || !l.includes(sel)) return mark(l, at); const r = sel.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2; let best = -1, bd = 1e9;
+    l.forEach((e, i) => { if (e === sel) return; const q = e.getBoundingClientRect(), along = dx ? (q.left + q.width / 2 - cx) * dx : (q.top + q.height / 2 - cy) * dy; if (along < 4) return; const gap = dx ? Math.max(0, q.top - r.bottom + 4, r.top - q.bottom + 4) : Math.max(0, q.left - r.right + 4, r.left - q.right + 4), mid = dx ? Math.abs(q.top + q.height / 2 - cy) : Math.abs(q.left + q.width / 2 - cx), d = along + gap * 4 + mid * .3; if (d < bd) { bd = d; best = i; } });
+    if (best >= 0) { mark(l, best); sel.scrollIntoView({ block: "nearest" }); }
+  }
+  function change(e, d) { if (e.tagName === "SELECT") { const i = e.selectedIndex + d; if (i < 0 || i >= e.options.length) return; e.selectedIndex = i; } else if (d > 0) e.stepUp(); else e.stepDown(); for (const n of ["input", "change"]) e.dispatchEvent(new Event(n, { bubbles: true })); }
+  function take() { if (performance.now() - since < 250) return; if (sel && sel.tagName === "BUTTON") sel.click(); }
+  function point(on) { if (!dot) { if (!on) return; dot = document.createElement("div"); dot.id = "pointer"; dot.innerHTML = '<svg viewBox="0 0 20 26" width="20" height="26"><path d="M2 1.500v19l5-4.500 3.200 7.500 3.300-1.400-3.200-7.300H17z" fill="#fff" stroke="#2b2420" stroke-width="1.600" stroke-linejoin="round"/></svg>'; $("game").append(dot); } dot.hidden = !on; }
+  /* asking for the mouse can be refused without a key or a click just before it, so the next key asks again */
+  function grab() { if (document.pointerLockElement || !view.requestPointerLock || performance.now() - tried < 300) return; tried = performance.now(); try { const p = view.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* dragging works too */ } }
+  document.addEventListener("pointerlockchange", () => { if (document.pointerLockElement) { had = true; own = false; if (document.pointerLockElement === view && !wants()) { own = true; document.exitPointerLock(); } return; } /* Esc: the browser lets the mouse go and tells nobody which key it was */ if (!own && look() && (box.id === "talk" || box.id === "card")) close(box.id); own = false; point(false); });
+  document.addEventListener("mousemove", e => {
+    if (!document.pointerLockElement || !look() || box.id !== "talk") return; const g = $("game").getBoundingClientRect(); if (!dot || dot.hidden) { if (Math.hypot(e.movementX, e.movementY) < 2) return; const r = box.getBoundingClientRect(); x = r.left + r.width / 2; y = r.top + r.height / 2; point(true); }
+    x = Math.max(g.left, Math.min(g.right - 4, x + e.movementX)); y = Math.max(g.top, Math.min(g.bottom - 4, y + e.movementY)); dot.style.transform = `translate(${x - g.left}px,${y - g.top}px)`; const b = under(), l = list(), i = l.indexOf(b); if (i >= 0) mark(l, i);
+  });
+  const under = () => { const e = document.elementFromPoint(x, y); return e && e.closest("button"); };
+  addEventListener("pointerdown", e => { if (!document.pointerLockElement || !look() || box.id !== "talk") return; e.stopPropagation(); e.preventDefault(); if (dot && !dot.hidden) { const b = under(); if (b && box.contains(b) && !b.disabled) b.click(); } }, true);
+  return {
+    /* true: this key was for the menu */
+    key(e) {
+      if (!look()) return false; const k = e.key.toLowerCase(), card = box.id === "card"; if (e.repeat && !down.has(k)) return !card && !!MOVE[k];
+      if (MOVE[k] && !(card && k.length === 1)) { down.add(k); if (MOVE[k][0] && sel && (sel.type === "range" || sel.tagName === "SELECT")) change(sel, MOVE[k][0]); else go(MOVE[k]); return true; }
+      if (e.repeat) return false; if (k === "enter" || k === "e" || k === " " && !card) { if (card && !sel) close("card"); else take(); return true; }
+      if (k === "q" || k === "backspace") { close(box.id); return true; } return false;
+    },
+    grab, get had() { return had; },
+    free() { if (document.pointerLockElement) { own = true; document.exitPointerLock(); } },
+    step() { look(); const w = wants(); if (w && !was && had) grab(); was = w; }
+  };
+}
