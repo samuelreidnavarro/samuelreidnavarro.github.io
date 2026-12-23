@@ -1,11 +1,11 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.min.js?v=46";
-import * as M from "./people.js?v=46";
-import * as D from "./models.js?v=46";
-import { keepers } from "./npc.js?v=46";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground } from "./map.js?v=46";
-import { JOBS, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=46";
+import * as T from "./three.min.js?v=47";
+import * as M from "./people.js?v=47";
+import * as D from "./models.js?v=47";
+import { keepers } from "./npc.js?v=47";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground } from "./map.js?v=47";
+import { JOBS, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=47";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -19,7 +19,7 @@ const SEAT = { donkey: [0, 1.16, -.12], tractor: [0, .92, -.5] }, EYES = { donke
 /* half width, half length, and how far the middle lies behind */
 const BODY = { donkey: [.45, .9, 0], tractor: [.95, 3.1, -1.5], pickup: [.82, 2.2, 0], ape: [.7, 1.5, 0], van: [.9, 2.1, 0] };
 /* walking with 0, 1, 2, 3 or 4 buckets */
-const PACE = [3.2, 2.9, 2.5, 2, 1.6], RUN = [9.4, 6, 4.1, 2.4, 1.8];
+const PACE = [2.4, 2.3, 2.1, 1.8, 1.5], RUN = [9.4, 6, 4.1, 2.4, 1.8];
 
 /* the ground you stand on; the road also carries you over the bridge */
 export { ground };
@@ -89,7 +89,7 @@ export function walker(c) {
       }
       const k = rise > 1.55 ? 0 : rise > .5 ? .78 : 1; let x = me.x + mx * me.v * k * dt, z = me.z + mz * me.v * k * dt; [x, z] = solid(x, z); if (!me.room) [x, z] = wall(x, z); x = clamp(x, X0 + 3, X1 - 3); z = clamp(z, Z0 + 3, Z1 - 3);
       if (floor(x, z) > .25 || floor(x, z) > g0) { me.x = x; me.z = z; } else me.v = 0; /* the river is too deep */
-      const u = body.userData, st0 = Math.floor(u.step * 2); u.step += M.paces(me.v) * dt;
+      const u = body.userData, st0 = Math.floor(u.step * 2); u.step += M.paces(me.v) * dt; /* the feet feel the slope */ u.grade = (u.grade || 0) + (clamp((floor(me.x + dx * .4, me.z + dz * .4) - floor(me.x - dx * .4, me.z - dz * .4)) / .8, -.45, .45) - (u.grade || 0)) * Math.min(1, dt * 8);
       /* every time a foot comes down: sound, visible footprint on earth/grass, and sprint dust puff */
       const st1 = Math.floor(u.step * 2);
       if (me.y < floor(me.x, me.z) + .12 && st1 !== st0 && me.v > .5) {
@@ -189,7 +189,7 @@ export function walker(c) {
   function show(dt) {
     const o = body, u = o.userData, t = W.t, load = hands(), n = count(), r = ridden(); let p, prop = "";
     if (me.busy) { const b = me.busy; b.t += dt; const k = Math.min(1, b.t / b.len); if (b.k === "lift") { p = M.bend(o, k); if (k > .5 && !b.done) { b.done = true; b.fn(); } if (n && k > .5) prop = "hands"; } else if (b.k === "tip") { prop = "tip"; const h = M.tip(o, k); p = h.p; tipping(o, h, k, b); } else if (b.k === "hack") { p = hacking(o, b, dt); prop = "hoe"; } else if (b.k === "sleep") p = dozing(o, b, dt); else if (b.k === "shift") { p = M.toil(o, t * 1.6); shifting(b, dt); } if (k >= 1) { if (!b.done && b.fn) b.fn(); if (me.busy === b) me.busy = null; shown = ""; } }
-    else if (r) p = r.kind === "donkey" ? M.mount(o, t, me.v) : M.sit(o, t, 1); else if (n) { prop = "hands"; } else if (talk) p = M.talk(o, t, true); else if (me.y > floor(me.x, me.z) + .14) { p = M.stand(t, o); p[17] = .34; p[18] = .16; p[19] = -.1; p[21] = .22; p[22] = -.22; p[23] = .5; p[10] = -.42; p[13] = .42; p[11] = p[14] = 1.15; p[6] = .12; } else p = me.v > .3 ? M.walk(o, Math.min(6, me.v)) : M.stand(t, o);
+    else if (r) p = r.kind === "donkey" ? M.mount(o, t, me.v) : M.sit(o, t, 1); else if (n) { prop = "hands"; } else if (talk) p = M.talk(o, t, true); else if (me.y > floor(me.x, me.z) + .14) { p = M.stand(t, o); p[17] = .34; p[18] = .16; p[19] = -.1; p[21] = .22; p[22] = -.22; p[23] = .5; p[10] = -.42; p[13] = .42; p[11] = p[14] = 1.15; p[6] = .12; } else p = me.v > .3 ? M.walk(o, me.v) : M.stand(t, o);
     if (prop === "hands") { const v = talk || me.busy ? 0 : me.v; if (n > 2) { const g = W.prop(o, "yoke", D.yoke), q = p || M.yoke(o, v); g.position.set(0, 1.52 + (u.p[1] - .93), -.02); g.rotation.z = Math.sin(u.step * 6.283) * .05; g.userData.b.forEach((b, i) => { b.visible = i === 0 || i === 3 || n === 4 || i === 2; b.rotation.x = Math.sin(u.step * 12.566 + i) * (v > .3 ? .1 : .02); b.position.y = -.95 + (v > .3 ? Math.sin(u.step * 12.566 + i) * .03 : 0); }); p = q; } else { p = p || M.buckets(o, v, n); W.pails(o, load.kg / 20, v > .3, n); } } else if (prop !== "tip" && prop !== "hoe") W.prop(o, "");
     /* landing cushion, turn banking, and subtle head-look toward nearby interest */
     if (!me.busy && !r && p) {
@@ -199,7 +199,7 @@ export function walker(c) {
       const puffed = me.v < 1.2 && !n ? clamp(1 - S.stamina / 30, 0, 1) : 0; if (puffed) { p[3] += puffed * (.2 + Math.sin(t * 7) * .035); p[6] += puffed * .12; }
       if (!talk && me.v < 1.2 && near && near.x !== undefined) { const da = clamp(angle(Math.atan2(near.x - me.x, near.z - me.z) - me.a), -.65, .65); p[9] = p[9] * .3 + da * .7; }
     }
-    W.hero = r ? null : o.position; S.hero = me; if (W.rooms.house.swing(dt, me.x, me.z)) play("creak"); M.pose(o, p, Math.min(1, dt * 11)); o.position.set(me.x, me.y, me.z); if (r) { o.rotation.set(r.free.tilt || 0, me.a, r.free.roll || 0, "YXZ"); } else { o.rotation.x = o.rotation.z = 0; o.rotation.y += angle(me.a - o.rotation.y) * Math.min(1, dt * 14); } if (me.first && !me.v && !talk && !me.busy && !r) me.a += angle(me.yaw + Math.PI - me.a) * Math.min(1, dt * 6);
+    W.hero = r ? null : o.position; S.hero = me; if (W.rooms.house.swing(dt, me.x, me.z)) play("creak"); u.nap = me.busy && me.busy.k === "sleep"; M.pose(o, p, Math.min(1, dt * 11)); o.position.set(me.x, me.y, me.z); if (r) { o.rotation.set(r.free.tilt || 0, me.a, r.free.roll || 0, "YXZ"); } else { o.rotation.x = o.rotation.z = 0; o.rotation.y += angle(me.a - o.rotation.y) * Math.min(1, dt * 14); } if (me.first && !me.v && !talk && !me.busy && !r) me.a += angle(me.yaw + Math.PI - me.a) * Math.min(1, dt * 6);
   }
   /* olives run out of the bucket: into the crates, or into a basket */
   function tipping(o, h, k, b) { W.tipped(o, h, clamp(b.kg / FULL * (1 - (k - .3) / .5), 0, 1)); if (k > .32 && k < .82 && (b.n = (b.n || 0) + 1) % 2 === 0) { V.set(h.x, h.y - .1, h.z + .34); o.localToWorld(V); W.spill(V, Math.sin(o.rotation.y) * .8, Math.cos(o.rotation.y) * .8, me.y + (b.up || .35), b.r, 3); } if (k > .3 && !b.snd) { b.snd = 1; play("pick"); } }
