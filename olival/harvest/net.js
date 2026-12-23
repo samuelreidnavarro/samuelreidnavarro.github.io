@@ -1,5 +1,5 @@
 // the net: one piece of real cloth with a hole in the middle for the trunk and a slit from there to one side. The cloth finds its own wrinkles, but it runs on rails (aim()): folded in a pile round the trunk, walked out by its four corners, and lifted at the corners it is a funnel in which the olives roll into one heap
-import * as T from "./three.js?v=3"; import { noise, clamp, smooth } from "./util.js?h=13"; import { top, base } from "./land.js?h=13"; import { netMat } from "./mats.js?h=13";
+import * as T from "./three.js?v=3"; import { noise, clamp, smooth } from "./util.js?h=14"; import { top, base } from "./land.js?h=14"; import { netMat } from "./mats.js?h=14";
 export const NU = 62, NV = 62, CELL = .1, LEN = (NU - 1) * CELL, WID = (NV - 1) * CELL;
 /* the missing cells: the hole in the middle for the trunk, and the slit from there to the edge on the left (-x) */
 const H0 = 28, H1 = 32, SL = 30; export const hole = (i, j) => i >= H0 && i <= H1 && j >= H0 && j <= H1, open = (i, j) => hole(i, j) || j === SL && i < H0;

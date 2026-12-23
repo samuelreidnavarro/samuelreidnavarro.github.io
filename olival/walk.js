@@ -1,17 +1,17 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.full.js?v=124";
-import * as M from "./people.js?v=124";
-import * as D from "./models.js?v=124";
-import { keepers } from "./npc.js?v=124";
-import { tapper } from "./tap.js?v=124";
-import { by, both, kb, legend } from "./input.js?v=124";
-import { hints } from "./hints.js?v=124";
-import { menus } from "./menu.js?v=124";
-import { pair } from "./harvest/fingers.js?h=13";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, wallAt, wallFoot } from "./map.js?v=124";
-import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=124";
-import { WEB } from "./folk.js?v=124";
+import * as T from "./three.full.js?v=125";
+import * as M from "./people.js?v=125";
+import * as D from "./models.js?v=125";
+import { keepers } from "./npc.js?v=125";
+import { tapper } from "./tap.js?v=125";
+import { by, both, kb, legend } from "./input.js?v=125";
+import { hints } from "./hints.js?v=125";
+import { menus } from "./menu.js?v=125";
+import { pair } from "./harvest/fingers.js?h=14";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, wallAt, wallFoot } from "./map.js?v=125";
+import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=125";
+import { WEB } from "./folk.js?v=125";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -93,6 +93,8 @@ export function walker(c) {
   }
   /* a terrace wall is too high to walk up: it keeps you at arm's length, so that you never stand inside the stones */
   function wall(x, z) { for (let pass = 0; pass < 2; pass++) { const g = floor(x, z); for (let i = 0; i < 8; i++) { const a = i * .7854, dx = Math.sin(a), dz = Math.cos(a); for (const l of [.38, .76, 1.1]) if (floor(x + dx * l, z + dz * l) - g > .75 + l * .3) { x -= dx * (1.18 - l) * .48; z -= dz * (1.18 - l) * .48; break; } } } return [x, z]; }
+  /* how fast you walk or run without a load, for the harvest: the same legs */
+  const pace = (run, dt) => { const r = run && !S.winded; if (r) S.tire(STAMINA.run * (S.owns("boots") ? .67 : 1) * dt); return (r ? RUN : PACE)[0] * fit(); };
   const input = () => { let f = 0, s = 0; if (key.w || key.arrowup) f++; if (key.s || key.arrowdown) f--; if (key.d || key.arrowright) s++; if (key.a || key.arrowleft) s--; if (stick) { f = -stick.y; s = stick.x; } if (!f && !s && T_.held) return [T_.held.f, T_.held.s]; if (me.ride) { if (pedal.gas) f = Math.max(f, 1); if (pedal.brake) f = -1; s += pedal.right - pedal.left; } else if (!f && !s && T_.on) return T_.input(); return [f, s]; };
   /* a night in your bed makes you quick, a night outside less so, and no sleep at all makes you slow */
   const fit = () => { const q = S.lastNight; return q === "none" ? .82 : (q === "bed" ? 1.15 : 1) * (S.s.ate === S.day ? 1.06 : 1); };
@@ -430,12 +432,12 @@ export function walker(c) {
     for (const n of ["pointerup", "pointercancel", "lostpointercapture"]) box.addEventListener(n, e => { if (on.delete(e.pointerId)) set(); });
     handsOff.push(() => { on.clear(); set(); });
   }
-  const turn = (dx, dy) => { if (me.tap) return; me.yaw -= dx * .0045; me.still = 0; me.pitch = clamp(me.pitch + dy * .0038, me.first ? -1.25 : -.35, me.first ? 1.3 : 1.25); };
+  const turn = (dx, dy) => { if (me.tap) return; { /* the mouse turns you as fast here as at a tree */ const k = locked ? .003 : .0045; me.yaw -= dx * k; dy *= k / .0045; } me.still = 0; me.pitch = clamp(me.pitch + dy * .0045, me.first ? -1.25 : -.35, me.first ? 1.3 : 1.25); };
   document.addEventListener("pointerlockchange", () => { locked = !!document.pointerLockElement; shown = ""; }); document.addEventListener("mousemove", e => { if (locked && me.on && !talk && !me.paused) turn(e.movementX, e.movementY); });
   const fingers = new Map(); const duo = pair(); let gap = 0;
 
   return {
-    get on() { return !!me.on && !me.paused; }, me, outside() { free(); outside(); $("walk").hidden = true; W.prop(body, ""); }, get body() { return body; }, start, use, view, mode, north, adopt, get fingers() { return kept; }, menu: X_, get tilt() { return tilt; }, lean, tapper: T_, MODES, get way() { return way(); }, next() { const l = Object.keys(MODES); mode(l[(l.indexOf(way()) + 1) % l.length]); }, call,
+    get on() { return !!me.on && !me.paused; }, me, outside() { free(); outside(); $("walk").hidden = true; W.prop(body, ""); }, get body() { return body; }, start, use, view, mode, pace, far, north, adopt, get fingers() { return kept; }, menu: X_, get tilt() { return tilt; }, lean, tapper: T_, MODES, get way() { return way(); }, next() { const l = Object.keys(MODES); mode(l[(l.indexOf(way()) + 1) % l.length]); }, call,
     /* the camera drone is in the air (sky.js): you stand where you are and look at your phone, and the picture no longer follows you */
     aloft(on) { me.sky = on; T_.stop(); this.clear(); free(); me.v = 0; near = more = null; shown = ""; if (on) { W.eye = null; body.visible = true; body.userData.bones[2].scale.setScalar(body.userData.head || 1); W.size(); W.dirty = true; ui(); } else eye(true); }, choose, look, bye, free, mount, get talk() { return talk; }, get near() { return near; }, get more() { return more; }, get ride() { return ridden(); },
     /* a finger or the mouse on the picture; two fingers come closer or go further away */

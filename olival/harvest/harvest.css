@@ -24,3 +24,8 @@
 #hv .ring.me { width: 9px; height: 9px; margin: -5px; border: 0; background: #fff; }
 /* in the valley the picture is the valley's, and only the buttons lie over it */
 #hv .x::before { display: none !important; } #hv.in { background: none; pointer-events: none; } #hv.in button, #hv.in .card { pointer-events: auto; }
+
+/* in the valley the signs of the farm stay where they are: money, map, notebook. These here make room for them */
+#hv.in { z-index: 5; } #hv.in .prog { left: 76px; top: calc(max(10px, env(safe-area-inset-top)) + 60px); } #hv.in .view { left: 72px; top: calc(max(10px, env(safe-area-inset-top)) + 100px); } #hv.in .x { top: calc(max(10px, env(safe-area-inset-top)) + 58px); right: 14px; } #hv.in .keys { left: 208px; } #hv.in.away button { pointer-events: none; }
+@media (max-width: 899px) { #hv.in .prog { left: 72px; } #hv.in .view { left: 10px; top: calc(max(10px, env(safe-area-inset-top)) + 106px); } #hv.in .x { right: 10px; top: calc(max(10px, env(safe-area-inset-top)) + 126px); } #hv.in .hint { top: calc(max(10px, env(safe-area-inset-top)) + 156px); max-width: calc(100vw - 120px); } }
+@media (pointer: coarse) and (max-height: 520px) { #hv.in .prog { left: calc(16px + env(safe-area-inset-left)); top: 66px; } #hv.in .view { left: calc(14px + env(safe-area-inset-left)); top: 106px; } #hv.in .x { right: calc(12px + env(safe-area-inset-right)); top: 130px; } #hv.in .hint { top: 66px; max-width: 40vw; } }

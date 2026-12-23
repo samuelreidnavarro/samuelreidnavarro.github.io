@@ -1,7 +1,7 @@
 /* Olival: everybody you can hire, where you meet them, and what they are like. No drawing in here.
    In the village: drunkards at the tavern, young people at the fountain, neighbours at the tables.
    In the city: people you have to meet in person, and the internet café, where you write to WWOOFers far away. */
-import { VIL, PLACE, MOVE } from "./map.js?v=124";
+import { VIL, PLACE, MOVE } from "./map.js?v=125";
 
 export const FOLK = {
   family: { name: "Family", wage: 3 },

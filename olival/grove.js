@@ -1,10 +1,10 @@
 /* Olival: all olive trees of the valley. They grow by the same rules as the tree you pick (harvest/tree.js), a few kinds of them.
    Close by every leaf is a leaf, further away twigs are little pictures, far away a tree is some forty of them. */
-import * as T from "./three.full.js?v=124";
-import { made, wood, sprig } from "./harvest/tree.js?h=13"; import { leafMat, swaying } from "./harvest/mats.js?h=13";
-import { TX, LEAF, WIND, lightsThrough, leafDepth } from "./real.js?v=124"; import { Pile, toon } from "./models.js?v=124";
+import * as T from "./three.full.js?v=125";
+import { made, wood, sprig } from "./harvest/tree.js?h=14"; import { leafMat, swaying } from "./harvest/mats.js?h=14";
+import { TX, LEAF, WIND, lightsThrough, leafDepth } from "./real.js?v=125"; import { Pile, toon } from "./models.js?v=125";
 
-export const ALL = 11, NEAR = 36, MID = 85;
+export const ALL = 16, NEAR = 36, MID = 85;
 export const seedOf = v => v * 13 + 7;
 function kind(v, small) {
   const { t, D: all } = made(seedOf(v)), D = { ...all, M: all.M.slice(0, 2600), list: all.list.slice(0, 2600) }, V = new T.Vector3(), Nn = new T.Matrix3(), P = [], N = [], K = [], A = [], I = [];
@@ -13,7 +13,7 @@ function kind(v, small) {
   const leaf = new T.BufferGeometry(); leaf.setAttribute("position", new T.Float32BufferAttribute(P, 3)); leaf.setAttribute("normal", new T.Float32BufferAttribute(N, 3)); leaf.setAttribute("kind", new T.Float32BufferAttribute(K, 1)); leaf.setAttribute("ao", new T.Float32BufferAttribute(A, 1)); leaf.setIndex(I);
   /* pictures of twigs */
   const c = new T.Color(), cards = (n, s, trunk) => { const p = new Pile(), L = D.list, step = L.length / n; for (let k = 0; k < n; k++) { const e = L[Math.floor(k * step)], q = e.p, o = V.copy(q).sub(t.C), light = .50 + .62 * Math.min(1, e.e) + .12 * Math.min(1, Math.max(-1, o.y)); c.set(k % 5 ? "#959c8a" : "#b2b8a8").multiplyScalar(light * (.85 + .3 * ((k * .618) % 1))); p.leaf(LEAF.olive, c, q.x - e.d.x * s * .35, q.y - e.d.y * s * .35, q.z - e.d.z * s * .35, [e.d.x, e.d.y, e.d.z], s * (.8 + .4 * ((k * .377) % 1)), [o.x, o.y + 1.3, o.z], k * 1.9); } if (trunk) p.cyl(.10, .17, t.tall + .9, 5, "#5d5145", 0, t.tall / 2 + .1, 0); return p.geo(); };
-  return { t, all, spots: D.O.map(o => [o.x, o.y, o.z]), wood: [wood(t, { seg: [12, 7, 4, 3], min: .006 }), wood(t, { seg: [7, 4, 3, 3], min: .02 })], leaf, mid: cards(small ? 420 : 680, .40), far: cards(small ? 60 : 90, .92, true) };
+  return { t, all, twigs: Float32Array.from(all.list.flatMap(q => [q.p.x, q.p.y, q.p.z])), spots: D.O.map(o => [o.x, o.y, o.z]), wood: [wood(t, { seg: [12, 7, 4, 3], min: .006 }), wood(t, { seg: [7, 4, 3, 3], min: .02 })], leaf, mid: cards(small ? 420 : 680, .40), far: cards(small ? 60 : 90, .92, true) };
 }
 /* leaves in the light of three rings, trembling in the wind */
 function leaves() {
@@ -37,7 +37,7 @@ export class Grove {
     const p = cam.position, f = cam.getWorldDirection(this.f), a = this.at; if (!changed && a && Math.hypot(p.x - a[0], p.z - a[2]) + Math.abs(p.y - a[1]) < 1.5 && f.x * a[3] + f.y * a[4] + f.z * a[5] > .996) return; this.at = [p.x, p.y, p.z, f.x, f.y, f.z];
     /* what you cannot see is left out: the leaves right away, and further away the coarsest tree does: it has to stay, or its shadow would be missing for a moment when you turn round */ const half = Math.atan(Math.tan(cam.fov * Math.PI / 360) * Math.hypot(1, cam.aspect)) + .16; const O = this.O, n = this.parts.map(() => ({ near: 0, cast: 0, leaf: 0, mid: 0, far: 0 })), near = NEAR * (this.thin ? .6 : this.small ? .5 : 1);
     /* who stands closest */
-    const top = []; for (const l of [live, this.still]) for (const t of l) { t.hero = null; const d = Math.hypot(t.x - p.x, t.y + 2 - p.y, t.z - p.z); if (d < ALL * (this.small ? .75 : 1)) top.push([d, t]); } top.sort((a, b) => a[0] - b[0]); top.length = Math.min(top.length, this.heroes.length); const free = this.heroes.slice();
+    const top = []; for (const l of [live, this.still]) for (const t of l) { t.hero = null; const d = Math.hypot(t.x - p.x, t.y + 2 - p.y, t.z - p.z); if (d < ALL) top.push([this.you ? Math.hypot(t.x - this.you.x, t.z - this.you.z) + d * .1 : d, t]); } top.sort((a, b) => a[0] - b[0]); top.length = Math.min(top.length, this.heroes.length); const free = this.heroes.slice();
     for (const same of [true, false]) for (const q of top) { if (q[1].hero) continue; const i = same ? free.findIndex(h => h.v === q[1].v) : 0; if (i >= 0) { const h = free.splice(i, 1)[0]; q[1].hero = h; if (h.v !== q[1].v) this.become(h, q[1].v); } } for (const h of free) h.g.visible = false;
     const put = (t, e) => { const d = Math.hypot(t.x - p.x, t.y + 2 - p.y, t.z - p.z), w = t.lod === "near" ? 1.08 : 1; let k = d < near * w ? "near" : d < MID * (t.lod === "mid" ? 1.05 : 1) ? "mid" : "far"; const q = this.parts[t.v], c = n[t.v]; if (k === "near" && c.cast >= 40) k = "mid"; if (k === "mid" && c.mid >= 400) k = "far"; if (c[k] >= (k === "far" ? 1600 : 400)) return; t.lod = k; const seen = d < 9 || Math.acos(Math.min(1, ((t.x - p.x) * f.x + (t.y + 2 - p.y) * f.y + (t.z - p.z) * f.z) / d)) < half + Math.min(.6, 3.5 / d); if (!seen && d > 55) { if (d > 160) return; k = "far"; } const h = k === "near" && t.hero; if (t.hero && !h) t.hero.g.visible = false; if (k === "near") { q.cast[0].setMatrixAt(c.cast++, e); if (h) { h.g.visible = true; h.g.matrix.copy(e); h.g.matrixWorldNeedsUpdate = true; return; } }
       for (const o of q[k]) o.setMatrixAt(c[k], e); c[k]++; if (k === "near" && seen) { q.leaf[0].setMatrixAt(c.leaf, e); c.leaf++; } };
