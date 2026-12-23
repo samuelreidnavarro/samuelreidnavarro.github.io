@@ -1,16 +1,16 @@
 /* Olival: the clock, the fingers and the panels. The farm is in sim.js, the picture in world.js. */
-import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB, STAMINA, BOT } from "./sim.js?v=67";
-import { World, GFX_PRESETS } from "./world.js?v=67";
-import { TER, PLACE, STOP, VIL, level, slot, height, riverAt, inCity, inWest, along, onRoad, LANE } from "./map.js?v=67";
-import { U } from "./bigtree.js?v=67";
-import * as M from "./people.js?v=67";
-import { donkey } from "./donkey.js?v=67";
-import * as D from "./models.js?v=67";
-import * as T from "./three.min.js?v=67";
-import { walker, moodWord } from "./walk.js?v=67";
-import { chart, NAMES } from "./chart.js?v=67";
-import { phone } from "./phone.js?v=67";
-import { pressing, selling } from "./games.js?v=67";
+import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB, STAMINA, BOT } from "./sim.js?v=68";
+import { World, GFX_PRESETS } from "./world.js?v=68";
+import { TER, PLACE, STOP, VIL, level, slot, height, riverAt, inCity, inWest, along, onRoad, LANE } from "./map.js?v=68";
+import { U } from "./bigtree.js?v=68";
+import * as M from "./people.js?v=68";
+import { donkey } from "./donkey.js?v=68";
+import * as D from "./models.js?v=68";
+import * as T from "./three.min.js?v=68";
+import { walker, moodWord } from "./walk.js?v=68";
+import { chart, NAMES } from "./chart.js?v=68";
+import { phone } from "./phone.js?v=68";
+import { pressing, selling } from "./games.js?v=68";
 
 const $ = id => document.getElementById(id), KEY = "olival:save", eur = (x, d) => { const a = Math.abs(x), n = d === undefined ? (a < 100 ? 2 : 0) : d; return (x < 0 ? "−" : "") + "€" + a.toLocaleString("en", { minimumFractionDigits: n, maximumFractionDigits: n }); }, kg = x => Math.round(x) + " kg", li = x => (x < 10 ? x.toFixed(1) : Math.round(x)) + " L", pc = x => Math.round(x * 100) + "%", esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
 const S = new Sim(); try { const t = localStorage.getItem(KEY); if (t) S.load(t); } catch (e) { /* start again */ }
@@ -227,15 +227,16 @@ const GREEN = "#2f9a3f", ORANGE = "#e87b0c", PINK = "#d6318a"; let aims = [], ai
 /* a sign over the place itself; when it is out of sight the sign waits at the edge of the picture and points the way */
 const flags = {}, busyAt = { t: -1, l: [] };
 /* the parts of the screen that belong to buttons and words. A sign that would lie on one of them is pushed off it the short way */
-function busyRects() { const now = performance.now(); if (busyAt.t < 0 || now - busyAt.t > 350) { busyAt.t = now; const c = cv.getBoundingClientRect(); busyAt.l = [...document.querySelectorAll("#wdo .btn, #jump, #pedals button, #stick, #map, #goal, #order, #side button, .topbar, #news .note, .drivehud")].map(e => e.getBoundingClientRect()).filter(r => r.width > 4 && r.height > 4).map(r => [r.left - c.left, r.top - c.top, r.right - c.left, r.bottom - c.top]); } return busyAt.l; }
+function busyRects() { const now = performance.now(); if (busyAt.t < 0 || now - busyAt.t > 350) { busyAt.t = now; const c = cv.getBoundingClientRect(); busyAt.l = [...document.querySelectorAll("#wdo .btn, #jump, #pedals button, #stick, #map, #goal, #order, #side button, .topbar, .drivehud")].map(e => e.getBoundingClientRect()).filter(r => r.width > 4 && r.height > 4).map(r => [r.left - c.left, r.top - c.top, r.right - c.left, r.bottom - c.top]); } return busyAt.l; }
 function clear(x, y, hw, hh) { for (let turn = 0; turn < 4; turn++) { const r = busyRects().find(r => x + hw > r[0] && x - hw < r[2] && y + hh > r[1] && y - hh < r[3]); if (!r) break; const go = [[r[0] - hw - 1, y], [r[2] + hw + 1, y], [x, r[1] - hh - 1], [x, r[3] + hh + 1]].filter(([a, b]) => a > hw && a < W.w - hw && b > hh && b < W.h - hh).sort((a, b) => Math.hypot(a[0] - x, a[1] - y) - Math.hypot(b[0] - x, b[1] - y))[0]; if (!go) break; [x, y] = go; } return [x, y]; }
 function pointers() {
   const on = !join && !open && !cell.open && !map.open && W.eye, l = on ? targets() : []; for (const id of ["goal", "order", "way"]) {
     const o = l.find(o => o.id === id); let n = flags[id]; if (!o) { if (n) n.hidden = true; continue; } if (!n) { n = flags[id] = document.createElement("div"); n.className = "aim"; n.innerHTML = "<b></b><i></i>"; $("tags").append(n); } n.hidden = false; n.style.setProperty("--c", o.c);
     const y = height(o.x, o.z) + 3.1 + Math.min(9, o.d * .03), p = W.screen(o.x, y, o.z), m = 46, x0 = W.w < 700 ? 40 : 60, top = W.w < 700 ? 262 : 150, low = W.h - (W.w < 700 ? 190 : 90); let x, yy, out = !p || p[0] < x0 || p[0] > W.w - x0 || p[1] < top - 70 || p[1] > low;
     if (!out) { x = p[0]; yy = p[1]; n.style.setProperty("--r", "0deg"); } else { const dx = o.x - walk.me.x, dz = o.z - walk.me.z, a = Math.atan2(-dx, -dz) - W.eye.yaw, s = -Math.sin(a), c = Math.cos(a), k = Math.min((W.w / 2 - x0) / Math.max(.001, Math.abs(s)), ((low - top) / 2) / Math.max(.001, Math.abs(c))); x = W.w / 2 + s * k; yy = (low + top) / 2 - c * k; if (c < .15) { x = s < 0 ? x0 : W.w - x0; yy = (low + top) / 2; } n.style.setProperty("--r", (Math.atan2(s, c) * 180 / Math.PI + 180) + "deg"); }
-    { const [a, b] = clear(x, yy, 40, 32), e = Math.hypot(a - x, b - yy); n.q = n.q && e + Math.hypot(...n.q) > .5 ? [n.q[0] + (a - x - n.q[0]) * .25, n.q[1] + (b - yy - n.q[1]) * .25] : [a - x, b - yy]; x += n.q[0]; yy += n.q[1]; }
-    n.classList.toggle("out", out); n.style.transform = `translate(${x.toFixed(1)}px,${yy.toFixed(1)}px) translate(-50%,-50%)`; const h = `${id === "goal" ? "" : esc(o.name) + " "}${Math.round(o.d)} m`; if (n.h !== h) { n.h = h; n.firstChild.textContent = h; }
+    const h = `${id === "goal" ? "" : esc(o.name) + " "}${Math.round(o.d)} m`; if (n.h !== h) { n.h = h; n.firstChild.textContent = h; n.bw = n.firstChild.offsetWidth; }
+    { const [a, b] = clear(Math.max(n.bw / 2 + 6, Math.min(W.w - n.bw / 2 - 6, x)), yy, Math.max(40, n.bw / 2), 32), e = Math.hypot(a - x, b - yy); n.q = n.q && e + Math.hypot(...n.q) > .5 ? [n.q[0] + (a - x - n.q[0]) * .25, n.q[1] + (b - yy - n.q[1]) * .25] : [a - x, b - yy]; x += n.q[0]; yy += n.q[1]; }
+    n.classList.toggle("out", out); n.style.transform = `translate(${x.toFixed(1)}px,${yy.toFixed(1)}px) translate(-50%,-50%)`; 
   }
   for (const id of ["goal", "order"]) { const o = l.find(o => o.id === id), e = document.querySelector(`#${id} em`); if (e) { const h = o ? `${Math.round(o.d)} m` : ""; if (e.textContent !== h) e.textContent = h; } }
 }
