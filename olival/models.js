@@ -1,9 +1,9 @@
 /* Olival: every model, built from simple shapes with a colour on each. What it is made of (plaster, tiles, wood, stone, leaves) comes from real.js. */
-import * as T from "./three.full.js?v=148";
-import { hull as shell, tyre, chrome } from "./cars.js?v=148";
-import { TX, ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=148";
+import * as T from "./three.full.js?v=149";
+import { hull as shell, tyre, chrome } from "./cars.js?v=149";
+import { TX, ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=149";
 import { PR, PH, zincMat, pailShape, heapShape, bedShape } from "./harvest/tools.js?h=20"; import { oliveMat } from "./harvest/mats.js?h=20";
-import { h2, height, bend, TER, wallTop } from "./map.js?v=148";
+import { h2, height, bend, TER, wallTop } from "./map.js?v=149";
 
 /* ---- a surface for everything. The graphics card finds out from the place on the object, its colour and its slope what it is made of, and lays the pictures of real.js over it.
    kind 0: things (plaster, tiles, wood, metal, leaves), 1: the ground, 2: rock, 3: clothes and skin, 4: roads (asphalt of the yards), 5: bark, 6: the valley road and the farm track, 7: slabs of schist, 8: painted metal ---- */
@@ -27,14 +27,15 @@ vec3 surface(vec3 c){
 `, KIND = [
   /* things: roof tiles, wood, plaster, stone, and paint on whatever is left */ `
   c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,.80)*.80;
-  if(vLeaf.z<-.5){
+  if(vLeaf.z<-2.95){ float a1=s2((sP.xy+sP.zz*.6)*vec2(9.,90.)), a2=s2((sP.zy*mat2(.8,.6,-.6,.8))*vec2(10.,80.)), a3=s2((sP.xz*mat2(.5,.86,-.86,.5)+sP.y)*vec2(80.,9.)); c*=mix(.95,.35+1.5*max(a1*a2,a3*a2),far(40.,w)); rR=.9; k=1.; }
+  else if(vLeaf.z<-.5){
     /* shutters and doors: painted wood with slats, boards or panels, and paint that comes off at the edges */
     vec2 u=vLeaf.xy; float kd=-vLeaf.z, su=sign(dFdx(u.x)*gX.x+dFdy(u.x)*gY.x), dk=0., wx=0., wy=0.; vec4 t=textureGrad(tWood,q.yx*.8,gX.yx*.8,gY.yx*.8); vec2 mu=max(fwidth(u),1e-4);
     if(kd<1.5){ float fr=max(step(min(u.x,1.-u.x),.17),max(step(min(u.y,1.-u.y),.07),step(abs(u.y-.5),.035))), l=fract(u.y*26.), g=1.-smoothstep(.02,.05,mu.y*1.6); dk=(1.-fr)*mix(.30,(1.-smoothstep(.0,.34,l))*.85+.10,g); wy=(1.-fr)*.55*g; vec2 e=min(u,1.-u)-vec2(.17,.07); dk=max(dk,(1.-smoothstep(.0,.03,abs(e.x)))*.5*g); }
     else { float st=fract(kd)/.9; vec2 pu=u*vec2(.92,1.76);
       if(st<.36){ float b=pu.x/.153, f=fract(b); dk=(1.-smoothstep(.0,.07+mu.x*4.,min(f,1.-f)))*.8; wx=(smoothstep(.88,1.,f)-smoothstep(.12,0.,f))*.5; c*=.86+.28*s1(vec2(floor(b),3.)); }
       else { vec2 n=st<.72?vec2(2.,3.):vec2(2.,2.); vec2 g=u*n, f=fract(g); vec2 sz=vec2(.92,1.76)/n, m=min(f,1.-f)*sz; vec2 sg=sign(f-.5); float e=min(m.x,m.y), on=smoothstep(.055,.062,e), bev=on*(1.-smoothstep(.095,.10,e)); dk=(1.-smoothstep(.0,.008+mu.x*.9,abs(e-.058)))*.7; if(m.x<m.y) wx=sg.x*bev*.6; else wy=sg.y*bev*.6; if(st>=.72) dk=max(dk,1.-smoothstep(.004,.008+mu.x*.9,abs(u.x-.5)*.92)); } }
-    float worn=smoothstep(.64,.74,s2(q*13.)*.5+s2(q*vec2(41.,17.))*.25+.25*(1.-u.y)+.08*dk); c*=.80+.35*t.r/.33*.6; c=mix(c,t.rgb*vec3(.95,.98,1.05),worn*.75); c*=1.-dk*.75; rA=1.-dk*.5; rR=mix(.52,.9,worn); rN=normalize(vec3(wx*su,wy,1.)); k=1.; }
+    float worn=smoothstep(.69,.77,s2(q*13.)*.5+s2(q*vec2(41.,17.))*.25+.25*(1.-u.y)+.08*dk); c*=.80+.35*t.r/.33*.6; c=mix(c,t.rgb*vec3(.95,.98,1.05),worn*.75); c*=1.-dk*.75; rA=1.-dk*.5; rR=mix(.52,.9,worn); rN=normalize(vec3(wx*su,wy,1.)); k=1.; }
   else   if(s.r>.62&&s.g<s.r*.58&&n.y>.2&&n.y<.97){
     /* a roof of half-round clay tiles in rows that lie over each other */
     vec2 d=normalize(vec2(-n.z,n.x)+1e-4); float slope=max(.25,length(n.xz)), u=dot(sP.xz,d)*4.6,v=sP.y/slope*2.9,r=floor(v),t=fract(v); vec2 id=vec2(floor(u),r); u+=(s1(id+4.)-.5)*.10; float x=fract(u)*2.-1., up=abs(x)<.62?1.:0., g=far(4.6,w); float e=up>.5?x/.62:(abs(x)-1.)/.38; float dome=up>.5?sqrt(max(0.,1.-e*e)):-.55*sqrt(max(0.,1.-e*e));
@@ -254,6 +255,8 @@ export class Pile {
   board(k, w, h, d, col, x, y, z) {
     if (!this.l) { this.l = []; this.n = []; this.even(); } const at = this.p.length; this.box(w, h, d, col, x, y, z); const g = new T.BoxGeometry(w, h, d).toNonIndexed().attributes.position, side = w < d; for (let i = side ? 0 : 24; i < (side ? 12 : 36); i++) { const o = at + i * 3; this.l[o] = (side ? g.getZ(i) / d : g.getX(i) / w) + .5; this.l[o + 1] = g.getY(i) / h + .5; this.l[o + 2] = -k; } return this;
   }
+  /* what was added since corner `at` is straw. Its light comes from the direction it has in the heap: from (x, y, z) outwards */
+  straw(at, x, y, z) { if (!this.l) { this.l = []; this.n = []; } this.even(); N.makeRotationY(this.ry); N.setPosition(...this.off); V1.set(x, y, z).applyMatrix4(N); for (let i = at; i < this.p.length; i += 3) { this.l[i + 2] = -3; V.set(this.p[i], this.p[i + 1], this.p[i + 2]).sub(V1).normalize(); this.n[i] = V.x; this.n[i + 1] = V.y; this.n[i + 2] = V.z; } return this; }
   /* what makes a tiled roof thick: the round ends of the tiles along the eaves, a row of ridge tiles, and tiles along the gables. Same measures as roof() */
   crest(w, h, d, x, y, z, col = "#9a4a30") {
     const a = w / 2, b = d / 2, L = Math.hypot(h, b), o = this.off, s = Math.sin(this.ry), c = Math.cos(this.ry), O = o[0] * c - o[2] * s, base = new T.Color(col), t = new T.Color();
@@ -266,7 +269,7 @@ export class Pile {
   roof(w, h, d, col, x, y, z, ry = 0) { const a = w / 2, b = d / 2, o = this.off, r = this.ry; const s = Math.sin(r), c = Math.cos(r); this.off = [o[0] + x * c + z * s, o[1] + y, o[2] - x * s + z * c]; this.ry = r + ry; const q = (p, k, l, m) => this.tri([p, k, l], col).tri([p, l, m], col);
     q([-a, 0, b], [a, 0, b], [a, h, 0], [-a, h, 0]); q([a, 0, -b], [-a, 0, -b], [-a, h, 0], [a, h, 0]); this.tri([[a, 0, b], [a, 0, -b], [a, h, 0]], "#efe3cf").tri([[-a, 0, -b], [-a, 0, b], [-a, h, 0]], "#efe3cf"); q([-a, 0, -b], [a, 0, -b], [a, 0, b], [-a, 0, b]); this.off = o; this.ry = r; return this; }
   geo(flat = true) { const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(new Float32Array(this.p), 3)); g.setAttribute("color", new T.BufferAttribute(new Float32Array(this.c), 3)); g.computeVertexNormals(); round(g);
-    if (this.l) { this.even(); g.setAttribute("leaf", new T.BufferAttribute(new Float32Array(this.l), 3)); const n = g.attributes.normal.array; for (let i = 0; i < this.l.length; i += 3) if (this.l[i + 2] > 0) { n[i] = this.n[i]; n[i + 1] = this.n[i + 1]; n[i + 2] = this.n[i + 2]; } } return g; }
+    if (this.l) { this.even(); g.setAttribute("leaf", new T.BufferAttribute(new Float32Array(this.l), 3)); const n = g.attributes.normal.array; for (let i = 0; i < this.l.length; i += 3) if (this.l[i + 2] > 0 || this.l[i + 2] < -2.95) { n[i] = this.n[i]; n[i + 1] = this.n[i + 1]; n[i + 2] = this.n[i + 2]; } } return g; }
 }
 /* round things look round: where two faces of the same shape meet at less than about 48 degrees, the light runs smoothly over the edge */
 function round(g) {

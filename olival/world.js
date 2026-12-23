@@ -1,16 +1,16 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.full.js?v=148";
-import * as D from "./models.js?v=148";
-import { prepare, SKYV, SKYF, SKY, WIND, TX, LEAF, RINGS, leafDepth, lightsThrough } from "./real.js?v=148"; import { Grove, seedOf } from "./grove.js?v=148"; import { expo, U as HU, rockMat } from "./harvest/mats.js?h=20"; import { Crew } from "./harvest/crew.js?h=20"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=20"; import { stone as pebble, blade } from "./harvest/land.js?h=20"; import { rng } from "./harvest/util.js?h=20";
-import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, WALL, wallFoot, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=148";
-import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=148";
-import * as M from "./people.js?v=148";
-import { donkey, trot } from "./donkey.js?v=148";
-import { Room, ROOMS } from "./rooms.js?v=148";
-import { lagarLight } from "./lagar.js?v=148";
-import { BigTree, N, U } from "./bigtree.js?v=148";
-import { LAMPS, HEADS, horizon } from "./real.js?v=148"; /* the light of the street lamps and the haze */
-import * as Q from "./props.js?v=148";
+import * as T from "./three.full.js?v=149";
+import * as D from "./models.js?v=149";
+import { prepare, SKYV, SKYF, SKY, WIND, TX, LEAF, RINGS, leafDepth, lightsThrough } from "./real.js?v=149"; import { Grove, seedOf } from "./grove.js?v=149"; import { expo, U as HU, rockMat } from "./harvest/mats.js?h=20"; import { Crew } from "./harvest/crew.js?h=20"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=20"; import { stone as pebble, blade } from "./harvest/land.js?h=20"; import { rng } from "./harvest/util.js?h=20";
+import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, WALL, wallFoot, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=149";
+import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=149";
+import * as M from "./people.js?v=149";
+import { donkey, trot } from "./donkey.js?v=149";
+import { Room, ROOMS } from "./rooms.js?v=149";
+import { lagarLight } from "./lagar.js?v=149";
+import { BigTree, N, U } from "./bigtree.js?v=149";
+import { LAMPS, HEADS, horizon } from "./real.js?v=149"; /* the light of the street lamps and the haze */
+import * as Q from "./props.js?v=149";
 const groundAt = height, PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = 600; /* olives drawn on a full tree: far away, and within the render distance */
 /* There are no settings for the picture (Samuel, 2026-12-23): it has every pixel of the screen and should run at 60 a second. Sun shadows everywhere */
@@ -219,7 +219,7 @@ export class World {
     wg.setAttribute("aDepth", new T.BufferAttribute(dep, 1));
     const m = new T.Mesh(wg, this.wm); m.position.set(cx, .35, cz); this.scene.add(m);
     /* and the river outside the valley */ { const g = new T.PlaneGeometry(9000, 9000, 1, 1); g.rotateX(-Math.PI / 2); const o = new T.Mesh(g, this.wm); g.setAttribute("aDepth", new T.BufferAttribute(new Float32Array(4).fill(3), 1)); o.position.set(cx, .30, cz); this.scene.add(o); this.sea = o; }
-    this.boats = [[-60, LAND ? riverZ(-60) : 66, .1], [55, LAND ? riverZ(55) : 68, -.1], [BRIDGE[0] - (LAND ? 0 : 2), BRIDGE[1] - (LAND ? 22 : 40), 1.6]].map(b => { const o = D.boat(); o.position.set(b[0], .35, b[1]); o.rotation.y = b[2]; this.scene.add(o); return o; });
+    this.boats = [[-60, LAND ? riverZ(-60) : 66, .1], [55, LAND ? riverZ(55) : 68, -.1], [BRIDGE[0] - (LAND ? 0 : 2), BRIDGE[1] - (LAND ? 22 : 40), 1.6]].map(b => { const o = Q.boat(); o.position.set(b[0], .35, b[1]); o.rotation.y = b[2]; this.scene.add(o); return o; });
   }
   roads() {
     /* a ribbon laid over the ground. The surface itself (wheel tracks, setts, ragged edges) is drawn by D.lane from metres across, metres along and paving */
@@ -337,7 +337,7 @@ export class World {
   /* build something with the numbers of the first valley and then move all of it to where it stands in this one */
   moved(k, build) { const [dx, dz] = MOVE[k], a = this.scene.children.length, b = this.solid.length; this.moving = MOVE[k]; build(); this.moving = null; for (const o of this.scene.children.slice(a)) { o.position.x += dx; o.position.z += dz; } for (const q of this.solid.slice(b)) { q[0] += dx; q[1] += dz; } }
   town() {
-    const L = PLACE; this.put(D.quinta(), ...L.house); this.put(D.stable(), ...L.stable); this.put(D.shed(), ...L.shed); this.site = this.put(D.site(), ...L.own); this.rooms = {}; for (const k in ROOMS) this.rooms[k] = new Room(k, this.scene, this.solid); this.own = this.rooms.own.g;
+    const L = PLACE; this.put(D.quinta(), ...L.house); this.put(Q.stable(), ...L.stable); this.put(Q.shed(), ...L.shed); this.site = this.put(D.site(), ...L.own); this.rooms = {}; for (const k in ROOMS) this.rooms[k] = new Room(k, this.scene, this.solid); this.own = this.rooms.own.g;
     /* solid walls for farmyard structures, open on the front so you can walk and drive right in */
     this.solid.push([L.stable[0], L.stable[1] - 1.55, 0, 3.05, .18, 3], [L.stable[0] - 2.95, L.stable[1], 0, .18, 1.55, 3], [L.stable[0] + 2.95, L.stable[1], 0, .18, 1.55, 3]);
     this.solid.push([L.shed[0], L.shed[1] - 1.7, 0, 2.75, .18, 2.8], [L.shed[0] - 2.7, L.shed[1], 0, .18, 1.75, 2.8], [L.shed[0] + 2.7, L.shed[1], 0, .18, 1.75, 2.8]);
@@ -378,7 +378,7 @@ export class World {
       ["TABERNA", [L.tavern[0], L.tavern[1] + 2.48], 2.95, 0, 2.4, .52, "#7a2c24", "#f7ecd4"] /* the shops you can walk into carry their own sign, see rooms.js: it goes away with the front wall */
     ]) { const sg = D.sign(txt, w, h, bg, fg); sg.position.set(p[0], height(...p) + dy, p[1]); sg.rotation.y = ry; this.scene.add(sg); }
     /* rustic stone water well beside the quinta & wooden crossroads signposts + kilometer stones along the valley road */
-    const wp = [L.house[0] + 7.2, L.house[1] + 5.8]; this.put(D.well(), ...wp); this.solid.push([wp[0], wp[1], 0, .95, .95, 2.8]);
+    const wp = [L.house[0] + 7.2, L.house[1] + 5.8]; this.put(Q.well(), ...wp); this.solid.push([wp[0], wp[1], 0, .95, .95, 2.8]);
     for (const [p, b] of [
       [[L.load[0] - 4.2, L.load[1] + 3.2], [["← VILA", 2.38, .2], ["LAGAR →", 1.95, -.25]]],
       [[48.6 + MOVE.mill[0], 21.4 + MOVE.mill[1]], [["← QUINTA", 2.38, -.6], ["CIDADE →", 1.95, .25]]],
@@ -470,6 +470,7 @@ export class World {
       if (Math.hypot(x - 8 - YARD[0], z + 11 - YARD[1]) < 15) return false;
       if (Math.hypot((x - 76 - VIL[0]) / 26, (z + 3 - VIL[1]) / 16) < 1) return false;
       if (Math.hypot(x - PLACE.mill[0], z - PLACE.mill[1]) < 11 || Math.hypot(x - PLACE.coop[0], z - PLACE.coop[1]) < 14 || Math.hypot(x - PLACE.super[0], z - PLACE.super[1]) < 14 || Math.hypot(x - PLACE.city[0], z - PLACE.city[1] - 4) < 25 || inCity(x, z) || (inWest(x, z, .9) && z < -108 + MOVE.village[1])) return false;
+      if (Math.abs(x - PLACE.shed[0]) < 3 && Math.abs(z - PLACE.shed[1]) < 2 || Math.abs(x - PLACE.stable[0]) < 3.2 && Math.abs(z - PLACE.stable[1]) < 1.9) return false;
       const u = (TER.z - (z - bend(x))) / TER.step, f = u - Math.floor(u);
       if (x > TER.x0 - 3 && x < LANE && u > -1 && u < TER.n && f > .74 && f < .99) return false;
       return true;

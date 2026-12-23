@@ -1,9 +1,9 @@
 /* Olival: buildings you can walk into. Every wall is a separate piece, so that the ones between you and the camera can
    step aside, like in a doll's house. Each room has somebody behind the counter. */
-import * as T from "./three.full.js?v=148";
-import * as D from "./models.js?v=148";
-import { presser, LEGS } from "./lagar.js?v=148";
-import { h2, height, PLACE } from "./map.js?v=148";
+import * as T from "./three.full.js?v=149";
+import * as D from "./models.js?v=149";
+import { presser, LEGS } from "./lagar.js?v=149";
+import { h2, height, PLACE } from "./map.js?v=149";
 
 const PI = Math.PI, WOOD = "#a5753f", DARK = "#7a5634", STEEL = "#cfd3d2";
 
@@ -95,19 +95,20 @@ export class Room {
     const o = ROOMS[id], [x, z] = PLACE[id], { w, d, h, dx, door, trim } = o, c = Math.cos(o.ry), T0 = .2, H = 2.55, g = this.g = new T.Group(); Object.assign(this, { id, x, z, w, d, h, c, o, y: height(x, z) + .06 });
     g.position.set(x, this.y, z); g.rotation.y = o.ry; scene.add(g); this.walls = [];
     const add = (nx, nz, make) => { const p = new D.Pile(), v = new D.Pile(); make(p, v); const m = D.mesh(p, .045); if (v.p.length) m.add(new T.Mesh(D.glazed(v), D.glow)); g.add(m); this.walls.push({ m, nx, nz }); }, low = "#cbbfa6";
-    const win = (p, v, x, y, z, s) => { if (s) { p.box(.32, 1.05, 1.15, "#fffaf0", x, y, z); v.box(.36, .85, .95, "#fff", x, y, z); } else { p.box(1.15, 1.05, .32, "#fffaf0", x, y, z); v.box(.95, .85, .36, "#fff", x, y, z); } };
+    const win = (p, v, x, y, z, s) => { if (s) { p.box(.32, 1.05, 1.15, "#fffaf0", x, y, z); v.box(.36, .85, .95, "#fff", x, y, z); } else { p.box(1.15, 1.05, .32, "#fffaf0", x, y, z); v.box(.95, .85, .36, "#fff", x, y, z); }
+      if (o.roof === "gable") { /* shutters, open, on the outside */ const e = s ? Math.sign(x) : Math.sign(z), S = .50; for (const f of [-1, 1]) if (s) p.board(1, .045, 1.02, S, trim, x + e * .135, y, z + f * (.60 + S / 2)).box(.10, .08, 1.35, "#cbbfa8", x + e * .17, y - .58, z); else p.board(1, S * .8, 1.02, .045, trim, x + f * (.59 + S * .4), y, z + e * .135).box(1.35, .08, .10, "#cbbfa8", x, y - .58, z + e * .17); } };
     add(0, -1, (p, v) => { p.box(w, h + 3, T0, o.wall, 0, h / 2 - 1.5, -d / 2).box(w + .06, .4, T0 + .08, trim, 0, .2, -d / 2); /* only where no shelf or board hangs in front */ if (!["coop", "city", "mill", "super", "tools", "tech", "bank", "cafe"].includes(id)) win(p, v, w * .3, 2, -d / 2); D.rear(p, v, w, d, h, trim, ["house", "garage", "own", "stand"].includes(id)); });
     for (const s of [-1, 1]) add(s, 0, (p, v) => { p.box(T0, h + 3, d, o.wall, s * w / 2, h / 2 - 1.5, 0).box(T0 + .08, .4, d + .06, trim, s * w / 2, .2, 0); win(p, v, s * w / 2, 1.9, .9, 1); win(p, v, s * w / 2, 1.9, -d / 2 + 1.3, 1); });
     const L = dx - door / 2 + w / 2, R = w / 2 - dx - door / 2, zf = d / 2; add(0, 1, (p, v) => {
       p.box(L, h + 3, T0, o.wall, -w / 2 + L / 2, h / 2 - 1.5, zf).box(R, h + 3, T0, o.wall, w / 2 - R / 2, h / 2 - 1.5, zf).box(door, h - H, T0, o.wall, dx, H + (h - H) / 2, zf).box(L, .4, T0 + .08, trim, -w / 2 + L / 2, .2, zf).box(R, .4, T0 + .08, trim, w / 2 - R / 2, .2, zf).box(.16, H, .34, trim, dx - door / 2, H / 2, zf).box(.16, H, .34, trim, dx + door / 2, H / 2, zf).box(door + .3, .18, .34, trim, dx, H, zf);
-      /* the door stands open */ if (id !== "super" && id !== "house" && id !== "stand" && id !== "tech") for (const s of door > 2.5 ? [-1, 1] : [-1]) { const q = door > 2.5 ? door / 2 : door; p.box(.08, H - .15, q * .92, trim, dx + s * (door / 2 + .02), H / 2, zf + .16 + q * .46); }
+      /* the door stands open */ if (id !== "super" && id !== "house" && id !== "stand" && id !== "tech") for (const s of door > 2.5 ? [-1, 1] : [-1]) { const q = door > 2.5 ? door / 2 : door; p.board(door > 2.5 ? 2.1 : 2.5, .08, H - .15, q * .92, trim, dx + s * (door / 2 + .02), H / 2, zf + .16 + q * .46); }
       if (id === "bank") for (const sx of [-1, 1]) p.cyl(.22, .26, h, 10, "#dfd6c3", sx * (door / 2 + .55), h / 2, zf + .38).box(.62, .22, .62, "#d4cab5", sx * (door / 2 + .55), h - .05, zf + .38).box(.64, .22, .64, "#d4cab5", sx * (door / 2 + .55), .12, zf + .38);
       const n = Math.floor((L - .7) / 1.7), m = Math.floor((R - .7) / 1.7); for (let i = 0; i < n; i++) win(p, v, -w / 2 + L * (i + 1) / (n + 1), 1.75, zf); for (let i = 0; i < m; i++) win(p, v, w / 2 - R * (i + 1) / (m + 1), 1.75, zf);
     });
-    if (id === "house") { /* your own door hangs on hinges, see swing() */ const q = new D.Pile(), n = door - .2; q.box(n, H - .15, .09, trim, n / 2, H / 2, 0); for (const y of [.75, 1.8]) q.box(n * .68, .75, .13, "#3f74a8", n / 2, y, 0); q.ball(.055, "#e2c35a", n - .14, 1.15, .09).ball(.055, "#e2c35a", n - .14, 1.15, -.09); this.leaf = D.mesh(q, .03); this.leaf.position.set(dx - door / 2 + .1, 0, zf + .06); this.walls[3].m.add(this.leaf);
+    if (id === "house") { /* your own door hangs on hinges, see swing() */ const q = new D.Pile(), n = door - .2; q.board(2.5, n, H - .15, .07, trim, n / 2, H / 2, 0).box(.05, .22, .09, "#6f5b34", n - .14, 1.12, 0); q.ball(.055, "#e2c35a", n - .14, 1.15, .09).ball(.055, "#e2c35a", n - .14, 1.15, -.09); this.leaf = D.mesh(q, .03); this.leaf.position.set(dx - door / 2 + .1, 0, zf + .06); this.walls[3].m.add(this.leaf);
       /* the blanket over somebody in bed */ const b = new D.Pile(); b.box(1.62, .16, 1.36, "#2f5d92", 2.7, .74, -1).box(1.02, .4, 1.3, "#2f5d92", 2.7, .88, -.98).box(1.06, .1, .22, "#fffaf0", 2.7, 1.06, -1.54); this.cover = D.mesh(b, .02); this.cover.visible = false; g.add(this.cover); }
     const f = new D.Pile(); f.box(w, .5, d, id === "garage" || id === "coop" || id === "stand" || id === "tech" ? "#b8b2a6" : "#c9a878", 0, -.2, 0).box(door + .8, .16, 1.2, "#cfc4b0", dx, -.06, zf + .5); if (id !== "garage" && id !== "coop") for (let i = 1; i < w / .9; i++) f.box(.03, .02, d - .2, low, -w / 2 + i * .9, .055, 0); const fl = D.mesh(f, 0); fl.castShadow = false; g.add(fl);
-    const top = this.top = new T.Group(), r = new D.Pile(), TILE = "#c4643f"; r.box(w - .1, .1, d - .1, "#efe3cf", 0, h + .02, 0); if (o.roof === "gable") r.roof(w + .8, d * .34, d + .9, TILE, 0, h, 0).box(.5, 1.2, .5, o.wall, w * .3, h + d * .26, -d * .16).box(.62, .14, .62, TILE, w * .3, h + d * .26 + .66, -d * .16); else if (o.roof === "saw") for (let i = 0; i < 4; i++) r.at(-w * 3 / 8 + i * w / 4, 0, 0, PI / 2).roof(d + .3, 1.2, w / 4, "#8c9aa0", 0, h, 0); else r.box(w + .5, .5, d + .5, trim, 0, h + .28, 0).box(w * .6, .14, 1.6, trim, dx, 2.75, zf + .75);
+    const top = this.top = new T.Group(), r = new D.Pile(), TILE = "#c4643f"; r.box(w - .1, .1, d - .1, "#efe3cf", 0, h + .02, 0); if (o.roof === "gable") r.roof(w + .8, d * .34, d + .9, TILE, 0, h, 0).crest(w + .8, d * .34, d + .9, 0, h, 0).box(.5, 1.2, .5, o.wall, w * .3, h + d * .26, -d * .16).box(.62, .14, .62, TILE, w * .3, h + d * .26 + .66, -d * .16); else if (o.roof === "saw") for (let i = 0; i < 4; i++) r.at(-w * 3 / 8 + i * w / 4, 0, 0, PI / 2).roof(d + .3, 1.2, w / 4, "#8c9aa0", 0, h, 0); else r.box(w + .5, .5, d + .5, trim, 0, h + .28, 0).box(w * .6, .14, 1.6, trim, dx, 2.75, zf + .75);
     r.at(0, 0, 0); if (id === "coop") for (let i = 0; i < 3; i++) r.cyl(.95, .95, 4.6, 12, STEEL, w / 2 + 1.25, 1.9, -2.4 + i * 2.1).add(new T.ConeGeometry(1, .7, 12), "#aab2b2", w / 2 + 1.25, 4.55, -2.4 + i * 2.1);
     top.add(D.mesh(r, .05)); g.add(top);
     if (o.sign) { const s = D.sign(o.sign[0], o.sign[1], o.sign[2], o.sign[3], "#fffaf0"); s.position.set(dx, o.roof === "flat" ? h + .28 : h - .42, zf + (o.roof === "flat" ? .29 : .13)); if (o.roof === "flat") s.scale.setScalar(.62); this.walls[3].m.add(s); }
