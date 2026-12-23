@@ -1,0 +1,140 @@
+/* Olival: what makes the valley look real. Surfaces worked out once at the start, leaves, the sky, and the light with its three rings of shadows.
+   models.js makes the materials from this, world.js the light and the plants. The surfaces of the harvest (harvest/tex.js) are used here too. */
+import * as T from "./three.full.js?v=114";
+import { surface as made, litter, pass } from "./harvest/tex.js?w=2";
+
+/* ---- light. Three directional lights stand in the scene: the first one shines, the other two only bring their shadow map, one ring around the other.
+   A dot asks the innermost ring it lies in. Scenes with fewer lights (the harvest, the small pictures) are not touched by this ---- */
+export const RINGS = 3;
+{ const C = T.ShaderChunk, put = (k, a, b) => { if (C[k].includes(b)) return; if (!C[k].includes(a)) throw new Error("three.js piece missing: " + k); C[k] = C[k].replace(a, b); };
+  put("shadowmap_pars_fragment", "#if NUM_SUN_LIGHT_SHADOWS > 0\n\t\tfloat getSunShadow(", `#if NUM_DIR_LIGHT_SHADOWS > 2 && defined( SHADOWMAP_TYPE_PCF )
+	/* nine looks laid out evenly make a soft edge without grain; turned differently on every dot of the screen it would shimmer */
+	float ring( sampler2DShadow m, vec2 size, float bias, float soft, vec3 p ) {
+		p.z += bias; vec2 o = soft / size; float s = texture( m, p ) * .16;
+		s += .13 * ( texture( m, vec3( p.xy + vec2( o.x, o.y * .3 ), p.z ) ) + texture( m, vec3( p.xy + vec2( -o.x * .3, o.y ), p.z ) ) + texture( m, vec3( p.xy + vec2( -o.x, -o.y * .3 ), p.z ) ) + texture( m, vec3( p.xy + vec2( o.x * .3, -o.y ), p.z ) ) );
+		s += .08 * ( texture( m, vec3( p.xy + vec2( o.x * 1.3, o.y * 1.5 ), p.z ) ) + texture( m, vec3( p.xy + vec2( -o.x * 1.5, o.y * 1.3 ), p.z ) ) + texture( m, vec3( p.xy + vec2( -o.x * 1.3, -o.y * 1.5 ), p.z ) ) + texture( m, vec3( p.xy + vec2( o.x * 1.5, -o.y * 1.3 ), p.z ) ) );
+		return s;
+	}
+	float inside( vec3 p ) { vec2 e = abs( p.xy - .5 ); return p.z > 1. ? 0. : 1. - smoothstep( .44, .49, max( e.x, e.y ) ); }
+	float rings() {
+		vec3 a = vDirectionalShadowCoord[ 0 ].xyz, b = vDirectionalShadowCoord[ 1 ].xyz, c = vDirectionalShadowCoord[ 2 ].xyz; float s = 1., i = inside( c );
+		float ka = inside( a ), kb = inside( b );
+		if ( i > 0. && kb < 1. && ka < 1. ) s = mix( 1., ring( directionalShadowMap[ 2 ], directionalLightShadows[ 2 ].shadowMapSize, directionalLightShadows[ 2 ].shadowBias, 1., c ), i );
+		if ( kb > 0. && ka < 1. ) s = mix( s, ring( directionalShadowMap[ 1 ], directionalLightShadows[ 1 ].shadowMapSize, directionalLightShadows[ 1 ].shadowBias, 1.1, b ), kb );
+		if ( ka > 0. ) s = mix( s, ring( directionalShadowMap[ 0 ], directionalLightShadows[ 0 ].shadowMapSize, directionalLightShadows[ 0 ].shadowBias, 1.5, a ), ka );
+		return s;
+	}
+	#endif
+	#if NUM_SUN_LIGHT_SHADOWS > 0
+		float getSunShadow(`);
+  const L = "lights_fragment_begin", a0 = "directionalLightShadow = directionalLightShadows[ i ];\n", i0 = C[L].indexOf(a0), i1 = C[L].indexOf("#endif", i0); if (i0 < 0 || i1 < 0) throw new Error("three.js piece missing: " + L);
+  if (!C[L].includes("rings()")) C[L] = C[L].slice(0, i0) + `#if NUM_DIR_LIGHT_SHADOWS > 2
+			#if UNROLLED_LOOP_INDEX == 0
+			directLight.color *= receiveShadow ? rings() : 1.0;
+			#else
+			directLight.color *= 0.;
+			#endif
+		#else
+		` + C[L].slice(i0, i1) + "#endif\n\t\t" + C[L].slice(i1);
+  /* haze: worked out in light, before the picture is turned into colours of the screen. fogFar is the distance at which about two thirds of a thing are gone */
+  put("opaque_fragment", "gl_FragColor = vec4( outgoingLight, diffuseColor.a );", `#if defined( USE_FOG ) && ! defined( FOG_EXP2 )
+	{ float hz = 1. - exp( - pow( max( 0., vFogDepth - fogNear ) / fogFar, 1.25 ) ); outgoingLight = mix( outgoingLight, pow( fogColor, vec3( 2.2 ) ), hz ); }
+#endif
+gl_FragColor = vec4( outgoingLight, diffuseColor.a );`);
+  C.fog_fragment = "#if defined( USE_FOG ) && defined( FOG_EXP2 )\n float fogFactor = 1.0 - exp( - fogDensity * fogDensity * vFogDepth * vFogDepth ); gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );\n#endif";
+}
+
+/* ---- surfaces. Each is a pair: colour with the height in alpha, and the direction of the little bumps. They are read back from the graphics chip, because the small pictures of people and things are drawn by other canvases ---- */
+const slot = () => ({ value: null }), blank = (r, g, b, a) => { const t = new T.DataTexture(new Uint8Array([r, g, b, a]), 1, 1); t.needsUpdate = true; return t; };
+export const TX = {}; for (const k of ["dirt", "turf", "rock", "bark", "wood", "bush", "plaster", "sett"]) { TX[k] = slot(); TX[k].value = blank(90, 80, 60, 128); TX[k + "N"] = slot(); TX[k + "N"].value = blank(128, 128, 255, 128); }
+export const ATLAS = slot(); ATLAS.value = blank(128, 128, 128, 255);
+const LIB = `varying vec2 vUv; uniform vec2 px;
+float h1(vec2 p){ p = fract(p * vec2(.1031,.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 7.13); }
+vec2 h22(vec2 p){ vec3 q = fract(vec3(p.xyx) * vec3(.1031,.1030,.0973)); q += dot(q, q.yzx + 33.33); return fract((q.xx + q.yz) * q.zy); }
+float n(vec2 p, vec2 P){ vec2 i = floor(p), f = fract(p); f = f*f*f*(f*(f*6.-15.)+10.); return mix(mix(h1(mod(i,P)),h1(mod(i+vec2(1,0),P)),f.x),mix(h1(mod(i+vec2(0,1),P)),h1(mod(i+vec2(1,1),P)),f.x),f.y); }
+float fb(vec2 p, vec2 P){ float s=0.,a=.5; for(int i=0;i<6;i++){ s+=a*n(p,P); p*=2.; P*=2.; a*=.5; } return s; }
+float rg(vec2 p, vec2 P){ float s=0.,a=.5; for(int i=0;i<5;i++){ s+=a*(1.-abs(2.*n(p,P)-1.)); p*=2.; P*=2.; a*=.5; } return s; }
+vec4 cell(vec2 p, vec2 P){ vec2 i=floor(p), f=fract(p); float a=9., b=9.; vec2 id=vec2(0); for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 g=vec2(x,y), k=mod(i+g,P), o=.5+.62*(h22(k)-.5); float d=length(g+o-f); if(d<a){ b=a; a=d; id=k; } else if(d<b) b=d; } return vec4(a,b,h1(id+7.7),h1(id+3.1)); }
+`;
+const MADE = {
+  /* lime plaster, painted over many times: the brush, patches where it has come off, fine cracks, rain. Grey in the middle, the paint comes from the thing itself */
+  plaster: `void main(){ vec2 u=vUv; float a=fb(u*4.,vec2(4)), b=fb(u*17.+3.,vec2(17)), f=fb(u*70.,vec2(70)), t=fb(vec2(u.x*22.,u.y*3.),vec2(22,3)); float cr=smoothstep(.90,.965,rg(u*4.+a*.8,vec2(4)))*smoothstep(.45,.6,fb(u*3.+9.,vec2(3)));
+    float off=smoothstep(.675,.70,a*.62+b*.30+f*.10); float h=.6+.16*b+.10*f-.30*cr-.34*off+.1*off*f; float v=.50+.10*(a-.5)+.07*(b-.5)+.05*(f-.5)-.035*smoothstep(.45,.75,t); vec3 c=vec3(v); c*=mix(vec3(1.),vec3(.98,.965,.93),smoothstep(.4,.7,t)); c=mix(c,vec3(.40,.345,.27)*(.8+.5*f),off*.75); c*=1.-.45*cr; gl_FragColor=vec4(c,h); }`,
+  /* granite setts: hand-cut, no two alike, sand and a little moss between them */
+  sett: `void main(){ vec2 u=vUv, p=u*vec2(12.); float row=floor(p.y); p.x+=mod(row,2.)*.5+.12*(h1(vec2(row,4.))-.5); vec2 id=vec2(mod(floor(p.x),12.),row), f=fract(p)-.5; vec2 r=h22(id+3.); f=mat2(1.,(r.x-.5)*.16,-(r.x-.5)*.16,1.)*f; vec2 hs=vec2(.445-.05*r.y,.44-.05*r.x); float wob=(n(u*96.,vec2(96))-.5)*.055+(n(u*40.,vec2(40))-.5)*.05; vec2 e=abs(f)-hs+.13; float d=length(max(e,0.))+min(max(e.x,e.y),0.)-.13+wob;
+    float top=smoothstep(.035,-.05,d), g=fb(u*60.,vec2(60)), g2=n(u*260.,vec2(260)); float k=h1(id+9.); vec3 st=mix(vec3(.225,.215,.20),vec3(.40,.375,.33),k); st=mix(st,vec3(.34,.27,.19),step(.82,h1(id+5.))*.6); st*=.72+.35*g+.28*g2; vec3 jo=mix(vec3(.13,.105,.07),vec3(.085,.10,.04),smoothstep(.45,.62,fb(u*5.,vec2(5)))); jo*=.7+.6*n(u*200.,vec2(200)); float h=mix(.12+.1*g,.62+.12*h1(id+1.)+.10*g+.06*g2+(f.x*(r.x-.5)+f.y*(r.y-.5))*.5,top); gl_FragColor=vec4(mix(jo,st,top),h); }`
+};
+const NRM = `varying vec2 vUv; uniform sampler2D t; uniform vec2 px; uniform float k; void main(){ vec2 g=vec2(0); for(int i=1;i<=2;i++){ vec2 e=px*float(i); g+=vec2(texture2D(t,vUv-vec2(e.x,0)).a-texture2D(t,vUv+vec2(e.x,0)).a, texture2D(t,vUv-vec2(0,e.y)).a-texture2D(t,vUv+vec2(0,e.y)).a)/float(i); } vec3 m=normalize(vec3(g*k,1.)); gl_FragColor=vec4(m*.5+.5, texture2D(t,vUv).a); }`;
+let ready = false;
+/* works all surfaces out. Has to run once before the first picture */
+export function prepare(R, small) {
+  if (ready) return; ready = true; const S = small ? 512 : 1024;
+  const back = (rt, w, h) => { const d = new Uint8Array(w * h * 4); R.readRenderTargetPixels(rt, 0, 0, w, h, d); const t = new T.DataTexture(d, w, h); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = small ? 4 : 8; t.needsUpdate = true; return t; };
+  const own = (kind, w, k) => { const px = new T.Vector2(1 / w, 1 / w), a = pass(R, LIB + MADE[kind], { px: { value: px } }, w, w), b = pass(R, NRM, { t: { value: a.texture }, px: { value: px }, k: { value: k } }, w, w); return [a, b]; };
+  const keep = (k, a, b, w, h = w) => { TX[k].value = back(a, w, h); TX[k + "N"].value = back(b, w, h); a.dispose(); b.dispose(); };
+  /* tex.js gives textures, not the targets they were drawn on: copy them */
+  const copy = (t, w, h) => pass(R, "varying vec2 vUv; uniform sampler2D t; void main(){ gl_FragColor=texture2D(t,vUv); }", { t: { value: t } }, w, h);
+  for (const [k, w, h, b] of [["dirt", S, S, 7], ["rock", S, S, 6], ["bark", 512, S, 7], ["wood", 512, 512, 4], ["bush", S, S, 5]]) { const m = made(R, k, w, h, b); keep(k, copy(m.map, w, h), copy(m.normalMap, w, h), w, h); m.free(); }
+  { const m = litter(R, S); keep("turf", copy(m.map, S, S), copy(m.normalMap, S, S), S); m.free(); } keep("plaster", ...own("plaster", S, 3.2), S); keep("sett", ...own("sett", S, 5.5), S);
+  ATLAS.value = atlas(small ? 256 : 512);
+}
+
+/* ---- leaves: eight little pictures of twigs, drawn leaf by leaf. A crown is made of many of them. Colours are light and nearly grey, the plant tints them ---- */
+export const LEAF = { olive: 0, shrub: 1, pine: 2, cypress: 3, broom: 4, vine: 5, broad: 6, dry: 7 };
+function atlas(S) {
+  const c = document.createElement("canvas"); c.width = S * 4; c.height = S * 2; const x = c.getContext("2d", { willReadFrequently: true }); let sd = 77; const R = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+  const leaf = (px, py, a, l, w, col, k) => { const v = k * shade * (.72 + .5 * R()); x.save(); x.translate(px, py); x.rotate(a); x.fillStyle = `rgb(${col.map(q => Math.min(255, q * v) | 0)})`; x.beginPath(); x.moveTo(0, 0); x.quadraticCurveTo(l * .45, -w, l, 0); x.quadraticCurveTo(l * .45, w, 0, 0); x.fill(); x.strokeStyle = `rgba(255,255,235,.22)`; x.lineWidth = Math.max(.6, w * .14); x.beginPath(); x.moveTo(0, 0); x.lineTo(l * .9, 0); x.stroke(); x.restore(); };
+  const twig = (x0, y0, a, len, o) => { let p = [x0, y0]; const n = Math.round(len / o.gap); for (let i = 0; i <= n; i++) { const q = [p[0] + Math.cos(a) * len / n, p[1] + Math.sin(a) * len / n]; x.strokeStyle = o.stem || "rgb(120,104,78)"; x.lineWidth = Math.max(.8, S / 512 * (o.thick || 3.4) * (1 - .7 * i / n)); x.beginPath(); x.moveTo(...p); x.lineTo(...q); x.stroke(); o.at(q, a, i / n, i); if (o.kid && i > 0 && i < n && R() < o.kid.p) twig(q[0], q[1], a + (R() < .5 ? -1 : 1) * (.5 + R() * .5), len * (.35 + .3 * R()) * (1 - .4 * i / n), { ...o, ...o.kid.o, kid: null }); p = q; a += (R() - .5) * (o.bend || .16); } };
+  const u = S / 512, cell = (i, draw) => { x.save(); x.beginPath(); x.rect((i % 4) * S + 2, (i >> 2) * S + 2, S - 4, S - 4); x.clip(); x.translate((i % 4) * S, (i >> 2) * S); draw(); x.restore(); };
+  /* every twig grows from the middle of the left side to the right */
+  let shade = 1; /* twigs further in are darker, so a crown has depth */ const spray = (o, n, len, spread) => { const order = Array.from({ length: n }, (_, i) => (i * 3 + 1) % n === 0 || n % 3 ? (i * 3) % n : i); for (let j = 0; j < n; j++) { const i = order[j]; shade = .5 + .5 * j / (n - 1 || 1); twig(S * (.02 + .1 * R()), S * (.5 + (R() - .5) * .12), (i / (n - 1 || 1) - .5) * spread, S * len * (.7 + .3 * R()) * (1 - .3 * Math.abs(i / (n - 1 || 1) - .5) * 2), o); } };
+  const O = { gap: 15 * u, thick: 3, kid: { p: .5, o: {} }, at: (q, a, f) => { for (const s of [-1, 1]) leaf(q[0], q[1], a + s * (.35 + R() * .7), u * (44 + 22 * R()), u * (6.2 + 2.6 * R()), R() < .3 ? [196, 202, 176] : [142, 152, 112], .95); } };
+  cell(0, () => spray({ ...O, gap: 22 * u }, 4, .84, 1.35));
+  cell(1, () => spray({ gap: 19 * u, kid: { p: .55, o: {} }, at: (q, a) => { for (const s of [-1, 1]) leaf(q[0], q[1], a + s * (.5 + R() * .9), u * (24 + 16 * R()), u * (8 + 5 * R()), [150, 158, 112], .95); } }, 5, .84, 1.6));
+  cell(2, () => spray({ gap: 9 * u, thick: 4, kid: { p: .16, o: {} }, at: (q, a, f) => { x.lineWidth = 1.5 * u; for (let k = 0; k < 7; k++) { const b = a + (R() - .5) * 2.4, l = u * (34 + 24 * R()), v = 105 + R() * 70; x.strokeStyle = `rgb(${v * .82 | 0},${v | 0},${v * .62 | 0})`; x.beginPath(); x.moveTo(...q); x.lineTo(q[0] + Math.cos(b) * l, q[1] + Math.sin(b) * l); x.stroke(); } } }, 4, .82, 1.5));
+  cell(3, () => spray({ gap: 8 * u, thick: 4, kid: { p: .30, o: {} }, at: (q, a) => { for (let k = 0; k < 3; k++) leaf(q[0], q[1], a + (R() - .5) * 1.5, u * (16 + 14 * R()), u * (3.2 + 2 * R()), [128, 146, 104], .9); } }, 5, .86, 1.1));
+  cell(4, () => spray({ gap: 13 * u, thick: 3.4, stem: "rgb(112,128,66)", bend: .1, kid: { p: .4, o: {} }, at: (q, a, f) => { if (R() < .8) leaf(q[0], q[1], a + (R() - .5) * 1.4, u * 17, u * 3.4, [126, 142, 74], 1); if (f > .35 && R() < .26) for (let k = 0; k < 2; k++) leaf(q[0], q[1], a + (R() - .5) * 2.6, u * (15 + 8 * R()), u * (7 + 3 * R()), [226, 178, 48], 1); } }, 9, .95, 1.5));
+  cell(5, () => spray({ gap: 34 * u, thick: 4, kid: { p: .5, o: {} }, at: (q, a) => { const b = a + (R() - .5) * 2, w = u * (26 + 16 * R()), col = [[168, 120, 62], [178, 88, 52], [150, 140, 72], [120, 84, 52]][R() * 4 | 0]; for (let k = -2; k <= 2; k++) leaf(q[0], q[1], b + k * .52, w * (1.25 - .14 * Math.abs(k)), w * .34, col, 1.05); } }, 5, .8, 1.5));
+  cell(6, () => spray({ gap: 27 * u, kid: { p: .5, o: {} }, at: (q, a) => { for (const s of [-1, 1]) leaf(q[0], q[1], a + s * (.4 + R() * .9), u * (38 + 18 * R()), u * (14 + 7 * R()), [146, 156, 104], .95); } }, 5, .82, 1.6));
+  cell(7, () => spray({ gap: 40 * u, thick: 2.4, stem: "rgb(190,170,120)", bend: .1, at: (q, a) => { for (let k = 0; k < 2; k++) leaf(q[0], q[1], a + (R() - .5) * .9, u * (70 + 50 * R()), u * 3.4, [198, 178, 124], 1); } }, 12, .9, 1.5));
+  /* where nothing is, the colour of the leaves goes on, else far away every leaf gets a dark rim */
+  const im = x.getImageData(0, 0, c.width, c.height), d = im.data, out = new Uint8Array(d.length); for (let k = 0; k < 8; k++) { const X = (k % 4) * S, Y = (k >> 2) * S, m = [0, 0, 0, 0]; for (let j = 0; j < S; j += 2) for (let i = 0; i < S; i += 2) { const q = ((Y + j) * c.width + X + i) * 4; if (d[q + 3] > 200) { m[0] += d[q]; m[1] += d[q + 1]; m[2] += d[q + 2]; m[3]++; } } for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { const q = ((Y + j) * c.width + X + i) * 4, a = d[q + 3] / 255; for (let n = 0; n < 3; n++) out[q + n] = d[q + n] * a + m[n] / (m[3] || 1) * (1 - a); out[q + 3] = d[q + 3]; } }
+  const t = new T.DataTexture(out, c.width, c.height); t.colorSpace = T.SRGBColorSpace; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
+}
+/* in a shader: attribute leaf = place in the little picture and its number + 1, 0 = not a leaf at all */
+export const LEAFV = "attribute vec3 leaf; varying vec3 vLeaf;", LEAFF = `varying vec3 vLeaf; uniform sampler2D atlas;
+vec4 leafy(){ float k=floor(vLeaf.z-.5); vec2 u=clamp(vLeaf.xy,.006,.994), s=vec2(4.,2.), at=(vec2(mod(k,4.),floor(k/4.))+u)/s; vec4 t=texture2D(atlas,at,-1.4); vec2 d=max(abs(dFdx(vLeaf.xy)),abs(dFdy(vLeaf.xy)))*512.; float m=max(0.,log2(max(max(d.x,d.y),1.))); /* small pictures lose their holes: keep the crown loose by letting the rim and some of the middle go */ float r=length(u-.5); m=min(m,5.); m=max(0.,m-1.4); t.a*=1.+m*.05; t.a*=1.-smoothstep(1.,3.5,m)*smoothstep(.34,.56,r); return t; }`;
+export const leafDepth = (() => { const m = new T.MeshDepthMaterial({ side: T.DoubleSide }); m.onBeforeCompile = s => { s.uniforms.atlas = ATLAS; s.vertexShader = LEAFV + "\n" + s.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vLeaf=leaf;"); s.fragmentShader = LEAFF + "\n" + s.fragmentShader.replace("#include <map_fragment>", "if(vLeaf.z>.5&&leafy().a<.45) discard;"); }; m.customProgramCacheKey = () => "leafdepth"; return m; })();
+/* light that comes through a leaf from behind */
+export const THROUGH = `{ float bk=saturate(dot(-geometryNormal,directLight.direction)*.8+.2), vw=pow(saturate(dot(-geometryViewDir,directLight.direction)),4.); reflectedLight.directDiffuse+=directLight.color*diffuseColor.rgb*vec3(1.1,1.15,.5)*bk*RECIPROCAL_PI*(.45+.9*vw); }`;
+export const WIND = { value: 0 };
+
+/* ---- the sky. One function for the dome, the water and the light that comes from everywhere. sun: where the sun stands, also below the horizon ---- */
+export const SKY = `
+float hs(vec2 p){ p=fract(p*vec2(.1031,.103)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x*7.13); }
+float vs(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y); }
+float fs(vec2 p){ float s=0.,a=.5; for(int i=0;i<5;i++){ s+=a*vs(p); p=mat2(1.6,1.2,-1.2,1.6)*p; a*=.5; } return s; }
+vec3 skyc(vec3 d, vec3 sun){
+  float y=max(d.y,0.), e=sun.y, day=smoothstep(-.16,.22,e), gold=smoothstep(-.20,.02,e)*(1.-smoothstep(.06,.42,e)), s=max(dot(d,sun),0.);
+  vec3 c=mix(vec3(.40,.58,.86),vec3(.065,.19,.55),pow(y,.5)); c=mix(vec3(.80,.86,.93),c,smoothstep(-.02,.16,y));
+  vec3 g=mix(vec3(.95,.52,.26),vec3(.16,.23,.45),smoothstep(0.,.42,pow(y,.72))); float side=.32+.68*pow(.5+.5*dot(normalize(vec3(d.x,0.,d.z)+1e-4),normalize(vec3(sun.x,0.,sun.z)+1e-4)),1.5); g=mix(vec3(.34,.36,.50)*mix(1.,.45,smoothstep(0.,.5,y)),g,side);
+  c=mix(c,g,gold*(1.-.55*smoothstep(.0,.42,e)));
+  c*=day*day; c+=vec3(.0042,.0068,.0150)*(1.+1.4*exp(-y*5.))*(1.-day);
+  c+=mix(vec3(1.,.40,.14),vec3(1.,.82,.55),smoothstep(0.,.35,e))*(pow(s,7.)*.16+pow(s,60.)*.35)*smoothstep(-.14,.05,e); return c; }`;
+export const SKYV = "varying vec3 vD; void main(){ vD=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }";
+export const SKYF = `varying vec3 vD; uniform vec3 sun, moon; uniform float env, t, fx; ${SKY}
+void main(){ vec3 d=normalize(vD), c=skyc(d,sun); float e=sun.y, day=smoothstep(-.16,.22,e), night=1.-smoothstep(-.18,-.02,e), gold=smoothstep(-.20,.02,e)*(1.-smoothstep(.06,.42,e)); float cl=0.;
+  if(d.y>.01){ vec2 p=d.xz/(d.y+.12)+vec2(t*.0035,t*.0012); float w=fs(p*.55+4.), a=fs(vec2(p.x*.7+w*1.3,p.y*2.1-p.x*.5)+w), b=fs(p*3.3+w*2.); cl=smoothstep(.46,.86,a*.72+b*.30+.14*w)*smoothstep(0.,.14,d.y); float s=max(dot(d,sun),0.);
+    vec3 cc=mix(vec3(.80,.84,.91),vec3(1.18,1.12,1.03),.5+.5*b); cc=mix(cc,mix(vec3(.42,.34,.42),vec3(1.35,.60,.30),.25+.75*pow(s,1.5)),gold*.85); cc*=day*day; cc+=vec3(.010,.013,.022)*night; c=mix(c,cc*(1.+.8*pow(s,8.)),cl*.82); }
+  if(env>.5){ if(d.y<0.) c=vec3(.21,.18,.11)*(1.-.35*abs(d.y))*(.02+day*day); }
+  else {
+    float s=dot(d,sun); c+=mix(vec3(1.,.42,.15),vec3(1.,.93,.8),smoothstep(0.,.3,e))*(smoothstep(.99955,.9998,s)*30.+pow(max(s,0.),900.)*2.5)*(1.-.75*cl)*smoothstep(-.03,.0,d.y);
+    if(night>.01&&d.y>0.){ vec2 q=d.xz/(d.y+.34)*150., i=floor(q), f=fract(q)-.5; float r=hs(i), r2=hs(i+19.3); vec2 o=(vec2(r,r2)-.5)*.6; c+=mix(vec3(.75,.86,1.),vec3(1.,.9,.75),r2)*step(.955,r)*smoothstep(.10+.10*r2*r2,.0,length(f-o))*(.65+.35*sin(t*(1.6+r*4.)+r*62.))*smoothstep(.02,.25,d.y)*night*(.25+r2*r2)*(1.-cl);
+      vec3 mn=normalize(moon); float md=dot(d,mn); if(mn.y>-.05){ vec3 X=normalize(cross(vec3(0,1,0),mn)),Y=cross(mn,X); vec2 u=vec2(dot(d,X),dot(d,Y))*46.; float disc=smoothstep(.99968,.99978,md); c+=vec3(.55,.66,.9)*(pow(max(md,0.),700.)*.10+pow(max(md,0.),40.)*.012)*night; c=mix(c,vec3(.92,.93,.88)*(.55+.5*fs(u*1.7+3.)),disc*night*(1.-.6*cl)); } }
+  }
+  gl_FragColor=vec4(c,1.);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`;
+/* the light of three.js with a line added to every lamp: what is a leaf also shines when the light stands behind it. when: a condition in the shader */
+export const lightsThrough = when => T.ShaderChunk.lights_fragment_begin.replace(/(#if defined\( USE_SHADOWMAP \) && \( UNROLLED_LOOP_INDEX < NUM_DIR_LIGHT_SHADOWS \)[\s\S]*?\n\t\t#endif\n(?=\t\tRE_Direct))/, (m, a) => a + `\t\tif( ${when} ) ${THROUGH}\n`);

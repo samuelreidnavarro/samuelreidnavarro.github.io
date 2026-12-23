@@ -1,60 +1,69 @@
-/* Olival: every model, built from simple shapes with a colour on each. Drawn with three flat tones and an ink line. */
-import * as T from "./three.full.js?v=113";
-import { h2, height, bend, TER, wallTop } from "./map.js?v=113";
+/* Olival: every model, built from simple shapes with a colour on each. What it is made of (plaster, tiles, wood, stone, leaves) comes from real.js. */
+import * as T from "./three.full.js?v=114";
+import { TX, ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=114";
+import { h2, height, bend, TER, wallTop } from "./map.js?v=114";
 
-/* ---- the light of a picture book: one clear edge between light and shade, soft enough to stay smooth in every pixel, blue in the shade, and full colours.
-   steps: how light falls from the shaded side (left) to the sunny side (right). The two pieces of three.js below colour it, for everything at once ---- */
-const smooth = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
-const steps = new T.DataTexture(new Uint8Array(256 * 4), 256, 1); steps.minFilter = steps.magFilter = 1006;
-for (let i = 0; i < 256; i++) { const d = i / 127.5 - 1; steps.image.data.fill(Math.round((smooth(-.03, .12, d) * .6 + smooth(.08, .8, d) * .4) * 255), i * 4, i * 4 + 4); } steps.needsUpdate = true;
-/* shadows of the sun: four looks that together make one soft even edge (three.js takes five and strews them, which is grainy), fading out at the rim of the map */
-{ const K = "shadowmap_pars_fragment", c = T.ShaderChunk[K], a = c.indexOf("float phi = interleavedGradientNoise"), b = c.indexOf("* 0.2;", a); if (a < 0 || b < 0) throw new Error("three.js piece missing: " + K);
-  T.ShaderChunk[K] = c.slice(0, a) + `vec2 o = radius * .75; shadow = .25 * ( texture( shadowMap, vec3( shadowCoord.xy + vec2( o.x, o.y * .5 ), shadowCoord.z ) ) + texture( shadowMap, vec3( shadowCoord.xy + vec2( -o.x * .5, o.y ), shadowCoord.z ) ) + texture( shadowMap, vec3( shadowCoord.xy + vec2( -o.x, -o.y * .5 ), shadowCoord.z ) ) + texture( shadowMap, vec3( shadowCoord.xy + vec2( o.x * .5, -o.y ), shadowCoord.z ) ) );
-        vec2 rim = abs( shadowCoord.xy - .5 ); shadow = mix( shadow, 1., smoothstep( .44, .5, max( rim.x, rim.y ) ) );` + c.slice(b + 6); }
-{ const C = T.ShaderChunk, put = (k, a, b) => { if (!C[k].includes(a)) throw new Error("three.js piece missing: " + k); C[k] = C[k].replace(a, b); };
-  put("gradientmap_pars_fragment", "return vec3( textureLod( gradientMap, coord, 0.0 ).r );", "return mix( vec3( .08, .10, .15 ), vec3( 1. ), textureLod( gradientMap, coord, 0.0 ).r );");
-  put("opaque_fragment", "gl_FragColor = vec4( outgoingLight, diffuseColor.a );", "outgoingLight = max( vec3( 0. ), mix( vec3( dot( outgoingLight, vec3( .3, .59, .11 ) ) ), outgoingLight, 1.17 ) );\ngl_FragColor = vec4( outgoingLight, diffuseColor.a );"); }
-/* ---- a surface for everything: no pictures, the graphics card works it out from the place on the object and from its colour.
-   kind 0: things (plaster, tiles, wood, metal, leaves), 1: the ground, 2: dry stone, 3: clothes and skin, 4: roads (asphalt of the yards), 5: bark, 6: the valley road and the farm track, 7: slabs of schist ---- */
+/* ---- a surface for everything. The graphics card finds out from the place on the object, its colour and its slope what it is made of, and lays the pictures of real.js over it.
+   kind 0: things (plaster, tiles, wood, metal, leaves), 1: the ground, 2: rock, 3: clothes and skin, 4: roads (asphalt of the yards), 5: bark, 6: the valley road and the farm track, 7: slabs of schist, 8: painted metal ---- */
 /* the dice of s2(): 256 x 256 thrown numbers in a small picture. Looking one up is much cheaper than working out four of them, for every dot on the screen several times */
 export const DICE = { value: new T.DataTexture(Uint8Array.from({ length: 65536 }, (_, i) => h2(i & 255, (i >> 8) + 4000) * 255.99), 256, 256, T.RedFormat) }; Object.assign(DICE.value, { wrapS: T.RepeatWrapping, wrapT: T.RepeatWrapping, magFilter: T.LinearFilter, minFilter: T.LinearFilter, needsUpdate: true });
 const SURFACE = `
 varying vec3 sP; varying vec3 sN;
 float s1(vec2 p){ p=fract(p*vec2(.1031,.1130)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x); }
-uniform sampler2D dice, turf, soil;
+uniform sampler2D dice, tDirt, tDirtN, tTurf, tTurfN, tRock, tRockN, tBark, tBarkN, tWood, tWoodN, tPlaster, tPlasterN, tSett, tSettN;
 float s2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return textureLod(dice,(i+f+.5)/256.,0.).r; }
 float far(float f,float w){ return 1.-smoothstep(.22,.75,f*w); }
+/* what the surface tells the light: bumps (as on the plane gQ), how rough, how much of the sky it sees, metal */
+vec3 rN=vec3(0.,0.,1.); float rR=.9, rA=1., rM=0.; vec2 gQ,gX,gY;
+vec4 tx(sampler2D t,float s){ return textureGrad(t,gQ*s,gX*s,gY*s); }
+vec3 bump(sampler2D t,float s,float k){ vec3 n=textureGrad(t,gQ*s,gX*s,gY*s).xyz*2.-1.; n.xy*=k; return n; }
+vec4 turned(sampler2D t,float s){ const mat2 R=mat2(.8,.6,-.6,.8); return textureGrad(t,R*gQ*s,R*gX*s,R*gY*s); }
 /* little stones: x = how much of one is here, y = which one */
 vec2 pebble(vec2 p,float big){ vec2 i=floor(p),f=fract(p)-.5; float r=s1(i),q=s1(i+7.3); vec2 o=(vec2(r,q)-.5)*.5; float d=length((f-o)*vec2(1.,1.+q*.6)); float z=big*(.35+.65*s1(i+3.1)); return vec2(1.-smoothstep(z*.75,z,d),q); }
 vec3 surface(vec3 c){
-  vec3 n=normalize(sN), a=abs(n); vec2 q=a.y>.6?sP.xz:(a.x>a.z?sP.zy:sP.xy); float w=max(length(dFdx(sP)),length(dFdy(sP))); vec3 s=pow(max(c,0.),vec3(.4545)); float hi=max(s.r,max(s.g,s.b)),lo=min(s.r,min(s.g,s.b)),sat=(hi-lo)/max(hi,.01),k=1.;
+  vec3 n=normalize(sN), a=abs(n), dX=dFdx(sP), dY=dFdy(sP); bool fy=a.y>.72, fx=a.x>a.z; vec2 q=fy?sP.xz:(fx?sP.zy:sP.xy); gQ=q; gX=fy?dX.xz:(fx?dX.zy:dX.xy); gY=fy?dY.xz:(fx?dY.zy:dY.xy); float w=max(length(dFdx(sP)),length(dFdy(sP))); vec3 s=pow(max(c,0.),vec3(.4545)); float hi=max(s.r,max(s.g,s.b)),lo=min(s.r,min(s.g,s.b)),sat=(hi-lo)/max(hi,.01),k=1.;
 `, KIND = [
-  /* things: calm colours. Leaves lighter towards the top, round tiles, a few boards, plain plaster */ `
-  if(s.g>s.r*1.02&&s.g>s.b*1.12){ k=.84+.26*smoothstep(-.6,.9,n.y)+((s2(q*2.)-.5)*.42*far(1.6,w)+(s2(q*5.5)-.5)*.6*far(4.,w))*step(max(a.x,max(a.y,a.z)),.985); /* not on painted boards */ }
-  else if(s.r>.62&&s.g<s.r*.58&&n.y>.2){ vec2 d=normalize(vec2(-n.z,n.x)+1e-4); float u=dot(sP.xz,d)*3.4,v=sP.y/max(.25,length(n.xz))*2.6,r=floor(v),t=fract(v); u+=mod(r,2.)*.5; float e=abs(fract(u)-.5)*2.; float g=far(3.4,w); float tileVar=s1(vec2(floor(u),r))-.5; c=mix(c,vec3(.27,.105,.058),.8)*(1.+.25*(s2(q*.7)-.5)); k=1.+g*((1.-e*e)*.16-.08-.2*smoothstep(.8,.94,t+e*e*.12)+tileVar*.16); }
-  else if(sat>.33&&s.r>s.b*1.4&&s.r<.85&&s.g<s.r*.9){ k=1.+(smoothstep(.42,.58,s2(q*vec2(1.3,10.)))-.5)*.12*far(10.,w)-.14*smoothstep(.9,.96,fract(q.y*3.))*far(8.,w); }
+  /* things: roof tiles, wood, plaster, stone, and paint on whatever is left */ `
+  c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,.80)*.80;
+  if(s.r>.62&&s.g<s.r*.58&&n.y>.2&&n.y<.97){
+    /* a roof of half-round clay tiles in rows that lie over each other */
+    vec2 d=normalize(vec2(-n.z,n.x)+1e-4); float slope=max(.25,length(n.xz)), u=dot(sP.xz,d)*4.6,v=sP.y/slope*2.9,r=floor(v),t=fract(v); vec2 id=vec2(floor(u),r); u+=(s1(id+4.)-.5)*.10; float x=fract(u)*2.-1., up=abs(x)<.62?1.:0., g=far(4.6,w); float e=up>.5?x/.62:(abs(x)-1.)/.38; float dome=up>.5?sqrt(max(0.,1.-e*e)):-.55*sqrt(max(0.,1.-e*e));
+    float i1=s1(id), i2=s1(id+31.); vec3 clay=mix(vec3(.30,.125,.062),vec3(.44,.225,.125),i1); clay=mix(clay,vec3(.20,.105,.07),step(.84,i2)*.7); clay=mix(clay,vec3(.46,.33,.22),step(.93,i1)*.6); vec4 pl=tx(tRock,.9); clay*=.72+.75*pl.a;
+    float old=smoothstep(.52,.74,s2(q*1.1)*.6+s2(q*4.7)*.4); clay=mix(clay,vec3(.155,.15,.115),old*.6); clay=mix(clay,vec3(.36,.35,.25),smoothstep(.72,.80,s2(q*7.)*.7+pl.a*.3)*.45);
+    float lap=smoothstep(.0,.10,t), groove=up>.5?1.:.42; c=mix(vec3(.26,.125,.075)*(.85+.3*s2(q*.8)),clay*mix(1.,groove*mix(.5,1.,lap),1.),g*.92+.08); k=1.; rR=.88; rA=mix(1.,mix(.45,1.,smoothstep(-.5,.5,dome))*mix(.6,1.,lap),g);
+    vec2 side=vec2(up>.5?e:-e*.7,0.)*.95*g; /* across the tiles, laid into the plane that is used here */ vec2 ax=fy?d:(fx?vec2(d.y,0.):vec2(d.x,0.)); rN=normalize(vec3(ax*side.x,1.)); }
+  else if(sat>.30&&s.r>s.b*1.3&&s.r<.75&&s.g<s.r*.93&&s.g>s.r*.5){ /* wood, the grain runs along the longer way */ if(!fy){ gQ=gQ.yx; gX=gX.yx; gY=gY.yx; } vec4 t=tx(tWood,.8); c*=t.rgb/vec3(.33,.265,.19)*1.05; rN=bump(tWoodN,.8,.9); if(!fy) rN.xy=rN.yx; rR=.78; k=1.; }
+  else if(hi>.50&&w<4.){ /* lime plaster and dressed stone: brush marks, stains, places where it has come off */ vec4 t=tx(tPlaster,.33); float big=s2(q*.33+7.)*.6+s2(q*1.3)*.4; c*=t.rgb*2.*(.86+.26*big); c=mix(c,c*vec3(.72,.68,.60),smoothstep(.55,.8,s2(vec2(q.x*2.3,q.y*.35)+3.))*.35*step(a.y,.5)); rN=bump(tPlasterN,.33,.9); rR=.93; }
+  else if(s.g>s.r*1.02&&s.g>s.b*1.12){ c*=.55+.9*s2(q*5.)*far(4.,w)+.25*(1.-far(4.,w)); rR=.8; }
+  else { vec4 t=tx(tPlaster,.7); c*=mix(1.,t.r*2.,.45); rN=bump(tPlasterN,.7,.35); rR=.62; }
   `,
-  /* ground: big soft patches of two greens with little painted tufts, earth with round pebbles, and calçada on the squares */ `
-  q=sP.xz; float g=smoothstep(-.03,.06,s.g-s.r+.02),cob=smoothstep(.24,.17,sat)*smoothstep(.62,.70,hi)*smoothstep(.90,.96,a.y),wild=1.-cob; float n1=s2(q*.31),n2=s2(q*1.15+9.),n3=s2(q*4.3),f1=far(3.,w),f2=far(9.,w); float m=n1*.5+n2*.33+n3*.17*f1+.085*(1.-f1);
-  /* dry straw, darker green and bare earth lie in patches with ragged edges */
-  c=mix(c,c*vec3(1.24,1.13,.98),wild*smoothstep(.52,.62,m)*.75); c=mix(c,c*vec3(.60,.70,.58),wild*smoothstep(.45,.34,m)*.7);
-  float bare=smoothstep(.60,.72,n2*.6+n3*.4)*(1.-smoothstep(.55,.7,n1)); c=mix(c,vec3(.30,.20,.105),wild*bare*.6);
-  k=1.; if(cob>.01){ vec2 cq=q*3.; float crow=floor(cq.y); cq.x+=mod(crow,2.)*.48; vec2 cf=abs(fract(cq)-.5)-vec2(.3); float d=length(max(cf,0.))+min(max(cf.x,cf.y),0.)-.13; k+=cob*f1*((s1(floor(cq))-.5)*.2-.26*smoothstep(-.02,.05,d))+cob*(n1-.5)*.16; }
-  /* close by: a drawn piece of turf, straw and leaves, and one of crumbs, chips of schist and dirt, laid over each other in ragged patches */
-  if(wild>.01){ vec2 q0=q; q.y-=sP.y; vec3 t1=texture2D(turf,q*.31).rgb,e1=texture2D(soil,vec2(q.y*.83+q.x*.56,q.x*.83-q.y*.56)*.35).rgb;
-    float d=smoothstep(.36,.62,n2*.55+(1.-n1)*.5+(e1.r-.5)*.55-.16*g); vec3 t=mix(t1,e1,d); c=mix(c,c*vec3(1.06,.90,.76),wild*d*.25); c*=mix(vec3(1.),t*2.,wild); k+=wild*(n3-.5)*.3*f1; q=q0; }
-  /* old groves: narrow tracks along the contours, a pale line with a darker bank above it */
+  /* ground: earth, dry and green grass and rock, mixed by the colour of the land, by chance and by the slope; setts on the squares */ `
+  q=sP.xz; gQ=q; gX=dX.xz; gY=dY.xz; float cob=smoothstep(.24,.17,sat)*smoothstep(.62,.70,hi)*smoothstep(.90,.96,a.y); k=1.;
+  float n1=s2(q*.071+3.),n2=s2(q*.31),n3=s2(q*1.3+9.),n4=s2(q*4.7);
+  vec4 d1=tx(tDirt,.62),d2=turned(tDirt,.17),g1=tx(tTurf,.95),g2=turned(tTurf,.27),g3=tx(tTurf,.055); float lum=max(.02,dot(c,vec3(.3,.59,.11)));
+  /* the blotches that would show the repeat are taken out of the earth, its grain stays */ { float lo=log2(float(textureSize(tDirt,0).x))-3.5; vec3 dm=vec3(.115,.075,.047); d1.rgb*=dm/max(textureLod(tDirt,q*.62,lo).rgb,vec3(.01)); d2.rgb=mix(d2.rgb,dm*1.4,.6); }
+  /* the land is painted roughly in world.js: green, straw or bare. That decides how much grows here, and its tint */
+  float grow=smoothstep(-.085,.035,s.g-s.r), green=smoothstep(-.02,.075,s.g-s.r);
+  vec3 dc=d1.rgb*vec3(1.72,2.05,2.35)*(.55+1.1*d2.rgb/vec3(.19,.13,.085)*.45)*(.8+.45*n2), gc=mix(g1.rgb,g2.rgb,.42); float gl=dot(gc,vec3(.33)); gc=mix(mix(gc,vec3(gl)*vec3(1.25,1.08,.72),.6)*1.12,gl*vec3(.80,1.02,.42),smoothstep(.35,.75,n1*.5+n2*.35+n3*.15)*(.25+.65*green));
+  float S=.18+.62*grow+1.15*(n2*.34+n3*.38+n4*.28-.5)+.25*(n1-.5); float m=smoothstep(-.12,.12,S-.5+(g1.a-d1.a)*.55+(g2.a-d2.a)*.25);
+  vec3 land=mix(dc*mix(vec3(1.),c/lum*.9,.35),gc*mix(vec3(1.),c/lum,.40),m)*(.72+.34*n1+.22*n2); rN=mix(bump(tDirtN,.62,1.),bump(tTurfN,.95,1.),m); rN.xy+=(turned(tDirtN,.17).xy*2.-1.)*.45; rA=.6+.4*mix(d1.a,g1.a,m); rR=.97;
+  /* from further away: the grain of scrub and grass that the small pictures have lost */
+  float off=smoothstep(.02,.20,w); land*=mix(1.,.55+.95*g3.a+.35*(n3-.5),off*.75);
+  /* rock comes out where it is steep */
+  float ro=smoothstep(.80,.66,n.y+.16*(n3-.5)+.10*(n4-.5)); if(ro>.01){ vec2 s0=a.x>a.z?sP.zy:sP.xy; vec2 sx=a.x>a.z?dX.zy:dX.xy, sy=a.x>a.z?dY.zy:dY.xy; vec4 r1=textureGrad(tRock,s0*.31,sx*.31,sy*.31), r2=textureGrad(tRock,s0*.09+.3,sx*.09,sy*.09); vec3 rc=mix(r1.rgb,r2.rgb,.4)*(.85+.4*n2); land=mix(land,rc,ro); rN=mix(rN,textureGrad(tRockN,s0*.31,sx*.31,sy*.31).xyz*2.-1.,ro); rA=mix(rA,.55+.45*r1.a,ro); }
+  if(cob>.01){ vec4 t=tx(tSett,.34); vec3 cc=t.rgb*vec3(1.42,1.34,1.18)*(.80+.40*s2(q*.4)); land=mix(land,cc,cob); rN=mix(rN,bump(tSettN,.34,1.),cob); rA=mix(rA,.5+.5*smoothstep(.1,.5,t.a),cob); rR=mix(rR,.78,cob); }
+  c=land;
+  /* old groves: narrow tracks along the contours, bare earth with a darker bank above it */
   if(sG>.02){ float cy=(sP.y+(s2(q*.23)-.5)*.5)/CONTOUR, t2=fract(cy), wy=max(fwidth(cy),1e-4), fade=(1.-smoothstep(.12,.45,wy))*sG*smoothstep(.998,.985,a.y)*step(.18,s2(vec2(floor(cy)*7.3,q.x*.05+q.y*.03)));
-    float track=smoothstep(.0,.06,t2)*(1.-smoothstep(.2,.27,t2)), bank=smoothstep(.24,.3,t2)*(1.-smoothstep(.36,.6,t2));
-    c=mix(c,vec3(.50,.37,.21),track*.6*fade); k=mix(k,1.+(k-1.)*.5,track*fade)-bank*.2*fade; }`,
-  /* stone: broad flat faces and clean spots of moss */ `
-  k=1.+(smoothstep(.4,.6,s2(q*2.2))-.5)*.22+(s2(q*9.)-.5)*.3*far(9.,w); c*=vec3(1.04,.95,.78); c=mix(c,vec3(.42,.40,.24),smoothstep(.6,.7,s2(q*3.1+20.))*.4);`,
+    float track=smoothstep(.0,.06,t2)*(1.-smoothstep(.2,.27,t2)), bank=smoothstep(.24,.3,t2)*(1.-smoothstep(.36,.6,t2)); c=mix(c,dc*1.15,track*.75*fade); k=1.-bank*.35*fade; }`,
+  /* rock */ `
+  vec4 r1=tx(tRock,.55),r2=turned(tRock,.21); float l0=max(.05,dot(c,vec3(.3,.59,.11))); c=mix(r1.rgb,r2.rgb,.35)*mix(vec3(1.),c/l0,.4)*1.15; rN=bump(tRockN,.55,1.1); rA=.5+.5*r1.a; rR=.9; c=mix(c,vec3(.14,.16,.06)*(.6+.8*r1.a),smoothstep(.56,.72,s2(q*1.9+20.))*smoothstep(.1,.7,n.y)*.55);`,
   /* clothes and skin: people.js paints them; close by you see that cloth is woven */ `
-  k=1.+(s2(sP.xy*vec2(130.,150.)+sP.z*90.)-.5)*.13*far(130.,w)*step(sP.y,1.58);`,
+  c*=.86; k=1.+(s2(sP.xy*vec2(130.,150.)+sP.z*90.)-.5)*.13*far(130.,w)*step(sP.y,1.58); rR=.86;`,
   /* yards */ `
-  q=sP.xz; vec2 p1=pebble(q*2.6,.3); k=1.+(smoothstep(.44,.52,s2(q*.8))-.5)*.08+p1.x*(p1.y-.4)*.3*far(3.,w);`,
-  /* bark: a few long folds */ `
-  float t=atan(n.x,n.z)*3.; k=1.+(smoothstep(.4,.6,s2(vec2(t*1.6+sP.y*.6,sP.y*1.4+t)))-.5)*.24*far(3.,w);`,
+  gQ=sP.xz; gX=dX.xz; gY=dY.xz; vec4 t=tx(tDirt,.5); c=t.rgb*1.2; rN=bump(tDirtN,.5,1.);`,
+  /* bark */ `
+  { float an=atan(n.x,n.z); gQ=vec2(an*.42,sP.y)*vec2(1.,.8); vec3 t3=normalize(vec3(n.z,0.,-n.x)+1e-4); gX=vec2(dot(dX,t3)*.42/.25,dX.y*.8); gY=vec2(dot(dY,t3)*.42/.25,dY.y*.8); vec4 t=tx(tBark,1.); c=t.rgb*1.35; rN=bump(tBarkN,1.,1.3); rA=.45+.55*t.a; rR=.95; }`,
   /* the road. sR = metres across, metres along, paving (0 dirt, 1 granite setts with a gravel shoulder, 2 setts in a village), extra width on each side */ `
   q=sP.xz; float x=sR.x,l=sR.y,e=abs(x),side=x<0.?3.:9.;
   float wob=(s2(vec2(l*.5,side))-.5)*.62+(s2(q*2.6)-.5)*.34; /* */
@@ -79,39 +88,35 @@ vec3 surface(vec3 c){
     vec3 pave=mix(joint,st,mix(.8,top,near_)); if(e<2.01) o=mix(dirt,pave,have);
     edge=mix(edge,sR.z>1.4?2.:2.12+wob*.4,have);
   }
-  if(e>edge) discard; return o;`,
+  if(e>edge) discard;
+  gQ=q; gX=dX.xz; gY=dY.xz; { vec4 dd=tx(tDirt,.55), d2=turned(tDirt,.19); float paved=smoothstep(.02,.4,sR.z)*step(e,2.02); { vec3 dm=vec3(.115,.075,.047); dd.rgb*=dm/max(textureLod(tDirt,q*.55,log2(float(textureSize(tDirt,0).x))-3.5).rgb,vec3(.01)); d2.rgb=mix(d2.rgb,dm*1.4,.6); } vec3 de=dd.rgb*vec3(2.,2.3,2.6)*(.6+.9*d2.rgb/vec3(.19,.13,.085)*.45); de*=mix(.92,1.18,rut)*(1.-.18*lip); vec4 tf=tx(tTurf,.95); de=mix(de,mix(tf.rgb*vec3(1.1,1.15,.85),vec3(.13,.13,.06),.35),gr*smoothstep(-.25,.25,tf.a-.45+gr*.5)*.9); float over=smoothstep(.45,.0,edge-e); de=mix(de,tf.rgb*.95,over*.75*(1.-paved)); rN=mix(bump(tDirtN,.55,1.),bump(tTurfN,.95,1.),max(gr,over)); rA=.62+.38*dd.a;
+    if(sR.z>.01){ vec2 uv=vec2(x*.34,(l+.06*x*x)*.34); vec4 st=textureGrad(tSett,uv,dFdx(uv),dFdy(uv)); float have=smoothstep(.15,.45,sR.z*.55+st.a*.5-.18); vec3 sc=st.rgb*1.2*(.82+.36*s2(q*.5)); sc=mix(sc,sc*vec3(.62,.58,.5),smoothstep(1.55,1.9,e)*.5); sc*=.94+.14*(1.-smoothstep(.15,.5,abs(e-.72))); vec3 sn=textureGrad(tSettN,uv,dFdx(uv),dFdy(uv)).xyz*2.-1.; o=mix(de,sc,have*step(e,2.02+.06*wob)); rN=mix(rN,sn,have); rA=mix(rA,.5+.5*smoothstep(.1,.5,st.a),have); rR=mix(.97,.72,have); } else o=de; }
+  return o;`,
   /* slabs of schist: thin layers on the broken sides, rust and pale lichen on top */ `
-  float near_=far(6.,w); k=1.+(a.y>.6?(s2(q*3.1)-.5)*.34+(s2(q*vec2(9.,21.))-.5)*.34*near_+(s2(q*vec2(34.,71.))-.5)*.4*far(40.,w):(s2(vec2(q.x*3.,sP.y*46.))-.5)*.6*near_);
-  c=mix(c,vec3(.36,.19,.08),smoothstep(.6,.78,s2(q*1.7+50.))*.55); c=mix(c,vec3(.50,.49,.37),smoothstep(.60,.70,s2(q*4.7+20.)*.75+s2(q*21.)*.25)*.7*step(.3,n.y));`];
+  if(a.y<.6){ gQ.y*=1.6; gX.y*=1.6; gY.y*=1.6; } vec4 r1=tx(tRock,1.1); float l0=max(.05,dot(c,vec3(.3,.59,.11))); c=r1.rgb*mix(vec3(1.),c/l0,.35)*(.8+.5*s2(q*2.1)); rN=bump(tRockN,1.1,1.2); rA=.5+.5*r1.a; rR=.88;`,
+  /* painted metal: cars, tractors. Dust settles low down */ `
+  c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,.92)*.72; bool dull=hi<.30; float dust=smoothstep(.75,.15,sP.y)*.55+smoothstep(.45,.8,s2(q*3.))*.12; c=mix(c,vec3(.24,.185,.125),dust*.8); rR=mix(dull?.55:.28,.95,dust); k=1.;`];
 export const CONTOUR = 2.4;
 export const VERGE = { value: new T.Color("#8da158") }; /* the grass on the road follows the season */
-/* what is turned away from the sun is in the shade in any case: asking the shadow map there only draws stripes */
-const SHADE = "#include <shadowmap_pars_fragment>\n#if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0\n#define getShadow(a,b,c,d,e,f) (dot(geometryNormal,directLight.direction)>0.?getShadow(a,b,c,d,e,f)*smoothstep(.0,.14,dot(geometryNormal,directLight.direction)):0.)\n#endif";
-/* a drawn tile of ground that repeats, about three metres wide. grass: turf with straw and olive leaves, otherwise dirt with crumbs and chips. Its middle tone is grey, so that it only changes the colour the land already has */
-function litter(grass) {
-  const S = 1024, v = document.createElement("canvas"); v.width = v.height = S; const g = v.getContext("2d", { willReadFrequently: true }); let n = 0; const r = () => h2(n++ % 9973, 930 + grass + Math.floor(n / 9973)), rgb = (a, k) => `rgb(${a.map(x => Math.round(x * k)).join()})`;
-  g.fillStyle = grass ? "#6d6a4e" : "#806f5a"; g.fillRect(0, 0, S, S);
-  const all = (x, y, m, draw) => { for (const i of [0, -S, S]) for (const j of [0, -S, S]) if (x + i > -m && x + i < S + m && y + j > -m && y + j < S + m) { g.save(); g.translate(x + i, y + j); draw(); g.restore(); } };
-  const blot = (R, col, al) => { const x = r() * S, y = r() * S, a = r() * 3, q = .4 + r() * .6; all(x, y, R, () => { g.rotate(a); g.scale(1, q); g.globalAlpha = al; g.fillStyle = col; g.beginPath(); g.arc(0, 0, R, 0, 7); g.fill(); }); };
-  const chip = (R, col) => { const x = r() * S, y = r() * S, m = 5 + Math.floor(r() * 3), a0 = r() * 6, q = .45 + r() * .5, P = Array.from({ length: m }, (_, i) => { const a = (i + r() * .7) / m * 6.283, k = R * (.65 + r() * .4); return [Math.cos(a) * k, Math.sin(a) * k * q]; }), k = .75 + r() * .5, at = o => { g.beginPath(); P.forEach(p => { const X = p[0] * Math.cos(a0) - p[1] * Math.sin(a0) + o, Y = p[0] * Math.sin(a0) + p[1] * Math.cos(a0) + o; g.lineTo(X, Y); }); g.closePath(); g.fill(); }; all(x, y, R * 2, () => { g.globalAlpha = .6; g.fillStyle = "#1f1812"; at(R * .22 + .8); g.globalAlpha = 1; g.fillStyle = rgb(col, k * 1.18); at(-.7); g.fillStyle = rgb(col, k); at(.4); }); };
-  const blade = (l, w, col, al) => { const x = r() * S, y = r() * S, a = r() * 6.283, b = (r() - .5) * l * .5, k = .7 + r() * .6; all(x, y, l, () => { g.rotate(a); g.globalAlpha = al; g.lineWidth = w; g.lineCap = "round"; g.globalAlpha = al * .4; g.strokeStyle = rgb([44, 40, 26], 1); g.beginPath(); g.moveTo(1, 1.6); g.quadraticCurveTo(l / 2, b + 1.6, l, 1.6); g.stroke(); g.globalAlpha = al; g.strokeStyle = rgb(col, k); g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(l / 2, b, l, 0); g.stroke(); }); };
-  const leaf = col => { const x = r() * S, y = r() * S, a = r() * 6.283, l = 5 + r() * 5, k = .8 + r() * .4; all(x, y, 20, () => { g.rotate(a); g.globalAlpha = .5; g.fillStyle = "#1c1810"; g.beginPath(); g.ellipse(1, 2, l, l * .2, 0, 0, 7); g.fill(); g.globalAlpha = 1; g.fillStyle = rgb(col, k); g.beginPath(); g.ellipse(0, 0, l, l * .17, 0, 0, 7); g.fill(); }); };
-  for (let i = 0; i < 420; i++) blot(8 + r() * 34, r() < .5 ? "#2e2818" : grass ? "#8c8a52" : "#a8906c", .10);
-  const GREEN = [104, 118, 58], STRAW = [186, 164, 112], BROWN = [104, 82, 54], ROCK = [[136, 122, 98], [158, 136, 100], [112, 104, 90], [146, 100, 62]];
-  if (grass) { for (let i = 0; i < 5200; i++) blade(14 + r() * 30, 1.6 + r() * 1.6, r() < .56 ? GREEN : r() < .72 ? STRAW : BROWN, .8); for (let i = 0; i < 700; i++) blade(26 + r() * 44, 1.5 + r(), STRAW, .9); for (let i = 0; i < 60; i++) chip(4 + r() * 9, ROCK[Math.floor(r() * 4)]); for (let i = 0; i < 90; i++) leaf(r() < .5 ? [122, 128, 92] : [120, 88, 52]); }
-  else { for (let i = 0; i < 6500; i++) blot(1.2 + r() * r() * 5, r() < .5 ? "#3d3122" : "#b8a07a", .5); for (let i = 0; i < 850; i++) chip(2.5 + r() * r() * 9, r() < .4 ? [128, 108, 80] : ROCK[Math.floor(r() * 4)]); for (let i = 0; i < 48; i++) chip(12 + r() * 16, ROCK[Math.floor(r() * 4)]); for (let i = 0; i < 520; i++) blade(12 + r() * 40, 1.4 + r(), r() < .7 ? STRAW : BROWN, .85); for (let i = 0; i < 170; i++) leaf(r() < .4 ? [122, 128, 92] : [120, 88, 52]); }
-  const d = g.getImageData(0, 0, S, S).data, mean = [0, 0, 0], o = new Uint8Array(S * S * 4); for (let i = 0; i < d.length; i += 16) for (let j = 0; j < 3; j++) mean[j] += d[i + j]; const N = d.length / 16; for (let i = 0; i < d.length; i += 4) { for (let j = 0; j < 3; j++) o[i + j] = Math.max(0, Math.min(255, 128 * Math.pow(d[i + j] / (mean[j] / N), 1.45))); o[i + 3] = 255; }
-  const t = new T.DataTexture(o, S, S); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = 1006; t.minFilter = 1008; t.generateMipmaps = true; t.anisotropy = 2; t.needsUpdate = true; return t;
-}
+const PICS = { dice: DICE, atlas: ATLAS }; for (const [k, v] of Object.entries(TX)) PICS["t" + k[0].toUpperCase() + k.slice(1)] = v;
+const THROUGHS = lightsThrough("isLeaf");
+/* the pieces of three.js that listen to what surface() has found out */
+const LISTEN = f => f.replace("#include <roughnessmap_fragment>", "float roughnessFactor = rR;").replace("#include <metalnessmap_fragment>", "float metalnessFactor = rM;")
+  .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
+  if( !isLeaf ) { vec3 e0=dFdx(-vViewPosition), e1=dFdy(-vViewPosition), Nn=normal, pa=cross(e1,Nn), pb=cross(Nn,e0), Tt=pa*gX.x+pb*gY.x, Bb=pa*gX.y+pb*gY.y; float dt=max(dot(Tt,Tt),dot(Bb,Bb)); if(dt>0.){ float sc=inversesqrt(dt); normal=normalize(Tt*sc*rN.x+Bb*sc*rN.y+Nn*max(.2,rN.z)); } }`)
+  .replace("#include <lights_fragment_begin>", THROUGHS).replace("#include <aomap_fragment>", "reflectedLight.indirectDiffuse*=rA; reflectedLight.indirectSpecular*=rA*rA;");
 export function textured(m, kind) {
-  const was = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { was && was.call(m, s, r); s.uniforms.dice = DICE; s.vertexShader = s.vertexShader.replace("void main() {", "varying vec3 sP; varying vec3 sN;\nvoid main() {\n sP = position; sN = normal;"); s.fragmentShader = s.fragmentShader.replace("#include <shadowmap_pars_fragment>", SHADE).replace("void main() {", SURFACE.replace("varying vec3 sP;", "#define CONTOUR " + CONTOUR.toFixed(1) + "\nvarying vec3 sP;") + KIND[kind] + "\n  return c*clamp(k,.45,1.5);\n}\nvoid main() {").replace("#include <color_fragment>", "#include <color_fragment>\n diffuseColor.rgb = surface(diffuseColor.rgb);"); };
-  if (kind === 3) { const go = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { go(s, r); /* a fine bright edge towards the light lifts people off the background */ s.fragmentShader = s.fragmentShader.replace("#include <opaque_fragment>", "{ float e = 1. - max(0., dot(normalize(normal), normalize(vViewPosition))); outgoingLight += diffuseColor.rgb * smoothstep(.62, .78, e) * reflectedLight.directDiffuse / max(diffuseColor.rgb, vec3(.05)) * .32; }\n#include <opaque_fragment>"); }; }
-  if (kind === 1) { const go = m.onBeforeCompile, turf = { value: litter(1) }, soil = { value: litter(0) }; m.onBeforeCompile = (s, r) => { go(s, r); s.uniforms.turf = turf; s.uniforms.soil = soil; s.vertexShader = "attribute float grove, sunlit; varying float sG, sL;\n" + s.vertexShader.replace("sP = position;", "sP = position; sG = grove; sL = sunlit;"); /* sL: 0 where a hill stands before the sun */ s.fragmentShader = "varying float sG, sL;\n" + s.fragmentShader.replace("diffuseColor.rgb = surface(diffuseColor.rgb);", "diffuseColor.rgb = surface(diffuseColor.rgb) * mix(vec3(.30, .37, .52), vec3(1.), smoothstep(.25, .75, sL));"); }; }
+  const was = m.onBeforeCompile, leaves = kind === 0; m.onBeforeCompile = (s, r) => { was && was.call(m, s, r); Object.assign(s.uniforms, PICS);
+    s.vertexShader = (leaves ? LEAFV + "\n" : "") + s.vertexShader.replace("void main() {", "varying vec3 sP; varying vec3 sN;\nvoid main() {\n sP = position; sN = normal;" + (leaves ? " vLeaf = leaf;" : ""));
+    /* the ends of leaves tremble a little */ if (leaves) s.vertexShader = s.vertexShader.replace("#include <defaultnormal_vertex>", "#include <defaultnormal_vertex>");
+    s.fragmentShader = LISTEN(s.fragmentShader).replace("void main() {", (leaves ? LEAFF : "") + "\nbool isLeaf = false;\n" + SURFACE.replace("varying vec3 sP;", "#define CONTOUR " + CONTOUR.toFixed(1) + "\nvarying vec3 sP;") + KIND[kind] + "\n  return c*clamp(k,.3,1.6);\n}\nvoid main() {")
+      .replace("#include <color_fragment>", "#include <color_fragment>\n" + (leaves ? " isLeaf = vLeaf.z > .5; if( isLeaf ) { vec4 lf = leafy(); if( lf.a < .45 ) discard; diffuseColor.rgb *= lf.rgb * ( vLeaf.z < 1.5 ? 2.5 : abs( vLeaf.z - 5. ) < .5 ? 1.35 : 3. ); rR = .62; rA = .8; } else" : "") + " diffuseColor.rgb = surface(diffuseColor.rgb);"); if (leaves) s.fragmentShader = s.fragmentShader.replace("#include <normal_fragment_begin>", "#include <normal_fragment_begin>\n if( isLeaf ) normal = normalize( vNormal );"); };
+  if (kind === 1) { const go = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { go(s, r); s.vertexShader = "attribute float grove; varying float sG;\n" + s.vertexShader.replace("sP = position;", "sP = position; sG = grove;"); s.fragmentShader = "varying float sG;\n" + s.fragmentShader; }; }
   if (kind === 6) { const go = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { go(s, r); s.uniforms.uVerge = VERGE; s.uniforms.uGrass = { value: 1 }; s.vertexShader = "attribute vec4 lane; varying vec4 sR;\n" + s.vertexShader.replace("sP = position;", "sP = position; sR = lane;"); s.fragmentShader = "varying vec4 sR; uniform vec3 uVerge; uniform float uGrass;\n" + s.fragmentShader; }; }
   const key = m.customProgramCacheKey ? m.customProgramCacheKey.bind(m) : () => ""; m.customProgramCacheKey = () => key() + "|surface" + kind; return m;
 }
-const plain = o => new T.MeshToonMaterial(Object.assign({ vertexColors: true, gradientMap: steps }, o));
-export const toon = textured(plain(), 0), toon2 = textured(plain({ side: T.DoubleSide }), 0), earth = textured(plain(), 1), stone = textured(plain(), 2), schist = textured(plain(), 7), cloth = textured(plain(), 3), lane = textured(plain({ side: T.DoubleSide }), 6), bark = textured(plain(), 5);
+const plain = o => new T.MeshStandardMaterial(Object.assign({ vertexColors: true, roughness: .9 }, o));
+export const toon = textured(plain(), 0), toon2 = textured(plain({ side: T.DoubleSide }), 0), earth = textured(plain(), 1), stone = textured(plain(), 2), schist = textured(plain(), 7), cloth = textured(plain(), 3), lane = textured(plain({ side: T.DoubleSide }), 6), bark = textured(plain(), 5), paint = textured(plain(), 8);
 /* ---- dry stone walls. One picture of loose stones is worked out once when the game starts: r = how far a stone stands out, g = which stone,
    b and a = where its face looks. The wall itself is flat; the graphics card looks into the picture at a slant, so the joints are really deep.
    The picture covers STONES[0] metres of wall, STONES[1] high, and repeats. ---- */
@@ -142,8 +147,8 @@ export function slab(p, r, col, w, h, d, x, y, z, rx = 0, ry = 0, rz = 0) {
 /* wall: attribute "along" = metres along, metres up, and the direction of the wall on the ground (x, z) */
 export function wallFace() {
   const m = plain(), map = { value: stones() }; m.onBeforeCompile = s => {
-    s.uniforms.uStones = map; s.uniforms.dice = DICE; s.vertexShader = "attribute vec4 along; varying vec4 sA; varying vec3 sP; varying vec3 sN;\n" + s.vertexShader.replace("void main() {", "void main() {\n sP = position; sN = normal; sA = along;");
-    s.fragmentShader = "uniform sampler2D uStones; varying vec4 sA; vec3 wallN = vec3(0., 0., 1.);\n" + SURFACE.replace("vec3 surface(vec3 c){", `vec3 surface(vec3 c){
+    s.uniforms.uStones = map; Object.assign(s.uniforms, PICS); s.vertexShader = "attribute vec4 along; varying vec4 sA; varying vec3 sP; varying vec3 sN;\n" + s.vertexShader.replace("void main() {", "void main() {\n sP = position; sN = normal; sA = along;");
+    s.fragmentShader = "uniform sampler2D uStones; varying vec4 sA; vec3 wallN = vec3(0., 0., 1.); const bool isLeaf = false;\n" + SURFACE.replace("vec3 surface(vec3 c){", `vec3 surface(vec3 c){
       vec3 T3=normalize(vec3(sA.z,0.,sA.w)),N3=normalize(sN),V=cameraPosition-sP; float dist=length(V); V/=dist; vec2 size=vec2(${STONES[0].toFixed(2)},${STONES[1].toFixed(2)}),uv=sA.xy/size,gx=dFdx(uv),gy=dFdy(uv);
       /* two looks into the wall along the line of sight are enough for joints that look deep: this wall can fill the whole screen, so every look counts */
       float deep=.11*(1.-smoothstep(10.,24.,dist))*smoothstep(.08,.55,dot(V,N3)); if(deep>.004){ vec2 go=-vec2(dot(V,T3),V.y)/max(dot(V,N3),.5)*deep/size; float h=textureGrad(uStones,uv,gx,gy).r; vec2 u1=uv+go*(1.-h); h=.5*(h+textureGrad(uStones,u1,gx,gy).r); uv+=go*(1.-h); }
@@ -159,34 +164,48 @@ export function wallFace() {
       /* lichen in pale spots, moss in the joints and low down */
       st=mix(st,vec3(.50,.49,.37),smoothstep(.64,.72,s2(p*4.3+70.)*.75+s2(p*19.)*.25)*.75*smoothstep(.35,.6,t.r));
       float mo=smoothstep(.60,.68,s2(p*.8+20.)+.14*(1.-sA.y/size.y))*(1.-.6*smoothstep(.5,.75,t.r)); st=mix(st,vec3(.21,.24,.08),mo*.6);
-      float joint=smoothstep(.02,.5,t.r); return c*st*k*shade*mix(.2,1.,joint);
+      float joint=smoothstep(.02,.5,t.r); { vec2 rp=p*.8+vec2(id*7.3,id*3.1); vec3 rk=textureGrad(tRock,rp,gx*size*.8,gy*size*.8).rgb; float rh=textureGrad(tRock,rp,gx*size*.8,gy*size*.8).a; st=mix(st*.62,rk*st/max(.08,dot(st,vec3(.3,.59,.11)))*1.05,.72*near_+.25); vec3 rb=textureGrad(tRockN,rp,gx*size*.8,gy*size*.8).xyz*2.-1.; wallN=normalize(wallN+(T3*rb.x+vec3(0.,1.,0.)*rb.y)*.7*near_); rA=mix(.35,1.,joint)*(.6+.4*rh); }
+      rR=.9; return c*st*k*shade*mix(.2,1.,joint);
     }
-    vec3 unused(vec3 c){`) + "return c*k;}\n" + s.fragmentShader.replace("#include <color_fragment>", "#include <color_fragment>\n diffuseColor.rgb = surface(diffuseColor.rgb);").replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n normal = normalize((viewMatrix * vec4(wallN, 0.)).xyz);");
+    vec3 unused(vec3 c){`) + "return c*k;}\n" + s.fragmentShader.replace("#include <color_fragment>", "#include <color_fragment>\n diffuseColor.rgb = surface(diffuseColor.rgb);").replace("#include <roughnessmap_fragment>", "float roughnessFactor = rR;").replace("#include <aomap_fragment>", "reflectedLight.indirectDiffuse*=rA; reflectedLight.indirectSpecular*=rA*rA;").replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n normal = normalize((viewMatrix * vec4(wallN, 0.)).xyz);");
   }; m.customProgramCacheKey = () => "wall"; return m;
 }
 export const ink = new T.MeshBasicMaterial({ color: 0x241d19, side: T.BackSide });
 ink.color.setHex(0x3a2c2a); ink.visible = false; /* the ink line is switched off: the light parts things from each other */
-export const glow = new T.MeshBasicMaterial({ color: 0x33424f });   /* windows: dark by day, warm at night */
+export const glow = new T.MeshStandardMaterial({ color: 0x10161b, roughness: .06, metalness: 0, emissive: 0xffb860, emissiveIntensity: 0 });   /* windows: glass that mirrors the sky by day, warm light at night */
 export const lamp = new T.MeshBasicMaterial({ color: 0xffe9a6 });   /* headlights: soft cream by day, bright warm glow at night */
 export const tail = new T.MeshBasicMaterial({ color: 0xa82e24 });   /* taillights: dark red by day, glowing ruby at night */
-const C = new T.Color(), M = new T.Matrix4(), N = new T.Matrix4(), V = new T.Vector3(), E = new T.Euler();
+const C = new T.Color(), C1 = new T.Color(), H1 = {}, M = new T.Matrix4(), N = new T.Matrix4(), V = new T.Vector3(), V1 = new T.Vector3(), V2 = new T.Vector3(), V3 = new T.Vector3(), E = new T.Euler();
 
 /* a pile of coloured shapes that becomes one mesh */
 export class Pile {
-  constructor() { this.p = []; this.c = []; this.off = [0, 0, 0]; this.ry = 0; }
+  constructor() { this.p = []; this.c = []; this.l = null; this.off = [0, 0, 0]; this.ry = 0; }
   at(x, y, z, ry = 0) { this.off = [x, y, z]; this.ry = ry; return this; }
   add(g, col, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, jit = 0) {
     const q = g.index ? g.toNonIndexed() : g, a = q.attributes.position; M.makeRotationFromEuler(E.set(rx, ry, rz)); M.setPosition(x, y, z); N.makeRotationY(this.ry); N.setPosition(...this.off); M.premultiply(N); C.set(col); const j = jit ? 1 + (h2(this.p.length % 977, 5) - .5) * jit * .7 : 1;
-    for (let i = 0; i < a.count; i++) { V.set(a.getX(i), a.getY(i), a.getZ(i)).applyMatrix4(M); this.p.push(V.x, V.y, V.z); this.c.push(C.r * j, C.g * j, C.b * j); } return this;
+    for (let i = 0; i < a.count; i++) { V.set(a.getX(i), a.getY(i), a.getZ(i)).applyMatrix4(M); this.p.push(V.x, V.y, V.z); this.c.push(C.r * j, C.g * j, C.b * j); } if (this.l) this.even(); return this;
   }
   box(w, h, d, col, x, y, z, ry = 0, rx = 0, rz = 0) { return this.add(new T.BoxGeometry(w, h, d), col, x, y, z, rx, ry, rz); }
   cyl(a, b, h, n, col, x, y, z, rx = 0, rz = 0) { return this.add(new T.CylinderGeometry(a, b, h, n), col, x, y, z, rx, 0, rz); }
-  ball(r, col, x, y, z, sx = 1, sy = 1, sz = 1, d = 1) { const g = new T.IcosahedronGeometry(r, d); g.scale(sx, sy, sz); return this.add(g, col, x, y, z); }
-  tri(pts, col) { C.set(col); N.makeRotationY(this.ry); N.setPosition(...this.off); for (const p of pts) { V.set(...p).applyMatrix4(N); this.p.push(V.x, V.y, V.z); this.c.push(C.r, C.g, C.b); } return this; }
+  ball(r, col, x, y, z, sx = 1, sy = 1, sz = 1, d = 1) { /* a green ball is meant to be leaves */ const q = C1.set(col).getHSL(H1); if (r > .09 && q.h > .16 && q.h < .42 && q.s > .12 && q.l > .1 && q.l < .75) return this.crown(r > .8 ? LEAF.broad : LEAF.shrub, col, x, y, z, r * sx, r * sy, r * sz, r > .5 ? 105 : r > .2 ? 34 : 14, r * (r > .5 ? .62 : .95), -.8, Math.round(x * 9 + z * 7));
+    const g = new T.IcosahedronGeometry(r, d); g.scale(sx, sy, sz); return this.add(g, col, x, y, z); }
+  tri(pts, col) { C.set(col); N.makeRotationY(this.ry); N.setPosition(...this.off); for (const p of pts) { V.set(...p).applyMatrix4(N); this.p.push(V.x, V.y, V.z); this.c.push(C.r, C.g, C.b); } if (this.l) this.even(); return this; }
+  even() { while (this.l.length < this.p.length) this.l.push(0); while (this.n.length < this.p.length) this.n.push(0); }
+  /* one twig: the picture k of the atlas, from (x, y, z) in the direction d, s metres long. n: which way is out of the crown, so that light falls on the crown as a whole */
+  leaf(k, col, x, y, z, d, s, n, roll = 0, wide = 1) {
+    if (!this.l) { this.l = []; this.n = []; this.even(); } N.makeRotationY(this.ry); N.setPosition(...this.off); C.set(col); const a = V1.set(...d).normalize(), b = V2.set(...n).cross(a); if (b.lengthSq() < 1e-4) b.set(a.y, a.z, a.x).cross(a); b.normalize().applyAxisAngle(a, roll); const w = s * .5 * wide, q = [[0, -1], [1, -1], [1, 1], [0, 1]].map(([u, v]) => [x + a.x * u * s + b.x * v * w, y + a.y * u * s + b.y * v * w, z + a.z * u * s + b.z * v * w, u, v * .5 + .5]), m = V3.set(...n).normalize().transformDirection(N), nx = m.x, ny = m.y, nz = m.z;
+    for (const i of [0, 1, 2, 0, 2, 3, 2, 1, 0, 3, 2, 0]) { const e = q[i]; V.set(e[0], e[1], e[2]).applyMatrix4(N); this.p.push(V.x, V.y, V.z); this.c.push(C.r, C.g, C.b); this.l.push(e[3], e[4], k + 1); this.n.push(nx, ny, nz); } return this;
+  }
+  /* a crown: n twigs around a middle, size rx, ry, rz. low: how far down it goes (-1 all round) */
+  crown(k, col, x, y, z, rx, ry, rz, n, s, low = -.5, seed = 1) {
+    const base = new T.Color(col), c = new T.Color(); for (let i = 0; i < n; i++) { const r = j => h2(i * 7 + j, seed * 31 + 941), v = low + (1 - low) * (i + .5) / n, a = i * 2.39996 + r(1), h = Math.sqrt(Math.max(0, 1 - v * v)), f = .35 + .55 * Math.sqrt(r(2)), X = Math.cos(a) * h, Z = Math.sin(a) * h; c.copy(base).multiplyScalar((.55 + .55 * f + .18 * v) * (.82 + .36 * r(3)));
+      this.leaf(k, c, x + X * rx * f, y + v * ry * f, z + Z * rz * f, [X + (r(4) - .5) * 1.1, v + (r(5) - .5) * .9 + .1, Z + (r(6) - .5) * 1.1], s * (.75 + .5 * r(7)), [X, v + .35, Z], r(8) * 3.14); } return this;
+  }
   /* a roof with two slopes, ridge along x */
   roof(w, h, d, col, x, y, z, ry = 0) { const a = w / 2, b = d / 2, o = this.off, r = this.ry; const s = Math.sin(r), c = Math.cos(r); this.off = [o[0] + x * c + z * s, o[1] + y, o[2] - x * s + z * c]; this.ry = r + ry; const q = (p, k, l, m) => this.tri([p, k, l], col).tri([p, l, m], col);
     q([-a, 0, b], [a, 0, b], [a, h, 0], [-a, h, 0]); q([a, 0, -b], [-a, 0, -b], [-a, h, 0], [a, h, 0]); this.tri([[a, 0, b], [a, 0, -b], [a, h, 0]], "#efe3cf").tri([[-a, 0, -b], [-a, 0, b], [-a, h, 0]], "#efe3cf"); q([-a, 0, -b], [a, 0, -b], [a, 0, b], [-a, 0, b]); this.off = o; this.ry = r; return this; }
-  geo(flat = true) { const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(new Float32Array(this.p), 3)); g.setAttribute("color", new T.BufferAttribute(new Float32Array(this.c), 3)); g.computeVertexNormals(); round(g); return g; }
+  geo(flat = true) { const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(new Float32Array(this.p), 3)); g.setAttribute("color", new T.BufferAttribute(new Float32Array(this.c), 3)); g.computeVertexNormals(); round(g);
+    if (this.l) { this.even(); g.setAttribute("leaf", new T.BufferAttribute(new Float32Array(this.l), 3)); const n = g.attributes.normal.array; for (let i = 0; i < this.l.length; i += 3) if (this.l[i + 2]) { n[i] = this.n[i]; n[i + 1] = this.n[i + 1]; n[i + 2] = this.n[i + 2]; } } return g; }
 }
 /* round things look round: where two faces of the same shape meet at less than about 48 degrees, the light runs smoothly over the edge */
 function round(g) {
@@ -201,18 +220,20 @@ export function hull(g, w = .06) {
   const p = new Float32Array(a.count * 3); for (let i = 0; i < a.count; i++) { const v = m.get(k(i)), l = Math.hypot(...v) || 1; p[i * 3] = a.getX(i) + v[0] / l * w; p[i * 3 + 1] = a.getY(i) + v[1] / l * w; p[i * 3 + 2] = a.getZ(i) + v[2] / l * w; }
   const o = new T.BufferGeometry(); o.setAttribute("position", new T.BufferAttribute(p, 3)); return o;
 }
-export function mesh(pile, line = .05, shadow = true, mat = toon) { const g = pile.geo(), o = new T.Mesh(g, mat); o.castShadow = shadow; o.receiveShadow = true; return o; }
+/* what things are made of that are being built right now: vehicle() turns it to painted metal */
+let stuff = null;
+export function mesh(pile, line = .05, shadow = true, mat = stuff || toon) { const g = pile.geo(), o = new T.Mesh(g, mat); if (pile.l) o.customDepthMaterial = leafDepth; o.castShadow = shadow; o.receiveShadow = true; return o; }
 
 /* the same, but cut into squares of the map, so that only the squares in front of you are drawn */
 export function spread(pile, line = .05, shadow = true, mat = toon, cell = 36) {
-  const g = new T.Group(), m = new Map(), p = pile.p, c = pile.c; g.userData.lots = 1; for (let i = 0; i < p.length; i += 9) { const k = Math.round((p[i] + p[i + 3] + p[i + 6]) / 3 / cell) * 999 + Math.round((p[i + 2] + p[i + 5] + p[i + 8]) / 3 / cell); let q = m.get(k); if (!q) m.set(k, q = new Pile()); for (let j = i; j < i + 9; j++) { q.p.push(p[j]); q.c.push(c[j]); } }
+  const g = new T.Group(), m = new Map(), p = pile.p, c = pile.c; g.userData.lots = 1; for (let i = 0; i < p.length; i += 9) { const k = Math.round((p[i] + p[i + 3] + p[i + 6]) / 3 / cell) * 999 + Math.round((p[i + 2] + p[i + 5] + p[i + 8]) / 3 / cell); let q = m.get(k); if (!q) { m.set(k, q = new Pile()); if (pile.l) { q.l = []; q.n = []; } } for (let j = i; j < i + 9; j++) { q.p.push(p[j]); q.c.push(c[j]); if (pile.l) { q.l.push(pile.l[j] || 0); q.n.push(pile.n[j] || 0); } } }
   for (const q of m.values()) g.add(mesh(q, line, shadow, mat)); return g;
 }
 /* cuts a big finished mesh into such squares. The first one stays in o, the others hang on it, so showing, hiding and moving o works as before */
 export function chop(o, cell = 36) {
   const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry, p = g.attributes.position.array, m = new Map(); for (let i = 0; i < p.length; i += 9) { const k = Math.round((p[i] + p[i + 3] + p[i + 6]) / 3 / cell) * 999 + Math.round((p[i + 2] + p[i + 5] + p[i + 8]) / 3 / cell); m.has(k) ? m.get(k).push(i / 3) : m.set(k, [i / 3]); }
   if (m.size < 2) return; let first = true; for (const l of m.values()) { const q = new T.BufferGeometry(); for (const n in g.attributes) { const a = g.attributes[n], z = a.itemSize, out = new a.array.constructor(l.length * 3 * z); l.forEach((v, i) => out.set(a.array.subarray(v * z, (v + 3) * z), i * 3 * z)); q.setAttribute(n, new T.BufferAttribute(out, z, a.normalized)); }
-    if (first) { o.geometry = q; first = false; } else { const c = new T.Mesh(q, o.material); c.castShadow = o.castShadow; c.receiveShadow = o.receiveShadow; c.renderOrder = o.renderOrder; o.add(c); } }
+    if (first) { o.geometry = q; first = false; } else { const c = new T.Mesh(q, o.material); c.castShadow = o.castShadow; c.receiveShadow = o.receiveShadow; c.renderOrder = o.renderOrder; c.customDepthMaterial = o.customDepthMaterial; o.add(c); } }
 }
 /* many copies of one thing, also square by square. at: [x, z] of copy i, set: puts copy i into place j of a mesh */
 export function scatter(geo, mat, at, set, cell = 55) { const g = new T.Group(), m = new Map(); g.userData.lots = 1; at.forEach((q, i) => { const k = Math.round(q[0] / cell) * 999 + Math.round(q[1] / cell); m.has(k) ? m.get(k).push(i) : m.set(k, [i]); }); for (const l of m.values()) { const o = new T.InstancedMesh(geo, mat, l.length); l.forEach((i, j) => set(o, i, j)); g.add(o); } return g; }
@@ -237,9 +258,9 @@ export const pole = () => mesh(new Pile().cyl(.035, .045, 3.2, 5, "#c49a5e", 0, 
 /* a hoe, and wild broom: a sheaf of thin green rods full of yellow flowers */
 export const hoe = () => mesh(new Pile().cyl(.024, .028, 1.25, 6, "#b98a50", 0, .6, 0).box(.2, .035, .3, "#6f757b", 0, 1.2, .14).box(.07, .1, .07, "#4c5157", 0, 1.2, 0), .014);
 /* lite: for further away, a third of the twigs and those thicker */
-export function giesta(lite) { const p = new Pile(), big = lite ? 1.9 : 1; for (let i = 0; i < 40; i += lite ? 3 : 1) { const a = i * 2.4, r = .06 + .4 * h2(i, 301), t = .1 + r * 1.25 * (.6 + .5 * h2(i, 302)), l = 1 + .75 * h2(i, 303) - r * .5, x = Math.cos(a), z = Math.sin(a), sx = Math.sin(t) * l, sy = Math.cos(t) * l; p.add(new T.ConeGeometry(.02 * big, l, 3, 1, true), ["#566d34", "#66803a", "#47602e"][i % 3], x * (r + sx / 2), sy / 2, z * (r + sx / 2), t * z, 0, -t * x); for (let k = 0; k < (lite ? 4 : 6); k++) { const q = .42 + k * (lite ? .15 : .1) + h2(i * 5 + k, 304) * .06; p.add(new T.SphereGeometry((.03 + .02 * h2(i + k, 305)) * big, 3, 2), ["#e3bb2a", "#f0d048", "#cfa526"][k % 3], x * (r + sx * q) + (h2(i, k + 306) - .5) * .15, sy * q, z * (r + sx * q) + (h2(k, i + 307) - .5) * .15, i, k * 2, 0); } } return p.geo(); }
-/* a wild little shrub: pointed sprigs in all directions, dark inside */
-export function shrub(p, x, y, z, s, col, n = 120) { const C = new T.Color(col), c = new T.Color(); p.ball(s * .46, c.copy(C).multiplyScalar(.45), x, y + s * .34, z, 1.05, .72, 1, 1); for (let i = 0; i < n; i++) { const a = i * 2.4 + h2(i, 931) * .5, e = Math.acos(1 - (i + .5) / n * 1.05), l = s * (.2 + .26 * h2(i, 932)), k = s * (.42 + .26 * h2(i, 933)), X = Math.sin(e) * Math.cos(a), Y = Math.cos(e), Z = Math.sin(e) * Math.sin(a), g = new T.ConeGeometry(s * (.05 + .035 * h2(i, 934)), l, 3, 1, true); g.applyQuaternion(new T.Quaternion().setFromUnitVectors(V.set(0, 1, 0), new T.Vector3(X + h2(i, 936) - .5, Y + .3 + (h2(i, 937) - .5) * .6, Z + h2(i, 938) - .5).normalize())); p.add(g, c.copy(C).multiplyScalar(.7 + .55 * h2(i, 935) + .15 * Y), x + X * k, y + s * .3 + Y * k * .72, z + Z * k); } return p; }
+export function giesta(lite) { const p = new Pile(), n = lite ? 16 : 54; for (let i = 0; i < n; i++) { const a = i * 2.4, q = h2(i, 302), t = .12 + .62 * q, r = .05 + .22 * h2(i, 301), x = Math.cos(a), z = Math.sin(a); p.leaf(LEAF.broom, C.setScalar(.75 + .4 * h2(i, 303)).getHex(), x * r, -.04, z * r, [x * Math.sin(t), Math.cos(t), z * Math.sin(t)], (1.05 + .55 * h2(i, 304)) * (lite ? 1.15 : 1), [x, .7, z], h2(i, 305) * 3.14, lite ? .95 : .62); } return p.geo(); }
+/* a wild shrub of the hillside: rock rose, heather, young holm oak */
+export function shrub(p, x, y, z, s, col, n = 60) { const id = lot(x, z), k = [LEAF.shrub, LEAF.cypress, LEAF.shrub, LEAF.broad][id % 4]; return p.crown(k, new T.Color(col).lerp(C.set("#6e7a48"), .25).multiplyScalar(1.05), x, y + s * .30, z, .62 * s, .52 * s, .62 * s, Math.min(n, 56), .52 * s, -.35, id); }
 /* a stake with a ribbon: here is room for a tree */
 export const stake = () => new Pile().cyl(.035, .045, 1.25, 5, "#d9b77c", 0, .6, 0).box(.13, .13, .13, "#fffaf0", 0, 1.12, 0).box(.32, .11, .02, "#e0452f", .2, 1.12, 0, .3).geo();
 export const yoke = () => { const g = new T.Group(); g.add(mesh(new Pile().box(2.1, .08, .1, "#a5753f", 0, 0, 0), .02)); g.userData.b = [-.95, -.62, .62, .95].map(x => { const b = bucket(.21); b.add(mesh(new Pile().cyl(.012, .012, .5, 4, "#cdbb94", 0, .72, 0), 0, false)); b.position.set(x, -.95, 0); g.add(b); return b; }); return g; };
@@ -257,7 +278,7 @@ const LIFT1 = .06, END1 = .38, DOWN = .43, AT2 = .65, LIFT2 = .71, END2 = .9, FO
 const CORNER = [0, NC - 1, NC * NZ, NN - 1], INWARD = [4 * NC + 4, 4 * NC + NC - 5, NC * (NZ - 4) + 4, NC * (NZ - 4) + NC - 5], /* how far each knot may ever be from each corner, along the cloth, round the slit */ SPAN = CORNER.map(c => Float32Array.from({ length: NN }, (_, o) => { const at = i => { const e = i % NC, k = e > HALF ? e - 1 : e; return [(k / NX - .5) * WIDE, Math.floor(i / NC) / NZ * LONG - UPHILL, e > HALF ? 1 : -1]; }, [a, b, s] = at(c), [x, z, t] = at(o), cut = s !== t && a !== x && b + (z - b) * (a / (a - x)) < 0; return 1.02 * (cut ? Math.hypot(a, b) + Math.hypot(x, z) : Math.hypot(a - x, b - z)); })), GS = .14, GA = -8, GB = -6, GX = 115, GZ = 136, FLAT = 8, OH = .042;
 export class Net {
   constructor() {
-    if (!weave) { const c = document.createElement("canvas"), W = 1024, H = 1240; c.width = W; c.height = H; const x = c.getContext("2d"); x.fillStyle = "rgba(70,138,102,.5)"; x.fillRect(0, 0, W, H); for (let i = 0; i <= 118; i++) { x.strokeStyle = i % 8 ? "rgba(44,106,76,.85)" : "rgba(28,80,56,1)"; x.lineWidth = i % 8 ? 1.9 : 3.2; const q = i * 10.5; x.beginPath(); if (q < W) { x.moveTo(q, 0); x.lineTo(q, H); } x.moveTo(0, q); x.lineTo(W, q); x.stroke(); } x.strokeStyle = "#1d5138"; x.lineWidth = 18; x.strokeRect(6, 6, W - 12, H - 12); weave = new T.MeshLambertMaterial({ map: new T.CanvasTexture(c), transparent: true, side: T.DoubleSide, depthWrite: false }); weave.map.colorSpace = T.SRGBColorSpace; weave.map.anisotropy = 8;
+    if (!weave) { const c = document.createElement("canvas"), W = 1024, H = 1240; c.width = W; c.height = H; const x = c.getContext("2d"); x.fillStyle = "rgba(70,138,102,.5)"; x.fillRect(0, 0, W, H); for (let i = 0; i <= 118; i++) { x.strokeStyle = i % 8 ? "rgba(44,106,76,.85)" : "rgba(28,80,56,1)"; x.lineWidth = i % 8 ? 1.9 : 3.2; const q = i * 10.5; x.beginPath(); if (q < W) { x.moveTo(q, 0); x.lineTo(q, H); } x.moveTo(0, q); x.lineTo(W, q); x.stroke(); } x.strokeStyle = "#1d5138"; x.lineWidth = 18; x.strokeRect(6, 6, W - 12, H - 12); weave = new T.MeshStandardMaterial({ roughness: .7, map: new T.CanvasTexture(c), transparent: true, side: T.DoubleSide, depthWrite: false }); weave.map.colorSpace = T.SRGBColorSpace; weave.map.anisotropy = 8;
       /* which knots hang together: neighbours, and one diagonal in every mesh */
       ties = []; const at = (j, e) => j * NC + e; for (let j = 0; j <= NZ; j++) for (let e = 0; e < NC; e++) { const seam = e === HALF; if (e < NC - 1 && !(seam && j < SLIT)) ties.push(at(j, e), at(j, e + 1)); if (j < NZ) ties.push(at(j, e), at(j + 1, e)); if (j < NZ && e < NC - 1 && !seam) ties.push(at(j + (e + j) % 2, e), at(j + 1 - (e + j) % 2, e + 1)); } ties = new Uint16Array(ties); }
     const g = new T.BufferGeometry(), F = () => new Float32Array(NN), uv = new Float32Array(NN * 2), ix = []; this.A = F(); this.B = F();
@@ -503,7 +524,7 @@ export function sport(v = 0) {
   lights(g, [[.34, .1, -.55, .66, 2.01]], lamp); lights(g, [[.4, .1, -.5, .7, -2.01]], tail);
   g.userData = axle(g, [[-.74, 1.25, 1], [.74, 1.25, 1], [-.74, -1.2, 0], [.74, -1.2, 0]], .34, .26, "#d5d5d5"); return g;
 }
-export const vehicle = (k, v = 0) => ({ tractor, ape, pickup, van, truck, jeep, sport, banger }[k] || van)(v);
+export const vehicle = (k, v = 0) => { stuff = paint; try { return ({ tractor, ape, pickup, van, truck, jeep, sport, banger }[k] || van)(v); } finally { stuff = null; } };
 /* the picking robot: tracks, a round white body, two eyes, and a long arm that grips a branch */
 export function robot() {
   const g = new T.Group(), W = "#f1f3f1", O = "#e2762c", d = "#2c3036", p = new Pile(); for (const s of [-1, 1]) p.box(.26, .34, 1.15, d, s * .42, .22, 0).cyl(.17, .17, .27, 10, d, s * .42, .22, .57, 0, Math.PI / 2).cyl(.17, .17, .27, 10, d, s * .42, .22, -.57, 0, Math.PI / 2).box(.28, .1, .7, O, s * .42, .42, 0);
@@ -519,7 +540,8 @@ export function drone() {
 }
 /* boxes of bottles that can stand on anything */
 export const bottles = n => crate(n);
-export function car(v) { const g = new T.Group(), c = ["#d9d3c4", "#a43d32", "#50708c", "#e0b84e", "#58725a"][v % 5], p = new Pile().box(1.2, .5, 2.4, c, 0, .62, 0).box(1.04, .46, 1.2, "#2d3e4a", 0, 1.08, -.1).box(1.06, .08, 1.1, c, 0, 1.34, -.1); g.add(mesh(p, .04)); g.add(new T.Mesh(new Pile().box(.18, .12, .06, "#fff", -.42, .64, 1.21).box(.18, .12, .06, "#fff", .42, .64, 1.21).geo(), lamp)); g.add(new T.Mesh(new Pile().box(.18, .11, .06, "#fff", -.42, .64, -1.21).box(.18, .11, .06, "#fff", .42, .64, -1.21).geo(), tail)); const wh = [], st = []; for (const q of [[-.56, .75, 1], [.56, .75, 1], [-.56, -.75, 0], [.56, -.75, 0]]) { const piv = new T.Group(); piv.position.set(q[0], .28, q[1]); const o = wheel(.28, .18, "#c9c9c9"); piv.add(o); g.add(piv); wh.push([o, .28]); if (q[2]) st.push(piv); } g.userData = { wheels: wh, steer: st }; return g; }
+export function car(v) { stuff = paint; try { return car_(v); } finally { stuff = null; } }
+function car_(v) { const g = new T.Group(), c = ["#d9d3c4", "#a43d32", "#50708c", "#e0b84e", "#58725a"][v % 5], p = new Pile().box(1.2, .5, 2.4, c, 0, .62, 0).box(1.04, .46, 1.2, "#2d3e4a", 0, 1.08, -.1).box(1.06, .08, 1.1, c, 0, 1.34, -.1); g.add(mesh(p, .04)); g.add(new T.Mesh(new Pile().box(.18, .12, .06, "#fff", -.42, .64, 1.21).box(.18, .12, .06, "#fff", .42, .64, 1.21).geo(), lamp)); g.add(new T.Mesh(new Pile().box(.18, .11, .06, "#fff", -.42, .64, -1.21).box(.18, .11, .06, "#fff", .42, .64, -1.21).geo(), tail)); const wh = [], st = []; for (const q of [[-.56, .75, 1], [.56, .75, 1], [-.56, -.75, 0], [.56, -.75, 0]]) { const piv = new T.Group(); piv.position.set(q[0], .28, q[1]); const o = wheel(.28, .18, "#c9c9c9"); piv.add(o); g.add(piv); wh.push([o, .28]); if (q[2]) st.push(piv); } g.userData = { wheels: wh, steer: st }; return g; }
 export function cell() { return mesh(new Pile().box(.075, .16, .024, "#2b2f36", 0, 0, 0).box(.058, .1, .006, "#a9d3dc", 0, .018, -.014), .008, false); }
 export function bicycle() { const g = new T.Group(); for (const z of [-.55, .55]) { const w = new T.Mesh(new T.TorusGeometry(.36, .035, 5, 16), new T.MeshBasicMaterial({ color: 0x2a2a2e })); w.rotation.y = Math.PI / 2; w.position.set(0, .38, z); g.add(w); } g.add(mesh(new Pile().box(.05, .05, 1, "#a8432f", 0, .72, 0).box(.05, .5, .05, "#a8432f", 0, .6, -.2).box(.05, .6, .05, "#a8432f", 0, .72, .5).box(.6, .05, .05, "#3b3430", 0, 1.02, .5).box(.18, .06, .26, "#3b2f28", 0, .88, -.24), .02)); return g; }
 
@@ -649,21 +671,21 @@ export function signpost(boards) {
   });
   p.at(0, 0, 0); g.add(mesh(p, .02)); return g;
 }
+const lot = (x, z) => Math.floor(h2(Math.round(x * 3), Math.round(z * 3)) * 9999);
 export function cypress(p, x, y, z, s) {
-  p.cyl(.11 * s, .17 * s, .9 * s, 5, "#6b5a49", x, y + .4 * s, z);
-  p.add(new T.ConeGeometry(.78 * s, 2.6 * s, 7), "#35452f", x, y + 2.0 * s, z, 0, .2, 0, .14)
-   .add(new T.ConeGeometry(.64 * s, 2.5 * s, 7), "#3f5138", x, y + 3.4 * s, z, 0, 1.1, 0, .14)
-   .add(new T.ConeGeometry(.42 * s, 2.1 * s, 7), "#4a5d40", x, y + 4.7 * s, z, 0, 2.2, 0, .12);
+  const id = lot(x, z), H = 6.1 * s, W = .62 * s; p.cyl(.09 * s, .15 * s, 1.1 * s, 6, "#6b5a49", x, y + .5 * s, z);
+  p.cyl(W * .12, W * .62, H * .8, 7, "#1d2a18", x, y + .5 * s + H * .42, z);
+  for (let i = 0; i < 150; i++) { const f = (i + .5) / 150, a = i * 2.39996 + id, r = W * Math.pow(Math.sin(Math.PI * Math.pow(.06 + f * .94, .62)), .8) * (.72 + .3 * h2(i, id)), X = Math.cos(a), Z = Math.sin(a), v = .6 + .55 * h2(i, id + 3); p.leaf(LEAF.cypress, C.set("#4b5f3c").multiplyScalar(v).getHex(), x + X * r * .55, y + .45 * s + f * H * .97, z + Z * r * .55, [X * .42, 1, Z * .42], s * (.62 + .3 * h2(i, id + 5)), [X, .3, Z], (h2(i, id + 7) - .5) * .9, .8); }
 }
-/* one clump of leaves: a ball with bumps, so that crowns have a ragged edge */
-function puff(p, r, c, x, y, z, w = 1, h = .85, t = 0) { const g = new T.IcosahedronGeometry(r, 2), a = g.attributes.position; for (let i = 0; i < a.count; i++) { const X = a.getX(i) / r, Y = a.getY(i) / r, Z = a.getZ(i) / r, k = 1 + .17 * Math.sin(X * 5.1 + t) * Math.sin(Z * 5.7 + t * 1.7) + .1 * Math.sin(Y * 7 + X * 4 + t * 2.3); a.setXYZ(i, X * r * k * w, Y * r * k * h, Z * r * k * w); } p.add(g, c, x, y, z, 0, 0, 0, .22); }
 export function pine(p, x, y, z, s) {
-  const lean = (h2(Math.round(x), Math.round(z)) - .5) * .16;
-  p.cyl(.13 * s, .22 * s, 3.1 * s, 6, "#7b5a42", x, y + 1.45 * s, z, lean, -lean * .7)
-   .cyl(.08 * s, .12 * s, 1.1 * s, 5, "#7b5a42", x + .35 * s, y + 2.7 * s, z + .15 * s, .25, -.55);
-  const t = h2(Math.round(x), Math.round(z) + 5) * 6; puff(p, 1.05 * s, "#4a5a36", x, y + 3.4 * s, z, 1.25, .62, t); for (let i = 0; i < 5; i++) { const a = t + i * 1.257, r = (.92 + .2 * Math.sin(i * 2.6 + t)) * s; puff(p, (.74 + .14 * Math.sin(i * 4.1 + t)) * s, ["#57683e", "#465635", "#627146"][i % 3], x + Math.cos(a) * r, y + (3.28 + .22 * Math.sin(i * 3.3 + t)) * s, z + Math.sin(a) * r, 1.12, .66, a); }
+  /* a stone pine: bare leaning trunk, a few limbs, a wide flat crown */
+  const id = lot(x, z), r = i => h2(i, id + 11), lean = (r(1) - .5) * .5 * s, le2 = (r(2) - .5) * .5 * s, H = (3.4 + 1.3 * r(3)) * s, B = "#7a5236", seg = (a, b, r0, r1) => { const d = V1.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]), l = d.length(), g = new T.CylinderGeometry(r1, r0, l * 1.03, 6, 1, true); g.applyQuaternion(new T.Quaternion().setFromUnitVectors(V2.set(0, 1, 0), d.normalize())); p.add(g, B, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); };
+  const at = f => [x + lean * f * f, y - .2 + H * f, z + le2 * f * f]; for (let i = 0; i < 4; i++) seg(at(i / 4), at((i + 1) / 4), (.21 - .03 * i) * s, (.18 - .03 * i) * s); const t = at(.86), n = 5; const top = at(1);
+  for (let i = 0; i < n; i++) { const a = i / n * 6.283 + r(4) * 6, d = (1.15 + .5 * r(i + 20)) * s, e = [t[0] + Math.cos(a) * d, top[1] + (.25 + .3 * r(i + 30)) * s, t[2] + Math.sin(a) * d]; seg(t, e, .075 * s, .04 * s); p.crown(LEAF.pine, ["#5c6f3e", "#54663a", "#677845"][i % 3], e[0], e[1] + .1 * s, e[2], 1.05 * s, .55 * s, 1.05 * s, 34, .95 * s, -.3, id + i); }
+  p.crown(LEAF.pine, "#667846", top[0], top[1] + .5 * s, top[2], 1.25 * s, .6 * s, 1.25 * s, 44, 1 * s, -.2, id + 9);
 }
-export function bush(p, x, y, z, s, c) { for (let i = 0; i < 4; i++) { const a = i * 2.1 + x * 7, r = i ? .42 * s : 0, q = (i ? .34 : .5) * s; puff(p, q * 1.1, c, x + Math.cos(a) * r, y + q * .55, z + Math.sin(a) * r, 1, .85, a); } }
+/* a bush, or the crown of a small tree when it hangs higher */
+export function bush(p, x, y, z, s, c) { const id = lot(x, z); p.crown(id % 3 ? LEAF.shrub : LEAF.broad, c, x, y + .42 * s, z, .72 * s, .55 * s, .72 * s, 46, .62 * s, -.45, id); }
 export function boulder(p, x, y, z, s) {
   const cols = ["#a89878", "#8d7c5e", "#b8a683"];
   p.add(new T.IcosahedronGeometry(.75 * s, 1), cols[Math.abs(Math.round(x + z)) % 3], x, y + .28 * s, z, .2, h2(x, z) * 6, .15, .24);

@@ -1,6 +1,6 @@
 /* Olival: the shape of the land, with no drawing in it. One unit is about a metre and a half.
    x runs east, z runs south (towards the river and the viewer), heights go up. The simulation and the pictures both use this file. */
-import { plan, flow, slotNow, holdOf } from "./land.js?v=113";
+import { plan, flow, slotNow, holdOf } from "./land.js?v=114";
 export const X0 = -245, X1 = 430, Z0 = -195, Z1 = 185;
 
 export function h2(i, j) { const n = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return n - Math.floor(n); }
@@ -26,7 +26,7 @@ export const MOVE = { village: L ? L.vil : still, city: L ? L.city : still, mill
 const by = (m, x, z, ...r) => [x + MOVE[m][0], z + MOVE[m][1], ...r];
 
 /* ---- the river: a wide, sweeping Douro bend along the south and up the east before the city ---- */
-const RIVER = L ? L.river : [[-310, 44], [-255, 56], [-200, 68], [-145, 70], [-90, 64], [-35, 68], [20, 72], [75, 68], [125, 60], [154, 42], [170, 16], [170, -18], [178, -56], [192, -92], [202, -135], [196, -175], [204, -230]];
+export const RIVER = L ? L.river : [[-310, 44], [-255, 56], [-200, 68], [-145, 70], [-90, 64], [-35, 68], [20, 72], [75, 68], [125, 60], [154, 42], [170, 16], [170, -18], [178, -56], [192, -92], [202, -135], [196, -175], [204, -230]];
 function near(path, x, z) {
   let best = 1e9, at = 0, k = 0;
   for (let i = 0; i < path.length - 1; i++) {
