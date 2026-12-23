@@ -1,12 +1,13 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.min.js?v=111";
-import * as D from "./models.js?v=111";
-import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, WALL, wallFoot, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=111";
-import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=111";
-import * as M from "./people.js?v=111";
-import { donkey, trot } from "./donkey.js?v=111";
-import { Room, ROOMS } from "./rooms.js?v=111";
-import { BigTree, farTree, N, U } from "./bigtree.js?v=111";
+import * as T from "./three.full.js?v=112";
+import * as D from "./models.js?v=112";
+import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, WALL, wallFoot, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=112";
+import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=112";
+import * as M from "./people.js?v=112";
+import { donkey, trot } from "./donkey.js?v=112";
+import { Room, ROOMS } from "./rooms.js?v=112";
+import { lagarLight } from "./lagar.js?v=112";
+import { BigTree, farTree, N, U } from "./bigtree.js?v=112";
 const groundAt = height, PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = 600; /* olives drawn on a full tree: far away, and within the render distance */
 /* There are no settings for the picture (Samuel, 2026-12-23): it has every pixel of the screen and should run at 60 a second. Sun shadows everywhere */
@@ -828,7 +829,7 @@ export class World {
     this.sun.intensity = lerp(.38 + .54 * moonLit, 3.55, day); this.sky.intensity = lerp(.62, 1.22, day);
     this.sky.color.set("#6a86c2").lerp(b.set("#b4ccf6"), day); this.sky.groundColor.set("#222b3e").lerp(b.set("#75684a"), day);
     this.fill.intensity = lerp(.18, .34, day); this.fill.color.set("#4c69a6").lerp(b.set("#9ec4ee"), day); this.fill.position.set(-active.x * 60, 32, -active.z * 60);
-    D.glow.color.set("#ffd06c").lerp(b.set("#324554"), day);
+    lagarLight(day); D.glow.color.set("#ffd06c").lerp(b.set("#324554"), day);
     D.lamp.color.set("#fff6cc").lerp(b.set("#e5d7a4"), day * .75);
     D.tail.color.set("#ff3b28").lerp(b.set("#992820"), day * .8);
     const hr = this.rooms && this.rooms.house;

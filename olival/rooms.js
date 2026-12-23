@@ -1,26 +1,11 @@
 /* Olival: buildings you can walk into. Every wall is a separate piece, so that the ones between you and the camera can
    step aside, like in a doll's house. Each room has somebody behind the counter. */
-import * as T from "./three.min.js?v=111";
-import * as D from "./models.js?v=111";
-import { h2, height, PLACE } from "./map.js?v=111";
+import * as T from "./three.full.js?v=112";
+import * as D from "./models.js?v=112";
+import { presser, LEGS } from "./lagar.js?v=112";
+import { h2, height, PLACE } from "./map.js?v=112";
 
 const PI = Math.PI, WOOD = "#a5753f", DARK = "#7a5634", STEEL = "#cfd3d2";
-
-/* ---- the press: a stone mill that crushes, and a screw press that squeezes ---- */
-export function presser() {
-  const g = new T.Group(), p = new D.Pile();
-  p.cyl(1.35, 1.45, .75, 18, "#b7ab93", 0, .38, 0).cyl(1.18, 1.18, .04, 18, "#5b5138", 0, .77, 0).cyl(.1, .12, 1.9, 8, DARK, 0, 1.6, 0);
-  p.box(1.9, .34, 1.5, "#b7ab93", 2.9, .17, 0).box(.2, 2.9, .24, DARK, 2.1, 1.45, 0).box(.2, 2.9, .24, DARK, 3.7, 1.45, 0).box(2, .34, .4, DARK, 2.9, 2.85, 0).cyl(.78, .82, .16, 16, STEEL, 2.9, .44, 0).box(.16, .1, .5, STEEL, 2.9, .42, .92, 0, .25); g.add(D.mesh(p, .03));
-  const mill = new T.Group(); mill.position.y = 1.33; const stones = [-1, 1].map(s => { const w = new T.Group(); w.position.x = s * .68; w.add(D.mesh(new D.Pile().cyl(.56, .56, .32, 16, "#cdbfa6", 0, 0, 0, 0, PI / 2).box(.34, .18, .9, "#a89a84", 0, 0, 0).box(.34, .9, .18, "#a89a84", 0, 0, 0), .025)); mill.add(w); return w; }); mill.add(D.mesh(new D.Pile().box(2.6, .1, .1, DARK, 0, 0, 0), .02)); g.add(mill);
-  const mats = new T.Group(); mats.position.set(2.9, .52, 0); const m = new D.Pile(); for (let i = 0; i < 9; i++) m.cyl(.6, .6, .13, 14, i % 2 ? "#8a7a4a" : "#a08c58", 0, .08 + i * .16, 0).cyl(.55, .55, .04, 14, "#33291f", 0, .16 + i * .16, 0); mats.add(D.mesh(m, .02)); g.add(mats);
-  const ram = new T.Group(); ram.add(D.mesh(new D.Pile().cyl(.66, .66, .14, 14, "#5a5a5a", 0, .07, 0).cyl(.12, .12, 1.7, 10, "#8d9698", 0, .95, 0), .025)); const wheel = new T.Group(); wheel.position.y = 1.55; const w = new D.Pile(); w.box(1.9, .1, .1, WOOD, 0, 0, 0).box(.1, .1, 1.9, WOOD, 0, 0, 0); for (let i = 0; i < 16; i++) { const a = i / 16 * 2 * PI; w.box(.4, .1, .1, WOOD, Math.cos(a) * .95, 0, Math.sin(a) * .95, -a + PI / 2); } wheel.add(D.mesh(w, .02)); ram.add(wheel); ram.position.set(2.9, 2, 0); g.add(ram);
-  const vat = new D.Pile().cyl(.36, .3, .56, 12, STEEL, 2.9, .28, 1.38); g.add(D.mesh(vat, .025)); const oil = new T.Mesh(new T.CylinderGeometry(.32, .32, .03, 14), new T.MeshBasicMaterial({ color: "#c8b428" })), jet = new T.Mesh(new T.CylinderGeometry(.035, .03, .4, 7), oil.material); oil.position.set(2.9, .1, 1.38); jet.position.set(2.9, .42, 1.24); jet.visible = false;
-  /* diegetic crushed olives sitting in the granite trough whenever olives wait to be pressed */
-  const olp = new D.Pile(); for (let i = 0; i < 18; i++) { const a = i * .35, r = .45 + (i % 3) * .25; olp.ball(.11, ["#26202a", "#1d191f", "#455228"][i % 3], Math.cos(a) * r, .82, Math.sin(a) * r, 1.2, .75, 1.1, 0); }
-  const trough = D.mesh(olp, 0, false); trough.visible = false; g.add(oil, jet, trough);
-  /* k: how fast the stones go; f: pressure from 0 to 1; done: how far the batch is; kgF/oilF: diegetic hopper & vat levels */
-  g.userData = { set(dt, k, f, done, flow, kgF = 0, oilF = 0) { mill.rotation.y += dt * k * 2.6; for (const s of stones) s.rotation.x += dt * k * 3.4; const h = 1 - .42 * Math.max(f * .35, done); mats.scale.y = h; ram.position.y = .54 + 1.44 * h; wheel.rotation.y = -ram.position.y * 14; jet.visible = flow > .03; jet.scale.set(.5 + flow, 1, .5 + flow); const lvl = Math.max(done, oilF); oil.visible = lvl > .02; oil.position.y = .1 + .42 * lvl; trough.visible = kgF > .02; trough.scale.set(1, .4 + .8 * Math.min(1, kgF), 1); } }; g.userData.set(0, 0, 0, 0, 0); return g;
-}
 
 /* ---- furniture ---- */
 const shelf = (p, x, z, w, ry = 0, n = 3) => { p.at(p.gx + x, p.gy, p.gz + z, ry); p.box(w, .06, .42, WOOD, 0, .1, 0).box(.06, .5 * n + .5, .42, DARK, -w / 2, (.5 * n + .5) / 2, 0).box(.06, .5 * n + .5, .42, DARK, w / 2, (.5 * n + .5) / 2, 0); for (let k = 0; k < n; k++) { const y = .45 + k * .52; p.box(w, .05, .42, WOOD, 0, y, 0); const kind = p.mixed ? Math.floor(h2(k, Math.round(x * 5 + z * 7)) * 4) : 0;
@@ -32,11 +17,11 @@ const tank = (p, x, z, r = .62, h = 2.4) => p.cyl(r, r, h, 14, STEEL, x, h / 2 +
 
 /* what stands inside. x to the right, z towards the door. Returns the places you cannot walk through: [x, z, half width, half depth] */
 const INSIDE = {
-  mill(p, g) { counter(p, 2.5, -.9, 2.2); shelf(p, 2.7, -2.9, 2.6); p.box(1.3, .7, .05, "#f3ebdc", 2.4, 2.3, -3.18); const m = presser(); m.position.set(-2.6, .12, -1.3); g.add(m); g.userData.press = m; return [[2.5, -.9, 1.2, .4], [2.7, -2.9, 1.4, .3], [-2.6, -1.3, 1.45, 1.4], [.3, -1.3, 1.1, .8]]; },
+  mill(p, g) { counter(p, 2.5, -.9, 2.2); shelf(p, 2.7, -2.9, 2.6); p.box(1.3, .7, .05, "#f3ebdc", 2.4, 2.3, -3.18); const m = presser(); m.position.set(-2.6, .12, -1.3); g.add(m); g.userData.press = m; return [[2.5, -.9, 1.2, .4], [2.7, -2.9, 1.4, .3], [-2.6, -1.3, 1.45, 1.4], [.3, -1.3, 1.1, .8], ...LEGS.map(([x, z, a, b]) => [x - 2.6, z - 1.3, a, b])]; },
   coop(p) { counter(p, 0, -.6, 3.4, "#5e8a5a"); for (let i = 0; i < 6; i++) tank(p, -4.9 + i * 1.95, -3.1, .74, 2.7); p.box(4.6, .1, .8, "#33343a", 3.5, .8, 1).box(.1, .8, .7, "#5f7480", 1.5, .4, 1).box(.1, .8, .7, "#5f7480", 5.5, .4, 1); for (let i = 0; i < 4; i++) p.ball(.3, "#29232c", 1.9 + i * 1.05, .95, 1, 1.4, .5, 1, 0); return [[0, -.6, 1.8, .4], [0, -3.1, 5.8, .8], [3.5, 1, 2.3, .45]]; },
   super(p) { p.mixed = 1; for (const x of [-4.6, -2.4]) shelf(p, x, -.6, 3.6, PI / 2, 3); shelf(p, .2, -3.4, 5, 0, 4); shelf(p, 4.6, -3.4, 3, 0, 4); counter(p, 2.6, .6, 2.6, "#c9382b"); p.box(.5, .3, .4, "#33343a", 3.1, 1.17, .6).box(1.7, 1.7, .7, "#e9f0f0", 5.4, .85, -1).box(1.5, .5, .1, "#79aebb", 5.4, 1.2, -.63); return [[-4.6, -.6, .3, 1.8], [-2.4, -.6, .3, 1.8], [.2, -3.4, 2.5, .3], [4.6, -3.4, 1.5, .3], [2.6, .6, 1.4, .4], [5.4, -1, .9, .4]]; },
   city(p) { shelf(p, -1.9, -2.6, 3.4, 0, 4); shelf(p, 1.9, -2.6, 3.4, 0, 4); shelf(p, -3.6, .2, 2.8, PI / 2, 4); counter(p, .6, -.9, 3, "#2f5d92"); p.cyl(.4, .36, 1, 12, DARK, 3, .5, 1.6).cyl(.42, .42, .08, 12, "#5a4326", 3, .75, 1.6).cyl(.42, .42, .08, 12, "#5a4326", 3, .25, 1.6); return [[0, -2.6, 3.7, .3], [-3.6, .2, .3, 1.4], [.6, -.9, 1.6, .4], [3, 1.6, .4, .4]]; },
-  own(p, g) { for (let i = 0; i < 2; i++) tank(p, 3.1, -2 + i * 1.4, .56, 2); const m = presser(); m.position.set(-2.1, .12, -1); g.add(m); g.userData.press = m; return [[3.1, -1.3, .6, 1.3], [-2.1, -1, 1.45, 1.4], [.8, -1, 1.1, .8]]; },
+  own(p, g) { for (let i = 0; i < 2; i++) tank(p, 3.1, -2 + i * 1.4, .56, 2); const m = presser(); m.position.set(-2.1, .12, -1); g.add(m); g.userData.press = m; return [[3.1, -1.3, .6, 1.3], [-2.1, -1, 1.45, 1.4], [.8, -1, 1.1, .8], ...LEGS.map(([x, z, a, b]) => [x - 2.1, z - 1, a, b])]; },
   house(p, g) {
     /* the bed */ p.box(1.7, .3, 2.3, DARK, 2.7, .25, -1.5).box(1.6, .22, 2.2, "#fffaf0", 2.7, .5, -1.5).box(1.66, .12, 1.45, "#2f5d92", 2.7, .62, -1.12).box(1.66, .02, .16, "#fffaf0", 2.7, .69, -.75).box(1.2, .16, .4, "#fffaf0", 2.7, .69, -2.25).box(1.7, .95, .1, DARK, 2.7, .55, -2.62).box(.5, .5, .4, WOOD, 1.45, .25, -2.5).cyl(.05, .07, .22, 6, "#e2c35a", 1.45, .61, -2.5).cyl(.15, .2, .2, 8, "#fff2cc", 1.45, .8, -2.5);
     /* the fireplace, a pot over glowing embers */ p.box(1.7, 1.2, .7, "#efe3cf", -2.6, .6, -2.55).box(1, .8, .1, "#2b2420", -2.6, .45, -2.18).box(1.9, .12, .85, DARK, -2.6, 1.25, -2.5).box(1.1, 2.2, .5, "#efe3cf", -2.6, 2.4, -2.65).cyl(.26, .2, .3, 9, "#3a3a3e", -2.6, .42, -2.1).cyl(.07, .07, .25, 6, "#55702f", -3.2, 1.43, -2.4).cyl(.1, .07, .16, 7, "#3f6d9a", -2.1, 1.39, -2.4);

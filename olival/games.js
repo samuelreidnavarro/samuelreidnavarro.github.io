@@ -1,38 +1,9 @@
-/* Olival: two pieces of work you can do yourself. Pressing: keep the stones turning, then hold the pressure.
-   Selling: people come to your stall, make an offer, and you decide how far you go. */
-import * as M from "./people.js?v=111";
-import { VIL, height } from "./map.js?v=111";
-import { both, kb } from "./input.js?v=111";
+/* Olival: a piece of work you can do yourself, selling (pressing is in lagar.js): people come to your stall, make an offer, and you decide how far you go. */
+import * as M from "./people.js?v=112";
+import { VIL, height } from "./map.js?v=112";
+import { both, kb } from "./input.js?v=112";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], half = x => Math.round(x * 2) / 2;
-
-/* ---- at the press ---- */
-export function pressing(c, k, body) {
-  const { S, W, play, eur, btn } = c, room = W.rooms[k === "own" ? "own" : "mill"], P = room.press.userData, [mx, mz] = [room.press.position.x, room.press.position.z], tall = W.w < W.h;
-  const g = { body, k: "press", phase: "grind", t: 0, v: .25, f: 0, good: [0, 0], burst: 0, hold: false, kg: 0, fast: false };
-  const place = (lx, lz, tx, tz) => { const [x, z] = room.world(lx, lz), [ax, az] = room.world(tx, tz); body.position.set(x, room.y + .05, z); body.rotation.set(0, Math.atan2(ax - x, az - z), 0); body.userData.left = [x, z]; };
-  const shot = (lx, ly, lz, ax, ay, az) => { const a = room.world(lx, lz), b = room.world(ax, az); W.shot = { ...(W.shot || {}), from: [a[0], room.y + ly, a[1]], at: [b[0], room.y + ay, b[1]], room: room.id }; };
-  function begin() { Object.assign(g, { phase: "grind", t: 0, v: .25, f: 0, good: [0, 0], burst: 0, hold: false, ui: "", kg: Math.min(60, S.s.press[k].kg), out: null }); /* you stopped halfway: the mats and the screw are as you left them */ const was = S.s.press[k].mine; if (was) Object.assign(g, { phase: was.p, t: was.t, good: [...was.g] }); room.busy = true; /* nobody else stands in your way */ W.alone = o => room.holds(o.position.x, o.position.z, .6); place(mx - .2, mz + 2, mx, mz); shot(mx + .6, 3.1, mz + (tall ? 8.6 : 6.6), mx + .15, tall ? .5 : 1, mz); if (g.phase === "press") atScrew(); }
-  const atScrew = () => { place(mx + 1.55, mz + 1.15, mx + 2.9, mz); shot(mx + 3.5, 2.7, mz + (tall ? 8 : 6), mx + 2.7, tall ? .7 : 1.25, mz); };
-  const band = () => g.phase === "grind" ? [.62, .13] : [.4 + .36 * clamp(g.t / 13, 0, 1) + .09 * Math.sin(g.t * 1.25) + .04 * Math.sin(g.t * 2.9), .105 - .03 * clamp(g.t / 16, 0, 1)];
-  g.down = () => { g.hold = true; if (g.phase === "grind") { g.v = Math.min(1, g.v + .15); play("knock"); } }; g.up = () => { g.hold = false; };
-  g.step = (dt, t) => {
-    if (g.phase === "done") { P.set(dt, 0, .2, 1, 0); M.pose(body, M.stand(t, body), Math.min(1, dt * 8)); return; } g.t += dt; const [m, w] = band(), x = g.phase === "grind" ? g.v : g.f, inside = Math.abs(x - m) < w;
-    if (g.phase === "grind") {
-      g.v *= Math.exp(-dt * .62); g.good[0] += inside ? dt / 10 : 0; P.set(dt, g.v * 1.6, 0, 0, 0); const p = M.toil(body, t * (.6 + g.v)); M.pose(body, p, Math.min(1, dt * 9)); g.snd = (g.snd || 0) - dt * g.v; if (g.snd < 0) { g.snd = .4; play("grind"); }
-      if (g.t > 10) { g.phase = "press"; g.t = 0; g.hold = false; atScrew(); play("press"); }
-    } else {
-      if (g.burst > 0) { g.burst -= dt; g.f = Math.max(0, g.f - dt * 1.6); } else { g.f = clamp(g.f + (g.hold ? .44 : -.36) * dt, 0, 1); if (g.f > .985) { g.burst = 1.3; g.oops = (g.oops || 0) + 1; play("whack"); c.say("A mat burst. Too much pressure."); } }
-      g.good[1] += inside ? dt / 16 : 0; P.set(dt, 0, g.f, clamp(g.t / 16, 0, 1) * .98, g.burst > 0 ? 0 : inside ? 1 : g.f * .45); const p = M.toil(body, t * (g.hold ? 1.5 : .2)); p[11] += .32; p[14] += .32; M.pose(body, p, Math.min(1, dt * 9)); if (g.hold && (g.snd = (g.snd || 0) - dt) < 0) { g.snd = .36; play("creak"); }
-      if (g.t > 16) { const s = clamp(.34 * Math.min(1, g.good[0] / .75) + .66 * Math.min(1, g.good[1] / .72) - (g.oops || 0) * .06, 0, 1); g.score = s; g.out = S.pressBy(k, 60, s); g.oops = 0; g.phase = "done"; delete S.s.press[k].mine; W.beat = 0; play("award"); }
-    } g.draw();
-  };
-  g.draw = () => {
-    const el = c.el, m = S.s.press[k]; if (g.ui !== g.phase) { g.ui = g.phase; const o = g.out; el.innerHTML = g.phase === "done" ? (o ? `<div><b>${o.l.toFixed(1)} litres, ${S.acid(o.q).toFixed(1)}% acidity (${S.grade(o.q)})</b></div><p>From ${Math.round(o.kg)} kg of olives. ${o.all >= o.plain ? `You got ${Math.round((o.all / o.plain - 1) * 100)}% more out of them than usual.` : `${Math.round((1 - o.all / o.plain) * 100)}% less than usual. Stay in the green part.`}${k === "own" ? "" : ` He keeps ${Math.round(S.cut(k) * 50)}%.`} ${g.score > .85 ? "Nobody could do it better." : ""}</p><div class="row2">${m.kg >= 4 ? btn("pressmore", `Press ${Math.round(Math.min(60, m.kg))} kg more`) : ""}${btn("stopjoin", "Done", m.kg >= 4 ? "quiet" : "")}</div>` : "") : `<div><b>${g.phase === "grind" ? both("Tap to keep the stones turning", `Press ${kb("Space")} again and again to keep the stones turning`) : both("Hold to screw the press down, let go to ease it", `Hold ${kb("Space")} to screw the press down, let go to ease it`)}</b><span id="jn">${Math.round(g.kg)} kg</span></div><div class="gauge" id="jgbox"><i id="jg"></i><u id="jn2"></u></div><i class="bar"><u id="jb"></u></i><div class="row2">${btn("stopjoin", "Stop", "quiet")}</div>`; }
-    if (g.phase === "done") return; const [b, w] = band(), x = g.phase === "grind" ? g.v : g.f, q = c.$("jg"), n = c.$("jn2"), box = c.$("jgbox"); q.style.left = (b - w) * 100 + "%"; q.style.width = w * 200 + "%"; n.style.left = x * 100 + "%"; n.classList.toggle("in", Math.abs(x - b) < w); if (box) box.classList.toggle("hot", g.phase === "press" && x > .84); c.$("jb").style.width = g.t / (g.phase === "grind" ? 10 : 16) * 100 + "%";
-  };
-  g.more = begin; g.end = () => { if (g.phase !== "done") S.s.press[k].mine = { p: g.phase, t: g.t, g: [...g.good] }; room.busy = false; W.shot = null; W.alone = null; }; begin(); return g;
-}
 
 /* ---- behind the stall ---- */
 const WHO = [

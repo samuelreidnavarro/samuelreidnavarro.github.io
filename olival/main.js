@@ -1,24 +1,25 @@
 /* Olival: the clock, the fingers and the panels. The farm is in sim.js, the picture in world.js. */
-import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB, STAMINA, BOT } from "./sim.js?v=111";
-import { World } from "./world.js?v=111";
-import { TER, PLACE, STOP, VIL, level, slot, height, riverAt, inCity, inWest, along, onRoad, LANE, LAND, newLand } from "./map.js?v=111";
-import { U } from "./bigtree.js?v=111";
-import * as M from "./people.js?v=111";
-import { donkey } from "./donkey.js?v=111";
-import * as D from "./models.js?v=111";
-import * as T from "./three.min.js?v=111";
-import { walker, moodWord } from "./walk.js?v=111";
-import { chart, NAMES } from "./chart.js?v=111";
-import { music } from "./music.js?v=111";
-import { by, both, kb } from "./input.js?v=111";
-import { phone } from "./phone.js?v=111";
-import { report } from "./report.js?v=111";
-import { sky } from "./sky.js?v=111";
-import { pressing, selling } from "./games.js?v=111";
+import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB, STAMINA, BOT } from "./sim.js?v=112";
+import { World } from "./world.js?v=112";
+import { TER, PLACE, STOP, VIL, level, slot, height, riverAt, inCity, inWest, along, onRoad, LANE, LAND, newLand } from "./map.js?v=112";
+import { U } from "./bigtree.js?v=112";
+import * as M from "./people.js?v=112";
+import { donkey } from "./donkey.js?v=112";
+import * as D from "./models.js?v=112";
+import * as T from "./three.full.js?v=112";
+import { walker, moodWord } from "./walk.js?v=112";
+import { chart, NAMES } from "./chart.js?v=112";
+import { music } from "./music.js?v=112";
+import { by, both, kb } from "./input.js?v=112";
+import { phone } from "./phone.js?v=112";
+import { report } from "./report.js?v=112";
+import { sky } from "./sky.js?v=112";
+import { selling } from "./games.js?v=112";
+import { pressing } from "./lagar.js?v=112";
 
-import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=111";
+import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=112";
 
-import * as cloud from "./cloud.js?v=111";
+import * as cloud from "./cloud.js?v=112";
 /* two farms: the free one, and the story of João Ribeiro */ const FARM = slotNow();
 const $ = id => document.getElementById(id), KEY = holdOf(FARM), eur = (x, d) => { const a = Math.abs(x), n = d === undefined ? (a < 100 ? 2 : 0) : d; return (x < 0 ? "−" : "") + "€" + a.toLocaleString("en", { minimumFractionDigits: n, maximumFractionDigits: n }); }, kg = x => Math.round(x) + " kg", li = x => (x < 10 ? x.toFixed(1) : Math.round(x)) + " L", pc = x => Math.round(x * 100) + "%", esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
 await cloud.begin(); /* with a code the farm may come from another device */
@@ -265,7 +266,7 @@ function joining(dt) {
 }
 const knows = {}; /* what you have done once needs no explanation any more */
 /* on a wide, low screen the picture moves down below the panel */
-const fits = () => { const el = $("join"); W.panel = W.w > W.h && W.h < 620 ? el.offsetTop + el.offsetHeight : 0; };
+const fits = () => { const el = $("join"); W.panel = !(join && join.k === "press") && W.w > W.h && W.h < 620 ? el.offsetTop + el.offsetHeight : 0; };
 function joinUI() {
   const j = join; if (!j) return; const el = $("join"); if (j.k !== "tree") { j.draw(); fits(); return; }
   const beat = j.phase === "beat" || j.phase === "lay", b = W.big, now = !b ? 0 : b.count(0) * j.unit, bare = beat && b && now < 1.5, key = [j.phase, knows.beat, knows.pull, S.s.combs, S.can(COMB), bare, j.pick].join(); if (j.ui !== key) {
@@ -337,8 +338,8 @@ const up = e => { if (grips.has(e.pointerId)) return letGo(e.pointerId); if (!jo
 cv.addEventListener("wheel", e => { e.preventDefault(); if (!join) return (above.on ? above : walk).wheel(e); if (join.k === "tree") zoom(Math.exp(e.deltaY * (e.ctrlKey ? .01 : .0012)), e.offsetX, e.offsetY); }, { passive: false }); cv.addEventListener("contextmenu", e => e.preventDefault());
 const held = {}; addEventListener("keydown", e => {
   if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || e.ctrlKey || e.metaKey || e.altKey || resting || story.scene) return; const k = e.key.toLowerCase(); if (k === "m" && !join && !walk.talk) return map.show(!map.open); if (k === "escape") { if (map.open) return map.show(false); if (join) return endJoin(); if (cell.open) return cell.show(false); if (open) return tab(""); if (above.on && !walk.talk) return above.show(false); } if (map.open) return; if (k === "t" && !join && !walk.talk && S.s.phone) return cell.show(!cell.open); if (k === "g" && !join && !walk.talk && S.s.sky) return above.show(!above.on); if (above.on && !walk.talk && !join) { if (above.key(e, true)) return e.preventDefault(); } else if (!join && !open && !cell.open && walk.key(e, true)) { e.preventDefault(); return; }
-  held[k] = 1; if (k === " " && join && join.k === "tree" && !e.repeat && e.target.tagName !== "BUTTON") hit(...(join.xy || [W.w / 2, W.h / 2])); if ((k === " " && join || k === "p") && e.target.tagName !== "BUTTON") { e.preventDefault(); if (join && join.k === "press") { if (!e.repeat) join.down(); } else if (!join) { speed = speed ? 0 : 1; ui(true); } } else if ((k === "tab" || k === "n") && !join && !walk.talk) { e.preventDefault(); tab(open ? "" : "farm"); } else if (join && join.k === "market" && /^[1-4]$/.test(k)) { const b = $("join").querySelectorAll(".hag button")[+k - 1]; if (b && !b.disabled) b.click(); } });
-addEventListener("keyup", e => { above.key(e, false); walk.key(e, false); if (e.key === " " && join && join.up) join.up(); delete held[e.key.toLowerCase()]; }); addEventListener("blur", () => { for (const k in held) delete held[k]; walk.clear(); above.clear(); });
+  held[k] = 1; if (k === " " && join && join.k === "tree" && !e.repeat && e.target.tagName !== "BUTTON") hit(...(join.xy || [W.w / 2, W.h / 2])); if ((k === " " && join || k === "e" && join && join.k === "press" || k === "p") && e.target.tagName !== "BUTTON") { e.preventDefault(); if (join && join.k === "press") { if (!e.repeat) join.down(); } else if (!join) { speed = speed ? 0 : 1; ui(true); } } else if ((k === "tab" || k === "n") && !join && !walk.talk) { e.preventDefault(); tab(open ? "" : "farm"); } else if (join && join.k === "market" && /^[1-4]$/.test(k)) { const b = $("join").querySelectorAll(".hag button")[+k - 1]; if (b && !b.disabled) b.click(); } });
+addEventListener("keyup", e => { above.key(e, false); walk.key(e, false); if (/^[ e]$/i.test(e.key) && join && join.up) join.up(); delete held[e.key.toLowerCase()]; }); addEventListener("blur", () => { for (const k in held) delete held[k]; if (join && join.k === "press") join.up(); walk.clear(); above.clear(); });
 function keys(dt) { if (!join || join.k !== "tree") return; const x = (held.arrowleft || held.a ? 1 : 0) - (held.arrowright || held.d ? 1 : 0), y = (held.arrowup || held.w ? 1 : 0) - (held.arrowdown || held.s ? 1 : 0); if (x || y) spin(x * 420 * dt, y * 300 * dt); }
 
 /* ---- the small signs over places, and the olive pop-up over the tree in front of you ---- */
