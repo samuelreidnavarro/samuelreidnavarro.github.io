@@ -4,11 +4,14 @@
   var ac = null, out = null, bus = null, S = { on: true, music: false, mat: 0 }, strings = {}, timer = 0, beat = 0, next = 0, mel = 69, away = false, born = 0;
   function start() { try { var p = ac.resume(); if (p && p.catch) p.catch(function () { }); } catch (e) { /* the next tap tries again */ } }
   /* iPhone: after another app was in front, the sound can stay dead although it says "running" (WebKit bugs 263627 and 276687).
-     Only a new sound system helps for certain, and it may only be made while a finger lifts. What was painted is kept. */
+     Only a new sound system helps for certain. It must be made in a click: a finger lifted from the picture does not count on the iPhone, so a game can set
+     S.onback and show something to tap. What was painted is kept. */
   var APPLE = /iP(hone|ad|od)/.test(navigator.userAgent) || /Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1;
-  function renew() { var old = ac; away = false; ac = null; air = null; last = {}; next = 0; cupsOn = []; try { var p = old.close(); if (p && p.catch) p.catch(function () { }); } catch (e) { /* already gone */ } ready(); }
-  function back() { if (!ac || document.hidden || !(S.on || S.music)) return; start(); var a = ac, t = a.currentTime; setTimeout(function () { if (ac === a && !document.hidden && (a.state !== "running" || a.currentTime === t)) away = true; }, 600); }
-  function tapped() { if (ac && (S.on || S.music)) { if (away) renew(); else if (ac.state !== "running") start(); } }
+  function renew() { var old = ac; away = false; ac = null; air = null; last = {}; next = 0; cupsOn = []; try { var p = old.close(); if (p && p.catch) p.catch(function () { }); } catch (e) { /* already gone */ } ready(); check(); }
+  /* does the clock of the sound really go? */
+  function check(stuck) { var a = ac, t = a.currentTime; setTimeout(function () { if (ac === a && !document.hidden && (a.state !== "running" || a.currentTime === t)) { away = true; if (stuck) stuck(); } }, 700); }
+  function back() { if (!ac || document.hidden || !(S.on || S.music)) return; if (APPLE && S.onback) return S.onback(); start(); check(S.onback); }
+  function tapped(e) { if (ac && (S.on || S.music)) { if (away && e.type !== "touchend") renew(); else if (ac.state !== "running") start(); } }
   ["touchend", "click", "keydown"].forEach(function (n) { addEventListener(n, tapped, { capture: true, passive: true }); });
   addEventListener("pageshow", function (e) { if (e.persisted) { away = away || APPLE; back(); } });
   /* for music.js: the sound system of now (a new number after it was made anew) and a way in */

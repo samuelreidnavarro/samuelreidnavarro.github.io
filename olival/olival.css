@@ -256,3 +256,4 @@ select[data-j] { display: block; margin-left: auto; margin-bottom: 4px; } select
 @keyframes press { 0%, 100% { transform: scale(1.15); } 45%, 75% { transform: scale(.82); } }
 @keyframes pinch { from { transform: translateX(calc(var(--s, 1) * 22px)); } to { transform: translateX(calc(var(--s, 1) * 62px)); } }
 @keyframes twist { from { transform: rotate(-35deg) translateX(calc(var(--s, 1) * 44px)); } to { transform: rotate(45deg) translateX(calc(var(--s, 1) * 44px)); } }
+#again { position: fixed; inset: 0; z-index: 60; width: 100%; border: 0; padding: 20px; display: grid; place-items: center; background: rgba(20, 18, 28, .62); } #again[hidden] { display: none; } #again span { padding: 16px 24px; background: var(--paper); border: 2px solid var(--ink); border-radius: 14px; font-size: 20px; font-weight: 700; }
