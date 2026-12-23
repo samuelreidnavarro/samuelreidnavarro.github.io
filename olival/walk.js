@@ -1,11 +1,11 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.min.js?v=52";
-import * as M from "./people.js?v=52";
-import * as D from "./models.js?v=52";
-import { keepers } from "./npc.js?v=52";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground } from "./map.js?v=52";
-import { JOBS, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=52";
+import * as T from "./three.min.js?v=53";
+import * as M from "./people.js?v=53";
+import * as D from "./models.js?v=53";
+import { keepers } from "./npc.js?v=53";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground } from "./map.js?v=53";
+import { JOBS, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=53";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -13,11 +13,11 @@ const FULL = 20, REACH = 2.9;
 const CRATES = [PLACE.load[0] + 3.2, PLACE.load[1] - 2.2];
 
 /* how each of them drives: top speed, how fast it gets there, how fast it turns, how much it minds rough ground */
-const DRIVE = { donkey: [9, 6, 2.7, .92], tractor: [13, 5, 1.7, .85], pickup: [30, 10, 1.9, .55], ape: [20, 8, 2.2, .5], van: [26, 8, 1.7, .5] };
+const DRIVE = { donkey: [9, 6, 2.7, .92], tractor: [13, 5, 1.7, .85], pickup: [30, 10, 1.9, .55], ape: [20, 8, 2.2, .5], van: [26, 8, 1.7, .5], jeep: [30, 11, 2, .86], truck: [22, 5, 1.35, .5], sport: [44, 17, 2.1, .34] };
 /* where you sit: [x, height, z], and where your eyes are when you look through them */
-const SEAT = { donkey: [0, 1.16, -.12], tractor: [0, .92, -.5] }, EYES = { donkey: [2.75, -.1], tractor: [2.3, -.3], pickup: [2.02, .75], ape: [2, .9], van: [1.98, 1.3] };
+const SEAT = { donkey: [0, 1.16, -.12], tractor: [0, .92, -.5] }, EYES = { donkey: [2.75, -.1], tractor: [2.3, -.3], pickup: [2.02, .75], ape: [2, .9], van: [1.98, 1.3], jeep: [2.1, .4], truck: [2.7, 2.2], sport: [1.35, -.1] };
 /* half width, half length, and how far the middle lies behind */
-const BODY = { donkey: [.45, .9, 0], tractor: [.95, 3.1, -1.5], pickup: [.82, 2.2, 0], ape: [.7, 1.5, 0], van: [.9, 2.1, 0] };
+const BODY = { donkey: [.45, .9, 0], tractor: [.95, 3.1, -1.5], pickup: [.82, 2.2, 0], ape: [.7, 1.5, 0], van: [.9, 2.1, 0], jeep: [.92, 2.2, 0], truck: [1.1, 3.3, -.1], sport: [.86, 2, 0] };
 /* walking with 0, 1, 2, 3 or 4 buckets */
 const PACE = [2.4, 2.3, 2.1, 1.8, 1.5], RUN = [9.4, 6, 4.1, 2.4, 1.8];
 
@@ -207,7 +207,7 @@ export function walker(c) {
   const lift = fn => { me.v = 0; me.busy = { k: "lift", t: 0, len: .9, fn: () => { fn(); W.beat = 0; play("pick"); } }; };
   /* bucket after bucket goes over from one cart to another, or to and from the crates */
   function shift(a, b) { const kg = a === "pile" ? Math.min(S.s.pile, S.kgFree(b)) : b === "pile" ? a.load : Math.min(a.load, S.kgFree(b)); if (kg < .1) return; me.v = 0; me.busy = { k: "shift", t: 0, len: .5 + kg / 22, a, b, at: 0, all: kg, moved: 0, fn: () => { S.shift(a, b, 999); W.beat = 0; S.s.mine.up = 1; if (b !== "pile") b.mine = 1; play("sell"); say(`${Math.round(kg)} kg moved ${b === "pile" ? "into the crates" : "to " + the(b)}.`); } }; }
-  const spotOf = (q, out) => { if (q === "pile") return out.set(CRATES[0], height(...CRATES) + .8, CRATES[1]); const o = W.rides.get(q.id), z = { donkey: -.1, pickup: -1.2, tractor: -3 }[q.kind] || 0; return out.set(o.position.x + Math.sin(o.rotation.y) * z, o.position.y + 1.25, o.position.z + Math.cos(o.rotation.y) * z); };
+  const spotOf = (q, out) => { if (q === "pile") return out.set(CRATES[0], height(...CRATES) + .8, CRATES[1]); const o = W.rides.get(q.id), z = { donkey: -.1, pickup: -1.2, tractor: -3, jeep: -1.4, truck: -1.2, sport: -1.4 }[q.kind] || 0; return out.set(o.position.x + Math.sin(o.rotation.y) * z, o.position.y + 1.25, o.position.z + Math.cos(o.rotation.y) * z); };
   function shifting(b, dt) { const want = b.all * clamp(b.t / (b.len - .3), 0, 1); if (want > b.moved) { S.shift(b.a, b.b, want - b.moved); b.moved = want; } b.at -= dt; spotOf(b.a, A); spotOf(b.b, B); me.a = Math.atan2((A.x + B.x) / 2 - me.x, (A.z + B.z) / 2 - me.z); if (b.at < 0) { b.at = .05; W.arc(A, B, b.a === "pile" ? S.s.pileRipe || .8 : b.a.ripe, 4); b.n = (b.n || 0) + 1; if (b.n % 8 === 1) play("pick"); } }
   const putDown = () => { const l = hands(); if (!l) return; const a = me.a; S.s.hands = null; let i = 0; for (let kg = l.kg; kg > .2; kg -= 20, i++) { const x = me.x + Math.sin(a) * .8 + Math.cos(a) * i * .9, z = me.z + Math.cos(a) * .8 - Math.sin(a) * i * .9; S.setDown(x, z, rowAt(x, z), { kg: Math.min(20, kg), r: l.r }); } W.beat = 0; };
 
@@ -221,7 +221,7 @@ export function walker(c) {
     if (me.room === "house") { const h = W.rooms.house, at = (a, b, r, o) => { const q = h.world(a, b); add(q[0], q[1], r, 0, o); }; at(2, -1.2, 2.2, { k: "home", txt: late() ? "Sleep until morning" : "Your bed" }); at(-2.2, .6, 2.1, { k: "table", txt: "Sit down and eat" }); at(.1, -2.5, 2, { k: "mirror", txt: "Change your clothes" }); at(3.3, 1.9, 1.7, { k: "chest", txt: "Count your money" }); }
     if (!me.room) {
       if (l) add(CRATES[0], CRATES[1], 4.2, -1.5, { k: "crates", txt: "Empty into the crates" }); else if (s.pile > 1) add(CRATES[0], CRATES[1], 3.4, 1.2, { k: "scoop", txt: "Fill a bucket from the crates" }); if (count() < 4) for (const b of s.buckets) add(b.x, b.z, 2.5, -.4, { k: "bucket", txt: l ? "Take another bucket" : `Take a bucket, ${Math.round(Math.min(10, b.kg))} kg` });
-      for (const r of s.rides) { const o = W.rides.get(r.id); if (!o || r.by > 0) continue; const p = o.position, R = { tractor: 5.4, pickup: 4.2, van: 4.1 }[r.kind] || 3.6; if (l && S.kgFree(r) > 1) add(p.x, p.z, R, -1, { k: "fill", id: r.id, txt: r.kind === "donkey" ? `Fill ${r.name}'s baskets` : `Tip into ${the(r)}` }); else if (!l) add(p.x, p.z, R, .4, { k: "ride", id: r.id, txt: `${r.kind === "donkey" ? "Ride" : "Drive"} ${the(r)}` }); add(p.x, p.z, R, 0, { k: "ridemenu", id: r.id, txt: "Load and unload" }, two); }
+      for (const r of s.rides) { const o = W.rides.get(r.id); if (!o || r.by > 0) continue; const p = o.position, R = { tractor: 5.4, pickup: 4.2, van: 4.1, jeep: 4.2, truck: 5.2 }[r.kind] || 3.6; if (l && S.kgFree(r) > 1) add(p.x, p.z, R, -1, { k: "fill", id: r.id, txt: r.kind === "donkey" ? `Fill ${r.name}'s baskets` : `Tip into ${the(r)}` }); else if (!l) add(p.x, p.z, R, .4, { k: "ride", id: r.id, txt: `${r.kind === "donkey" ? "Ride" : "Drive"} ${the(r)}` }); add(p.x, p.z, R, 0, { k: "ridemenu", id: r.id, txt: "Load and unload" }, two); }
       if (!l) for (let i = 0; i < SLOTS; i++) { const q = W.slots[i], t = s.trees[i]; if (Math.abs(q.x - me.x) > 5 || Math.abs(q.z - me.z) > 5) continue; if (t && !t.by && t.kg > 4 && t.r > .3) { add(q.x, q.z, 4.4, .5, { k: "tree", id: i, txt: "Harvest this tree" }); add(q.x, q.z, 4.4, 2, { k: "see", o: { t: "tree", id: i }, txt: "Look at it" }, two); } else if (t) add(q.x, q.z, 3, 2, { k: "see", o: { t: "tree", id: i }, txt: t.by ? "Look at the tree" : `Not ripe yet, look at it` }); else if (s.terr.includes(q.k)) add(q.x, q.z, 2.6, 1.6, S.bare(i) ? { k: "plant", id: i, txt: `Plant a tree here, ${eur(SAPLING, 0)}` } : { k: "clear", id: i, txt: "Cut down the giestas" }); }
       if (s.market.stock >= 1 && !l) for (let i = 0; i < s.market.stalls; i++) add(PLACE.market[0] - 6.5 + i * 4.4, PLACE.market[1] - .3, 3.3, .7, { k: "market", id: i, txt: "Stand behind the stall and sell" }); 
       const P = { own: 6.5, stable: 4, shed: 5, shop: 4.2, blue: 4.4, school: 4.8, family: 4.8, manor: 5.4 }, N = { own: "a place for your own press", stable: "the stable", shed: "the shed", shop: "the corner shop", blue: "the blue house", school: "the old school", family: "the family house", manor: "the manor" }; for (const k in P) if (k !== "own" || !s.ownPress) add(PLACE[k][0], PLACE[k][1], P[k], 3, { k: "see", o: { t: "place", id: k }, txt: `Look at ${N[k]}` });

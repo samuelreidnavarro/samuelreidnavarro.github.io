@@ -1,6 +1,6 @@
 /* Olival: the shape of the land, with no drawing in it. One unit is about a metre and a half.
    x runs east, z runs south (towards the river and the viewer), heights go up. The simulation and the pictures both use this file. */
-export const X0 = -245, X1 = 290, Z0 = -195, Z1 = 185;
+export const X0 = -245, X1 = 430, Z0 = -195, Z1 = 185;
 
 export function h2(i, j) { const n = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return n - Math.floor(n); }
 export function noise(x, y) {
@@ -52,7 +52,7 @@ const WAY = [
   [54, -65, 33.6], [71, -52, 29.2], [82, -40, 25.9], [80, -29, 23.6], [68, -23.5, 21.3], [54, -18, 18.6], [43, -8, 15.6], [40.5, 6, 11.8],
   [43, 20, 8.1], [49, 27.5, 6.3], [60, 26, 6.4], [76, 15, 7.2], [88, 13.5, 7.4],
   [108, 12, 7.6], [136, 11.5, 7.6], [154, 12, 8.2], [162, 12, 8.8], [170, 12, 9.2],
-  [178, 12, 8.8], [190, 12.5, 7.2], [206, 12.5, 6.8], [220, 13.5, 6.6]
+  [178, 12, 8.8], [190, 12.5, 7.2], [206, 12.5, 6.8], [220, 13.5, 6.6], [238, 14, 6.8], [262, 14, 6.8], [300, 14, 6.8], [338, 14, 6.8], [374, 14, 6.8]
 ];
 /* a smooth curve through the way points (centripetal Catmull-Rom), as short straight pieces */
 export const ROAD = (() => {
@@ -82,12 +82,17 @@ function nearRoad(x, z) {
 function seg(a, b, x, z) { const dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz), 0, 1); return [Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t), t]; }
 export const along = (x, z) => { const q = nearRoad(x, z); return LEN[q.k] + (LEN[q.k + 1] - LEN[q.k]) * q.t; };
 export const STOP = { market: along(-88, -116), load: along(-2, -80.5), stable: along(18, -78.5), own: along(34, -76), mill: along(48, 28), coop: along(88, 13.5), super: along(136, 11.5), city: along(206, 12.5) };
-export const onRoad = (x, z) => nearRoad(x, z);
+/* the city on the far bank: a wide flat place [middle x, z, half width, half depth, height], the avenue runs through it and one street goes round the middle blocks */
+export const CITY = [300, 10, 100, 62, 6.8], END = LEN[LEN.length - 1];
+export const inCity = (x, z, m = 1) => Math.hypot((x - CITY[0]) / (CITY[2] * m), (z - CITY[1]) / (CITY[3] * m)) < 1;
+export const STREET = (() => { const [x0, z0, x1, z1, r] = [262, -34, 338, 50, 9], p = []; for (const [x, z, a] of [[x1 - r, z0 + r, -1.5708], [x1 - r, z1 - r, 0], [x0 + r, z1 - r, 1.5708], [x0 + r, z0 + r, 3.1416]]) for (let k = 0; k <= 6; k++) p.push([x + Math.cos(a + k * .2618) * r, z + Math.sin(a + k * .2618) * r]); p.push(p[0]); return p; })();
+const streetD = (x, z) => { if (x < 250 || x > 350 || z < -46 || z > 62) return 1e9; let m = 1e9; for (let i = 1; i < STREET.length; i++) m = Math.min(m, seg(STREET[i - 1], STREET[i], x, z)[0]); return m; };
+export const onRoad = (x, z) => { const q = nearRoad(x, z), d = streetD(x, z); return d < q.d ? { ...q, d, street: 1 } : q; };
 /* the mountain road is wider: this much more on each side, s metres along */
 const M0 = along(-60, -114), M1 = along(43, 20);
 export const wide = s => .85 * ramp(M0, M0 + 14, s) * (1 - ramp(M1, M1 + 9, s));
 /* what you stand on: the ground, or the road where there is one */
-export function ground(x, z) { const q = nearRoad(x, z), h = height(x, z); if (q.d > 3.2) return h; if (q.d > 2.4 + wide(LEN[q.k])) return h; const a = ROAD[q.k], b = ROAD[q.k + 1]; return Math.max(h, a[2] + (b[2] - a[2]) * q.t + .1); }
+export function ground(x, z) { const q = nearRoad(x, z), h = height(x, z); if (q.d > 3.2) return streetD(x, z) < 2.4 ? h + .08 : h; if (q.d > 2.4 + wide(LEN[q.k])) return h; const a = ROAD[q.k], b = ROAD[q.k + 1]; return Math.max(h, a[2] + (b[2] - a[2]) * q.t + .1); }
 
 /* ---- flat places: centre, size, height ---- */
 export const TOP = [VIL[0] + 74, VIL[1] - 6, 48, 41.2];
@@ -96,7 +101,8 @@ export const PLACE = {
   load: inY(-14, -1), house: inY(6, -13), stable: inY(21, -8), shed: inY(-7, -17), own: inY(25, -19),
   mill: [48, 38], coop: [88, 3], super: [138, 1], city: [208, 4],
   blue: inV(88, -15), school: inV(103, -15), shop: inV(62, -1.5), family: inV(110, -2), manor: inV(86, -33),
-  tavern: inV(60, -13), market: inV(76, 0), garage: inV(57, 19), hall: inV(81, -8), bank: inV(49, -1.5)
+  tavern: inV(60, -13), market: inV(76, 0), garage: inV(57, 19), hall: inV(81, -8), bank: inV(49, -1.5),
+  stand: [283, .4]
 };
 
 /* the other bank: sweeping terraced vineyards, white hamlets and the riverside railway */
@@ -130,6 +136,8 @@ export function height(x, z) {
   if (south) { for (const f of SOUTH) { const q = Math.hypot(x - f[0], z - f[1]) / f[2]; if (q < 1.6) { const w = 1 - ramp(.75, 1.6, q); h = h * (1 - w) + (13 + (z - f[1]) * .11) * w; } } if (d < 27) { const w = 1 - ramp(21, 27, d); h = h * (1 - w) + 3.4 * w; } }
   /* the hilltop village plateau */
   if (west && z < 0) { const c = 1 - ramp(72, 136, Math.hypot((x - TOP[0] - 16) / 1.35, z - TOP[1] - 6)); if (c > 0) h = h * (1 - c) + Math.min(h, 33 + 8 * n) * c; const q = Math.hypot((x - TOP[0]) / 1.18, z - TOP[1]) / TOP[2]; if (q < 1.55) { const w = 1 - ramp(.92, 1.55, q); h = h * (1 - w) + TOP[3] * w; } }
+  /* the city lies flat on its own bank, the hills begin behind the last houses */
+  if (x > 180 && !west) { const q = Math.hypot((x - CITY[0]) / CITY[2], (z - CITY[1]) / CITY[3]); if (q < 1.5) { const w = 1 - ramp(1, 1.5, q); h = h * (1 - w) + CITY[4] * w; } }
   /* the mountain road lies on the slope like a shelf: a bank on the hill side, and on the river side the land falls away, so that the valley is open */
   const r = nearRoad(x, z); if (west && r.d < 74) h = shelf(x, z, h, d, r);
   /* beside the farm track the hill rises gently, so that you look over it */

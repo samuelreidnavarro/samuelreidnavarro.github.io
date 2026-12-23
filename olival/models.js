@@ -1,6 +1,6 @@
 /* Olival: every model, built from simple shapes with a colour on each. Drawn with three flat tones and an ink line. */
-import * as T from "./three.min.js?v=52";
-import { h2, height, bend, TER } from "./map.js?v=52";
+import * as T from "./three.min.js?v=53";
+import { h2, height, bend, TER } from "./map.js?v=53";
 
 const CEL3 = new Uint8Array([92, 92, 92, 255, 178, 178, 178, 255, 255, 255, 255, 255, 255, 255, 255, 255]);
 const CEL4 = new Uint8Array([88, 88, 88, 255, 152, 152, 152, 255, 214, 214, 214, 255, 255, 255, 255, 255]);
@@ -158,6 +158,14 @@ export function hull(g, w = .06) {
 }
 export function mesh(pile, line = .05, shadow = true, mat = toon) { const g = pile.geo(), o = new T.Mesh(g, mat); o.castShadow = shadow; o.receiveShadow = true; if (line) { const l = new T.Mesh(hull(g, line), ink); o.add(l); } return o; }
 
+/* the same, but cut into squares of the map, so that only the squares in front of you are drawn */
+export function spread(pile, line = .05, shadow = true, mat = toon, cell = 90) {
+  const g = new T.Group(), m = new Map(), p = pile.p, c = pile.c; for (let i = 0; i < p.length; i += 9) { const k = Math.round((p[i] + p[i + 3] + p[i + 6]) / 3 / cell) * 999 + Math.round((p[i + 2] + p[i + 5] + p[i + 8]) / 3 / cell); let q = m.get(k); if (!q) m.set(k, q = new Pile()); for (let j = i; j < i + 9; j++) { q.p.push(p[j]); q.c.push(c[j]); } }
+  for (const q of m.values()) g.add(mesh(q, line, shadow, mat)); return g;
+}
+/* many copies of one thing, also square by square. at: [x, z] of copy i, set: puts copy i into place j of a mesh */
+export function scatter(geo, mat, at, set, cell = 130) { const g = new T.Group(), m = new Map(); at.forEach((q, i) => { const k = Math.round(q[0] / cell) * 999 + Math.round(q[1] / cell); m.has(k) ? m.get(k).push(i) : m.set(k, [i]); }); for (const l of m.values()) { const o = new T.InstancedMesh(geo, mat, l.length); l.forEach((i, j) => set(o, i, j)); g.add(o); } return g; }
+
 /* ---- the olive tree: twisted trunk, silver-green cushions of leaves, and places where the olives hang ---- */
 export function tree(v) {
   const p = new Pile(), r = (i) => h2(i, v * 7 + 1); let x = 0, z = 0, a = r(1) * 6; const bark = ["#7a6a58", "#6d5e4d", "#857562"];
@@ -282,6 +290,34 @@ export function pickup(v = 0) {
   const bRack = gridRack(2, 3, 3, 3, .62, .58, .80, -1.2, .72); g.add(bRack.g);
   const h = heap(1.3, 1.85, .22); h.position.set(0, .8, -1.2); g.add(h); g.userData = { wheels: wh, steer: st, bottles: bRack, heap: h, hz: -1.2, lift: [.74, 1.02] }; return g;
 }
+/* wheels for the bigger cars: [x, z, turns with the steering], radius, width */
+const axle = (g, l, r, w, hub) => { const wh = [], st = []; for (const q of l) { const piv = new T.Group(); piv.position.set(q[0], r, q[1]); const o = wheel(r, w, hub); piv.add(o); g.add(piv); wh.push([o, r]); if (q[2]) st.push(piv); } return { wheels: wh, steer: st }; };
+const lights = (g, p, mat) => { const q = new Pile(); for (const [w, h, x, y, z] of p) q.box(w, h, .06, "#fff", x, y, z).box(w, h, .06, "#fff", -x, y, z); g.add(new T.Mesh(q.geo(), mat)); };
+/* the big lorry: a cab, a long bed with wooden sides */
+export function truck(v = 0) {
+  const g = new T.Group(), c = ["#2f6f8f", "#b2452f", "#4f7a4a"][v % 3], k = "#efe9da", p = new Pile();
+  p.box(2, .3, 6.4, "#33343a", 0, .72, -.2).box(2.1, 1.05, 1.7, c, 0, 1.38, 2.3).box(1.96, .85, 1.4, c, 0, 2.3, 2.15).box(1.76, .66, .06, "#2d3e4a", 0, 2.32, 2.86).box(2, .56, .9, "#2d3e4a", 0, 2.36, 2.2).box(2.06, .1, 1.5, k, 0, 2.76, 2.12).box(1.5, .4, .06, "#26262a", 0, 1.3, 3.17).box(2.2, .24, .2, "#b9b4a6", 0, .8, 3.18).cyl(.07, .07, 1.7, 7, "#8d9698", -.9, 2.3, 1.2)
+   .box(2.1, .14, 4.4, "#8a6a42", 0, 1.08, -1.2).box(.08, .75, 4.4, "#a5753f", -1.02, 1.5, -1.2).box(.08, .75, 4.4, "#a5753f", 1.02, 1.5, -1.2).box(2.1, .75, .08, "#a5753f", 0, 1.5, .98).box(2.1, .75, .08, "#a5753f", 0, 1.5, -3.38); for (const s of [-1, 1]) for (let i = 0; i < 4; i++) p.box(.1, .85, .12, c, s * 1.07, 1.5, .8 - i * 1.32); g.add(mesh(p, .05));
+  lights(g, [[.32, .22, -.78, 1.22, 3.17]], lamp); lights(g, [[.2, .22, -.85, .85, -3.44]], tail);
+  const b = gridRack(2, 5, 6, 4, .92, .78, 1.16, -1.2, .74); g.add(b.g); const h = heap(1.9, 4, .34); h.position.set(0, 1.1, -1.2); g.add(h);
+  g.userData = { ...axle(g, [[-.9, 2.2, 1], [.9, 2.2, 1], [-.9, -1.4, 0], [.9, -1.4, 0], [-.9, -2.5, 0], [.9, -2.5, 0]], .5, .32, k), bottles: b, heap: h, hz: -1.2, lift: [1.1, 1.62] }; return g;
+}
+/* a new four-wheel drive with a short bed */
+export function jeep(v = 0) {
+  const g = new T.Group(), c = ["#5d7350", "#c98a35", "#7d8794"][v % 3], d = "#26262a", p = new Pile();
+  p.box(1.66, .56, 1.2, c, 0, 1.08, 1.5).box(1.66, .56, 1.6, c, 0, 1.08, .15).box(1.52, .62, 1.5, c, 0, 1.68, .1).box(1.36, .5, .06, "#2d3e4a", 0, 1.68, .86, 0, -.16).box(1.58, .42, 1.1, "#2d3e4a", 0, 1.7, .08).box(1.6, .08, 1.6, "#33343a", 0, 2.02, .08).box(1.4, .3, .06, d, 0, 1.1, 2.12).box(1.8, .2, .24, d, 0, .74, 2.14).box(1.5, .3, 4.1, d, 0, .66, -.05).box(1.66, .1, 1.7, d, 0, .92, -1.4).box(.09, .5, 1.7, c, -.8, 1.14, -1.4).box(.09, .5, 1.7, c, .8, 1.14, -1.4).box(1.66, .5, .09, c, 0, 1.14, -2.24).cyl(.42, .42, .2, 12, d, 0, 1.18, -2.4, Math.PI / 2); for (const s of [-1, 1]) { for (const z of [1.45, -1.35]) p.box(.16, .18, 1.12, d, s * .85, 1.08, z); p.box(.06, .06, 1.7, d, s * .7, 2.12, .08); } g.add(mesh(p, .045));
+  lights(g, [[.26, .22, -.6, 1.14, 2.13]], lamp); lights(g, [[.14, .24, -.72, 1.14, -2.3]], tail);
+  const b = gridRack(2, 2, 4, 4, .7, .7, .96, -1.4, .7); g.add(b.g); const h = heap(1.45, 1.5, .24); h.position.set(0, .96, -1.4); g.add(h);
+  g.userData = { ...axle(g, [[-.78, 1.45, 1], [.78, 1.45, 1], [-.78, -1.35, 0], [.78, -1.35, 0]], .46, .3, "#c9c9c9"), bottles: b, heap: h, hz: -1.4, lift: [.92, 1.24] }; return g;
+}
+/* the fast one: low, long bonnet, hardly any room */
+export function sport(v = 0) {
+  const g = new T.Group(), c = ["#c0392b", "#e0a92e", "#2f5d92"][v % 3], p = new Pile();
+  p.box(1.6, .34, 4, c, 0, .56, 0).box(1.5, .2, 1.5, c, 0, .78, 1.05, 0, .07).box(1.54, .24, 1, c, 0, .8, -1.4).box(1.22, .36, 1.5, "#2d3e4a", 0, 1.04, -.35).box(1.12, .06, 1, c, 0, 1.24, -.42).box(1.2, .4, .06, "#2d3e4a", 0, 1.02, .5, 0, -.75).box(1.64, .12, 3.7, "#26262a", 0, .36, 0).box(.9, .14, .06, "#26262a", 0, .5, 2.01).box(1.5, .05, .3, "#26262a", 0, 1.08, -1.88).box(.05, .16, .16, "#26262a", -.55, .98, -1.86).box(.05, .16, .16, "#26262a", .55, .98, -1.86); g.add(mesh(p, .04));
+  lights(g, [[.34, .1, -.55, .66, 2.01]], lamp); lights(g, [[.4, .1, -.5, .7, -2.01]], tail);
+  g.userData = axle(g, [[-.74, 1.25, 1], [.74, 1.25, 1], [-.74, -1.2, 0], [.74, -1.2, 0]], .34, .26, "#d5d5d5"); return g;
+}
+export const vehicle = (k, v = 0) => ({ tractor, ape, pickup, van, truck, jeep, sport }[k] || van)(v);
 /* boxes of bottles that can stand on anything */
 export const bottles = n => crate(n);
 export function car(v) { const g = new T.Group(), c = ["#d9d3c4", "#a43d32", "#50708c", "#e0b84e", "#58725a"][v % 5], p = new Pile().box(1.2, .5, 2.4, c, 0, .62, 0).box(1.04, .46, 1.2, "#2d3e4a", 0, 1.08, -.1).box(1.06, .08, 1.1, c, 0, 1.34, -.1); g.add(mesh(p, .04)); g.add(new T.Mesh(new Pile().box(.18, .12, .06, "#fff", -.42, .64, 1.21).box(.18, .12, .06, "#fff", .42, .64, 1.21).geo(), lamp)); g.add(new T.Mesh(new Pile().box(.18, .11, .06, "#fff", -.42, .64, -1.21).box(.18, .11, .06, "#fff", .42, .64, -1.21).geo(), tail)); const wh = [], st = []; for (const q of [[-.56, .75, 1], [.56, .75, 1], [-.56, -.75, 0], [.56, -.75, 0]]) { const piv = new T.Group(); piv.position.set(q[0], .28, q[1]); const o = wheel(.28, .18, "#c9c9c9"); piv.add(o); g.add(piv); wh.push([o, .28]); if (q[2]) st.push(piv); } g.userData = { wheels: wh, steer: st }; return g; }
@@ -342,7 +378,7 @@ export class Town { /* gathers walls and windows; windows light up at night */
     if (o.chimney !== 0) a.box(.54, 1.35, .54, wall, w * .28, h + rh * .88, -d * .12).box(.68, .12, .68, roofCol, w * .28, h + rh * .88 + .7, -d * .12).cyl(.1, .12, .26, 6, "#b45836", w * .28, h + rh * .88 + .86, -d * .12);
     return a;
   }
-  meshes(line = .06) { const g = new T.Group(); g.add(mesh(this.a, line)); if (this.w.p.length) g.add(new T.Mesh(this.w.geo(), glow)); return g; }
+  meshes(line = .06, wide) { const g = new T.Group(); g.add(wide ? spread(this.a, line) : mesh(this.a, line)); if (this.w.p.length) g.add(new T.Mesh(this.w.geo(), glow)); return g; }
 }
 export function quinta() {
   const t = new Town(), a = t.a; a.at(-1.1, 0, 0);

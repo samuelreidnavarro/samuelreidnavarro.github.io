@@ -1,5 +1,5 @@
 /* Olival: the farm itself, with nothing drawn. Every tree, picker, donkey and litre is followed one by one. */
-import { bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along } from "./map.js?v=52";
+import { bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along } from "./map.js?v=53";
 
 export const DAY = 640;                /* seconds in a day at normal speed */
 export const KG = 36, CYCLE = 5, GROWN = 5;  /* a grown tree carries 36 kg, ripe after five days; a sapling needs five days to grow up */
@@ -39,10 +39,13 @@ export const RIDE = {
   tractor: { name: "Tractor", price: 3400, keep: 4, cap: 240, oil: 80, speed: 9, rate: 30, fuel: .034, job: "olives", names: ["The red one", "The other red one", "The old Ford"], text: "A trailer of 240 kg. Drinks diesel, so empty trips cost money." },
   pickup: { name: "Pickup", price: 1900, keep: 3, cap: 100, oil: 50, speed: 13, rate: 20, fuel: .02, job: "olives", names: ["Grandfather's pickup", "The blue pickup", "The third pickup"], text: "Takes 100 kg of olives or 50 bottles, and it is quick." },
   ape: { name: "Three-wheeler", price: 1100, keep: 2.5, cap: 60, oil: 30, speed: 12, rate: 12, fuel: .012, job: "oil", names: ["The Ape", "The blue Ape", "The third Ape"], text: "Takes 60 kg of olives or 30 bottles. Brings the oil to the shops, and olives to the press when there is no oil to bring." },
-  van: { name: "Van", price: 4200, keep: 5, cap: 200, oil: 120, speed: 14, rate: 30, fuel: .022, job: "oil", names: ["The van", "The second van", "The third van"], text: "Takes 200 kg of olives or 120 bottles. Worth it for the city." }
+  van: { name: "Van", price: 4200, keep: 5, cap: 200, oil: 120, speed: 14, rate: 30, fuel: .022, job: "oil", names: ["The van", "The second van", "The third van"], text: "Takes 200 kg of olives or 120 bottles. Worth it for the city." },
+  jeep: { name: "Four-wheel drive", price: 5600, keep: 4.5, cap: 150, oil: 64, speed: 16, rate: 26, fuel: .024, job: "olives", names: ["The jeep", "The second jeep", "The third jeep"], text: "Takes 150 kg of olives or 64 bottles, climbs any hill and hardly slows down off the road." },
+  truck: { name: "Truck", price: 11500, keep: 9, cap: 600, oil: 240, speed: 11, rate: 60, fuel: .05, job: "olives", names: ["The truck", "The second truck", "The third truck"], text: "Takes 600 kg of olives or 240 bottles in one trip. Heavy, thirsty and slow uphill." },
+  sport: { name: "Sports car", price: 14900, keep: 8, cap: 10, oil: 6, speed: 20, rate: 10, fuel: .034, job: "olives", names: ["The fast one", "The second fast one", "The third fast one"], text: "Six bottles fit behind the seats. Nobody buys it for the bottles." }
 };
 /* where you stand to tip olives into it: so far back from the middle, and so far to the side (0 = right behind it) */
-const BAY = { donkey: [0, 1.05], tractor: [3.1, 1.65], pickup: [1.25, 1.6], ape: [.8, 1.35], van: [3, 0] };
+const BAY = { donkey: [0, 1.05], tractor: [3.1, 1.65], pickup: [1.25, 1.6], ape: [.8, 1.35], van: [3, 0], jeep: [1.4, 1.75], truck: [1.2, 2.05], sport: [1.3, 1.6] };
 export const HOUSES = {
   blue: { name: "The blue house", price: 850, keep: 2, beds: 3, text: "Three beds, for people who come from far away." },
   school: { name: "The old school", price: 1800, keep: 3, beds: 6, text: "Six beds, for people who come from far away." },
@@ -66,7 +69,7 @@ export const LOANS = [
 /* your own stamina: how much you have after each kind of night, and what things cost. Running is per second, the rest per time */
 export const STAMINA = { bed: 100, start: 80, out: 60, none: 45, meal: 10, run: 3.4, jump: 5, hoe: 12, stroke: .4, shaker: .7, winded: 18, pause: 1.1 };
 export const SLIDERS = {
-  hours: [6, 13, .5], ripe: [40, 100, 5], donkey: [25, 100, 5], pickup: [10, 100, 5], tractor: [10, 100, 5], oil: [20, 100, 5], price: [4, 16, .25], market: [0, 10, 1], super: [0, 10, 1], city: [0, 10, 1], spray: [0, 100, 5]
+  hours: [6, 13, .5], ripe: [40, 100, 5], donkey: [25, 100, 5], pickup: [10, 100, 5], truck: [5, 100, 5], jeep: [10, 100, 5], tractor: [10, 100, 5], oil: [20, 100, 5], price: [4, 16, .25], market: [0, 10, 1], super: [0, 10, 1], city: [0, 10, 1], spray: [0, 100, 5]
 };
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)];
 const HOMES = { quinta: [PLACE.house[0], PLACE.house[1] + 4], village: [0, 0] };
@@ -82,7 +85,7 @@ export class Sim {
     const s = this.s = {
       v: 2, wide: 1, high: 1, real: 1, curve: 1, soft: 1, mix: 1, open: 1, t: DAY * 1.5 / 24, money: 600, uid: 0, trees: {}, terr: [0], combs: 0, workers: [], seek: [], rides: [], folk: [], buckets: [], pile: 0, pileAge: 0, soil: .9, clean: 6, label: true,
       press: { miller: { kg: 0, age: 0, ripe: .9, oil: 18, q: .85 }, coop: { kg: 0, age: 0, ripe: .9, oil: 0, q: .74 }, own: { kg: 0, age: 0, ripe: .9, oil: 0, q: .85 } }, ownPress: 0, morale: {}, kids: [], market: { stock: 12, q: .85, stalls: 1 }, sent: { market: 0, super: 0, city: 0 }, room: { super: 40, city: 160 }, house: {}, stable: 2, shed: 3, deal: {}, asked: {}, mine: {}, loan: { debt: 0, rate: .012, borrowed: 0, paid: 0 },
-      set: { hours: 9, ripe: 60, donkey: 75, pickup: 60, tractor: 60, oil: 50, price: 9, market: 8, super: 2, city: 0, spray: 0, press: "miller" }, books: [], done: {}, st: { kg: 0, litres: 0, sold: 0, refused: 0, trips: 0 }
+      set: { hours: 9, ripe: 60, donkey: 75, pickup: 60, truck: 30, jeep: 60, tractor: 60, oil: 50, price: 9, market: 8, super: 2, city: 0, spray: 0, press: "miller" }, books: [], done: {}, st: { kg: 0, litres: 0, sold: 0, refused: 0, trips: 0 }
     };
     this.book(); [[8, .97], [9, .78], [10, .55], [7, .3]].forEach(([i, r]) => { s.trees[i] = { i, age: 1, kg: KG * r, r, net: 0 }; });
     this.addRide("donkey"); this.addRide("ape"); this.addRide("pickup");
@@ -382,7 +385,7 @@ export class Sim {
     this.s.rides.push(r); return r;
   }
   places(kind) { return kind === "donkey" ? [this.s.rides.filter(r => r.kind === "donkey").length, this.s.stable] : [this.s.rides.filter(r => r.kind !== "donkey").length, this.s.shed]; }
-  buyRide(kind) { const p = this.places(kind), d = RIDE[kind]; if (p[0] >= p[1] || !this.can(d.price)) return null; this.pay("invest", d.price); return this.addRide(kind); }
+  buyRide(kind) { const p = this.places(kind), d = RIDE[kind]; if (p[0] >= p[1] || !this.can(d.price)) return null; this.pay("invest", d.price); const r = this.addRide(kind); if (kind === "sport") r.lock = 1; return r; }
   sellRide(id) { const r = this.s.rides.find(r => r.id === id); if (!r) return false; const w = this.s.workers.find(w => w.ride === id); if (w) { w.s = r.s; w.ride = 0; w.st = "free"; } if (r.load > .1) { this.toPile(r.load, r.ripe); this.s.st.kg -= r.load; this.page.kg -= r.load; } this.s.press.miller.oil += r.ob || 0; this.earn("sale", Math.round(RIDE[r.kind].price * .5)); this.s.rides = this.s.rides.filter(q => q !== r); return true; }
   drive(r, to, dt) {
     const d = RIDE[r.kind], left = to - r.s; if (Math.abs(left) < .02) return true; r.dir = Math.sign(left); const x = Math.min(Math.abs(left), d.speed * (r.hand || 1) * dt * (r.kind === "donkey" && r.load > 30 ? .88 : 1)); r.s += r.dir * x; r.speed = d.speed;
@@ -549,6 +552,7 @@ export class Sim {
     if (!o.high) { /* the village moved up the hill, and a day got longer: everybody starts again from home */ o.t *= DAY / 480; for (const k in o.morale) o.morale[k].t *= DAY / 480; for (const w of o.workers) { if (w.load > .1) o.pile += w.load; Object.assign(w, { st: "home", load: 0, k: -1, tree: -1, path: [], ride: 0, lane: "road", s: w.home === "quinta" ? STOP.load : STOP.market + 3 }); this.place(w); } for (const t of Object.values(o.trees)) { t.by = 0; o.pile += t.net || 0; t.net = 0; } for (const b of o.buckets) o.pile += b.kg; o.buckets = []; o.folk = []; for (const r of o.rides) { const oil = RIDE[r.kind].job === "oil"; Object.assign(r, { st: "tied", by: 0, s: oil ? STOP.mill : STOP.stable }); } o.high = 1; }
     if (!o.mix) { /* the Ape and the van used to carry bottles only */ for (const r of o.rides || []) { r.task = RIDE[r.kind].job; if (r.task === "oil") { r.ob = r.load; r.load = 0; } } o.mix = 1; }
     if (!o.soft) { if (o.set && o.set.ripe === 80) o.set.ripe = 60; o.soft = 1; }
+    if (o.set) { if (o.set.truck === undefined) o.set.truck = 30; if (o.set.jeep === undefined) o.set.jeep = 60; }
     if (!o.curve) { /* the mountain road got longer bends: what stood beyond them moves along with the places */ o.curve = 1; for (const q of [...o.rides || [], ...o.workers || []]) if (q.s > 163) q.s += 12.5 * Math.min(1, (q.s - 163) / 141); }
     if (!o.real) { /* everybody gets grandfather's pickup, and a place to park it */ o.shed = (o.shed || 2) + 1; o.real = 1; o.uid++; o.rides.push({ id: o.uid, kind: "pickup", name: "Grandfather's pickup", s: STOP.stable, dir: 1, st: "tied", by: 0, load: 0, q: .8, ripe: .8, age: 0, trips: 0, today: 0, fuel: 0, to: "", why: "" }); }
     if (!o.open) { /* the valley opened up: place everyone cleanly on the new spacious roads & courtyard without losing any progress */

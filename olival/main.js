@@ -1,15 +1,15 @@
 /* Olival: the clock, the fingers and the panels. The farm is in sim.js, the picture in world.js. */
-import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB, STAMINA } from "./sim.js?v=52";
-import { World, GFX_PRESETS } from "./world.js?v=52";
-import { TER, PLACE, STOP, VIL, level, slot, height } from "./map.js?v=52";
-import { U } from "./bigtree.js?v=52";
-import * as M from "./people.js?v=52";
-import { donkey } from "./donkey.js?v=52";
-import * as D from "./models.js?v=52";
-import * as T from "./three.min.js?v=52";
-import { walker, moodWord } from "./walk.js?v=52";
-import { chart, NAMES } from "./chart.js?v=52";
-import { pressing, selling } from "./games.js?v=52";
+import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB, STAMINA } from "./sim.js?v=53";
+import { World, GFX_PRESETS } from "./world.js?v=53";
+import { TER, PLACE, STOP, VIL, level, slot, height } from "./map.js?v=53";
+import { U } from "./bigtree.js?v=53";
+import * as M from "./people.js?v=53";
+import { donkey } from "./donkey.js?v=53";
+import * as D from "./models.js?v=53";
+import * as T from "./three.min.js?v=53";
+import { walker, moodWord } from "./walk.js?v=53";
+import { chart, NAMES } from "./chart.js?v=53";
+import { pressing, selling } from "./games.js?v=53";
 
 const $ = id => document.getElementById(id), KEY = "olival:save", eur = (x, d) => { const a = Math.abs(x), n = d === undefined ? (a < 100 ? 2 : 0) : d; return (x < 0 ? "−" : "") + "€" + a.toLocaleString("en", { minimumFractionDigits: n, maximumFractionDigits: n }); }, kg = x => Math.round(x) + " kg", li = x => (x < 10 ? x.toFixed(1) : Math.round(x)) + " L", pc = x => Math.round(x * 100) + "%", esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
 const S = new Sim(); try { const t = localStorage.getItem(KEY); if (t) S.load(t); } catch (e) { /* start again */ }
@@ -22,7 +22,7 @@ const shots = {}; let cam2; function photo(key, make, y = 1.2, d = 4.4, turn = .
   if (shots[key]) return shots[key]; if (!cam2) { const c = document.createElement("canvas"); c.width = c.height = 132; cam2 = { r: new T.WebGLRenderer({ canvas: c, alpha: true, antialias: true, preserveDrawingBuffer: true }), c, s: new T.Scene(), k: new T.PerspectiveCamera(28, 1, .1, 200) }; cam2.r.setSize(132, 132, false); const l = new T.DirectionalLight("#fff4e2", 2.4); l.position.set(-3, 5, 5); cam2.s.add(new T.HemisphereLight("#fff6e4", "#9a9478", 1.7), l); }
   const o = make(); o.rotation.y = turn; cam2.s.add(o); cam2.k.position.set(0, y + d * .22, d); cam2.k.lookAt(0, y, 0); cam2.r.render(cam2.s, cam2.k); shots[key] = cam2.c.toDataURL(); cam2.s.remove(o); return shots[key];
 }
-const face = w => photo("p" + w.name, () => M.person(w.name), 1.72, 2.1, .35), ridePic = k => k === "donkey" ? photo(k, donkey, 1.3, 8.6, .8) : k === "tractor" ? photo(k, D.tractor, .9, 13, .9) : k === "pickup" ? photo(k, () => D.pickup(0), 1, 9.6, .8) : k === "ape" ? photo(k, () => D.ape(0), 1, 7.4, .7) : photo(k, D.van, 1.1, 9, .7);
+const face = w => photo("p" + w.name, () => M.person(w.name), 1.72, 2.1, .35), ridePic = k => k === "donkey" ? photo(k, donkey, 1.3, 8.6, .8) : k === "tractor" || k === "truck" ? photo(k, () => D.vehicle(k), .9, 13, .9) : k === "jeep" || k === "sport" ? photo(k, () => D.vehicle(k), k === "sport" ? .7 : 1.1, 9.4, .8) : k === "pickup" ? photo(k, () => D.pickup(0), 1, 9.6, .8) : k === "ape" ? photo(k, () => D.ape(0), 1, 7.4, .7) : photo(k, D.van, 1.1, 9, .7);
 const img = (src, c = "pic") => `<img class="${c}" src="${src}" alt="">`;
 
 /* ---- news ---- */
@@ -46,7 +46,7 @@ function slInfo(k) {
     case "hours": return [hhmm(S.start) + " to " + hhmm(S.stop), v > 10 ? "Long days make people slow, and hired people want extra pay after nine hours." : v > 9 ? "Hired people want extra pay after nine hours." : "Pickers, carriers and drivers work these hours."];
     case "ripe": return [v + "%", v < 60 ? "Green olives: fine, peppery oil, but few kilos and little oil in them." : v < 90 ? "Part green, part black: a good balance." : "Black olives: the most oil, but it tastes flatter."];
     case "donkey": return [v + "% full", `A donkey leaves with at least ${Math.round(RIDE.donkey.cap * v / 100)} of ${RIDE.donkey.cap} kg.`];
-    case "pickup": case "tractor": { const d = RIDE[k], c = 2 * Math.abs(STOP[PRESS[s.set.press].stop] - STOP.load) * d.fuel * FUEL, m = d.cap * v / 100; return [v + "% full", `Your drivers leave with at least ${Math.round(m)} of ${d.cap} kg. The trip burns about ${eur(c)} of diesel, so ${eur(c / m * 10)} for every 10 kg.`]; }
+    case "pickup": case "jeep": case "truck": case "tractor": { const d = RIDE[k], c = 2 * Math.abs(STOP[PRESS[s.set.press].stop] - STOP.load) * d.fuel * FUEL, m = d.cap * v / 100; return [v + "% full", `Your drivers leave with at least ${Math.round(m)} of ${d.cap} kg. The trip burns about ${eur(c)} of diesel, so ${eur(c / m * 10)} for every 10 kg.`]; }
     case "oil": return [v + "% full", `The three-wheeler leaves with at least ${Math.round(RIDE.ape.oil * v / 100)} bottles.`];
     case "price": { const o = Math.min(.97, S.odds(v)); return [eur(v), `Of ten people who stop, about ${Math.round(o * 10)} buy. That is around ${Math.round(S.visitors() * o * 1.3)} bottles a day with every stall open.`]; }
     case "market": return [pc(v / sum), `You get your own price, ${eur(s.set.price)}, but only as fast as people buy.`];
@@ -57,7 +57,7 @@ function slInfo(k) {
 const sl = (k, n) => { const i = slInfo(k); return slide(k, n, i[0], i[1]); }, act = (a, txt, dis = false, c = "") => `<button class="btn ${c}" data-a="${a}" ${dis ? "disabled" : ""}>${txt}</button>`;
 const PANEL = {
   run() {
-    const s = S.s, has = k => s.rides.some(r => r.kind === k); let h = `<h3>The day</h3>${sl("hours", "Working hours")}${sl("ripe", "Pick when ripe")}${sl("spray", "Pesticide and fertiliser")}<h3>On the road</h3>${sl("donkey", "Donkey leaves when")}${has("pickup") ? sl("pickup", "Pickup leaves when") : ""}${has("tractor") ? sl("tractor", "Tractor leaves when") : ""}${sl("oil", "Oil leaves when")}<h3>Who presses</h3><p class="q">${{ miller: "Your people bring the olives to Senhor Albano at the mill.", coop: "You are in the cooperative. To leave it, go inside and talk to Dona Teresa.", own: "Your people bring the olives to your own press." }[s.set.press]} You can change this at the counter of each press.</p>`;
+    const s = S.s, has = k => s.rides.some(r => r.kind === k); let h = `<h3>The day</h3>${sl("hours", "Working hours")}${sl("ripe", "Pick when ripe")}${sl("spray", "Pesticide and fertiliser")}<h3>On the road</h3>${sl("donkey", "Donkey leaves when")}${has("pickup") ? sl("pickup", "Pickup leaves when") : ""}${has("tractor") ? sl("tractor", "Tractor leaves when") : ""}${has("jeep") ? sl("jeep", "Four-wheel drive leaves when") : ""}${has("truck") ? sl("truck", "Truck leaves when") : ""}${sl("oil", "Oil leaves when")}<h3>Who presses</h3><p class="q">${{ miller: "Your people bring the olives to Senhor Albano at the mill.", coop: "You are in the cooperative. To leave it, go inside and talk to Dona Teresa.", own: "Your people bring the olives to your own press." }[s.set.press]} You can change this at the counter of each press.</p>`;
     return h + `<h3>Selling</h3>${sl("price", "Price of a bottle on the square")}<p class="q">Share of the oil that goes to each:</p>${sl("market", "The square")}${sl("super", "Supermarket")}${sl("city", "City")}`;
   },
   look() {
@@ -206,7 +206,7 @@ Object.assign(ACT, { stopjoin: () => endJoin(), pressmore: () => join.more(), ag
 /* ---- fingers and keys ---- */
 /* the night goes by behind a dark curtain */
 let resting = false; function rest(h, bed, nap) { if (resting || join) return; resting = true; walk.keep(); walk.lie(bed, () => { $("dark").classList.add("on"); setTimeout(() => { let n = h / 24 * DAY; const go = () => { S.step(Math.min(n, 40)); n -= 40; if (n > 0) setTimeout(go, 0); else { if (!nap) S.s.slept = { t: S.s.t, bed: bed ? 1 : 0 }; S.refresh(); say(nap ? "You rested. Your stamina is back." : bed ? "You slept in your own bed. You have full stamina and walk faster today." : "You slept on the ground. Your back hurts, and you have less stamina today."); W.beat = 0; W.dirty = true; save(); ui(true); $("dark").classList.remove("on"); resting = false; walk.wake(); } }; go(); }, 700); }); }
-const walk = walker({ step: (k, v) => { try { if (sound) snd.step(k, v); } catch (e) { /* silent */ } }, motor: (...a) => { try { snd.motor(...(sound ? a : [])); } catch (e) { /* silent */ } },  S, W, $, say, play, begin, pickOut, face, doing, eur, esc, ACT, rest, joined: () => !!join });
+const walk = walker({ step: (k, v) => { try { if (sound) snd.step(k, v); } catch (e) { /* silent */ } }, motor: (...a) => { try { if (sound && a.length) a[0] = { truck: "tractor", jeep: "pickup", sport: "pickup" }[a[0]] || a[0]; snd.motor(...(sound ? a : [])); } catch (e) { /* silent */ } },  S, W, $, say, play, begin, pickOut, face, doing, eur, esc, ACT, rest, joined: () => !!join });
 const goalAt = () => { const g = S.goal(), p = PLACE, s = S.s; if (!g) return null; const pick = s.rides.find(r => r.kind === "pickup"), ride = r => { const o = r && W.rides.get(r.id); return o ? [o.position.x, o.position.z] : p.load; }, inside = k => W.rooms[k].doorAt, by = s.set.press === "miller" ? "mill" : s.set.press, t = best(), oil = Object.keys(s.press).find(k => s.press[k].oil >= 1);
   const freeSlot = () => { let bestS = null, bd = 1e9; for (let i = 0; i < SLOTS; i++) { const q = slot(i); if (!s.trees[i] && s.terr.includes(q.k)) { const d = Math.hypot(q.x - walk.me.x, q.z - walk.me.z); if (d < bd) { bd = d; bestS = [q.x, q.z]; } } } return bestS || p.hall; };
   return { beat: () => { if (!t) return null; const q = slot(t.i); return [q.x, q.z]; }, up: () => s.hands || !s.buckets.length ? [p.load[0] + 3.2, p.load[1] - 2.2] : [s.buckets[0].x, s.buckets[0].z], mill: () => pick && pick.load > 20 && by !== "own" ? inside(by) : ride(pick), pressed: () => inside("mill"), stall: () => s.rides.some(r => S.bottles(r) >= 1) ? p.market : oil ? inside(oil === "miller" ? "mill" : oil) : inside("mill"), sell: () => p.market, hire: () => p.tavern, plant: freeSlot, carry: () => { const w = s.workers.find(w => w.name !== "You"); return w && w.st !== "home" ? [w.x, w.z] : p.tavern; }, terr: () => p.hall, donkey: () => inside("garage"), super: () => inside("super"), house: () => p.hall, city: () => inside("city"), tractor: () => inside("garage"), forty: freeSlot, kid: () => p.hall, press: () => p.own, all: freeSlot }[g.id]?.() || null; };
