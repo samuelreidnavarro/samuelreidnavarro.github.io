@@ -1,7 +1,7 @@
 /* Olival: the olive tree. grow() makes the skeleton, BigTree is the tree seen from close by with every shoot, leaf and olive
    (only one exists at a time), farTree is the same tree with fewer, wider leaves for the view over the land. */
-import * as T from "./three.min.js?v=98";
-import { toon, textured, hull, ink } from "./models.js?v=98";
+import * as T from "./three.min.js?v=99";
+import { toon, textured, hull, ink } from "./models.js?v=99";
 
 export const N = 4200;                      /* olives on a full tree */
 export const CROWN = 2.3;                   /* height of the middle of the crown */
@@ -29,7 +29,7 @@ export function grow(v) {
 }
 
 /* the wood as one mesh. thin says how thin a branch may be before it is left out */
-const BARK = ["#91877a", "#7f7568", "#a39a8b", "#746a5e"], TWIG = ["#8d8a72", "#7c7a62"];
+const BARK = ["#6f6254", "#5b4f44", "#80725f", "#4e443b"], TWIG = ["#8d8a72", "#7c7a62"];
 function timber(k, thin, fine) {
   const pos = [], col = [], lim = [], c = new T.Color(), R = rnd(91 + k.nodes.length), tri = (a, b, d, l) => { for (const p of [a, b, d]) { pos.push(p.x, p.y, p.z); col.push(c.r, c.g, c.b); lim.push(l); } };
   const ring = (p, d, r, n, e) => { const a = Math.abs(d.y) > .95 ? V(1, 0, 0).cross(d).normalize() : UP.clone().cross(d).normalize(), b = d.clone().cross(a), o = []; for (let i = 0; i < n; i++) { const t = i / n * 6.2832, q = r * (e ? e(t) : 1); o.push(p.clone().addScaledVector(a, Math.cos(t) * q).addScaledVector(b, Math.sin(t) * q)); } return o; };
@@ -83,7 +83,7 @@ function alive(m, kind) {
   }; m.customProgramCacheKey = () => "olival7-" + kind + m.side; return m;
 }
 const RIPE = [["#8fae3f", "#7f9d38", "#9ab84c"], ["#4a4a2c", "#3f3530", "#55582e"], ["#1d1a20", "#26212a", "#171519"]];
-const tone = (c, l, R) => c.setRGB(.17 + .83 * l, .22 + .77 * l, .19 + .71 * l).multiplyScalar(.86 + .24 * R);
+const tone = (c, l, R) => c.setRGB(.20 + .84 * l, .21 + .77 * l, .15 + .62 * l).multiplyScalar(.86 + .24 * R);
 
 /* the same tree for looking at from further away: every shoot is one flat picture of leaves */
 let card; function cards() {

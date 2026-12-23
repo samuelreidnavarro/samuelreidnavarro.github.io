@@ -1,15 +1,15 @@
 /* Olival: every model, built from simple shapes with a colour on each. Drawn with three flat tones and an ink line. */
-import * as T from "./three.min.js?v=98";
-import { h2, height, bend, TER, wallTop } from "./map.js?v=98";
+import * as T from "./three.min.js?v=99";
+import { h2, height, bend, TER, wallTop } from "./map.js?v=99";
 
 /* ---- the light of a picture book: one clear edge between light and shade, soft enough to stay smooth in every pixel, blue in the shade, and full colours.
    steps: how light falls from the shaded side (left) to the sunny side (right). The two pieces of three.js below colour it, for everything at once ---- */
 const smooth = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 const steps = new T.DataTexture(new Uint8Array(256 * 4), 256, 1); steps.minFilter = steps.magFilter = 1006;
-for (let i = 0; i < 256; i++) { const d = i / 127.5 - 1; steps.image.data.fill(Math.round((smooth(-.03, .09, d) * .8 + smooth(.5, .62, d) * .2) * 255), i * 4, i * 4 + 4); } steps.needsUpdate = true;
+for (let i = 0; i < 256; i++) { const d = i / 127.5 - 1; steps.image.data.fill(Math.round((smooth(-.03, .12, d) * .6 + smooth(.08, .8, d) * .4) * 255), i * 4, i * 4 + 4); } steps.needsUpdate = true;
 { const C = T.ShaderChunk, put = (k, a, b) => { if (!C[k].includes(a)) throw new Error("three.js piece missing: " + k); C[k] = C[k].replace(a, b); };
-  put("gradientmap_pars_fragment", "return vec3( textureLod( gradientMap, coord, 0.0 ).r );", "return mix( vec3( .26, .31, .44 ), vec3( 1.0, .99, .95 ), textureLod( gradientMap, coord, 0.0 ).r );");
-  put("opaque_fragment", "gl_FragColor = vec4( outgoingLight, diffuseColor.a );", "outgoingLight = max( vec3( 0. ), mix( vec3( dot( outgoingLight, vec3( .3, .59, .11 ) ) ), outgoingLight, 1.2 ) );\ngl_FragColor = vec4( outgoingLight, diffuseColor.a );"); }
+  put("gradientmap_pars_fragment", "return vec3( textureLod( gradientMap, coord, 0.0 ).r );", "return mix( vec3( .08, .10, .15 ), vec3( 1. ), textureLod( gradientMap, coord, 0.0 ).r );");
+  put("opaque_fragment", "gl_FragColor = vec4( outgoingLight, diffuseColor.a );", "outgoingLight = max( vec3( 0. ), mix( vec3( dot( outgoingLight, vec3( .3, .59, .11 ) ) ), outgoingLight, 1.17 ) );\ngl_FragColor = vec4( outgoingLight, diffuseColor.a );"); }
 /* ---- a surface for everything: no pictures, the graphics card works it out from the place on the object and from its colour.
    kind 0: things (plaster, tiles, wood, metal, leaves), 1: the ground, 2: dry stone, 3: clothes and skin, 4: roads (asphalt of the yards), 5: bark, 6: the valley road and the farm track ---- */
 const SURFACE = `
@@ -23,26 +23,25 @@ vec3 surface(vec3 c){
   vec3 n=normalize(sN), a=abs(n); vec2 q=a.y>.6?sP.xz:(a.x>a.z?sP.zy:sP.xy); float w=max(length(dFdx(sP)),length(dFdy(sP))); vec3 s=pow(max(c,0.),vec3(.4545)); float hi=max(s.r,max(s.g,s.b)),lo=min(s.r,min(s.g,s.b)),sat=(hi-lo)/max(hi,.01),k=1.;
 `, KIND = [
   /* things: calm colours. Leaves lighter towards the top, round tiles, a few boards, plain plaster */ `
-  if(s.g>s.r*1.02&&s.g>s.b*1.12){ k=.9+.2*smoothstep(-.5,.9,n.y)+(smoothstep(.46,.54,s2(q*2.4))-.5)*.1*far(3.,w); }
-  else if(s.r>.62&&s.g<s.r*.58&&n.y>.2){ vec2 d=normalize(vec2(-n.z,n.x)+1e-4); float u=dot(sP.xz,d)*3.4,v=sP.y/max(.25,length(n.xz))*2.6,r=floor(v),t=fract(v); u+=mod(r,2.)*.5; float e=abs(fract(u)-.5)*2.; float g=far(3.4,w); float tileVar=s1(vec2(floor(u),r))-.5; c*=vec3(.93,1.08,1.1); k=1.+g*((1.-e*e)*.16-.08-.2*smoothstep(.8,.94,t+e*e*.12)+tileVar*.16); }
+  if(s.g>s.r*1.02&&s.g>s.b*1.12){ k=.84+.26*smoothstep(-.6,.9,n.y)+((s2(q*2.)-.5)*.42*far(1.6,w)+(s2(q*5.5)-.5)*.6*far(4.,w))*step(max(a.x,max(a.y,a.z)),.985); /* not on painted boards */ }
+  else if(s.r>.62&&s.g<s.r*.58&&n.y>.2){ vec2 d=normalize(vec2(-n.z,n.x)+1e-4); float u=dot(sP.xz,d)*3.4,v=sP.y/max(.25,length(n.xz))*2.6,r=floor(v),t=fract(v); u+=mod(r,2.)*.5; float e=abs(fract(u)-.5)*2.; float g=far(3.4,w); float tileVar=s1(vec2(floor(u),r))-.5; c=mix(c,vec3(.27,.105,.058),.8)*(1.+.25*(s2(q*.7)-.5)); k=1.+g*((1.-e*e)*.16-.08-.2*smoothstep(.8,.94,t+e*e*.12)+tileVar*.16); }
   else if(sat>.33&&s.r>s.b*1.4&&s.r<.85&&s.g<s.r*.9){ k=1.+(smoothstep(.42,.58,s2(q*vec2(1.3,10.)))-.5)*.12*far(10.,w)-.14*smoothstep(.9,.96,fract(q.y*3.))*far(8.,w); }
   `,
   /* ground: big soft patches of two greens with little painted tufts, earth with round pebbles, and calçada on the squares */ `
-  q=sP.xz; float g=smoothstep(-.02,.09,s.g-s.r+.03),b=s2(q*.55); k=1.+(smoothstep(.44,.52,b)-.5)*.13;
-  float cob=smoothstep(.24,.17,sat)*smoothstep(.66,.74,hi)*smoothstep(.90,.96,a.y);
-  float f1=far(3.,w),mark=0.;
-  if(f1>0.){
-    if(cob>.01){ vec2 cq=q*3.; float crow=floor(cq.y); cq.x+=mod(crow,2.)*.48; vec2 cf=abs(fract(cq)-.5)-vec2(.3); float d=length(max(cf,0.))+min(max(cf.x,cf.y),0.)-.13; mark+=cob*((s1(floor(cq))-.5)*.14-.2*smoothstep(-.02,.05,d)); }
-    /* a tuft: three little blades in some of the squares */
-    if(g*(1.-cob)>.01){ vec2 t=q*1.5,i=floor(t); float r1=s1(i),r2=s1(i+5.1); vec2 f=fract(t)-.5-(vec2(r2,s1(i+9.7))-.5)*.5; f.y=-f.y; float up=clamp((f.y+.1)/.26,0.,1.),x=abs(abs(f.x)-.075*(.6+up)*step(.03,abs(f.x))); float tuft=step(.52,r1)*step(-.1,f.y)*(1.-smoothstep(-.006,.014,x-.04*(1.-up)))*step(f.y,.16); mark+=g*(1.-cob)*tuft*(b>.48?-.13:.17); }
-    if((1.-g)*(1.-cob)>.01){ vec2 p1=pebble(q*2.3,.3); mark+=(1.-g)*(1.-cob)*p1.x*(p1.y-.4)*.4*step(.45,s1(floor(q*2.3)+1.7)); } }
-  k+=mark*f1;
+  q=sP.xz; float g=smoothstep(-.03,.06,s.g-s.r+.02),cob=smoothstep(.24,.17,sat)*smoothstep(.62,.70,hi)*smoothstep(.90,.96,a.y),wild=1.-cob; float n1=s2(q*.31),n2=s2(q*1.15+9.),n3=s2(q*4.3),f1=far(3.,w),f2=far(9.,w); float m=n1*.5+n2*.33+n3*.17*f1+.085*(1.-f1);
+  /* dry straw, darker green and bare earth lie in patches with ragged edges */
+  c=mix(c,c*vec3(1.24,1.13,.98),wild*smoothstep(.52,.62,m)*.75); c=mix(c,c*vec3(.60,.70,.58),wild*smoothstep(.45,.34,m)*.7);
+  float bare=smoothstep(.60,.72,n2*.6+n3*.4)*(1.-smoothstep(.55,.7,n1)); c=mix(c,vec3(.30,.20,.105),wild*bare*.6*f1);
+  k=1.; if(cob>.01){ vec2 cq=q*3.; float crow=floor(cq.y); cq.x+=mod(crow,2.)*.48; vec2 cf=abs(fract(cq)-.5)-vec2(.3); float d=length(max(cf,0.))+min(max(cf.x,cf.y),0.)-.13; k+=cob*f1*((s1(floor(cq))-.5)*.2-.26*smoothstep(-.02,.05,d))+cob*(n1-.5)*.16; }
+  if(f1>0.&&wild>.01){ /* blades, lying in all directions, and loose schist with a lit and a shaded side */
+    vec2 t=q+vec2(n2,n1)*.4; k+=wild*(mix(s2(t*vec2(17.,5.)),s2(vec2(t.x+t.y*.8,t.y-t.x*.8)*vec2(4.6,15.)),smoothstep(.4,.6,n1))-.5)*.5*f2*(.45+.55*g)+wild*(n3-.5)*.26*f1;
+    float st=s2(q*6.3+31.),st2=s2(q*6.3+vec2(31.12,31.2)),here=wild*f1*smoothstep(.56,.70,n2*.6+(1.-n1)*.4)*.8; c=mix(c,vec3(.44,.36,.225),here*smoothstep(.76,.80,st)); k-=here*.4*smoothstep(.76,.80,st2)*(1.-smoothstep(.76,.80,st)); }
   /* old groves: narrow tracks along the contours, a pale line with a darker bank above it */
   if(sG>.02){ float cy=(sP.y+(s2(q*.23)-.5)*.5)/CONTOUR, t2=fract(cy), wy=max(fwidth(cy),1e-4), fade=(1.-smoothstep(.12,.45,wy))*sG*smoothstep(.998,.985,a.y)*step(.18,s2(vec2(floor(cy)*7.3,q.x*.05+q.y*.03)));
     float track=smoothstep(.0,.06,t2)*(1.-smoothstep(.2,.27,t2)), bank=smoothstep(.24,.3,t2)*(1.-smoothstep(.36,.6,t2));
-    c=mix(c,vec3(.62,.47,.29),track*.6*fade); k=mix(k,1.+(k-1.)*.5,track*fade)-bank*.2*fade; }`,
+    c=mix(c,vec3(.50,.37,.21),track*.6*fade); k=mix(k,1.+(k-1.)*.5,track*fade)-bank*.2*fade; }`,
   /* stone: broad flat faces and clean spots of moss */ `
-  k=1.+(smoothstep(.44,.56,s2(q*2.2))-.5)*.16; c=mix(c,c*vec3(.86,1.14,.66),smoothstep(.62,.68,s2(q*1.3+20.))*.6);`,
+  k=1.+(smoothstep(.4,.6,s2(q*2.2))-.5)*.22+(s2(q*9.)-.5)*.3*far(9.,w); c*=vec3(1.04,.95,.78); c=mix(c,vec3(.42,.40,.24),smoothstep(.6,.7,s2(q*3.1+20.))*.4);`,
   /* clothes and skin: plain colours, the cut and the light do the rest */ ``,
   /* yards */ `
   q=sP.xz; vec2 p1=pebble(q*2.6,.3); k=1.+(smoothstep(.44,.52,s2(q*.8))-.5)*.08+p1.x*(p1.y-.4)*.3*far(3.,w);`,
@@ -80,7 +79,7 @@ const SHADE = "#include <shadowmap_pars_fragment>\n#if defined(USE_SHADOWMAP) &&
 export function textured(m, kind) {
   const was = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { was && was.call(m, s, r); s.vertexShader = s.vertexShader.replace("void main() {", "varying vec3 sP; varying vec3 sN;\nvoid main() {\n sP = position; sN = normal;"); s.fragmentShader = s.fragmentShader.replace("#include <shadowmap_pars_fragment>", SHADE).replace("void main() {", SURFACE.replace("varying vec3 sP;", "#define CONTOUR " + CONTOUR.toFixed(1) + "\nvarying vec3 sP;") + KIND[kind] + "\n  return c*clamp(k,.45,1.5);\n}\nvoid main() {").replace("#include <color_fragment>", "#include <color_fragment>\n diffuseColor.rgb = surface(diffuseColor.rgb);"); };
   if (kind === 3) { const go = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { go(s, r); /* a fine bright edge towards the light lifts people off the background */ s.fragmentShader = s.fragmentShader.replace("#include <opaque_fragment>", "{ float e = 1. - max(0., dot(normalize(normal), normalize(vViewPosition))); outgoingLight += diffuseColor.rgb * smoothstep(.62, .78, e) * reflectedLight.directDiffuse / max(diffuseColor.rgb, vec3(.05)) * .32; }\n#include <opaque_fragment>"); }; }
-  if (kind === 1) { const go = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { go(s, r); s.vertexShader = "attribute float grove; varying float sG;\n" + s.vertexShader.replace("sP = position;", "sP = position; sG = grove;"); s.fragmentShader = "varying float sG;\n" + s.fragmentShader; }; }
+  if (kind === 1) { const go = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { go(s, r); s.vertexShader = "attribute float grove, sunlit; varying float sG, sL;\n" + s.vertexShader.replace("sP = position;", "sP = position; sG = grove; sL = sunlit;"); /* sL: 0 where a hill stands before the sun */ s.fragmentShader = "varying float sG, sL;\n" + s.fragmentShader.replace("diffuseColor.rgb = surface(diffuseColor.rgb);", "diffuseColor.rgb = surface(diffuseColor.rgb) * mix(vec3(.30, .37, .52), vec3(1.), smoothstep(.25, .75, sL));"); }; }
   if (kind === 6) { const go = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { go(s, r); s.uniforms.uVerge = VERGE; s.uniforms.uGrass = { value: 1 }; s.vertexShader = "attribute vec4 lane; varying vec4 sR;\n" + s.vertexShader.replace("sP = position;", "sP = position; sR = lane;"); s.fragmentShader = "varying vec4 sR; uniform vec3 uVerge; uniform float uGrass;\n" + s.fragmentShader; }; }
   const key = m.customProgramCacheKey ? m.customProgramCacheKey.bind(m) : () => ""; m.customProgramCacheKey = () => key() + "|surface" + kind; return m;
 }
@@ -116,12 +115,12 @@ export function wallFace() {
       float shade=dist<34.?1.-.4*clamp((textureGrad(uStones,uv+vec2(.004,.016),gx,gy).r-t.r-.12)*2.6,0.,1.)*(1.-smoothstep(20.,34.,dist)):1.;
       vec2 p=uv*size; float id=t.g;
       /* granite grey, warm schist, a few rusty and pale ones */
-      vec3 st=id<.3?vec3(.36,.32,.265):id<.55?vec3(.29,.255,.215):id<.74?vec3(.45,.40,.325):id<.88?vec3(.36,.27,.19):vec3(.53,.48,.40);
-      st=mix(vec3(.36,.315,.26),st,1.-.6*smoothstep(30.,90.,dist));
-      float k=1.14;
+      vec3 st=id<.3?vec3(.36,.28,.17):id<.55?vec3(.25,.20,.14):id<.74?vec3(.47,.38,.23):id<.88?vec3(.31,.17,.09):vec3(.58,.49,.32);
+      st=mix(vec3(.35,.28,.18),st,1.-.6*smoothstep(30.,90.,dist));
+      float k=1.02+(s2(p*vec2(3.,11.))-.5)*.34*(1.-smoothstep(14.,30.,dist));
       /* moss in the joints and low down */
       
-      float mo=smoothstep(.58,.66,s2(p*.8+20.)+.12*(1.-sA.y/size.y))*(1.-.6*smoothstep(.55,.8,t.r)); st=mix(st,vec3(.25,.36,.11),mo*.7);
+      float mo=smoothstep(.58,.66,s2(p*.8+20.)+.12*(1.-sA.y/size.y))*(1.-.6*smoothstep(.55,.8,t.r)); st=mix(st,vec3(.24,.27,.10),mo*.6);
       float joint=smoothstep(.02,.5,t.r); return c*st*k*shade*mix(.2,1.,joint);
     }
     vec3 unused(vec3 c){`) + "return c*k;}\n" + s.fragmentShader.replace("#include <color_fragment>", "#include <color_fragment>\n diffuseColor.rgb = surface(diffuseColor.rgb);").replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n normal = normalize((viewMatrix * vec4(wallN, 0.)).xyz);");
@@ -608,21 +607,21 @@ export function signpost(boards) {
 }
 export function cypress(p, x, y, z, s) {
   p.cyl(.11 * s, .17 * s, .9 * s, 5, "#6b5a49", x, y + .4 * s, z);
-  p.add(new T.ConeGeometry(.78 * s, 2.6 * s, 7), "#446240", x, y + 2.0 * s, z, 0, .2, 0, .14)
-   .add(new T.ConeGeometry(.64 * s, 2.5 * s, 7), "#4e7048", x, y + 3.4 * s, z, 0, 1.1, 0, .14)
-   .add(new T.ConeGeometry(.42 * s, 2.1 * s, 7), "#597d50", x, y + 4.7 * s, z, 0, 2.2, 0, .12);
+  p.add(new T.ConeGeometry(.78 * s, 2.6 * s, 7), "#35452f", x, y + 2.0 * s, z, 0, .2, 0, .14)
+   .add(new T.ConeGeometry(.64 * s, 2.5 * s, 7), "#3f5138", x, y + 3.4 * s, z, 0, 1.1, 0, .14)
+   .add(new T.ConeGeometry(.42 * s, 2.1 * s, 7), "#4a5d40", x, y + 4.7 * s, z, 0, 2.2, 0, .12);
 }
+/* one clump of leaves: a ball with bumps, so that crowns have a ragged edge */
+function puff(p, r, c, x, y, z, w = 1, h = .85, t = 0) { const g = new T.IcosahedronGeometry(r, 2), a = g.attributes.position; for (let i = 0; i < a.count; i++) { const X = a.getX(i) / r, Y = a.getY(i) / r, Z = a.getZ(i) / r, k = 1 + .17 * Math.sin(X * 5.1 + t) * Math.sin(Z * 5.7 + t * 1.7) + .1 * Math.sin(Y * 7 + X * 4 + t * 2.3); a.setXYZ(i, X * r * k * w, Y * r * k * h, Z * r * k * w); } p.add(g, c, x, y, z, 0, 0, 0, .22); }
 export function pine(p, x, y, z, s) {
   const lean = (h2(Math.round(x), Math.round(z)) - .5) * .16;
   p.cyl(.13 * s, .22 * s, 3.1 * s, 6, "#7b5a42", x, y + 1.45 * s, z, lean, -lean * .7)
-   .cyl(.08 * s, .12 * s, 1.1 * s, 5, "#7b5a42", x + .35 * s, y + 2.7 * s, z + .15 * s, .25, -.55)
-   .ball(1.25 * s, "#537544", x, y + 3.25 * s, z, 1.35, .52, 1.35, 2)
-   .ball(.92 * s, "#658952", x + .52 * s, y + 3.72 * s, z + .18 * s, 1.25, .48, 1.15, 2)
-   .ball(.82 * s, "#4b6b3e", x - .48 * s, y + 3.55 * s, z - .24 * s, 1.15, .46, 1.15, 2);
+   .cyl(.08 * s, .12 * s, 1.1 * s, 5, "#7b5a42", x + .35 * s, y + 2.7 * s, z + .15 * s, .25, -.55);
+  const t = h2(Math.round(x), Math.round(z) + 5) * 6; puff(p, 1.05 * s, "#4a5a36", x, y + 3.4 * s, z, 1.25, .62, t); for (let i = 0; i < 5; i++) { const a = t + i * 1.257, r = (.92 + .2 * Math.sin(i * 2.6 + t)) * s; puff(p, (.74 + .14 * Math.sin(i * 4.1 + t)) * s, ["#57683e", "#465635", "#627146"][i % 3], x + Math.cos(a) * r, y + (3.28 + .22 * Math.sin(i * 3.3 + t)) * s, z + Math.sin(a) * r, 1.12, .66, a); }
 }
-export function bush(p, x, y, z, s, c) { for (let i = 0; i < 4; i++) { const a = i * 2.1 + x * 7, r = i ? .42 * s : 0, q = (i ? .34 : .5) * s; p.add(new T.IcosahedronGeometry(q, 2), c, x + Math.cos(a) * r, y + q * .55, z + Math.sin(a) * r, 0, a, 0, .22); } }
+export function bush(p, x, y, z, s, c) { for (let i = 0; i < 4; i++) { const a = i * 2.1 + x * 7, r = i ? .42 * s : 0, q = (i ? .34 : .5) * s; puff(p, q * 1.1, c, x + Math.cos(a) * r, y + q * .55, z + Math.sin(a) * r, 1, .85, a); } }
 export function boulder(p, x, y, z, s) {
-  const cols = ["#9a9181", "#8a8173", "#aaa190"];
+  const cols = ["#a89878", "#8d7c5e", "#b8a683"];
   p.add(new T.IcosahedronGeometry(.75 * s, 1), cols[Math.abs(Math.round(x + z)) % 3], x, y + .28 * s, z, .2, h2(x, z) * 6, .15, .24);
   if (s > 1.1) p.add(new T.IcosahedronGeometry(.46 * s, 1), cols[(Math.abs(Math.round(x)) + 1) % 3], x + .55 * s, y + .16 * s, z + .32 * s, -.1, h2(z, x) * 6, .2, .22);
 }

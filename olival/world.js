@@ -1,12 +1,12 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.min.js?v=98";
-import * as D from "./models.js?v=98";
-import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, WALL, wallFoot, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=98";
-import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=98";
-import * as M from "./people.js?v=98";
-import { donkey, trot } from "./donkey.js?v=98";
-import { Room, ROOMS } from "./rooms.js?v=98";
-import { BigTree, farTree, N, U } from "./bigtree.js?v=98";
+import * as T from "./three.min.js?v=99";
+import * as D from "./models.js?v=99";
+import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, WALL, wallFoot, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=99";
+import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=99";
+import * as M from "./people.js?v=99";
+import { donkey, trot } from "./donkey.js?v=99";
+import { Room, ROOMS } from "./rooms.js?v=99";
+import { BigTree, farTree, N, U } from "./bigtree.js?v=99";
 const groundAt = height, PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = 600; /* olives drawn on a full tree: far away, and within the render distance */
 /* There are no settings for the picture (Samuel, 2026-12-23): it has every pixel of the screen and should run at 60 a second. Sun shadows only where there is a mouse */
@@ -15,7 +15,7 @@ const SIGHT = 12, FINGERS = typeof matchMedia !== "undefined" && matchMedia("(po
 export class World {
   constructor(canvas, sim) {
     this.cv = canvas; this.sim = sim; this.small = Math.min(innerWidth, innerHeight) < 600;
-    this.sunny = !this.small && !FINGERS; try { localStorage.removeItem("olival:gfx"); } catch (e) { /* private */ }
+    this.sunny = true; try { localStorage.removeItem("olival:gfx"); } catch (e) { /* private */ }
     const r = this.r = new T.WebGLRenderer({ canvas, /* where the dots are too small to see there are no steps to smooth, and that saves a lot of memory traffic */ antialias: (devicePixelRatio || 1) < 2.9, powerPreference: "high-performance" }); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; r.toneMapping = 0; r.toneMappingExposure = 1;
     this.scene = new T.Scene(); this.scene.background = new T.Color("#c5dce2"); this.scene.fog = new T.Fog("#c5dce2", 180, 640); this.cam = new T.PerspectiveCamera(34, 1, .25, 1300);
     this.sky = new T.HemisphereLight("#e6f2ff", "#727858", 1.15); this.sun = new T.DirectionalLight("#fff3dc", 2.55); this.sun.castShadow = true; this.sun.shadow.mapSize.set(2048, 2048); this.sun.shadow.bias = -.0006; this.sun.shadow.normalBias = .075;
@@ -24,11 +24,11 @@ export class World {
     this.solid = []; this.skyDome(); this.land(); this.far(); this.water(); this.roads(); this.walls(); this.town(); this.across(); this.green(); this.grove(); this.things(); this.wildlife(); this.softShadows(); this.shadows(this.sunny); this.lots(); this.size();
   }
   /* real shadows from the sun, or soft spots */
-  shadows(sun) { this.sun.castShadow = this.r.shadowMap.enabled = sun; this.r.shadowMap.needsUpdate = true; this.soft.visible = !sun; }
-  /* Every picture has to be ready in a sixtieth of a second. When most of them are late for some seconds, something gives way, never the sharpness. If all of it
+  shadows(sun) { this.sun.castShadow = this.r.shadowMap.enabled = sun; /* on a phone the shadows are renewed in every second picture */ this.r.shadowMap.autoUpdate = !FINGERS; this.r.shadowMap.needsUpdate = true; this.soft.visible = !sun; }
+  /* Aims at 60 pictures a second; 50 on his phone is fine for Samuel. When most of them take longer than a fortieth for some seconds, something gives way, never the sharpness. If all of it
      together does not help, the device itself shows fewer pictures (an iPhone in Low Power Mode shows 30), and everything comes back */
   pace(dt) {
-    if (dt > .09 || dt <= 0) return; this.fps = (this.fps || 60) * .97 + .03 / Math.max(dt, .004); this.late = (this.late || 0) * .985 + (dt > .0195 ? .015 : 0);
+    if (dt > .09 || dt <= 0) return; this.fps = (this.fps || 60) * .97 + .03 / Math.max(dt, .004); this.late = (this.late || 0) * .985 + (dt > .026 ? .015 : 0);
     const n = this.less || 0; if (n < 0 || this.late < .5 || this.t < (this.paceAt || (this.paceAt = this.t + 4))) return;
     if (!n) this.was = this.fps; this.late = .2; this.paceAt = this.t + 4;
     if (n >= 4) { if (this.fps < this.was * 1.12) { this.lighter(0); this.less = -1; } else this.paceAt = 1e9; return; } this.less = n + 1; this.lighter(this.less);
@@ -104,16 +104,13 @@ export class World {
             float st = step(.965, r) * (1. - smoothstep(sz * .35, sz, starD)) * (.6 + .4 * sin(t * (1.6 + r * 4.) + r * 62.)) * smoothstep(.05, .28, y);
             col += mix(vec3(.85, .92, 1.), vec3(1., .95, .82), r2) * st * night * .95;
           }
-          /* round white clouds with a clean edge: bright on the side of the sun, blue below */
+          /* thin high clouds, drawn out by the wind, as over the Douro in winter */
           if(y > .05){
-            vec2 uv = dir.xz / (y + .32) * 2.1 + vec2(t * .006, t * .002);
-            float c1 = fbm(uv), cl = smoothstep(.575, .593, c1) * smoothstep(.05, .16, y);
-            if(cl > 0.){
-              float lit = smoothstep(-.012, .03, c1 - fbm(uv + normalize(s.xz + vec2(.001)) * .14) + (c1 - .6) * .25);
-              vec3 cLo = mix(vec3(.17, .22, .40), mix(vec3(.72, .86, .96), vec3(.90, .62, .62), low), day);
-              vec3 cHi = mix(vec3(.27, .34, .54), mix(vec3(1.), vec3(1., .90, .74), low), day);
-              col = mix(col, mix(cLo, cHi, lit), cl * mix(.5, .96, day));
-            }
+            vec2 uv = dir.xz / (y + .3); uv = vec2(uv.x * .83 + uv.y * .56, uv.y * .83 - uv.x * .56) * vec2(.62, 1.9) + vec2(t * .004, 0.);
+            uv.y += n(uv * 1.3 + 7.) * .7; float veil = n(uv * vec2(.5, .6) + 3.), c1 = n(uv * vec2(1., 1.7)) * .5 + n(uv * vec2(1.6, 6.)) * .3 + n(uv * vec2(3., 17.)) * .2;
+            float cl = smoothstep(.42, .86, c1 * .62 + veil * .5) * smoothstep(.05, .2, y);
+            vec3 cc = mix(vec3(.24, .30, .48), mix(vec3(.93, .95, 1.), vec3(1., .80, .66), low), day);
+            col = mix(col, cc, cl * mix(.4, .86, day));
           }
           col = mix(bot, col, smoothstep(.0, .12, y));
           gl_FragColor = vec4(col, 1.);
@@ -131,10 +128,10 @@ export class World {
       const rd = onRoad(x, z).d, wd = rd < 4 ? wide(along(x, z)) : 0; if (rd < 2.6 + wd) y -= .14 * (1 - ramp(1.3 + wd, 2.6 + wd, rd)); else if (Math.abs(x - LANE) < 2.4 && z < TER.z + 2 && z > TER.z - TER.n * TER.step - 1) y -= .12 * (1 - ramp(1.2, 2.4, Math.abs(x - LANE)));
       p[k] = x; p[k + 1] = y; p[k + 2] = z; if (i < nx && j < nz) { const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1; id.push([a, b, c, d]); } }
     const Y = i => p[i * 3 + 1], tri = id.flatMap(([a, b, c, d]) => Math.abs(Y(a) - Y(d)) < Math.abs(Y(b) - Y(c)) ? [a, c, d, a, d, b] : [a, c, b, b, c, d]);
-    const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(p, 3)); { const gr = new Float32Array(p.length / 3); for (let i = 0; i < gr.length; i++) gr[i] = this.contours(p[i * 3], p[i * 3 + 2], p[i * 3 + 1]); g.setAttribute("grove", new T.BufferAttribute(gr, 1)); } g.setAttribute("color", new T.BufferAttribute(new Float32Array(p.length), 3)); g.setIndex(new T.BufferAttribute(new Uint32Array(tri), 1)); g.computeVertexNormals(); this.ground = new T.Mesh(g, D.earth);
+    const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(p, 3)); { const gr = new Float32Array(p.length / 3); for (let i = 0; i < gr.length; i++) gr[i] = this.contours(p[i * 3], p[i * 3 + 2], p[i * 3 + 1]); g.setAttribute("grove", new T.BufferAttribute(gr, 1)); g.setAttribute("sunlit", new T.BufferAttribute(new Float32Array(p.length / 3).fill(1), 1)); } g.setAttribute("color", new T.BufferAttribute(new Float32Array(p.length), 3)); g.setIndex(new T.BufferAttribute(new Uint32Array(tri), 1)); g.computeVertexNormals(); this.ground = new T.Mesh(g, D.earth);
     /* drawn in squares that share their points, so that what lies behind you costs nothing */
     { const C = 54, m = new Map(); for (let i = 0; i < tri.length; i += 3) { const a = tri[i], k = Math.floor((a % (nx + 1)) / C) * 99 + Math.floor(Math.floor(a / (nx + 1)) / C); let l = m.get(k); if (!l) m.set(k, l = []); l.push(a, tri[i + 1], tri[i + 2]); }
-      for (const l of m.values()) { const q = new T.BufferGeometry(); for (const n of ["position", "normal", "color", "grove"]) q.setAttribute(n, g.attributes[n]); q.setIndex(new T.BufferAttribute(new Uint32Array(l), 1)); const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (const i of l) for (let n = 0; n < 3; n++) { const v = p[i * 3 + n]; if (v < lo[n]) lo[n] = v; if (v > hi[n]) hi[n] = v; } const c = new T.Vector3((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2); q.boundingSphere = new T.Sphere(c, Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2); const o = new T.Mesh(q, D.earth); o.receiveShadow = true; this.scene.add(o); } }
+      for (const l of m.values()) { const q = new T.BufferGeometry(); for (const n of ["position", "normal", "color", "grove", "sunlit"]) q.setAttribute(n, g.attributes[n]); q.setIndex(new T.BufferAttribute(new Uint32Array(l), 1)); const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (const i of l) for (let n = 0; n < 3; n++) { const v = p[i * 3 + n]; if (v < lo[n]) lo[n] = v; if (v > hi[n]) hi[n] = v; } const c = new T.Vector3((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2); q.boundingSphere = new T.Sphere(c, Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2); const o = new T.Mesh(q, D.earth); o.receiveShadow = true; this.scene.add(o); } }
     this.paint();
     /* the edge of the model, like a cake */
     const q = new D.Pile(), side = (x0, z0, x1, z1) => { const n = 64; for (let i = 0; i < n; i++) { const a = [lerp(x0, x1, i / n), 0, lerp(z0, z1, i / n)], b = [lerp(x0, x1, (i + 1) / n), 0, lerp(z0, z1, (i + 1) / n)], ha = height(a[0], a[2]), hb = height(b[0], b[2]); q.tri([[a[0], -9, a[2]], [b[0], -9, b[2]], [b[0], hb, b[2]]], "#a98c66").tri([[a[0], -9, a[2]], [b[0], hb, b[2]], [a[0], ha, a[2]]], "#a98c66"); } }; side(X0, Z1, X1, Z1); side(X1, Z1, X1, Z0); side(X0, Z0, X0, Z1); side(X1, Z0, X0, Z0); this.scene.add(new T.Mesh(q.geo(), D.toon2));
@@ -147,11 +144,11 @@ export class World {
   }
   /* layered painterly Douro mountain ranges beyond the valley */
   far() {
-    const g = new T.Mesh(new T.CircleGeometry(1020, 44), new T.MeshLambertMaterial({ color: "#97a26c" })); g.rotation.x = -Math.PI / 2; g.position.set(92, -5, 0); this.scene.add(g);
-    this.hills = [[470, 70, "#6fa07a", "#bfe0cf"], [580, 108, "#7fb0ae", "#c6e4e4"], [710, 160, "#8fbcd6", "#d2ebf4"]].map(([r, h, hi, lo], k) => {
+    const g = new T.Mesh(new T.CircleGeometry(1020, 44), new T.MeshLambertMaterial({ color: "#7d8357" })); g.rotation.x = -Math.PI / 2; g.position.set(92, -5, 0); this.scene.add(g);
+    this.hills = [[470, 70, "#5b6b66", "#8fa3b0"], [580, 108, "#5f7488", "#9db4cc"], [710, 160, "#7f98b8", "#b4cbe6"]].map(([r, h, hi, lo], k) => {
       /* smooth ridges, one behind the other, that fade into the haze at their feet */
-      const N = 220, R = [0, .45, .8, 1], pos = [], col = [], id = [], H = new T.Color(hi), Lo = new T.Color(lo), c = new T.Color(), y = i => { const a = (i % N) / N * 6.2832, x = Math.cos(a), z = Math.sin(a); return h * (.34 + .9 * noise(x * 3.4 + 20 + k * 9, z * 3.4 + 20 + k * 5) + .2 * noise(x * 9 + 40, z * 9 + k * 7 + 40)); };
-      for (let i = 0; i <= N; i++) { const a = i / N * 6.2832, yy = y(i); R.forEach((f, j) => { pos.push(92 + Math.cos(a) * r, j ? yy * f : -8, Math.sin(a) * r); c.copy(Lo).lerp(H, f * f); col.push(c.r, c.g, c.b); if (i < N && j < 3) { const v = i * 4 + j; id.push(v, v + 4, v + 1, v + 1, v + 4, v + 5); } }); }
+      const N = 420, R = [0, .3, .5, .68, .84, 1], Q = R.length, pos = [], col = [], id = [], H = new T.Color(hi), Lo = new T.Color(lo), c = new T.Color(), y = i => { const a = (i % N) / N * 6.2832, x = Math.cos(a), z = Math.sin(a), rid = 1 - Math.hypot(noise(x * 7 + 20 + k * 9, z * 7 + 20 + k * 5) * 2 - 1, .22); return h * (.36 + .5 * noise(x * 2.6 + 30 + k * 7, z * 2.6 + 30) + .16 * rid + .06 * noise(x * 26 + 60, z * 26 + k * 7 + 60)); };
+      for (let i = 0; i <= N; i++) { const a = i / N * 6.2832, yy = y(i), slope = y(i + 1) - y((i + N - 1) % N); R.forEach((f, j) => { pos.push(92 + Math.cos(a) * r, j ? yy * f : -8, Math.sin(a) * r); /* the sides turned to the light are a little paler, spurs and gullies run down */ const x = Math.cos(a), z = Math.sin(a), sp = noise(x * 22 + 40 + f * 2.2, z * 22 + 40 - f * 1.6) - .5; c.copy(Lo).lerp(H, f).multiplyScalar(1 + clamp(slope / h * 3, -.12, .12) * f + sp * .2 * f * (1 - k * .22)); col.push(c.r, c.g, c.b); if (i < N && j < Q - 1) { const v = i * Q + j; id.push(v, v + Q, v + 1, v + 1, v + Q, v + Q + 1); } }); }
       const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute("color", new T.BufferAttribute(new Float32Array(col), 3)); g.setIndex(new T.BufferAttribute(new Uint32Array(id), 1));
       const m = new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, fog: false, side: T.DoubleSide }));
       m.userData.c = new T.Color("#ffffff"); this.scene.add(m); return m;
@@ -161,24 +158,25 @@ export class World {
     const g = this.ground.geometry, p = g.attributes.position, n = g.attributes.normal, c = g.attributes.color, k = new T.Color(), m = new T.Color(), own = this.sim.s.terr, se = this.sim.season || 0;
     this.lastSeason = se;
     const PAL = [
-      ["#86aa50", "#b8b05c", "#66964c", "#cda66a", "#a9ae58", "#74a248", "#9cb256"], /* Autumn: golden olive harvest */
-      ["#788f62", "#969e78", "#617956", "#a89878", "#8e966c", "#6f825b", "#869168"], /* Winter: cool misty hills */
-      ["#6cae42", "#98c052", "#4e983e", "#c2a56c", "#8fb450", "#62a03e", "#8cb44a"], /* Spring: lush emerald bloom */
-      ["#a4a758", "#cbb26e", "#87934c", "#c6a572", "#b3a55e", "#949950", "#b8aa62"]  /* Summer: sun-baked golden straw */
+      /* the colours of the land come from Samuel's photo of the Douro in December: olive green, dry straw, ochre earth */
+      ["#8b935a", "#bfae7c", "#667044", "#ab8a62", "#a29a68", "#7a844d", "#a39c68"], /* Autumn */
+      ["#87935a", "#b0a57c", "#5f6c44", "#9c8160", "#93935f", "#73804c", "#989667"], /* Winter: fresh grass between the dry */
+      ["#84a048", "#aead5a", "#5f8040", "#b08c5c", "#97a452", "#75944a", "#9aa854"], /* Spring */
+      ["#a89a5a", "#cdb06e", "#7c7d48", "#b88f60", "#b8a05e", "#98905a", "#bda566"]  /* Summer: straw */
     ][se];
     D.VERGE.value.set(PAL[0]); const yard = (n, a, b, c2, d, q) => [a + MOVE[n][0], b + MOVE[n][1], c2 + MOVE[n][0], d + MOVE[n][1], q];
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i), y = p.getY(i), z = p.getZ(i), up = n.getY(i), v = noise(x * .08, z * .08), f = h2(Math.round(x * 3), Math.round(z * 3)); k.set(PAL[0]).lerp(m.set(PAL[1]), ramp(.35, .75, v)).lerp(m.set(PAL[2]), ramp(.58, .9, noise(x * .025 + 5, z * .025)));
       /* dry, pale soil shows through between the trees of the groves */
-      const gv = g.attributes.grove.getX(i); if (gv > 0) k.lerp(m.set(["#b49b74", "#9d9077", "#ae9f6d", "#c4a777"][se]), gv * (.45 + .35 * noise(x * .06 + 3, z * .06)) * ramp(.99, .95, up) || gv * .5 * (up < .97));
-      if (up < .8) k.lerp(m.set("#998d6e"), ramp(0, 1, (.8 - up) * 3.5) * .72); if (y < 1.5) k.lerp(m.set("#d4be8c"), ramp(1.5, .6, y) || 1 - ramp(.6, 1.5, y));
+      const gv = g.attributes.grove.getX(i); if (gv > 0) k.lerp(m.set(["#b08f62", "#9c8560", "#ab935f", "#bf9c68"][se]), gv * (.45 + .35 * noise(x * .06 + 3, z * .06)) * ramp(.99, .95, up) || gv * .5 * (up < .97));
+      if (up < .8) k.lerp(m.set("#8f7a56"), ramp(0, 1, (.8 - up) * 3.5) * .72); if (y < 1.5) k.lerp(m.set("#b59f72"), ramp(1.5, .6, y) || 1 - ramp(.6, 1.5, y));
       let ao = 1;
       if (x > TER.x0 - 2 && x < LANE - 3 && flatZ(x, z) < TER.z + 3 && flatZ(x, z) > TER.z - TER.n * TER.step - 1) { const u = (TER.z - (z - bend(x))) / TER.step, t = Math.floor(u), frac = u - t; if (t >= 0 && t < TER.n) { if (own.includes(level(t))) k.set(PAL[3]).lerp(m.set(PAL[4]), ramp(.35, .72, v)); else k.set(PAL[5]).lerp(m.set(PAL[6]), v); if (frac > .72 && frac < .95) ao *= .86; } }
-      if (Math.abs(x - LANE) < 2.4 && z < TER.z + 2 && z > TER.z - TER.n * TER.step - 3) k.set("#d9bf90");
-      if (Math.hypot(x - 8 - YARD[0], z + 11 - YARD[1]) < 21 && x > LANE + 1) k.lerp(m.set("#d7c396"), .74);
-      if (Math.hypot((x - 74 - VIL[0]) / 38, (z + 6 - VIL[1]) / 26) < 1) k.lerp(m.set("#cfc4ab"), .72);
+      if (Math.abs(x - LANE) < 2.4 && z < TER.z + 2 && z > TER.z - TER.n * TER.step - 3) k.set("#bd9d6c");
+      if (Math.hypot(x - 8 - YARD[0], z + 11 - YARD[1]) < 21 && x > LANE + 1) k.lerp(m.set("#c0a577"), .74);
+      if (Math.hypot((x - 74 - VIL[0]) / 38, (z + 6 - VIL[1]) / 26) < 1) k.lerp(m.set("#bdb092"), .72);
       if (Math.hypot((x - 76 - VIL[0]) / 22, (z + 3 - VIL[1]) / 14) < 1) k.set("#d4c9b0");
-      if (inWest(x, z, .92) && z < -107 + MOVE.village[1] && z > -138 + MOVE.village[1]) k.lerp(m.set("#cfc4ab"), .75);
+      if (inWest(x, z, .92) && z < -107 + MOVE.village[1] && z > -138 + MOVE.village[1]) k.lerp(m.set("#bdb092"), .75);
       const cx = x - MOVE.city[0], cz = z - MOVE.city[1]; if (cx > 192 && !LAND && (Math.hypot(cx - 210, cz - 10) < 26 || inCity(x, z, .97))) k.lerp(m.set("#c8bda7"), .8);
       /* no ruler was used here: the paving ends where the last houses stand, sometimes sooner, sometimes later */
       if (LAND && cx > 180) { const e = 5 * (noise(x * .13, z * .13) - .5) + 9 * (noise(x * .04 + 9, z * .04) - .5), box = (x0, z0, x1, z1) => Math.max(x0 - cx, cx - x1, z0 - cz, cz - z1), q = Math.min(box(186, -20, 262, 37), box(250, -44, 350, 60), box(340, -4, 391, 32)); k.lerp(m.set("#c8bda7"), .8 * (1 - ramp(1, 5, q + e))); } if (cx > 293 && cx < 311 && cz > 17 && cz < 45 || cx > 262 && cx < 338 && cz > -31 && cz < -14) k.lerp(m.set(PAL[2]), .75);
@@ -200,14 +198,14 @@ export class World {
           float b = n(w.xz * vec2(.34, .78) - vec2(t * .22, -t * .06));
           float r = n(w.xz * vec2(.85, 1.45) + flow * 1.9);
           float sh = 1. - smoothstep(.05, 1.35, dep);
-          vec3 deep = vec3(.10, .46, .66), midc = vec3(.18, .60, .74), shal = vec3(.40, .80, .76);
-          vec3 c = mix(deep, midc, smoothstep(.44, .5, a));
+          vec3 deep = vec3(.16, .27, .36), midc = vec3(.22, .35, .45), shal = vec3(.42, .50, .46);
+          vec3 c = mix(deep, midc, smoothstep(.3, .7, a));
           c = mix(c, shal, smoothstep(.2, .85, sh) * .72);
-          c = mix(c, vec3(.68, .86, .88), smoothstep(.755, .775, b * .7 + r * .3) * .55);
+          /* the wind draws fine lines on the water */ float rip = n(w.xz * vec2(1.1, 5.2) + flow * 3.); c = mix(c, vec3(.52, .66, .82), smoothstep(.62, .74, rip * .7 + b * .3) * .34);
           vec3 V = normalize(cameraPosition - w);
           vec3 N = normalize(vec3((a - .5) * .16 + (r - .5) * .08, 1., (b - .5) * .16));
           float fres = pow(1. - max(0., dot(N, V)), 3.2) * fx;
-          c = mix(c, fogc * vec3(.96, 1., 1.04), fres * .42);
+          c = mix(c, fogc * vec3(.86, .96, 1.06), clamp(fres * .62 + .1, 0., .7));
           float lap = sin(t * 2.2 - dep * 14. + a * 5.) * .5 + .5;
           float foam = (1. - smoothstep(.02, .26 + .08 * lap, dep)) * smoothstep(.35, .58, b + lap * .35);
           c = mix(c, vec3(.95, .97, .93), clamp(foam * .84, 0., .86));
@@ -216,7 +214,7 @@ export class World {
           float spec = pow(max(0., dot(N, H)), 56.) * smoothstep(.4, .82, r) * fx;
           vec3 glint = mix(vec3(.72, .82, 1.) * .62, mix(vec3(1., .96, .84), vec3(1., .72, .42), low), day);
           c += glint * spec * (.55 + .45 * smoothstep(.05, .3, S.y));
-          c = mix(c, fogc, smoothstep(145., 460., d));
+          c = mix(c, fogc, smoothstep(90., 620., d) * .8);
           gl_FragColor = vec4(c, 1.);
         }`
     });
@@ -230,7 +228,7 @@ export class World {
   roads() {
     /* a ribbon laid over the ground. The surface itself (wheel tracks, setts, ragged edges) is drawn by D.lane from metres across, metres along and paving */
     const ribbon = (at, len, pave, up, grow) => {
-      const O = [-2.6, -2, -1, 0, 1, 2, 2.6], W = O.length, /* the last number: how much wider than the valley road */ n = Math.ceil(len / .7), pos = [], lane = [], col = [], id = [], c = new T.Color("#dcc295");
+      const O = [-2.6, -2, -1, 0, 1, 2, 2.6], W = O.length, /* the last number: how much wider than the valley road */ n = Math.ceil(len / .7), pos = [], lane = [], col = [], id = [], c = new T.Color("#c4a678");
       for (let i = 0; i <= n; i++) { const s = i / n * len, a = at(Math.max(0, s - .4)), b = at(Math.min(len, s + .4)), q = at(s), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, dx = (b[0] - a[0]) / l, dz = (b[1] - a[1]) / l, over = Math.abs(q[0] - BRIDGE[0]) < 17, w = grow(s);
         for (let k = 0; k < W; k++) { const o = over ? clamp(O[k], -2.1, 2.1) : O[k] + w * Math.sign(O[k]) * (Math.abs(O[k]) > 1.5), x = q[0] - dz * o, z = q[1] + dx * o; pos.push(x, up(x, z) - (Math.abs(O[k]) > 2.3 && !over ? .05 : 0), z); lane.push(o, s, pave(s), w); col.push(c.r, c.g, c.b); if (i < n && k < W - 1) { const v = i * W + k; id.push(v, v + 1, v + W, v + 1, v + W + 1, v + W); } } }
       const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute("lane", new T.BufferAttribute(new Float32Array(lane), 4)); g.setAttribute("color", new T.BufferAttribute(new Float32Array(col), 3)); g.setIndex(new T.BufferAttribute(new Uint32Array(id), 1)); g.computeVertexNormals(); const m = new T.Mesh(g, D.lane); m.receiveShadow = true; this.scene.add(m);
@@ -296,6 +294,42 @@ export class World {
     for (const [k, x, z, r] of this.scrubAt) if (near(x, z, 60) && this.scrub[k].visible) add(0, k * 1e6 + x * 100, x, z, r);
     this.pairs.forEach(o => { if (o.visible && near(o.position.x, o.position.z, 40)) add(0, o, o.position.x, o.position.z, .75, .45); });
     this.softOne.forEach((o, k) => { o.count = n[k]; o.instanceMatrix.needsUpdate = true; });
+  }
+  /* ---- long shadows of the hills: every second the land is swept once in the direction of the light, each point hands the height of its shadow on to the next ---- */
+  hillShade() {
+    if (this.t < (this.hillAt || 0)) return; this.hillAt = this.t + 1; const { nx, nz } = this.grid, p = this.ground.geometry.attributes.position.array, at = this.ground.geometry.attributes.sunlit, out = at.array, S = this.sunDir.y > .04 ? this.sunDir : this.moonDir, { sx, sz } = this.grid, W = nx + 1, H = nz + 1, sh = this.hillH || (this.hillH = new Float32Array(W * H));
+    const ax = Math.abs(S.x) / sx, az = Math.abs(S.z) / sz, alongX = ax > az, step = alongX ? sx / Math.max(.05, Math.abs(S.x)) : sz / Math.max(.05, Math.abs(S.z)), drop = Math.max(.05, S.y) * step, dx = S.x * step / sx, dz = S.z * step / sz;
+    const A = alongX ? W : H, B = alongX ? H : W, up = alongX ? S.x > 0 : S.z > 0, side = alongX ? dz : dx, s0 = Math.floor(side), f = side - s0, one = alongX ? 1 : W, two = alongX ? W : 1;
+    for (let n = 0; n < A; n++) { const i = up ? A - 1 - n : n, from = (up ? i + 1 : i - 1) * one; for (let j = 0; j < B; j++) { const k = i * one + j * two, y = p[k * 3 + 1]; let h = -99; if (n) { const a = clamp(j + s0, 0, B - 1), b = Math.min(B - 1, a + 1); h = sh[from + a * two] * (1 - f) + sh[from + b * two] * f - drop; } sh[k] = Math.max(h, y); out[k] = 1 - clamp((h - y - .5) / 2.5, 0, 1); } }
+    at.needsUpdate = true;
+  }
+  /* ---- grass, stones and little bushes around you. The land is far too big to plant all of it, so squares of eight metres are planted when you come near and taken away behind you ---- */
+  meadow() {
+    const E = 8, FAR = 40, c = this.look, X = Math.floor(c.x / E), Z = Math.floor(c.z / E), M = this.mead || (this.mead = this.sow()); M.me.value.set(c.x, c.z);
+    let made = 0; const want = []; for (let i = -5; i <= 5; i++) for (let j = -5; j <= 5; j++) { const d = Math.hypot((X + i + .5) * E - c.x, (Z + j + .5) * E - c.z); if (d < FAR + 3) want.push([d, X + i, Z + j]); } want.sort((a, b) => a[0] - b[0]);
+    const all = !M.key, own = this.sim.s.trees, list = []; let key = this.lastSeason + "|"; for (const [, i, j] of want) { const k = i + "," + j; let q = M.sq.get(k); if (!q) { if (!all && made > 1) continue; made++; M.sq.set(k, q = M.plant(i, j, E)); } list.push(q); key += k + ";"; }
+    if (key.length === (M.key || "").length && [X, Z] + "" === M.at && !made && M.se === this.lastSeason) return; M.key = key; M.at = [X, Z] + ""; if (M.se !== this.lastSeason) { M.se = this.lastSeason; }
+    M.mesh.forEach((m, n) => { let k = 0; const A = m.instanceMatrix.array, C = m.instanceColor.array, most = A.length / 16; for (const q of list) { const l = q[n]; if (k + l.n > most) break; A.set(l.m, k * 16); C.set(l.c, k * 3); k += l.n; } m.count = k; for (const [a, w] of [[m.instanceMatrix, 16], [m.instanceColor, 3]]) { a.clearUpdateRanges(); a.addUpdateRange(0, k * w); a.needsUpdate = true; } });
+    if (M.sq.size > 400) for (const k of M.sq.keys()) { const [i, j] = k.split(",").map(Number); if (Math.abs(i - X) > 9 || Math.abs(j - Z) > 9) M.sq.delete(k); }
+  }
+  sow() {
+    const me = { value: new T.Vector2() }, sway = (m, wind) => { m.onBeforeCompile = s => { s.uniforms.uMe = me; s.uniforms.uTime = U.time; s.vertexShader = "uniform vec2 uMe; uniform float uTime;\n" + s.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vec3 gp = (instanceMatrix * vec4(0., 0., 0., 1.)).xyz; transformed *= 1. - smoothstep(30., 39., distance(gp.xz, uMe));" + (wind ? " float wv = sin(uTime * 1.7 + gp.x * .21 + gp.z * .16) * .1 + sin(uTime * 3.1 + gp.x * .7 - gp.z * .4) * .04; transformed.x += wv * position.y; transformed.z += wv * .5 * position.y;" : "")); /* a blade is lit the same from both sides */ if (wind) s.fragmentShader = s.fragmentShader.replace("#include <normal_fragment_begin>", "vec3 normal = normalize(vNormal), nonPerturbedNormal = normal; float faceDirection = 1.;"); }; m.customProgramCacheKey = () => "meadow" + wind; return m; };
+    /* a tuft: broad blades that bend outwards, darker at the foot */
+    const pos = [], nor = [], col = []; for (let i = 0; i < 15; i++) { const a = i * 2.4, r = .02 + .15 * h2(i, 901), l = .15 + .2 * h2(i, 902), b = .06 + .2 * h2(i, 903), w = .016 + .008 * h2(i, 904), C = Math.cos(a), N = Math.sin(a), P = (o, y, s) => [C * o - N * s, y, N * o + C * s], q = [P(r, 0, -w), P(r, 0, w), P(r + b * .4, l * .62, w * .8), P(r + b * .4, l * .62, -w * .8), P(r + b, l, 0)]; for (const k of [0, 1, 2, 0, 2, 3, 3, 2, 4]) { pos.push(...q[k]); nor.push(C * .3, .95, N * .3); const v = k < 2 ? .72 : k < 4 ? 1. : 1.2; col.push(v, v, v); } }
+    const geo = new T.BufferGeometry(); for (const [n, v] of [["position", pos], ["normal", nor], ["color", col]]) geo.setAttribute(n, new T.BufferAttribute(new Float32Array(v), 3));
+    const st = new D.Pile(); st.add(new T.IcosahedronGeometry(.3, 0), "#ffffff", 0, .05, 0, .3, .4, .1); const stone = st.geo(); stone.scale(1.25, .55, .85);
+    const bs = new D.Pile(); for (let i = 0; i < 5; i++) { const a = i * 1.9, q = i ? .3 : .42; bs.add(new T.IcosahedronGeometry(q, 1), i % 2 ? "#ffffff" : "#d8d8d8", i ? Math.cos(a) * .34 : 0, q * .75 + (i % 2) * .1, i ? Math.sin(a) * .34 : 0, a, a, 0); }
+    const g = D.toon.gradientMap, mesh = [[geo, sway(new T.MeshToonMaterial({ gradientMap: g, vertexColors: true, side: T.DoubleSide }), 1), 8000, 0], [stone, sway(new T.MeshToonMaterial({ gradientMap: g, vertexColors: true }), 0), 900, 1], [bs.geo(), sway(new T.MeshToonMaterial({ gradientMap: g, vertexColors: true }), 0), 420, 1]].map(([geo, m, n, sh]) => { const o = new T.InstancedMesh(geo, m, n); o.frustumCulled = false; o.count = 0; o.receiveShadow = true; o.castShadow = !!sh; o.setColorAt(0, new T.Color("#fff")); o.userData.all = n; this.scene.add(o); return o; });
+    const O = new T.Object3D(), c = new T.Color(), h = (x, z, n) => h2(Math.round(x * 10) + n * 17, Math.round(z * 10) - n * 31);
+    const GRASS = [["#8f9b50", "#a7a45c", "#cdb77c", "#7b8a44", "#dcc68e"], ["#90a04e", "#a3a65a", "#c0ad76", "#7a8c44", "#cdbb88"], ["#86a848", "#a2b454", "#c3b56a", "#6f9440", "#d2c680"], ["#b0a25c", "#cbb26c", "#dcc482", "#958f4e", "#e6d196"]], ROCK = ["#b7a886", "#a08d68", "#8c8066", "#c9b48a", "#94714c"], BUSH = ["#59683c", "#6f7c4a", "#4b5a38", "#7d7f56", "#8a7f62"];
+    const plant = (i, j, E) => { const L = [0, 1, 2].map(() => ({ m: [], c: [], n: 0 })), put = (n, col, x, z, s, sy, lift) => { O.position.set(x, this.lie(x, z) + lift, z); O.rotation.set(0, h(x, z, 5) * 6.28, 0); O.scale.set(s, sy, s); O.updateMatrix(); L[n].m.push(...O.matrix.elements); c.set(col).multiplyScalar(.9 + .2 * h(x, z, 6)); L[n].c.push(c.r, c.g, c.b); L[n].n++; }, G = GRASS[this.sim.season || 0];
+      const paved = (x, z) => Math.hypot((x - 74 - VIL[0]) / 38, (z + 6 - VIL[1]) / 26) < .95;
+      const farm = x => x > TER.x0 - 3 && x < LANE, bare = (x, z) => farm(x) && this.slots.some(q => (this.sim.s.trees[q.i === undefined ? this.slots.indexOf(q) : q.i]) && Math.abs(q.x - x) < 3.4 && Math.abs(q.z - z) < 3.4);
+      for (let k = 0; k < 96; k++) { const x = (i + h2(i * 91 + k, j * 7 + 905)) * E, z = (j + h2(i * 13 + k, j * 87 + 906)) * E, wild = noise(x * .13 + 60, z * .13), dry = noise(x * .06 + 5, z * .06 + 80); if (k > 16 + 110 * ramp(.25, .75, wild) || !this.okGrass(x, z) || paved(x, z)) continue; const near = bare(x, z), t = h(x, z, 1) * .5 + dry * .8; put(0, G[t > .82 ? 4 : t > .62 ? 2 : t > .45 ? 1 : t > .25 ? 0 : 3], x, z, (.8 + h(x, z, 2) * .7) * (near ? .8 : 1), near ? .3 : .7 + h(x, z, 3) * .8 + .5 * ramp(.5, .8, wild), -.02); }
+      for (let k = 0; k < 9; k++) { const x = (i + h2(i * 37 + k, j * 11 + 907)) * E, z = (j + h2(i * 19 + k, j * 53 + 908)) * E, heap = noise(x * .11 + 30, z * .11 + 9); if (k > 12 * ramp(.42, .75, heap) + .6 || !this.okGrass(x, z) || paved(x, z)) continue; put(1, ROCK[Math.floor(h(x, z, 1) * 5)], x, z, .35 + h(x, z, 2) ** 2 * 1.3, .4 + h(x, z, 3) * .9, 0); }
+      for (let k = 0; k < 5; k++) { const x = (i + h2(i * 29 + k, j * 17 + 909)) * E, z = (j + h2(i * 23 + k, j * 61 + 910)) * E, w = noise(x * .07 + 90, z * .07 + 14); if (k > 9 * ramp(.5, .8, w) - .4 || !this.okGrass(x, z) || paved(x, z) || farm(x) && z < TER.z + 4 && z > TER.z - TER.n * TER.step - 6 || Math.hypot(x - YARD[0], z - YARD[1]) < 28) continue; put(2, BUSH[Math.floor(h(x, z, 1) * 5)], x, z, .7 + h(x, z, 2) * .9, .7 + h(x, z, 3) * .8, -.06); }
+      return L.map(l => ({ m: new Float32Array(l.m), c: new Float32Array(l.c), n: l.n })); };
+    return { me, mesh, plant, sq: new Map(), key: "", at: "" };
   }
   /* what you cannot walk through */
   block(o, m = .3) { o.updateMatrixWorld(true); const b = new T.Box3().setFromObject(o); this.solid.push([(b.min.x + b.max.x) / 2, (b.min.z + b.max.z) / 2, 0, (b.max.x - b.min.x) / 2 - m, (b.max.z - b.min.z) / 2 - m, 7]); return o; }
@@ -406,7 +440,7 @@ export class World {
   trainGo(dt) { this.rail += dt * 11.5; if (this.rail > 540) this.rail = -70; this.train.forEach((o, k) => { const x = X0 + 6 + this.rail - k * 6.6; o.visible = x > X0 + 4 && x < EAST - 6; if (o.visible) { const z = this.track(x), d = this.track(x + 1.5) - this.track(x - 1.5); o.position.set(x, 3.6, z); o.rotation.y = -Math.atan2(d, 3); } }); }
   green() { const low = this.under0 = []; /* where soft shadows go */ /* pines, cypresses, Mediterranean shrubs and the neighbours' vines — airy & uncluttered */
     const p = new D.Pile(), b = new D.Pile(), clear = (x, z) => riverAt(x, z) > 17 && onRoad(x, z).d > 6.5 && !(x > TER.x0 - 8 && x < LANE + 5 && flatZ(x, z) > TER.z - TER.n * TER.step - 6 && flatZ(x, z) < TER.z + 9) && Math.hypot(x - 8 - YARD[0], z + 11 - YARD[1]) > 26 && Math.hypot(x - PLACE.mill[0], z - PLACE.mill[1]) > 15 && Math.hypot((x - PLACE.coop[0]) / 1.3, z - PLACE.coop[1]) > 14 && Math.hypot((x - PLACE.super[0]) / 1.3, z - PLACE.super[1]) > 16 && Math.hypot((x - TOP[0]) / 1.18, z - TOP[1]) > 54 && Math.hypot(x - PLACE.city[0], z - PLACE.city[1] - 5) > 34 && !inCity(x, z, 1.06) && !inWest(x, z, 1.08) && !(southern(x, z) && (riverAt(x, z) < 28 || this.vines(x, z) || SOUTH.some(f => Math.hypot(x - f[0], z - f[1]) < f[2] * 1.05)));
-    const VX = MOVE.vine[0], vine = (x, z) => x > 86 + VX && x < 134 + VX && z > -74 && z < -26; let n = 0; for (let i = 0; i < 5000 && n < (this.small ? 250 : 430); i++) { const x = lerp(X0 + 4, X1 - 4, h2(i, 71)), z = lerp(Z0 + 4, Z1 - 4, h2(i, 72)); if (!clear(x, z) || vine(x, z)) continue; const y = height(x, z), k = h2(i, 73), s = .85 + h2(i, 74) * .6; n++; low.push([x, z, (k < .44 ? 1.9 : k < .58 ? 1 : 1.25) * s]); if (k < .44) D.pine(p, x, y, z, s); else if (k < .58) D.cypress(p, x, y, z, s); else D.bush(p, x, y, z, s * 1.15, ["#7f9456", "#93a05e", "#6d8650"][i % 3]); }
+    const VX = MOVE.vine[0], vine = (x, z) => x > 86 + VX && x < 134 + VX && z > -74 && z < -26; let n = 0; for (let i = 0; i < 5000 && n < (this.small ? 250 : 430); i++) { const x = lerp(X0 + 4, X1 - 4, h2(i, 71)), z = lerp(Z0 + 4, Z1 - 4, h2(i, 72)); if (!clear(x, z) || vine(x, z)) continue; const y = height(x, z), k = h2(i, 73), s = .85 + h2(i, 74) * .6; n++; low.push([x, z, (k < .44 ? 1.9 : k < .58 ? 1 : 1.25) * s]); if (k < .44) D.pine(p, x, y, z, s); else if (k < .58) D.cypress(p, x, y, z, s); else D.bush(p, x, y, z, s * 1.15, ["#6f7a48", "#868551", "#58663c"][i % 3]); }
     for (let r = 0; r < 14; r++) for (let k = 0; k < 15; k++) { const x = 88 + VX + k * 3, z = -72 + r * 3.1 + Math.sin(x * .08) * 1.8; if (onRoad(x, z).d < 6 || riverAt(x, z) < 19) continue; b.ball(.6, r % 2 ? "#8aa04e" : "#9aa956", x, height(x, z) + .6, z, 1.6, .8, .6, 0); }
     /* the nearest place beside q where a tree can stand: never on a road, the farm track or in a building, wherever this valley has put them */
     const stand = q => { const ok = (x, z) => onRoad(x, z).d > 5.2 && Math.abs(x - LANE) > 4 && riverAt(x, z) > 14 && !this.solid.some(b => Math.hypot(x - b[0], z - b[1]) < Math.hypot(b[3], b[4]) + 1.3); for (let r = 0; r < 14; r += .8) for (let i = 0; i < 16; i++) { const x = q[0] + Math.cos(i * .3927) * r, z = q[1] + Math.sin(i * .3927) * r; if (ok(x, z)) return [x, z]; } return null; };
@@ -418,9 +452,9 @@ export class World {
         const gx = height(x + .8, z) - height(x - .8, z), gz = height(x, z + .8) - height(x, z - .8), g2 = (gx * gx + gz * gz) / 2.56; if (g2 > .01) { const to = (Math.floor(y / C) + .55) * C - y, t = clamp(to / g2 / 1.6, -5, 5); x += gx * t; z += gz * t; y = height(x, z); }
         if (!clear(x, z) || at.some(q => Math.abs(q[0] - x) < 3 && Math.abs(q[2] - z) < 3)) continue; at.push([x, y, z, i]); }
       const tr = new D.Pile().cyl(.13, .22, 1.3, 5, "#6d5e4d", 0, .5, 0); for (const [x, y, z, r] of [[0, 1.75, 0, .95], [.6, 1.5, .25, .68], [-.55, 1.55, .3, .7], [.05, 1.5, -.62, .72]]) tr.add(new T.IcosahedronGeometry(r, r > .9 && !this.small ? 1 : 0), "#ffffff", x, y, z, x, z * 3, 0, .22);
-      const O = new T.Object3D(), c = new T.Color(), all = at.slice().map(q => [q[0], q[2]]), tm = D.scatter(tr.geo(), D.toon, all, (m, i, j) => { const q = at[i]; O.position.set(q[0], q[1], q[2]); O.rotation.set(0, h2(q[3], 613) * 6.28, 0); const s = .75 + h2(q[3], 614) * .75; O.scale.set(s * 1.08, s, s * 1.08); O.updateMatrix(); m.setMatrixAt(j, O.matrix); m.setColorAt(j, c.set(["#6f8258", "#7d8d66", "#5f7550", "#8a9670"][Math.floor(h2(q[3], 615) * 4)])); }); for (const m of tm.children) m.castShadow = m.receiveShadow = true; for (const q of at) low.push([q[0], q[2], 1.5]); this.scene.add(tm); this.groves = tm; }
+      const O = new T.Object3D(), c = new T.Color(), all = at.slice().map(q => [q[0], q[2]]), tm = D.scatter(tr.geo(), D.toon, all, (m, i, j) => { const q = at[i]; O.position.set(q[0], q[1], q[2]); O.rotation.set(0, h2(q[3], 613) * 6.28, 0); const s = .75 + h2(q[3], 614) * .75; O.scale.set(s * 1.08, s, s * 1.08); O.updateMatrix(); m.setMatrixAt(j, O.matrix); m.setColorAt(j, c.set(["#6d7652", "#7f8762", "#58633f", "#8f926a"][Math.floor(h2(q[3], 615) * 4)])); }); for (const m of tm.children) m.castShadow = m.receiveShadow = true; for (const q of at) low.push([q[0], q[2], 1.5]); this.scene.add(tm); this.groves = tm; }
     /* vineyards on the other bank, in rows that follow the hill */
-    const vg = new T.IcosahedronGeometry(.75, 0), at = []; for (let r = 0; r < 28; r++) for (let x = X0 + 8; x < EAST - 8; x += 2.6) { const z = riverZ(x) + 30 + r * 3.4; if (z > Z1 - 4 || !this.vines(x, z) || SOUTH.some(f => Math.hypot(x - f[0], z - f[1]) < f[2])) continue; at.push([x, z, r]); } const O = new T.Object3D(), vc = new T.Color(), vm = D.scatter(vg, new T.MeshToonMaterial({ gradientMap: D.toon.gradientMap }), at, (m, i, j) => { const q = at[i]; O.position.set(q[0], height(q[0], q[1]) + .55, q[1]); O.scale.set(1.5, .8, .7); O.rotation.y = h2(i, 6) * .5; O.updateMatrix(); m.setMatrixAt(j, O.matrix); m.setColorAt(j, vc.set(["#8aa04e", "#9aa956", "#b79a4a", "#a9803f"][Math.floor(noise(q[0] * .05, q[1] * .05) * 3.99)]).multiplyScalar(.92 + .16 * h2(i, 9))); }); this.scene.add(vm);
+    const vg = new T.IcosahedronGeometry(.75, 0), at = []; for (let r = 0; r < 28; r++) for (let x = X0 + 8; x < EAST - 8; x += 2.6) { const z = riverZ(x) + 30 + r * 3.4; if (z > Z1 - 4 || !this.vines(x, z) || SOUTH.some(f => Math.hypot(x - f[0], z - f[1]) < f[2])) continue; at.push([x, z, r]); } const O = new T.Object3D(), vc = new T.Color(), vm = D.scatter(vg, new T.MeshToonMaterial({ gradientMap: D.toon.gradientMap }), at, (m, i, j) => { const q = at[i]; O.position.set(q[0], height(q[0], q[1]) + .55, q[1]); O.scale.set(1.5, .8, .7); O.rotation.y = h2(i, 6) * .5; O.updateMatrix(); m.setMatrixAt(j, O.matrix); m.setColorAt(j, vc.set(["#8b8c4a", "#a08c48", "#b07c3c", "#955a34"][Math.floor(noise(q[0] * .05, q[1] * .05) * 3.99)]).multiplyScalar(.92 + .16 * h2(i, 9))); }); this.scene.add(vm);
     /* granite Douro boulders along hillsides & riverbanks */
     const rk = new D.Pile();
     for (let i = 0, rn = 0; i < 1200 && rn < (this.small ? 65 : 130); i++) {
@@ -433,12 +467,12 @@ export class World {
     }
     this.scene.add(D.spread(p, 0, true, D.toon, 80), D.spread(b, 0), D.spread(rk, .025, true, D.stone, 80));
     /* light, tasteful Mediterranean scrub on terraces that are not yours yet (12 shrubs instead of 34) */
-    this.scrub = []; for (let k = 0; k < TER.n; k++) { const q = new D.Pile(); for (let i = 0; i < 12; i++) { const x = lerp(TER.x0 + 2, LANE - 6, h2(i, k + 80)), z = TER.z - (k + .14 + h2(i, k + 90) * .64) * TER.step + bend(x); (this.scrubAt || (this.scrubAt = [])).push([TER.n - 1 - k, x, z, .55 + h2(i, 83) * .8]); D.bush(q, x, height(x, z), z, .5 + h2(i, 83) * .75, ["#7f9456", "#a9a45c", "#6d8650", "#b79f5a"][i % 4]); } const m = D.mesh(q, .025); this.scene.add(m); this.scrub.push(m); }
+    this.scrub = []; for (let k = 0; k < TER.n; k++) { const q = new D.Pile(); for (let i = 0; i < 12; i++) { const x = lerp(TER.x0 + 2, LANE - 6, h2(i, k + 80)), z = TER.z - (k + .14 + h2(i, k + 90) * .64) * TER.step + bend(x); (this.scrubAt || (this.scrubAt = [])).push([TER.n - 1 - k, x, z, .55 + h2(i, 83) * .8]); D.bush(q, x, height(x, z), z, .5 + h2(i, 83) * .75, ["#6f7a48", "#99905a", "#58663c", "#a08a56"][i % 4]); } const m = D.mesh(q, .025); this.scene.add(m); this.scrub.push(m); }
     /* what grows on row i belongs to the terrace with number level(i) */
     this.scrub.reverse();
     /* lush wind-rippling cel-shaded grass meadows across the valley + riverbank reeds */
     const G = [], FL = [], gc = new T.Color(), gp = [], blade = (a, l, b) => { const c = Math.cos(a), n = Math.sin(a), w = .042; gp.push(c * .04 - n * w, 0, n * .04 + c * w, c * .04 + n * w, 0, n * .04 - c * w, c * (.04 + b), l, n * (.04 + b)); }; for (let i = 0; i < 8; i++) blade(i * .8 + .25 * (i % 3), .24 + .15 * (i * 7 % 5) / 4, .06 + .06 * (i % 3)); const gg = new T.BufferGeometry(); gg.setAttribute("position", new T.BufferAttribute(new Float32Array(gp), 3)); gg.setAttribute("normal", new T.BufferAttribute(new Float32Array(gp.map((_, i) => i % 3 === 1 ? 1 : 0)), 3));
-    const okGrass = (x, z) => {
+    const okGrass = this.okGrass = (x, z) => {
       if (Math.abs(x - LANE) < 3.2 || riverAt(x, z) < 12.2 || onRoad(x, z).d < 3.6) return false;
       if (Math.hypot(x - 8 - YARD[0], z + 11 - YARD[1]) < 15) return false;
       if (Math.hypot((x - 76 - VIL[0]) / 26, (z + 3 - VIL[1]) / 16) < 1) return false;
@@ -464,11 +498,11 @@ export class World {
     const Oo = new T.Object3D(); this.plants = []; this.grassMat = gmMat; const plant = (geo, mat, l, set) => { const g = D.scatter(geo, mat, l, set, 60); for (const c of g.children) { c.userData.all = c.count; this.plants.push(c); } this.scene.add(g); return g; };
     plant(gg, gmMat, G, (gm, j, i) => { const q = G[i];
       Oo.position.set(q[0], height(q[0], q[1]) - .02, q[1]); Oo.rotation.set(0, h2(i, 5) * 6.28, 0); Oo.scale.set(q[3] ? 1.1 : q[2], q[2], q[3] ? 1.1 : q[2]); Oo.updateMatrix(); gm.setMatrixAt(j, Oo.matrix);
-      gm.setColorAt(j, gc.set(q[3] ? "#63844a" : ["#8cbc48", "#78ac40", "#a6c454", "#66a03e", "#bfc05c"][Math.floor(h2(i, 8) * 5)]));
+      gm.setColorAt(j, gc.set(q[3] ? "#6d7a48" : ["#93a052", "#7d8e46", "#c4b272", "#6e8040", "#d0bb80"][Math.floor(h2(i, 8) * 5)]));
     });
     /* tufts along the edges of the dirt road and low ones on its crown */
     const VG = [], inYard = (x, z, n, a, b, c, d) => { const [mx, mz] = MOVE[n]; return x > a + mx && x < b + mx && z > c + mz && z < d + mz; }; for (let i = 0; i < (this.small ? 1300 : 2400); i++) { const s = lerp(62, STOP.city - 14, h2(i, 401)), dirt = s < STOP.mill - 5, mid = dirt && i % 4 === 0, q = road(s), o = mid ? (h2(i, 402) - .5) * .4 : (i % 2 ? 1 : -1) * (dirt ? 1.75 + wide(s) : 2.15) + (i % 2 ? 1 : -1) * h2(i, 402) * .75, x = q.x - q.dz * o, z = q.z + q.dx * o; if (Math.abs(x - BRIDGE[0]) < 19 || noise(s * .3, mid ? 5 : i % 2 ? 1 : 9) < (mid ? .5 : .38) || Math.hypot(x - 8 - YARD[0], z + 11 - YARD[1]) < 21 || onRoad(x, z).d < (mid ? 0 : 1.6 + wide(s) * .9) || inYard(x, z, "mill", 40, 62, 27, 99) || inYard(x, z, "coop", 73, 102, -99, 13) || inYard(x, z, "super", 124, 150, -99, 10)) continue; VG.push([x, z, mid ? .3 + h2(i, 403) * .2 : .5 + h2(i, 403) * .6]); }
-    plant(gg, gmMat, VG, (tufts, j, i) => { const q = VG[i]; Oo.position.set(q[0], this.lie(q[0], q[1]) - .03, q[1]); Oo.rotation.set(0, h2(i, 404) * 6.28, 0); Oo.scale.setScalar(q[2]); Oo.updateMatrix(); tufts.setMatrixAt(j, Oo.matrix); tufts.setColorAt(j, gc.set(["#8cbc48", "#78ac40", "#a6c454", "#bfc05c"][Math.floor(h2(i, 405) * 4)])); });
+    plant(gg, gmMat, VG, (tufts, j, i) => { const q = VG[i]; Oo.position.set(q[0], this.lie(q[0], q[1]) - .03, q[1]); Oo.rotation.set(0, h2(i, 404) * 6.28, 0); Oo.scale.setScalar(q[2]); Oo.updateMatrix(); tufts.setMatrixAt(j, Oo.matrix); tufts.setColorAt(j, gc.set(["#93a052", "#7d8e46", "#c4b272", "#d0bb80"][Math.floor(h2(i, 405) * 4)])); });
     /* swaying Mediterranean wildflowers: poppies, golden daisies, Douro lavender & white chamomile */
     const fg = new D.Pile();
     for (let k = 0; k < 3; k++) { const a = k * 2.1, rx = Math.cos(a) * .12, rz = Math.sin(a) * .12, h = .24 + (k % 2) * .09; fg.cyl(.012, .015, h, 4, "#5d7d38", rx, h / 2, rz).ball(.065, "#ffffff", rx, h + .03, rz, 1.1, .75, 1.1, 0); }
@@ -627,7 +661,7 @@ export class World {
     this.crates12.forEach((o, i) => { const b = s.boxes[i]; o.visible = !!b; if (b) { o.position.set(b.x, this.lie(b.x, b.z), b.z); o.userData.set(b.ob); } });
     this.pairs.forEach((o, i) => { const b = s.buckets[i]; o.visible = !!b; if (b) { o.position.set(b.x, height(b.x, b.z), b.z); this.load(o, b.kg / 20); o.children[1].visible = b.kg > 10.2; } }); this.stalls.forEach((o, i) => { o.visible = i < s.market.stalls; const n = Math.max(0, Math.min(45, s.market.stock - i * 45)); if (o.userData.bottles && o.userData.bottles.set) o.userData.bottles.set(n, 45); }); this.scrub.forEach((m, k) => m.visible = !s.terr.includes(k)); this.broom(); this.own.visible = !!s.ownPress; this.site.visible = !s.ownPress;
     /* update seasonal ground, grass & wildflower visuals automatically when the season turns */
-    if (this.lastSeason !== this.sim.season) {
+    if (this.lastSeason !== this.sim.season) { this.mead = this.mead && (this.mead.mesh.forEach(m => this.scene.remove(m)), null);
       this.paint();
       const se = this.sim.season || 0;
       this.grassMat.color.set(["#ffffff", "#c4d4be", "#dcffc8", "#fff0c2"][se]);
@@ -768,24 +802,24 @@ export class World {
     const h = this.sim.hour, day = ramp(5.6, 7.6, h) * (1 - ramp(18.6, 20.6, h)), low = 1 - ramp(6.4, 9.8, h) * (1 - ramp(15.6, 19.2, h)), night = 1 - day, a = this.a || (this.a = new T.Color()), b = this.b || (this.b = new T.Color());
     /* true continuous 24h orbit: sun rises east (+X) at 6h, arcs south (+Z), sets west (-X) at 20h; moon arcs across the night sky opposite */
     const sa = ((h - 6) / 14) * Math.PI, ma = (((h + 5) % 24) / 11.5) * Math.PI;
-    this.sunDir.set(Math.cos(sa) * .9, Math.sin(sa) * .88, .34 + .18 * Math.max(0, Math.sin(sa))).normalize();
+    /* a winter sun: never high, so that shadows are long all day */ this.sunDir.set(Math.cos(sa) * .9, Math.sin(sa) * .56, .42 + .3 * Math.max(0, Math.sin(sa))).normalize();
     this.moonDir.set(Math.cos(ma) * .88, Math.sin(ma) * .82, .38).normalize();
     const useMoon = this.sunDir.y < .04 && this.moonDir.y > .04, active = useMoon ? this.moonDir : this.sunDir;
     const distScale = (this.small ? 1 : 1.45) * (this.dim || 1);
-    a.set("#1c2b50").lerp(b.set("#ffc592"), Math.sqrt(day)).lerp(b.set("#c4e6f2"), day * (1 - low * .8));
-    this.scene.background.copy(a); this.scene.fog.color.copy(a); this.scene.fog.near = lerp(115, 195, day) * distScale; this.scene.fog.far = lerp(420, 660, day) * distScale;
+    a.set("#1c2b50").lerp(b.set("#ecc79a"), Math.sqrt(day)).lerp(b.set("#b4cfea"), day * (1 - low * .85));
+    this.scene.background.copy(a); this.scene.fog.color.copy(a); this.scene.fog.near = lerp(60, 70, day) * distScale; this.scene.fog.far = lerp(420, 640, day) * distScale;
     if (this.dome) {
       this.dome.position.copy(this.cam.position);
       const u = this.sm.uniforms; u.t.value = this.t; u.day.value = day; u.low.value = low * day; u.sun.value.copy(this.sunDir); u.moon.value.copy(this.moonDir); u.bot.value.copy(a);
-      u.top.value.set("#0c162c").lerp(b.set("#7f8fdc"), Math.sqrt(day)).lerp(b.set("#2a86dc"), day * (1 - low * .72));
-      u.mid.value.set("#1b2a56").lerp(b.set("#ffb9a2"), Math.sqrt(day)).lerp(b.set("#74c4f0"), day * (1 - low * .76));
-      u.warm.value.set("#ff9c78").lerp(b.set("#ffd18c"), 1 - low * .4);
+      u.top.value.set("#0c162c").lerp(b.set("#6684c8"), Math.sqrt(day)).lerp(b.set("#5f98ea"), day * (1 - low * .72));
+      u.mid.value.set("#1b2a56").lerp(b.set("#f2b880"), Math.sqrt(day)).lerp(b.set("#9cc4f0"), day * (1 - low * .6));
+      u.warm.value.set("#ffa866").lerp(b.set("#ffd18c"), 1 - low * .4);
     }
     this.wm.uniforms.fogc.value.copy(a); this.wm.uniforms.day.value = .16 + .84 * day; this.wm.uniforms.low.value = low * day; this.wm.uniforms.t.value = this.t; this.wm.uniforms.sun.value.copy(active);
-    this.sun.color.set("#94b4ea").lerp(b.set("#ffb264"), day).lerp(b.set("#fff5e2"), day * (1 - low * .9));
+    this.sun.color.set("#94b4ea").lerp(b.set("#ffa95c"), day).lerp(b.set("#ffe9c6"), day * (1 - low * .9));
     const moonLit = clamp(this.moonDir.y * 3.5, 0, 1);
-    this.sun.intensity = lerp(.38 + .54 * moonLit, 2.55, day); this.sky.intensity = lerp(.58, 1.15, day);
-    this.sky.color.set("#6a86c2").lerp(b.set("#e6f2ff"), day); this.sky.groundColor.set("#222b3e").lerp(b.set("#727858"), day);
+    this.sun.intensity = lerp(.38 + .54 * moonLit, 3.55, day); this.sky.intensity = lerp(.62, 1.22, day);
+    this.sky.color.set("#6a86c2").lerp(b.set("#b4ccf6"), day); this.sky.groundColor.set("#222b3e").lerp(b.set("#75684a"), day);
     this.fill.intensity = lerp(.18, .34, day); this.fill.color.set("#4c69a6").lerp(b.set("#9ec4ee"), day); this.fill.position.set(-active.x * 60, 32, -active.z * 60);
     D.glow.color.set("#ffd06c").lerp(b.set("#324554"), day);
     D.lamp.color.set("#fff6cc").lerp(b.set("#e5d7a4"), day * .75);
@@ -916,5 +950,5 @@ export class World {
   /* from where the camera is now it glides to wherever it belongs next, in s seconds */
   ease(s) { this.mix = { p: this.cam.position.clone(), q: this.cam.quaternion.clone(), f: this.mix && this.mix.b ? this.mix.f : this.cam.fov, t: 0, s }; }
   blend(dt) { const m = this.mix, c = this.cam; m.t += dt; const k = Math.min(1, m.t / m.s), e = k * k * (3 - 2 * k); m.b = c.fov; if (k >= 1) { this.mix = null; c.updateProjectionMatrix(); return; } c.position.lerpVectors(m.p, c.position, e); c.quaternion.copy(m.q.clone().slerp(c.quaternion, e)); c.fov = m.f + (m.b - m.f) * e; const g = height(clamp(c.position.x, X0, X1), clamp(c.position.z, Z0, Z1)) + .5; if (c.position.y < g) c.position.y = g; c.updateProjectionMatrix(); c.updateMatrixWorld(); }
-  frameAt(dt, run) { this.frame = (this.frame || 0) + 1; this.t += dt; U.time.value = this.t; if (this.mix && this.mix.b) this.cam.fov = this.mix.b; this.camera(dt); if (this.mix) this.blend(dt); this.light(); this.closeup(dt * (run ? 1 : .0001)); if (this.look.pitch < .6 || (this.eye && this.eye.tap) || this.only !== undefined) { const m = Object.keys(this.sim.s.trees).filter(i => this.blocks(i)).join(); if (m !== this.hid) { this.hid = m; this.dirty = true; } } this.trees(dt); if (run) this.fall(dt); this.dusty(dt); this.lifeTick(dt); this.wheels(dt * (run || 0), run > 0); this.machines(dt * (run || 0), run > 0); this.trainGo(dt * (run || 0)); this.folk(dt, run || 0); this.beat = (this.beat || 0) - dt; if (this.beat < 0) { this.beat = .25; this.heaps(); } this.pace(dt); this.lotTick(); this.softTick(); this.r.render(this.scene, this.cam); }
+  frameAt(dt, run) { this.frame = (this.frame || 0) + 1; this.t += dt; U.time.value = this.t; if (this.mix && this.mix.b) this.cam.fov = this.mix.b; this.camera(dt); if (this.mix) this.blend(dt); this.light(); this.closeup(dt * (run ? 1 : .0001)); if (this.look.pitch < .6 || (this.eye && this.eye.tap) || this.only !== undefined) { const m = Object.keys(this.sim.s.trees).filter(i => this.blocks(i)).join(); if (m !== this.hid) { this.hid = m; this.dirty = true; } } this.trees(dt); if (run) this.fall(dt); this.dusty(dt); this.lifeTick(dt); this.wheels(dt * (run || 0), run > 0); this.machines(dt * (run || 0), run > 0); this.trainGo(dt * (run || 0)); this.folk(dt, run || 0); this.beat = (this.beat || 0) - dt; if (this.beat < 0) { this.beat = .25; this.heaps(); } this.pace(dt); this.lotTick(); this.hillShade(); this.meadow(); if (this.frame % 2 === 0) this.r.shadowMap.needsUpdate = true; this.softTick(); this.r.render(this.scene, this.cam); }
 }
