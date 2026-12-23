@@ -1,11 +1,11 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.min.js?v=42";
-import * as D from "./models.js?v=42";
-import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level } from "./map.js?v=42";
-import { RIDE, HOUSES, KID, KG } from "./sim.js?v=42";
-import * as M from "./people.js?v=42";
-import { Room, ROOMS } from "./rooms.js?v=42";
-import { BigTree, farTree, N, U } from "./bigtree.js?v=42";
+import * as T from "./three.min.js?v=43";
+import * as D from "./models.js?v=43";
+import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level } from "./map.js?v=43";
+import { RIDE, HOUSES, KID, KG } from "./sim.js?v=43";
+import * as M from "./people.js?v=43";
+import { Room, ROOMS } from "./rooms.js?v=43";
+import { BigTree, farTree, N, U } from "./bigtree.js?v=43";
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = 600; /* olives drawn on a full tree: far away, and within the render distance */
 export const SIGHT = [12, 28, 60, 1e4];

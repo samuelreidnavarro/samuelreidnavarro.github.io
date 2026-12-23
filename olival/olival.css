@@ -107,4 +107,4 @@ select[data-j] { display: block; margin-left: auto; margin-bottom: 4px; } select
 @keyframes pulseHot { from { background: var(--paper2); } to { background: #f4d0c5; } }
 .mmeta { display: flex; justify-content: space-between; font-size: 13.5px; color: var(--soft); margin-top: 2px; }
 .driving #news { bottom: calc(134px + env(safe-area-inset-bottom)); }
-@media (max-width: 899px) { .drivehud { left: 10px; right: auto; top: calc(max(10px, env(safe-area-inset-top)) + 174px); bottom: auto; transform: none; font-size: 13px; padding: 3px 10px; gap: 7px; } .driving #news { bottom: auto; top: calc(max(10px, env(safe-area-inset-top)) + 216px); } .treepop { min-width: 158px; padding: 6px 9px 7px; } }
+@media (max-width: 899px) { .drivehud { left: max(12px, env(safe-area-inset-left)); right: auto; top: auto; bottom: calc(max(26px, env(safe-area-inset-bottom)) + 136px); transform: none; font-size: 12.5px; padding: 3px 9px; gap: 6px; } .driving #news { bottom: auto; top: calc(max(10px, env(safe-area-inset-top)) + 242px); } .treepop { min-width: 158px; padding: 6px 9px 7px; } }
