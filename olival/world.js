@@ -1,12 +1,12 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.min.js?v=58";
-import * as D from "./models.js?v=58";
-import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad } from "./map.js?v=58";
-import { RIDE, HOUSES, KID, KG } from "./sim.js?v=58";
-import * as M from "./people.js?v=58";
-import { donkey, trot } from "./donkey.js?v=58";
-import { Room, ROOMS } from "./rooms.js?v=58";
-import { BigTree, farTree, N, U } from "./bigtree.js?v=58";
+import * as T from "./three.min.js?v=59";
+import * as D from "./models.js?v=59";
+import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad } from "./map.js?v=59";
+import { RIDE, HOUSES, KID, KG } from "./sim.js?v=59";
+import * as M from "./people.js?v=59";
+import { donkey, trot } from "./donkey.js?v=59";
+import { Room, ROOMS } from "./rooms.js?v=59";
+import { BigTree, farTree, N, U } from "./bigtree.js?v=59";
 const PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = 600; /* olives drawn on a full tree: far away, and within the render distance */
 export const SIGHT = [12, 28, 60, 1e4];
@@ -620,7 +620,7 @@ export class World {
         else { net.k = 1; net.pull = 1; x = spot.x + net.tz * .95; z = spot.z - net.tx * .95; ang = down; fast = 3 * run; }
       }
       /* nobody jumps: the body walks to where it should be */
-      const at = u.pos || (u.pos = { x, z }); let dx = x - at.x, dz = z - at.z, l = Math.hypot(dx, dz); const most = l > 9 || ride || bike ? 1e9 : Math.max(.001, fast * Math.max(1, run) * dt), m = l > most ? most / l : 1; dx *= m; dz *= m; at.x += dx; at.z += dz; const v = run && dt > 0 ? Math.min(6, Math.hypot(dx, dz) / dt / run) : 0; u.v = (u.v || 0) + (v - (u.v || 0)) * Math.min(1, dt * 12); const move = u.v > .35, sp = u.v; x = at.x; z = at.z; if (l > .25 && net && move && w.st !== "net") ang = w.st === "beat" ? ang : Math.atan2(dx, dz); if (move && !bike && !ride) { const st0 = Math.floor(u.step * 2); u.step += M.paces(sp) / sp * Math.hypot(dx, dz) / u.size; const st1 = Math.floor(u.step * 2); if (Math.hypot(x - this.cam.position.x, z - this.cam.position.z) < 28) { if (st1 !== st0) this.stepPrint(x, z, o.rotation.y, st1 % 2 ? 1 : -1, "boot", M.landing(sp)); const gx = Math.sin(o.rotation.y) * .4, gz = Math.cos(o.rotation.y) * .4; u.grade = (u.grade || 0) + (clamp((height(x + gx, z + gz) - height(x - gx, z - gz)) / .8, -.45, .45) - (u.grade || 0)) * Math.min(1, dt * 8); } else u.grade = 0; } if (y === undefined) { y = bike ? road(w.s).h + .12 : height(x, z); if (net && w.st !== "nap") { const n = net.pull < .3 && net.k > .9 ? net.under(x, z) : null; if (n && n.y < y + .5) y = Math.max(y, n.y); } }
+      const at = u.pos || (u.pos = { x, z }); let dx = x - at.x, dz = z - at.z, l = Math.hypot(dx, dz); const most = l > 9 || ride || bike ? 1e9 : Math.max(.001, fast * Math.max(1, run) * dt), m = l > most ? most / l : 1; dx *= m; dz *= m; at.x += dx; at.z += dz; const v = run && dt > 0 ? Math.min(6, Math.hypot(dx, dz) / dt / run) : 0; u.v = (u.v || 0) + (v - (u.v || 0)) * Math.min(1, dt * 12); const move = u.v > .35, sp = u.v; x = at.x; z = at.z; if (l > .25 && net && move && w.st !== "net") ang = w.st === "beat" ? ang : Math.atan2(dx, dz); if (move && !bike && !ride) { const st0 = Math.floor(u.step * 2); u.step += M.paces(sp) / sp * Math.hypot(dx, dz) / u.size; const st1 = Math.floor(u.step * 2); if (Math.hypot(x - this.cam.position.x, z - this.cam.position.z) < 28) { if (st1 !== st0) { this.stepPrint(x, z, o.rotation.y, st1 % 2 ? 1 : -1, "boot", M.landing(sp)); if (this.heard) this.heard(this.paved(x, z) ? "stone" : onRoad(x, z).d < 2.7 ? "road" : "grass", x, z, sp); } const gx = Math.sin(o.rotation.y) * .4, gz = Math.cos(o.rotation.y) * .4; u.grade = (u.grade || 0) + (clamp((height(x + gx, z + gz) - height(x - gx, z - gz)) / .8, -.45, .45) - (u.grade || 0)) * Math.min(1, dt * 8); } else u.grade = 0; } if (y === undefined) { y = bike ? road(w.s).h + .12 : height(x, z); if (net && w.st !== "nap") { const n = net.pull < .3 && net.k > .9 ? net.under(x, z) : null; if (n && n.y < y + .5) y = Math.max(y, n.y); } }
       if (ride === "sit") p = M.sit(o, t, run ? 1 : 0); else if (ride) p = sp > .3 ? M.hold(o, t, sp) : M.stand(t, o); else if (bike) { prop = "bike"; u.pedal = (u.pedal || 0) + go * 9; p = M.bike(o, u.pedal); }
       else if (w.st === "net") p = M.push(o, Math.max(1, sp));
       else if (w.st === "beat") {
@@ -692,7 +692,7 @@ export class World {
       let da = a - (o.userData.ang === undefined ? a : o.userData.ang); da = Math.atan2(Math.sin(da), Math.cos(da)); u.ang = (u.ang === undefined ? a : u.ang) + da * Math.min(1, dt * 7); o.position.set(x, y, z); o.rotation.set(r.stuck > 0 ? .25 : 0, u.ang, r.stuck > 0 ? .3 : 0); if (r.free) { u.ang = r.free.a; o.rotation.set(r.free.tilt || 0, u.ang, r.free.roll || 0, "YXZ"); } const go = r.by === -7 ? Math.abs(r.speed) > .2 : run && r.speed > 0 && r.by, extra = u.crates || u.bottles ? 0 : r.ob || 0; if (extra > .3 && !u.more) { u.more = D.bottles(4); const at = { donkey: [0, 1.72, -.1, .55], pickup: [0, .82, -1.75, .9], tractor: [0, 1.02, -3.7, 1] }[r.kind]; if (at) { u.more.position.set(at[0], at[1], at[2]); u.more.scale.setScalar(at[3]); u.more.children.forEach((c, i) => c.position.set(i % 2 ? .3 : -.3, 0, Math.floor(i / 2) * .46)); o.add(u.more); } } if (u.more) u.more.children.forEach((c, i) => { c.visible = extra > .3 && extra > i * 12; });
       if (u.donkey) {
         const v = go ? Math.abs(r.speed) : 0, near2 = Math.hypot(x - this.cam.position.x, z - this.cam.position.z); u.v = (u.v || 0) + (v - (u.v || 0)) * Math.min(1, dt * 8); u.loads.forEach(h => { h.visible = f > .02; h.position.y = -.5 * (1 - f); });
-        if (near2 < 140) trot(o, { v: u.v < .1 ? 0 : u.v, go: v * dt * (r.by === -7 ? 1 : run), t: this.t, dt, id: r.id, hay: !r.free, bray: r.brayAt !== undefined && this.t - r.brayAt < 2.2 ? Math.sin((this.t - r.brayAt) / 2.2 * Math.PI) : 0, steer: r.free ? r.free.steer || 0 : 0 });
+        if (near2 < 140) trot(o, { v: u.v < .1 ? 0 : u.v, go: v * dt * (r.by === -7 ? 1 : run), t: this.t, dt, id: r.id, hay: !r.free, bray: r.brayAt !== undefined && this.t - r.brayAt < 2.2 ? Math.sin((this.t - r.brayAt) / 2.2 * Math.PI) : 0, steer: r.free ? r.free.steer || 0 : 0 }); if (r.by !== -7 && u.hoofs !== u.heardHoof) { u.heardHoof = u.hoofs; if (this.heard && near2 < 34 && go) this.heard("hoof", x, z, 5); }
       }
       if (u.wheels && go) for (const [w, k] of u.wheels) w.rotation.x += r.speed * dt / k;
       if (u.steer) { const wantSt = r.free ? (r.free.steer || 0) : clamp(da * 2.2, -.42, .42); u.st = (u.st || 0) + (wantSt - (u.st || 0)) * Math.min(1, dt * 10); for (const piv of u.steer) piv.rotation.y = u.st; }
@@ -761,11 +761,13 @@ export class World {
     for (let j = 0, i = 0; j <= NZ; j++) for (let m = 0; m <= NX; m++, i++) { const u = m / NX * 2 - 1, v = j / NZ, f = car ? 2.1 + v * v * 24 : -4.5 + v * 11, w = car ? u * (1.3 + f * .36) : u * 5.5, X = x + s * f + k * w, Z = z + k * f - s * w; p.setXYZ(i, X, this.lie(X, Z) + .09, Z); const e = car ? (Math.exp(-Math.pow((Math.abs(u) - .36) * 2.7, 2)) * (1 - u * u)) * (1 - v) * Math.min(1, v * 9 + .25) * .85 : Math.max(0, 1 - Math.hypot(w, f - .6) / 5) * .36, q = e * night; c.setXYZ(i, q, q * .82, q * .5); } p.needsUpdate = c.needsUpdate = true;
   }
   lie(x, z) { return ground(x, z); }
+  /* setts or plaster under your feet: the square, the city and the road in and near them */
+  paved(x, z) { if (inCity(x, z)) return true; const q = onRoad(x, z); if (q.d < 2.6) { const s = along(x, z); return s < 58 || s > STOP.mill - 5; } return Math.hypot((x - TOP[0]) / 1.18, z - TOP[1]) < TOP[2] * .52; }
   /* clouds of dust behind the wheels, soft chimney smoke, fluttering olive leaves, and footprints/tracks */
   /* boot: x, z is the body, and the foot has just come down `ahead` metres in front of it. side: 1 left, -1 right */
   stepPrint(x, z, ang, side = 1, kind = "boot", ahead = 0) {
     /* skip deep water and the paved stretches: the village, and everything east of the mill */
-    if (onRoad(x, z).d < 2.2) { const s = along(x, z); if (s < 58 || s > STOP.mill - 5) return; }
+    if (this.paved(x, z)) return;
     const off = (kind === "boot" ? .1 : kind === "hoof" ? .15 : kind === "tire" ? .68 : kind) * side, sa = Math.sin(ang), ca = Math.cos(ang), px = x + ca * off + sa * ahead, pz = z - sa * off + ca * ahead, h = height(px, pz); if (h < .42) return;
     const long = typeof kind === "number" || kind === "tire", e = long ? .4 : .13, k = long ? "tire" : kind, y = this.lie(px, pz);
     /* it lies on the ground as steep as the ground is there: up = the ground's own up, the length points where you go */

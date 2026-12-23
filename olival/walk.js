@@ -1,11 +1,11 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.min.js?v=58";
-import * as M from "./people.js?v=58";
-import * as D from "./models.js?v=58";
-import { keepers } from "./npc.js?v=58";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground } from "./map.js?v=58";
-import { JOBS, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=58";
+import * as T from "./three.min.js?v=59";
+import * as M from "./people.js?v=59";
+import * as D from "./models.js?v=59";
+import { keepers } from "./npc.js?v=59";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground } from "./map.js?v=59";
+import { JOBS, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=59";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -93,7 +93,7 @@ export function walker(c) {
       /* every time a foot comes down: sound, visible footprint on earth/grass, and sprint dust puff */
       const st1 = Math.floor(u.step * 2);
       if (me.y < floor(me.x, me.z) + .12 && st1 !== st0 && me.v > .5) {
-        c.step(me.room ? "wood" : onRoad(me.x, me.z).d < 2.7 ? "road" : "grass", me.v);
+        c.step(me.room ? me.room === "coop" || me.room === "garage" || me.room === "stand" ? "stone" : "wood" : W.paved(me.x, me.z) ? "stone" : onRoad(me.x, me.z).d < 2.7 ? "road" : "grass", me.v);
         if (!me.room) {
           W.stepPrint(me.x, me.z, me.go, st1 % 2 ? 1 : -1, "boot", M.landing(me.v));
           if (me.v > 5.2) W.puff(me.x - Math.sin(me.a) * .25, me.y + .1, me.z - Math.cos(me.a) * .25, .16);

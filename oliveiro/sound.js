@@ -51,7 +51,7 @@
   }
   /* a footstep, painted sample by sample: the heel comes down softly, then the sole rolls over what lies there.
      body: how low and how strong the thump is; hush: brushing of grass; grit: how many little stones or dry stalks; ring: a hollow floor */
-  var WALK = { grass: { f: 74, body: .5, hush: .34, grit: 9, high: .3 }, road: { f: 82, body: .55, hush: .1, grit: 34, high: .5 }, wood: { f: 96, body: .8, hush: .04, grit: 2, high: .3, ring: 168 }, land: { f: 62, body: 1, hush: .4, grit: 22, high: .4 }, hoof: { f: 150, body: .6, hush: .03, grit: 6, high: .45, ring: 420 } }, soles = {};
+  var WALK = { grass: { f: 74, body: .5, hush: .34, grit: 9, high: .3 }, road: { f: 82, body: .55, hush: .1, grit: 34, high: .5 }, stone: { f: 112, body: .5, hush: .05, grit: 11, high: .42, ring: 310 }, wood: { f: 96, body: .8, hush: .04, grit: 2, high: .3, ring: 168 }, land: { f: 62, body: 1, hush: .4, grit: 22, high: .4 }, hoof: { f: 150, body: .6, hush: .03, grit: 6, high: .45, ring: 420 } }, soles = {};
   function sole(sr, w) {
     var N = Math.floor(sr * .34), d = new Float32Array(N), i, k, lp = 0, lp2 = 0, bp = 0, roll = .055 + Math.random() * .025, f = w.f * (.9 + Math.random() * .2);
     for (i = 0; i < N; i++) { var q = i / sr, n = Math.random() * 2 - 1, u = Math.max(0, q - roll); lp += (n - lp) * .035; lp2 += (n - lp2) * .42; bp += (lp2 - bp) * .1;
@@ -62,9 +62,11 @@
     var top = .001; for (i = 0; i < N; i++) top = Math.max(top, Math.abs(d[i])); for (i = 0; i < N; i++) d[i] *= .8 / top * Math.min(1, (N - i) / (sr * .05)); return d;
   }
   S._sole = function (sr, k) { return sole(sr, WALK[k]); };
-  S.step = function (kind, v) {
+  /* gain and pan: how loud it still is from here, and on which side. Without them it is you who walks */
+  function spot(gain, pan) { if (gain === undefined) return out; var g = ac.createGain(); g.gain.value = gain; if (pan && ac.createStereoPanner) { var p = ac.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); g.connect(p); p.connect(out); } else g.connect(out); return g; }
+  S.step = function (kind, v, gain, pan) {
     if (!S.on || !ready()) return; var w = WALK[kind] || WALK.grass, L = soles[kind]; if (!L) { L = soles[kind] = []; for (var i = 0; i < 7; i++) { var d = sole(ac.sampleRate, w), b = ac.createBuffer(1, d.length, ac.sampleRate); b.getChannelData(0).set(d); L.push(b); } L.n = 0; }
-    L.n = (L.n + 1 + Math.floor(Math.random() * 3)) % L.length; var s = ac.createBufferSource(), g = ac.createGain(), hard = Math.min(1, Math.max(0, (v - 1.5) / 7)); s.buffer = L[L.n]; s.playbackRate.value = .94 + Math.random() * .1 + hard * .08; g.gain.value = (kind === "land" ? .75 : kind === "hoof" ? .5 : .3 + .3 * hard) * (.85 + Math.random() * .3); s.connect(g); g.connect(out); s.start();
+    L.n = (L.n + 1 + Math.floor(Math.random() * 3)) % L.length; var s = ac.createBufferSource(), g = ac.createGain(), hard = Math.min(1, Math.max(0, (v - 1.5) / 7)); s.buffer = L[L.n]; s.playbackRate.value = .94 + Math.random() * .1 + hard * .08; g.gain.value = (kind === "land" ? .75 : kind === "hoof" ? .5 : .3 + .3 * hard) * (.85 + Math.random() * .3); s.connect(g); g.connect(spot(gain, pan)); s.start();
   };
   /* sounds that are painted once, in a few versions, and then played back */
   var PI2 = 6.283, rnd = function () { return Math.random() * 2 - 1; };
@@ -88,23 +90,84 @@
   }, done = {};
   function paint(sr, k) { var w = PAINT[k], N = Math.floor(sr * w[0]), d = new Float32Array(N), m = { sr: sr }, i, top = .001; for (i = 0; i < N; i++) { d[i] = w[1](i / sr, m, i); top = Math.max(top, Math.abs(d[i])); } for (i = 0; i < N; i++) d[i] *= .85 / top * Math.min(1, (N - i) / (sr * .02)); return d; }
   S._paint = paint;
-  function painted(k, vol) { var L = done[k] || (done[k] = []); if (L.length < (k === "bray" ? 2 : 5)) { var d = paint(ac.sampleRate, k), b = ac.createBuffer(1, d.length, ac.sampleRate); b.getChannelData(0).set(d); L.push(b); } var s = ac.createBufferSource(), g = ac.createGain(); s.buffer = L[Math.floor(Math.random() * L.length)]; s.playbackRate.value = .93 + Math.random() * .14; g.gain.value = vol; s.connect(g); g.connect(out); s.start(); }
+  function painted(k, vol, to) { var L = done[k] || (done[k] = []); if (L.length < (k === "bray" ? 2 : 5)) { var d = paint(ac.sampleRate, k), b = ac.createBuffer(1, d.length, ac.sampleRate); b.getChannelData(0).set(d); L.push(b); } var s = ac.createBufferSource(), g = ac.createGain(); s.buffer = L[Math.floor(Math.random() * L.length)]; s.playbackRate.value = .93 + Math.random() * .14; g.gain.value = vol; s.connect(g); g.connect(to || out); s.start(); }
+  /* something that happens a little way off: a blow with the pole, the mill, a hoof */
+  S.near = function (k, gain, pan) { if (!S.on || !ready() || gain < .02) return; if (k === "olive") { olives(4, .36, gain * .8); return; } painted(k, .5, spot(gain, pan)); };
   /* an engine: a second of single strokes, a little uneven, that goes round and round and faster or slower. idle and top: strokes a second; f: how deep; two: a two-stroke rattles */
-  var eng = null, HUM = { tractor: { idle: 12, top: 27, f: 47, len: .052, v: .62, cut: 900 }, pickup: { idle: 24, top: 92, f: 62, len: .026, v: .5, cut: 1300 }, van: { idle: 23, top: 84, f: 58, len: .028, v: .48, cut: 1100 }, ape: { idle: 34, top: 118, f: 118, len: .011, v: .36, cut: 2600, two: 1 } }, loops = {};
+  var HUM = { tractor: { idle: 12, top: 27, f: 47, len: .052, v: .62, cut: 900 }, pickup: { idle: 24, top: 92, f: 62, len: .026, v: .5, cut: 1300 }, van: { idle: 23, top: 84, f: 58, len: .028, v: .48, cut: 1100 }, ape: { idle: 34, top: 118, f: 118, len: .011, v: .36, cut: 2600, two: 1 } }, loops = {};
   function strokes(sr, w) {
     var n = 24, per = Math.round(sr / w.idle), N = n * per, d = new Float32Array(N), i, k, top = .001; for (k = 0; k < n; k++) { var a = k * per + Math.floor(Math.random() * per * .05), v = (k % 4 === 0 ? 1 : .8 + Math.random() * .14), m = Math.floor(sr * w.len * 6), l = 0, f = w.f * (.97 + Math.random() * .06); for (i = 0; i < m; i++) { var q = i / sr; l += (rnd() - l) * (w.two ? .5 : .2); d[(a + i) % N] += v * Math.min(1, q / .0016) * (Math.sin(PI2 * f * q) * Math.exp(-q / w.len) + .6 * Math.sin(PI2 * f * 2.6 * q) * Math.exp(-q / (w.len * .5)) + .32 * Math.sin(PI2 * f * 5.3 * q) * Math.exp(-q / (w.len * .3)) + l * (w.two ? .6 : .7) * Math.exp(-q / (w.len * .35))); } }
     for (i = 0; i < N; i++) top = Math.max(top, Math.abs(d[i])); for (i = 0; i < N; i++) d[i] *= .8 / top; return d;
   }
   S._engine = function (sr, k) { return strokes(sr, HUM[k]); };
   /* turn: how fast it goes, 0 to 1; work: how hard you press. The gears change by themselves */
-  S.motor = function (kind, turn, work) {
+  function engine() { var eng = null; return function (kind, turn, work, vol, pan) {
+    if (vol === undefined) vol = 1;
     if (!ac || (!eng && !kind)) return; var t = ac.currentTime, w = HUM[kind]; if (!w || !S.on || (eng && eng.k !== kind)) { if (eng) { eng.g.gain.setTargetAtTime(0, t, .12); eng.r.gain.setTargetAtTime(0, t, .12); var e = eng; eng = null; setTimeout(function () { e.s.stop(); e.n.stop(); e.g.disconnect(); e.r.disconnect(); }, 900); } return; }
     if (!eng) { var L = loops[kind]; if (!L) { var d = strokes(ac.sampleRate, w); L = loops[kind] = ac.createBuffer(1, d.length, ac.sampleRate); L.getChannelData(0).set(d); } var H = loops.wind; if (!H) { H = loops.wind = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); var z = H.getChannelData(0), l = 0; for (var i = 0; i < z.length; i++) { l += (rnd() - l) * .06; z[i] = l * 2.4; } }
-      var s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), n = ac.createBufferSource(), r = ac.createGain(); s.buffer = L; s.loop = true; n.buffer = H; n.loop = true; f.type = "lowpass"; g.gain.value = 0; r.gain.value = 0; s.connect(f); f.connect(g); g.connect(out); n.connect(r); r.connect(out); s.start(); n.start(); eng = { k: kind, s: s, f: f, g: g, n: n, r: r, gear: 0 }; }
+      var s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), n = ac.createBufferSource(), r = ac.createGain(), side = ac.createStereoPanner ? ac.createStereoPanner() : null; s.buffer = L; s.loop = true; n.buffer = H; n.loop = true; f.type = "lowpass"; g.gain.value = 0; r.gain.value = 0; s.connect(f); f.connect(g); n.connect(r); if (side) { g.connect(side); r.connect(side); side.connect(out); } else { g.connect(out); r.connect(out); } s.start(); n.start(); eng = { side: side, k: kind, s: s, f: f, g: g, n: n, r: r, gear: 0 }; }
     var N = kind === "tractor" ? 2 : 4, x = Math.min(.999, turn) * N; if (x > eng.gear + 1.02) eng.gear++; else if (x < eng.gear - .12) eng.gear--; eng.gear = Math.max(0, Math.min(N - 1, eng.gear)); var part = x - eng.gear, rev = eng.gear ? .42 + .58 * Math.max(0, part) : .08 + .92 * Math.max(0, part); if (turn < .02) rev = work * .12;
-    eng.s.playbackRate.setTargetAtTime(1 + (w.top / w.idle - 1) * rev, t, .09); eng.f.frequency.setTargetAtTime(w.cut * (.45 + .5 * rev + .6 * work), t, .1); eng.g.gain.setTargetAtTime(w.v * (.42 + .2 * rev + .38 * work), t, .1); eng.r.gain.setTargetAtTime(.5 * turn * turn, t, .2);
-  };
+    eng.s.playbackRate.setTargetAtTime(1 + (w.top / w.idle - 1) * rev, t, .09); eng.f.frequency.setTargetAtTime(w.cut * (.45 + .5 * rev + .6 * work), t, .1); eng.g.gain.setTargetAtTime(vol * w.v * (.42 + .2 * rev + .38 * work), t, .1); eng.r.gain.setTargetAtTime(vol * .5 * turn * turn, t, .2); if (eng.side) eng.side.pan.setTargetAtTime(pan || 0, t, .1);
+  }; }
+  /* your own engine, and the nearest one of somebody else */
+  S.motor = engine(); S.traffic = engine();
   S._tumble = tumble;
+
+  /* ---- the open air: wind, water and insects as beds that go round, and birds, bells and animals now and then ---- */
+  var RATE = 24000, air = null, sing = {}, whistle = function (list) { /* notes: [start, length, from, to, loudness, trill]. A pure tone that glides, soft at both ends */
+    return function (q, m) { var o = 0; for (var i = 0; i < list.length; i++) { var n = list[i], u = (q - n[0]) / n[1]; if (u <= 0 || u >= 1) continue; var f = n[2] + (n[3] - n[2]) * u; if (n[5]) f *= 1 + n[5] * Math.sin(PI2 * 28 * q); m[i] = (m[i] || 0) + f / m.sr; o += n[4] * Math.pow(Math.sin(Math.PI * Math.pow(u, .7)), 1.3) * (Math.sin(PI2 * m[i]) + .12 * Math.sin(PI2 * 2 * m[i])); } return o; }; };
+  var R = function (a, b) { return a + Math.random() * (b - a); };
+  /* each returns [length, function(q, memory)], a new version every time it is painted */
+  var SONG = {
+    sparrow: function () { var l = [], t = .01, n = 2 + Math.floor(Math.random() * 4); for (var i = 0; i < n; i++) { var f = R(3300, 4300), d = R(.05, .085); l.push([t, d, f * 1.18, f * .84, R(.6, 1), .05]); t += d + R(.05, .16); } return [t + .05, whistle(l)]; },
+    blackbird: function () { var l = [], t = .01, n = 4 + Math.floor(Math.random() * 4), f = R(1700, 2300); for (var i = 0; i < n; i++) { var d = R(.09, .24), g = f * R(.8, 1.3); l.push([t, d, f, g, R(.7, 1), Math.random() < .25 ? .03 : 0]); t += d * .92 + (Math.random() < .3 ? .07 : .012); f = Math.max(1500, Math.min(2900, g * R(.86, 1.16))); } for (i = 0; i < 5; i++) { l.push([t, .035, R(3600, 5200), R(3200, 4600), .28]); t += .045; } return [t + .05, whistle(l)]; },
+    tit: function () { var l = [], t = .01, a = R(4000, 4500), b = a * R(.74, .82), n = 3 + Math.floor(Math.random() * 3); for (var i = 0; i < n; i++) { l.push([t, .1, a, a * .97, 1], [t + .125, .13, b, b * .98, .8]); t += .31; } return [t, whistle(l)]; },
+    dove: function () { var f = R(470, 540); return [2.1, whistle([[.02, .3, f * .94, f, .7], [.42, .72, f * 1.06, f, 1], [1.32, .34, f, f * .92, .6]])]; },
+    owl: function () { var f = R(360, 410), l = [[.02, .7, f, f * .94, 1]], t = 1.5; l.push([t, .12, f * .9, f * .92, .4], [t + .2, 1, f * .98, f * .9, .9, .02]); return [2.9, whistle(l)]; },
+    swift: function () { var l = [], t = .01; for (var i = 0; i < 9; i++) { l.push([t, .04, R(4600, 5600), R(4200, 5200), R(.3, .8), .06]); t += R(.045, .075); } return [t + .03, whistle(l)]; },
+    /* the cock on the farm: four cries through a narrow throat */
+    cock: function () { var C = [[0, .16, 520, 640], [.2, .14, 640, 700], [.38, .3, 700, 930], [.7, .95, 960, 610]], z0 = [[900, 7], [1650, 9], [2900, 12]]; return [1.75, function (q, m) { var f = 0, e = 0; for (var i = 0; i < 4; i++) { var u = (q - C[i][0]) / C[i][1]; if (u > 0 && u < 1) { f = C[i][2] + (C[i][3] - C[i][2]) * Math.pow(u, i === 3 ? 1.6 : 1); e = Math.min(1, u * 8) * Math.min(1, (1 - u) * (i === 3 ? 2.2 : 6)) * (i === 0 ? .6 : 1); } } m.p = (m.p || 0) + f * (1 + .012 * rnd()) / m.sr; var s = m.p % 1, b = (s < .35 ? 1 - s / .175 : -.6 + s * .4) * (.86 + .14 * Math.sin(PI2 * 34 * q)) + rnd() * .1, o = 0; z0.forEach(function (z, k) { var g = m[k] || (m[k] = [0, 0]), r = Math.exp(-Math.PI * z[0] / z[1] / m.sr), y = b * (1 - r) + 2 * r * Math.cos(PI2 * z[0] / m.sr) * g[0] - r * r * g[1]; g[1] = g[0]; g[0] = y; o += y * [1, .8, .35][k]; }); return o * e; }]; },
+    /* a dog somewhere on the other slope */
+    dog: function () { var n = 2 + Math.floor(Math.random() * 2), T0 = [0], f = R(330, 430); for (var i = 1; i < n; i++) T0.push(T0[i - 1] + R(.26, .42)); return [T0[n - 1] + .3, function (q, m) { var o = 0; for (var i = 0; i < n; i++) { var u = q - T0[i]; if (u < 0 || u > .2) continue; var e = Math.min(1, u / .012) * Math.exp(-u / .055); m.p = (m.p || 0) + f * (1.25 - u * 2.6) / m.sr; m.l = (m.l || 0) + (rnd() - (m.l || 0)) * .3; var s = m.p % 1; o += e * ((s < .4 ? 1 : -.66) * .5 + Math.sin(PI2 * m.p) * .6 + m.l * .9); } return o; }]; },
+    /* goats on the hill, each with a tin bell */
+    herd: function () { var l = [], F = [R(700, 800), R(880, 990), R(1080, 1250)]; for (var t = .05; t < 4.4; t += Math.pow(Math.random(), 2) * .7 + .07) l.push([t, F[Math.floor(Math.random() * 3)], R(.25, 1)]); return [5, function (q) { var o = 0; for (var i = 0; i < l.length; i++) { var u = q - l[i][0]; if (u <= 0 || u > .5) continue; var f = l[i][1]; o += l[i][2] * Math.min(1, u / .001) * (Math.sin(PI2 * f * u) * Math.exp(-u / .1) + .55 * Math.sin(PI2 * f * 2.43 * u) * Math.exp(-u / .06) + .3 * Math.sin(PI2 * f * 3.9 * u) * Math.exp(-u / .03)); } return o * Math.min(1, (5 - q) / .4); }]; },
+    /* the church bell: a hum below, the strike note, a minor third, fifth and octave that die away one after the other */
+    bell: function () { var P = [[.5, .55, 3.4], [1, 1, 2.2], [1.19, .7, 1.7], [1.5, .32, 1.1], [2, .75, 1.3], [2.52, .3, .7], [3.01, .26, .5], [4.1, .16, .28]], f = 466; return [6, function (q) { var o = 0; for (var i = 0; i < P.length; i++) o += P[i][1] * Math.exp(-q / P[i][2]) * (Math.sin(PI2 * f * P[i][0] * q) + .4 * Math.sin(PI2 * f * P[i][0] * 1.0022 * q)); return o * Math.min(1, q / .003); }]; }
+  };
+  /* one second of the start is folded over the end, so that a bed goes round without a seam */
+  function bed(sec, f) { var N = Math.floor(RATE * sec), F = Math.floor(RATE * .8), raw = new Float32Array(N + F), m = { sr: RATE }, i, top = .001; for (i = 0; i < N + F; i++) raw[i] = f(i / RATE, m, i); var b = ac.createBuffer(1, N, RATE), d = b.getChannelData(0); for (i = 0; i < N; i++) { var k = i < F ? i / F : 1; d[i] = k < 1 ? raw[i] * Math.sqrt(k) + raw[N + i] * Math.sqrt(1 - k) : raw[i]; top = Math.max(top, Math.abs(d[i])); } for (i = 0; i < N; i++) d[i] *= .8 / top; return b; }
+  var BED = {
+    wind: [7, function (q, m) { m.a = (m.a || 0) + (rnd() - (m.a || 0)) * .11; m.b = (m.b || 0) + (m.a - (m.b || 0)) * .11; m.c = (m.c || 0) + (m.b - (m.c || 0)) * .012; return m.b - m.c; }],
+    leaves: [6, function (q, m, i) { if (i % 400 === 0) m.t = .35 + .65 * Math.random(); m.e = (m.e || 0) + ((m.t || .5) - (m.e || 0)) * .002; m.a = (m.a || 0) + (rnd() - (m.a || 0)) * .7; m.b = (m.b || 0) + (m.a - (m.b || 0)) * .3; return (m.a - m.b) * m.e; }],
+    /* water: a soft rush, and in it hundreds of little bubbles that rise in pitch as they burst */
+    river: [6, function (q, m) { m.a = (m.a || 0) + (rnd() - (m.a || 0)) * .16; m.b = (m.b || 0) + (m.a - (m.b || 0)) * .03; var o = (m.a - m.b) * .9; if (!m.l) m.l = []; if (Math.random() < .0022) m.l.push({ q: q, f: 380 + Math.pow(Math.random(), 1.6) * 1500, v: .04 + Math.random() * .17, d: .012 + Math.random() * .03, p: 0 }); for (var k = m.l.length - 1; k >= 0; k--) { var b = m.l[k], u = q - b.q; if (u > b.d * 6) { m.l.splice(k, 1); continue; } b.p += b.f * (1 + u * 7) / m.sr; o += b.v * Math.min(1, u / .003) * Math.exp(-u / b.d) * Math.sin(PI2 * b.p); } return o; }],
+    /* crickets: each with its own pitch and its own beat, three or four strokes at a time */
+    crickets: [8, function (q, m) { if (!m.k) m.k = [[4150, .62, 3, 0, 1], [4480, .71, 4, .2, .7], [4830, .53, 3, .37, .45], [3900, .89, 4, .5, .35]]; var o = 0; for (var i = 0; i < 4; i++) { var c = m.k[i], u = (q + c[3]) % c[1], s = u / .034; if (s < c[2]) { var v = s % 1; o += c[4] * Math.pow(Math.sin(Math.PI * v), 2) * Math.sin(PI2 * c[0] * q); } } return o; }],
+    /* cicadas in the heat: a rasp that swells */
+    cicadas: [7, function (q, m) { m.a = (m.a || 0) * .55 + rnd() * .45; var h = rnd() - m.a, o = Math.sin(PI2 * 4700 * q) * .5 + Math.sin(PI2 * 5350 * q) * .4 + h * .5; return o * Math.pow(.5 + .5 * Math.sin(PI2 * 41 * q), 2) * (.6 + .4 * Math.sin(PI2 * q / 3.5)); }]
+  };
+  function open() {
+    var g = ac.createGain(), lp = ac.createBiquadFilter(), far = ac.createConvolver(), wet = ac.createGain(), rate = ac.sampleRate, N = Math.floor(rate * 1.7), ir = ac.createBuffer(2, N, rate), i, c; lp.type = "lowpass"; lp.frequency.value = 12000; g.gain.value = 1; g.connect(lp); lp.connect(out);
+    /* the valley answers: a long soft tail */ for (c = 0; c < 2; c++) { var d = ir.getChannelData(c), l = 0; for (i = 0; i < N; i++) { var q = i / rate; l += (rnd() - l) * (.3 - .25 * i / N); d[i] = q < .03 ? 0 : l * Math.exp(-q / .42); } } far.buffer = ir; wet.gain.value = .5; far.connect(wet); wet.connect(g);
+    air = { g: g, lp: lp, far: far, beds: {}, todo: ["wind", "leaves", "river", "crickets", "cicadas"], gust: .5, want: .5, next: 1, hour: -1, bell: 0, ding: 0 };
+  }
+  function call(k, vol, pan, wet, to) { var L = sing[k] || (sing[k] = []); if (L.length < (k === "bell" ? 1 : 4)) { var w = SONG[k](), N = Math.floor(RATE * w[0]), b = ac.createBuffer(1, N, RATE), d = b.getChannelData(0), m = { sr: RATE }, i, top = .001; for (i = 0; i < N; i++) { d[i] = w[1](i / RATE, m, i); top = Math.max(top, Math.abs(d[i])); } for (i = 0; i < N; i++) d[i] *= .8 / top * Math.min(1, (N - i) / (RATE * .03)); L.push(b); }
+    var s = ac.createBufferSource(), g = ac.createGain(), e = ac.createGain(); s.buffer = L[Math.floor(Math.random() * L.length)]; if (k !== "bell") s.playbackRate.value = R(.95, 1.06); g.gain.value = vol; e.gain.value = vol * wet; s.connect(g); s.connect(e); e.connect(air.far); if (ac.createStereoPanner) { var p = ac.createStereoPanner(); p.pan.value = pan; g.connect(p); p.connect(air.g); } else g.connect(air.g); s.start(); }
+  S._song = function (k) { return SONG[k](); }; S._bed = function (k) { return BED[k]; };
+  /* where you are and what time it is, a few times a second: hour, river, trees, village, farm and inside from 0 to 1, season 0 to 3. Nothing: silence */
+  S.air = function (o, dt) {
+    if (!o || !S.on) { if (air) air.g.gain.setTargetAtTime(0, ac.currentTime, .15); return; } if (!ac || ac.state !== "running" && !S._force) return; if (!air) { open(); return; }
+    var t = ac.currentTime, h = o.hour, day = Math.max(0, Math.min(1, (h - 5.6) / 1.2)) * Math.max(0, Math.min(1, (20.4 - h) / 1.2)), night = 1 - day, a = air;
+    /* one bed is painted at a time, so that the game does not stop */ if (a.todo.length) { var n = a.todo.shift(), b = ac.createBufferSource(), g = ac.createGain(); b.buffer = bed(BED[n][0], BED[n][1]); b.loop = true; g.gain.value = 0; b.connect(g); g.connect(a.g); b.start(0, Math.random() * 3); a.beds[n] = g; }
+    a.g.gain.setTargetAtTime(1 - .72 * o.inside, t, .12); a.lp.frequency.setTargetAtTime(o.inside > .5 ? 850 : 12000, t, .12);
+    if (Math.random() < dt * .35) a.want = Math.pow(Math.random(), 1.4); a.gust += (a.want - a.gust) * Math.min(1, dt * .8);
+    var level = { wind: (.03 + .12 * a.gust) * (1 + .5 * o.high), leaves: o.trees * (.012 + .085 * a.gust * a.gust), river: .3 * o.river * o.river, crickets: .05 * night * (1 - .75 * o.town) * (o.season === 1 ? .25 : 1), cicadas: o.season === 3 ? .035 * day * (h > 10 && h < 18 ? 1 : 0) * (.4 + .6 * o.trees) : 0 }; for (var k in a.beds) a.beds[k].gain.setTargetAtTime(level[k], t, .5);
+    /* three strokes in the morning, at noon and in the evening, that carry over the whole hill */
+    var H = Math.floor(h); if (a.hour >= 0 && H !== a.hour && h % 1 < .5 && (H === 7 || H === 12 || H === 19)) { a.bell = 3; a.ding = .1; } a.hour = H; if (a.bell > 0 && (a.ding -= dt) < 0) { a.ding = 2.3; a.bell--; call("bell", .03 + .3 * o.church, o.churchPan || 0, .7); }
+    if ((a.next -= dt) > 0) return; var pan = R(-.85, .85), far = Math.random(), near = .035 + .085 * far * far, r = Math.random(), spring = o.season === 2 ? 1.5 : o.season === 1 ? .55 : 1;
+    if (day > .35) { a.next = R(1.2, 6.5) / spring / (h < 9.5 || h > 17.5 ? 1.7 : 1); if (h < 7.6 && o.farm > .15 && r < .3) call("cock", .05 + .16 * o.farm, pan * .5, .7); else if (r < .36) call(o.town > .4 ? "sparrow" : "blackbird", near, pan, .5); else if (r < .58) call("sparrow", near * .8, pan, .3); else if (r < .74) call("tit", near * .7, pan, .4); else if (r < .85) call("dove", near * 1.3, pan, .8); else if (r < .92) call(o.season === 1 ? "sparrow" : "swift", near * .6, pan, .4); else if (r < .97 && o.town < .5) call("herd", .035, pan, .9); else call("dog", .035, pan, 1.2); }
+    else { a.next = R(6, 19); if (r < .6) call("owl", .05 + .05 * far, pan, 1.1); else call("dog", .028, pan, 1.3); }
+  };
   var last = {}, scale = [69, 71, 72, 74, 76, 77, 80, 81], pick = 0;
   var FX = {
     pick: function () { olives(17, .62, 1); }, olive: function () { olives(3, .32, .9); },
