@@ -1,5 +1,5 @@
 /* Olival: the farm itself, with nothing drawn. Every tree, picker, donkey and litre is followed one by one. */
-import { bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along } from "./map.js?v=45";
+import { bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along } from "./map.js?v=46";
 
 export const DAY = 640;                /* seconds in a day at normal speed */
 export const KG = 36, CYCLE = 5, GROWN = 5;  /* a grown tree carries 36 kg, ripe after five days; a sapling needs five days to grow up */
@@ -80,7 +80,7 @@ export class Sim {
   constructor() {
     this.on = () => {}; this.shut = -1;
     const s = this.s = {
-      v: 2, wide: 1, high: 1, real: 1, soft: 1, mix: 1, open: 1, t: DAY * 1.5 / 24, money: 600, uid: 0, trees: {}, terr: [0], combs: 0, workers: [], seek: [], rides: [], folk: [], buckets: [], pile: 0, pileAge: 0, soil: .9, clean: 6, label: true,
+      v: 2, wide: 1, high: 1, real: 1, curve: 1, soft: 1, mix: 1, open: 1, t: DAY * 1.5 / 24, money: 600, uid: 0, trees: {}, terr: [0], combs: 0, workers: [], seek: [], rides: [], folk: [], buckets: [], pile: 0, pileAge: 0, soil: .9, clean: 6, label: true,
       press: { miller: { kg: 0, age: 0, ripe: .9, oil: 18, q: .85 }, coop: { kg: 0, age: 0, ripe: .9, oil: 0, q: .74 }, own: { kg: 0, age: 0, ripe: .9, oil: 0, q: .85 } }, ownPress: 0, morale: {}, kids: [], market: { stock: 12, q: .85, stalls: 1 }, sent: { market: 0, super: 0, city: 0 }, room: { super: 40, city: 160 }, house: {}, stable: 2, shed: 3, deal: {}, asked: {}, mine: {}, loan: { debt: 0, rate: .012, borrowed: 0, paid: 0 },
       set: { hours: 9, ripe: 60, donkey: 75, pickup: 60, tractor: 60, oil: 50, price: 9, market: 8, super: 2, city: 0, spray: 0, press: "miller" }, books: [], done: {}, st: { kg: 0, litres: 0, sold: 0, refused: 0, trips: 0 }
     };
@@ -547,6 +547,7 @@ export class Sim {
     if (!o.high) { /* the village moved up the hill, and a day got longer: everybody starts again from home */ o.t *= DAY / 480; for (const k in o.morale) o.morale[k].t *= DAY / 480; for (const w of o.workers) { if (w.load > .1) o.pile += w.load; Object.assign(w, { st: "home", load: 0, k: -1, tree: -1, path: [], ride: 0, lane: "road", s: w.home === "quinta" ? STOP.load : STOP.market + 3 }); this.place(w); } for (const t of Object.values(o.trees)) { t.by = 0; o.pile += t.net || 0; t.net = 0; } for (const b of o.buckets) o.pile += b.kg; o.buckets = []; o.folk = []; for (const r of o.rides) { const oil = RIDE[r.kind].job === "oil"; Object.assign(r, { st: "tied", by: 0, s: oil ? STOP.mill : STOP.stable }); } o.high = 1; }
     if (!o.mix) { /* the Ape and the van used to carry bottles only */ for (const r of o.rides || []) { r.task = RIDE[r.kind].job; if (r.task === "oil") { r.ob = r.load; r.load = 0; } } o.mix = 1; }
     if (!o.soft) { if (o.set && o.set.ripe === 80) o.set.ripe = 60; o.soft = 1; }
+    if (!o.curve) { /* the mountain road got longer bends: what stood beyond them moves along with the places */ o.curve = 1; for (const q of [...o.rides || [], ...o.workers || []]) if (q.s > 163) q.s += 12.5 * Math.min(1, (q.s - 163) / 141); }
     if (!o.real) { /* everybody gets grandfather's pickup, and a place to park it */ o.shed = (o.shed || 2) + 1; o.real = 1; o.uid++; o.rides.push({ id: o.uid, kind: "pickup", name: "Grandfather's pickup", s: STOP.stable, dir: 1, st: "tied", by: 0, load: 0, q: .8, ripe: .8, age: 0, trips: 0, today: 0, fuel: 0, to: "", why: "" }); }
     if (!o.open) { /* the valley opened up: place everyone cleanly on the new spacious roads & courtyard without losing any progress */
       for (const w of o.workers || []) { if (w.load > .1) o.pile = (o.pile || 0) + w.load; Object.assign(w, { st: "home", load: 0, k: -1, tree: -1, path: [], ride: 0, lane: "road", s: w.home === "quinta" ? STOP.load : STOP.market + 3 }); this.place(w); }

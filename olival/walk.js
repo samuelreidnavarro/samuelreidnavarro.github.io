@@ -1,11 +1,11 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.min.js?v=45";
-import * as M from "./people.js?v=45";
-import * as D from "./models.js?v=45";
-import { keepers } from "./npc.js?v=45";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ROAD } from "./map.js?v=45";
-import { JOBS, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=45";
+import * as T from "./three.min.js?v=46";
+import * as M from "./people.js?v=46";
+import * as D from "./models.js?v=46";
+import { keepers } from "./npc.js?v=46";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground } from "./map.js?v=46";
+import { JOBS, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=46";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -22,7 +22,7 @@ const BODY = { donkey: [.45, .9, 0], tractor: [.95, 3.1, -1.5], pickup: [.82, 2.
 const PACE = [3.2, 2.9, 2.5, 2, 1.6], RUN = [9.4, 6, 4.1, 2.4, 1.8];
 
 /* the ground you stand on; the road also carries you over the bridge */
-export function ground(x, z) { const q = onRoad(x, z), h = height(x, z); if (q.d > 2.4) return h; const a = ROAD[q.k], b = ROAD[q.k + 1], r = a[2] + (b[2] - a[2]) * q.t + .1; return Math.max(h, r); }
+export { ground };
 /* the terrace under your feet, or -1 */
 const rowAt = (x, z) => { if (x > LANE - 3 || x < TER.x0 - 3) return -1; const k = Math.floor((TER.z - (z - bend(x))) / TER.step); return k >= 0 && k < TER.n ? level(k) : -1; };
 
@@ -93,7 +93,7 @@ export function walker(c) {
       /* every time a foot comes down: sound, visible footprint on earth/grass, and sprint dust puff */
       const st1 = Math.floor(u.step * 2);
       if (me.y < floor(me.x, me.z) + .12 && st1 !== st0 && me.v > .5) {
-        c.step(me.room ? "wood" : onRoad(me.x, me.z).d < 2.4 ? "road" : "grass", me.v);
+        c.step(me.room ? "wood" : onRoad(me.x, me.z).d < 2.7 ? "road" : "grass", me.v);
         if (!me.room) {
           W.stepPrint(me.x, me.z, me.a, st1 % 2 ? 1 : -1, "boot");
           if (me.v > 5.2) W.puff(me.x - Math.sin(me.a) * .25, me.y + .1, me.z - Math.cos(me.a) * .25, .16);
@@ -121,7 +121,7 @@ export function walker(c) {
     S.recover(6, dt);
     const r = ridden(); if (!r) return getOff(); const f = r.free, [top, acc, turn, rough] = DRIVE[r.kind]; let [g, s] = me.busy ? [0, 0] : input(); if (Math.abs(g) < .15) g = 0; if (Math.abs(s) < .12) s = 0; if (stick && !g && s && !pedal.brake) g = .35;
     if (key[" "] && Math.abs(f.v) > .1) { f.v *= Math.pow(.04, dt); g = 0; }
-    const road = onRoad(f.x, f.z).d < 3, fx = Math.sin(f.a), fz = Math.cos(f.a), y0 = ground(f.x, f.z), hill = (ground(f.x + fx * 1.2, f.z + fz * 1.2) - y0) / 1.2, load = r.load / RIDE[r.kind].cap, max = top * (road ? 1 : rough) * (1 - .14 * load) * clamp(1 - hill * .55, .35, 1.12);
+    const road = onRoad(f.x, f.z).d < 3.4, fx = Math.sin(f.a), fz = Math.cos(f.a), y0 = ground(f.x, f.z), hill = (ground(f.x + fx * 1.2, f.z + fz * 1.2) - y0) / 1.2, load = r.load / RIDE[r.kind].cap, max = top * (road ? 1 : rough) * (1 - .14 * load) * clamp(1 - hill * .55, .35, 1.12);
     const prevV = f.v;
     if (g > 0 && f.v > -.1) f.v += clamp(max * g - f.v, -acc * 1.6, acc) * dt * 1.2; else if (g < 0 && f.v > .3) f.v -= acc * 2.6 * dt; else if (g < 0) f.v += (Math.max(-top * .3, -4) - f.v) * dt * 2; else if (g > 0) f.v += acc * 2.4 * dt; else f.v *= Math.pow(r.kind === "donkey" ? .08 : .34, dt); if (!g && Math.abs(f.v) < .12) f.v = 0;
     const bite = r.kind === "donkey" ? .45 + .55 * clamp(Math.abs(f.v) / 3, 0, 1) : clamp(Math.abs(f.v) / 4.5, 0, 1) * (1 - .35 * clamp(f.v / 18, 0, 1)); f.a -= s * turn * bite * dt * (f.v < -.1 ? -1 : 1);

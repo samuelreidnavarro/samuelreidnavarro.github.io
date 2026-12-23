@@ -1,6 +1,6 @@
 /* Olival: every model, built from simple shapes with a colour on each. Drawn with three flat tones and an ink line. */
-import * as T from "./three.min.js?v=45";
-import { h2, height, bend, TER } from "./map.js?v=45";
+import * as T from "./three.min.js?v=46";
+import { h2, height, bend, TER } from "./map.js?v=46";
 
 const CEL3 = new Uint8Array([92, 92, 92, 255, 178, 178, 178, 255, 255, 255, 255, 255, 255, 255, 255, 255]);
 const CEL4 = new Uint8Array([88, 88, 88, 255, 152, 152, 152, 255, 214, 214, 214, 255, 255, 255, 255, 255]);
@@ -34,7 +34,11 @@ vec3 surface(vec3 c){
   vec2 cq=q*3.8; float crow=floor(cq.y); cq.x+=mod(crow,2.)*.48; vec2 ci=floor(cq), cf=fract(cq);
   float edgeC=min(min(cf.x,1.-cf.x),min(cf.y,1.-cf.y)); float mortar=1.-smoothstep(.04,.13,edgeC);
   float stoneTone=(s1(ci)-.5)*.24; float calcada=(stoneTone-mortar*.26)*far(8.,w);
-  k+=mix(mix(soil,gr,g),calcada,cob); if(a.y<.75) k+=(s2(vec2(q.x*2.+q.y,sP.y*6.))-.5)*.25*far(6.,w);`,
+  k+=mix(mix(soil,gr,g),calcada,cob); /* old groves: narrow tracks along the contours, a pale line with a darker bank above it */
+  if(sG>.02){ float cy=(sP.y+(s2(q*.23)-.5)*.5)/CONTOUR, t2=fract(cy), wy=max(fwidth(cy),1e-4), fade=(1.-smoothstep(.12,.45,wy))*sG*smoothstep(.998,.985,a.y)*step(.18,s2(vec2(floor(cy)*7.3,q.x*.05+q.y*.03)));
+    float track=smoothstep(.0,.06,t2)*(1.-smoothstep(.2,.27,t2)), bank=smoothstep(.24,.3,t2)*(1.-smoothstep(.36,.6,t2));
+    c=mix(c,vec3(.62,.47,.29),track*.6*fade); k=mix(k,1.+(k-1.)*.5,track*fade)-bank*.2*fade; }
+  if(a.y<.75) k+=(s2(vec2(q.x*2.+q.y,sP.y*6.))-.5)*.25*far(6.,w);`,
   /* stone */ `
   float r=s2(q*3.4)*.5+s2(q*8.)*.3+s2(q*21.)*.2; k=1.+(r-.5)*.8*far(9.,w); vec2 p1=pebble(q*13.+s2(q*3.)*2.,.3); k-=p1.x*.13*p1.y*far(13.,w); float cr=abs(s2(q*2.1+vec2(3.,0.))-.5); k-=.24*(1.-smoothstep(.0,.03,cr))*step(.5,s2(q*1.1+5.))*far(16.,w); c=mix(c,c*vec3(.98,1.12,.72),smoothstep(.62,.8,s2(q*1.6+20.))*.55);`,
   /* clothes */ `
@@ -43,18 +47,18 @@ vec3 surface(vec3 c){
   q=sP.xz; if(sat<.12){ k=1.+(s2(q*36.)-.5)*.3*far(36.,w)+(s2(q*1.1)-.5)*.14; float cr=abs(s2(q*.9+2.)-.5); k-=.16*(1.-smoothstep(0.,.012,cr))*step(.55,s2(q*.35)); } else { vec2 p1=pebble(q*4.3,.3),p2=pebble(q*11.,.33); k=1.+(s2(q*1.6)-.5)*.16+(s2(q*17.)-.5)*.16*far(17.,w)+p1.x*(p1.y-.4)*.4*far(5.,w)+p2.x*(p2.y-.5)*.34*far(11.,w); }`,
   /* bark */ `
   float t=atan(n.x,n.z)*3.; float r=s2(vec2(t*2.2+s2(sP.xz*4.)*1.5,sP.y*3.2+t)); k=1.+(r-.5)*.5*far(5.,w)-.26*(1.-smoothstep(.0,.07,abs(s2(vec2(t*3.+2.,sP.y*1.7))-.5)))*far(8.,w)+(s2(q*30.)-.5)*.14*far(30.,w);`,
-  /* the road. sR = metres across, metres along, paving (0 dirt, 1 granite setts with a gravel shoulder, 2 setts in a village) */ `
+  /* the road. sR = metres across, metres along, paving (0 dirt, 1 granite setts with a gravel shoulder, 2 setts in a village), extra width on each side */ `
   q=sP.xz; float x=sR.x,l=sR.y,e=abs(x),side=x<0.?3.:9.;
   float wob=(s2(vec2(l*.5,side))-.5)*.62+(s2(q*2.6)-.5)*.34+(s2(q*9.)-.5)*.12*far(9.,w);
   /* dirt: two worn wheel tracks, a grassy crown between them, loose stones pushed to the sides */
   float cx=x+(s2(vec2(l*.16,2.))-.5)*.22, rut=1.-smoothstep(.16,.34,abs(abs(cx)-.7)+(s2(q*3.3)-.5)*.12), lip=smoothstep(.2,.32,abs(abs(cx)-.7))*(1.-smoothstep(.34,.5,abs(abs(cx)-.7)));
   vec2 p1=pebble(q*3.4,.32),p2=pebble(q*8.7+5.,.34); float loose=1.-rut*.85;
-  k=1.+(s2(q*1.3)-.5)*.2+(s2(q*17.)-.5)*.16*far(17.,w)+rut*.1-lip*.13+(s2(vec2(x*16.,l*.8))-.5)*.16*rut*far(16.,w)+loose*(p1.x*(p1.y-.35)*.62*far(4.,w)+p2.x*(p2.y-.45)*.46*far(9.,w))-.1*smoothstep(1.2,1.8,e);
+  k=1.+(s2(q*1.3)-.5)*.2+(s2(q*17.)-.5)*.16*far(17.,w)+rut*.1-lip*.13+(s2(vec2(x*16.,l*.8))-.5)*.16*rut*far(16.,w)+loose*(p1.x*(p1.y-.35)*.62*far(4.,w)+p2.x*(p2.y-.45)*.46*far(9.,w))-.1*smoothstep(1.2,1.8,e-sR.w);
   vec3 dirt=mix(c,c*vec3(.86,.8,.72),loose*.55)*clamp(k,.5,1.4);
   float blade_=s2(vec2(q.x+q.y*.25,q.y)*vec2(24.,7.)), patch_=s2(vec2(l*.42,4.))*.6+s2(q*2.2+8.)*.4;
   float gr=(1.-smoothstep(.1,.32,abs(cx)))*smoothstep(.4,.52,patch_); gr=smoothstep(.38,.56,gr+(blade_-.5)*.6*far(16.,w))*uGrass;
   dirt=mix(dirt,uVerge*(.82+(blade_-.5)*.8*far(16.,w)+.12*patch_),gr*.88);
-  float edge=1.86+wob; vec3 o=dirt;
+  float edge=1.86+sR.w+wob; vec3 o=dirt;
   if(sR.z>.01){
     /* granite setts, laid in gentle bows from kerb to kerb; where the paving ends they thin out one by one */
     vec2 g=vec2(x*3.55,(l+.075*x*x)*3.9); float row=floor(g.y); g.x+=mod(row,2.)*.5+(s1(vec2(row,2.))-.5)*.2; vec2 id=floor(g),f=fract(g)-.5; bool kerb=e>1.7; float half_=.42;
@@ -68,10 +72,12 @@ vec3 surface(vec3 c){
     edge=mix(edge,sR.z>1.4?2.:2.12+wob*.4,have);
   }
   if(e>edge) discard; return o;`];
+export const CONTOUR = 2.4;
 export const VERGE = { value: new T.Color("#8da158") }; /* the grass on the road follows the season */
 export function textured(m, kind) {
-  const was = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { was && was.call(m, s, r); s.vertexShader = s.vertexShader.replace("void main() {", "varying vec3 sP; varying vec3 sN;\nvoid main() {\n sP = position; sN = normal;"); s.fragmentShader = s.fragmentShader.replace("void main() {", SURFACE + KIND[kind] + "\n  return c*clamp(k,.45,1.5);\n}\nvoid main() {").replace("#include <color_fragment>", "#include <color_fragment>\n diffuseColor.rgb = surface(diffuseColor.rgb);"); };
-  if (kind === 6) { const go = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { go(s, r); s.uniforms.uVerge = VERGE; s.uniforms.uGrass = { value: 1 }; s.vertexShader = "attribute vec3 lane; varying vec3 sR;\n" + s.vertexShader.replace("sP = position;", "sP = position; sR = lane;"); s.fragmentShader = "varying vec3 sR; uniform vec3 uVerge; uniform float uGrass;\n" + s.fragmentShader; }; }
+  const was = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { was && was.call(m, s, r); s.vertexShader = s.vertexShader.replace("void main() {", "varying vec3 sP; varying vec3 sN;\nvoid main() {\n sP = position; sN = normal;"); s.fragmentShader = s.fragmentShader.replace("void main() {", SURFACE.replace("varying vec3 sP;", "#define CONTOUR " + CONTOUR.toFixed(1) + "\nvarying vec3 sP;") + KIND[kind] + "\n  return c*clamp(k,.45,1.5);\n}\nvoid main() {").replace("#include <color_fragment>", "#include <color_fragment>\n diffuseColor.rgb = surface(diffuseColor.rgb);"); };
+  if (kind === 1) { const go = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { go(s, r); s.vertexShader = "attribute float grove; varying float sG;\n" + s.vertexShader.replace("sP = position;", "sP = position; sG = grove;"); s.fragmentShader = "varying float sG;\n" + s.fragmentShader; }; }
+  if (kind === 6) { const go = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { go(s, r); s.uniforms.uVerge = VERGE; s.uniforms.uGrass = { value: 1 }; s.vertexShader = "attribute vec4 lane; varying vec4 sR;\n" + s.vertexShader.replace("sP = position;", "sP = position; sR = lane;"); s.fragmentShader = "varying vec4 sR; uniform vec3 uVerge; uniform float uGrass;\n" + s.fragmentShader; }; }
   const key = m.customProgramCacheKey ? m.customProgramCacheKey.bind(m) : () => ""; m.customProgramCacheKey = () => key() + "|surface" + kind; return m;
 }
 const plain = o => new T.MeshToonMaterial(Object.assign({ vertexColors: true, gradientMap: steps }, o));

@@ -46,27 +46,48 @@ export function slot(i) { /* place i for a tree: twelve generously spaced trees 
 export const SLOTS = TER.n * TER.per;
 
 /* ---- the road: winds gracefully from the hilltop village, past the spacious quinta, down through the valley and over the iron bridge ---- */
-export const ROAD = [
+const WAY = [
   [-118, -114, 41.2], [-96, -116, 41.2], [-70, -115, 41.1], [-44, -110, 40.2], [-22, -98, 39.0],
   [-10, -86, 38.2], [-2, -80.5, 38.0], [16, -78.5, 37.9], [34, -76, 37.2],
-  [54, -64, 33.4], [74, -46, 27.0], [76, -34, 24.4], [46, -12, 16.8], [42, 4, 12.6],
-  [44, 22, 7.8], [48, 28, 6.2], [60, 26, 6.4], [76, 15, 7.2], [88, 13.5, 7.4],
+  [54, -65, 33.6], [71, -52, 29.2], [82, -40, 25.9], [80, -29, 23.6], [68, -23.5, 21.3], [54, -18, 18.6], [43, -8, 15.6], [40.5, 6, 11.8],
+  [43, 20, 8.1], [49, 27.5, 6.3], [60, 26, 6.4], [76, 15, 7.2], [88, 13.5, 7.4],
   [108, 12, 7.6], [136, 11.5, 7.6], [154, 12, 8.2], [162, 12, 8.8], [170, 12, 9.2],
   [178, 12, 8.8], [190, 12.5, 7.2], [206, 12.5, 6.8], [220, 13.5, 6.6]
 ];
+/* a smooth curve through the way points (centripetal Catmull-Rom), as short straight pieces */
+export const ROAD = (() => {
+  const out = [], n = WAY.length, mix = (a, b, ta, tb, t) => a.map((v, i) => (v * (tb - t) + b[i] * (t - ta)) / (tb - ta));
+  for (let i = 0; i < n - 1; i++) {
+    const b = WAY[i], c = WAY[i + 1], a = WAY[i - 1] || b.map((v, k) => 2 * v - c[k]), d = WAY[i + 2] || c.map((v, k) => 2 * v - b[k]), gap = (p, q) => Math.sqrt(Math.hypot(q[0] - p[0], q[1] - p[1]));
+    const t0 = 0, t1 = gap(a, b), t2 = t1 + gap(b, c), t3 = t2 + gap(c, d), m = Math.max(1, Math.round(Math.hypot(c[0] - b[0], c[1] - b[1]) / 2.6));
+    for (let k = 0; k < m; k++) { const t = t1 + (t2 - t1) * k / m, A = mix(a, b, t0, t1, t), B = mix(b, c, t1, t2, t), C = mix(c, d, t2, t3, t); out.push(mix(mix(A, B, t0, t2, t), mix(B, C, t1, t3, t), t1, t2, t)); }
+  }
+  out.push(WAY[n - 1]); return out;
+})();
 const LEN = [0]; for (let i = 1; i < ROAD.length; i++) LEN.push(LEN[i - 1] + Math.hypot(ROAD[i][0] - ROAD[i - 1][0], ROAD[i][1] - ROAD[i - 1][1]));
 export function road(s) { /* the point s metres along the road, with its direction */
   s = clamp(s, 0, LEN[LEN.length - 1]); let i = 1; while (i < LEN.length - 1 && LEN[i] < s) i++;
-  const a = ROAD[i - 1], b = ROAD[i], t = (s - LEN[i - 1]) / (LEN[i] - LEN[i - 1]), l = Math.hypot(b[0] - a[0], b[1] - a[1]);
-  /* round the corners gently */
-  const n = ROAD[Math.min(ROAD.length - 1, i + 1)], p = ROAD[Math.max(0, i - 2)]; let dx = (b[0] - a[0]) / l, dz = (b[1] - a[1]) / l;
-  const soft = 3.6; let w = 0, ex = 0, ez = 0; if ((LEN[i] - s) < soft && n !== b) { const m = Math.hypot(n[0] - b[0], n[1] - b[1]); w = .5 * (1 - (LEN[i] - s) / soft); ex = (n[0] - b[0]) / m; ez = (n[1] - b[1]) / m; } else if (s - LEN[i - 1] < soft && p !== a) { const m = Math.hypot(a[0] - p[0], a[1] - p[1]); w = .5 * (1 - (s - LEN[i - 1]) / soft); ex = (a[0] - p[0]) / m; ez = (a[1] - p[1]) / m; }
-  dx = dx * (1 - w) + ex * w; dz = dz * (1 - w) + ez * w; const q = Math.hypot(dx, dz) || 1;
+  const a = ROAD[i - 1], b = ROAD[i], t = (s - LEN[i - 1]) / (LEN[i] - LEN[i - 1]), p = ROAD[Math.max(0, i - 2)], n = ROAD[Math.min(ROAD.length - 1, i + 1)];
+  /* the direction turns evenly from one piece to the next */
+  const dx = (b[0] - p[0]) * (1 - t) + (n[0] - a[0]) * t, dz = (b[1] - p[1]) * (1 - t) + (n[1] - a[1]) * t, q = Math.hypot(dx, dz) || 1;
   return { x: a[0] + (b[0] - a[0]) * t, z: a[1] + (b[1] - a[1]) * t, h: a[2] + (b[2] - a[2]) * t, dx: dx / q, dz: dz / q };
 }
-export const along = (x, z) => { const q = near(ROAD, x, z); return LEN[q.k] + (LEN[q.k + 1] - LEN[q.k]) * q.t; };
+/* the nearest place on the road. A grid of cells remembers which pieces can be the nearest there */
+const CELL = 8, cells = new Map();
+function nearRoad(x, z) {
+  const i = Math.floor(x / CELL), j = Math.floor(z / CELL), key = i * 4096 + j; let l = cells.get(key);
+  if (!l) { const cx = (i + .5) * CELL, cz = (j + .5) * CELL, ds = []; let m = 1e9; for (let k = 0; k < ROAD.length - 1; k++) { const d = seg(ROAD[k], ROAD[k + 1], cx, cz)[0]; ds.push(d); m = Math.min(m, d); } l = []; ds.forEach((d, k) => { if (d <= m + CELL * 1.42) l.push(k); }); cells.set(key, l); }
+  let best = 1e9, at = 0, k = 0; for (const c of l) { const q = seg(ROAD[c], ROAD[c + 1], x, z); if (q[0] < best) { best = q[0]; at = q[1]; k = c; } } return { d: best, k, t: at };
+}
+function seg(a, b, x, z) { const dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz), 0, 1); return [Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t), t]; }
+export const along = (x, z) => { const q = nearRoad(x, z); return LEN[q.k] + (LEN[q.k + 1] - LEN[q.k]) * q.t; };
 export const STOP = { market: along(-88, -116), load: along(-2, -80.5), stable: along(18, -78.5), own: along(34, -76), mill: along(48, 28), coop: along(88, 13.5), super: along(136, 11.5), city: along(206, 12.5) };
-export const onRoad = (x, z) => near(ROAD, x, z);
+export const onRoad = (x, z) => nearRoad(x, z);
+/* the mountain road is wider: this much more on each side, s metres along */
+const M0 = along(-60, -114), M1 = along(43, 20);
+export const wide = s => .85 * ramp(M0, M0 + 14, s) * (1 - ramp(M1, M1 + 9, s));
+/* what you stand on: the ground, or the road where there is one */
+export function ground(x, z) { const q = nearRoad(x, z), h = height(x, z); if (q.d > 3.2) return h; if (q.d > 2.4 + wide(LEN[q.k])) return h; const a = ROAD[q.k], b = ROAD[q.k + 1]; return Math.max(h, a[2] + (b[2] - a[2]) * q.t + .1); }
 
 /* ---- flat places: centre, size, height ---- */
 export const TOP = [VIL[0] + 74, VIL[1] - 6, 48, 41.2];
@@ -81,24 +102,43 @@ export const PLACE = {
 /* the other bank: sweeping terraced vineyards, white hamlets and the riverside railway */
 export const RAIL = 19, SOUTH = [[-85, 124, 20], [28, 130, 22], [126, 118, 18]];
 export const southern = (x, z) => z > riverZ(x) && x < 156;
+const riverX = z => { for (let i = 10; i < RIVER.length; i++) { const a = RIVER[i - 1], b = RIVER[i]; if (z >= b[1]) return a[0] + (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]); } return 204; };
 export function riverZ(x) { for (let i = 1; i < RIVER.length; i++) { const a = RIVER[i - 1], b = RIVER[i]; if (b[0] > a[0] && x >= a[0] && x < b[0]) return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]); if (b[0] <= a[0]) break; } return 240; }
-function rawSouth(x, z, d) { const n = noise(x * .026 + 40, z * .026), m = noise(x * .09, z * .09 + 30); return 1.2 + 38 * Math.pow(clamp((d - 10) / 112, 0, 1.25), 1.1) * (.65 + n * .75) + (m - .5) * 2 * ramp(16, 46, d); }
+/* long spurs and shallow valleys instead of single round bumps: the hills are bent by slower noise, with smaller folds on top */
+function folds(x, z) {
+  const u = x + 34 * (noise(x * .011 + 31, z * .011) - .5), v = z + 34 * (noise(x * .011, z * .011 + 57) - .5);
+  const r = 1 - Math.abs(noise(u * .021 + 13, v * .021 + 2) * 2 - 1);
+  return .5 * noise(u * .014 + 9, v * .014 + 4) + .3 * r + .14 * noise(u * .045, v * .045 + 7) + .06 * noise(x * .1, z * .1 + 30);
+}
+function rawSouth(x, z, d) { const n = folds(x + 400, z), m = noise(x * .07, z * .07 + 30) * .5 + .25; return 1.2 + 38 * Math.pow(clamp((d - 10) / 112, 0, 1.25), 1.1) * (.65 + n * .75) + (m - .5) * 2 * ramp(16, 46, d); }
+const RV = ROAD.map(q => riverAt(q[0], q[1])), MT = ROAD.map((q, i) => ramp(M0 - 10, M0 + 20, LEN[i]) * (1 - ramp(M1 - 4, M1 + 26, LEN[i])));
+function shelf(x, z, h, d, near) {
+  /* every piece of the road within reach has a say, the nearest one by far the most, so that nothing jumps between two bends */
+  let W = 0, hi = 0, lo = 0, on = 0; for (let i = 0; i < ROAD.length; i += 2) { const q = ROAD[i], e = Math.hypot(x - q[0], z - q[1]); if (e > near.d * 2.2 + 12) continue; const w = Math.pow(e + 1, -5), down = clamp((RV[i] - d) / Math.max(e, 1), -1, 1), f = Math.max(0, e - 4.2); W += w; on += w * MT[i];
+    hi += w * (q[2] + (down > 0 ? .16 - .46 * ramp(0, .55, down) : .16 + .4 * ramp(0, .8, -down)) * Math.min(f, 34) + Math.max(0, f - 34) * .5); lo += w * (q[2] - .5 * f); }
+  if (!W) return h; hi /= W; lo /= W; on = on / W * (1 - ramp(52, 74, near.d)); const s = 3, soft = (a, b) => { const k = Math.max(0, s - Math.abs(a - b)) / s; return Math.min(a, b) - k * k * s * .25; };
+  const t = -soft(-soft(h, hi), -lo); return h + (t - h) * on;
+}
 export function height(x, z) {
-  const rv = near(RIVER, x, z), d = rv.d, south = southern(x, z), west = !south && x < 170 + (z < 0 ? -z * .25 : 0) && z < 78;
-  const n = noise(x * .028 + 9, z * .028 + 4), m = noise(x * .09, z * .09 + 30);
+  const rv = near(RIVER, x, z), d = rv.d, south = southern(x, z), west = !south && x < (z < 16 ? riverX(z) : 170) && z < 78;
+  const n = folds(x, z), m = noise(x * .07, z * .07 + 30) * .5 + .25;
   const se = south || (x >= 156 && z > 40), e = se ? ramp(136, 174, x) : 1;
   let h = se && e === 0 ? rawSouth(x, z, d) : west ? 1.2 + 36 * Math.pow(clamp((d - 10) / 112, 0, 1.3), 1.12) * (.7 + n * .75) + (m - .5) * 2.3 * ramp(14, 48, d)
     : 1.2 + 17 * Math.pow(clamp((d - 9) / 52, 0, 1.9), 1.2) * (.6 + n * .9) * (z > 48 ? 1.2 : .7 + .5 * ramp(44, 100, d)) + (m - .5) * 1.8 * ramp(14, 44, d);
   if (se && e > 0 && e < 1) h = rawSouth(x, z, d) * (1 - e) + h * e;
-  if (z < -55 && west) h += ramp(-55, -110, z) * 14 * (.4 + n) + ramp(-110, -195, z) * 18 * (.3 + noise(x * .018 + 3, z * .018));
+  if (z < -55 && west) h += ramp(13, 62, d) * (ramp(-55, -110, z) * 14 * (.4 + n) + ramp(-110, -195, z) * 18 * (.3 + folds(x - 300, z)));
   if (south) { for (const f of SOUTH) { const q = Math.hypot(x - f[0], z - f[1]) / f[2]; if (q < 1.6) { const w = 1 - ramp(.75, 1.6, q); h = h * (1 - w) + (13 + (z - f[1]) * .11) * w; } } if (d < 27) { const w = 1 - ramp(21, 27, d); h = h * (1 - w) + 3.4 * w; } }
   /* the hilltop village plateau */
   if (west && z < 0) { const c = 1 - ramp(72, 136, Math.hypot((x - TOP[0] - 16) / 1.35, z - TOP[1] - 6)); if (c > 0) h = h * (1 - c) + Math.min(h, 33 + 8 * n) * c; const q = Math.hypot((x - TOP[0]) / 1.18, z - TOP[1]) / TOP[2]; if (q < 1.55) { const w = 1 - ramp(.92, 1.55, q); h = h * (1 - w) + TOP[3] * w; } }
+  /* the mountain road lies on the slope like a shelf: a bank on the hill side, and on the river side the land falls away, so that the valley is open */
+  const r = nearRoad(x, z); if (west && r.d < 74) h = shelf(x, z, h, d, r);
+  /* beside the farm track the hill rises gently, so that you look over it */
+  { const e = x - LANE - 2, w = e > -3 && e < 46 ? (1 - ramp(24, 46, e)) * ramp(TER.z - TER.n * TER.step - 10, TER.z - TER.n * TER.step + 8, z) * (1 - ramp(TER.z - 4, TER.z + 16, z)) : 0; if (w > 0) { const top = laneH(z) + .4 + .13 * Math.max(0, e) + 1.6 * folds(x, z) * ramp(3, 14, e); if (h > top) h += (top - h) * w; } }
   /* the olival */
   const edge = ramp(TER.x0 - 11, TER.x0 - 1, x) * (1 - ramp(LANE - .5, LANE + 6, x)) * ramp(TER.z - TER.n * TER.step - 14, TER.z - TER.n * TER.step - 1, z) * (1 - ramp(TER.z + 5, TER.z + 14, z));
   if (edge > 0) { const lane = ramp(LANE - 4.8, LANE - 2.6, x), t = terraceH(x, z) * (1 - lane) + laneH(z) * lane; h = h * (1 - edge) + t * edge; }
   for (const f of FLAT) { const q = Math.hypot(x - f[0], z - f[1]) / f[2]; const o = f[4] || 1.48; if (q < o) { let w = 1 - ramp(.84, o, q); if (f === FLAT[0]) w *= Math.max(ramp(LANE - 1, LANE + 3, x), ramp(-83, -91, z)); h = h * (1 - w) + f[3] * w; } }
-  const r = near(ROAD, x, z); if (r.d < 7.2) { const a = ROAD[r.k], b = ROAD[r.k + 1], rh = a[2] + (b[2] - a[2]) * r.t; h += (rh - h) * (1 - ramp(2.4, 7.2, r.d)); }
+  if (r.d < 9) { const a = ROAD[r.k], b = ROAD[r.k + 1], rh = a[2] + (b[2] - a[2]) * r.t; h += (rh - h) * (1 - ramp(3.6, 9, r.d)); }
   /* the bed of the river */
   if (d < 16) h = Math.min(h, -2.8 + 4.4 * ramp(7.2, 15.2, d) + (d > 11.5 ? (d - 11.5) * .4 : 0));
   return h;
