@@ -1,8 +1,50 @@
 /* Olival: the donkey. One skinned body with real joints: knees that bend forwards, hocks that bend backwards, hoofs that stay where they stand. */
-import * as T from "./three.full.js?v=132";
-import { Body, along, limb } from "./people.js?v=132";
-import { toon, ink, Pile, mesh, fill, bottleRack } from "./models.js?v=132";
+import * as T from "./three.full.js?v=133";
+import { Body, along, limb } from "./people.js?v=133";
+import { Pile, mesh, fill, bottleRack } from "./models.js?v=133";
 const V = (x, y, z) => new T.Vector3(x, y, z), lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, sin = Math.sin, cos = Math.cos, wrap = a => Math.atan2(sin(a), cos(a));
+
+/* Shared procedural PBR materials for the Douro donkey (no cartoon ink outline!) */
+const D_COAT = 0, D_EYE = 1, D_HOOF = 2, D_BLANKET = 3, D_LEATHER = 4, D_BRASS = 5;
+let DMATS = null;
+function donkeyMats() {
+  if (DMATS) return DMATS;
+  const h2 = (x, y) => { const n = sin(x * 127.1 + y * 311.7) * 43758.5453; return n - Math.floor(n); };
+  const valN = (x, y) => {
+    const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy;
+    const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
+    return lerp(lerp(h2(ix, iy), h2(ix + 1, iy), ux), lerp(h2(ix, iy + 1), h2(ix + 1, iy + 1), ux), uy);
+  };
+  const mkN = (fn, str = 2.0, S = 256) => {
+    const H = new Float32Array(S * S), out = new Uint8Array(S * S * 4);
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) H[y * S + x] = fn(x, y, x / S, y / S);
+    for (let y = 0; y < S; y++) {
+      const ym = (y - 1 + S) % S, yp = (y + 1) % S;
+      for (let x = 0; x < S; x++) {
+        const xm = (x - 1 + S) % S, xp = (x + 1) % S;
+        const dx = (H[y * S + xp] - H[y * S + xm]) * str, dy = (H[yp * S + x] - H[ym * S + x]) * str;
+        const l = Math.hypot(dx, dy, 1), k = (y * S + x) * 4;
+        out[k] = clamp((-dx / l * .5 + .5) * 255, 0, 255); out[k + 1] = clamp((-dy / l * .5 + .5) * 255, 0, 255);
+        out[k + 2] = clamp((1 / l * .5 + .5) * 255, 0, 255); out[k + 3] = 255;
+      }
+    }
+    const t = new T.DataTexture(out, S, S, T.RGBAFormat);
+    t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true;
+    return t;
+  };
+  const nCoat = mkN((x, y, u, v) => .5 + (valN(u * 68, v * 22) - .5) * .45 + (valN(u * 130, v * 50) - .5) * .25, 1.9);
+  const nWool = mkN((x, y, u, v) => .5 + .26 * sin(x * 1.4) * sin(y * 1.4) + (valN(u * 26, v * 26) - .5) * .32, 2.2);
+  const nLea = mkN((x, y, u, v) => .5 + (valN(u * 30, v * 30) - .5) * .42, 1.8);
+  DMATS = [
+    new T.MeshStandardMaterial({ vertexColors: true, roughness: .88, metalness: 0, normalMap: nCoat, normalScale: new T.Vector2(.55, .55) }),
+    new T.MeshPhysicalMaterial({ vertexColors: true, roughness: .03, metalness: 0, clearcoat: 1.0, clearcoatRoughness: .02, reflectivity: 1.0 }),
+    new T.MeshStandardMaterial({ vertexColors: true, roughness: .42, metalness: .05, normalMap: nLea, normalScale: new T.Vector2(.45, .45) }),
+    new T.MeshStandardMaterial({ vertexColors: true, roughness: .92, metalness: 0, normalMap: nWool, normalScale: new T.Vector2(.75, .75) }),
+    new T.MeshStandardMaterial({ vertexColors: true, roughness: .44, metalness: .04, normalMap: nLea, normalScale: new T.Vector2(.50, .50) }),
+    new T.MeshStandardMaterial({ vertexColors: true, roughness: .24, metalness: .86 })
+  ];
+  return DMATS;
+}
 
 /* bones: 0 trunk, 1 neck, 2 head, 3 4 ears, 5 6 tail, then three for each leg (upper, lower, hoof): front left 7, front right 10, back left 13, back right 16; 19 the eyelids */
 const NECK = [0, 1.36, .6], POLL = [0, 1.95, 1.06], HD = .6, HA = 2.42; /* the head is HD long and hangs at the angle HA */
@@ -28,37 +70,47 @@ function build() {
   /* head: pale muzzle and pale rings round the eyes */
   const S = [-.05, -.03, 0, .04, .08, .13, .18, .23, .29, .35, .4, .44, .48, .52, .56, .59, .612, .63]; b.grid(S.length - 1, 18, (i, a) => onHead(S[i], a), () => one(2), (i, a) => S[i] >= .4 ? "#e4dccf" : back(a) > 2.5 && S[i] > .06 ? PALE : COAT, { back: 0 });
   for (const s of [-1, 1]) {
-    const e = onHead(.165, 2.08, .93, s), a = s * .0; b.ball(.052, PALE, e[0], e[1], e[2], 2, .55, 1, 1.05, 0, 0, 0, 10); b.ball(.034, "#1d1512", e[0] + s * .017, e[1], e[2] + .004, 2, .7, 1, 1.05, 0, 0, .004, 10); b.ball(.008, "#ffffff", e[0] + s * .038, e[1] + .012, e[2] + .012, 2, .6, 1, 1, 0, 0, 0, 6);
-    b.shape(new T.SphereGeometry(.041, 12, 4, 0, 6.2832, 0, 1.45), "#a79c90", e[0] + s * .014, e[1], e[2] + .003, 19, .8, 1, 1.06, 0, s * .35, .004);
+    const e = onHead(.165, 2.08, .93, s);
+    b.mat = D_COAT; b.ball(.052, PALE, e[0], e[1], e[2], 2, .55, 1, 1.05, 0, 0, 0, 10);
+    b.mat = D_EYE; b.ball(.034, "#1a120e", e[0] + s * .017, e[1], e[2] + .004, 2, .7, 1, 1.05, 0, 0, 0, 12);
+    b.ball(.0075, "#ffffff", e[0] + s * .038, e[1] + .012, e[2] + .012, 2, .55, 1, 1, 0, 0, 0, 6);
+    b.mat = D_COAT; b.shape(new T.SphereGeometry(.041, 12, 4, 0, 6.2832, 0, 1.45), "#a79c90", e[0] + s * .014, e[1], e[2] + .003, 19, .8, 1, 1.06, 0, s * .35, 0);
     const n = onHead(.572, 2.0, .97, s); b.ball(.02, "#4a3d38", n[0], n[1], n[2], 2, .5, 1.1, .75, .5, 0, 0, 8);
     /* long ears, pale inside */
-    const E0 = [[-.02, .02, .02], [.03, .034, .032], [.12, .054, .034], [.24, .06, .03], [.35, .046, .024], [.43, .024, .016], [.47, .004, .004]], ex = q => s * (.062 + q * .14); pipe(E0.map(([q, w, h]) => [[ex(q), POLL[1] + .075 + q, POLL[2] - .01 - q * .12], w, h, -.12, one(s < 0 ? 3 : 4)]), 12, (i, a) => i > 0 && i < 5 && Math.abs(wrap(a - s * .35)) < .9 ? "#dcc5b4" : i > 3 ? DARK : COAT, { line: .012 });
+    const E0 = [[-.02, .02, .02], [.03, .034, .032], [.12, .054, .034], [.24, .06, .03], [.35, .046, .024], [.43, .024, .016], [.47, .004, .004]], ex = q => s * (.062 + q * .14); pipe(E0.map(([q, w, h]) => [[ex(q), POLL[1] + .075 + q, POLL[2] - .01 - q * .12], w, h, -.12, one(s < 0 ? 3 : 4)]), 12, (i, a) => i > 0 && i < 5 && Math.abs(wrap(a - s * .35)) < .9 ? "#dcc5b4" : i > 3 ? DARK : COAT);
   }
-  b.box(.09, .008, .01, "#7d6a60", ...onHead(.6, .55, 1.0), 2, .9, 0, 0);
-  /* halter */
-  const strap = (s, w, k = 1.05) => b.grid(1, 18, (i, a) => onHead(s + i * w, a, k), () => one(2), () => RED, { line: .006 }); strap(.355, .035, 1.07); strap(.035, .03, 1.06); for (const s of [-1, 1]) b.grid(6, 2, (i, t) => onHead(lerp(.05, .37, i / 6), s * (1.5 + (s > 0 ? t : 1 - t) * .2), 1.07), () => one(2), () => RED, { a1: 1, line: 0, back: s < 0 ? 1 : 0 });
-  /* legs */
+  b.mat = D_COAT; b.box(.09, .008, .01, "#7d6a60", ...onHead(.6, .55, 1.0), 2, .9, 0, 0);
+  /* waxed red leather halter + gleaming brass cheek rings */
+  b.mat = D_LEATHER;
+  const strap = (s, w, k = 1.05) => b.grid(1, 18, (i, a) => onHead(s + i * w, a, k), () => one(2), () => RED); strap(.355, .035, 1.07); strap(.035, .03, 1.06); for (const s of [-1, 1]) b.grid(6, 2, (i, t) => onHead(lerp(.05, .37, i / 6), s * (1.5 + (s > 0 ? t : 1 - t) * .2), 1.07), () => one(2), () => RED, { a1: 1, back: s < 0 ? 1 : 0 });
+  b.mat = D_BRASS;
+  for (const s of [-1, 1]) { const hr = onHead(.37, s * 1.6, 1.09); b.shape(new T.TorusGeometry(.022, .005, 6, 12), "#d9b44a", hr[0], hr[1], hr[2], 2, .35, 1, 1, 0, 0, 0); }
+  /* legs & polished dark hooves */
   LEG.forEach((L, i) => {
     const u = 7 + i * 3, l = u + 1, h = u + 2, x = L.s, R = L.f ? [[.15, .165, .5, .053, .058], [.2, .165, .5, .047, .052], [.32, .165, .5, .04, .046], [.44, .165, .505, .045, .05], [.53, .165, .515, .057, .062], [.59, .165, .515, .059, .066], [.67, .166, .508, .055, .066], [.8, .17, .5, .07, .092], [.93, .175, .49, .088, .125], [1.05, .175, .485, .1, .16], [1.18, .165, .48, .1, .18], [1.32, .15, .47, .08, .15], [1.42, .13, .46, .02, .04]]
       : [[.15, .17, -.7, .054, .058], [.2, .17, -.705, .048, .053], [.32, .17, -.72, .043, .05], [.45, .17, -.735, .05, .062], [.55, .17, -.745, .058, .078], [.62, .171, -.725, .057, .08], [.7, .174, -.685, .06, .09], [.8, .178, -.63, .08, .125], [.92, .18, -.57, .102, .175], [1.05, .18, -.53, .12, .215], [1.18, .175, -.52, .13, .24], [1.32, .16, -.52, .11, .22], [1.44, .14, -.52, .03, .08]];
     const jy = L.f ? .56 : .585, W = y => y < .19 ? mix(h, l, (y - .14) / .05) : y < jy + .07 ? mix(l, u, .5 + (y - jy) / .13) : y < 1.02 ? one(u) : mix(u, 0, (y - 1.02) / .3);
-    pipe(R.map(([y, px, z, w, d]) => [[x * px, y, z], w, d, 0, W(y)]), 12, (k, a) => k < 1 ? DARK : k < 7 && cos(a) * (L.f ? 1 : -1) < .2 && Math.abs(sin(a)) > .5 && sin(a) * x < 0 ? PALE : COAT, { line: j => j > 8 ? 0 : .018 });
-    const hx = x * (L.f ? .165 : .17), z = L.foot[2]; pipe([[[hx, 0, z + .055], .07, .082, 0, one(h)], [[hx, .012, z + .053], .071, .083, 0, one(h)], [[hx, .085, z + .026], .054, .06, 0, one(h)], [[hx, .1, z + .022], .049, .055, 0, one(h)], [[hx, .16, z], .048, .053, 0, mix(h, l, .5)]], 12, k => k < 2 ? "#2f2723" : k < 3 ? "#4a3d35" : DARK, { line: .014 });
+    b.mat = D_COAT; pipe(R.map(([y, px, z, w, d]) => [[x * px, y, z], w, d, 0, W(y)]), 12, (k, a) => k < 1 ? DARK : k < 7 && cos(a) * (L.f ? 1 : -1) < .2 && Math.abs(sin(a)) > .5 && sin(a) * x < 0 ? PALE : COAT);
+    const hx = x * (L.f ? .165 : .17), z = L.foot[2];
+    b.mat = D_HOOF; pipe([[[hx, 0, z + .055], .07, .082, 0, one(h)], [[hx, .012, z + .053], .071, .083, 0, one(h)], [[hx, .085, z + .026], .054, .06, 0, one(h)], [[hx, .1, z + .022], .049, .055, 0, one(h)]], 12, k => k < 2 ? "#2a221e" : "#443830");
+    b.mat = D_COAT; pipe([[[hx, .095, z + .022], .050, .056, 0, one(h)], [[hx, .16, z], .048, .053, 0, mix(h, l, .5)]], 12, () => DARK);
   });
   /* tail */
-  pipe([[[0, .72, -1.02], .01, .01, .1, one(6)], [[0, .78, -1.02], .04, .036, .1, one(6)], [[0, .9, -1.015], .052, .045, .1, one(6)], [[0, 1.02, -1.005], .034, .032, .1, mix(6, 5, .5)], [[0, 1.2, -.98], .028, .028, .15, one(5)], [[0, 1.4, -.925], .034, .034, .35, one(5)], [[0, 1.5, -.84], .04, .04, .6, one(0)]], 9, i => i < 3 ? "#3b332e" : COAT, { line: .013 });
-  /* the blanket, with a border, and the girth */
-  const over = (z0, z1, k, a0, a1, paint, m, line) => b.grid(m, 16, (i, t) => { const z = lerp(z0, z1, i / m), [y, w, u, d] = along(TRUNK, z), a = lerp(a0, a1, t), c = cos(a); return [sin(a) * (w + k), y - c * ((c > 0 ? d : u) + k), z]; }, () => one(0), paint, { a1: 1, line }); over(-.55, .36, .03, 1.75, 4.53, (i, t) => i === 0 || i === 8 || t < .07 || t > .93 ? "#e2c27a" : i === 2 || i === 6 ? "#7f2f22" : RED, 9, .014); over(.06, .13, .012, 0, 6.28319, () => "#6b4a2c", 1, .006);
-  return b.geo();
+  b.mat = D_COAT; pipe([[[0, .72, -1.02], .01, .01, .1, one(6)], [[0, .78, -1.02], .04, .036, .1, one(6)], [[0, .9, -1.015], .052, .045, .1, one(6)], [[0, 1.02, -1.005], .034, .032, .1, mix(6, 5, .5)], [[0, 1.2, -.98], .028, .028, .15, one(5)], [[0, 1.4, -.925], .034, .034, .35, one(5)], [[0, 1.5, -.84], .04, .04, .6, one(0)]], 9, i => i < 3 ? "#3b332e" : COAT);
+  /* hand-woven Portuguese wool saddle blanket & leather girth */
+  const over = (z0, z1, k, a0, a1, paint, m) => b.grid(m, 16, (i, t) => { const z = lerp(z0, z1, i / m), [y, w, u, d] = along(TRUNK, z), a = lerp(a0, a1, t), c = cos(a); return [sin(a) * (w + k), y - c * ((c > 0 ? d : u) + k), z]; }, () => one(0), paint, { a1: 1, uvU: 2.5, uvV: 2.5 });
+  b.mat = D_BLANKET; over(-.55, .36, .03, 1.75, 4.53, (i, t) => i === 0 || i === 8 || t < .07 || t > .93 ? "#e2c27a" : i === 2 || i === 6 ? "#7f2f22" : RED, 9);
+  b.mat = D_LEATHER; over(.06, .13, .012, 0, 6.28319, () => "#5e3f24", 1);
+  return b.geo(false);
 }
 let shape = null;
 export function donkey() {
-  shape = shape || build(); const g = new T.Group(), bones = Array.from({ length: 20 }, () => new T.Bone()), sk = new T.Skeleton(bones), body = new T.SkinnedMesh(shape[0], toon), line = new T.SkinnedMesh(shape[1], ink), pack = new T.Group(); g.add(...bones, pack);
+  shape = shape || build(); const g = new T.Group(), bones = Array.from({ length: 20 }, () => new T.Bone()), sk = new T.Skeleton(bones), body = new T.SkinnedMesh(shape[0], donkeyMats()), pack = new T.Group(); g.add(...bones, pack);
   for (const s of [-1, 1]) pack.add(mesh(new Pile().box(.36, .05, .05, "#8a6638", s * .33, 1.63, .1).box(.36, .05, .05, "#8a6638", s * .33, 1.63, -.3), .02));
   const loads = [-1, 1].map(s => { const b = new T.Group(); b.position.set(s * .7, .92, -.1); const p = new Pile().cyl(.36, .27, .66, 14, "#c39a5a", 0, .33, 0).cyl(.4, .38, .07, 14, "#a67c40", 0, .68, 0).cyl(.33, .33, .02, 14, "#5a4326", 0, .715, 0); for (const y of [.14, .3, .46]) p.cyl(.29 + y * .14, .285 + y * .14, .035, 14, "#a9803f", 0, y, 0); b.add(mesh(p, .022)); const f = fill(.34, .7); b.add(f); pack.add(b); return f; });
   /* 12 exact olive oil bottles peeking out of both wicker panniers (6 left, 6 right) */
   const slots = []; for (let i = 0; i < 6; i++) for (const s of [-1, 1]) { const a = i * 1.047 + .3, rr = .16; slots.push([s * .7 + cos(a) * rr, 1.36, -.1 + sin(a) * rr, .84]); } const rack = bottleRack(slots, []); pack.add(rack.g);
-  g.userData = { bones, pack, loads, bottles: rack, seat: null, donkey: 1, ph: 0, hoofs: 0, bob: 0 }; trot(g, { rest: 1 }); g.updateMatrixWorld(true); sk.calculateInverses(); for (const m of [body, line]) { m.bind(sk, new T.Matrix4()); m.boundingSphere = new T.Sphere(V(0, 1.1, .1), 2); g.add(m); } body.castShadow = body.receiveShadow = true; return g;
+  g.userData = { bones, pack, loads, bottles: rack, seat: null, donkey: 1, ph: 0, hoofs: 0, bob: 0 }; trot(g, { rest: 1 }); g.updateMatrixWorld(true); sk.calculateInverses(); body.bind(sk, new T.Matrix4()); body.boundingSphere = new T.Sphere(V(0, 1.1, .1), 2); g.add(body); body.castShadow = body.receiveShadow = true; return g;
 }
 
 /* ---- how it moves ---- */

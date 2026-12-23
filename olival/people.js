@@ -1,7 +1,7 @@
 /* Olival: the people. Realistic procedural 3D characters with true human proportions (~7.4 heads tall),
    sculpted anatomical torsos/shoulders/glutes/limbs/hands, tailored layered PBR clothing, sculpted faces,
    and smooth soft-IK posing. 100% pure JS code — zero external model or texture files. */
-import * as T from "./three.full.js?v=132";
+import * as T from "./three.full.js?v=133";
 const V = (x, y, z) => new T.Vector3(x, y, z), lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, sin = Math.sin, cos = Math.cos, abs = Math.abs;
 
 /* bones: 0 hips 1 chest 2 head, then upper arm, forearm (left 3 4, right 5 6), then thigh, shin, foot (left 7 8 9, right 10 11 12), 13 eyelids, 14 15 toes, 16 jaw, 17 irises */
@@ -17,7 +17,7 @@ const BIND = [
 const UP_ARM = .290, FORE = .272, THIGH = .428, SHIN = .414;
 
 /* ---- shared lightweight procedural PBR materials (built once, <15 ms total) ---- */
-const M_CLOTH = 0, M_SKIN = 1, M_EYE = 2, M_HAIR = 3, M_LEATHER = 4, M_METAL = 5, M_STRAW = 6;
+const M_CLOTH = 0, M_SKIN = 1, M_EYE = 2, M_HAIR = 3, M_LEATHER = 4, M_METAL = 5, M_STRAW = 6, M_PLAID = 7, M_WOOL = 8;
 let MATS = null;
 function getMaterials() {
   if (MATS) return MATS;
@@ -127,7 +127,45 @@ function getMaterials() {
   const mLeather = new T.MeshStandardMaterial({ vertexColors: true, roughness: .42, metalness: .06, normalMap: nLeather, normalScale: new T.Vector2(.54, .54) });
   const mMetal = new T.MeshStandardMaterial({ vertexColors: true, roughness: .24, metalness: .86 });
   const mStraw = new T.MeshStandardMaterial({ vertexColors: true, roughness: .78, metalness: 0, normalMap: nStraw, normalScale: new T.Vector2(.72, .72), side: T.DoubleSide });
-  MATS = [mCloth, mSkin, mEye, mHair, mLeather, mMetal, mStraw];
+
+  /* Crisp woven flannel plaid CanvasTexture (multiplied cleanly by shirt vertex color — kills blocky checker triangles!) */
+  const pc = document.createElement("canvas"); pc.width = pc.height = 256;
+  const pg = pc.getContext("2d");
+  pg.fillStyle = "#f2eee6"; pg.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 256; i += 64) {
+    pg.fillStyle = "rgba(42,30,24,0.34)"; pg.fillRect(i, 0, 22, 256); pg.fillRect(0, i, 256, 22);
+    pg.fillStyle = "rgba(28,22,20,0.22)"; pg.fillRect(i + 30, 0, 8, 256); pg.fillRect(0, i + 30, 256, 8);
+    pg.fillStyle = "rgba(255,244,218,0.28)"; pg.fillRect(i + 48, 0, 3, 256); pg.fillRect(0, i + 48, 256, 3);
+  }
+  /* Fine diagonal flannel twill threads */
+  pg.strokeStyle = "rgba(0,0,0,0.06)"; pg.lineWidth = 1;
+  for (let i = -256; i < 512; i += 4) { pg.beginPath(); pg.moveTo(i, 0); pg.lineTo(i + 256, 256); pg.stroke(); }
+  const plaidTex = new T.CanvasTexture(pc);
+  plaidTex.wrapS = plaidTex.wrapT = T.RepeatWrapping; plaidTex.colorSpace = T.SRGBColorSpace; plaidTex.anisotropy = 4; plaidTex.needsUpdate = true;
+  const mPlaid = new T.MeshStandardMaterial({ vertexColors: true, map: plaidTex, roughness: .89, metalness: 0, normalMap: nCloth, normalScale: new T.Vector2(.65, .65), side: T.DoubleSide });
+
+  /* Plush curly Douro sheepskin shearling fleece texture & bumpy curl normal map */
+  const nWool = mkNorm((x, y, u, v) => {
+    const wx = u * 18 + sin(v * 25.13) * .35, wy = v * 18 + cos(u * 25.13) * .35;
+    return .25 + .55 * valN(wx, wy) + .20 * valN(u * 48, v * 48);
+  }, 3.2);
+  const wc = document.createElement("canvas"); wc.width = wc.height = 256;
+  const wg = wc.getContext("2d");
+  const wi = wg.createImageData(256, 256);
+  for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) {
+    const u = x / 256, v = y / 256;
+    const c1 = valN(u * 20 + sin(v * 25.13) * .35, v * 20 + cos(u * 25.13) * .35);
+    const c2 = valN(u * 52, v * 52);
+    const lum = clamp((.76 + .32 * c1 + (c2 - .5) * .14) * 255, 0, 255);
+    const k = (y * 256 + x) * 4;
+    wi.data[k] = lum; wi.data[k + 1] = lum * .99; wi.data[k + 2] = lum * .96; wi.data[k + 3] = 255;
+  }
+  wg.putImageData(wi, 0, 0);
+  const woolTex = new T.CanvasTexture(wc);
+  woolTex.wrapS = woolTex.wrapT = T.RepeatWrapping; woolTex.colorSpace = T.SRGBColorSpace; woolTex.anisotropy = 4; woolTex.needsUpdate = true;
+  const mWool = new T.MeshStandardMaterial({ vertexColors: true, map: woolTex, roughness: .96, metalness: 0, normalMap: nWool, normalScale: new T.Vector2(.95, .95), side: T.DoubleSide });
+
+  MATS = [mCloth, mSkin, mEye, mHair, mLeather, mMetal, mStraw, mPlaid, mWool];
   return MATS;
 }
 
@@ -222,7 +260,7 @@ export class Body {
         const k = 1 + .07 * ny - .14 * Math.max(0, -ny);
         col[i * 3] *= k; col[i * 3 + 1] *= k; col[i * 3 + 2] *= k; continue;
       }
-      const low = m === M_LEATHER || m === M_CLOTH ? clamp((.42 - y) / .42, 0, 1) : 0;
+      const low = m === M_LEATHER || m === M_CLOTH || m === M_PLAID || m === M_WOOL ? clamp((.42 - y) / .42, 0, 1) : 0;
       /* soft anatomical cloth occlusion: collar shadow, belt tuck shadow, armpit crease, back-of-knee fold */
       const k = (1 + .08 * ny - .14 * Math.max(0, -ny)) * (1 + .038 * q(x, y, z))
         * (1 - .14 * bump(y - 1.54, .035))
@@ -238,7 +276,7 @@ export class Body {
     if (!hasMulti) {
       A(g, "position", this.p, 3); A(g, "normal", norm, 3); A(g, "uv", this.uv, 2); A(g, "color", col, 3); A(g, "skinIndex", this.si, 4, true); A(g, "skinWeight", this.sw, 4);
     } else {
-      const buckets = Array.from({ length: 7 }, () => []);
+      const buckets = Array.from({ length: 9 }, () => []);
       for (let t = 0; t < N; t += 3) buckets[this.mv[t] || 0].push(t);
       const P = [], NN = [], UV = [], CC = [], SI = [], SW = [];
       let cursor = 0;
@@ -377,23 +415,23 @@ function build(L, crowd) {
     return [sa * rx, y, zc + ca * rz];
   };
 
-  /* Build torso grid: trousers pelvis (y < 1.068) + shirt trunk (y >= 1.092), leaving crisp recessed slot for leather belt! */
+  /* Build torso grid: trousers pelvis (M_CLOTH, y < 1.068) + woven shirt trunk (M_PLAID or M_CLOTH, y >= 1.092) */
+  const pantYs = ys.filter(y => y <= 1.068);
   b.mat = M_CLOTH;
-  b.grid(ys.length - 1, n, (i, a) => torsoPt(ys[i], a), i => spine(ys[i]), (i, a, j) => {
-    const y = (ys[i] + ys[i + 1]) / 2;
-    if (y < 1.058) {
-      if (!crowd && y > .90 && abs(wrap(a)) < .09) return shade(leg, .84); /* subtle trouser fly seam */
-      return leg;
-    }
-    if (y < 1.094) return L.bib ? L.bib : (L.skirt ? shade(L.skirt, .85) : null);
-    if (L.plaid && !crowd) {
-      const u = i % 2, w = j % 2;
-      return u && w ? dark : u || w ? shade(shirt, .87) : shirt;
-    }
-    /* subtle side-seam & shoulder-yoke tailoring variation */
+  b.grid(pantYs.length - 1, n, (i, a) => torsoPt(pantYs[i], a), i => spine(pantYs[i]), (i, a) => {
+    const y = (pantYs[i] + pantYs[i + 1]) / 2;
+    if (!crowd && y > .90 && abs(wrap(a)) < .09) return shade(leg, .84);
+    return leg;
+  }, { uvU: 2.6, uvV: .9 });
+  if (L.bib || L.skirt) {
+    b.grid(1, n, (i, a) => torsoPt(i ? 1.094 : 1.064, a), () => one(0), () => L.bib || shade(L.skirt, .85), { uvU: 2.4, uvV: .2 });
+  }
+  const shirtYs = ys.filter(y => y >= 1.092);
+  b.mat = L.plaid && !crowd ? M_PLAID : M_CLOTH;
+  b.grid(shirtYs.length - 1, n, (i, a) => torsoPt(shirtYs[i], a), i => spine(shirtYs[i]), (i, a) => {
     if (!crowd && abs(abs(wrap(a)) - 1.57) < .10) return shade(shirt, .94);
     return shirt;
-  }, { uvU: 2.8, uvV: 2.6 });
+  }, { uvU: 2.6, uvV: 1.8 });
 
   /* Structured trouser waistband + leather belt + 5 real belt loops + gleaming 3D brass frame buckle */
   if (!L.bib && !L.skirt) {
@@ -461,12 +499,14 @@ function build(L, crowd) {
       for (const s of [-1, 1]) over(1.12, 1.18, k + .005, shade(L.vest, .80), () => s > 0 ? .36 : 6.28319 - .76, () => s > 0 ? .76 : 6.28319 - .36, 2, 4);
       if (!L.wool) for (const y of [1.10, 1.16, 1.22]) { const p = torsoPt(y, 0, k + .004); b.ball(.0065, shade(L.vest, .55), p[0], p[1], p[2], 1, 1, 1, .45, 0, 0, 0, 6); }
     }
-    if (L.wool) { /* Douro sheepskin samarra waistcoat: plush wavy shearling hem, lapel border & shawl collar */
-      const wo = L.wool, wd = shade(wo, .87), curl = (i, a) => (Math.floor(a * 9) + i) % 2 ? wo : wd, r = 6.28319;
-      b.grid(3, crowd ? 10 : 26, (i, t) => { const y = lerp(1.015, 1.062, i / 3), a = lerp(open(1.05) - .02, r - open(1.05) + .02, t), wob = crowd ? 0 : .0045 * sin(a * 17 + i * 2); return torsoPt(y, a, .024 + .005 * sin(i / 3 * 3.1416) + wob); }, i => spine(lerp(1.015, 1.062, i / 3)), (i, a) => curl(i, a * 6), { a1: 1, uvU: 3, uvV: .5 });
-      if (!crowd) for (const s of [0, 1]) b.grid(11, 3, (i, t) => { const y = lerp(1.052, 1.495, i / 11), a = s ? lerp(r - open(y) - .10, r - open(y) + .02, t) : lerp(open(y) - .02, open(y) + .10, t), wob = .0035 * sin(i * 2.1 + t * 4); return torsoPt(y, a, .022 + .005 * sin(t * 3.1416) + wob); }, i => spine(lerp(1.052, 1.495, i / 11)), (i, a) => curl(i, a * 9), { a1: 1, uvU: .6, uvV: 2.2 });
+    if (L.wool) { /* Douro sheepskin samarra waistcoat: plush curly shearling hem, lapel border & shawl collar (M_WOOL) */
+      b.mat = M_WOOL;
+      const wo = L.wool, r = 6.28319;
+      b.grid(3, crowd ? 10 : 26, (i, t) => { const y = lerp(1.015, 1.062, i / 3), a = lerp(open(1.05) - .02, r - open(1.05) + .02, t), wob = crowd ? 0 : .0045 * sin(a * 17 + i * 2); return torsoPt(y, a, .024 + .005 * sin(i / 3 * 3.1416) + wob); }, i => spine(lerp(1.015, 1.062, i / 3)), () => wo, { a1: 1, uvU: 3.5, uvV: .55 });
+      if (!crowd) for (const s of [0, 1]) b.grid(11, 3, (i, t) => { const y = lerp(1.052, 1.495, i / 11), a = s ? lerp(r - open(y) - .10, r - open(y) + .02, t) : lerp(open(y) - .02, open(y) + .10, t), wob = .0035 * sin(i * 2.1 + t * 4); return torsoPt(y, a, .022 + .005 * sin(t * 3.1416) + wob); }, i => spine(lerp(1.052, 1.495, i / 11)), () => wo, { a1: 1, uvU: .65, uvV: 2.6 });
       const C = [[.144, .090], [.160, .108], [.162, .128], [.140, .142], [.098, .136]];
-      b.grid(4, crowd ? 10 : 26, (i, t) => { const a = lerp(.50, r - .50, t), f = .5 + .5 * cos(a), wob = crowd || !i || i > 3 ? 0 : .0045 * sin(a * 21 + i * 2); return [sin(a) * (C[i][0] + wob), 1.404 + C[i][1] + .018 * i * (1 - f) - .040 * f * f, -.016 + cos(a) * (C[i][0] - .014 + wob)]; }, () => one(1), (i, a) => curl(i, a * 6), { a1: 1, uvU: 3, uvV: .7 });
+      b.grid(4, crowd ? 10 : 26, (i, t) => { const a = lerp(.50, r - .50, t), f = .5 + .5 * cos(a), wob = crowd || !i || i > 3 ? 0 : .0045 * sin(a * 21 + i * 2); return [sin(a) * (C[i][0] + wob), 1.404 + C[i][1] + .018 * i * (1 - f) - .040 * f * f, -.016 + cos(a) * (C[i][0] - .014 + wob)]; }, () => one(1), () => wo, { a1: 1, uvU: 3.5, uvV: .85 });
+      b.mat = M_CLOTH;
     }
   }
   if (L.bib) {
@@ -481,14 +521,16 @@ function build(L, crowd) {
     }
   }
   /* Raised center button placket, buttons & crisp sculpted 3D turned-down shirt collar framing the open V-throat */
-  b.mat = M_CLOTH;
+  b.mat = L.plaid && !crowd ? M_PLAID : M_CLOTH;
   if (!crowd && !L.bib && !L.cloth) {
     if (!L.apron) {
-      half(1.095, 1.482, .0038, shade(shirt, .93), () => .095, 9);
+      half(1.095, 1.482, .0038, shade(shirt, .94), () => .095, 9);
+      b.mat = M_CLOTH;
       for (const y of [1.14, 1.22, 1.30, 1.38, 1.46]) {
         const p = torsoPt(y, 0, .0055);
         b.ball(.0062, L.vest ? "#e9dcc0" : shade(shirt, .62), p[0], p[1], p[2], y < 1.16 ? [[0, .4], [1, .6]] : 1, 1, 1, .45, 0, 0, 0, 6);
       }
+      b.mat = L.plaid ? M_PLAID : M_CLOTH;
     }
     const cr = fem ? .88 : 1.0;
     const lay = [[1.534, .106 * cr, .098 * cr], [1.556, .086 * cr, .082 * cr], [1.576, .069 * cr, .067 * cr], [1.570, .060 * cr, .058 * cr]], gap = [.44, .32, .24, .26];
@@ -531,8 +573,8 @@ function build(L, crowd) {
     b.mat = M_SKIN;
     const bare = pick.filter(r => r[0] < end + .075);
     b.tube(bare.map(r => [[X(r[1], r[0]), r[0], r[5]], r[2] * thin * .91, r[3] * thin * .91, w(r)]), nn, () => skin, false, { uvU: 1.4, uvV: 1.6 });
-    /* Tailored sleeve with sloped anatomical deltoid cap & 3D rolled cuff */
-    b.mat = M_CLOTH;
+    /* Tailored sleeve with sloped anatomical deltoid cap & 3D rolled cuff (uses crisp woven M_PLAID when plaid!) */
+    b.mat = L.plaid && !crowd ? M_PLAID : M_CLOTH;
     const slRows = pick.filter(r => r[0] > end + .008);
     const e = along(R.slice().reverse(), end);
     const allSl = [
@@ -545,14 +587,13 @@ function build(L, crowd) {
     b.grid(allSl.length - 1, nn, (i, a) => {
       const r = allSl[allSl.length - 1 - i];
       const fold = !crowd && r[1] < 1.38 ? 1 + .024 * sin(a * 5 + r[1] * 28) : 1;
-      /* Slope outer side of shoulder cap down smoothly along the deltoid dome */
       const dy = -r[6] * Math.max(0, s * sin(a));
       return [r[0] + sin(a) * r[3] * fold, r[1] + dy, r[2] + cos(a) * r[4] * fold];
-    }, i => allSl[allSl.length - 1 - i][5], (i, a, j) => {
+    }, i => allSl[allSl.length - 1 - i][5], (i) => {
       const k = allSl.length - 2 - i;
-      if (k >= slRows.length) return shade(shirt, k === slRows.length + 1 ? .86 : .92);
-      return L.plaid && !crowd ? (k % 2 && j % 2 ? dark : k % 2 || j % 2 ? shade(shirt, .87) : shirt) : shirt;
-    }, { uvU: 1.7, uvV: 2.1 });
+      if (k >= slRows.length) return shade(shirt, k === slRows.length + 1 ? .86 : .93);
+      return shirt;
+    }, { uvU: 1.5, uvV: 1.8 });
     /* Sculpted anatomical hand: cupped palm, thenar pad, articulated thumb & gently curled tapered fingers */
     b.mat = M_SKIN;
     const hx = X(.210, .90), h = fem ? .88 : 1.0;
@@ -622,8 +663,8 @@ function build(L, crowd) {
       /* Soft trouser blouse fold right above the tall boot top! */
       b.tube([...T0, [[s * .098, .410, -.008], .082 * fat, .091 * fat, one(k)], [[s * .098, .385, -.010], .074 * fat, .083 * fat, one(k)], [[s * .098, .350, -.010], .064, .072, one(k)]], nn, () => leg, false, { uvU: 1.9, uvV: 2.2 });
       if (L.wool) {
-        b.mat = M_CLOTH;
-        b.tube([[[s * .098, .396, -.010], .071, .080, one(k)], [[s * .098, .388, -.010], .081, .091, one(k)], [[s * .098, .352, -.010], .080, .090, one(k)], [[s * .098, .344, -.010], .072, .081, one(k)]], nn, () => L.wool, false, { uvU: 2.2, uvV: .5 });
+        b.mat = M_WOOL;
+        b.tube([[[s * .098, .396, -.010], .071, .080, one(k)], [[s * .098, .388, -.010], .081, .091, one(k)], [[s * .098, .352, -.010], .080, .090, one(k)], [[s * .098, .344, -.010], .072, .081, one(k)]], nn, () => L.wool, false, { uvU: 2.4, uvV: .55 });
       }
       b.mat = M_LEATHER;
       b.tube([[[s * .098, .365, -.010], .073, .083, one(k)], [[s * .098, .280, -.008], .066, .076, one(k)], [[s * .098, .200, -.003], .056, .064, one(k)], [[s * .098, .135, .001], .055, .064, [[k, .5], [e, .5]]], [[s * .098, .095, .003], .054, .063, one(e)]], nn, () => lea, false, { uvU: 1.6, uvV: 1.6 });
@@ -1109,7 +1150,14 @@ export function beat(o, t, k, feet) {
   p[2] = lerp(.075, -.072, hip); p[1] -= .042 * (1 - hip) + .016 * hit; p[0] = lerp(-.030, .034, hip); p[5] = lerp(.22, -.26, hip); p[3] = lerp(.13, -.09, up); p[6] = lerp(.12, -.13, up) + hit * .035; p[7] = lerp(.12, -.24, up); p[8] = -.32 + .09 * low + hit * .04; p[9] = lerp(-.18, .20, hip); p[24] = .50;
   if (!feet) { p[16] = -.14; p[18] = .22; p[20] = .17; p[22] = -.24; p[21] = lerp(.15, .095, hip); p[23] = lerp(.55, .05, hip); p[19] = lerp(0, -.12, hip); } return { p, b, d };
 }
-export function chop(o, t, k) { const p = stand(t, o, 0), up = k < .55 ? smooth(k / .5) : 1 - Math.pow(clamp01((k - .58) / .16), 1.8), a = lerp(-.62, 1.85, up), b = V(.05, lerp(.88, 1.30, up), lerp(.34, .30, up)), d = V(0, sin(a), cos(a)); grip(p, b, d, .06, .44); p[10] = -.06; p[13] = .09; p[1] -= .11 * (1 - up); p[2] = lerp(-.09, -.03, up); p[3] = lerp(.48, -.06, up); p[6] = lerp(.28, -.05, up); p[8] = lerp(-.10, .08, up); p[9] = 0; p[16] = -.16; p[18] = -.16; p[20] = .16; p[22] = .24; p[24] = .60; return { p, b, d }; }
+export function chop(o, t, k) {
+  /* Full-body hoe swing: staggered athletic stance, torso coil up, forceful downward drive & elastic soil rebound! */
+  const p = stand(t, o, 0), up = k < .54 ? smooth(k / .48) : 1 - Math.pow(clamp01((k - .57) / .16), 1.85), q = Math.max(0, k - .73), jar = q > 0 ? Math.exp(-q * 15) * sin(q * 48) : 0;
+  const a = lerp(-.68, 1.92, up) + jar * .08, b = V(.05, lerp(.86, 1.32, up) + jar * .02, lerp(.36, .30, up)), d = V(0, sin(a), cos(a));
+  grip(p, b, d, .06, .44); p[10] = -.07; p[13] = .09; p[1] -= .12 * (1 - up) + jar * .015; p[2] = lerp(-.10, -.03, up);
+  p[3] = lerp(.50, -.08, up); p[5] = lerp(.12, -.16, up); p[6] = lerp(.30, -.06, up); p[7] = lerp(.08, -.14, up); p[8] = lerp(-.08, .10, up); p[9] = 0;
+  p[16] = -.16; p[18] = -.18; p[20] = .16; p[22] = .25; p[24] = .58; return { p, b, d };
+}
 export function shaker(o, t, on, feet) { const p = feet || stand(t, o, 0), j = on ? .012 : 0, b = V(.22 + sin(t * 71) * j, .96 + sin(t * 83) * j, .14), d = V(-.1, 1, .45).normalize(); grip(p, b, d, .08, .50); p[1] -= .045; p[3] = .03; p[6] = -.04 + sin(t * 77) * j * .8; p[8] = -.38; if (!feet) { p[16] = -.18; p[18] = .2; p[20] = .18; p[22] = -.16; } p[24] = .60; return { p, b, d }; }
 export function push(o, v) { const p = walk(o, v); p[1] = .83; p[3] = .72; p[6] = .35; p[8] = -.35; p[2] = -.12; for (const i of [10, 13]) { p[i] = i === 10 ? -.21 : .21; p[i + 1] = .38; p[i + 2] = .64; } return p; }
 export function lift(o, t, k, v = 0, tip = 0) { const go = v > .3, p = go ? walk(o, v) : stand(t, o, 0), y = p[1]; if (go) { p[1] = y - .05; p[3] += .1; } else { p[1] = lerp(.66, .88, k); p[2] = lerp(-.16, -.05, k); p[3] = lerp(.78, .16, k); p[16] = -.16; p[18] = .26; p[20] = .17; p[22] = -.24; p[21] = .12; p[24] = .48; } p[6] = lerp(.3, .12, k) - .12 * tip; p[8] = lerp(-.1, .16, k) + .1 * tip; for (const i of [10, 13]) { const s = i === 10 ? -1 : 1; p[i] = s * .18; p[i + 1] = lerp(.2, 1.10 + (go ? (y - .92) * .8 : 0), k) + .16 * tip; p[i + 2] = lerp(.56, .44, k) + .1 * tip; } return p; }
@@ -1139,9 +1187,15 @@ export function buckets(o, v, n = 2) {
   p[10] = -.29 + p[0]; p[13] = .29 + p[0]; p[11] = p[14] = .86 + (p[1] - .92) * .8 - .014 * c; p[12] = .035 + s * .075; p[15] = .035 - s * .075; p[6] = .11;
   if (n === 1) { p[4] += .12; p[7] -= .06; p[13] = .31; p[10] = f - .16; p[11] = g + .12; p[12] = h * .85; } return p;
 }
-export function carryCrate(o, v) { const p = v > .2 ? laden(o, v, .5) : stand(o.userData.ph, o, 0), d = p[1] - .93; p[6] = -.03; p[8] = .1; p[10] = -.295 + p[0]; p[13] = .295 + p[0]; p[11] = p[14] = 1.03 + d; p[12] = p[15] = .35; p[24] = .85; return p; }
+export function carryCrate(o, v) { const go = v > .2, p = go ? laden(o, v, .5) : stand(o.userData.ph, o, 0), d = p[1] - .93, bob = go ? cos(o.userData.step * 12.566) * .012 : 0; p[6] = -.04; p[8] = .09; p[10] = -.29 + p[0]; p[13] = .29 + p[0]; p[11] = p[14] = 1.03 + d - bob; p[12] = p[15] = .35; p[24] = .82; return p; }
 export function bike(o, a) { const p = P0.slice(); p[1] = .93; p[2] = -.22; p[3] = .3; p[6] = .22; p[8] = -.3; p[10] = -.25; p[13] = .25; p[11] = p[14] = 1.02; p[12] = p[15] = .38; for (const s of [0, 1]) { const w = a + s * 3.1416, i = 16 + s * 4; p[i] = s ? .095 : -.095; p[i + 1] = .4 + cos(w) * .15; p[i + 2] = sin(w) * .15; p[i + 3] = .25 + .2 * sin(w); } return p; }
-export function sit(o, t, shake = 0) { const p = P0.slice(), j = sin(t * 31) * .008 * shake; p[1] = .52 + j; p[2] = -.1; p[3] = -.08; p[6] = .15; p[10] = -.17; p[13] = .17; p[11] = p[14] = .90 + j; p[12] = p[15] = .40; p[16] = -.17; p[20] = .17; p[17] = p[21] = .14; p[18] = p[22] = .42; p[9] = .3 * sin(t * .6); p[8] = -.05; return p; }
+export function sit(o, t, shake = 0) {
+  const p = P0.slice(), i = o.userData.ph || 0, j = sin(t * 31) * .008 * shake, br = sin(t * 1.5 + i) * .005;
+  p[1] = .52 + j; p[2] = -.10; p[3] = -.07; p[4] = .018 * sin(t * .35 + i); p[6] = .14 + br * 2;
+  p[10] = -.18; p[13] = .18; p[11] = .88 + j + br; p[14] = .90 + j + br; p[12] = .38; p[15] = .42;
+  p[16] = -.16; p[20] = .16; p[17] = p[21] = .13; p[18] = .44; p[22] = .40;
+  p[9] = .34 * sin(t * .52 + i); p[8] = -.04 + .03 * sin(t * .7 + i); p[24] = .26; return p;
+}
 export function doze(o, t, k, h = 0) {
   const p = stand(t, o, 0), a = smooth(Math.min(1, k)), b = smooth(Math.max(0, k - 1)), br = sin(t * 1.5) * .014, mid = (i, s, l) => { p[i] = lerp(lerp(p[i], s, a), l, b); }, y = h || .1;
   mid(0, 0, 0); mid(1, y + .04, y + .03); mid(2, -.1, 0); mid(3, h ? .08 : -.22, -1.5); mid(4, 0, 0); mid(6, .16, -.03 + br); mid(8, h ? .12 : .05, .16); mid(9, 0, h ? .25 : .12);
@@ -1149,7 +1203,14 @@ export function doze(o, t, k, h = 0) {
   for (const i of [16, 20]) { const s = i === 16 ? -1 : 1; mid(i, s * .13, s * .12); mid(i + 1, .08, y + (s > 0 && !h ? .02 : .05)); mid(i + 2, h ? .4 : .56, h ? .78 : s < 0 ? .62 : .84); mid(i + 3, 0, h ? -.8 : s < 0 ? -.3 : -1.25); }
   const l = sin(Math.min(1, k) * 3.1416); p[3] += .42 * l; p[2] -= .1 * l; return p;
 }
-export function mount(o, t, v) { const p = P0.slice(), g = clamp(v / 9, 0, 1), j = v ? sin(t * 9) : 0; p[1] = .52 - .008 * j; p[3] = .05 + .1 * g + .015 * j; p[6] = .07 - .02 * j; p[10] = -.1; p[13] = .1; p[11] = p[14] = .84; p[12] = p[15] = .40 + .012 * j; p[16] = -.36; p[20] = .36; p[17] = p[21] = -.06; p[18] = p[22] = .5; p[19] = p[23] = -.12; p[8] = -.06 - .08 * g; p[9] = v ? .08 * sin(t * .5) : .3 * sin(t * .5); p[24] = .48; return p; }
+export function mount(o, t, v) {
+  /* Lively donkey riding: hips & torso absorb the trot rhythm smoothly while hands hold the reins steady! */
+  const p = P0.slice(), g = clamp(v / 9, 0, 1), j = v ? sin(t * 9.5) : 0, j2 = v ? cos(t * 4.75) : 0;
+  p[1] = .52 - .010 * j; p[3] = .05 + .12 * g + .022 * j; p[4] = .028 * g * j2; p[6] = .07 - .025 * j;
+  p[10] = -.11; p[13] = .11; p[11] = p[14] = .84 - .008 * j; p[12] = p[15] = .42 + .016 * j;
+  p[16] = -.35; p[20] = .35; p[17] = p[21] = -.06; p[18] = p[22] = .50; p[19] = p[23] = -.12;
+  p[8] = -.06 - .08 * g; p[9] = v ? .09 * sin(t * .5) : .32 * sin(t * .48); p[24] = .44; return p;
+}
 export function sell(o, t) { const p = stand(t, o), f = (t * .16 + o.userData.ph) % 1; if (f < .4) { p[10] = -.17; p[11] = 1.12; p[12] = .34; const w = smooth(f * 10) * (1 - smooth((f - .33) * 14)); p[13] = lerp(.26, .42, w); p[14] = lerp(.90, 1.88 + .05 * sin(t * 9), w); p[15] = lerp(.05, .15 + .1 * sin(t * 9), w); p[8] = -.1 * w; } else { const g = sin(t * 2.2) * .5 + .5; p[10] = lerp(-.24, .02, g); p[13] = lerp(.26, .12, g); p[11] = 1.14 + .1 * sin(t * 4.4); p[14] = 1.14 - .08 * sin(t * 4.4); p[12] = p[15] = .38; p[6] = .14; p[8] = .2; p[9] = .3 * sin(t * .8); } return p; }
 export function toil(o, t) { const p = stand(t, o, 0), a = t * 2.6; p[10] = -.15; p[13] = .15; p[11] = 1.08 + .13 * sin(a); p[14] = 1.08 + .13 * sin(a + 3.14); p[12] = .38 + .1 * cos(a); p[15] = .38 + .1 * cos(a + 3.14); p[3] = .12; p[6] = .12; p[8] = .12; p[7] = .12 * sin(a); return p; }
 export function drink(o, t) { const p = stand(t, o), f = (t * .11 + o.userData.ph) % 1, w = smooth(f * 9) * (1 - smooth((f - .24) * 11)); p[13] = lerp(.22, .05, w); p[14] = lerp(1.10, 1.68, w); p[15] = lerp(.32, .24, w); p[8] -= .28 * w; p[10] = -.23; p[11] = 1.00; p[12] = -.02; return p; }
