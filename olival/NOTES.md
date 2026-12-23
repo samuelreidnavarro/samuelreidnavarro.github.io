@@ -10,6 +10,13 @@ Several AIs work on this game, one at a time. Before editing: `git pull`, then `
 - `../oliveiro/sound.js` all sounds, made in code, shared with the clicker Oliveiro.
 - `three.min.js` is a reduced build: many three.js classes are missing. Check before using a new one.
 
+## Picking in first person (`harvest/`, 2026-12-23)
+- Samuel: "think first person shooter, except picking olives", hyper-realistic, after his own photos (green net, schist walls, mixed purple, black and green olives). `main.js` `pick1(t)` opens it for one tree and gets back `{kg, left, clean}`; the valley stands still meanwhile (`first`). It has its own full three.js (`harvest/three.js`), its own canvas on top, its own sound. If it cannot start, the older tree game (`start(t)`) takes over; `#still` tests also use the older one unless `window.FP` is set.
+- `harvest.js` player, stick, bucket, table, buttons. `land.js` hillside, walls, stones, grass, river, far mountains, pictures of far trees. `tree.js` grows the tree (space colonization) and hangs sprigs and olives. `net.js` two nets of real cloth and `Cover` (what lies on top at a place, presses the grass down). `bits.js` every olive, leaf and twig as a body: tracks its place `u, v` on the net it lies on. `mats.js` materials, `sway()` moves everything on the tree by one rule. `tex.js` surfaces computed on the graphics chip. `sfx.js` sounds.
+- One button, its word depends on what you look at (`choose()`): Hit or Shake, Lift, Let go, Gather, Carry, Put down, Pour out. Numbers: 3200 olives a tree (1500 in the story, which ends after the first bucket), 1600 in a bucket, cooldown `COOL`, reach `REACH`; `big`, `power`, `cool`, `shaker` are ready for better tools.
+- Cleaning: `s.tidy` in the save (.6 = never sorted) is the average cleanness of your own olives, `quality()` uses it: cleaner means lower acidity. It is one number for the farm, not one per bucket.
+- When slow it drops shadow updates, then grass, and only below 24 pictures a second some resolution (`ease()`). Try it alone: `olival/harvest/test.html?seed=5&fps`. Its files have their own `?v=N`: raise it in every import there, and `?h=N` in `pick1` (another letter, so that the publish script leaves it alone).
+
 ## Rules
 - After every edit raise `?v=N` in `olival.html` AND in the imports of every `olival/*.js`, the same number everywhere. Different numbers load a module twice and break the game. `sound.js` has its own number in `olival.html`.
 - Saves live in localStorage `olival:save`. Only add fields, never rename or remove them.

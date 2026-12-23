@@ -1,6 +1,6 @@
 /* Olival: the farm itself, with nothing drawn. Every tree, picker, donkey and litre is followed one by one. */
-import { height, bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along, pad, MOVE, LAND } from "./map.js?v=103";
-import { FOLK, PEOPLE, SPOTS, HOURS, AROUND, TOWN, ONLINE, WEB, YOUTH, newYouth, inTown } from "./folk.js?v=103";
+import { height, bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along, pad, MOVE, LAND } from "./map.js?v=104";
+import { FOLK, PEOPLE, SPOTS, HOURS, AROUND, TOWN, ONLINE, WEB, YOUTH, newYouth, inTown } from "./folk.js?v=104";
 
 export const DAY = 640;                /* seconds in a day at normal speed */
 export const KG = 36, CYCLE = 5, GROWN = 5;  /* a grown tree carries 36 kg, ripe after five days; a sapling needs five days to grow up */
@@ -534,7 +534,7 @@ export class Sim {
       case "tosleep": if (this.drive(r, STOP.stable, dt)) r.st = "tied"; break;
     }
   }
-  quality(ripe, age) { return clamp(1.12 - .24 * ripe - .3 * Math.max(0, age - .4) - .0032 * this.s.set.spray, .3, 1.1); }
+  /* tidy: how clean your own olives were when you picked them, .6 = nobody sorted them */ quality(ripe, age, tidy = this.s.tidy === undefined ? .6 : this.s.tidy) { return clamp(1.12 + .15 * (tidy - .6) - .24 * ripe - .3 * Math.max(0, age - .4) - .0032 * this.s.set.spray, .3, 1.1); }
   mult(q) { return (.45 + .65 * q) * (this.s.label ? 1.15 : 1); }
   room(o) { const s = this.s; return o === "market" ? 45 * s.market.stalls + (s.house.shop ? 40 : 0) - s.market.stock : s.room[o]; }
   outlet() { /* the shop that is furthest behind on its share */

@@ -1,23 +1,23 @@
 /* Olival: the clock, the fingers and the panels. The farm is in sim.js, the picture in world.js. */
-import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB, STAMINA, BOT } from "./sim.js?v=103";
-import { World } from "./world.js?v=103";
-import { TER, PLACE, STOP, VIL, level, slot, height, riverAt, inCity, inWest, along, onRoad, LANE, LAND, newLand } from "./map.js?v=103";
-import { U } from "./bigtree.js?v=103";
-import * as M from "./people.js?v=103";
-import { donkey } from "./donkey.js?v=103";
-import * as D from "./models.js?v=103";
-import * as T from "./three.min.js?v=103";
-import { walker, moodWord } from "./walk.js?v=103";
-import { chart, NAMES } from "./chart.js?v=103";
-import { music } from "./music.js?v=103";
-import { phone } from "./phone.js?v=103";
-import { report } from "./report.js?v=103";
-import { sky } from "./sky.js?v=103";
-import { pressing, selling } from "./games.js?v=103";
+import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB, STAMINA, BOT } from "./sim.js?v=104";
+import { World } from "./world.js?v=104";
+import { TER, PLACE, STOP, VIL, level, slot, height, riverAt, inCity, inWest, along, onRoad, LANE, LAND, newLand } from "./map.js?v=104";
+import { U } from "./bigtree.js?v=104";
+import * as M from "./people.js?v=104";
+import { donkey } from "./donkey.js?v=104";
+import * as D from "./models.js?v=104";
+import * as T from "./three.min.js?v=104";
+import { walker, moodWord } from "./walk.js?v=104";
+import { chart, NAMES } from "./chart.js?v=104";
+import { music } from "./music.js?v=104";
+import { phone } from "./phone.js?v=104";
+import { report } from "./report.js?v=104";
+import { sky } from "./sky.js?v=104";
+import { pressing, selling } from "./games.js?v=104";
 
-import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=103";
+import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=104";
 
-import * as cloud from "./cloud.js?v=103";
+import * as cloud from "./cloud.js?v=104";
 /* two farms: the free one, and the story of João Ribeiro */ const FARM = slotNow();
 const $ = id => document.getElementById(id), KEY = holdOf(FARM), eur = (x, d) => { const a = Math.abs(x), n = d === undefined ? (a < 100 ? 2 : 0) : d; return (x < 0 ? "−" : "") + "€" + a.toLocaleString("en", { minimumFractionDigits: n, maximumFractionDigits: n }); }, kg = x => Math.round(x) + " kg", li = x => (x < 10 ? x.toFixed(1) : Math.round(x)) + " L", pc = x => Math.round(x * 100) + "%", esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
 await cloud.begin(); /* with a code the farm may come from another device */
@@ -152,10 +152,21 @@ document.addEventListener("pointerup", () => document.querySelectorAll("input[da
 const stick = D.longpole(), comb = D.shaker(); stick.visible = comb.visible = false; W.scene.add(stick, comb); const bigNet = new D.Net(); W.scene.add(bigNet.mesh); let me = null; const vA = new T.Vector3(), vB = new T.Vector3(), vC = new T.Vector3(), UPW = new T.Vector3(0, 1, 0);
 const game = body => ({ S, W, $, el: $("join"), play, eur, say, float, body, btn: (a, txt, c = "") => act(a, txt, false, c) });
 const best = () => { const e = me ? me.position : { x: 0, z: 0 }; return Object.values(S.s.trees).filter(t => !t.by && t.kg > 6 && t.r > .3 && t.age > .35).sort((a, b) => { const d = t => { const q = slot(t.i); return Math.hypot(q.x - e.x, q.z - e.z) - t.kg * t.r * .2; }; return d(a) - d(b); })[0]; };
+/* picking in first person (harvest/): a world of its own with its own picture; the valley stands still meanwhile */
+let first = false, owed = false; const STILL = location.hostname === "localhost" && location.hash === "#still";
+async function pick1(t) {
+  first = true; t.by = -1; join = { k: "own", phase: "own", speed, step() { }, draw() { }, end() { } }; pickOut(null); if (open) tab(""); const s = S.s, tale = !!(story && story.on), all = t.kg;
+  const finish = r => { first = false; t.by = 0; t.kg = Math.min(all, r.left); if (t.kg < 1.5) { t.kg = 0; t.r = 0; } if (r.kg > .3) { S.leave(t.i, r.kg); s.tidy = (s.tidy === undefined ? .6 : s.tidy) + (r.clean - (s.tidy === undefined ? .6 : s.tidy)) * Math.min(.7, r.kg / 45); for (const g of ["pick", "carry"]) S.cheer(g, r.kg / KG); } if (r.kg > .5) { s.mine.beat = 1; say(`${Math.round(r.kg)} kg stand in buckets under the tree. Now they have to go up to the farmyard.`); } speed = join.speed || 1; join = null; me.userData.left = null; W.dirty = true; W.beat = 0; last = performance.now(); ui(true); save(); if (owed) { owed = false; snd.onback(); } };
+  try { if (!document.getElementById("hvcss")) await new Promise((ok, no) => { const l = document.createElement("link"); l.id = "hvcss"; l.rel = "stylesheet"; l.href = "olival/harvest/harvest.css?h=1"; l.onload = ok; l.onerror = no; document.head.append(l); }); const { harvest } = await import("./harvest/harvest.js?h=1"); await harvest({ seed: t.i * 13 + 7, kg: t.kg, olives: tale ? 1500 : 3200, tale, shaker: s.combs > 0, acid: c => S.acid(S.quality(t.r, .4, c)), onDone: finish, still: STILL }); }
+  catch (e) { /* the phone cannot do it: the old way of picking */ console.error(e); const h = document.getElementById("hv"); if (h) h.remove(); first = false; join = { k: "tree", speed }; start(t); shown1("tree"); }
+}
 function begin(k, i, body) {
-  if (join) return; const s = S.s; me = body; if (k === "tree") { S.boss(true); const t = i !== undefined ? s.trees[+i] : best(); if (!t || t.by) return say(t ? "Somebody is already working on this tree." : "No tree has enough ripe olives just now."); join = { k, speed }; start(t); }
+  if (join) return; const s = S.s; me = body; if (k === "tree") { S.boss(true); const t = i !== undefined ? s.trees[+i] : best(); if (!t || t.by) return say(t ? "Somebody is already working on this tree." : "No tree has enough ripe olives just now."); if (!STILL || window.FP) return void pick1(t); join = { k, speed }; start(t); }
   else if (k === "press") { if (s.press[i].kg < 2) return say("There is nothing to press."); join = pressing(game(body), i, body); join.speed = speed; }
   else { if (s.market.stock < 1 || S.hour < 8 || S.hour > 19) return say(s.market.stock < 1 ? "There is no oil on the stall to sell." : "The square is empty now. Come back in the morning."); join = selling(game(body), +i || 0, body); join.speed = speed; }
+  shown1(k);
+}
+function shown1(k) {
   if (open) tab(""); pickOut(null); if (speed !== 1) speed = 1; $("join").hidden = false; document.body.classList.add("joined"); document.body.classList.toggle("beating", k === "tree"); document.body.classList.toggle("working", k !== "tree"); joinUI(); play("up");
 }
 /* the tree stands still in the middle; you walk around it as it turns */
@@ -400,10 +411,10 @@ addEventListener("pagehide", save); document.addEventListener("visibilitychange"
 cv.addEventListener("touchend", e => { if (e.cancelable) e.preventDefault(); }, { passive: false }); for (const n of ["gesturestart", "gesturechange"]) document.addEventListener(n, e => e.preventDefault(), { passive: false }); addEventListener("touchend", () => { if (sound) snd.wake(); }, { passive: true, capture: true }); document.addEventListener("visibilitychange", () => { if (document.hidden) walk.clear(); });
 for (const t of Object.values(S.s.trees)) if (t.by === -1) t.by = 0; /* a farm saved in the middle of working along */
 /* back from another app: the iPhone gives the sound back only for a real tap on a button (sound.js), and the game waits for it */
-snd.onback = () => { if (!sound) return; $("again").hidden = false; walk.clear(); }; $("again").onclick = () => { $("again").hidden = true; $("again").blur(); snd.wake(); };
+snd.onback = () => { if (!sound) return; if (first) { owed = true; return; } $("again").hidden = false; walk.clear(); }; $("again").onclick = () => { $("again").hidden = true; $("again").blur(); snd.wake(); };
 /* olival.html?fps shows how many pictures a second there are, to measure on a real phone */
 let meter = null, meterAt = 0, work = 0; if (/[?&]fps\b/.test(location.search)) { meter = document.createElement("div"); meter.id = "fps"; document.body.append(meter); }
-function frame(now) { requestAnimationFrame(frame); const dt = Math.min(.1, (now - last) / 1000 || .016); last = now; if (document.hidden || gone || !$("again").hidden) return; const t = performance.now(); step(dt); if (meter) { work += (performance.now() - t - work) * .05; if (now > meterAt) { meterAt = now + 500; meter.textContent = Math.round(W.fps || 0); meter.title = `${work.toFixed(1)} ms, step ${W.less || 0}`; } } }
+function frame(now) { requestAnimationFrame(frame); const dt = Math.min(.1, (now - last) / 1000 || .016); last = now; if (document.hidden || gone || first || !$("again").hidden) return; const t = performance.now(); step(dt); if (meter) { work += (performance.now() - t - work) * .05; if (now > meterAt) { meterAt = now + 500; meter.textContent = Math.round(W.fps || 0); meter.title = `${work.toFixed(1)} ms, step ${W.less || 0}`; } } }
 /* ---- what you hear around you. How loud something still is from where you stand, and on which side ---- */
 function hear(k, x, z, R, loud = 1, v) { const m = walk.me, dx = x - m.x, dz = z - m.z, d = Math.hypot(dx, dz); if (d > R) return; const g = loud * (1 - d / R) / (1 + d * d / 40) * (walk.me.room && !W.rooms[walk.me.room].holds(x, z) ? .3 : 1), pan = d < .5 ? 0 : (dx * Math.cos(m.yaw) - dz * Math.sin(m.yaw)) / d * .8; try { if (v !== undefined) snd.step(k, v, g, pan); else snd.near(k, g, pan); } catch (e) { /* silent */ } }
 W.heard = (k, x, z, v) => { if (sound && !resting) hear(k, x, z, k === "hoof" ? 30 : 16, .75, v); };
