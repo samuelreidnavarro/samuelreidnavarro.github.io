@@ -1,16 +1,16 @@
 /* Olival: the clock, the fingers and the panels. The farm is in sim.js, the picture in world.js. */
-import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB, STAMINA, BOT } from "./sim.js?v=62";
-import { World, GFX_PRESETS } from "./world.js?v=62";
-import { TER, PLACE, STOP, VIL, level, slot, height, riverAt, inCity, inWest, along, onRoad, LANE } from "./map.js?v=62";
-import { U } from "./bigtree.js?v=62";
-import * as M from "./people.js?v=62";
-import { donkey } from "./donkey.js?v=62";
-import * as D from "./models.js?v=62";
-import * as T from "./three.min.js?v=62";
-import { walker, moodWord } from "./walk.js?v=62";
-import { chart, NAMES } from "./chart.js?v=62";
-import { phone } from "./phone.js?v=62";
-import { pressing, selling } from "./games.js?v=62";
+import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB, STAMINA, BOT } from "./sim.js?v=63";
+import { World, GFX_PRESETS } from "./world.js?v=63";
+import { TER, PLACE, STOP, VIL, level, slot, height, riverAt, inCity, inWest, along, onRoad, LANE } from "./map.js?v=63";
+import { U } from "./bigtree.js?v=63";
+import * as M from "./people.js?v=63";
+import { donkey } from "./donkey.js?v=63";
+import * as D from "./models.js?v=63";
+import * as T from "./three.min.js?v=63";
+import { walker, moodWord } from "./walk.js?v=63";
+import { chart, NAMES } from "./chart.js?v=63";
+import { phone } from "./phone.js?v=63";
+import { pressing, selling } from "./games.js?v=63";
 
 const $ = id => document.getElementById(id), KEY = "olival:save", eur = (x, d) => { const a = Math.abs(x), n = d === undefined ? (a < 100 ? 2 : 0) : d; return (x < 0 ? "−" : "") + "€" + a.toLocaleString("en", { minimumFractionDigits: n, maximumFractionDigits: n }); }, kg = x => Math.round(x) + " kg", li = x => (x < 10 ? x.toFixed(1) : Math.round(x)) + " L", pc = x => Math.round(x * 100) + "%", esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
 const S = new Sim(); try { const t = localStorage.getItem(KEY); if (t) S.load(t); } catch (e) { /* start again */ }
@@ -157,7 +157,7 @@ let join0 = "pole";
 /* the tree stands still in the middle; you walk around it as it turns */
 const yard = (q, a) => { const y0 = height(q.x, q.z); for (const r of [4.4, 5]) { const x = q.x + Math.sin(a) * r, z = q.z + Math.cos(a) * r; if (height(x, z) - y0 > 1.3) return [x, z]; } for (const r of [3.5, 3, 2.5, 2]) { const x = q.x + Math.sin(a) * r, z = q.z + Math.cos(a) * r; if (Math.abs(height(x, z) - y0) < 1.2 || r === 2) return [x, z]; } };
 function start(t) {
-  const j = join, q = slot(t.i), y = height(q.x, q.z), a0 = Math.atan2(me.position.x - q.x, me.position.z - q.z); Object.assign(j, { t, q, phase: "lay", at: 0, got: 0, wait: 0, swing: 9, aim: null, hold: false, tip: null, side: .5 }); t.by = -1; W.only = t.i; Object.assign(W.to, { x: q.x, z: q.z, d: W.w < W.h ? 15.5 : 13.5, yaw: a0 - .5, pitch: .16, lift: W.small ? 4.2 : 3.6 }); Object.assign(W.look, W.to, { d: W.to.d * .8, y0: y }); W.closeup(.001); const b = W.big; j.unit = t.kg / Math.max(1, b.count(0)); bigNet.i = -1; bigNet.place(q, t.i); bigNet.k = .03; bigNet.pull = 0; bigNet.update(); bigNet.mesh.visible = true; b.net = bigNet; U.gripA.value = 0; U.show.value = -9; U.aim.value.set(9, 9); U.aimR.value = aimR(); me.visible = true; me.rotation.set(0, me.rotation.y, 0);
+  const j = join, q = slot(t.i), y = height(q.x, q.z), a0 = Math.atan2(me.position.x - q.x, me.position.z - q.z); Object.assign(j, { t, q, phase: "lay", at: 0, got: 0, wait: 0, swing: 9, aim: null, hold: false, tip: null, side: .5 }); t.by = -1; W.only = t.i; Object.assign(W.to, { x: q.x, z: q.z, d: W.w < W.h ? 15.5 : W.h < 520 ? 15 : 13.5, yaw: a0 - .5, pitch: .16, lift: W.w > W.h && W.h < 520 ? 3 : W.small ? 4.2 : 3.6 }); Object.assign(W.look, W.to, { d: W.to.d * .8, y0: y }); W.closeup(.001); const b = W.big; j.unit = t.kg / Math.max(1, b.count(0)); bigNet.i = -1; bigNet.place(q, t.i); bigNet.k = .03; bigNet.pull = 0; bigNet.update(); bigNet.mesh.visible = true; b.net = bigNet; U.gripA.value = 0; U.show.value = -9; U.aim.value.set(9, 9); U.aimR.value = aimR(); me.visible = true; me.rotation.set(0, me.rotation.y, 0);
 }
 const aimR = () => (W.small ? .3 : .24) * (join && join.tool === "comb" ? .75 : 1);
 /* what your tool points at */
@@ -191,17 +191,20 @@ function endJoin() {
   join = null; $("join").hidden = true; document.body.classList.remove("joined", "beating", "working"); speed = j.speed || 1; W.dirty = true; W.beat = 0; ui(true);
 }
 function joining(dt) {
-  const j = join; S.recover(4, dt); if (j.k !== "tree") return j.step(dt, W.t);
+  const j = join; S.recover(4, dt); if (j.k !== "tree") { j.step(dt, W.t); fits(); return; }
   j.at += dt; j.wait -= dt; j.swing += dt; if (j.next && j.wait <= 0) hit(...j.next); if (j.phase === "lay") { const k = Math.min(1, j.at / 2.4); bigNet.k = .03 + .97 * k; if (k === 1) bigNet.k = 1; bigNet.update(); if (k === 1) { j.phase = "beat"; joinUI(); } } else if (j.phase === "beat") { shakeIt(dt); j.see = (j.see || 0) - dt; if (j.see < 0) { j.see = .3; joinUI(); } } else if (j.phase === "gather" || j.phase === "done") {
     /* haul the net in, then pour the olives into the buckets */
     const PULL = 5; if (j.phase === "gather") { bigNet.pull = Math.min(1, j.at / PULL); bigNet.update(); if (j.at > PULL && !j.poured) { j.poured = true; W.big.pour(j.set.position.x, j.set.position.y, j.set.position.z); } if (j.poured) { const f = Math.min(1, (j.at - PULL) / 2.6); W.load(j.set, f * Math.min(1, j.got / 20)); } if (j.at > PULL + 3) { bigNet.mesh.visible = false; const lost = j.lost; settle(); S.s.mine.beat = 1; j.phase = "done"; j.set.visible = false; W.beat = 0; j.lost = lost; play("sell"); joinUI(); } } const t = W.t; M.pose(me, j.phase === "done" ? M.cheer(me, t) : j.poured ? M.scoop(me, t) : M.haul(me, t), Math.min(1, dt * 9));
   }
   if (j.phase === "beat" || j.phase === "lay") reach(dt);
 }
+/* on a wide, low screen the picture moves down below the panel */
+const fits = () => { const el = $("join"); W.panel = W.w > W.h && W.h < 620 ? el.offsetTop + el.offsetHeight : 0; };
 function joinUI() {
-  const j = join; if (!j) return; const el = $("join"); if (j.k !== "tree") return j.draw();
+  const j = join; if (!j) return; const el = $("join"); if (j.k !== "tree") { j.draw(); fits(); return; }
   const key = j.phase + j.tool + S.s.combs + (S.can(COMB) ? 1 : 0); if (j.ui !== key) { j.ui = key; const go = best(); el.innerHTML = j.phase === "done" ? `<div><b>${Math.round(j.got)} kg in the buckets</b></div><p>${j.lost > .5 ? Math.round(j.lost * 10) / 10 + " kg fell beside the net. " : ""}${j.cheer ? `Pickers and carriers are ${pc(j.cheer.x - 1)} faster for ${Math.round(j.cheer.hours)} hours.` : ""}</p><div class="row2">${go ? act("nexttree", "Next tree") : ""}${act("stopjoin", "Done", false, go ? "quiet" : "")}</div>`
     : `<div><b>${j.phase === "gather" ? "Lifting the net" : j.tool === "comb" ? "Hook a limb and hold" : "Hit the branches"}</b><span id="jn"></span></div><i class="bar ripe"><u id="jb"></u></i>${j.phase === "beat" || j.phase === "lay" ? `${j.told ? "" : `<p>${j.tool === "comb" ? "Touch a limb and hold. Slide to walk around the tree." : "Tap to hit there. Slide to walk around the tree and keep hitting."}</p>`}<div class="row2"><div class="seg">${["pole", "comb"].map(k => `<button data-a="${k === "comb" && !S.s.combs ? "comb" : "tool:" + k}" class="${j.tool === k ? "on" : ""}" ${k === "comb" && !S.s.combs && !S.can(COMB) ? "disabled" : ""}>${k === "pole" ? "Pole" : S.s.combs ? "Shaker" : "Shaker " + eur(COMB, 0)}</button>`).join("")}</div>${act("gather", W.small ? "Lift net" : "Lift the net")}${act("stopjoin", "Stop", false, "quiet")}</div>` : ""}`; }
+  fits();
   if ($("jn") && W.big) { const b = W.big, on = b.count(0) * j.unit, net = b.o.filter(o => (o.st === 1 || o.st === 2) && !o.out).length * j.unit; $("jn").textContent = j.phase === "gather" ? Math.round(j.got) + " kg" : `${Math.round(on)} kg up, ${Math.round(net)} on the net`; $("jb").style.width = Math.min(100, on / Math.max(1, on + net) * 100) + "%"; }
 }
 Object.assign(ACT, { stopjoin: () => endJoin(), pressmore: () => join.more(), again: () => { const b = join.body, n = join.stall; endJoin(); walk.play("market", n || 0); }, gather, tool: k => { join0 = join.tool = k; join.hold = false; join.next = null; U.show.value = -9; U.aimR.value = aimR(); join.ui = ""; joinUI(); }, nexttree: () => { const t = best(); if (!t) return endJoin(); if (join.set) join.set.visible = false; const q = slot(t.i), [x, z] = yard(q, Math.atan2(me.position.x - q.x, me.position.z - q.z)); me.position.set(x, height(x, z), z); start(t); joinUI(); } });
@@ -331,4 +334,4 @@ const CHURCH = [VIL[0] + 73, VIL[1] - 23]; let airAt = 0, milling = 0; function 
   } catch (e) { /* silent */ }
 }
 function step(dt) { air(dt); if (join) joining(dt); walk.step(dt); keys(dt); const night = join || walk.ride || walk.talk ? 1 : S.hour > 21.5 || S.hour < 5.8 ? 4 : 1; if (speed && !resting) S.step(dt * speed * night); W.frameAt(dt, speed); signs(); stamina(dt); if (!join) map.step(dt); uiAt -= dt; if (uiAt < 0) { uiAt = .25; ui(); cell.step(); } saveAt += dt; if (saveAt > 15) { saveAt = 0; save(); } }
-walk.start(); if (location.hostname === "localhost") window.OLT = { walk, S, W, cell, step, ACT, tab, pickOut, hit, point, map, rest, goalAt, get join() { return join; }, get resting() { return resting; }, photo }; ui(true); if (!(location.hostname === "localhost" && location.hash === "#still")) requestAnimationFrame(frame); document.body.classList.add("ready");
+walk.start(); if (location.hostname === "localhost") window.OLT = { walk, S, W, TABS, cell, step, ACT, tab, pickOut, hit, point, map, rest, goalAt, get join() { return join; }, get resting() { return resting; }, photo }; ui(true); if (!(location.hostname === "localhost" && location.hash === "#still")) requestAnimationFrame(frame); document.body.classList.add("ready");
