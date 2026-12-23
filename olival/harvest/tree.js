@@ -1,5 +1,5 @@
 // an olive tree grown from a number: limbs reach for free places in the crown, every leaf and every olive is a thing of its own
-import * as T from "./three.js?v=3"; import { rng, noise, clamp, mix, smooth } from "./util.js?h=8";
+import * as T from "./three.js?v=3"; import { rng, noise, clamp, mix, smooth } from "./util.js?h=9";
 const V = (x, y, z) => new T.Vector3(x, y, z);
 export function grow(seed, o = {}) {
   const r = rng(seed * 7919 + 13), S = o.size || 1, nodes = [], add = (p, par) => { nodes.push({ p, par, kids: [], n: 0 }); if (par >= 0) nodes[par].kids.push(nodes.length - 1); return nodes.length - 1; };
@@ -40,3 +40,8 @@ export function dress(t, count, olives = 0) {
   const O = []; for (let i = 0; O.length < olives && i < olives * 6; i++) { const e = list[r() * list.length | 0]; if (e.e < .42 && r() < .75) continue; if (noise(e.p.x * 1.7 + 60, e.p.z * 1.7 + e.p.y * 1.3) < .36) continue; const m = 1 + r() * 3.6 | 0; for (let j = 0; j < m && O.length < olives; j++) { const f = .08 + r() * .75, a = r() * 6.283; O.push({ x: e.p.x + e.d.x * e.s * f + Math.cos(a) * .013, y: e.p.y + e.d.y * e.s * f - .014 - r() * .012, z: e.p.z + e.d.z * e.s * f + Math.sin(a) * .013 }); } }
   return { M, ao: out, O, list };
 }
+
+/* the finished trees of the valley: grown once, used for the grove (grove.js) and for picking, so that it is the same tree leaf by leaf */
+const DONE = new Map();
+export function made(seed) { let q = DONE.get(seed); if (!q) { const t = grow(seed); DONE.set(seed, q = { t, D: dress(t, 7400, 3200) }); } return q; }
+export function copy(seed, olives = 3200) { const { t, D } = made(seed); return [{ ...t, nodes: t.nodes.map(n => ({ ...n, p: n.p.clone() })), C: t.C.clone() }, { ao: D.ao, M: D.M.map(m => m.clone()), O: D.O.slice(0, olives).map(o => ({ ...o })), list: D.list.map(q => ({ ...q, p: q.p.clone(), d: q.d.clone() })) }]; }
