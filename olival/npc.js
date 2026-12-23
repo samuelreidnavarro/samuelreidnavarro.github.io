@@ -1,8 +1,8 @@
 /* Olival: what you can say to the people behind the counters, and what you can do with a cart, a donkey or a bed.
    Every option is [text, what happens, disabled]. */
-import { ORDERS, PRESS, RIDE, HOUSES, TERRACE, STALL, COMB, LOANS, GEAR, PHONE, BOT, FOLK } from "./sim.js?v=77";
-import { WEB, letter } from "./folk.js?v=77";
-import { PLACE } from "./map.js?v=77";
+import { ORDERS, PRESS, RIDE, HOUSES, TERRACE, STALL, COMB, LOANS, GEAR, PHONE, SKY, BOT, FOLK } from "./sim.js?v=78";
+import { WEB, letter } from "./folk.js?v=78";
+import { PLACE } from "./map.js?v=78";
 
 const pick = l => l[Math.floor(Math.random() * l.length)], sum = (l, f) => l.reduce((a, x) => a + f(x), 0), n0 = x => Math.floor(x + .01);
 const NO = ["Not today. Ask me again tomorrow.", "I have a family too, you know.", "Hm. No. But I like that you ask."], YES = ["You bargain like your grandmother. Fine.", "All right. But do not tell the others.", "Because it is you."], WORSE = ["That much? Now I feel insulted. It just got worse for you.", "Ha! For that joke you pay extra."], MAX = ["Lower than this I cannot go. Really.", "This is my last word, for good."], AGAIN = ["We talked about that today. Tomorrow is another day."];
@@ -49,13 +49,13 @@ export function keepers(c) {
   function tools(t) {
     const s = S.s, buy = (txt, x, fn, no) => [`${txt}${i(no || eur(x, 0))}`, () => { fn(); c.sound("buy"); }, !!no || !S.can(x)];
     return [buy(`A shaker${s.combs ? ", one more" : ""}`, COMB, () => { c.ACT.comb(); t.txt = "Hook it on a limb and hold on tight. One picker uses one, or you yourself."; }, s.combs >= 8 ? "you have enough" : ""),
-      ...["nets", "boots"].map(k => buy(GEAR[k].name, GEAR[k].price, () => { S.buyGear(k); t.txt = GEAR[k].text; }, S.owns(k) ? "yours already" : "")), [`A cell phone${i(s.phone ? "yours already" : eur(PHONE, 0))}`, () => { if (!S.buyPhone()) return; c.sound("ring"); t.txt = "The numbers of all your people are in it. Now you can call them from anywhere and give them other work."; }, !!s.phone || !S.can(PHONE)], ["Até logo.", c.bye]];
+      ...["nets", "boots"].map(k => buy(GEAR[k].name, GEAR[k].price, () => { S.buyGear(k); t.txt = GEAR[k].text; }, S.owns(k) ? "yours already" : "")), [`A smartphone${i(s.phone ? "yours already" : eur(PHONE, 0))}`, () => { if (!S.buyPhone()) return; c.sound("ring"); t.txt = "The numbers of all your people are in it. Now you can call them from anywhere and give them other work."; }, !!s.phone || !S.can(PHONE)], ["Até logo.", c.bye]];
   }
   /* the near future, in the city */
   function tech(t) {
     const s = S.s, buy = (txt, x, fn, no) => [`${txt}${i(no || eur(x, 0))}`, () => { fn(); c.sound("award"); }, !!no || !S.can(x)];
     return [...["robot", "drone"].map(k => { const n = S.botsOf(k), d = BOT[k]; return buy(`${d.name}${n ? ", one more" : ""}`, d.price, () => { if (S.buyBot(k)) t.txt = `${d.text} It waits for you behind the shed at your quinta.`; }, n >= d.most ? "you have " + n : ""); }),
-      buy(GEAR.sensors.name, GEAR.sensors.price, () => { S.buyGear("sensors"); t.txt = GEAR.sensors.text; }, S.owns("sensors") ? "yours already" : ""), ["What do they do?", () => { t.txt = `The robot shakes the trees. The drone carries the buckets. The sensors look after the soil. Electricity is ${eur(BOT.robot.power)} a day for a robot and ${eur(BOT.drone.power)} for a drone.`; }], ["See you in the future.", c.bye]];
+      buy(GEAR.sensors.name, GEAR.sensors.price, () => { S.buyGear("sensors"); t.txt = GEAR.sensors.text; }, S.owns("sensors") ? "yours already" : ""), buy("Camera drone", SKY, () => { S.buySky(); t.txt = "You fly it with your smartphone. Press the drone button outside, and you see your whole farm from above. You never have to walk again, if you do not want to."; }, s.sky ? "yours already" : s.phone ? "" : "needs a smartphone"), ["What do they do?", () => { t.txt = `The robot shakes the trees. The carrier drone brings the buckets to the crates. The camera drone carries nothing: it shows you the farm from above. The sensors look after the soil. Electricity is ${eur(BOT.robot.power)} a day for a robot and ${eur(BOT.drone.power)} for a carrier drone.`; }], ["See you in the future.", c.bye]];
   }
   /* the internet café: Vera at the bar, and the computer where you write to WWOOFers */
   function cafe(t) {

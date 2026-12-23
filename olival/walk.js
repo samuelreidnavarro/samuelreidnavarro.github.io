@@ -1,13 +1,13 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.min.js?v=77";
-import * as M from "./people.js?v=77";
-import * as D from "./models.js?v=77";
-import { keepers } from "./npc.js?v=77";
-import { tapper } from "./tap.js?v=77";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, HOLD, holdAt, wallAt, wallFoot } from "./map.js?v=77";
-import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=77";
-import { WEB } from "./folk.js?v=77";
+import * as T from "./three.min.js?v=78";
+import * as M from "./people.js?v=78";
+import * as D from "./models.js?v=78";
+import { keepers } from "./npc.js?v=78";
+import { tapper } from "./tap.js?v=78";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, HOLD, holdAt, wallAt, wallFoot } from "./map.js?v=78";
+import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=78";
+import { WEB } from "./folk.js?v=78";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -433,7 +433,9 @@ export function walker(c) {
   const fingers = new Map(); let gap = 0;
 
   return {
-    get on() { return !!me.on && !me.paused; }, me, start, use, view, mode, tapper: T_, next() { mode(me.tap ? "third" : me.first ? "tap" : "first"); }, call, choose, look, bye, free, mount, get talk() { return talk; }, get near() { return near; }, get more() { return more; }, get ride() { return ridden(); },
+    get on() { return !!me.on && !me.paused; }, me, start, use, view, mode, tapper: T_, next() { mode(me.tap ? "third" : me.first ? "tap" : "first"); }, call,
+    /* the camera drone is in the air (sky.js): you stand where you are and look at your phone, and the picture no longer follows you */
+    aloft(on) { me.sky = on; T_.stop(); this.clear(); free(); me.v = 0; near = more = null; shown = ""; if (on) { W.eye = null; body.visible = true; body.userData.bones[2].scale.setScalar(1); W.size(); W.dirty = true; ui(); } else eye(true); }, choose, look, bye, free, mount, get talk() { return talk; }, get near() { return near; }, get more() { return more; }, get ride() { return ridden(); },
     /* a finger or the mouse on the picture; two fingers come closer or go further away */
     down(e) { fingers.set(e.pointerId, [e.offsetX, e.offsetY]); if (fingers.size > 1) { gap = 0; looking = null; return; } looking = { id: e.pointerId, x: e.offsetX, y: e.offsetY, m: 0, t: e.timeStamp }; },
     move(e) { if (fingers.has(e.pointerId)) fingers.set(e.pointerId, [e.offsetX, e.offsetY]); if (fingers.size > 1) { const [a, b] = [...fingers.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (gap) zoom(gap / d); gap = d; return; } if (!looking || looking.id !== e.pointerId || locked) return; const dx = e.offsetX - looking.x, dy = e.offsetY - looking.y; looking.m += Math.hypot(dx, dy); looking.x = e.offsetX; looking.y = e.offsetY; turn(dx * (touch ? 1.5 : 1.2), dy * (touch ? 1.4 : 1.2)); },
@@ -450,7 +452,7 @@ export function walker(c) {
       if (T_.on) T_.step(dt, talk || me.busy || me.ride || key.w || key.a || key.s || key.d || key.arrowup || key.arrowdown || key.arrowleft || key.arrowright);
       if (me.tap && !talk && !me.ride && !me.busy) { const k = Math.min(1, dt * 4); me.yaw += angle(0 - me.yaw) * k; me.pitch += (PITCH - me.pitch) * k; } else if (me.tap && me.ride) me.pitch += (.26 - me.pitch) * Math.min(1, dt * 4);
       if (me.ride) drive(dt); else { me.ra = undefined; move(dt); me.room = inRoom(); }
-      const rd = ridden(); W.beam(rd ? rd.free.x : me.x, rd ? rd.free.z : me.z, me.a, rd && rd.kind !== "donkey" ? "car" : ""); show(dt); eye(); nearAt -= dt; if (nearAt < 0) { nearAt = .12; near = look(); ui(); }
+      const rd = ridden(); W.beam(rd ? rd.free.x : me.x, rd ? rd.free.z : me.z, me.a, rd && rd.kind !== "donkey" ? "car" : ""); show(dt); if (me.sky) return ui(); eye(); nearAt -= dt; if (nearAt < 0) { nearAt = .12; near = look(); ui(); }
     }
   };
   function zoom(f) { if (me.tap && !me.ride) { me.td = clamp((me.td || (W.w < W.h ? 29 : 21)) * f, 10, 38); return; } me.d = clamp(me.d * f, 2.6, 16); }

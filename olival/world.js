@@ -1,12 +1,12 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.min.js?v=77";
-import * as D from "./models.js?v=77";
-import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, HOLD, holdAt, wallAt, wallFoot, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad } from "./map.js?v=77";
-import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=77";
-import * as M from "./people.js?v=77";
-import { donkey, trot } from "./donkey.js?v=77";
-import { Room, ROOMS } from "./rooms.js?v=77";
-import { BigTree, farTree, N, U } from "./bigtree.js?v=77";
+import * as T from "./three.min.js?v=78";
+import * as D from "./models.js?v=78";
+import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, HOLD, holdAt, wallAt, wallFoot, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad } from "./map.js?v=78";
+import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=78";
+import * as M from "./people.js?v=78";
+import { donkey, trot } from "./donkey.js?v=78";
+import { Room, ROOMS } from "./rooms.js?v=78";
+import { BigTree, farTree, N, U } from "./bigtree.js?v=78";
 const PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = 600; /* olives drawn on a full tree: far away, and within the render distance */
 export const SIGHT = [12, 28, 60, 1e4];
@@ -879,7 +879,7 @@ export class World {
   /* what is under a finger: people and animals first, then trees, then houses and land */
   hit(px, py) {
     const s = this.sim.s; let best = null, bd = 1e9; const test = (x, y, z, r, o, w = 1) => { const q = this.screen(x, y, z); if (!q) return; const m = Math.max(r * this.h / (2 * Math.tan(this.cam.fov * Math.PI / 360) * this.look.d), o.min || 15), d = Math.hypot(q[0] - px, q[1] - py) / m; if (d < 1 && d * w < bd) { bd = d * w; best = o; } };
-    for (const w of s.workers) if (w.st !== "home" && w.st !== "boss" && w.st !== "drive") test(w.x, height(w.x, w.z) + 1.1, w.z, 1.1, { t: "person", id: w.id }, .5); for (const r of s.rides) { const o = this.rides.get(r.id); if (o) test(o.position.x, o.position.y + 1.2, o.position.z, 1.8, { t: "ride", id: r.id }, .6); } for (const c of s.seek) { const o = this.seekers.get(c.id); if (o && o.visible) test(o.position.x, o.position.y + 1.1, o.position.z, 1.2, { t: "seek", id: c.id }, .5); } if (best) return best;
+    for (const w of s.workers) if (w.st !== "home" && w.st !== "boss" && w.st !== "drive") { const o = this.people.get(w.id), p = o && o.visible ? o.position : { x: w.x, y: height(w.x, w.z), z: w.z }; test(p.x, p.y + 1.1, p.z, 1.1, { t: "person", id: w.id, min: 22 }, .5); } for (const r of s.rides) { const o = this.rides.get(r.id); if (o) test(o.position.x, o.position.y + 1.2, o.position.z, 1.8, { t: "ride", id: r.id }, .6); } for (const c of s.seek) { const o = this.seekers.get(c.id); if (o && o.visible) test(o.position.x, o.position.y + 1.1, o.position.z, 1.2, { t: "seek", id: c.id }, .5); } if (best) return best;
     for (const i in s.trees) { const q = this.slots[i], k = this.scale(s.trees[i]); test(q.x, q.y + 2.6 * k, q.z, 2.3 * k, { t: "tree", id: +i, min: 11 }); } if (best) return best;
     const G = this.under(px, py); if (!G) return null; const [x, z] = G; const near = (p, r) => Math.hypot(x - p[0], z - p[1]) < r;
     if (x > TER.x0 - 3 && x < LANE - 2.5) { const u = (TER.z - (z - bend(x))) / TER.step, ro = Math.floor(u); let k = ro; if (k >= 0 && k < TER.n) { k = level(k); if (!s.terr.includes(k)) return { t: "terrace", id: k }; let b = -1, d = 4.2; for (let i = k * TER.per; i < (k + 1) * TER.per; i++) { const q = this.slots[i], e = Math.hypot(q.x - x, q.z - z); if (!s.trees[i] && e < d) { d = e; b = i; } } return b >= 0 ? { t: "slot", id: b } : null; } }

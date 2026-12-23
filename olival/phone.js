@@ -1,8 +1,8 @@
-/* Olival: the cell phone. With it you call people, share out the work and see your vehicles from wherever you are.
+/* Olival: the smartphone. With it you call people, share out the work and see your vehicles from wherever you are.
    Calling somebody opens the same talk as standing in front of them (walk.js), so every button lies in its usual place. */
-import { JOBS, LINE, RIDE } from "./sim.js?v=77";
+import { JOBS, LINE, RIDE } from "./sim.js?v=78";
 
-const TABS = { crew: "People", jobs: "Jobs", farm: "Vehicles" };
+const TABS = { all: "Farm", crew: "People", jobs: "Jobs", farm: "Vehicles" };
 export function phone(c) {
   const { S, $, play, face, ridePic, doing, riding, esc, call, hhmm, blocked } = c, el = $("phone"), btn = $("pb"), badge = btn.querySelector("b");
   let open = false, tab = "crew", job = "pick", second = 0, shown = "", down = false;
@@ -10,6 +10,7 @@ export function phone(c) {
   const dots = (w, j) => { const n = Math.round(w.skill[JOBS[j].skill]); return `<i class="dots">${"●".repeat(n)}${"○".repeat(5 - n)}</i>`; };
   const does = w => w.auto ? `Auto<small>now ${JOBS[w.job].name.toLowerCase()}</small>` : `${JOBS[S.first(w)].name}${w.also ? `<small>then ${JOBS[w.also].name.toLowerCase()}</small>` : ""}`;
   const PAGE = {
+    all: () => c.view.overview(c.day()),
     crew() {
       const l = crew(), n = l.filter(waits).length, idle = l.filter(w => waits(w) && !w.auto && w.st !== "nap").length;
       return `<p>${n ? `${n} of ${l.length} ${n === 1 ? "has" : "have"} nothing to do right now.` : "Tap somebody to call them."}</p>${idle ? `<button class="btn wide" data-p="find:0">Set ${idle === 1 ? "this one" : `these ${idle}`} to Auto<small>They find useful work alone</small></button>` : ""}` + l.map(w => `<button class="pr" data-p="call:${w.id}"><img src="${face(w)}" alt=""><span><b>${esc(w.name)}</b><small data-now="${w.id}" class="${waits(w) ? "bad" : ""}"></small></span><em>${does(w)}</em></button>`).join("");
@@ -33,6 +34,7 @@ export function phone(c) {
   };
   /* what somebody does right now changes all the time: only that text is renewed, so that a button never disappears under the finger */
   function live() {
+    c.view.live(el);
     for (const n of el.querySelectorAll("[data-now]")) { const w = S.s.workers.find(w => w.id === +n.dataset.now), t = w ? doing(w) : ""; if (n.textContent !== t) n.textContent = t; }
     for (const n of el.querySelectorAll("[data-ride]")) { const r = S.s.rides.find(r => r.id === +n.dataset.ride), t = r ? riding(r) : ""; if (n.textContent !== t) n.textContent = t; }
     const k = el.querySelector(".pt"); if (k) k.textContent = hhmm(S.hour - S.hour % (1 / 6));
