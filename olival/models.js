@@ -1,7 +1,7 @@
 /* Olival: every model, built from simple shapes with a colour on each. What it is made of (plaster, tiles, wood, stone, leaves) comes from real.js. */
-import * as T from "./three.full.js?v=128";
-import { TX, ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=128";
-import { h2, height, bend, TER, wallTop } from "./map.js?v=128";
+import * as T from "./three.full.js?v=129";
+import { TX, ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=129";
+import { h2, height, bend, TER, wallTop } from "./map.js?v=129";
 
 /* ---- a surface for everything. The graphics card finds out from the place on the object, its colour and its slope what it is made of, and lays the pictures of real.js over it.
    kind 0: things (plaster, tiles, wood, metal, leaves), 1: the ground, 2: rock, 3: clothes and skin, 4: roads (asphalt of the yards), 5: bark, 6: the valley road and the farm track, 7: slabs of schist, 8: painted metal ---- */
@@ -110,7 +110,7 @@ export function textured(m, kind) {
     s.vertexShader = (leaves ? LEAFV + "\n" : "") + s.vertexShader.replace("void main() {", "varying vec3 sP; varying vec3 sN;\nvoid main() {\n sP = position; sN = normal;" + (leaves ? " vLeaf = leaf;" : ""));
     /* the ends of leaves tremble a little */ if (leaves) s.vertexShader = s.vertexShader.replace("#include <defaultnormal_vertex>", "#include <defaultnormal_vertex>");
     s.fragmentShader = LISTEN(s.fragmentShader).replace("void main() {", (leaves ? LEAFF : "") + "\nbool isLeaf = false;\n" + SURFACE.replace("varying vec3 sP;", "#define CONTOUR " + CONTOUR.toFixed(1) + "\nvarying vec3 sP;") + KIND[kind] + "\n  return c*clamp(k,.3,1.6);\n}\nvoid main() {")
-      .replace("#include <color_fragment>", "#include <color_fragment>\n" + (leaves ? " isLeaf = vLeaf.z > .5; if( isLeaf ) { vec4 lf = leafy(); /* the rim of a leaf is smoothed too (alphaToCoverage) */ float rim = clamp( ( lf.a - .45 ) / max( fwidth( lf.a ), 1e-3 ) + .5, 0., 1. ); if( rim <= 0. ) discard; diffuseColor.a = rim; diffuseColor.rgb *= lf.rgb * ( vLeaf.z < 1.5 ? 2.1 : abs( vLeaf.z - 5. ) < .5 ? 1.35 : 3. ); rR = .62; rA = .8; } else" : "") + " diffuseColor.rgb = surface(diffuseColor.rgb);"); if (leaves) s.fragmentShader = s.fragmentShader.replace("#include <normal_fragment_begin>", "#include <normal_fragment_begin>\n if( isLeaf ) normal = normalize( vNormal );"); };
+      .replace("#include <color_fragment>", "#include <color_fragment>\n" + (leaves ? " isLeaf = vLeaf.z > .5; if( isLeaf ) { vec4 lf = leafy(); /* the rim of a leaf is smoothed too (alphaToCoverage) */ float rim = clamp( ( lf.a - .45 ) / max( fwidth( lf.a ), 1e-3 ) + .5, 0., 1. ); if( rim <= 0. ) discard; diffuseColor.a = rim; diffuseColor.rgb *= lf.rgb * ( vLeaf.z < 1.5 ? 2.1 : abs( vLeaf.z - 5. ) < .5 ? 1.35 : 3. ); rR = .62; rA = .8; } else" : "") + " diffuseColor.rgb = surface(diffuseColor.rgb);"); if (leaves) s.fragmentShader = s.fragmentShader.replace("#include <normal_fragment_begin>", "#include <normal_fragment_begin>\n if( isLeaf ) normal = normalize( vNormal );").replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\n if( isLeaf ) { /* leaves stand every way: no mirror for the low sun behind them */ material.specularColor *= .4; material.specularF90 = .1; }"); };
   if (kind === 1) { const go = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { go(s, r); s.vertexShader = "attribute float grove; varying float sG;\n" + s.vertexShader.replace("sP = position;", "sP = position; sG = grove;"); s.fragmentShader = "varying float sG;\n" + s.fragmentShader; }; }
   if (kind === 6) { const go = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { go(s, r); s.uniforms.uVerge = VERGE; s.uniforms.uGrass = { value: 1 }; s.vertexShader = "attribute vec4 lane; varying vec4 sR;\n" + s.vertexShader.replace("sP = position;", "sP = position; sR = lane;"); s.fragmentShader = "varying vec4 sR; uniform vec3 uVerge; uniform float uGrass;\n" + s.fragmentShader; }; }
   const key = m.customProgramCacheKey ? m.customProgramCacheKey.bind(m) : () => ""; m.customProgramCacheKey = () => key() + "|surface" + kind; return m;
@@ -172,7 +172,41 @@ export function wallFace() {
 }
 export const ink = new T.MeshBasicMaterial({ color: 0x241d19, side: T.BackSide });
 ink.color.setHex(0x3a2c2a); ink.visible = false; /* the ink line is switched off: the light parts things from each other */
-export const glow = new T.MeshStandardMaterial({ color: 0x10161b, roughness: .06, metalness: 0, emissive: 0xffb860, emissiveIntensity: 0 });   /* windows: glass that mirrors the sky by day, warm light at night */
+/* windows. The pane sits back in the wall, has a wooden frame with bars, and behind it a dark room with curtains, lace or a blind. Glass mirrors the sky by day; in the evening about half of them are lit.
+   Everything is worked out in the shader from pane (place on the pane and its half size, in metres) and pid (its number), see glazed() */
+export const glow = new T.MeshStandardMaterial({ color: 0xffffff, roughness: .06, metalness: 0, emissive: 0xffb860, emissiveIntensity: 0 });
+glow.onBeforeCompile = s => {
+  s.vertexShader = "attribute vec4 pane; attribute float pid; varying vec4 vPane; varying float vPid; varying vec3 vWp, vWn;\n" + s.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vPane = pane; vPid = pid; vWp = ( modelMatrix * vec4( position, 1. ) ).xyz; vWn = mat3( modelMatrix ) * normal;");
+  s.fragmentShader = `varying vec4 vPane; varying float vPid; varying vec3 vWp, vWn; float wR, wG, wE; float wh( float a ) { return fract( sin( floor( vPid * 7. + .5 ) * 1.8557 + a * 78.233 ) * 43758.5453 ); }
+vec3 paneC() {
+  vec3 V = normalize( vWp - cameraPosition ), n = normalize( vWn ), t = normalize( cross( vec3( 0., 1., 0. ), n ) + 1e-5 ); vec2 h = vPane.zw, dv = vec2( dot( V, t ), V.y ) / max( .18, -dot( V, n ) ), q = vPane.xy + dv * .07, px = fwidth( vPane.xy ) + 1e-4; wR = .9; wG = 0.; wE = 0.;
+  if( abs( n.y ) > .5 ) return vec3( .5, .47, .4 );
+  vec2 o = abs( q ) - h; float out_ = max( o.x, o.y ); vec3 niche = vec3( .60, .56, .48 ) * ( q.y > h.y ? .35 : .62 );
+  /* frame and bars */
+  float rows = max( 1., floor( h.y * 2. / .40 + .5 ) ), row = h.y * 2. / rows, by = abs( mod( q.y + h.y + row * .5, row ) - row * .5 ), bx = h.x > .2 ? abs( q.x ) : 9.; if( h.x > .75 ) bx = min( bx, abs( abs( q.x ) - h.x * .5 ) );
+  float w = max( px.x, px.y ), f = max( smoothstep( .055 + w, .055 - w, -out_ ), max( smoothstep( .026 + px.x, .026 - px.x, bx ) , smoothstep( .014 + px.y, .014 - px.y, by ) ) );
+  /* behind the glass */
+  float r = wh( 1. ), a = 0.; vec2 c = vPane.xy + dv * .19, d = vPane.xy + dv * 2.4; vec3 room = vec3( .040, .033, .026 ) * ( .5 + .9 * smoothstep( -1.4, .6, d.y ) ) + vec3( .05, .042, .03 ) * smoothstep( .08, .0, abs( abs( d.x - ( wh( 3. ) - .5 ) * 1.6 ) - .3 ) - .02 ) * step( abs( d.y - .1 ), .32 ), cl = vec3( .74, .70, .62 );
+  float fold = .5 + .5 * sin( c.x * 62. + 2.4 * sin( c.x * 19. + vPid ) + c.y * 1.5 ); fold = mix( .6, fold, smoothstep( .10, .02, px.x ) );
+  if( r < .34 ) { float open_ = h.x * ( .42 + .22 * wh( 2. ) + .10 * cos( c.y * 2.6 + .4 ) ); a = smoothstep( open_ - .02, open_ + .02, abs( c.x ) ); cl = mix( vec3( .66, .58, .44 ), wh( 4. ) < .4 ? vec3( .50, .20, .14 ) : vec3( .72, .68, .58 ), .8 ); }
+  else if( r < .62 ) { a = .80 * step( c.y, wh( 5. ) < .5 ? h.y : -.02 * h.y ) + .12 * sin( c.x * 190. ) * sin( c.y * 190. ) * smoothstep( .012, .004, px.x ); }
+  else if( r < .78 ) { a = step( h.y * ( .75 - 1.3 * wh( 6. ) ), c.y ); fold = .75 + .25 * smoothstep( .3, .5, abs( fract( c.y * 22. ) - .5 ) ); cl = vec3( .62, .56, .44 ); }
+  vec3 g = mix( room, cl * ( .30 + .50 * fold ) * .62, clamp( a, 0., 1. ) ); g *= 1. - .45 * smoothstep( .10, .0, h.y - q.y );
+  wR = mix( .045, .55, f ); wG = 1. - f; wE = ( 1. - f ) * mix( .55, .35 + .65 * fold, clamp( a, 0., 1. ) );
+  g = mix( g, vec3( .72, .69, .62 ), f ); float ni = smoothstep( -w, w, out_ ); wR = mix( wR, .9, ni ); wG *= 1. - ni; wE *= 1. - ni; return mix( g, niche, ni ); }
+` + s.fragmentShader.replace("#include <color_fragment>", "#include <color_fragment>\n diffuseColor.rgb = paneC();").replace("#include <roughnessmap_fragment>", "float roughnessFactor = wR;")
+    /* old glass is never quite flat */
+    .replace("#include <normal_fragment_begin>", "#include <normal_fragment_begin>\n normal = normalize( normal + wG * .035 * vec3( wh( 7. ) - .5 + .5 * sin( vPane.x * 9. + vPid ), wh( 8. ) - .5 + .5 * sin( vPane.y * 7. + vPid * 2. ), 0. ) );")
+    .replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\n material.specularColor = mix( material.specularColor, vec3( .11 ), wG );")
+    /* warm lamps are not on in every room; daylight seen from inside is everywhere */
+    .replace("#include <emissivemap_fragment>", "totalEmissiveRadiance *= wE * ( emissive.r > emissive.b ? step( wh( 9. ), .55 ) * ( .7 + .6 * wh( 10. ) ) : 1. );");
+};
+/* the shape of a pile of boxes that are window panes, with what the glass needs to know */
+export function glazed(pile) {
+  const g = pile.geo(), p = g.attributes.position, n = g.attributes.normal, N0 = p.count, P = new Float32Array(N0 * 4), I = new Float32Array(N0);
+  for (let i = 0; i + 5 < N0; i += 6) { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; const a = n.getZ(i), b = -n.getX(i), u = j => p.getX(j) * a + p.getZ(j) * b; for (let j = i; j < i + 6; j++) { const q = u(j), y = p.getY(j); x0 = Math.min(x0, q); x1 = Math.max(x1, q); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } const id = (Math.floor(i / 36) * 37 % 997) / 7 + 1; for (let j = i; j < i + 6; j++) { P[j * 4] = u(j) - (x0 + x1) / 2; P[j * 4 + 1] = p.getY(j) - (y0 + y1) / 2; P[j * 4 + 2] = (x1 - x0) / 2; P[j * 4 + 3] = (y1 - y0) / 2; I[j] = id; } }
+  g.setAttribute("pane", new T.BufferAttribute(P, 4)); g.setAttribute("pid", new T.BufferAttribute(I, 1)); return g;
+}
 export const lamp = new T.MeshBasicMaterial({ color: 0xffe9a6 });   /* headlights: soft cream by day, bright warm glow at night */
 export const tail = new T.MeshBasicMaterial({ color: 0xa82e24 });   /* taillights: dark red by day, glowing ruby at night */
 const C = new T.Color(), C1 = new T.Color(), H1 = {}, M = new T.Matrix4(), N = new T.Matrix4(), V = new T.Vector3(), V1 = new T.Vector3(), V2 = new T.Vector3(), V3 = new T.Vector3(), E = new T.Euler();
@@ -618,7 +652,7 @@ export class Town { /* gathers walls and windows; windows light up at night */
     if (o.chimney !== 0) a.box(.54, 1.35, .54, wall, w * .28, h + rh * .88, -d * .12).box(.68, .12, .68, roofCol, w * .28, h + rh * .88 + .7, -d * .12).cyl(.1, .12, .26, 6, "#b45836", w * .28, h + rh * .88 + .86, -d * .12);
     return a;
   }
-  meshes(line = .06, wide) { const g = new T.Group(); g.add(wide ? spread(this.a, line) : mesh(this.a, line)); if (this.w.p.length) g.add(new T.Mesh(this.w.geo(), glow)); return g; }
+  meshes(line = .06, wide) { const g = new T.Group(); g.add(wide ? spread(this.a, line) : mesh(this.a, line)); if (this.w.p.length) g.add(new T.Mesh(glazed(this.w), glow)); return g; }
 }
 export function quinta() {
   const t = new Town(), a = t.a; a.at(-1.1, 0, 0);
@@ -681,8 +715,8 @@ export function pine(p, x, y, z, s) {
   /* a stone pine: bare leaning trunk, a few limbs, a wide flat crown */
   const id = lot(x, z), r = i => h2(i, id + 11), lean = (r(1) - .5) * .5 * s, le2 = (r(2) - .5) * .5 * s, H = (3.4 + 1.3 * r(3)) * s, B = "#6f5845", seg = (a, b, r0, r1) => { const d = V1.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]), l = d.length(), g = new T.CylinderGeometry(r1, r0, l * 1.03, 6, 1, true); g.applyQuaternion(new T.Quaternion().setFromUnitVectors(V2.set(0, 1, 0), d.normalize())); p.add(g, B, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); };
   const at = f => [x + lean * f * f, y - .2 + H * f, z + le2 * f * f]; for (let i = 0; i < 4; i++) seg(at(i / 4), at((i + 1) / 4), (.21 - .03 * i) * s, (.18 - .03 * i) * s); const t = at(.86), n = 5; const top = at(1);
-  for (let i = 0; i < n; i++) { const a = i / n * 6.283 + r(4) * 6, d = (1.15 + .5 * r(i + 20)) * s, e = [t[0] + Math.cos(a) * d, top[1] + (.25 + .3 * r(i + 30)) * s, t[2] + Math.sin(a) * d]; seg(t, e, .075 * s, .04 * s); p.crown(LEAF.pine, ["#5c6f3e", "#54663a", "#677845"][i % 3], e[0], e[1] + .1 * s, e[2], 1.05 * s, .55 * s, 1.05 * s, 34, .95 * s, -.3, id + i); }
-  p.crown(LEAF.pine, "#667846", top[0], top[1] + .5 * s, top[2], 1.25 * s, .6 * s, 1.25 * s, 44, 1 * s, -.2, id + 9);
+  for (let i = 0; i < n; i++) { const a = i / n * 6.283 + r(4) * 6, d = (1.15 + .5 * r(i + 20)) * s, e = [t[0] + Math.cos(a) * d, top[1] + (.25 + .3 * r(i + 30)) * s, t[2] + Math.sin(a) * d]; seg(t, e, .075 * s, .04 * s); p.crown(LEAF.pine, ["#5f6a48", "#576244", "#687250"][i % 3], e[0], e[1] + .1 * s, e[2], 1.05 * s, .55 * s, 1.05 * s, 34, .95 * s, -.3, id + i); }
+  p.crown(LEAF.pine, "#67714e", top[0], top[1] + .5 * s, top[2], 1.25 * s, .6 * s, 1.25 * s, 44, 1 * s, -.2, id + 9);
 }
 /* a bush, or the crown of a small tree when it hangs higher */
 export function bush(p, x, y, z, s, c) { const id = lot(x, z); p.crown(id % 3 ? LEAF.shrub : LEAF.broad, c, x, y + .42 * s, z, .72 * s, .55 * s, .72 * s, 46, .62 * s, -.45, id); }
