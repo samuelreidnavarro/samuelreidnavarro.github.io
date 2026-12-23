@@ -1,6 +1,6 @@
 /* Olival: every model, built from simple shapes with a colour on each. Drawn with three flat tones and an ink line. */
-import * as T from "./three.min.js?v=88";
-import { h2, height, bend, TER, wallTop } from "./map.js?v=88";
+import * as T from "./three.min.js?v=89";
+import { h2, height, bend, TER, wallTop } from "./map.js?v=89";
 
 /* ---- the light of a picture book: one clear edge between light and shade, soft enough to stay smooth in every pixel, blue in the shade, and full colours.
    steps: how light falls from the shaded side (left) to the sunny side (right). The two pieces of three.js below colour it, for everything at once ---- */

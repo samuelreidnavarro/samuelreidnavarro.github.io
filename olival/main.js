@@ -1,22 +1,22 @@
 /* Olival: the clock, the fingers and the panels. The farm is in sim.js, the picture in world.js. */
-import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB, STAMINA, BOT } from "./sim.js?v=88";
-import { World } from "./world.js?v=88";
-import { TER, PLACE, STOP, VIL, level, slot, height, riverAt, inCity, inWest, along, onRoad, LANE, LAND, newLand } from "./map.js?v=88";
-import { U } from "./bigtree.js?v=88";
-import * as M from "./people.js?v=88";
-import { donkey } from "./donkey.js?v=88";
-import * as D from "./models.js?v=88";
-import * as T from "./three.min.js?v=88";
-import { walker, moodWord } from "./walk.js?v=88";
-import { chart, NAMES } from "./chart.js?v=88";
-import { phone } from "./phone.js?v=88";
-import { report } from "./report.js?v=88";
-import { sky } from "./sky.js?v=88";
-import { pressing, selling } from "./games.js?v=88";
+import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB, STAMINA, BOT } from "./sim.js?v=89";
+import { World } from "./world.js?v=89";
+import { TER, PLACE, STOP, VIL, level, slot, height, riverAt, inCity, inWest, along, onRoad, LANE, LAND, newLand } from "./map.js?v=89";
+import { U } from "./bigtree.js?v=89";
+import * as M from "./people.js?v=89";
+import { donkey } from "./donkey.js?v=89";
+import * as D from "./models.js?v=89";
+import * as T from "./three.min.js?v=89";
+import { walker, moodWord } from "./walk.js?v=89";
+import { chart, NAMES } from "./chart.js?v=89";
+import { phone } from "./phone.js?v=89";
+import { report } from "./report.js?v=89";
+import { sky } from "./sky.js?v=89";
+import { pressing, selling } from "./games.js?v=89";
 
-import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=88";
+import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=89";
 
-import * as cloud from "./cloud.js?v=88";
+import * as cloud from "./cloud.js?v=89";
 /* two farms: the free one, and the story of João Ribeiro */ const FARM = slotNow();
 const $ = id => document.getElementById(id), KEY = holdOf(FARM), eur = (x, d) => { const a = Math.abs(x), n = d === undefined ? (a < 100 ? 2 : 0) : d; return (x < 0 ? "−" : "") + "€" + a.toLocaleString("en", { minimumFractionDigits: n, maximumFractionDigits: n }); }, kg = x => Math.round(x) + " kg", li = x => (x < 10 ? x.toFixed(1) : Math.round(x)) + " L", pc = x => Math.round(x * 100) + "%", esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
 await cloud.begin(); /* with a code the farm may come from another device */
@@ -72,7 +72,7 @@ const PANEL = {
     return h + `<h3>Selling</h3>${sl("price", "Price of a bottle on the square")}<p class="q">Share of the oil that goes to each:</p>${sl("market", "The square")}${sl("super", "Supermarket")}${sl("city", "City")}`;
   },
   look() {
-    return `<h3>Farm</h3><div class="seg">${[["story", "Story"], ["free", "Free farm"]].map(([id, n]) => `<button data-a="farm:${id}" class="${FARM === id ? "on" : ""}">${n}</button>`).join("")}</div><p class="q">${FARM === "story" ? "You play the story of João Ribeiro. The free farm is another farm without a story." : "This is your farm without a story. The story of João Ribeiro has a farm of its own."} Both are saved.</p>${story && story.on ? act("skiptale", "Skip the childhood", false, "quiet") : `<h3>Valley</h3>${act("valley:new", "Move this farm to a new valley", false, "quiet")}${LAND ? act("valley:0", "Move it to the first valley", false, "quiet") : ""}<p class="q">Every new farm gets a valley of its own. If you move this one, your trees, people, vehicles and money come along.</p>`}${cloud.page(act)}<h3>How you play</h3><div class="seg four">${Object.entries(walk.MODES).map(([id, n]) => `<button data-a="control:${id}" class="${walk.way === id ? "on" : ""}">${n}</button>`).join("")}</div><p class="q">${{ tap: "Tap a place to walk there, tap twice to run. Tap somebody or something to go there and use it.", hold: "Keep your finger or the mouse button down and you go that way: near you walk, further away you run. A vehicle drives towards it too, and backward when you hold just behind it. Tap somebody or something to go there and use it." }[walk.way] || "Walk with the stick and look around with your finger, or use W A S D and the mouse."}${walk.me.tap ? " Pinch or scroll to come closer. On the map, tap a place to walk all the way." : ""} You can also change this by tapping your money at the top.</p>`;
+    return `<h3>Farm</h3>${act("newgame", "New game")}<div class="seg">${[["story", "Story"], ["free", "Free farm"]].map(([id, n]) => `<button data-a="farm:${id}" class="${FARM === id ? "on" : ""}">${n}</button>`).join("")}</div><p class="q">${FARM === "story" ? "You play the story of João Ribeiro. The free farm is another farm without a story." : "This is your farm without a story. The story of João Ribeiro has a farm of its own."} Both are saved.</p>${story && story.on ? act("skiptale", "Skip the childhood", false, "quiet") : `<h3>Valley</h3>${act("valley:new", "Move this farm to a new valley", false, "quiet")}${LAND ? act("valley:0", "Move it to the first valley", false, "quiet") : ""}<p class="q">Every new farm gets a valley of its own. If you move this one, your trees, people, vehicles and money come along.</p>`}${cloud.page(act)}<h3>How you play</h3><div class="seg four">${Object.entries(walk.MODES).map(([id, n]) => `<button data-a="control:${id}" class="${walk.way === id ? "on" : ""}">${n}</button>`).join("")}</div><p class="q">${{ tap: "Tap a place to walk there, tap twice to run. Tap somebody or something to go there and use it.", hold: "Keep your finger or the mouse button down and you go that way: near you walk, further away you run. A vehicle drives towards it too, and backward when you hold just behind it. Tap somebody or something to go there and use it." }[walk.way] || "Walk with the stick and look around with your finger, or use W A S D and the mouse."}${walk.me.tap ? " Pinch or scroll to come closer. On the map, tap a place to walk all the way." : ""} You can also change this by tapping your money at the top.</p>`;
   },
   people() {
     const s = S.s, b = S.beds(), f = S.family(); let h = `<p class="q">${s.workers.length} people, ${eur(s.workers.reduce((a, w) => a + S.wage(w), 0), 0)} a day. ${b[0]} of ${b[1]} beds for WWOOFers are taken.${s.coming.length ? ` On the way: ${s.coming.map(p => `${esc(p.name)} from ${esc(p.from)}`).join(", ")}.` : ""}</p>`;
@@ -90,7 +90,7 @@ const PANEL = {
     const c = S.litreCost(), pr = s.set.price; if (c) h += `<h3>One bottle</h3><div class="ln"><span>Costs you</span>${bar(c / Math.max(pr, c), "out")}<b>${eur(c)}</b></div><div class="ln"><span>On the square</span>${bar(pr / Math.max(pr, c), "in")}<b>${eur(pr)}</b></div><div class="ln"><span>Supermarket</span>${bar(S.bulk("super") / Math.max(pr, c), "in")}<b>${eur(S.bulk("super"))}</b></div><div class="ln"><span>City</span>${bar(S.bulk("city") / Math.max(pr, c), "in")}<b>${eur(S.bulk("city"))}</b></div>`; if (o.cut > .05) h += `<p class="q">${PRESS[s.set.press].short === "Own press" ? "The press" : "The " + PRESS[s.set.press].short.toLowerCase()} kept ${(o.cut / d).toFixed(1)} L ${today ? "today" : "a day"}, worth about ${eur(o.cut / d * S.bulk("super"))}.</p>`;
     const l = S.dailyCosts(); h += `<h3>What you pay every day<b>${eur(l.reduce((a, q) => a + q.x, 0))}</b></h3>` + l.map(q => `<div class="ln wide"><span>${esc(q.name)}<small>${esc(q.n)}</small></span><b>${eur(q.x)}</b></div>`).join("");
     const g = s.books.slice(-15, -1).map(b => sum(b.in) - sum(b.out)); if (g.length > 2) { const m = Math.max(...g.map(Math.abs), 1); h += `<h3>Left over, day by day</h3><div class="days">${g.map((x, i) => `<i class="${x < 0 ? "neg" : ""}" style="--h:${Math.abs(x) / m}" title="${eur(x, 0)}"></i>`).join("")}</div>`; }
-    return h + `<p class="q">${Math.round(s.st.kg).toLocaleString("en")} kg picked and ${Math.round(s.st.sold).toLocaleString("en")} bottles sold since the beginning.</p>${act("reset", "Start a new farm", false, "quiet")}`;
+    return h + `<p class="q">${Math.round(s.st.kg).toLocaleString("en")} kg picked and ${Math.round(s.st.sold).toLocaleString("en")} bottles sold since the beginning.</p>${act("newgame", "New game", false, "quiet")}`;
   }
 };
 const stats = c => `<span class="st">${Object.keys(SKILL).map(k => `<u>${SKILL[k]}<i style="--n:${c.skill[k]}"></i></u>`).join("")}</span>`;
@@ -139,7 +139,7 @@ const ACT = {
   control: k => { walk.mode(k); drawn.sheet = ""; ui(true); play("up"); }, call: id => cell.call(+id), tab: k => tab(k), shut: () => tab(""), close: () => pickOut(null), book: k => { bookDay = k; ui(true); }, buypress: () => { if (done(S.buyPress())) { say("Your press stands. You can press there yourself, or let somebody do it."); pickOut(null); map.shoot(); } }, kid: () => done(!!S.haveKid(), "award"),
   plantat: i => { if (done(S.plant(+i))) { W.shake[i] = 1; play("up"); } }, askfell: () => { if (sel) { sel.ask = 1; pickOut(sel); } }, spare: () => { if (sel) { sel.ask = 0; pickOut(sel); } }, fell: i => { done(S.fell(+i), "branch"); pickOut(null); }, terrace: k => { if (done(S.buyTerrace(+k))) { W.paint(); map.shoot(); pickOut(null); } }, house: k => done(S.buyHouse(k)), extra: k => done(S.extra(k)), see: (t, id) => pickOut({ t, id: +id }), join: (k, i) => { pickOut(null); above.show(false); walk.play(k, i); },
   find: (t, id) => { tab(""); cell.show(false); pickOut(null); if (above.on) { const o = { t, id: t === "place" ? id : +id }, p = where(o); if (p) { above.to(p[0], p[1]); if (t !== "place") pickOut(o); } return; } way = null; find = { t, id: t === "place" ? id : +id }; map.show(true); }, comb: () => { if (done(S.buyComb()) && join) joinUI(); }, speed: n => { speed = +n; ui(true); }, order: () => unfold("order"), goal: () => unfold("goal"), hag: (a, v) => join && join.act && join.act(a, v),
-  reset: b => { if (Date.now() - sure > 4000) { sure = Date.now(); say("Press it once more to lose this farm and start again."); return; } cloud.leave(); localStorage.removeItem(KEY); gone = true; location.reload(); }
+  newgame: () => { folded(true); if (join || resting) return; cloud.fresh(() => { save(); return S.save(); }); }
 }; let gone = false; cloud.onStop(() => { save(); gone = true; });
 ACT.code = async (k, i) => { await cloud.press(k, i, () => { save(); return S.save(); }, say); drawn.sheet = ""; ui(true); };
 $("game").addEventListener("click", e => { const b = e.target.closest("[data-a]"); if (!b || b.disabled) return; if (sound) snd.wake(); const [k, ...a] = b.dataset.a.split(":"); ACT[k](...a); });

@@ -1,8 +1,8 @@
 /* Olival: the same farm on several devices. The game always saves on the device first; with a code it also sends the save online (cloud/worker.js).
    One open page at a time plays a farm. When another device opens it, this one stops and offers to take it back.
    Nothing is ever thrown away: a farm that gives way to another one is put aside on the device (`kept`). */
-import { DAY } from "./sim.js?v=88";
-import { slotNow, holdOf, swapTo } from "./story.js?v=88";
+import { DAY } from "./sim.js?v=89";
+import { slotNow, holdOf, swapTo } from "./story.js?v=89";
 
 const HOME = location.hostname === "localhost" ? "http://localhost:8787" : "";
 export const ready = !!HOME;
@@ -34,9 +34,9 @@ function open(title, html, on = {}) {
 const btn = (k, t, c = "") => `<button class="btn ${c}" data-c="${k}">${t}</button>`;
 
 /* ---- farms put aside ---- */
-function aside(text, auto, from = link) { const o = parse(text); if (!o) return; let l = read(KEPT, []); if (auto) l = l.filter(k => !k.auto); l.unshift({ save: text, when: Date.now(), code: from ? from.code : "", auto: auto ? 1 : 0 }); l = l.slice(0, 4); for (;;) { try { write(KEPT, l); return; } catch (e) { if (l.length < 2) throw e; l.pop(); } } }
+function aside(text, auto, from = link) { const o = parse(text); if (!o) return; let l = read(KEPT, []); if (auto) l = l.filter(k => !k.auto); l.unshift({ save: text, when: Date.now(), code: from ? from.code : "", link: from, auto: auto ? 1 : 0 }); l = l.slice(0, 20); for (;;) { try { write(KEPT, l); return; } catch (e) { if (l.length < 2) throw e; l.pop(); } } }
 function back(i) {
-  const k = read(KEPT, [])[i]; if (!k) return; const go = () => { const f = kind(parse(k.save)); stop(); let to = read(linkOf(f), null); aside(localStorage.getItem(holdOf(f)), 0, to); localStorage.setItem(holdOf(f), k.save); if (!to || to.code !== k.code) to = k.code ? { code: k.code, at: "", sent: [] } : null; if (to) { to.un = SMALL + 1; to.copy = 1; } write(linkOf(f), to); swapTo(f); location.reload(); };
+  const k = read(KEPT, [])[i]; if (!k) return; const go = () => { const f = kind(parse(k.save)); stop(); link = null; let to = read(linkOf(f), null); aside(localStorage.getItem(holdOf(f)), 0, to); localStorage.setItem(holdOf(f), k.save); /* it is on the farm again, so not in the list any more */ write(KEPT, read(KEPT, []).filter(o => o.when !== k.when || o.save !== k.save)); if ((!to || to.code !== k.code) && k.link) to = k.link; /* left by a new game: it goes on where it was */ else { if (!to || to.code !== k.code) to = k.code ? { code: k.code, at: "", sent: [] } : null; if (to) { to.un = SMALL + 1; to.copy = 1; } } write(linkOf(f), to); swapTo(f); location.reload(); };
   open("Bring this farm back?", `<p>${tell(parse(k.save))}. The ${parse(k.save).story ? "story" : "farm"} on this device is put aside.</p><div class="row2">${btn("yes", "Bring back")}${btn("no", "Cancel", "quiet")}</div>`, { yes: go, no: shut });
 }
 
@@ -80,13 +80,19 @@ export async function saved(text) {
 document.addEventListener("visibilitychange", async () => {
   if (document.hidden || !HOME || !link || !seat || off || halted) return; try { const a = await ask("/look", { code: link.code }); if (a.dev === dev || !seat || halted) return; if (a.now - a.at < 45000) taken(); else { stop(); location.reload(); } } catch (e) { /* the next save finds out */ }
 });
-export function leave() { if (link) aside(localStorage.getItem(KEY)); link = null; seat = false; keep(); }
+/* a new game: the player picks the story or a free farm. The farm it takes the place of is put aside together with its code, the new one has no code yet */
+const untouched = o => o.story ? o.story.on && !o.story.i : !o.st.kg && o.money === 600 && o.workers.length === 3;
+export function fresh(now) {
+  now(); const old = f => localStorage.getItem(holdOf(f)), note = f => { const o = parse(old(f)); return o && !untouched(o) ? `Your current one (${tell(o).replace("Story, ", "")}) is put aside.` : ""; };
+  const go = f => { const t = old(f), o = parse(t); try { if (t && !(o && untouched(o))) { if (o) aside(t, 0, read(linkOf(f), null)); else broken(t); } } catch (e) { return open("New game", `<p>There is no room on this device to put your farm aside, so nothing was changed.</p>${btn("no", "Go on with my farm")}`, { no: shut }); } stop(); link = null; localStorage.removeItem(holdOf(f)); write(linkOf(f), null); swapTo(f); location.reload(); };
+  open("New game", `<p>No farm is lost. You can bring a farm that is put aside back in Settings.</p>${btn("story", `Story<small>João's childhood, then his farm. ${note("story")}</small>`)}${btn("free", `Free farm<small>A farm without a story, in a new valley. ${note("free")}</small>`)}${btn("no", "Cancel", "quiet")}`, { story: () => go("story"), free: () => go("free"), no: shut });
+}
 
 /* ---- Settings ---- */
 export function page(act) {
-  if (!HOME) return ""; const l = read(KEPT, []);
-  return `<h3>Play on another device</h3>` + (link ? `<p class="code">${show(link.code)}</p><p class="q">${why || (when ? `Saved online at ${clock(when)}.` : "")} Enter this code on the other device. Anyone with the code can play this farm.</p><div class="row2">${act("code:copy", "Copy the code")}${act("code:enter", "Enter another code", false, "quiet")}${act("code:off", "Disconnect", false, "quiet")}</div>`
-    : `<p class="q">Get a code here and enter it on the other device. Both then have the same farm.</p><div class="row2">${act("code:get", "Get a code")}${act("code:enter", "Enter a code", false, "quiet")}</div>`)
+  const l = read(KEPT, []);
+  return (!HOME ? "" : `<h3>Play on another device</h3>` + (link ? `<p class="code">${show(link.code)}</p><p class="q">${why || (when ? `Saved online at ${clock(when)}.` : "")} Enter this code on the other device. Anyone with the code can play this farm.</p><div class="row2">${act("code:copy", "Copy the code")}${act("code:enter", "Enter another code", false, "quiet")}${act("code:off", "Disconnect", false, "quiet")}</div>`
+    : `<p class="q">Get a code here and enter it on the other device. Both then have the same farm.</p><div class="row2">${act("code:get", "Get a code")}${act("code:enter", "Enter a code", false, "quiet")}</div>`))
     + (l.length ? `<h3>Farms put aside</h3>` + l.map((k, i) => { const o = parse(k.save); return o ? `<div class="aside"><span><b>${tell(o)}</b>put aside ${day(k.when)}</span>${act("code:back:" + i, "Bring back", false, "quiet")}</div>` : ""; }).join("") : "");
 }
 /* the buttons there. `now()` saves on this device and gives the text */
@@ -102,7 +108,7 @@ export function enter(now) {
   f.addEventListener("keydown", e => { if (e.key === "Enter") go(b.querySelector("[data-c=go]")); }); f.focus();
   async function go(x) {
     const code = f.value.toUpperCase().replace(/[^A-Z0-9]/g, ""); if (code.length !== 8) return bad("A code has eight letters and numbers."); if (link && link.code === code) return bad("This device already has this farm."); if (x.disabled) return; x.disabled = true; bad("");
-    try { const a = await ask("/open", { code, dev }); if (!parse(a.save)) throw new Error("not a farm"); const k = kind(parse(a.save)); now(); stop(); aside(localStorage.getItem(holdOf(k)), 0, read(linkOf(k), null)); localStorage.setItem(holdOf(k), a.save); write(linkOf(k), { code, at: a.tag, sent: [], un: 0 }); swapTo(k); location.reload(); }
+    try { const a = await ask("/open", { code, dev }); if (!parse(a.save)) throw new Error("not a farm"); const k = kind(parse(a.save)); now(); stop(); link = null; aside(localStorage.getItem(holdOf(k)), 0, read(linkOf(k), null)); localStorage.setItem(holdOf(k), a.save); write(linkOf(k), { code, at: a.tag, sent: [], un: 0 }); swapTo(k); location.reload(); }
     catch (e) { x.disabled = false; bad(e.status === 404 ? "There is no farm with this code." : "No connection. Try again."); }
   }
 }
