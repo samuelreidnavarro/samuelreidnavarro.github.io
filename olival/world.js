@@ -1,16 +1,16 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.full.js?v=146";
-import * as D from "./models.js?v=146";
-import { prepare, SKYV, SKYF, SKY, WIND, TX, LEAF, RINGS, leafDepth, lightsThrough } from "./real.js?v=146"; import { Grove, seedOf } from "./grove.js?v=146"; import { expo, U as HU, rockMat } from "./harvest/mats.js?h=19"; import { Crew } from "./harvest/crew.js?h=19"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=19"; import { stone as pebble, blade } from "./harvest/land.js?h=19"; import { rng } from "./harvest/util.js?h=19";
-import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, WALL, wallFoot, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=146";
-import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=146";
-import * as M from "./people.js?v=146";
-import { donkey, trot } from "./donkey.js?v=146";
-import { Room, ROOMS } from "./rooms.js?v=146";
-import { lagarLight } from "./lagar.js?v=146";
-import { BigTree, N, U } from "./bigtree.js?v=146";
-import { LAMPS, horizon } from "./real.js?v=146"; /* the light of the street lamps and the haze */
-import * as Q from "./props.js?v=146";
+import * as T from "./three.full.js?v=147";
+import * as D from "./models.js?v=147";
+import { prepare, SKYV, SKYF, SKY, WIND, TX, LEAF, RINGS, leafDepth, lightsThrough } from "./real.js?v=147"; import { Grove, seedOf } from "./grove.js?v=147"; import { expo, U as HU, rockMat } from "./harvest/mats.js?h=19"; import { Crew } from "./harvest/crew.js?h=19"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=19"; import { stone as pebble, blade } from "./harvest/land.js?h=19"; import { rng } from "./harvest/util.js?h=19";
+import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, WALL, wallFoot, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=147";
+import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=147";
+import * as M from "./people.js?v=147";
+import { donkey, trot } from "./donkey.js?v=147";
+import { Room, ROOMS } from "./rooms.js?v=147";
+import { lagarLight } from "./lagar.js?v=147";
+import { BigTree, N, U } from "./bigtree.js?v=147";
+import { LAMPS, HEADS, horizon } from "./real.js?v=147"; /* the light of the street lamps and the haze */
+import * as Q from "./props.js?v=147";
 const groundAt = height, PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = 600; /* olives drawn on a full tree: far away, and within the render distance */
 /* There are no settings for the picture (Samuel, 2026-12-23): it has every pixel of the screen and should run at 60 a second. Sun shadows everywhere */
@@ -759,7 +759,7 @@ export class World {
       let o = this.rides.get(r.id); if (!o) { o = r.kind === "donkey" ? donkey() : D.vehicle(r.kind, r.kind === "ape" ? r.id : r.name.length); this.scene.add(o); this.rides.set(r.id, o); } o.userData.seen = this.frame; const u = o.userData, q = road(r.s), f = r.load / RIDE[r.kind].cap; let side = r.dir > 0 ? .75 : -.75, x = q.x - q.dz * side, z = q.z + q.dx * side, y = q.h + .12, a = Math.atan2(q.dx * r.dir, q.dz * r.dir);
       if (r.st === "tied" && Math.abs(r.s - STOP.stable) < 1) { const n = idle[r.kind] = (idle[r.kind] || 0) + 1; if (r.kind === "truck") { x = PLACE.shed[0] - 7 - n * 3; z = PLACE.shed[1] + 5; a = .2; } else if (r.kind === "pickup" || r.kind === "banger" || r.kind === "jeep" || r.kind === "sport") { if (r.kind !== "pickup") idle.pickup = (idle.pickup || 0) + 1; x = PLACE.shed[0] + 1.4 + (idle.pickup || 1) * 3.1; z = PLACE.shed[1] + 6.8; a = Math.PI * .92; } else if (r.kind === "donkey") { x = PLACE.stable[0] - 2.1 + (n - 1) % 4 * 1.4; z = PLACE.stable[1] + .2 + Math.floor((n - 1) / 4) * 3; a = 0; } else { x = PLACE.shed[0] - 1.5 + n * 2.7; z = PLACE.shed[1] + 1.2; a = 0; } y = height(x, z); } else if (r.st === "tied") { const n = idle[near(r.s)] = (idle[near(r.s)] || 0) + 1, sd = 3 + n * 1.5; x = q.x - q.dz * sd; z = q.z + q.dx * sd; y = height(x, z) + .02; }
       /* where you drove it, or where you left it */ if (r.free) { const e = r.free; x = e.x; z = e.z; a = e.a; y = e.y === undefined ? this.lie(x, z) : e.y; u.gl = 1; } else if (u.gl > 0) { u.gl -= dt * .8; const k = 1 - Math.pow(.02, dt); x = o.position.x + (x - o.position.x) * k; z = o.position.z + (z - o.position.z) * k; y = this.lie(x, z) + .08; }
-      let da = a - (o.userData.ang === undefined ? a : o.userData.ang); da = Math.atan2(Math.sin(da), Math.cos(da)); u.ang = (u.ang === undefined ? a : u.ang) + da * Math.min(1, dt * 7); o.position.set(x, y, z); o.rotation.set(r.stuck > 0 ? .25 : 0, u.ang, r.stuck > 0 ? .3 : 0); if (r.free) { u.ang = r.free.a; o.rotation.set(r.free.tilt || 0, u.ang, r.free.roll || 0, "YXZ"); } const go = r.by === -7 ? Math.abs(r.speed) > .2 : run && r.speed > 0 && r.by, extra = u.crates || u.bottles ? 0 : r.ob || 0; if (extra > .3 && !u.more) { u.more = D.bottles(4); const at = { donkey: [0, 1.72, -.1, .55], pickup: [0, .82, -1.75, .9], tractor: [0, 1.02, -3.7, 1] }[r.kind]; if (at) { u.more.position.set(at[0], at[1], at[2]); u.more.scale.setScalar(at[3]); u.more.children.forEach((c, i) => c.position.set(i % 2 ? .3 : -.3, 0, Math.floor(i / 2) * .46)); o.add(u.more); } } if (u.more) u.more.children.forEach((c, i) => { c.visible = extra > .3 && extra > i * 12; });
+      let da = a - (o.userData.ang === undefined ? a : o.userData.ang); da = Math.atan2(Math.sin(da), Math.cos(da)); u.ang = (u.ang === undefined ? a : u.ang) + da * Math.min(1, dt * 7); o.position.set(x, y, z); o.rotation.set(r.stuck > 0 ? .25 : 0, u.ang, r.stuck > 0 ? .3 : 0); if (r.free) { u.ang = r.free.a; o.rotation.set(r.free.tilt || 0, u.ang, r.free.roll || 0, "YXZ"); } u.lit = r.kind !== "donkey" && (r.by === -7 || r.by > 0 && r.st !== "tied"); const go = r.by === -7 ? Math.abs(r.speed) > .2 : run && r.speed > 0 && r.by, extra = u.crates || u.bottles ? 0 : r.ob || 0; if (extra > .3 && !u.more) { u.more = D.bottles(4); const at = { donkey: [0, 1.72, -.1, .55], pickup: [0, .82, -1.75, .9], tractor: [0, 1.02, -3.7, 1] }[r.kind]; if (at) { u.more.position.set(at[0], at[1], at[2]); u.more.scale.setScalar(at[3]); u.more.children.forEach((c, i) => c.position.set(i % 2 ? .3 : -.3, 0, Math.floor(i / 2) * .46)); o.add(u.more); } } if (u.more) u.more.children.forEach((c, i) => { c.visible = extra > .3 && extra > i * 12; });
       if (u.donkey) {
         const v = go ? Math.abs(r.speed) : 0, near2 = Math.hypot(x - this.cam.position.x, z - this.cam.position.z); u.v = (u.v || 0) + (v - (u.v || 0)) * Math.min(1, dt * 8); u.loads.forEach(h => { h.visible = f > .02; h.position.y = -.5 * (1 - f); });
         if (near2 < 140) trot(o, { v: u.v < .1 ? 0 : u.v, go: v * dt * (r.by === -7 ? 1 : run), t: this.t, dt, id: r.id, hay: !r.free, bray: r.brayAt !== undefined && this.t - r.brayAt < 2.2 ? Math.sin((this.t - r.brayAt) / 2.2 * Math.PI) : 0, steer: r.free ? r.free.steer || 0 : 0 }); if (r.by !== -7 && u.hoofs !== u.heardHoof) { u.heardHoof = u.hoofs; if (this.heard && near2 < 34 && go) this.heard("hoof", x, z, 5); }
@@ -827,6 +827,14 @@ lagarLight(day);
     const c = this.cam, near = this.lampNear || (this.lampNear = l.map(p => ({ p, d: 0 }))), e = this.eye, at = e ? this.v.set(e.x, c.position.y, e.z) : this.v.set(this.look.x, 0, this.look.z); for (const q of near) q.d = Math.hypot(q.p.x - at.x, q.p.z - at.z); near.sort((a, b) => a.d - b.d); const n = LAMPS.length / 4, last = near[n] ? near[n].d : 1e9;
     c.updateMatrixWorld(); for (let i = 0; i < n; i++) { const q = near[i]; if (!q) { LAMPS[i * 4 + 3] = 0; continue; } const p = this.v.copy(q.p).applyMatrix4(c.matrixWorldInverse); LAMPS.set([p.x, p.y - .12, p.z, Math.max(i ? 0 : 1e-6, 5 * k * clamp((last - q.d) / Math.max(1, last * .25), 0, 1) * clamp((90 - q.d) / 30, 0, 1))], i * 4); }
   }
+  /* the lamps of the cars that are on the road: the nearest three light what is in front of them, all of them glow */
+  headLights() {
+    const k = this.lampOn || 0, g = this.glows || (this.scene.add(this.glows = new Q.Glows(96)), this.glows); HEADS[3] = HEADS[11] = HEADS[19] = 0; if (k <= .01) { g.done(1); return; }
+    const c = this.cam, l = []; for (const o of this.cars) if (o.visible) l.push(o); for (const o of this.rides.values()) if (o.visible && o.lights && o.userData.lit) l.push(o); for (const o of l) o.far = o.position.distanceToSquared(c.position); l.sort((a, b) => a.far - b.far);
+    l.forEach((o, i) => { const q = o.lights; if (!q) return; o.updateMatrixWorld(); const m = o.matrixWorld.elements, L = Math.hypot(m[8], m[9], m[10]), dx = m[8] / L, dy = m[9] / L, dz = m[10] / L, p = this.v, face = (x, y, z) => { p.set(x, y, z).applyMatrix4(o.matrixWorld); const ex = c.position.x - p.x, ey = c.position.y - p.y, ez = c.position.z - p.z; return (ex * dx + ey * dy + ez * dz) / Math.hypot(ex, ey, ez); };
+      for (const s of [-1, 1]) { let f = face(s * q.x, q.y, q.z + .06); if (f > 0) { f = k * (.25 + 1.1 * f * f * f); g.put(p.x, p.y, p.z, f, f * .88, f * .66); } f = -face(s * q.bx, q.by, q.b - .05); if (f > 0) { f *= k * .55; g.put(p.x, p.y, p.z, f, f * .07, f * .04); } }
+      if (i < 3) { face(0, q.y, q.z); p.applyMatrix4(c.matrixWorldInverse); HEADS.set([p.x, p.y, p.z, 4.2 * k * clamp((90 - Math.sqrt(o.far)) / 25, 0, 1)], i * 8); p.set(dx, dy - .02, dz).normalize().transformDirection(c.matrixWorldInverse); HEADS.set([p.x, p.y, p.z, 0], i * 8 + 4); } }); g.done(this.r.domElement.height);
+  }
   /* three rings of shadows around you: sharp close by, coarser further out, the last one holds the whole valley with its hills.
      The first two are renewed in every picture, so that everything that moves has its shadow under it; when it is the turn of the last one the second waits, so that no picture takes much longer than the others.
      Every map moves in whole dots, counted from where it stood last. So neither walking nor the moving sun makes the edges crawl */
@@ -874,8 +882,8 @@ lagarLight(day);
   dusty(dt) {
     const O = this.O;
     if (this.puffs) {
-      if (!this.pm) { this.pm = new T.InstancedMesh(new T.IcosahedronGeometry(.5, 1), new T.MeshBasicMaterial({ color: "#d9bd8c", transparent: true, opacity: .42, depthWrite: false }), 60); this.pm.frustumCulled = false; this.scene.add(this.pm); }
-      this.puffs = this.puffs.filter(p => (p.t += dt) < 1.1); this.puffs.forEach((p, i) => { const k = p.t / 1.1; O.position.set(p.x, p.y + k * .9, p.z); O.rotation.set(p.x, p.t, 0); O.scale.setScalar(p.s * (.35 + 1.5 * k) * Math.min(1, (1 - k) * 2.2)); O.updateMatrix(); this.pm.setMatrixAt(i, O.matrix); }); this.pm.count = this.puffs.length; this.pm.instanceMatrix.needsUpdate = true; this.pm.material.color.set("#4a4a58").lerp(this.col.set("#d9bd8c"), this.wm.uniforms.day.value);
+      if (!this.pm) this.scene.add(this.pm = new Q.Vapour(60));
+      this.puffs = this.puffs.filter(p => (p.t += dt) < 1.7); this.puffs.forEach((p, i) => { const k = p.t / 1.7; this.pm.set(i, p.x + k * .5, p.y + .15 + k * .8, p.z + k * .2, p.s * (1.6 + 4.2 * k), .75 * Math.min(1, k * 9) * Math.pow(1 - k, 1.5), p.x * 5.1 + p.z * 3.7 + p.t * .2); }); this.pm.done(this.puffs.length); this.pm.material.uniforms.colour.value.set("#2b2824").lerp(this.col.set("#c9ae84"), this.wm.uniforms.day.value);
     }
     if (this.flut) {
       if (!this.lm) { const g = new T.PlaneGeometry(.12, .042); this.lm = new T.InstancedMesh(g, new T.MeshStandardMaterial({ color: "#7d8a62", roughness: .6, side: T.DoubleSide }), 90); this.lm.frustumCulled = false; this.scene.add(this.lm); }
@@ -886,15 +894,15 @@ lagarLight(day);
     /* farmhouse & tavern chimney smoke */
     this.smAt = (this.smAt || 0) - dt;
     if (this.smAt < 0) {
-      this.smAt = .45;
+      this.smAt = .2;
       const hx = PLACE.house[0] + 2.4, hz = PLACE.house[1] - .96; this.smoke(hx, height(hx, hz) + 6.4, hz, .36);
-      const tx = PLACE.tavern[0] + 1.8, tz = PLACE.tavern[1] - .55; this.smoke(tx, height(tx, tz) + 5.9, tz, .32);
+      const tx = PLACE.tavern[0] + 1.8, tz = PLACE.tavern[1] - .55; this.smoke(tx, height(tx, tz) + 5.45, tz, .32);
     }
     if (this.smokes) {
-      if (!this.smMesh) { this.smMesh = new T.InstancedMesh(new T.IcosahedronGeometry(.48, 1), new T.MeshBasicMaterial({ color: "#f2efe8", transparent: true, opacity: .34, depthWrite: false }), 44); this.smMesh.frustumCulled = false; this.scene.add(this.smMesh); }
+      if (!this.smMesh) this.scene.add(this.smMesh = new Q.Vapour(44));
       this.smokes = this.smokes.filter(p => (p.t += dt) < p.max);
-      this.smokes.forEach((p, i) => { const k = p.t / p.max; O.position.set(p.x + k * 2.4 + Math.sin(p.t * 1.4 + p.x) * .25, p.y + k * 5.2, p.z + k * .8); O.rotation.set(p.t * .5, p.t * .7, 0); O.scale.setScalar(p.s * (.4 + 2.6 * k) * Math.min(1, k * 5) * Math.min(1, (1 - k) * 1.8)); O.updateMatrix(); this.smMesh.setMatrixAt(i, O.matrix); });
-      this.smMesh.count = this.smokes.length; this.smMesh.instanceMatrix.needsUpdate = true; this.smMesh.material.color.set("#5c6780").lerp(this.col.set("#f2efe8"), this.wm.uniforms.day.value);
+      this.smokes.forEach((p, i) => { const k = p.t / p.max; this.smMesh.set(i, p.x + k * 2.4 + Math.sin(p.t * 1.4 + p.x) * .25, p.y + k * 5.2, p.z + k * .8, p.s * (2.2 + 9 * k), .85 * Math.min(1, k * 7) * Math.pow(1 - k, 1.3), p.x * 7.3 + p.max * 31 + p.t * .25); });
+      this.smMesh.done(this.smokes.length); this.smMesh.material.uniforms.colour.value.set("#2c3340").lerp(this.col.set("#d9d6cf"), this.wm.uniforms.day.value);
     }
     if (this.prints) {
       const P = this.printMesh || (this.printMesh = { left: this.printMaker("left"), right: this.printMaker("right"), hoof: this.printMaker("hoof"), tire: this.printMaker("tire") }), m = this.pmx || (this.pmx = new T.Matrix4()); for (const k in P) P[k].count = 0;
@@ -949,5 +957,5 @@ lagarLight(day);
   /* from where the camera is now it glides to wherever it belongs next, in s seconds */
   ease(s) { this.mix = { p: this.cam.position.clone(), q: this.cam.quaternion.clone(), f: this.mix && this.mix.b ? this.mix.f : this.cam.fov, t: 0, s }; }
   blend(dt) { const m = this.mix, c = this.cam; m.t += dt; const k = Math.min(1, m.t / m.s), e = k * k * (3 - 2 * k); m.b = c.fov; if (k >= 1) { this.mix = null; c.updateProjectionMatrix(); return; } c.position.lerpVectors(m.p, c.position, e); c.quaternion.copy(m.q.clone().slerp(c.quaternion, e)); c.fov = m.f + (m.b - m.f) * e; const g = height(clamp(c.position.x, X0, X1), clamp(c.position.z, Z0, Z1)) + .5; if (c.position.y < g) c.position.y = g; c.updateProjectionMatrix(); c.updateMatrixWorld(); }
-  frameAt(dt, run) { this.frame = (this.frame || 0) + 1; this.t += dt; U.time.value = this.t; if (!this.guest) HU.uT.value = this.t; if (this.mix && this.mix.b) this.cam.fov = this.mix.b; this.camera(dt); if (this.mix) this.blend(dt); this.light(); if (this.guest && this.guest.focus) this.r.toneMappingExposure = expo(this.r.toneMappingExposure, this.guest.focus); this.closeup(dt * (run ? 1 : .0001)); if (this.look.pitch < .6 || (this.eye && this.eye.tap) || this.only !== undefined) { const m = Object.keys(this.sim.s.trees).filter(i => this.blocks(i)).join(); if (m !== this.hid) { this.hid = m; this.dirty = true; } } this.trees(dt); if (run) this.fall(dt); this.dusty(dt); this.lifeTick(dt); this.wheels(dt * (run || 0), run > 0); this.machines(dt * (run || 0), run > 0); this.trainGo(dt * (run || 0)); this.folk(dt, run || 0); this.beat = (this.beat || 0) - dt; if (this.beat < 0) { this.beat = .25; this.heaps(); } this.pace(dt); this.lotTick(); this.meadow(); this.softTick(); /* the first picture: ask for all materials at once, so that the chip can prepare them side by side */ this.lampLight(); if (this.dry) return; if (!this.asked) { this.asked = true; this.r.compile(this.scene, this.cam); } this.r.render(this.scene, this.cam); }
+  frameAt(dt, run) { this.frame = (this.frame || 0) + 1; this.t += dt; U.time.value = this.t; if (!this.guest) HU.uT.value = this.t; if (this.mix && this.mix.b) this.cam.fov = this.mix.b; this.camera(dt); if (this.mix) this.blend(dt); this.light(); if (this.guest && this.guest.focus) this.r.toneMappingExposure = expo(this.r.toneMappingExposure, this.guest.focus); this.closeup(dt * (run ? 1 : .0001)); if (this.look.pitch < .6 || (this.eye && this.eye.tap) || this.only !== undefined) { const m = Object.keys(this.sim.s.trees).filter(i => this.blocks(i)).join(); if (m !== this.hid) { this.hid = m; this.dirty = true; } } this.trees(dt); if (run) this.fall(dt); this.dusty(dt); this.lifeTick(dt); this.wheels(dt * (run || 0), run > 0); this.machines(dt * (run || 0), run > 0); this.trainGo(dt * (run || 0)); this.folk(dt, run || 0); this.beat = (this.beat || 0) - dt; if (this.beat < 0) { this.beat = .25; this.heaps(); } this.pace(dt); this.lotTick(); this.meadow(); this.softTick(); /* the first picture: ask for all materials at once, so that the chip can prepare them side by side */ this.lampLight(); this.headLights(); if (this.dry) return; if (!this.asked) { this.asked = true; this.r.compile(this.scene, this.cam); } this.r.render(this.scene, this.cam); }
 }

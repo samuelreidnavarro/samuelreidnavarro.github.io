@@ -1,9 +1,9 @@
 /* Olival: every model, built from simple shapes with a colour on each. What it is made of (plaster, tiles, wood, stone, leaves) comes from real.js. */
-import * as T from "./three.full.js?v=146";
-import { hull as shell, tyre, chrome } from "./cars.js?v=146";
-import { TX, ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=146";
+import * as T from "./three.full.js?v=147";
+import { hull as shell, tyre, chrome } from "./cars.js?v=147";
+import { TX, ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=147";
 import { PR, PH, zincMat, pailShape, heapShape, bedShape } from "./harvest/tools.js?h=19"; import { oliveMat } from "./harvest/mats.js?h=19";
-import { h2, height, bend, TER, wallTop } from "./map.js?v=146";
+import { h2, height, bend, TER, wallTop } from "./map.js?v=147";
 
 /* ---- a surface for everything. The graphics card finds out from the place on the object, its colour and its slope what it is made of, and lays the pictures of real.js over it.
    kind 0: things (plaster, tiles, wood, metal, leaves), 1: the ground, 2: rock, 3: clothes and skin, 4: roads (asphalt of the yards), 5: bark, 6: the valley road and the farm track, 7: slabs of schist, 8: painted metal ---- */
@@ -497,7 +497,7 @@ const wheel = (r, w, hub) => tyre(r, w, hub);
 /* what sits on the skin of a car: bumpers, grille, lamps with a ring, number plates, mirrors, handles.
    z, b: front and back; w: half the width; lamp: [x, y, r] or [x, y, w, h] when square; grille: [w, h, y]; bump: [y, w, thick] or null; back: [x, y, w, h]; doors: [[z, y]] handles; mir: [z, y, x] */
 function trim(g, o) {
-  const c = new Pile(), d = new Pile(), l = new Pile(), t = new Pile(), H = Math.PI / 2; const [lx, ly, a, b] = o.lamp;
+  const c = new Pile(), d = new Pile(), l = new Pile(), t = new Pile(), H = Math.PI / 2; const [lx, ly, a, b] = o.lamp; g.lights = { x: lx, y: ly, z: o.z, bx: o.back[0], by: o.back[1], b: o.b };
   for (const s of [-1, 1]) { if (b) { l.box(a, b, .05, "#fff", s * lx, ly, o.z + .005); c.box(a + .05, b + .05, .04, "#fff", s * lx, ly, o.z - .008); } else { l.cyl(a, a * .96, .05, 18, "#fff", s * lx, ly, o.z + .012, H); c.cyl(a * 1.2, a * 1.25, .05, 18, "#fff", s * lx, ly, o.z, H); }
     const [x, y, w, h] = o.back; t.box(w, h, .05, "#fff", s * x, y, o.b - .005); d.box(w + .03, h + .03, .03, "#202225", s * x, y, o.b); d.box(.10, .05, .05, "#c98a2b", s * lx, ly - (b ? b : a) - .07, o.z);
     for (const [z, y2] of o.doors || []) c.box(.03, .03, .13, "#fff", s * (o.w + .006), y2, z);

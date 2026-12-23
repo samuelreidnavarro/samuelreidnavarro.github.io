@@ -1,8 +1,8 @@
 /* Olival: the things that stand in the streets. Lamps, fountains, benches, flags, awnings: turned, bent and chamfered as a mason, a smith or a tailor would make them */
-import * as T from "./three.full.js?v=146";
-import { Pile, mesh, toon2 } from "./models.js?v=146";
-import { WIND, LEAF } from "./real.js?v=146";
-import { h2 } from "./map.js?v=146";
+import * as T from "./three.full.js?v=147";
+import { Pile, mesh, toon2 } from "./models.js?v=147";
+import { WIND, LEAF } from "./real.js?v=147";
+import { h2 } from "./map.js?v=147";
 const lathe = (l, n = 20) => new T.LatheGeometry(l.map(q => new T.Vector2(q[0], q[1])), n), IRON = "#26272a", tube = (pts, r, n = 14, m = 6) => new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(q => new T.Vector3(...q))), n, r, m, false);
 
 /* a street lamp of cast iron: a plinth, a fluted post with rings, and a lantern with a little roof. p gets the iron, l the light (a box: its middle is where the light comes from, see lanterns() in world.js) */
@@ -71,4 +71,31 @@ export function avenue(p, x, y, z, s) {
     for (let j = 0; j < 4; j++) { const e = a + (j - 1.5) * .75 + (r(i * 5 + j) - .5) * .5, l = .5 + .4 * r(i * 7 + j + 50), b = j < 2 ? B.clone().lerp(D, .55) : D, t = P(b.x + Math.cos(e) * l, b.y + .15 + .55 * r(i * 9 + j + 70), b.z + Math.sin(e) * l); put(limb([b, b.clone().lerp(t, .5).add(P(0, .06, 0)), t].map(q => q.clone().multiplyScalar(s)), .042 * s, .014 * s, 3, 5)); tips.push(t, b.clone().lerp(t, .45)); } }
   const mid = P(lx, top + 1.15, lz); for (let i = 0; i < tips.length; i++) for (let j = 0; j < 7; j++) { const t = tips[i], q = k => h2(i * 31 + j * 7 + k, id + 77), o = P(q(1) - .5, q(2) - .4, q(3) - .5).multiplyScalar(.62), d = P(o.x, o.y, o.z).multiplyScalar(1.6).add(t.clone().sub(mid).multiplyScalar(.5)).add(P(0, .1, 0)), e = t.clone().add(o.multiplyScalar(.55)), f = e.clone().sub(mid); c.copy(base).multiplyScalar((.62 + .26 * Math.min(1.5, f.length()) + .12 * f.y) * (.84 + .32 * q(4)));
     p.leaf(LEAF.broad, c, x + e.x * s, y + e.y * s, z + e.z * s, [d.x, d.y, d.z], (.52 + .26 * q(5)) * s, [f.x, f.y + .4, f.z], q(6) * 3.14); }
+}
+
+/* smoke and dust: n soft puffs that always face you, each a torn cloud of its own. set(i, x, y, z, size, alpha, seed) */
+export class Vapour extends T.Mesh {
+  constructor(n) {
+    const q = new T.PlaneGeometry(1, 1), g = new T.InstancedBufferGeometry(); g.index = q.index; g.setAttribute("position", q.attributes.position); const at = new T.InstancedBufferAttribute(new Float32Array(n * 4), 4), as = new T.InstancedBufferAttribute(new Float32Array(n * 2), 2); g.setAttribute("spot", at); g.setAttribute("look", as); g.instanceCount = 0;
+    super(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { colour: { value: new T.Color() }, up: { value: new T.Vector3(0, 1, 0) } },
+      vertexShader: "attribute vec4 spot; attribute vec2 look; varying vec2 p; varying vec2 vL; void main(){ p=position.xy*2.; vL=look; vec4 m=viewMatrix*vec4(spot.xyz,1.); m.xy+=position.xy*spot.w; gl_Position=projectionMatrix*m; }",
+      fragmentShader: `varying vec2 p; varying vec2 vL; uniform vec3 colour; float h(vec2 q){ return fract(sin(dot(q,vec2(12.98,78.2)))*43758.5); } float n(vec2 q){ vec2 i=floor(q),f=fract(q); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
+        float cloud(vec2 q){ return n(q)*.5+n(q*2.1+3.)*.28+n(q*4.3+7.)*.15+n(q*8.7)*.07; }
+        void main(){ float r=dot(p,p); if(r>1.) discard; vec2 q=p*1.7+vL.y; float c=cloud(q), d=cloud(q+vec2(.12,.22)); float a=pow(1.-r,1.5)*smoothstep(.25,.62,c+.22*(1.-r)); gl_FragColor=vec4(colour*(.86+.9*(c-d)+.10*p.y),clamp(a*vL.x,0.,1.));
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+        }` }));
+    this.at = at; this.as = as; this.frustumCulled = false; this.renderOrder = 3;
+  }
+  set(i, x, y, z, s, a, seed) { this.at.setXYZW(i, x, y, z, s); this.as.setXY(i, a, seed % 97); }
+  done(n) { this.geometry.instanceCount = n; this.visible = n > 0; this.at.needsUpdate = this.as.needsUpdate = true; }
+}
+/* the glow around the lamps of cars: spot = where, tint = its colour times how much of it you see */
+export class Glows extends T.Points {
+  constructor(n) {
+    const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute("tint", new T.BufferAttribute(new Float32Array(n * 3), 3)); g.setDrawRange(0, 0);
+    super(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { h: { value: 1 } }, vertexShader: "attribute vec3 tint; uniform float h; varying vec3 c; void main(){ vec4 p=modelViewMatrix*vec4(position,1.); c=tint*smoothstep(170.,60.,-p.z); p.xyz*=1.-.25/max(1.,length(p.xyz)); gl_Position=projectionMatrix*p; gl_PointSize=clamp(h*projectionMatrix[1][1]*.55/-p.z,3.,300.); }", fragmentShader: "varying vec3 c; void main(){ float a=max(0.,1.-length(gl_PointCoord-.5)*2.); gl_FragColor=vec4(c*(a*a*a*.35+pow(a,10.)*.9),1.); }" })); this.frustumCulled = false; this.n = 0;
+  }
+  put(x, y, z, r, g, b) { const p = this.geometry.attributes; if (this.n >= p.position.count) return; p.position.setXYZ(this.n, x, y, z); p.tint.setXYZ(this.n++, r, g, b); }
+  done(h) { this.material.uniforms.h.value = h; this.geometry.setDrawRange(0, this.n); this.visible = this.n > 0; this.geometry.attributes.position.needsUpdate = this.geometry.attributes.tint.needsUpdate = true; this.n = 0; }
 }
