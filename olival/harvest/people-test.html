@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Olival — Realistic Character Models (Procedural Code)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #1d2228; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; color: #f2ece0; }
+  canvas { display: block; width: 100%; height: 100%; }
+  #ui {
+    position: fixed; top: 14px; left: 14px; display: flex; flex-wrap: wrap; gap: 6px;
+    background: rgba(20, 22, 26, 0.72); backdrop-filter: blur(10px); padding: 8px 10px;
+    border-radius: 10px; border: 1px solid rgba(255,255,255,0.12); z-index: 10; max-width: calc(100vw - 28px);
+  }
+  #ui button {
+    background: rgba(255,255,255,0.08); color: #efe8da; border: 1px solid rgba(255,255,255,0.16);
+    padding: 5px 10px; border-radius: 6px; font-size: 12px; cursor: pointer;
+  }
+  #ui button.on, #ui button:hover { background: rgba(216, 166, 92, 0.34); border-color: rgba(235, 194, 120, 0.7); }
+  #labels { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
+  .tag {
+    position: absolute; font-size: 13px; font-weight: 600; letter-spacing: 0.04em;
+    color: rgba(246, 240, 228, 0.94); text-shadow: 0 2px 8px rgba(0,0,0,0.75);
+    background: rgba(18, 22, 27, 0.56); padding: 4px 10px; border-radius: 6px;
+    border: 1px solid rgba(255,255,255,0.14);
+  }
+  .sub { font-weight: 400; font-size: 11px; color: rgba(226, 215, 194, 0.85); margin-left: 6px; }
+  .banner {
+    position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
+    font-size: 15px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+    color: #f6eedc; background: rgba(18, 22, 27, 0.72); padding: 6px 18px; border-radius: 999px;
+    border: 1px solid rgba(232, 195, 130, 0.35); text-shadow: 0 2px 10px rgba(0,0,0,0.8);
+  }
+  body.still #ui { display: none; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="labels"></div>
+<div id="ui"></div>
+<script type="module">
+import * as T from "./three.js?v=3";
+import { person, pose, portraitPose, stand } from "./people.js?v=3";
+
+const q = new URLSearchParams(location.search);
+const shot = q.get("shot") || "";
+const isSheet = q.has("sheet");
+const isStill = q.has("still") || isSheet || !!shot;
+if (isStill) document.body.classList.add("still");
+
+const cv = document.getElementById("c");
+const R = new T.WebGLRenderer({ canvas: cv, antialias: true, preserveDrawingBuffer: isStill, powerPreference: "high-performance" });
+R.toneMapping = T.ACESFilmicToneMapping;
+R.toneMappingExposure = 1.06;
+R.shadowMap.enabled = true;
+R.shadowMap.type = T.PCFShadowMap;
+
+/* ---- Douro December Sky & PMREM Environment (matches harvest/land.js lighting!) ---- */
+const SUN = new T.Vector3(0.58, 0.54, 0.62).normalize();
+const SKY_FRAG = `
+varying vec3 vD; uniform vec3 sun; uniform float env;
+vec3 skyc(vec3 d){
+  float y = max(d.y, 0.0);
+  vec3 c = mix(vec3(0.46, 0.61, 0.84), vec3(0.11, 0.24, 0.54), pow(y, 0.52));
+  c = mix(vec3(0.84, 0.87, 0.91), c, smoothstep(-0.02, 0.18, y));
+  float s = max(dot(d, sun), 0.0);
+  c += vec3(1.0, 0.84, 0.58) * (pow(s, 7.0) * 0.16 + pow(s, 48.0) * 0.26);
+  return c;
+}
+void main(){
+  vec3 d = normalize(vD);
+  vec3 c = skyc(d);
+  if(d.y < 0.0){
+    vec3 gnd = mix(vec3(0.32, 0.28, 0.22), vec3(0.16, 0.14, 0.11), clamp(-d.y * 2.5, 0.0, 1.0));
+    c = mix(c, gnd, smoothstep(0.0, -0.14, d.y));
+  }
+  gl_FragColor = vec4(c, 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`;
+
+const scene = new T.Scene();
+const skyMat = new T.ShaderMaterial({
+  side: T.BackSide, depthWrite: false,
+  uniforms: { sun: { value: SUN }, env: { value: 0 } },
+  vertexShader: `varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: SKY_FRAG
+});
+const sky = new T.Mesh(new T.SphereGeometry(90, 36, 20), skyMat);
+scene.add(sky);
+
+// Build IBL environment map from Douro sky
+{
+  const es = new T.Scene();
+  const k = new T.Mesh(new T.SphereGeometry(20, 32, 16), skyMat.clone());
+  k.material.uniforms.env.value = 1;
+  es.add(k);
+  const pmrem = new T.PMREMGenerator(R);
+  scene.environment = pmrem.fromScene(es, 0.02, 0.1, 60).texture;
+  scene.environmentIntensity = 0.52;
+  pmrem.dispose();
+}
+
+// Rembrandt-inspired warm Douro afternoon portrait lighting (rich shadows & warm SSS highlights)
+const keyLight = new T.DirectionalLight(0xffe2bc, 2.85);
+keyLight.position.copy(SUN).multiplyScalar(14);
+keyLight.castShadow = true;
+keyLight.shadow.mapSize.set(2048, 2048);
+Object.assign(keyLight.shadow.camera, { left: -4.2, right: 4.2, top: 3.2, bottom: -1.2, near: 2, far: 30 });
+keyLight.shadow.bias = -0.0003;
+keyLight.shadow.normalBias = 0.008;
+scene.add(keyLight);
+
+const hemiLight = new T.HemisphereLight(0xbcd3ee, 0x856d54, 0.48);
+scene.add(hemiLight);
+
+const fillLight = new T.DirectionalLight(0xa8c6ea, 0.72);
+fillLight.position.set(-6, 3.0, 4.2);
+scene.add(fillLight);
+
+const rimLight = new T.DirectionalLight(0xffd29d, 1.35);
+rimLight.position.set(-4.2, 4.0, -5.2);
+scene.add(rimLight);
+
+// Ground schist terrace plinth
+const plinthGeo = new T.CylinderGeometry(3.8, 4.1, 0.18, 48);
+const plinthMat = new T.MeshStandardMaterial({ color: "#766a5b", roughness: 0.92, metalness: 0.02 });
+const plinth = new T.Mesh(plinthGeo, plinthMat);
+plinth.position.y = -0.09;
+plinth.receiveShadow = true;
+scene.add(plinth);
+
+// 360-degree seamless warm Douro studio backdrop sphere (soft slate-blue atmospheric gradient!)
+const bgMat = new T.ShaderMaterial({
+  side: T.BackSide, depthWrite: false,
+  uniforms: { cHigh: { value: new T.Color("#566c82") }, cMid: { value: new T.Color("#3b4652") }, cLow: { value: new T.Color("#292e34") } },
+  vertexShader: `varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: `varying vec3 vP; uniform vec3 cHigh, cMid, cLow;
+  void main(){
+    float y = clamp(vP.y * 0.5 + 0.5, 0.0, 1.0);
+    vec3 c = y > 0.5 ? mix(cMid, cHigh, smoothstep(0.5, 0.85, y)) : mix(cLow, cMid, smoothstep(0.25, 0.5, y));
+    float glow = pow(max(0.0, 1.0 - abs(vP.y - 0.08) * 2.0), 2.0) * 0.18;
+    c += vec3(0.48, 0.38, 0.27) * glow;
+    gl_FragColor = vec4(c, 1.0);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }`
+});
+const backdrop = new T.Mesh(new T.SphereGeometry(28, 32, 20), bgMat);
+backdrop.position.set(0, 1.2, 0);
+scene.add(backdrop);
+
+/* ---- Build Cast ---- */
+const CAST_NAMES = ["You without hat", "You", "Avó Maria", "Avô António", "Sónia Prates", "Francisco Ribeiro without hat"];
+const chars = {};
+for (const name of CAST_NAMES) {
+  const c = person(name, 1);
+  c.visible = false;
+  scene.add(c);
+  chars[name] = c;
+}
+
+const cam = new T.PerspectiveCamera(34, 1, 0.05, 120);
+const labelsEl = document.getElementById("labels");
+const addLabel = (html, style) => {
+  const d = document.createElement("div");
+  d.className = "tag";
+  d.innerHTML = html;
+  Object.assign(d.style, style);
+  labelsEl.appendChild(d);
+};
+
+function renderSingle(name, camPos, targetPos, headYaw = 0, headPitch = 0, bodyYaw = 0, talking = 0) {
+  for (const c of Object.values(chars)) c.visible = false;
+  const ch = chars[name];
+  ch.visible = true;
+  ch.position.set(0, 0, 0);
+  ch.rotation.set(0, 0, 0);
+  ch.userData.say = talking;
+  ch.userData.lookX = -headYaw * 0.45;
+  ch.userData.lookY = 0.04;
+  pose(ch, portraitPose(ch, headYaw, headPitch, bodyYaw), 1, 0.5);
+  ch.updateMatrixWorld(true);
+  const w = innerWidth, h = innerHeight;
+  R.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  R.setSize(w, h, false);
+  cam.aspect = w / h;
+  cam.position.set(...camPos);
+  cam.lookAt(...targetPos);
+  cam.updateProjectionMatrix();
+  R.render(scene, cam);
+}
+
+function renderSheet() {
+  const w = innerWidth, h = innerHeight;
+  R.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  R.setSize(w, h, false);
+  R.setScissorTest(true);
+  R.setClearColor(0x1b2026, 1);
+  R.clear();
+
+  const topH = Math.round(h * 0.54);
+  const botH = h - topH;
+  const pad = 6;
+
+  // 3 Hero Portrait Close-Ups along top row
+  const portraits = [
+    { name: "You without hat", label: "João (Protagonist)", sub: "3/4 Portrait · Layered Hair & SSS Skin", cam: [0.22, 1.635, 0.62], tgt: [0, 1.622, 0.02], hy: -0.18, hp: 0.02, by: -0.18 },
+    { name: "Avó Maria", label: "Avó Maria", sub: "Age Lines · Douro Headscarf", cam: [-0.20, 1.545, 0.60], tgt: [0, 1.530, 0.02], hy: 0.16, hp: 0.03, by: 0.16 },
+    { name: "Avô António", label: "Avô António", sub: "Tweed Cap · Sculpted Mustache", cam: [0.23, 1.635, 0.64], tgt: [0, 1.622, 0.02], hy: -0.20, hp: 0.02, by: -0.18 }
+  ];
+
+  const colW = Math.floor(w / 3);
+  portraits.forEach((p, idx) => {
+    const x0 = idx * colW + pad, y0 = botH + pad, vw = colW - pad * 2, vh = topH - pad * 2;
+    R.setViewport(x0, y0, vw, vh);
+    R.setScissor(x0, y0, vw, vh);
+    for (const c of Object.values(chars)) c.visible = false;
+    const ch = chars[p.name];
+    ch.visible = true;
+    ch.position.set(0, 0, 0);
+    ch.rotation.set(0, 0, 0);
+    ch.userData.lookX = -p.hy * 0.4;
+    pose(ch, portraitPose(ch, p.hy, p.hp, p.by), 1, 0.5);
+    ch.updateMatrixWorld(true);
+    cam.fov = 30;
+    cam.aspect = vw / vh;
+    cam.position.set(...p.cam);
+    cam.lookAt(...p.tgt);
+    cam.updateProjectionMatrix();
+    R.render(scene, cam);
+    addLabel(`${p.label}<span class="sub">${p.sub}</span>`, { left: (x0 + 12) + "px", top: (topH - 42) + "px" });
+  });
+
+  // Bottom Wide Panel: Full-Body Cast Lineup + João Profile
+  {
+    const x0 = pad, y0 = pad, vw = w - pad * 2, vh = botH - pad * 2;
+    R.setViewport(x0, y0, vw, vh);
+    R.setScissor(x0, y0, vw, vh);
+    for (const c of Object.values(chars)) c.visible = false;
+    const lineup = [
+      { name: "You", x: -1.42, ry: 0.22, hy: -0.14, st: 1 },
+      { name: "You without hat", x: -0.70, ry: -0.58, hy: 0.06, st: 0 },
+      { name: "Avó Maria", x: 0.00, ry: 0.08, hy: -0.05, st: 2 },
+      { name: "Sónia Prates", x: 0.68, ry: -0.18, hy: 0.14, st: 1 },
+      { name: "Avô António", x: 1.38, ry: -0.24, hy: 0.18, st: 0 }
+    ];
+    for (const item of lineup) {
+      const ch = chars[item.name];
+      ch.visible = true;
+      ch.position.set(item.x, 0, 0);
+      ch.rotation.set(0, item.ry, 0);
+      pose(ch, portraitPose(ch, item.hy, 0.02, 0, item.st), 1, 0.5);
+      ch.updateMatrixWorld(true);
+    }
+    cam.fov = 32;
+    cam.aspect = vw / vh;
+    cam.position.set(0, 1.02, 4.15);
+    cam.lookAt(0, 0.90, 0);
+    cam.updateProjectionMatrix();
+    R.render(scene, cam);
+    addLabel(`Full-Body Realistic Cast (100% Pure Procedural JavaScript — 18-Bone Skinned Rig)<span class="sub">João (Straw Hat) · João (Profile) · Avó Maria · Sónia Prates · Avô António</span>`, { left: (x0 + 14) + "px", bottom: "14px" });
+  }
+
+  R.setScissorTest(false);
+  const ban = document.createElement("div");
+  ban.className = "banner";
+  ban.textContent = "Olival · Procedural Realistic 3D Characters & Faces";
+  labelsEl.appendChild(ban);
+}
+
+if (isSheet) {
+  renderSheet();
+  window.OK = 1;
+} else if (shot === "joao_face") {
+  renderSingle("You without hat", [0.18, 1.64, 0.50], [0, 1.622, 0.02], -0.12, 0.02, -0.14);
+  window.OK = 1;
+} else if (shot === "joao_profile") {
+  renderSingle("You without hat", [0.48, 1.635, 0.18], [0, 1.625, 0.01], 0, 0.02, 0);
+  window.OK = 1;
+} else if (shot === "maria_face") {
+  renderSingle("Avó Maria", [-0.16, 1.545, 0.48], [0, 1.530, 0.02], 0.12, 0.02, 0.12);
+  window.OK = 1;
+} else if (shot === "sonia_face") {
+  renderSingle("Sónia Prates", [0.18, 1.545, 0.50], [0, 1.530, 0.02], -0.14, 0.02, -0.14);
+  window.OK = 1;
+} else if (shot === "joao_hat") {
+  renderSingle("You", [0.24, 1.635, 0.72], [0, 1.615, 0.02], -0.15, 0.02, -0.15);
+  window.OK = 1;
+} else if (shot === "full") {
+  renderSingle("You", [0.45, 1.05, 2.95], [0, 0.90, 0], -0.10, 0.02, -0.10);
+  window.OK = 1;
+} else {
+  // Interactive Orbit Viewer
+  let cur = "You without hat", yaw = 0.28, pitch = 0.04, dist = 0.72, tgtY = 1.62, talking = 0;
+  const ui = document.getElementById("ui");
+  const addBtn = (label, fn, active = false) => {
+    const b = document.createElement("button");
+    b.textContent = label;
+    if (active) b.classList.add("on");
+    b.onclick = () => fn(b);
+    ui.appendChild(b);
+    return b;
+  };
+  const charBtns = CAST_NAMES.map(n => addBtn(n, b => {
+    cur = n;
+    charBtns.forEach(x => x.classList.remove("on"));
+    b.classList.add("on");
+    tgtY = chars[cur].userData.look.fem ? 1.53 : 1.62;
+  }, n === cur));
+  addBtn("Portrait", () => { dist = 0.65; tgtY = chars[cur].userData.look.fem ? 1.53 : 1.62; });
+  addBtn("Full Body", () => { dist = 2.95; tgtY = 0.90; });
+  addBtn("Talk", b => { talking = talking ? 0 : 1; b.classList.toggle("on", !!talking); });
+
+  let drag = null;
+  cv.addEventListener("pointerdown", e => { drag = { x: e.clientX, y: e.clientY }; });
+  addEventListener("pointermove", e => {
+    if (!drag) return;
+    yaw -= (e.clientX - drag.x) * 0.008;
+    pitch = Math.max(-0.5, Math.min(0.7, pitch + (e.clientY - drag.y) * 0.006));
+    drag = { x: e.clientX, y: e.clientY };
+  });
+  addEventListener("pointerup", () => { drag = null; });
+  cv.addEventListener("wheel", e => { dist = Math.max(0.38, Math.min(4.2, dist + e.deltaY * 0.0015)); }, { passive: true });
+
+  const resize = () => {
+    R.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+    R.setSize(innerWidth, innerHeight, false);
+    cam.aspect = innerWidth / innerHeight;
+    cam.updateProjectionMatrix();
+  };
+  addEventListener("resize", resize);
+  resize();
+
+  const loop = t => {
+    requestAnimationFrame(loop);
+    const sec = t / 1000;
+    for (const [n, c] of Object.entries(chars)) c.visible = n === cur;
+    const ch = chars[cur];
+    ch.userData.say = talking;
+    pose(ch, stand(sec, ch, 0.35), 0.18);
+    cam.position.set(Math.sin(yaw) * Math.cos(pitch) * dist, tgtY + Math.sin(pitch) * dist, Math.cos(yaw) * Math.cos(pitch) * dist);
+    cam.lookAt(0, tgtY, 0);
+    R.render(scene, cam);
+  };
+  requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
