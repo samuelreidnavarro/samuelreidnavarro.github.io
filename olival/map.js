@@ -1,6 +1,6 @@
 /* Olival: the shape of the land, with no drawing in it. One unit is about a metre and a half.
    x runs east, z runs south (towards the river and the viewer), heights go up. The simulation and the pictures both use this file. */
-import { plan, flow, slotNow, holdOf } from "./land.js?v=121";
+import { plan, flow, slotNow, holdOf } from "./land.js?v=122";
 export const X0 = -245, X1 = 430, Z0 = -195, Z1 = 185;
 
 export function h2(i, j) { const n = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return n - Math.floor(n); }
@@ -109,9 +109,11 @@ export function road(s) { /* the point s metres along the road, with its directi
 const CELL = 8, cells = new Map();
 function nearRoad(x, z) {
   const i = Math.floor(x / CELL), j = Math.floor(z / CELL), key = i * 4096 + j; let l = cells.get(key);
-  if (!l) { const cx = (i + .5) * CELL, cz = (j + .5) * CELL, ds = []; let m = 1e9; for (let k = 0; k < ROAD.length - 1; k++) { const d = seg(ROAD[k], ROAD[k + 1], cx, cz)[0]; ds.push(d); m = Math.min(m, d); } l = []; ds.forEach((d, k) => { if (d <= m + CELL * 1.42) l.push(k); }); cells.set(key, l); }
-  let best = 1e9, at = 0, k = 0; for (const c of l) { const q = seg(ROAD[c], ROAD[c + 1], x, z); if (q[0] < best) { best = q[0]; at = q[1]; k = c; } } return { d: best, k, t: at };
+  if (!l) { const cx = (i + .5) * CELL, cz = (j + .5) * CELL, ds = []; let m = 1e9; for (let k = 0; k < ROAD.length - 1; k++) { const d = off(ROAD[k], ROAD[k + 1], cx, cz); ds.push(d); m = Math.min(m, d); } l = []; ds.forEach((d, k) => { if (d <= m + CELL * 1.42) l.push(k); }); cells.set(key, l); }
+  let best = 1e9, at = 0, k = 0; for (let i = 0; i < l.length; i++) { const c = l[i], d = off(ROAD[c], ROAD[c + 1], x, z); if (d < best) { best = d; at = offT; k = c; } } return { d: best, k, t: at };
 }
+/* the same as seg() without making a list each time: this is asked a million times at the start */
+let offT = 0; function off(a, b, x, z) { const dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz), 0, 1), u = x - a[0] - dx * t, v = z - a[1] - dz * t; offT = t; return Math.sqrt(u * u + v * v); }
 function seg(a, b, x, z) { const dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz), 0, 1); return [Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t), t]; }
 export const along = (x, z) => { const q = nearRoad(x, z); return LEN[q.k] + (LEN[q.k + 1] - LEN[q.k]) * q.t; };
 export const STOP = { market: along(...by("village", -88, -116)), load: along(-2, -80.5), stable: along(18, -78.5), own: along(34, -76), mill: along(...by("mill", 48, 28)), coop: along(...by("coop", 88, 13.5)), super: along(...by("super", 136, 11.5)), city: along(...by("city", 206, 12.5)) };
@@ -125,7 +127,7 @@ export const STREET = (() => { const [x0, z0, x1, z1, r] = [...by("city", 262, -
 /* the west end of the village: the lane goes on from the square to the tool shop and the paddock [middle x, z, half width, half depth, height] */
 const HIGH = L ? L.top : 41.2;
 export const WEST = by("village", -181, -121, 40, 31, HIGH), VLANE = [[-119, -114], [-134, -114.2], [-150, -115], [-166, -117], [-182, -119], [-200, -120]].map(q => by("village", ...q));
-const streetD = (x, z) => { const [cx, cz] = MOVE.city, [vx, vz] = MOVE.village, l = x > 250 + cx && x < 350 + cx && z > -46 + cz && z < 62 + cz ? STREET : x > -212 + vx && x < -116 + vx && z > -132 + vz && z < -102 + vz ? VLANE : null; let m = 1e9; if (l) for (let i = 1; i < l.length; i++) m = Math.min(m, seg(l[i - 1], l[i], x, z)[0]); return m; };
+const streetD = (x, z) => { const [cx, cz] = MOVE.city, [vx, vz] = MOVE.village, l = x > 250 + cx && x < 350 + cx && z > -46 + cz && z < 62 + cz ? STREET : x > -212 + vx && x < -116 + vx && z > -132 + vz && z < -102 + vz ? VLANE : null; let m = 1e9; if (l) for (let i = 1; i < l.length; i++) m = Math.min(m, off(l[i - 1], l[i], x, z)); return m; };
 export const onRoad = (x, z) => { const q = nearRoad(x, z), d = streetD(x, z); return d < q.d ? { ...q, d, street: 1 } : q; };
 /* the mountain road is wider: this much more on each side, s metres along */
 const M0 = along(...by("village", -60, -114)), M1 = along(...by("mill", 43, 20));

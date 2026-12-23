@@ -1,7 +1,7 @@
 /* Olival: what makes the valley look real. Surfaces worked out once at the start, leaves, the sky, and the light with its three rings of shadows.
    models.js makes the materials from this, world.js the light and the plants. The surfaces of the harvest (harvest/tex.js) are used here too. */
-import * as T from "./three.full.js?v=121";
-import { surface as made, litter, pass } from "./harvest/tex.js?h=10";
+import * as T from "./three.full.js?v=122";
+import { surface as made, litter, pass } from "./harvest/tex.js?h=11";
 
 /* ---- light. Three directional lights stand in the scene: the first one shines, the other two only bring their shadow map, one ring around the other.
    A dot asks the innermost ring it lies in. Scenes with fewer lights (the harvest, the small pictures) are not touched by this ---- */
@@ -15,7 +15,7 @@ export const RINGS = 3;
 		s += .08 * ( texture( m, vec3( p.xy + vec2( o.x * 1.3, o.y * 1.5 ), p.z ) ) + texture( m, vec3( p.xy + vec2( -o.x * 1.5, o.y * 1.3 ), p.z ) ) + texture( m, vec3( p.xy + vec2( -o.x * 1.3, -o.y * 1.5 ), p.z ) ) + texture( m, vec3( p.xy + vec2( o.x * 1.5, -o.y * 1.3 ), p.z ) ) );
 		return s;
 	}
-	float inside( vec3 p ) { vec2 e = abs( p.xy - .5 ); return p.z > 1. ? 0. : 1. - smoothstep( .44, .49, max( e.x, e.y ) ); }
+	float inside( vec3 p ) { vec2 e = abs( p.xy - .5 ); /* a wide seam, or you see the sharp ring sweep over the ground while you walk */ return p.z > 1. ? 0. : 1. - smoothstep( .36, .49, max( e.x, e.y ) ); }
 	float rings() {
 		vec3 a = vDirectionalShadowCoord[ 0 ].xyz, b = vDirectionalShadowCoord[ 1 ].xyz, c = vDirectionalShadowCoord[ 2 ].xyz; float s = 1., i = inside( c );
 		float ka = inside( a ), kb = inside( b );
