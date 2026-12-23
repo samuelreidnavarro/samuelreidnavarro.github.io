@@ -1,7 +1,7 @@
 /* Olival: what makes the valley look real. Surfaces worked out once at the start, leaves, the sky, and the light with its three rings of shadows.
    models.js makes the materials from this, world.js the light and the plants. The surfaces of the harvest (harvest/tex.js) are used here too. */
-import * as T from "./three.full.js?v=117";
-import { surface as made, litter, pass } from "./harvest/tex.js?w=2";
+import * as T from "./three.full.js?v=118";
+import { surface as made, litter, pass } from "./harvest/tex.js?h=8";
 
 /* ---- light. Three directional lights stand in the scene: the first one shines, the other two only bring their shadow map, one ring around the other.
    A dot asks the innermost ring it lies in. Scenes with fewer lights (the harvest, the small pictures) are not touched by this ---- */
@@ -30,12 +30,14 @@ export const RINGS = 3;
   const L = "lights_fragment_begin", a0 = "directionalLightShadow = directionalLightShadows[ i ];\n", i0 = C[L].indexOf(a0), i1 = C[L].indexOf("#endif", i0); if (i0 < 0 || i1 < 0) throw new Error("three.js piece missing: " + L);
   if (!C[L].includes("rings()")) C[L] = C[L].slice(0, i0) + `#if NUM_DIR_LIGHT_SHADOWS > 2
 			#if UNROLLED_LOOP_INDEX == 0
-			directLight.color *= receiveShadow ? rings() : 1.0;
+			directLight.color *= receiveShadow ? rings() : 1.0; lampOne = directLight;
 			#else
 			directLight.color *= 0.;
 			#endif
 		#else
 		` + C[L].slice(i0, i1) + "#endif\n\t\t" + C[L].slice(i1);
+  /* the harvest's leaves and net ask after all lamps for the light of the last one: that has to be the sun, not one of the two that only bring shadows */
+  if (!C[L].includes("lampOne;")) { C[L] = "IncidentLight lampOne;\n" + C[L]; const e = C[L].indexOf("#pragma unroll_loop_end", C[L].indexOf("lampOne = directLight")); C[L] = C[L].slice(0, e) + "#pragma unroll_loop_end\n\t#if NUM_DIR_LIGHT_SHADOWS > 2\n\tdirectLight = lampOne;\n\t#endif" + C[L].slice(e + 23); }
   /* haze: worked out in light, before the picture is turned into colours of the screen. fogFar is the distance at which about two thirds of a thing are gone */
   put("opaque_fragment", "gl_FragColor = vec4( outgoingLight, diffuseColor.a );", `#if defined( USE_FOG ) && ! defined( FOG_EXP2 )
 	{ float hz = 1. - exp( - pow( max( 0., vFogDepth - fogNear ) / fogFar, 1.25 ) ); outgoingLight = mix( outgoingLight, pow( fogColor, vec3( 2.2 ) ), hz ); }

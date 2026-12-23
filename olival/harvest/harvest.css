@@ -22,3 +22,5 @@
 #hv .view { position: absolute; left: calc(14px + env(safe-area-inset-left)); top: calc(62px + env(safe-area-inset-top)); height: 36px; padding: 0 13px; border: 0; border-radius: 18px; background: #1c1d1490; color: #fff; font: 700 15px "Alegreya Sans", system-ui, sans-serif; } #hv .view kbd { margin-right: 7px; } #hv[data-view="hold"] canvas { cursor: pointer; }
 @media (max-width: 560px) { #hv .view { top: calc(118px + env(safe-area-inset-top)); } }
 #hv .ring.me { width: 9px; height: 9px; margin: -5px; border: 0; background: #fff; }
+/* in the valley the picture is the valley's, and only the buttons lie over it */
+#hv .x::before { display: none !important; } #hv.in { background: none; pointer-events: none; } #hv.in button, #hv.in .card { pointer-events: auto; }

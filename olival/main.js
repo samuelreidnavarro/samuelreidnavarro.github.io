@@ -1,25 +1,25 @@
 /* Olival: the clock, the fingers and the panels. The farm is in sim.js, the picture in world.js. */
-import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB, STAMINA, BOT } from "./sim.js?v=117";
-import { World } from "./world.js?v=117";
-import { TER, PLACE, STOP, VIL, level, slot, height, riverAt, inCity, inWest, along, onRoad, LANE, LAND, newLand } from "./map.js?v=117";
-import { U } from "./bigtree.js?v=117";
-import * as M from "./people.js?v=117";
-import { donkey } from "./donkey.js?v=117";
-import * as D from "./models.js?v=117";
-import * as T from "./three.full.js?v=117";
-import { walker, moodWord } from "./walk.js?v=117";
-import { chart, NAMES } from "./chart.js?v=117";
-import { music } from "./music.js?v=117";
-import { by, both, kb } from "./input.js?v=117";
-import { phone } from "./phone.js?v=117";
-import { report } from "./report.js?v=117";
-import { sky } from "./sky.js?v=117";
-import { selling } from "./games.js?v=117";
-import { pressing } from "./lagar.js?v=117";
+import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB, STAMINA, BOT } from "./sim.js?v=118";
+import { World } from "./world.js?v=118"; import { seedOf } from "./grove.js?v=118";
+import { TER, PLACE, STOP, VIL, level, slot, height, riverAt, inCity, inWest, along, onRoad, LANE, LAND, newLand } from "./map.js?v=118";
+import { U } from "./bigtree.js?v=118";
+import * as M from "./people.js?v=118";
+import { donkey } from "./donkey.js?v=118";
+import * as D from "./models.js?v=118";
+import * as T from "./three.full.js?v=118";
+import { walker, moodWord } from "./walk.js?v=118";
+import { chart, NAMES } from "./chart.js?v=118";
+import { music } from "./music.js?v=118";
+import { by, both, kb } from "./input.js?v=118";
+import { phone } from "./phone.js?v=118";
+import { report } from "./report.js?v=118";
+import { sky } from "./sky.js?v=118";
+import { selling } from "./games.js?v=118";
+import { pressing } from "./lagar.js?v=118";
 
-import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=117";
+import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=118";
 
-import * as cloud from "./cloud.js?v=117";
+import * as cloud from "./cloud.js?v=118";
 /* two farms: the free one, and the story of João Ribeiro */ const FARM = slotNow();
 const $ = id => document.getElementById(id), KEY = holdOf(FARM), eur = (x, d) => { const a = Math.abs(x), n = d === undefined ? (a < 100 ? 2 : 0) : d; return (x < 0 ? "−" : "") + "€" + a.toLocaleString("en", { minimumFractionDigits: n, maximumFractionDigits: n }); }, kg = x => Math.round(x) + " kg", li = x => (x < 10 ? x.toFixed(1) : Math.round(x)) + " L", pc = x => Math.round(x * 100) + "%", esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
 await cloud.begin(); /* with a code the farm may come from another device */
@@ -155,13 +155,19 @@ document.addEventListener("pointerup", () => document.querySelectorAll("input[da
 const stick = D.longpole(), comb = D.shaker(); stick.visible = comb.visible = false; W.scene.add(stick, comb); const bigNet = new D.Net(); W.scene.add(bigNet.mesh); let me = null; const vA = new T.Vector3(), vB = new T.Vector3(), vC = new T.Vector3(), UPW = new T.Vector3(0, 1, 0);
 const game = body => ({ S, W, $, el: $("join"), play, eur, say, float, body, btn: (a, txt, c = "") => act(a, txt, false, c) });
 const best = () => { const e = me ? me.position : { x: 0, z: 0 }; return Object.values(S.s.trees).filter(t => !t.by && (t.kg > 6 && t.r > .3 || t.spread) && t.age > .35).sort((a, b) => { const d = t => { const q = slot(t.i); return Math.hypot(q.x - e.x, q.z - e.z) - t.kg * t.r * .2; }; return d(a) - d(b); })[0]; };
-/* picking in first person (harvest/): a world of its own with its own picture; the valley stands still meanwhile */
-let first = false, owed = false; const STILL = location.hostname === "localhost" && location.hash === "#still";
+/* picking (harvest/): it happens at the tree itself, in the middle of the valley, and everything else goes on meanwhile */
+const css = new Promise(ok => { const l = document.createElement("link"); l.id = "hvcss"; l.rel = "stylesheet"; l.href = "olival/harvest/harvest.css?h=8"; l.onload = l.onerror = ok; document.head.append(l); });
+let inside = null, owed = false; const STILL = location.hostname === "localhost" && location.hash === "#still";
 let seen = null; async function pick1(t) {
-  first = true; t.by = -1; join = { k: "own", phase: "own", speed, step() { }, draw() { }, end() { } }; pickOut(null); if (open) tab(""); const s = S.s, tale = !!(story && story.on);
-  const finish = r => { first = false; t.by = 0; t.kg = r.left; t.net = r.net; t.spread = r.spread ? 1 : 0; if (t.kg + t.net < 1.5) { t.kg = t.net = t.r = t.spread = 0; } if (t.spread) { t.lie = r.lie; t.lay = ++s.uid; /* only the last few keep every olive in its place, the farm must stay small enough to save */ Object.values(s.trees).filter(q => q.lie).sort((a, b) => b.lay - a.lay).slice(4).forEach(q => delete q.lie); } else delete t.lie; if (r.kg > .3) { S.leave(t.i, r.kg); s.tidy = (s.tidy === undefined ? .6 : s.tidy) + (r.clean - (s.tidy === undefined ? .6 : s.tidy)) * Math.min(.7, r.kg / 45); for (const g of ["pick", "carry"]) S.cheer(g, r.kg / KG); } if (r.kg > .5) { s.mine.beat = 1; say(`${Math.round(r.kg)} kg stand in buckets under the tree. Now they have to go up to the farmyard.`); } speed = join.speed || 1; join = null; me.userData.left = null; W.dirty = true; W.beat = 0; last = performance.now(); ui(true); save(); if (owed) { owed = false; snd.onback(); } };
-  try { if (!document.getElementById("hvcss")) await new Promise((ok, no) => { const l = document.createElement("link"); l.id = "hvcss"; l.rel = "stylesheet"; l.href = "olival/harvest/harvest.css?h=7"; l.onload = ok; l.onerror = no; document.head.append(l); }); const view_ = { tilt: walk.me.tilt || .88, turn: walk.me.turn || 0 }; seen = null; const { harvest } = await import("./harvest/harvest.js?h=7"); await harvest({ seed: t.i * 13 + 7, kg: t.kg, net: t.net || 0, lie: t.lie, olives: tale ? 1500 : 3200, tale, poses: M, view: walk.way, look: view_, shaker: s.combs > 0, price: s.combs || tale ? "" : eur(COMB, 0), acid: c => S.acid(S.quality(t.r, .4, c)), onView: v => { seen = v; }, onDone: r => { finish(r); if (seen && seen !== walk.way) walk.mode(seen); if (seen === "hold") { walk.me.tilt = view_.tilt; walk.me.turn = view_.turn; } }, still: STILL }); }
-  catch (e) { /* the phone cannot do it: the old way of picking */ console.error(e); const h = document.getElementById("hv"); if (h) h.remove(); first = false; t.kg += t.net || 0; t.net = 0; S.took(t); join = { k: "tree", speed }; start(t); shown1("tree"); }
+  t.by = -1; join = { k: "own", phase: "own", speed, step(dt) { if (inside) inside.tick(dt); }, draw() { }, end() { }, down() { }, move() { }, up() { } }; pickOut(null); if (open) tab(""); const s = S.s, tale = !!(story && story.on);
+  const finish = r => { inside = null; document.body.classList.remove("picking"); W.ease(.6); t.by = 0; t.kg = r.left; t.net = r.net; t.spread = r.spread ? 1 : 0; if (t.kg + t.net < 1.5) { t.kg = t.net = t.r = t.spread = 0; } if (t.spread) { t.lie = r.lie; t.lay = ++s.uid; /* only the last few keep every olive in its place, the farm must stay small enough to save */ Object.values(s.trees).filter(q => q.lie).sort((a, b) => b.lay - a.lay).slice(4).forEach(q => delete q.lie); } else delete t.lie; if (r.kg > .3) { S.leave(t.i, r.kg); s.tidy = (s.tidy === undefined ? .6 : s.tidy) + (r.clean - (s.tidy === undefined ? .6 : s.tidy)) * Math.min(.7, r.kg / 45); for (const g of ["pick", "carry"]) S.cheer(g, r.kg / KG); } if (r.kg > .5) { s.mine.beat = 1; say(`${Math.round(r.kg)} kg stand in buckets under the tree. Now they have to go up to the farmyard.`); } speed = join.speed || 1; join = null; W.dirty = true; W.beat = 0; last = performance.now(); ui(true); save(); if (owed) { owed = false; snd.onback(); } };
+  let G = null, l = null; try {
+    await css; const { harvest } = await import("./harvest/harvest.js?h=8"), view_ = { tilt: walk.me.tilt || .88, turn: walk.me.turn || 0, d: walk.way === "hold" ? 11 : 8.5 }; seen = null; G = W.invite(t.i, walk.me, me);
+    G.api = await harvest({ host: G.host, seed: seedOf(W.slots[t.i].v), kg: t.kg, net: t.net || 0, lie: t.lie, olives: tale ? 1500 : 3200, tale, body: me, pose: M.pose, poses: M, view: walk.way, look: view_, shaker: s.combs > 0, price: s.combs || tale ? "" : eur(COMB, 0), acid: c => S.acid(S.quality(t.r, .4, c)), onView: v => { seen = v; }, onLeave: q => { l = q; me.userData.left = [q.x + W.slots[t.i].x, q.z + W.slots[t.i].z]; me.userData.look = [q.yaw, -q.pitch]; }, still: STILL,
+      onDone: r => { W.farewell(G, l, me, r.spread); finish(r); if (seen && seen !== walk.way) walk.mode(seen); if (seen === "hold") { walk.me.tilt = view_.tilt; walk.me.turn = view_.turn; } } });
+    me.userData.bones[2].scale.setScalar(me.userData.head || 1); inside = G.api; document.body.classList.add("picking"); W.ease(.7);
+  }
+  catch (e) { /* the phone cannot do it: the old way of picking */ console.error(e); const h = document.getElementById("hv"); if (h) h.remove(); if (G) W.farewell(G, null, me, false); inside = null; document.body.classList.remove("picking"); me.userData.left = null; walk.outside(); t.kg += t.net || 0; t.net = 0; S.took(t); join = { k: "tree", speed }; start(t); shown1("tree"); }
 }
 function begin(k, i, body) {
   if (join) return; const s = S.s; me = body; if (k === "tree") { S.boss(true); const t = i !== undefined ? s.trees[+i] : best(); if (!t || t.by) return say(t ? "Somebody is already working on this tree." : "No tree has enough ripe olives just now."); if (!STILL || window.FP) return void pick1(t); join = { k, speed }; start(t); }
@@ -283,7 +289,7 @@ Object.assign(ACT, { stopjoin: () => endJoin(), pressmore: () => join.more(), ag
 /* ---- fingers and keys ---- */
 /* the night goes by behind a dark curtain */
 let resting = false; function rest(h, bed, nap) { if (resting || join) return; resting = true; walk.keep(); walk.lie(bed, () => { $("dark").classList.add("on"); setTimeout(() => { let n = h / 24 * DAY; const go = () => { S.step(Math.min(n, 40)); n -= 40; if (n > 0) setTimeout(go, 0); else { if (!nap) S.s.slept = { t: S.s.t, bed: bed ? 1 : 0 }; S.refresh(); say(nap ? "You rested. Your stamina is back." : bed ? "You slept in your own bed. You have full stamina and walk faster today." : "You slept on the ground. Your back hurts, and you have less stamina today."); W.beat = 0; W.dirty = true; save(); ui(true); $("dark").classList.remove("on"); resting = false; walk.wake(); } }; go(); }, 700); }); }
-const walk = walker({ voice: (...a) => { try { if (sound) snd.voice(...a); } catch (e) { /* silent */ } }, step: (k, v) => { try { if (sound) snd.step(k, v); } catch (e) { /* silent */ } }, motor: (...a) => { try { if (sound && a.length) a[0] = { truck: "tractor", jeep: "pickup", sport: "pickup", banger: "ape" }[a[0]] || a[0]; snd.motor(...(sound ? a : [])); } catch (e) { /* silent */ } },  S, W, $, say, play, begin, pickOut, shut: id => { if (id === "card") pickOut(null); else if (id === "phone") cell.show(false); else tab(""); }, face, doing, eur, esc, ACT, rest, joined: () => !!join || !!story && story.scene > 1, reading: () => cell.open || above.on, hungUp: () => { if (!above.on) cell.show(true); } });
+const walk = walker({ voice: (...a) => { try { if (sound) snd.voice(...a); } catch (e) { /* silent */ } }, step: (k, v) => { try { if (sound) snd.step(k, v); } catch (e) { /* silent */ } }, motor: (...a) => { try { if (sound && a.length) a[0] = { truck: "tractor", jeep: "pickup", sport: "pickup", banger: "ape" }[a[0]] || a[0]; snd.motor(...(sound ? a : [])); } catch (e) { /* silent */ } },  S, W, $, say, play, begin, pickOut, shut: id => { if (id === "card") pickOut(null); else if (id === "phone") cell.show(false); else tab(""); }, face, doing, eur, esc, ACT, rest, inside: () => !STILL || !!window.FP, looks: () => !!inside && inside.view !== "hold" && inside.mode === "walk", joined: () => !!join || !!story && story.scene > 1, reading: () => cell.open || above.on, hungUp: () => { if (!above.on) cell.show(true); } });
 const view = report({ S, W, face, doing, esc, eur });
 const cell = phone({ view, day: () => bookDay, S, $, play, face, ridePic, doing, riding, esc, hhmm, call: id => { if (open) tab(""); pickOut(null); walk.call(id); }, blocked: () => !!join || !!walk.talk || resting || !!walk.me.busy || map.open, opened: () => { if (open) tab(""); pickOut(null); walk.free(); walk.clear(); walk.me.v = 0; } });
 const above = sky({ S, W, $, walk, say, play, tap: o => { pickOut(o); if (o) play("up"); }, blocked: () => !!join || !!walk.talk || resting || !!walk.me.busy || !!walk.me.climb, opened: () => { if (open) tab(""); cell.show(false); map.show(false); pickOut(null); } });
@@ -414,10 +420,10 @@ addEventListener("pagehide", save); document.addEventListener("visibilitychange"
 cv.addEventListener("touchend", e => { if (e.cancelable) e.preventDefault(); }, { passive: false }); for (const n of ["gesturestart", "gesturechange"]) document.addEventListener(n, e => e.preventDefault(), { passive: false }); addEventListener("touchend", () => { if (sound) snd.wake(); }, { passive: true, capture: true }); document.addEventListener("visibilitychange", () => { if (document.hidden) walk.clear(); });
 for (const t of Object.values(S.s.trees)) if (t.by === -1) t.by = 0; /* a farm saved in the middle of working along */
 /* back from another app: the iPhone gives the sound back only for a real tap on a button (sound.js), and the game waits for it */
-snd.onback = () => { if (!sound) return; if (first) { owed = true; return; } $("again").hidden = false; walk.clear(); }; $("again").onclick = () => { $("again").hidden = true; $("again").blur(); snd.wake(); };
+snd.onback = () => { if (!sound) return; if (inside) { owed = true; return; } $("again").hidden = false; walk.clear(); }; $("again").onclick = () => { $("again").hidden = true; $("again").blur(); snd.wake(); };
 /* olival.html?fps shows how many pictures a second there are, to measure on a real phone */
 let meter = null, meterAt = 0, work = 0; if (/[?&]fps\b/.test(location.search)) { meter = document.createElement("div"); meter.id = "fps"; document.body.append(meter); }
-function frame(now) { requestAnimationFrame(frame); const dt = Math.min(.1, (now - last) / 1000 || .016); last = now; if (document.hidden || gone || first || !$("again").hidden) return; const t = performance.now(); step(dt); if (meter) { work += (performance.now() - t - work) * .05; if (now > meterAt) { meterAt = now + 500; meter.textContent = Math.round(W.fps || 0); meter.title = `${work.toFixed(1)} ms, step ${W.less || 0}`; } } }
+function frame(now) { requestAnimationFrame(frame); const dt = Math.min(.1, (now - last) / 1000 || .016); last = now; if (document.hidden || gone || inside && inside.away || !$("again").hidden) return; const t = performance.now(); step(dt); if (meter) { work += (performance.now() - t - work) * .05; if (now > meterAt) { meterAt = now + 500; meter.textContent = Math.round(W.fps || 0); meter.title = `${work.toFixed(1)} ms, step ${W.less || 0}`; } } }
 /* ---- what you hear around you. How loud something still is from where you stand, and on which side ---- */
 function hear(k, x, z, R, loud = 1, v) { const m = walk.me, dx = x - m.x, dz = z - m.z, d = Math.hypot(dx, dz); if (d > R) return; const g = loud * (1 - d / R) / (1 + d * d / 40) * (walk.me.room && !W.rooms[walk.me.room].holds(x, z) ? .3 : 1), pan = d < .5 ? 0 : (dx * Math.cos(m.yaw) - dz * Math.sin(m.yaw)) / d * .8; try { if (v !== undefined) snd.step(k, v, g, pan); else snd.near(k, g, pan); } catch (e) { /* silent */ } }
 W.heard = (k, x, z, v) => { if (sound && !resting) hear(k, x, z, k === "hoof" ? 30 : 16, .75, v); };

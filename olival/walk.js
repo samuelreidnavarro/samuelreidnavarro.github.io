@@ -1,16 +1,16 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.full.js?v=117";
-import * as M from "./people.js?v=117";
-import * as D from "./models.js?v=117";
-import { keepers } from "./npc.js?v=117";
-import { tapper } from "./tap.js?v=117";
-import { by, both, kb, legend } from "./input.js?v=117";
-import { hints } from "./hints.js?v=117";
-import { menus } from "./menu.js?v=117";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, wallAt, wallFoot } from "./map.js?v=117";
-import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=117";
-import { WEB } from "./folk.js?v=117";
+import * as T from "./three.full.js?v=118";
+import * as M from "./people.js?v=118";
+import * as D from "./models.js?v=118";
+import { keepers } from "./npc.js?v=118";
+import { tapper } from "./tap.js?v=118";
+import { by, both, kb, legend } from "./input.js?v=118";
+import { hints } from "./hints.js?v=118";
+import { menus } from "./menu.js?v=118";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, wallAt, wallFoot } from "./map.js?v=118";
+import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=118";
+import { WEB } from "./folk.js?v=118";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -69,7 +69,7 @@ export function walker(c) {
   }
   /* João is a boy in the first part of the story */ const size = () => { const k = S.s.story && S.s.story.on ? .76 : 1; body.scale.setScalar(k); body.userData.size = k; };
   /* the mouse belongs to the camera in first and third person, as long as nothing is open that needs a pointer */
-  const wants = () => !!me.on && !me.paused && !me.sky && !me.tap && !by.touch && !document.body.matches(".sheeted, .joined, .phoning, .flying, .film") && $("scene").hidden && $("mapbox").hidden && !$("cloudbox");
+  const wants = () => c.looks() || !!me.on && !me.paused && !me.sky && !me.tap && !by.touch && !document.body.matches(".sheeted, .joined, .phoning, .flying, .film") && $("scene").hidden && $("mapbox").hidden && !$("cloudbox");
   const X_ = menus({ $, view: $("view"), wants, close: id => { if (id === "talk") bye(true); else c.shut(id); } }), free = () => X_.free();
   function eye(now) {
     const o = talk && !me.first && who(), at = o ? o.position : talk && !me.first && !me.ride ? me : null; /* at the mirror or on the phone you look at yourself */
@@ -328,8 +328,9 @@ export function walker(c) {
   /* a game takes over the picture, and gives it back afterwards */
   /* one more bucket into your hands */
   function hold() { const l = S.grab(me.x, me.z), h = hands(), s = S.s; if (l) s.hands = h ? { kg: Math.min(40, h.kg + l.kg), r: (h.r * h.kg + l.r * l.kg) / (h.kg + l.kg) } : l; }
-  function play_(k, x) { if (hands() || box()) putDown(); free(); me.v = 0; me.paused = true; if (k === "tree") W.ease(1); /* here you see yourself, with your head on */ body.userData.bones[2].scale.setScalar(body.userData.head || 1); W.eye = null; W.beam(0, 0, 0, ""); c.motor(); W.size(); $("walk").hidden = true; W.prop(body, ""); begin(k, x, body); if (!c.joined()) back(); }
-  function back() { me.paused = false; W.shot = null; S.boss(true); if (body.userData.left) { [me.x, me.z] = body.userData.left; body.userData.left = null; me.y = floor(me.x, me.z); me.a = body.rotation.y; me.yaw = angle(me.a + Math.PI); } me.room = inRoom(); body.visible = true; W.prop(body, ""); $("walk").hidden = false; shown = ""; eye(true); if (me.all) { me.all = 0; lift(() => { for (let k = 0; k < 4 && count() < 4; k++) hold(); }); } }
+  function play_(k, x) { if (hands() || box()) putDown(); me.v = 0; me.paused = true; if (k === "tree" && c.inside()) { /* you pick where you stand: nothing moves, and the mouse goes on looking around */ letGo(); c.motor(); begin(k, x, body); if (!c.joined()) back(); return; } free(); outside(k); $("walk").hidden = true; W.prop(body, ""); begin(k, x, body); if (!c.joined()) back(); }
+  function outside(k = "tree") { if (k === "tree") W.ease(1); /* here you see yourself, with your head on */ body.userData.bones[2].scale.setScalar(body.userData.head || 1); W.eye = null; W.beam(0, 0, 0, ""); c.motor(); W.size(); }
+  function back() { me.paused = false; W.shot = null; S.boss(true); if (body.userData.left) { [me.x, me.z] = body.userData.left; body.userData.left = null; me.y = floor(me.x, me.z); me.a = body.rotation.y; me.yaw = angle(me.a + Math.PI); if (body.userData.look) { [me.yaw, me.pitch] = body.userData.look; body.userData.look = null; } } me.room = inRoom(); body.visible = true; W.prop(body, ""); $("walk").hidden = false; shown = ""; eye(true); if (me.all) { me.all = 0; lift(() => { for (let k = 0; k < 4 && count() < 4; k++) hold(); }); } }
 
   /* ---- talking ---- */
   function open(w, k, txt, call) {
@@ -424,7 +425,7 @@ export function walker(c) {
     handsOff.push(() => { on.clear(); set(); });
   }
   const turn = (dx, dy) => { if (me.tap) return; me.yaw -= dx * .0045; me.still = 0; me.pitch = clamp(me.pitch + dy * .0038, me.first ? -1.25 : -.35, me.first ? 1.3 : 1.25); };
-  document.addEventListener("pointerlockchange", () => { locked = !!document.pointerLockElement; shown = ""; }); document.addEventListener("mousemove", e => { if (locked && me.on && !talk) turn(e.movementX, e.movementY); });
+  document.addEventListener("pointerlockchange", () => { locked = !!document.pointerLockElement; shown = ""; }); document.addEventListener("mousemove", e => { if (locked && me.on && !talk && !me.paused) turn(e.movementX, e.movementY); });
   const fingers = new Map(); let gap = 0, twist = null, two = null;
   /* two fingers that go up or down together tilt the view; once they have begun to do that, they do nothing else */
   function tilting(id, d) {
@@ -434,7 +435,7 @@ export function walker(c) {
   }
 
   return {
-    get on() { return !!me.on && !me.paused; }, me, get body() { return body; }, start, use, view, mode, north, menu: X_, get tilt() { return tilt; }, lean, tapper: T_, MODES, get way() { return way(); }, next() { const l = Object.keys(MODES); mode(l[(l.indexOf(way()) + 1) % l.length]); }, call,
+    get on() { return !!me.on && !me.paused; }, me, outside() { free(); outside(); $("walk").hidden = true; W.prop(body, ""); }, get body() { return body; }, start, use, view, mode, north, menu: X_, get tilt() { return tilt; }, lean, tapper: T_, MODES, get way() { return way(); }, next() { const l = Object.keys(MODES); mode(l[(l.indexOf(way()) + 1) % l.length]); }, call,
     /* the camera drone is in the air (sky.js): you stand where you are and look at your phone, and the picture no longer follows you */
     aloft(on) { me.sky = on; T_.stop(); this.clear(); free(); me.v = 0; near = more = null; shown = ""; if (on) { W.eye = null; body.visible = true; body.userData.bones[2].scale.setScalar(body.userData.head || 1); W.size(); W.dirty = true; ui(); } else eye(true); }, choose, look, bye, free, mount, get talk() { return talk; }, get near() { return near; }, get more() { return more; }, get ride() { return ridden(); },
     /* a finger or the mouse on the picture; two fingers come closer or go further away */
