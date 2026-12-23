@@ -63,6 +63,8 @@ Several AIs work on this game, one at a time. Before editing: `git pull`, then `
 - Orders: from half of the time on (when the extra fifth is gone) a driver brings the bottles (`orderFor()`, `r.to = "order"`), unless you carry bottles yourself.
 - Third person, first person and point and click (Samuel, 2026-12-23), no free view from above. Every step of the line can be done by the player or by a hired person, who may have two jobs.
 
+- People to hire: `folk.js` holds who they are (`PEOPLE`), their kinds (`FOLK`), where they stand (`SPOTS`) and when (`HOURS`). `s.seek` is everybody you can meet; `town: 1` means in the city, and those can only be hired there in person. `S.offers()` fills up, `S.turnover()` changes some every night, `S.spot(p)` gives the place, `idle()` in `world.js` draws them.
+- Drunkards miss days (`w.skip`, then `S.fetch()` at the tavern brings them to work) and may leave with money (`s.owes`). Young people get a year older every four days (`YOUTH`), at twenty they move to the city (`s.movers`, kind `mover`) with their skills and can be met there. WWOOFers are only invited at the computer in the internet café (`cafe` room, `web()` in `npc.js`), travel one or two days (`s.coming`) and need a bed (`w.bed`: `quinta` or a house in the village). City people need no bed.
 ## Testing
 `python3 -m http.server 8000`, open `/olival.html`. On localhost `window.OLT` gives access to the game; `/olival.html#still` stops the loop so that a test can call `OLT.step(dt)`. Check a phone size too.
 

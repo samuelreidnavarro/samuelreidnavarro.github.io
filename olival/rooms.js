@@ -1,8 +1,8 @@
 /* Olival: buildings you can walk into. Every wall is a separate piece, so that the ones between you and the camera can
    step aside, like in a doll's house. Each room has somebody behind the counter. */
-import * as T from "./three.min.js?v=72";
-import * as D from "./models.js?v=72";
-import { h2, height, PLACE } from "./map.js?v=72";
+import * as T from "./three.min.js?v=73";
+import * as D from "./models.js?v=73";
+import { h2, height, PLACE } from "./map.js?v=73";
 
 const PI = Math.PI, WOOD = "#a5753f", DARK = "#7a5634", STEEL = "#cfd3d2";
 
@@ -55,6 +55,15 @@ const INSIDE = {
     for (let k = 0; k < 3; k++) p.cyl(.24, .24, 1.7, 9, ["#4f7a4a", "#3f6d4a", "#5e8a5a"][k], -2.6 + (k % 2) * .25, .26 + Math.floor(k / 2) * .44, .3 + k * .42 - Math.floor(k / 2) * .6, 0, PI / 2); for (let k = 0; k < 4; k++) p.cyl(.2, .15, .32, 9, "#9fb0b5", 2.9, .16 + k * .13, 1.5); p.box(1.4, .08, .4, WOOD, -2.6, .7, -1.7); for (let k = 0; k < 4; k++) p.box(.16, .3, .18, "#6b4a2c", -3.1 + k * .34, .9, -1.72).box(.16, .1, .3, "#5a3d24", -3.1 + k * .34, .79, -1.66); p.box(1.3, .7, .06, DARK, -2.6, .36, -1.86); return [[1.4, -.9, 1.5, .4], [-2.5, .6, .95, .55], [-2.6, -1.7, .8, .3], [2.9, 1.5, .25, .25]]; },
   tech(p, g) { /* a robot and a drone on white stands, screens on the wall */ counter(p, 3, -1.2, 2.6, "#e9f0f2"); p.cyl(1.25, 1.35, .22, 24, "#ffffff", -3.4, .15, -.9).cyl(.9, 1, .9, 20, "#ffffff", -.4, .45, -1.7).box(2.6, 1.3, .08, "#26262a", -2.6, 2.1, -3.56).box(2.4, 1.1, .09, "#3fa7b8", -2.6, 2.1, -3.55).box(1.3, 1.3, .08, "#26262a", 2.9, 2.1, -3.56).box(1.1, 1.1, .09, "#e2a23a", 2.9, 2.1, -3.55).box(2.2, .7, .7, "#ffffff", 3.9, .35, 1.9); for (let k = 0; k < 4; k++) p.cyl(.05, .05, .3, 6, "#33424f", 3.1 + k * .5, .85, 1.9).ball(.09, "#5fbf7a", 3.1 + k * .5, 1.04, 1.9);
     const r = D.robot(), d = D.drone(); r.position.set(-3.4, .26, -.9); r.rotation.y = .5; d.position.set(-.4, 1.05, -1.7); d.rotation.y = -.4; g.add(r, d); return [[3, -1.2, 1.4, .4], [-3.4, -.9, 1.2, 1.2], [-.4, -1.7, .9, .9], [3.9, 1.9, 1.15, .4]]; },
+  cafe(p, g) { /* three computers in a row, the bar with the coffee machine, a small table */
+    counter(p, 3.2, -1.3, 2.8, "#7d4a78"); shelf(p, 3.3, -3.2, 2.8, 0, 3); p.box(.8, .55, .5, STEEL, 4.1, 1.3, -1.3).box(.5, .08, .3, "#26262a", 4.1, 1.62, -1.3).cyl(.05, .04, .1, 8, "#fffaf0", 3.3, 1.06, -1.1).cyl(.05, .04, .1, 8, "#fffaf0", 3.1, 1.06, -1.2);
+    p.box(5.4, .07, .8, WOOD, -2.3, 1, -2.95); for (const x of [-4.9, -3.2, -1.4, .3]) p.box(.07, 1, .7, DARK, x, .5, -2.95);
+    const glow = new D.Pile(), S = ["#7fc4d6", "#9ad0a0", "#e6c36a"]; for (let i = 0; i < 3; i++) { const x = -4 + i * 1.7; p.box(.92, .6, .06, "#26262a", x, 1.5, -3.12).box(.1, .2, .1, "#26262a", x, 1.12, -3.14).box(.36, .03, .24, "#26262a", x, 1.05, -3.1).box(.62, .03, .2, "#e9e4d8", x, 1.05, -2.74).box(.1, .03, .14, "#e9e4d8", x + .45, 1.05, -2.74); glow.box(.84, .52, .02, S[i], x, 1.5, -3.08).box(.5, .04, .025, "#ffffff", x - .1, 1.66, -3.08).box(.62, .03, .025, "#ffffff", x, 1.56, -3.08).box(.56, .03, .025, "#ffffff", x - .03, 1.48, -3.08); }
+    g.add(new T.Mesh(glow.geo(), new T.MeshBasicMaterial({ vertexColors: true })));
+    p.box(1.9, .7, .05, "#f3ebdc", -2.3, 2.5, -3.36).cyl(.24, .24, .02, 16, "#3f7fa8", -2.8, 2.5, -3.32, PI / 2).box(.9, .06, .03, "#7d4a78", -1.95, 2.62, -3.32).box(.7, .05, .03, "#7d4a78", -2.05, 2.46, -3.32);
+    p.cyl(.55, .55, .06, 14, WOOD, 3.4, .78, 1.6).cyl(.06, .06, .78, 6, DARK, 3.4, .39, 1.6); for (const s of [-1, 1]) p.cyl(.24, .24, .06, 10, "#7d4a78", 3.4 + s * .95, .5, 1.6).cyl(.04, .04, .5, 6, DARK, 3.4 + s * .95, .25, 1.6); p.cyl(.26, .2, .42, 8, "#b85c38", -4.6, .21, 2.6).ball(.42, "#587d42", -4.6, .85, 2.6, 1, 1.3, 1);
+    return [[3.2, -1.3, 1.5, .4], [3.3, -3.2, 1.5, .3], [-2.3, -2.95, 2.75, .42], [3.4, 1.6, .6, .6], [-4.6, 2.6, .3, .3]];
+  },
   bank(p) {
     /* mahogany teller desk with brass bars, green banker's lamp, steel vault door & velvet seating */
     counter(p, 0, -.75, 4.2, "#634128");
@@ -92,6 +101,7 @@ export const ROOMS = {
   stand: { w: 15, d: 8, h: 4, ry: 0, wall: "#eef0ee", trim: "#33424f", roof: "flat", dx: .8, door: 3, sign: ["STAND DOURO", 6, .8, "#33424f"], host: ["Carla Meireles", 4.4, -2.6] },
   tools: { w: 7.6, d: 5.6, h: 3.4, ry: 0, wall: "#f2dfae", trim: "#7a4a2a", roof: "gable", dx: -.4, door: 2, sign: ["FERRAGENS", 3.4, .6, "#7a4a2a"], host: ["Senhor Firmino", 1.4, -1.75] },
   tech: { w: 11, d: 7.4, h: 3.8, ry: 0, wall: "#f4f7f7", trim: "#2b8a99", roof: "flat", dx: 0, door: 2.6, sign: ["ROBÓTICA", 5, .85, "#2b8a99"], host: ["Marta Quintela", 3, -2.2] },
+  cafe: { w: 10.6, d: 7, h: 3.6, ry: PI, wall: "#f6e3cf", trim: "#7d4a78", roof: "flat", dx: .4, door: 2.2, sign: ["CIBERCAFÉ", 4.6, .8, "#7d4a78"], host: ["Vera Falcão", 3.2, -2.3] },
   bank: { w: 7.4, d: 5.8, h: 3.8, ry: 0, wall: "#eee7d8", trim: "#2d4c68", roof: "flat", dx: 0, door: 2.2, sign: ["BANCO DO DOURO", 4.6, .68, "#2d4c68"], host: ["Dr. Henrique", 0, -1.65] }
 };
 
@@ -101,7 +111,7 @@ export class Room {
     g.position.set(x, this.y, z); g.rotation.y = o.ry; scene.add(g); this.walls = [];
     const add = (nx, nz, make) => { const p = new D.Pile(), v = new D.Pile(); make(p, v); const m = D.mesh(p, .045); if (v.p.length) m.add(new T.Mesh(v.geo(), D.glow)); g.add(m); this.walls.push({ m, nx, nz }); }, low = "#cbbfa6";
     const win = (p, v, x, y, z, s) => { if (s) { p.box(.32, 1.05, 1.15, "#fffaf0", x, y, z); v.box(.36, .85, .95, "#fff", x, y, z); } else { p.box(1.15, 1.05, .32, "#fffaf0", x, y, z); v.box(.95, .85, .36, "#fff", x, y, z); } };
-    add(0, -1, (p, v) => { p.box(w, h + 3, T0, o.wall, 0, h / 2 - 1.5, -d / 2).box(w + .06, .4, T0 + .08, trim, 0, .2, -d / 2); /* only where no shelf or board hangs in front */ if (!["coop", "city", "mill", "super", "tools", "tech", "bank"].includes(id)) win(p, v, w * .3, 2, -d / 2); });
+    add(0, -1, (p, v) => { p.box(w, h + 3, T0, o.wall, 0, h / 2 - 1.5, -d / 2).box(w + .06, .4, T0 + .08, trim, 0, .2, -d / 2); /* only where no shelf or board hangs in front */ if (!["coop", "city", "mill", "super", "tools", "tech", "bank", "cafe"].includes(id)) win(p, v, w * .3, 2, -d / 2); });
     for (const s of [-1, 1]) add(s, 0, (p, v) => { p.box(T0, h + 3, d, o.wall, s * w / 2, h / 2 - 1.5, 0).box(T0 + .08, .4, d + .06, trim, s * w / 2, .2, 0); win(p, v, s * w / 2, 1.9, .9, 1); win(p, v, s * w / 2, 1.9, -d / 2 + 1.3, 1); });
     const L = dx - door / 2 + w / 2, R = w / 2 - dx - door / 2, zf = d / 2; add(0, 1, (p, v) => {
       p.box(L, h + 3, T0, o.wall, -w / 2 + L / 2, h / 2 - 1.5, zf).box(R, h + 3, T0, o.wall, w / 2 - R / 2, h / 2 - 1.5, zf).box(door, h - H, T0, o.wall, dx, H + (h - H) / 2, zf).box(L, .4, T0 + .08, trim, -w / 2 + L / 2, .2, zf).box(R, .4, T0 + .08, trim, w / 2 - R / 2, .2, zf).box(.16, H, .34, trim, dx - door / 2, H / 2, zf).box(.16, H, .34, trim, dx + door / 2, H / 2, zf).box(door + .3, .18, .34, trim, dx, H, zf);

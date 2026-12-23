@@ -1,12 +1,12 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.min.js?v=72";
-import * as D from "./models.js?v=72";
-import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, HOLD, holdAt, wallAt, wallFoot, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad } from "./map.js?v=72";
-import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=72";
-import * as M from "./people.js?v=72";
-import { donkey, trot } from "./donkey.js?v=72";
-import { Room, ROOMS } from "./rooms.js?v=72";
-import { BigTree, farTree, N, U } from "./bigtree.js?v=72";
+import * as T from "./three.min.js?v=73";
+import * as D from "./models.js?v=73";
+import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, HOLD, holdAt, wallAt, wallFoot, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad } from "./map.js?v=73";
+import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=73";
+import * as M from "./people.js?v=73";
+import { donkey, trot } from "./donkey.js?v=73";
+import { Room, ROOMS } from "./rooms.js?v=73";
+import { BigTree, farTree, N, U } from "./bigtree.js?v=73";
 const PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = 600; /* olives drawn on a full tree: far away, and within the render distance */
 export const SIGHT = [12, 28, 60, 1e4];
@@ -349,7 +349,7 @@ export class World {
     for (let z = -30; z < -4; z += 6) { H(254.6, z, PI / 2); H(345.4, z, -PI / 2); } for (let z = 32; z < 48; z += 6) { H(254.6, z, PI / 2); H(345.4, z, -PI / 2); }
     for (let x = 270; x < 332; x += 6) { H(x, -41.6, 0, 1); H(x, 57.6, PI, 1); }
     /* the middle, south of the avenue: houses left and right of the garden */
-    for (const x of [270, 276, 282, 288, 316, 322, 328]) { H(x, 24.4, PI, 1); H(x, 41, 0); }
+    for (const x of [270, 276, 282, 288, 316, 322, 328]) { if (x > 320) i++; /* the internet café */ else H(x, 24.4, PI, 1); H(x, 41, 0); }
     /* the station closes the avenue */
     { const x = 384, z = 14; a.at(x, F, z, -PI / 2).box(22, 6.4, 7, "#efe6d2", 0, 3.2, 0).box(22.3, .6, 7.3, "#2f5d92", 0, .3, 0).roof(23, 2.6, 8, "#c4643f", 0, 6.4, 0).box(6.4, 9, 7.6, "#f5eede", 0, 4.5, .2).roof(7, 2.2, 8.6, "#c4643f", 0, 9, .2).box(6.8, .3, 8, "#cfc4ae", 0, 7, .2).cyl(1, 1, .2, 18, "#fffaf0", 0, 7.9, 4.02, PI / 2).box(.1, .75, .06, "#26262a", 0, 8.2, 4.16).box(.5, .1, .06, "#26262a", .2, 7.9, 4.16); for (const k of [-1, 0, 1]) a.box(1.5, 3, .16, "#2d3e4a", k * 1.95, 1.7, 4); for (const s of [-1, 1]) for (let k = 0; k < 3; k++) { a.box(1.5, 2.6, .14, "#3f6d9a", s * (4.6 + k * 2.4), 2.2, 3.5); t.win(s * (4.6 + k * 2.4), 5, 3.53, .9, 1.1, 0, "", 1, 0); } this.solid.push([x, z, 0, 3.8, 11, 9]); const sg = D.sign("ESTAÇÃO", 5, .9, "#f7f0e0", "#2f5d92"); sg.position.set(x - 4.35, F + 6.2, z); sg.rotation.y = -PI / 2; this.scene.add(sg); }
     a.at(0, 0, 0); this.scene.add(t.meshes(.06, 1));
@@ -606,6 +606,14 @@ export class World {
   }
 
   /* ---- people ---- */
+  away(q) { const e = this.eye || this.look; return Math.hypot(e.x - q[0], e.z - q[1]) > 95; }
+  /* somebody who has time: at a table with a glass, looking at a phone, at a computer. q comes from spot() or leisure() in sim.js */
+  idle(o, c, q, E) {
+    const t = this.t, tk = this.sim.talking === c.id, da = (tk && c.look !== undefined ? c.look : q[2]) - o.rotation.y; o.visible = true; o.position.set(q[0], height(q[0], q[1]) + (q[4] || 0), q[1]); o.rotation.y += Math.atan2(Math.sin(da), Math.cos(da)) * E; const how = tk && q[3] !== "glass" ? "talk" : q[3]; let p;
+    if (how === "glass") { const g = this.prop(o, "glass", () => D.mesh(new D.Pile().cyl(.045, .035, .13, 7, "#7a2f3c", 0, 0, 0), .01, false)); g.position.copy(o.userData.hands[1]); g.position.z += .05; g.position.y += .03; p = M.drink(o, t); }
+    else if (how === "cell") { const g = this.prop(o, "cell", D.cell), h = o.userData.hands[1]; g.position.set(h.x, h.y + .05, h.z + .03); g.rotation.set(-.75, 0, 0); p = M.ring(o, t, false); }
+    else { this.prop(o, ""); p = how === "talk" ? M.talk(o, t) : how === "type" ? M.toil(o, t * 1.4) : M.stand(t, o); } M.pose(o, p, E);
+  }
   prop(o, name, make) { const p = o.userData.props; for (const k in p) p[k].visible = k === name; if (name && !p[name]) { p[name] = make(); o.add(p[name]); } return name ? p[name] : null; }
   /* somebody in the crowd gets a proper face once you talk with them. saying: until when the words last, so that the mouth moves with them */
   someone(map, id, name, scale, crowd) { let o = map.get(id); const was = o && !crowd && o.userData.crowd ? o : null; if (was) { this.scene.remove(was); o = null; } if (!o) { o = M.person(name, scale, crowd); this.scene.add(o); map.set(id, o); o.userData.crowd = crowd; if (was) { const { p, step, v, pos } = was.userData; Object.assign(o.userData, { p, step, v, pos }); o.position.copy(was.position); o.rotation.copy(was.rotation); } } o.userData.seen = this.frame; o.userData.say = this.sim.talking === id && performance.now() < this.sim.saying ? 1 : 0; return o; }
@@ -616,7 +624,7 @@ export class World {
   folk(dt, run) {
     const s = this.sim.s, t = this.t, go = dt * (run || 0), W = this.v, E = Math.min(1, dt * (8 + 3 * run)); let ln = 0, gripping = false;
     for (const w of s.workers) {
-      const o = this.someone(this.people, w.id, w.name, w.kid && w.age < 17 ? .92 : 1), u = o.userData, home = w.st === "home" || w.st === "boss"; o.visible = !home; if (home) { u.pos = null; continue; }
+      const o = this.someone(this.people, w.id, w.name, w.kid && w.age < 17 ? .92 : 1), u = o.userData, home = w.st === "home" || w.st === "boss"; o.visible = !home; if (home) { u.pos = null; u.nap = false; const q = this.sim.leisure(w); if (q && !this.away(q)) this.idle(o, w, q, E); continue; }
       let x = w.x, z = w.z, y, ang = w.a, prop = "", p = null, fast = 9, flat = false, ride = null; const tree = w.tree >= 0 && s.trees[w.tree] ? s.trees[w.tree] : null, q = tree && this.slots[w.tree], busy = tree && (w.st === "net" || w.st === "beat" || w.st === "gather" || w.st === "nap"), net = busy ? this.netOf(w.tree) : null, bike = (w.lane === "road" && (w.st === "start" || w.st === "leave")) || w.st === "toride";
       if (w.st === "drive") { const r = s.rides.find(r => r.id === w.ride), m = r && this.rides.get(r.id); if (m) { const a = m.rotation.y; if (r.kind !== "donkey" && r.kind !== "tractor" && r.st !== "load" && r.st !== "sell" && r.st !== "unload") { o.visible = false; u.pos = null; continue; } ang = a; if (r.kind === "tractor") { x = m.position.x - Math.sin(a) * .5; z = m.position.z - Math.cos(a) * .5; y = m.position.y + .92; ride = "sit"; } else { x = m.position.x + Math.sin(a) * 1.35 + Math.cos(a) * 1.02; z = m.position.z + Math.cos(a) * 1.35 - Math.sin(a) * 1.02; ride = r.kind; } } }
       /* where the work happens around the tree */
@@ -652,7 +660,8 @@ export class World {
     for (const n of this.nets) { if (n.use !== this.frame) { n.mesh.visible = false; if (n.i !== -1 && n.use < this.frame - 2) n.i = -1; } else { const e = this.eye || this.look; n.update(dt * (run || 0), Math.hypot(n.q.x - e.x, n.q.z - e.z) < 45); } } if (this.only === undefined) U.gripA.value += ((gripping ? .8 : 0) - U.gripA.value) * Math.min(1, dt * 9); this.lay.count = ln; if (ln) { this.lay.instanceMatrix.needsUpdate = true; this.lay.instanceColor.needsUpdate = true; }
     /* people of the village */
     for (const c of s.folk) { const o = this.someone(this.crowd, c.id, c.name || "v" + c.id % 23, .96, !c.name && c.mg !== 2 && this.sim.talking !== c.id && !(this.crowd.has(c.id) && !this.crowd.get(c.id).userData.crowd)), u = o.userData, d = u.pos ? Math.hypot(c.x - u.pos.x, c.z - u.pos.z) : 0, v = run && dt ? d / dt / run : 0; u.pos = { x: c.x, z: c.z }; u.v = (u.v || 0) + (Math.min(6, v) - (u.v || 0)) * Math.min(1, dt * 12); if (u.v > .3) u.step += M.paces(Math.min(3.4, u.v)) / Math.min(3.4, u.v) * d; o.position.set(c.x, height(c.x, c.z), c.z); const tk = this.sim.talking === c.id; let da = (tk && c.look !== undefined ? c.look : c.a) - o.rotation.y; o.rotation.y += Math.atan2(Math.sin(da), Math.cos(da)) * E; M.pose(o, u.v > .3 ? M.walk(o, Math.min(3.4, u.v)) : tk ? M.talk(o, t) : M.stand(t, o), E); }
-    s.seek.forEach((c, i) => { const o = this.someone(this.seekers, c.id, c.name, 1), q = [[57.7, -6.6, 1.2], [60.4, -6.4, -1.4], [63.6, -5.6, 2.6], [64.800, -8.2, .9], [67.2, -6.8, -1.6]][i % 5].map((v, j) => v + (VIL[j] || 0)); o.visible = this.sim.hour > 7 && this.sim.hour < 23; o.position.set(q[0], height(q[0], q[1]), q[1]); const tk = this.sim.talking === c.id; o.rotation.y += Math.atan2(Math.sin((tk && c.look !== undefined ? c.look : q[2]) - o.rotation.y), Math.cos((tk && c.look !== undefined ? c.look : q[2]) - o.rotation.y)) * E; const g = this.prop(o, "glass", () => D.mesh(new D.Pile().cyl(.045, .035, .13, 7, "#7a2f3c", 0, 0, 0), .01, false)); g.position.copy(o.userData.hands[1]); g.position.z += .05; g.position.y += .03; M.pose(o, M.drink(o, t), E); });
+    /* whom you can meet, in the village and in the city */
+    for (const c of s.seek) { const q = this.sim.spot(c); if (q && !this.away(q)) this.idle(this.someone(this.seekers, c.id, c.name, c.kind === "young" ? .97 : 1), c, q, E); }
     for (const c of this.npc) { const e = this.eye; if (e && Math.hypot(e.x - c.x, e.z - c.z) > 80) continue; const o = this.someone(this.hosts || (this.hosts = new Map()), c.id, c.name, 1), tk = this.sim.talking === c.id, d = (tk && c.look !== undefined ? c.look : c.a) - o.rotation.y; o.position.set(c.x, c.y === undefined ? height(c.x, c.z) : c.y, c.z); o.rotation.y += Math.atan2(Math.sin(d), Math.cos(d)) * E; M.pose(o, tk ? M.talk(o, t) : M.stand(t, o), E); }
     this.kids.forEach((o, i) => { const k = s.kids[i]; o.visible = !!k && k.day >= KID.born && this.sim.hour > 8 && this.sim.hour < 20; if (!o.visible) return; const a = t * .55 + i * 2, x = PLACE.family[0] - 4 + Math.cos(a) * 2.4, z = PLACE.family[1] + 6 + Math.sin(a) * 1.8, z0 = .4 + .035 * this.sim.kidAge(k); o.scale.setScalar(z0); const kv = 1.15 / z0; if (run) o.userData.step += M.paces(kv) * dt; o.position.set(x, height(x, z), z); o.rotation.y = -a; k.x = x; k.z = z; M.pose(o, M.walk(o, kv), E); });
     this.apart(dt);
@@ -867,7 +876,7 @@ export class World {
     for (const i in s.trees) { const q = this.slots[i], k = this.scale(s.trees[i]); test(q.x, q.y + 2.6 * k, q.z, 2.3 * k, { t: "tree", id: +i, min: 11 }); } if (best) return best;
     const G = this.under(px, py); if (!G) return null; const [x, z] = G; const near = (p, r) => Math.hypot(x - p[0], z - p[1]) < r;
     if (x > TER.x0 - 3 && x < LANE - 2.5) { const u = (TER.z - (z - bend(x))) / TER.step, ro = Math.floor(u); let k = ro; if (k >= 0 && k < TER.n) { k = level(k); if (!s.terr.includes(k)) return { t: "terrace", id: k }; let b = -1, d = 4.2; for (let i = k * TER.per; i < (k + 1) * TER.per; i++) { const q = this.slots[i], e = Math.hypot(q.x - x, q.z - z); if (!s.trees[i] && e < d) { d = e; b = i; } } return b >= 0 ? { t: "slot", id: b } : null; } }
-    for (const [k, r] of [["own", 6], ["stable", 4.5], ["house", 5.5], ["shed", 4.5], ["mill", 7], ["coop", 8], ["shop", 4], ["super", 8], ["stand", 8], ["tools", 5], ["tech", 7], ["tavern", 5], ["bank", 5], ["blue", 4.5], ["school", 5.5], ["family", 5], ["manor", 6.5]]) if (near(PLACE[k], r)) return { t: "place", id: k }; if (near([76 + VIL[0], 1 + VIL[1]], 10)) return { t: "place", id: "market" }; if (near([PLACE.city[0] + 2, PLACE.city[1] + 2], 28)) return { t: "place", id: "city" }; if (near(PLACE.load, 5)) return { t: "place", id: "load" }; return null;
+    for (const [k, r] of [["own", 6], ["stable", 4.5], ["house", 5.5], ["shed", 4.5], ["mill", 7], ["coop", 8], ["shop", 4], ["super", 8], ["stand", 8], ["tools", 5], ["tech", 7], ["cafe", 7], ["tavern", 5], ["bank", 5], ["blue", 4.5], ["school", 5.5], ["family", 5], ["manor", 6.5]]) if (near(PLACE[k], r)) return { t: "place", id: k }; if (near([76 + VIL[0], 1 + VIL[1]], 10)) return { t: "place", id: "market" }; if (near([PLACE.city[0] + 2, PLACE.city[1] + 2], 28)) return { t: "place", id: "city" }; if (near(PLACE.load, 5)) return { t: "place", id: "load" }; return null;
   }
   frameAt(dt, run) { this.frame = (this.frame || 0) + 1; this.t += dt; U.time.value = this.t; this.camera(dt); this.light(); this.closeup(dt * (run ? 1 : .0001)); if (this.look.pitch < .6 || (this.eye && this.eye.tap) || this.only !== undefined) { const m = Object.keys(this.sim.s.trees).filter(i => this.blocks(i)).join(); if (m !== this.hid) { this.hid = m; this.dirty = true; } } this.trees(dt); if (run) this.fall(dt); this.dusty(dt); this.lifeTick(dt); this.wheels(dt * (run || 0), run > 0); this.machines(dt * (run || 0), run > 0); this.trainGo(dt * (run || 0)); this.folk(dt, run || 0); this.beat = (this.beat || 0) - dt; if (this.beat < 0) { this.beat = .25; this.heaps(); } /* a slow computer gets fewer pixels instead of a slow game */
     this.slow = (this.slow || 0) * .97 + (dt > .034 ? .03 : 0) * 1; if (this.slow > .8 && (this.lessAt || 0) < this.t && (this.less || 0) < 3 && this.gfx && this.gfx.res < 2) { this.less = (this.less || 0) + 1; this.lessAt = this.t + 5; this.slow = 0; this.size(); } if (this.less > 1 && this.big && !this.big.lean) { this.big.lean = true; for (const m of this.big.g.children) if (m.geometry.attributes.along) m.castShadow = false; } this.r.render(this.scene, this.cam); }

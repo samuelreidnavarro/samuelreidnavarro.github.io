@@ -1,9 +1,9 @@
 /* Olival: the map. A clean illustrated photograph of the valley from straight above, with full 2D pan & zoom and uncluttered landmarks. */
-import * as T from "./three.min.js?v=72";
-import { height, X0, X1, Z0, Z1, PLACE, VIL, ROAD, STREET, VLANE } from "./map.js?v=72";
+import * as T from "./three.min.js?v=73";
+import { height, X0, X1, Z0, Z1, PLACE, VIL, ROAD, STREET, VLANE } from "./map.js?v=73";
 
 const W0 = X1 - X0, H0 = Z1 - Z0, SCALE = 2.6;
-export const NAMES = { house: "Your house", mill: "Mill", coop: "Cooperative", super: "Supermarket", city: "Oil merchant", garage: "Garage", tools: "Tool shop", stand: "Car dealer", tech: "Robots and drones", market: "Market", tavern: "Tavern", bank: "Bank", hall: "Mayor" };
+export const NAMES = { house: "Your house", mill: "Mill", coop: "Cooperative", super: "Supermarket", city: "Oil merchant", garage: "Garage", tools: "Tool shop", stand: "Car dealer", tech: "Robots and drones", cafe: "Internet café", market: "Market", tavern: "Tavern", bank: "Bank", hall: "Mayor" };
 const COLOUR = { worker: "#8a6fb0", seek: "#f4e3a0", npc: "#3f7fc0", ride: "#5b626c", mine: "#fff6df", order: "#e87b0c", place: "#fbf5e6", way: "#d6318a" };
 
 export function chart(c) {
@@ -27,7 +27,7 @@ export function chart(c) {
     for (const r of s.rides) { const o = W.rides.get(r.id); if (o && r.by !== -7) l.push([o.position.x, o.position.z, "ride", r.name]); }
     if (!full) for (const n of W.npc) l.push([n.x, n.z, "npc", ""]);
     for (const b of s.bots || []) l.push([b.x, b.z, "ride"]);
-    if (s.seek.length && S.hour > 7 && S.hour < 23) for (const o of W.seekers.values()) l.push([o.position.x, o.position.z, "seek"]);
+    for (const o of W.seekers.values()) if (o.visible) l.push([o.position.x, o.position.z, "seek"]);
     for (const w of s.workers) if (w.st !== "home" && w.st !== "boss") { const o = W.people.get(w.id), p = o && o.visible ? o.position : w; l.push([p.x, p.z, "worker", w.name.split(" ")[0]]); }
     return l;
   }

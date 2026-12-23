@@ -113,7 +113,7 @@ export const PLACE = {
   mill: [48, 38], coop: [88, 3], super: [138, 1], city: [208, 4],
   blue: inV(88, -15), school: inV(103, -15), shop: inV(62, -1.5), family: inV(110, -2), manor: inV(86, -33),
   tavern: inV(60, -13), market: inV(76, 0), garage: inV(57, 19), hall: inV(81, -8), bank: inV(49, -1.5),
-  stand: [283, .4], tools: [-168, -128], tech: [322, .6]
+  stand: [283, .4], tools: [-168, -128], tech: [322, .6], cafe: [325, 25.4]
 };
 
 /* the other bank: sweeping terraced vineyards, white hamlets and the riverside railway */
