@@ -1,16 +1,16 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.full.js?v=145";
-import * as D from "./models.js?v=145";
-import { prepare, SKYV, SKYF, SKY, WIND, TX, LEAF, RINGS, leafDepth, lightsThrough } from "./real.js?v=145"; import { Grove, seedOf } from "./grove.js?v=145"; import { expo, U as HU, rockMat } from "./harvest/mats.js?h=19"; import { Crew } from "./harvest/crew.js?h=19"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=19"; import { stone as pebble, blade } from "./harvest/land.js?h=19"; import { rng } from "./harvest/util.js?h=19";
-import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, WALL, wallFoot, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=145";
-import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=145";
-import * as M from "./people.js?v=145";
-import { donkey, trot } from "./donkey.js?v=145";
-import { Room, ROOMS } from "./rooms.js?v=145";
-import { lagarLight } from "./lagar.js?v=145";
-import { BigTree, N, U } from "./bigtree.js?v=145";
-import { LAMPS, horizon } from "./real.js?v=145"; /* the light of the street lamps and the haze */
-import * as Q from "./props.js?v=145";
+import * as T from "./three.full.js?v=146";
+import * as D from "./models.js?v=146";
+import { prepare, SKYV, SKYF, SKY, WIND, TX, LEAF, RINGS, leafDepth, lightsThrough } from "./real.js?v=146"; import { Grove, seedOf } from "./grove.js?v=146"; import { expo, U as HU, rockMat } from "./harvest/mats.js?h=19"; import { Crew } from "./harvest/crew.js?h=19"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=19"; import { stone as pebble, blade } from "./harvest/land.js?h=19"; import { rng } from "./harvest/util.js?h=19";
+import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, WALL, wallFoot, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=146";
+import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=146";
+import * as M from "./people.js?v=146";
+import { donkey, trot } from "./donkey.js?v=146";
+import { Room, ROOMS } from "./rooms.js?v=146";
+import { lagarLight } from "./lagar.js?v=146";
+import { BigTree, N, U } from "./bigtree.js?v=146";
+import { LAMPS, horizon } from "./real.js?v=146"; /* the light of the street lamps and the haze */
+import * as Q from "./props.js?v=146";
 const groundAt = height, PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = 600; /* olives drawn on a full tree: far away, and within the render distance */
 /* There are no settings for the picture (Samuel, 2026-12-23): it has every pixel of the screen and should run at 60 a second. Sun shadows everywhere */
@@ -411,7 +411,7 @@ export class World {
     { const x = 384, z = 14; a.at(x, F, z, -PI / 2).box(22, 6.4, 7, "#efe6d2", 0, 3.2, 0).box(22.3, .6, 7.3, "#2f5d92", 0, .3, 0).roof(23, 2.6, 8, "#c4643f", 0, 6.4, 0).box(6.4, 9, 7.6, "#f5eede", 0, 4.5, .2).roof(7, 2.2, 8.6, "#c4643f", 0, 9, .2).box(6.8, .3, 8, "#cfc4ae", 0, 7, .2).cyl(1, 1, .2, 18, "#fffaf0", 0, 7.9, 4.02, PI / 2).box(.1, .75, .06, "#26262a", 0, 8.2, 4.16).box(.5, .1, .06, "#26262a", .2, 7.9, 4.16); for (const k of [-1, 0, 1]) a.box(1.5, 3, .16, "#2d3e4a", k * 1.95, 1.7, 4); for (const s of [-1, 1]) for (let k = 0; k < 3; k++) { a.box(1.5, 2.6, .14, "#3f6d9a", s * (4.6 + k * 2.4), 2.2, 3.5); t.win(s * (4.6 + k * 2.4), 5, 3.53, .9, 1.1, 0, "", 1, 0); } this.solid.push([x, z, 0, 3.8, 11, 9]); const sg = D.sign("ESTAÇÃO", 5, .9, "#f7f0e0", "#2f5d92"); sg.position.set(x - 4.35, F + 6.2, z); sg.rotation.y = -PI / 2; this.scene.add(sg); }
     a.at(0, 0, 0); this.scene.add(t.meshes(.06, 1));
     /* the garden: a round basin, trees, benches; trees and lamps along the avenue */
-    const g = new D.Pile(), lamp = new D.Pile(), tree = (x, z, s) => { g.cyl(.14 * s, .2 * s, 2.2 * s, 6, "#7b5a42", x, F + 1.1 * s, z).ball(1.25 * s, "#66794a", x, F + 2.9 * s, z, 1, .92, 1).ball(.85 * s, "#738552", x + .5 * s, F + 3.5 * s, z + .3 * s, 1, .85, 1); this.solid.push([x, z, 0, .25, .25, 3]); };
+    const g = new D.Pile(), lamp = new D.Pile(), tree = (x, z, s) => { Q.avenue(g, x, F, z, s); this.solid.push([x, z, 0, .25, .25, 3]); };
     { const o = Q.fountain(1.3); o.position.set(302, F, 31); this.scene.add(o); } this.solid.push([302, 31, 0, 2.9, 2.9, 1]);
     for (const [x, z] of [[295, 21], [309, 21], [295, 31], [309, 31], [295, 41], [309, 41], [302, 42]]) tree(x, z, 1 + h2(x, z) * .25); for (const [x, z] of [[298, 26], [306, 26], [298, 36.5], [306, 36.5]]) { g.box(1.8, .12, .5, "#a5753f", x, F + .5, z).box(.2, .46, .46, "#4a4a4a", x - .65, F + .23, z).box(.2, .46, .46, "#4a4a4a", x + .65, F + .23, z); this.solid.push([x, z, 0, .95, .3, .7]); }
     for (const [x, z] of [[272, -20], [284, -23], [296, -18], [308, -24], [320, -19], [331, -23]]) tree(x, z, 1.25);
