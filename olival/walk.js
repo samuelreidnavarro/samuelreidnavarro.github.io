@@ -1,13 +1,13 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.min.js?v=95";
-import * as M from "./people.js?v=95";
-import * as D from "./models.js?v=95";
-import { keepers } from "./npc.js?v=95";
-import { tapper } from "./tap.js?v=95";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, wallAt, wallFoot } from "./map.js?v=95";
-import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=95";
-import { WEB } from "./folk.js?v=95";
+import * as T from "./three.min.js?v=96";
+import * as M from "./people.js?v=96";
+import * as D from "./models.js?v=96";
+import { keepers } from "./npc.js?v=96";
+import { tapper } from "./tap.js?v=96";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, wallAt, wallFoot } from "./map.js?v=96";
+import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=96";
+import { WEB } from "./folk.js?v=96";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -324,8 +324,10 @@ export function walker(c) {
 
   /* ---- talking ---- */
   function open(w, k, txt, call) {
-    talk = { w, k, call, step: "", txt: txt || hello(w, k) }; S.talking = call || k === "ride" || k === "home" || k === "mirror" ? 0 : w.id; free(); play("note"); draw(); const o = who(); if (o && !me.ride) me.aim = Math.atan2(me.x - o.position.x, me.z - o.position.z) + (me.first ? 0 : me.room ? .35 : .62);
+    talk = { w, k, call, step: "", txt: txt || hello(w, k) }; S.talking = call || k === "ride" || k === "home" || k === "mirror" ? 0 : w.id; free(); if (!speaks()) play("note"); draw(); const o = who(); if (o && !me.ride) me.aim = Math.atan2(me.x - o.position.x, me.z - o.position.z) + (me.first ? 0 : me.room ? .35 : .62);
   }
+  /* a person, not a bed, a cart, a mirror or a computer */
+  const speaks = () => /^(worker|seek|folk|kid)$/.test(talk.k) || talk.k === "npc" && talk.w.id !== "own" && talk.w.id !== "pc";
   const who = () => talk.call ? null : ({ worker: () => W.people.get(talk.w.id), seek: () => W.seekers.get(talk.w.id), folk: () => W.crowd.get(talk.w.id), npc: () => ({ position: talk.w }) }[talk.k] || (() => null))();
   function bye(off) { if (!talk) return; const call = talk.call && !off; talk = null; S.talking = 0; $("talk").hidden = true; document.body.classList.remove("talking"); me.aim = undefined; shown = ""; if (call) c.hungUp(); }
   /* the same talk over the phone: wherever they are, whatever they do */
@@ -377,7 +379,7 @@ export function walker(c) {
   function take(j) { const q = S.hire(talk.w.id, j); if (!q) return say2("Something is in the way."); play("buy"); talk = { w: q, k: "worker", step: "", fresh: 1, txt: pick(["Then I start right away.", "You will see, I am worth it.", "Good. Where are the nets?"]) }; S.talking = q.id; say(`${q.name} works for you now and ${q.auto ? "looks for work alone" : JOBS[j].name.toLowerCase()}.`); }
   function choose(i) { if (!talk) return; const o = talk.o[i]; if (!o || o[2]) return; const t = talk; o[1](); if (talk === t || talk) draw(); }
   function draw() {
-    const el = $("talk"); if (!talk) { el.hidden = true; return; } const { w, k, step } = talk; if (talk.txt !== talk.told) { talk.told = talk.txt; S.saying = performance.now() + clamp(talk.txt.length * 62, 700, 4500); } talk.o = options(); const known = k === "worker" || k === "seek" || (k === "npc" && w.id !== "own" && w.id !== "pc") || !!talk.pic, P = talk.pic || w, mine = k === "worker" && step !== "gone", m = mine ? S.mood(w) : 0;
+    const el = $("talk"); if (!talk) { el.hidden = true; return; } const { w, k, step } = talk; if (talk.txt !== talk.told) { talk.told = talk.txt; if (speaks()) { const q = talk.pic || talk.w; c.voice(q.name || "v" + q.id, talk.txt, { fem: k === "npc" && !q.name ? undefined : !!M.looks(q.name || "v" + q.id).fem, kid: k === "kid", age: q.age, phone: !!talk.call }); } S.saying = performance.now() + clamp(talk.txt.length * 62, 700, 4500); } talk.o = options(); const known = k === "worker" || k === "seek" || (k === "npc" && w.id !== "own" && w.id !== "pc") || !!talk.pic, P = talk.pic || w, mine = k === "worker" && step !== "gone", m = mine ? S.mood(w) : 0;
     /* the last option is always the way out and always lies at the bottom; everything is measured from the bottom, so a long answer never moves a button */
     const low = {}, last = talk.o.length - 1; talk.o.forEach((o, i) => { if (i < last) (low[o[3] || ""] = low[o[3] || ""] || []).push(i); });
     const btn = (i, cls = "") => { const o = talk.o[i]; return `<button data-t="${i}" class="${cls} ${o[4] || ""}" ${o[4] === "on" ? 'aria-pressed="true"' : ""} ${o[2] ? "disabled" : ""}>${touch || i > 9 ? "" : `<kbd>${(i + 1) % 10}</kbd>`}<span>${o[0]}</span></button>`; }, row = (g, cls) => low[g] ? `<div class="${cls}">${low[g].map(i => btn(i)).join("")}</div>` : "";
