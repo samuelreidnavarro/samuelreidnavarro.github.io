@@ -1,20 +1,20 @@
 /* Olival: the clock, the fingers and the panels. The farm is in sim.js, the picture in world.js. */
-import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB, STAMINA, BOT } from "./sim.js?v=82";
-import { World, GFX_PRESETS } from "./world.js?v=82";
-import { TER, PLACE, STOP, VIL, level, slot, height, riverAt, inCity, inWest, along, onRoad, LANE } from "./map.js?v=82";
-import { U } from "./bigtree.js?v=82";
-import * as M from "./people.js?v=82";
-import { donkey } from "./donkey.js?v=82";
-import * as D from "./models.js?v=82";
-import * as T from "./three.min.js?v=82";
-import { walker, moodWord } from "./walk.js?v=82";
-import { chart, NAMES } from "./chart.js?v=82";
-import { phone } from "./phone.js?v=82";
-import { report } from "./report.js?v=82";
-import { sky } from "./sky.js?v=82";
-import { pressing, selling } from "./games.js?v=82";
+import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB, STAMINA, BOT } from "./sim.js?v=83";
+import { World, GFX_PRESETS } from "./world.js?v=83";
+import { TER, PLACE, STOP, VIL, level, slot, height, riverAt, inCity, inWest, along, onRoad, LANE } from "./map.js?v=83";
+import { U } from "./bigtree.js?v=83";
+import * as M from "./people.js?v=83";
+import { donkey } from "./donkey.js?v=83";
+import * as D from "./models.js?v=83";
+import * as T from "./three.min.js?v=83";
+import { walker, moodWord } from "./walk.js?v=83";
+import { chart, NAMES } from "./chart.js?v=83";
+import { phone } from "./phone.js?v=83";
+import { report } from "./report.js?v=83";
+import { sky } from "./sky.js?v=83";
+import { pressing, selling } from "./games.js?v=83";
 
-import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=82";
+import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=83";
 
 /* two farms: the free one, and the story of João Ribeiro */ const FARM = slotNow();
 const $ = id => document.getElementById(id), KEY = holdOf(FARM), eur = (x, d) => { const a = Math.abs(x), n = d === undefined ? (a < 100 ? 2 : 0) : d; return (x < 0 ? "−" : "") + "€" + a.toLocaleString("en", { minimumFractionDigits: n, maximumFractionDigits: n }); }, kg = x => Math.round(x) + " kg", li = x => (x < 10 ? x.toFixed(1) : Math.round(x)) + " L", pc = x => Math.round(x * 100) + "%", esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
@@ -73,11 +73,11 @@ const PANEL = {
     const s = S.s, g = W.gfx, k = s.set.sight === undefined ? (W.small ? 0 : 1) : s.set.sight;
     const seg = (key, opts, cur) => `<div class="seg">${opts.map((n, i) => `<button data-a="gfx:${key}:${i}" class="${i === cur ? "on" : ""}">${n}</button>`).join("")}</div>`;
     const match = Object.keys(GFX_PRESETS).find(p => Object.keys(GFX_PRESETS[p]).every(q => GFX_PRESETS[p][q] === g[q])) || "";
-    return `<h3>Farm</h3><div class="seg">${[["story", "Story"], ["free", "Free farm"]].map(([id, n]) => `<button data-a="farm:${id}" class="${FARM === id ? "on" : ""}">${n}</button>`).join("")}</div><p class="q">${FARM === "story" ? "You play the story of João Ribeiro. The free farm is another farm without a story." : "This is your farm without a story. The story of João Ribeiro has a farm of its own."} Both are saved.</p>${story && story.on ? act("skiptale", "Skip the childhood", false, "quiet") : ""}<h3>How you play</h3><div class="seg four">${Object.entries(walk.MODES).map(([id, n]) => `<button data-a="control:${id}" class="${walk.way === id ? "on" : ""}">${n}</button>`).join("")}</div><p class="q">${{ tap: "Tap a place to walk there, tap twice to run. Tap somebody or something to go there and use it.", hold: "Keep your finger or the mouse button down and you go that way: near you walk, further away you run. A vehicle drives towards it too, and backward when you hold just behind it. Tap somebody or something to go there and use it." }[walk.way] || "Walk with the stick and look around with your finger, or use W A S D and the mouse."}${walk.me.tap ? " Pinch or scroll to come closer. On the map, tap a place to walk all the way." : ""} You can also change this by tapping your money at the top.</p><h3>Quality preset</h3><div class="seg">${[["low", "Low"], ["med", "Medium"], ["high", "High"], ["ultra", "Ultra"]].map(([id, n]) => `<button data-a="preset:${id}" class="${match === id ? "on" : ""}">${n}</button>`).join("")}</div><p class="q">Adjusts resolution, shadow sharpness, foliage, view distance, and cel effects together. Saved automatically.</p>
+    return `<h3>Farm</h3><div class="seg">${[["story", "Story"], ["free", "Free farm"]].map(([id, n]) => `<button data-a="farm:${id}" class="${FARM === id ? "on" : ""}">${n}</button>`).join("")}</div><p class="q">${FARM === "story" ? "You play the story of João Ribeiro. The free farm is another farm without a story." : "This is your farm without a story. The story of João Ribeiro has a farm of its own."} Both are saved.</p>${story && story.on ? act("skiptale", "Skip the childhood", false, "quiet") : ""}<h3>How you play</h3><div class="seg four">${Object.entries(walk.MODES).map(([id, n]) => `<button data-a="control:${id}" class="${walk.way === id ? "on" : ""}">${n}</button>`).join("")}</div><p class="q">${{ tap: "Tap a place to walk there, tap twice to run. Tap somebody or something to go there and use it.", hold: "Keep your finger or the mouse button down and you go that way: near you walk, further away you run. A vehicle drives towards it too, and backward when you hold just behind it. Tap somebody or something to go there and use it." }[walk.way] || "Walk with the stick and look around with your finger, or use W A S D and the mouse."}${walk.me.tap ? " Pinch or scroll to come closer. On the map, tap a place to walk all the way." : ""} You can also change this by tapping your money at the top.</p><h3>Quality preset</h3><div class="seg">${[["low", "Low"], ["med", "Medium"], ["high", "High"], ["ultra", "Ultra"]].map(([id, n]) => `<button data-a="preset:${id}" class="${match === id ? "on" : ""}">${n}</button>`).join("")}</div><p class="q">Adjusts resolution, shadows, foliage and view distance together. Saved automatically.</p>
       <h3>Resolution</h3>${seg("res", ["Low", "Medium", "High", "Full"], g.res)}<p class="q">Full draws every pixel of your screen. Now: ${W.cv.width} × ${W.cv.height}, ${Math.round(W.fps || 0)} pictures a second.</p>
-      <h3>Shadows</h3>${seg("shadow", ["Off", "Medium", "High", "Ultra"], g.shadow)}<p class="q">Real-time shadows cast globally from the moving sun by day and the moon at night.</p>
-      <h3>Cel shading</h3>${seg("cel", ["Crisp 3-band", "Soft 4-band"], g.cel)}
-      <h3>Ink outlines</h3>${seg("ink", ["Off", "Classic", "Deep ink"], g.ink)}
+      <h3>Shadows</h3>${seg("shadow", ["Soft spots", "Sun, small", "Sun, medium", "Sun, large"], g.shadow)}<p class="q">Soft spots are the lightest for your device. The others follow the sun by day and the moon at night.</p>
+      <h3>Cel shading</h3>${seg("cel", ["Clear edge", "Soft"], g.cel)}
+      <h3>Ink outlines</h3>${seg("ink", ["Off", "People", "Everything"], g.ink)}
       <h3>View distance</h3>${seg("dist", ["Near", "Far", "Valley-wide"], g.dist)}
       <h3>Grass &amp; foliage</h3>${seg("foliage", ["Light", "Normal", "Lush"], g.foliage)}
       <h3>Sky &amp; water effects</h3>${seg("fx", ["Standard", "Rich"], g.fx)}<p class="q">Sun halo, moonlit water glints, Fresnel sky reflections, and full painterly clouds.</p>
