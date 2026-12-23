@@ -1,6 +1,6 @@
 /* Olival: the farm itself, with nothing drawn. Every tree, picker, donkey and litre is followed one by one. */
-import { bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along, pad } from "./map.js?v=79";
-import { FOLK, PEOPLE, SPOTS, HOURS, AROUND, TOWN, ONLINE, WEB, YOUTH, newYouth, inTown } from "./folk.js?v=79";
+import { bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along, pad } from "./map.js?v=80";
+import { FOLK, PEOPLE, SPOTS, HOURS, AROUND, TOWN, ONLINE, WEB, YOUTH, newYouth, inTown } from "./folk.js?v=80";
 
 export const DAY = 640;                /* seconds in a day at normal speed */
 export const KG = 36, CYCLE = 5, GROWN = 5;  /* a grown tree carries 36 kg, ripe after five days; a sapling needs five days to grow up */
@@ -641,7 +641,7 @@ export class Sim {
 
   /* once a day somebody needs oil quickly and pays well for it, if it is there in time. s.fame grows with every delivery */
   orders() {
-    const s = this.s, o = s.order; if (o) { if (o.done ? s.t > o.done + 14 : s.t > o.end) { s.order = null; if (!o.done) this.on("late", o); } return; } const h = this.hour; if (h < 7.5 || h > 14 || s.orderDay === this.day || !s.mine.pressed && !s.mine.sold && this.day < 1) return;
+    const s = this.s, o = s.order; if (s.story && s.story.on) return; if (o) { if (o.done ? s.t > o.done + 14 : s.t > o.end) { s.order = null; if (!o.done) this.on("late", o); } return; } const h = this.hour; if (h < 7.5 || h > 14 || s.orderDay === this.day || !s.mine.pressed && !s.mine.sold && this.day < 1) return;
     const have = s.market.stock * .5 + Object.values(s.press).reduce((a, m) => a + m.oil, 0) + s.rides.reduce((a, r) => a + this.bottles(r), 0); if (have < 4) return; s.orderDay = this.day; let i = Math.floor(Math.random() * ORDERS.length); if (i === s.lastOrder) i = (i + 1) % ORDERS.length; s.lastOrder = i; const q = ORDERS[i], n = Math.round(clamp(have * (.35 + Math.random() * .4), 4, 12 + 4 * (s.fame || 0)));
     s.order = { id: ++s.uid, i, name: q[0], x: q[2], z: q[3], n: Math.min(48, n), price: Math.round(9.3 * this.mult(.8) * (1.3 + Math.random() * .25 + Math.min(.3, (s.fame || 0) * .02)) * 2) / 2, from: s.t, end: s.t + DAY * (7 + Math.random() * 3) / 24, done: 0 }; this.on("order", s.order);
   }
@@ -652,7 +652,7 @@ export class Sim {
   /* ---- one step ---- */
   step(dt) { while (dt > 0) { const d = Math.min(.1, dt); this.tick(d); dt -= d; } }
   tick(dt) {
-    const s = this.s, d0 = this.day; s.t += dt; const part = dt / DAY, grow = this.ripening() * CYCLE;
+    const s = this.s, d0 = this.day; s.t += dt; /* as long as João is a boy, the afternoon waits for him */ if (s.story && s.story.on && this.hour >= 15) s.t -= dt; const part = dt / DAY, grow = this.ripening() * CYCLE;
     for (const i in s.trees) { const t = s.trees[i]; if (t.age < 1) t.age = Math.min(1, t.age + part / GROWN * (.5 + .5 * s.soil)); if (t.age < .35 || t.by) continue; if (t.r < 1) { const d = Math.min(1 - t.r, part / CYCLE * grow); t.r += d; t.kg += KG * d * t.age; } }
     s.soil = clamp(s.soil + (.35 - s.set.spray / 100) * .035 * part, .25, 1.25); s.pileAge += s.pile > 0 ? part : -s.pileAge; for (const k in s.press) { const m = s.press[k]; m.age += m.kg > 0 ? part : -m.age; }
     for (const w of s.workers) this.person(w, dt); if (s.bots) for (const b of s.bots) this.bot(b, dt); for (const r of s.rides) if (!r.by) { r.speed = 0; r.why = this.kept(r) ? r.lock ? "only for you" : "waits for you" : r.load > 1 || this.need(r) > 0 ? "waits for a driver" : ""; } this.press(dt); this.square(dt);
@@ -672,10 +672,11 @@ export class Sim {
   }
   /* what to do next, in the order a new farmer needs it */
   goal() {
+    if (this.s.story && this.s.story.on) return this.tale ? this.tale() : null;
     const s = this.s, n = Object.keys(s.trees).length, y = s.mine, g = [
       ["beat", "Walk to a ripe tree and beat it", y.beat], ["up", "Take buckets up to the crates, or put them on the donkey", y.up], ["mill", "Load the pickup and bring the olives to a press", y.press], ["pressed", "Talk to the miller and press your olives yourself", y.pressed], ["stall", "Load the oil and bring it to your stall in the village", y.stall], ["sell", "Stand behind the stall and sell", y.sold],
       ["hire", "Talk to somebody outside the tavern and hire them", s.workers.length >= 4], ["plant", "Cut the giestas on your terrace and plant four trees there", n >= 8], ["carry", "Let one person only carry buckets", s.workers.some(w => w.job === "carry")], ["phone", "Buy a smartphone, so that you can call your people from anywhere", !!s.phone], ["terr", "Buy a second terrace from Dona Amélia on the square", s.terr.length >= 2], ["donkey", "Buy a second donkey at the garage", s.rides.filter(r => r.kind === "donkey").length >= 2],
-      ["super", "Drive oil to the supermarket and sell it there", y.super], ["house", "Buy a house, so that people from far away have a bed", !!(s.house.blue || s.house.school)], ["city", "Sell oil in the city, over the bridge", (s.done.city = s.done.city || s.sent.city > 0)], ["woof", "Write to a WWOOFer in the internet café in the city", !!y.woof], ["tractor", "Buy a tractor at the garage", s.rides.some(r => r.kind === "tractor")], ["forty", "Let 32 trees grow", n >= 32], ["kid", "Buy a bigger family house and have a child", this.family()[0] > 0], ["press", "Build your own press at the quinta", !!s.ownPress], ["all", "Let 64 trees grow", n >= 64]
+      ["super", "Drive oil to the supermarket and sell it there", y.super], ["house", "Buy a house, so that people from far away have a bed", !!(s.house.blue || s.house.school)], ["city", "Sell oil in the city, over the bridge", (s.done.city = s.done.city || s.sent.city > 0)], ["woof", "Write to a WWOOFer in the internet café in the city", !!y.woof], ["tractor", "Buy a tractor at the garage", s.rides.some(r => r.kind === "tractor")], ["forty", "Let 32 trees grow", n >= 32], ["kid", "Buy a bigger family house and have a child", this.family()[0] > 0], ["press", "Build your own press at the quinta", !!s.ownPress], ["all", "Let 64 trees grow", n >= 64], ...(s.story ? [["rival", "Sell more than 200 bottles in one day, more than Cuervo Negro", !!s.story.won]] : [])
     ]; const o = g.find(q => !q[2] && !s.done[q[0]]); for (const q of g) if (q[2]) s.done[q[0]] = 1; return o ? { id: o[0], text: o[1], n: g.indexOf(o) + 1, of: g.length } : null;
   }
   save() { return JSON.stringify(this.s); }

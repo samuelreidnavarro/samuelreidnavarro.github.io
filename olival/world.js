@@ -1,12 +1,12 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.min.js?v=79";
-import * as D from "./models.js?v=79";
-import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, HOLD, holdAt, wallAt, wallFoot, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad } from "./map.js?v=79";
-import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=79";
-import * as M from "./people.js?v=79";
-import { donkey, trot } from "./donkey.js?v=79";
-import { Room, ROOMS } from "./rooms.js?v=79";
-import { BigTree, farTree, N, U } from "./bigtree.js?v=79";
+import * as T from "./three.min.js?v=80";
+import * as D from "./models.js?v=80";
+import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, HOLD, holdAt, wallAt, wallFoot, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad } from "./map.js?v=80";
+import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=80";
+import * as M from "./people.js?v=80";
+import { donkey, trot } from "./donkey.js?v=80";
+import { Room, ROOMS } from "./rooms.js?v=80";
+import { BigTree, farTree, N, U } from "./bigtree.js?v=80";
 const PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = 600; /* olives drawn on a full tree: far away, and within the render distance */
 export const SIGHT = [12, 28, 60, 1e4];
@@ -669,7 +669,7 @@ export class World {
     for (const c of s.folk) { const o = this.someone(this.crowd, c.id, c.name || "v" + c.id % 23, .96, !c.name && c.mg !== 2 && this.sim.talking !== c.id && !(this.crowd.has(c.id) && !this.crowd.get(c.id).userData.crowd)), u = o.userData, d = u.pos ? Math.hypot(c.x - u.pos.x, c.z - u.pos.z) : 0, v = run && dt ? d / dt / run : 0; u.pos = { x: c.x, z: c.z }; u.v = (u.v || 0) + (Math.min(6, v) - (u.v || 0)) * Math.min(1, dt * 12); if (u.v > .3) u.step += M.paces(Math.min(3.4, u.v)) / Math.min(3.4, u.v) * d; o.position.set(c.x, height(c.x, c.z), c.z); const tk = this.sim.talking === c.id; let da = (tk && c.look !== undefined ? c.look : c.a) - o.rotation.y; o.rotation.y += Math.atan2(Math.sin(da), Math.cos(da)) * E; M.pose(o, u.v > .3 ? M.walk(o, Math.min(3.4, u.v)) : tk ? M.talk(o, t) : M.stand(t, o), E); }
     /* whom you can meet, in the village and in the city */
     for (const c of s.seek) { const q = this.sim.spot(c); if (q && !this.away(q)) this.idle(this.someone(this.seekers, c.id, c.name, c.kind === "young" ? .97 : 1), c, q, E); }
-    for (const c of this.npc) { const e = this.eye; if (e && Math.hypot(e.x - c.x, e.z - c.z) > 80) continue; const o = this.someone(this.hosts || (this.hosts = new Map()), c.id, c.name, 1), tk = this.sim.talking === c.id, d = (tk && c.look !== undefined ? c.look : c.a) - o.rotation.y; o.position.set(c.x, c.y === undefined ? height(c.x, c.z) : c.y, c.z); o.rotation.y += Math.atan2(Math.sin(d), Math.cos(d)) * E; M.pose(o, tk ? M.talk(o, t) : M.stand(t, o), E); }
+    for (const c of this.npc) { const e = this.eye; if (e && Math.hypot(e.x - c.x, e.z - c.z) > 80) continue; const o = this.someone(this.hosts || (this.hosts = new Map()), c.id, c.name, 1), tk = this.sim.talking === c.id, d = (tk && c.look !== undefined ? c.look : c.a) - o.rotation.y; o.position.set(c.x, c.y === undefined ? height(c.x, c.z) : c.y, c.z); if (c.play) { c.play(o, dt, E); continue; } o.rotation.y += Math.atan2(Math.sin(d), Math.cos(d)) * E; M.pose(o, tk ? M.talk(o, t) : M.stand(t, o), E); }
     this.kids.forEach((o, i) => { const k = s.kids[i]; o.visible = !!k && k.day >= KID.born && this.sim.hour > 8 && this.sim.hour < 20; if (!o.visible) return; const a = t * .55 + i * 2, x = PLACE.family[0] - 4 + Math.cos(a) * 2.4, z = PLACE.family[1] + 6 + Math.sin(a) * 1.8, z0 = .4 + .035 * this.sim.kidAge(k); o.scale.setScalar(z0); const kv = 1.15 / z0; if (run) o.userData.step += M.paces(kv) * dt; o.position.set(x, height(x, z), z); o.rotation.y = -a; k.x = x; k.z = z; M.pose(o, M.walk(o, kv), E); });
     this.apart(dt);
     for (const m of [this.people, this.crowd, this.seekers, this.hosts || new Map()]) for (const [id, o] of m) if (o.userData.seen !== this.frame) { this.scene.remove(o); m.delete(id); }
