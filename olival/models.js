@@ -1,7 +1,8 @@
 /* Olival: every model, built from simple shapes with a colour on each. What it is made of (plaster, tiles, wood, stone, leaves) comes from real.js. */
-import * as T from "./three.full.js?v=140";
-import { TX, ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=140";
-import { h2, height, bend, TER, wallTop } from "./map.js?v=140";
+import * as T from "./three.full.js?v=141";
+import { hull as shell, tyre, chrome } from "./cars.js?v=141";
+import { TX, ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=141";
+import { h2, height, bend, TER, wallTop } from "./map.js?v=141";
 
 /* ---- a surface for everything. The graphics card finds out from the place on the object, its colour and its slope what it is made of, and lays the pictures of real.js over it.
    kind 0: things (plaster, tiles, wood, metal, leaves), 1: the ground, 2: rock, 3: clothes and skin, 4: roads (asphalt of the yards), 5: bark, 6: the valley road and the farm track, 7: slabs of schist, 8: painted metal ---- */
@@ -457,11 +458,28 @@ export function shaker(thin = 1) {
 }
 
 /* ---- animals and wheels: each has parts that turn or swing, and a load that rises ---- */
-const wheel = (r, w, hub) => { const g = new T.Group(); g.add(mesh(new Pile().cyl(r, r, w, 14, "#2a2a2e", 0, 0, 0, 0, Math.PI / 2).cyl(r * .55, r * .55, w * 1.08, 8, hub, 0, 0, 0, 0, Math.PI / 2).box(w * 1.16, r * .95, r * .16, "#8a8a80", 0, 0, 0), .03)); return g; };
+const wheel = (r, w, hub) => tyre(r, w, hub);
+/* what sits on the skin of a car: bumpers, grille, lamps with a ring, number plates, mirrors, handles.
+   z, b: front and back; w: half the width; lamp: [x, y, r] or [x, y, w, h] when square; grille: [w, h, y]; bump: [y, w, thick] or null; back: [x, y, w, h]; doors: [[z, y]] handles; mir: [z, y, x] */
+function trim(g, o) {
+  const c = new Pile(), d = new Pile(), l = new Pile(), t = new Pile(), H = Math.PI / 2; const [lx, ly, a, b] = o.lamp;
+  for (const s of [-1, 1]) { if (b) { l.box(a, b, .05, "#fff", s * lx, ly, o.z + .005); c.box(a + .05, b + .05, .04, "#fff", s * lx, ly, o.z - .008); } else { l.cyl(a, a * .96, .05, 18, "#fff", s * lx, ly, o.z + .012, H); c.cyl(a * 1.2, a * 1.25, .05, 18, "#fff", s * lx, ly, o.z, H); }
+    const [x, y, w, h] = o.back; t.box(w, h, .05, "#fff", s * x, y, o.b - .005); d.box(w + .03, h + .03, .03, "#202225", s * x, y, o.b); d.box(.10, .05, .05, "#c98a2b", s * lx, ly - (b ? b : a) - .07, o.z);
+    for (const [z, y2] of o.doors || []) c.box(.03, .03, .13, "#fff", s * (o.w + .006), y2, z);
+    if (o.mir) { const [z, y2, x2] = o.mir; d.box(.10, .025, .03, "#202225", s * (x2 + .03), y2 - .02, z).add(new T.SphereGeometry(.075, 10, 8).scale(.75, .9, .55), "#26282b", s * (x2 + .11), y2 + .03, z); } }
+  if (o.grille) { const [w, h, y] = o.grille; d.box(w, h, .03, "#121315", 0, y, o.z + .004); const n = Math.round(h / .045); for (let i = 0; i <= n; i++) c.box(w, .010, .02, "#fff", 0, y - h / 2 + h * i / n, o.z + .02); }
+  if (o.bump) { const [y, w, k, col] = o.bump; for (const [z, s] of [[o.z + .05, 1], [o.b - .05, -1]]) { const q = col ? d : c; q.add(new T.CapsuleGeometry(k * .5, w * 2 - k, 4, 10).rotateZ(H), col || "#fff", 0, y, z); for (const e of [-1, 1]) d.box(.06, k * .5, .10, "#2b2d30", e * w * .6, y, z - s * .06); } }
+  const py = o.plate || (o.bump ? o.bump[0] + .12 : o.lamp[1] - .2); for (const [z, s] of [[o.z + (o.bump ? .09 : .01), 1], [o.b - (o.bump ? .09 : .01), -1]]) d.box(.40, .095, .012, "#e9e9e4", 0, py - (o.bump ? .12 : 0), z + s * .004).box(.035, .095, .014, "#2a4fa0", -.18, py - (o.bump ? .12 : 0), z + s * .005);
+  if (o.exhaust) d.cyl(.028, .028, .22, 8, "#6a6762", o.exhaust, o.low || .24, o.b - .02, H);
+  g.add(mesh(d, 0, true, paint), new T.Mesh(c.geo(), chrome), new T.Mesh(l.geo(), lamp), new T.Mesh(t.geo(), tail)); return g;
+}
 const heap = (w, d, h) => { const p = new Pile(); for (let i = 0; i < 130; i++) { const x = h2(i, 1) - .5, z = h2(i, 2) - .5; p.ball(.085, ["#29232c", "#1d1920", "#332a35", "#1d1920", "#4a5230"][i % 5], x * w, (1 - (x * x + z * z) * 2.6) * h, z * d, 1, 1.2, 1, 0); } p.box(w, .05, d, "#1d1920", 0, h * .4, 0); return mesh(p, 0, false); };
 export function tractor() {
-  const g = new T.Group(), r = "#c9382b", p = new Pile(); p.box(.86, .7, 1.7, r, 0, 1.16, .75).box(.7, .2, .1, "#e8e2d2", 0, 1.2, 1.62).box(1.1, .5, .9, r, 0, 1, -.5).box(.6, .1, .55, "#33343a", 0, 1.36, -.55).box(.6, .55, .1, "#33343a", 0, 1.62, -.84).cyl(.05, .05, .9, 6, "#4a4a4a", .28, 1.9, .95).cyl(.2, .2, .05, 10, "#26262a", 0, 1.75, .02, .6).box(.1, .1, .8, "#5a5a5a", 0, .7, -1.3); g.add(mesh(p, .05));
-  const hl = new Pile().box(.18, .16, .07, "#fff", -.28, 1.4, 1.62).box(.18, .16, .07, "#fff", .28, 1.4, 1.62); g.add(new T.Mesh(hl.geo(), lamp));
+  const g = new T.Group(), r = "#c9382b", p = new Pile(); g.add(shell({ top: [[-.10, 1.50], [0, 1.54], [1.2, 1.48], [1.62, 1.40]], belt: [[-.10, 1.40], [1.62, 1.30]], half: [[-.10, .36], [1.62, .33]], roof: .30, sill: .98, col: r, round: .10, nose: .92, dip: .02, bulge: .01 }, paint));
+  p.box(.44, .42, 2.0, "#2b2d30", 0, .80, .70).box(.5, .34, .6, "#3a3c40", 0, .88, .55).cyl(.09, .09, .5, 10, "#4a4c50", .30, .92, .5, Math.PI / 2).box(.52, .42, .03, "#17181a", 0, 1.18, 1.625).box(.8, .10, .5, "#2b2d30", 0, .62, 1.15).box(.62, .5, .9, "#2b2d30", 0, .86, -.5).box(1.0, .06, .5, "#33343a", 0, .66, .02).box(.5, .11, .46, "#1c1d1f", 0, 1.22, -.62).box(.5, .42, .09, "#1c1d1f", 0, 1.46, -.86, 0, -.18).box(.40, .30, .06, "#2b2d30", 0, 1.5, -.06); for (let i = 0; i < 7; i++) p.box(.46, .012, .02, "#8d9698", 0, 1.02 + i * .055, 1.645);
+  for (const s of [-1, 1]) { for (let i = 0; i < 9; i++) { const a = -.15 + i / 8 * 2.7; p.box(.40, .035, .35, r, s * .70, .78 + Math.sin(a) * .90, -.5 + Math.cos(a) * .90, 0, Math.PI / 2 - a); } p.box(.03, .5, .7, r, s * .50, 1.2, -.45); }
+  p.cyl(.05, .05, .9, 6, "#4a4a4a", .28, 1.9, .95).add(new T.TorusGeometry(.19, .018, 6, 20), "#1c1d1f", 0, 1.72, -.16, -.9).cyl(.02, .02, .34, 6, "#4a4a4a", 0, 1.60, -.06, -.7).box(.1, .1, .8, "#5a5a5a", 0, .7, -1.3); g.add(mesh(p, .05));
+  const hl = new Pile().cyl(.085, .08, .06, 16, "#fff", -.42, 1.24, 1.52, Math.PI / 2).cyl(.085, .08, .06, 16, "#fff", .42, 1.24, 1.52, Math.PI / 2); g.add(new T.Mesh(hl.geo(), lamp));
   const tl = new Pile().box(.16, .12, .06, "#fff", -.62, 1.15, -4.24).box(.16, .12, .06, "#fff", .62, 1.15, -4.24); g.add(new T.Mesh(tl.geo(), tail));
   const wh = [], st = []; const W = (rr, w, x, z, front) => { const piv = new T.Group(); piv.position.set(x, rr, z); const o = wheel(rr, w, "#e3b93c"); piv.add(o); g.add(piv); wh.push([o, rr]); if (front) st.push(piv); }; W(.78, .36, -.72, -.5); W(.78, .36, .72, -.5); W(.44, .24, -.52, 1.15, 1); W(.44, .24, .52, 1.15, 1);
   const t = new T.Group(); t.position.set(0, 0, -3); t.add(mesh(new Pile().box(1.7, .12, 2.5, "#8a6a42", 0, .86, 0).box(.1, .62, 2.5, "#3f6d9a", -.84, 1.2, 0).box(.1, .62, 2.5, "#3f6d9a", .84, 1.2, 0).box(1.7, .62, .1, "#3f6d9a", 0, 1.2, 1.22).box(1.7, .62, .1, "#3f6d9a", 0, 1.2, -1.22), .05)); const h = heap(1.5, 2.2, .3); h.position.y = .95; t.add(h); g.add(t); W(.46, .24, -.86, -3.1); W(.46, .24, .86, -3.1);
@@ -497,27 +515,28 @@ function gridRack(cx, cz, bx, bz, cw, cd, y, zMid, bScale = .78) {
 export function twelve() { const r = gridRack(1, 1, 4, 3, .66, .5, 0, 0, .78); r.g.userData.set = n => r.set(n, 12); r.set(12, 12); return r.g; }
 const crate = (n) => { const g = new T.Group(); for (let i = 0; i < n; i++) { const p = new Pile().box(.52, .3, .4, "#c49a5e", 0, .15, 0); for (let k = 0; k < 6; k++) p.cyl(.06, .06, .34, 6, "#55702f", -.16 + (k % 3) * .16, .36, k < 3 ? -.09 : .09).cyl(.025, .03, .16, 5, "#e2c35a", -.16 + (k % 3) * .16, .6, k < 3 ? -.09 : .09); const m = mesh(p, .02); g.add(m); } return g; };
 export function ape(v = 0) {
-  const g = new T.Group(), c = ["#5f9fb5", "#7fae7a", "#e0a63f"][v % 3], p = new Pile(); p.box(1.16, .9, .9, c, 0, .95, .9).box(1, .5, .7, c, 0, 1.62, .82).box(.9, .4, .04, "#2d3e4a", 0, 1.6, 1.19).box(.04, .36, .5, "#2d3e4a", -.51, 1.6, .82).box(.04, .36, .5, "#2d3e4a", .51, 1.6, .82).box(1.4, .1, 1.7, "#d8d2c2", 0, .72, -.45).box(.08, .34, 1.7, c, -.68, .92, -.45).box(.08, .34, 1.7, c, .68, .92, -.45).box(1.4, .34, .08, c, 0, .92, -1.28); g.add(mesh(p, .045));
-  g.add(new T.Mesh(new Pile().cyl(.12, .12, .07, 8, "#fff", -.35, .95, 1.36, Math.PI / 2).cyl(.12, .12, .07, 8, "#fff", .35, .95, 1.36, Math.PI / 2).geo(), lamp));
-  g.add(new T.Mesh(new Pile().box(.16, .1, .06, "#fff", -.52, .82, -1.33).box(.16, .1, .06, "#fff", .52, .82, -1.33).geo(), tail));
+  const g = new T.Group(), c = ["#5f9fb5", "#7fae7a", "#e0a63f"][v % 3], p = new Pile(); p.box(1.4, .1, 1.7, "#d8d2c2", 0, .72, -.45).box(.08, .34, 1.7, c, -.68, .92, -.45).box(.08, .34, 1.7, c, .68, .92, -.45).box(1.4, .34, .08, c, 0, .92, -1.28); g.add(mesh(p, .045));
+  g.add(shell({ top: [[.40, 1.72], [.46, 1.80], [.62, 1.84], [.98, 1.80], [1.08, 1.74], [1.30, 1.20], [1.40, .92]], belt: [[.40, 1.24], [1.24, 1.20], [1.40, .90]], half: [[.40, .60], [.9, .60], [1.2, .53], [1.40, .40]], roof: .47, sill: .42, col: c, glass: [[.52, 1.10]], screen: [[1.10, 1.27]], gap: [.48, 1.16], round: .16, nose: .8, dip: .06 }, paint));
+  g.add(mesh(new Pile().box(.9, .16, 2.4, "#26272a", 0, .56, -.1).box(.24, .20, .5, c, 0, .62, 1.12).box(.8, .3, .03, "#0d1113", 0, 1.5, .385), 0, true, paint)); trim(g, { z: 1.39, b: -1.32, w: .61, lamp: [.30, .82, .085], bump: null, back: [.55, .78, .12, .10], doors: [[.60, 1.06]], mir: [1.12, 1.34, .57], plate: .60 });
   const wh = [], st = []; for (const q of [[0, 1.05, 1], [-.6, -.75, 0], [.6, -.75, 0]]) { const piv = new T.Group(); piv.position.set(q[0], .3, q[1]); const o = wheel(.3, .2, "#d8d2c2"); piv.add(o); g.add(piv); wh.push([o, .3]); if (q[2]) st.push(piv); }
   /* 30 exact olive oil bottles on the Ape flatbed */
   const bRack = gridRack(2, 3, 3, 2, .56, .46, .78, -.46, .78); g.add(bRack.g);
   const h = heap(1.2, 1.5, .2); h.position.set(0, .78, -.45); g.add(h); g.userData = { wheels: wh, steer: st, bottles: bRack, heap: h, hz: -.45, lift: [.72, .98] }; return g;
 }
 export function van() {
-  const g = new T.Group(), p = new Pile(), c = "#efe9da"; p.box(1.5, 1.35, 2.4, c, 0, 1.2, -.5).box(1.5, .8, 1.1, c, 0, .92, 1.2).box(1.3, .6, .7, c, 0, 1.55, .95).box(1.2, .46, .05, "#2d3e4a", 0, 1.6, 1.32, 0, -.12).box(1.52, .3, 2.2, "#7d9569", 0, 1.1, -.5).ball(.26, "#5d6b2f", .77, 1.35, -.4, .1, 1.25, 1, 1).ball(.26, "#5d6b2f", -.77, 1.35, -.4, .1, 1.25, 1, 1); g.add(mesh(p, .05));
-  g.add(new T.Mesh(new Pile().box(.24, .16, .06, "#fff", -.5, .95, 1.77).box(.24, .16, .06, "#fff", .5, .95, 1.77).geo(), lamp));
-  g.add(new T.Mesh(new Pile().box(.16, .24, .06, "#fff", -.62, .95, -1.72).box(.16, .24, .06, "#fff", .62, .95, -1.72).geo(), tail));
+  const g = new T.Group(), c = "#dcd6c6", p = new Pile();
+  g.add(shell({ top: [[-1.74, 1.78], [-1.66, 1.86], [-1.4, 1.90], [.6, 1.90], [.82, 1.85], [1.28, 1.24], [1.62, 1.12], [1.78, .98]], belt: [[-1.74, 1.22], [1.2, 1.20], [1.78, .97]], half: [[-1.74, .73], [-1, .755], [.6, .76], [1.4, .74], [1.78, .67]], roof: .67, sill: .38, col: c, low: "#6d8259", lowY: .86, arch: [[1.15, .44, .36], [-1.05, .44, .36]], glass: [[.22, .98]], screen: [[.86, 1.25]], gap: [.12, 1.04, 1.32, -.95], hood: 1, round: .15 }, paint));
+  p.box(1.1, .5, 3, "#17181a", 0, .68, 0).ball(.26, "#5d6b2f", .755, 1.42, -.4, .05, 1.1, .9, 1).ball(.26, "#5d6b2f", -.755, 1.42, -.4, .05, 1.1, .9, 1).box(.02, 1.2, .02, "#15171a", 0, 1.2, -1.752).box(.42, .34, .02, "#0d1113", .32, 1.5, -1.75).box(.42, .34, .02, "#0d1113", -.32, 1.5, -1.75).box(.05, .12, .04, "#202225", .1, 1.05, -1.76); g.add(mesh(p, .05));
+  trim(g, { z: 1.78, b: -1.74, w: .765, lamp: [.46, .78, .105], grille: [.5, .16, .78], bump: [.52, .70, .10, "#2b2d30"], back: [.60, .92, .12, .24], doors: [[.32, 1.08], [-.05, 1.08]], mir: [1.02, 1.30, .74], exhaust: -.45, low: .34 });
   const wh = [], st = []; for (const q of [[-.7, 1.15, 1], [.7, 1.15, 1], [-.7, -1.05, 0], [.7, -1.05, 0]]) { const piv = new T.Group(); piv.position.set(q[0], .36, q[1]); const o = wheel(.36, .24, "#c9c9c9"); piv.add(o); g.add(piv); wh.push([o, .36]); if (q[2]) st.push(piv); }
   /* 48 gleaming bottles in 6 crates on the van roof rack (tracks up to 120 capacity smoothly) */
   const bRack = gridRack(2, 3, 4, 2, .58, .54, 1.9, -.15, .74); g.add(bRack.g);
   /* olives in crates on the back roof */ const h = heap(1.2, 1, .16), rack = mesh(new Pile().box(1.3, .22, 1.1, "#b98f55", 0, 1.99, -1.12), .03); h.position.set(0, 1.95, -1.12); g.add(h, rack); g.userData = { wheels: wh, steer: st, bottles: bRack, heap: h, hz: -1.12, lift: [1.9, 2.1] }; return g;
 }
 export function pickup(v = 0) {
-  const g = new T.Group(), c = ["#6f94a0", "#4f73a0", "#a8553f"][v % 3], k = "#e9e2d2", p = new Pile(); p.box(1.5, .5, 1.25, c, 0, .92, 1.45).box(1.5, .5, 1.1, c, 0, .92, .35).box(1.36, .62, .92, c, 0, 1.46, .36).box(1.44, .08, 1, k, 0, 1.8, .36).box(1.2, .44, .06, "#2d3e4a", 0, 1.48, .84, 0, -.14).box(1.2, .36, .06, "#2d3e4a", 0, 1.5, -.12).box(1.42, .38, .56, "#2d3e4a", 0, 1.48, .36).box(1.2, .22, .06, "#33343a", 0, .92, 2.09).box(1.62, .14, .16, "#b9b4a6", 0, .66, 2.1).box(1.5, .1, 2.1, "#8a6a42", 0, .74, -1.2).box(.08, .46, 2.1, c, -.72, .98, -1.2).box(.08, .46, 2.1, c, .72, .98, -1.2).box(1.5, .46, .08, c, 0, .98, -2.22).box(1.5, .46, .08, c, 0, .98, -.18).box(1.3, .16, 4, "#33343a", 0, .56, -.05); for (const s of [-1, 1]) for (const z of [1.35, -1.25]) p.box(.12, .16, .98, "#33343a", s * .76, .92, z); g.add(mesh(p, .045));
-  g.add(new T.Mesh(new Pile().cyl(.13, .13, .07, 10, "#fff", -.55, 1, 2.1, Math.PI / 2).cyl(.13, .13, .07, 10, "#fff", .55, 1, 2.1, Math.PI / 2).geo(), lamp));
-  g.add(new T.Mesh(new Pile().box(.14, .22, .06, "#fff", -.64, .98, -2.27).box(.14, .22, .06, "#fff", .64, .98, -2.27).geo(), tail));
+  const g = new T.Group(), c = ["#6f94a0", "#4f73a0", "#a8553f"][v % 3], k = "#e9e2d2", p = new Pile(); p.box(1.5, .1, 2.1, "#8a6a42", 0, .74, -1.2).box(.08, .46, 2.1, c, -.72, .98, -1.2).box(.08, .46, 2.1, c, .72, .98, -1.2).box(1.5, .46, .08, c, 0, .98, -2.22).box(1.5, .46, .08, c, 0, .98, -.18).box(.9, .16, 4.1, "#26272a", 0, .52, -.05).box(1.04, .4, 1.5, "#17181a", 0, .74, 1.1); for (const s of [-1, 1]) { p.box(.13, .10, 1.0, c, s * .75, .92, -1.25); for (const q of [-.9, -1.55, -2.2]) p.box(.03, .44, .05, c, s * .775, .98, q); } p.box(1.52, .05, .1, c, 0, 1.22, -2.22).box(1.52, .05, .1, c, 0, 1.22, -.18); g.add(mesh(p, .045));
+  g.add(shell({ top: [[-.14, 1.74], [-.06, 1.82], [.12, 1.86], [.62, 1.85], [.78, 1.80], [1.12, 1.24], [1.9, 1.16], [2.12, 1.04]], belt: [[-.14, 1.22], [1.1, 1.18], [2.12, 1.02]], half: [[-.14, .74], [.6, .76], [1.4, .755], [2.12, .69]], roof: .60, sill: .46, col: c, col2: k, arch: [[1.35, .46, .38]], glass: [[.02, .86]], screen: [[.80, 1.09]], gap: [.92, 1.16], hood: 1, round: .15, nose: .93 }, paint));
+  g.add(mesh(new Pile().box(1.1, .40, .05, "#0d1113", 0, 1.50, -.145), 0, false, paint)); trim(g, { z: 2.12, b: -2.27, w: .76, lamp: [.52, .84, .115], grille: [.66, .22, .84], bump: [.60, .74, .11], back: [.62, .88, .10, .20], doors: [[.12, 1.08]], mir: [.92, 1.28, .74], exhaust: -.5, low: .42 });
   const wh = [], st = []; for (const q of [[-.68, 1.35, 1], [.68, 1.35, 1], [-.68, -1.25, 0], [.68, -1.25, 0]]) { const piv = new T.Group(); piv.position.set(q[0], .38, q[1]); const o = wheel(.38, .24, "#d8d2c2"); piv.add(o); g.add(piv); wh.push([o, .38]); if (q[2]) st.push(piv); }
   /* 50+ exact olive oil bottles in 6 wooden crates (3×3 each) filling Grandfather's pickup bed 1-to-1 */
   const bRack = gridRack(2, 3, 3, 3, .62, .58, .80, -1.2, .72); g.add(bRack.g);
@@ -529,33 +548,38 @@ const lights = (g, p, mat) => { const q = new Pile(); for (const [w, h, x, y, z]
 /* the big lorry: a cab, a long bed with wooden sides */
 export function truck(v = 0) {
   const g = new T.Group(), c = ["#2f6f8f", "#b2452f", "#4f7a4a"][v % 3], k = "#efe9da", p = new Pile();
-  p.box(2, .3, 6.4, "#33343a", 0, .72, -.2).box(2.1, 1.05, 1.7, c, 0, 1.38, 2.3).box(1.96, .85, 1.4, c, 0, 2.3, 2.15).box(1.76, .66, .06, "#2d3e4a", 0, 2.32, 2.86).box(2, .56, .9, "#2d3e4a", 0, 2.36, 2.2).box(2.06, .1, 1.5, k, 0, 2.76, 2.12).box(1.5, .4, .06, "#26262a", 0, 1.3, 3.17).box(2.2, .24, .2, "#b9b4a6", 0, .8, 3.18).cyl(.07, .07, 1.7, 7, "#8d9698", -.9, 2.3, 1.2)
+  p.box(2, .3, 6.4, "#33343a", 0, .72, -.2).box(1.5, .5, 1.6, "#17181a", 0, 1.1, 2.3).cyl(.07, .07, 1.7, 7, "#8d9698", -.9, 2.3, 1.2)
    .box(2.1, .14, 4.4, "#8a6a42", 0, 1.08, -1.2).box(.08, .75, 4.4, "#a5753f", -1.02, 1.5, -1.2).box(.08, .75, 4.4, "#a5753f", 1.02, 1.5, -1.2).box(2.1, .75, .08, "#a5753f", 0, 1.5, .98).box(2.1, .75, .08, "#a5753f", 0, 1.5, -3.38); for (const s of [-1, 1]) for (let i = 0; i < 4; i++) p.box(.1, .85, .12, c, s * 1.07, 1.5, .8 - i * 1.32); g.add(mesh(p, .05));
-  lights(g, [[.32, .22, -.78, 1.22, 3.17]], lamp); lights(g, [[.2, .22, -.85, .85, -3.44]], tail);
+  g.add(shell({ top: [[1.38, 2.62], [1.46, 2.74], [1.7, 2.80], [2.7, 2.79], [2.9, 2.72], [3.08, 1.86], [3.18, 1.70]], belt: [[1.38, 1.84], [3.05, 1.80], [3.18, 1.66]], half: [[1.38, 1.03], [2.6, 1.04], [3.18, .97]], roof: .93, sill: .80, col: c, col2: k, arch: [[2.2, .62, .5]], glass: [[1.75, 2.80]], screen: [[2.93, 3.06]], gap: [1.62, 2.92], round: .12, nose: .95, dip: .05, bulge: .02 }, paint));
+  trim(g, { z: 3.17, b: -3.42, w: 1.04, lamp: [.74, 1.16, .13], grille: [1.0, .42, 1.28], bump: [.82, 1.02, .20, "#2f3134"], back: [.85, .85, .22, .20], doors: [[1.78, 1.62]], mir: [2.98, 2.1, 1.04] });
   const b = gridRack(2, 5, 6, 4, .92, .78, 1.16, -1.2, .74); g.add(b.g); const h = heap(1.9, 4, .34); h.position.set(0, 1.1, -1.2); g.add(h);
   g.userData = { ...axle(g, [[-.9, 2.2, 1], [.9, 2.2, 1], [-.9, -1.4, 0], [.9, -1.4, 0], [-.9, -2.5, 0], [.9, -2.5, 0]], .5, .32, k), bottles: b, heap: h, hz: -1.2, lift: [1.1, 1.62] }; return g;
 }
 /* thirty years old, one door from another car, rust where it likes, a crate on the roof */
 export function banger(v = 0) {
   const g = new T.Group(), c = ["#b7a66a", "#8fa08a", "#a88f86"][v % 3], r = "#8a4a2c", p = new Pile();
-  p.box(1.36, .5, 3, c, 0, .68, 0).box(1.22, .5, 1.75, "#2d3e4a", 0, 1.16, -.35).box(1.26, .08, 1.6, c, 0, 1.43, -.38).box(1.3, .52, .14, c, 0, 1.16, -.2).box(.04, .44, .86, "#5f7f9a", .69, .7, .12).box(.05, .2, .5, r, -.69, .55, 1.1).box(.05, .16, .7, r, .69, .5, -1).box(.42, .02, .5, r, -.36, .94, 1.15).box(1.2, .16, .06, "#33343a", 0, .7, 1.51).box(1.44, .12, .12, "#9a958a", 0, .47, 1.54, 0, 0, .05).box(1.44, .12, .12, "#9a958a", 0, .47, -1.54).box(1.1, .06, 1.3, "#4a4a4a", 0, 1.5, -.4).box(1.05, .2, 1.2, "#a5753f", 0, 1.6, -.4).cyl(.04, .04, .4, 6, "#5a5a5a", -.4, .34, -1.6, Math.PI / 2); g.add(mesh(p, .04));
-  lights(g, [[.2, .16, -.48, .74, 1.53]], lamp); lights(g, [[.16, .16, -.52, .74, -1.52]], tail);
+  g.add(shell({ top: [[-1.5, .84], [-1.42, .92], [-1.15, .96], [-.98, 1.32], [-.8, 1.42], [-.2, 1.45], [.22, 1.40], [.62, .97], [1.25, .90], [1.5, .74]], belt: [[-1.5, .84], [.7, .88], [1.5, .72]], half: [[-1.5, .63], [-.9, .69], [0, .70], [.9, .68], [1.5, .60]], roof: .55, sill: .28, col: c, col2: c, arch: [[.95, .365, .3], [-.95, .365, .3]], glass: [[-.98, -.26], [-.16, .48]], screen: [[-1.12, -.99], [.25, .60]], gap: [-.21, .52, .70, -1.16], hood: 1 }, paint));
+  p.box(1, .42, 2.4, "#17181a", 0, .5, 0).box(.012, .42, .66, "#5f7f9a", .697, .62, .14).box(.012, .18, .34, r, -.68, .42, .52).box(.012, .10, .5, r, .69, .36, -.32).box(.42, .012, .40, r, -.30, .945, 1.0).box(1.1, .04, 1.3, "#3a3b3d", 0, 1.49, -.4).box(1.05, .2, 1.2, "#a5753f", 0, 1.6, -.4); for (const e of [-1, 1]) for (const q of [.1, -.9]) p.box(.04, .08, .04, "#3a3b3d", e * .48, 1.45, q); g.add(mesh(p, .04));
+  trim(g, { z: 1.5, b: -1.5, w: .695, lamp: [.42, .60, .10], grille: [.46, .12, .60], bump: [.43, .64, .09], back: [.48, .68, .13, .13], doors: [[-.02, .78]], mir: [.50, .93, .67], exhaust: -.4 });
   const b = gridRack(1, 2, 4, 3, .82, .54, 1.58, -.4, .7); g.add(b.g); const h = heap(.95, 1.1, .2); h.position.set(0, 1.6, -.4); g.add(h);
   g.userData = { ...axle(g, [[-.62, .95, 1], [.62, .95, 1], [-.62, -.95, 0], [.62, -.95, 0]], .3, .18, "#a9a393"), bottles: b, heap: h, hz: -.4, lift: [1.56, 1.72] }; return g;
 }
 /* a new four-wheel drive with a short bed */
 export function jeep(v = 0) {
   const g = new T.Group(), c = ["#5d7350", "#c98a35", "#7d8794"][v % 3], d = "#26262a", p = new Pile();
-  p.box(1.66, .56, 1.2, c, 0, 1.08, 1.5).box(1.66, .56, 1.6, c, 0, 1.08, .15).box(1.52, .62, 1.5, c, 0, 1.68, .1).box(1.36, .5, .06, "#2d3e4a", 0, 1.68, .86, 0, -.16).box(1.58, .42, 1.1, "#2d3e4a", 0, 1.7, .08).box(1.6, .08, 1.6, "#33343a", 0, 2.02, .08).box(1.4, .3, .06, d, 0, 1.1, 2.12).box(1.8, .2, .24, d, 0, .74, 2.14).box(1.5, .3, 4.1, d, 0, .66, -.05).box(1.66, .1, 1.7, d, 0, .92, -1.4).box(.09, .5, 1.7, c, -.8, 1.14, -1.4).box(.09, .5, 1.7, c, .8, 1.14, -1.4).box(1.66, .5, .09, c, 0, 1.14, -2.24).cyl(.42, .42, .2, 12, d, 0, 1.18, -2.4, Math.PI / 2); for (const s of [-1, 1]) { for (const z of [1.45, -1.35]) p.box(.16, .18, 1.12, d, s * .85, 1.08, z); p.box(.06, .06, 1.7, d, s * .7, 2.12, .08); } g.add(mesh(p, .045));
-  lights(g, [[.26, .22, -.6, 1.14, 2.13]], lamp); lights(g, [[.14, .24, -.72, 1.14, -2.3]], tail);
+  p.box(1.1, .3, 4.1, d, 0, .62, -.05).box(1.2, .5, 2.6, "#17181a", 0, .86, .7).box(1.66, .1, 1.7, d, 0, .92, -1.4).box(.09, .5, 1.7, c, -.8, 1.14, -1.4).box(.09, .5, 1.7, c, .8, 1.14, -1.4).box(1.66, .5, .09, c, 0, 1.14, -2.24).box(1.2, .42, .04, "#0d1113", 0, 1.68, -.685); for (const s of [-1, 1]) { p.box(.16, .12, 1.05, d, s * .85, 1.03, -1.35).box(.06, .06, 1.5, d, s * .7, 2.09, .08).box(.10, .10, 1.2, d, s * .82, .60, .05); for (const z of [.6, -.45]) p.box(.05, .1, .05, d, s * .7, 2.05, z); } g.add(mesh(p, .045));
+  { const w = tyre(.40, .22, "#c9c9c9"); w.rotation.y = Math.PI / 2; w.position.set(0, 1.18, -2.42); g.add(w); }
+  g.add(shell({ top: [[-.68, 1.92], [-.60, 2.0], [-.4, 2.03], [.5, 2.03], [.70, 1.98], [.98, 1.38], [1.95, 1.33], [2.12, 1.24]], belt: [[-.68, 1.36], [1, 1.34], [2.12, 1.23]], half: [[-.68, .83], [.8, .83], [2.12, .79]], roof: .73, sill: .66, col: c, col2: c, arch: [[1.45, .56, .46]], glass: [[-.54, .02], [.10, .80]], screen: [[.73, .96]], gap: [.06, .86, 1.06], hood: 1, round: .10, nose: .96, dip: .05, bulge: .02 }, paint));
+  trim(g, { z: 2.12, b: -2.29, w: .83, lamp: [.60, 1.06, .12], grille: [.72, .24, 1.06], bump: [.78, .84, .16, "#26262a"], back: [.72, 1.14, .13, .24], doors: [[.22, 1.20], [-.42, 1.20]], mir: [.82, 1.46, .82], exhaust: -.5, low: .5 });
   const b = gridRack(2, 2, 4, 4, .7, .7, .96, -1.4, .7); g.add(b.g); const h = heap(1.45, 1.5, .24); h.position.set(0, .96, -1.4); g.add(h);
   g.userData = { ...axle(g, [[-.78, 1.45, 1], [.78, 1.45, 1], [-.78, -1.35, 0], [.78, -1.35, 0]], .46, .3, "#c9c9c9"), bottles: b, heap: h, hz: -1.4, lift: [.92, 1.24] }; return g;
 }
 /* the fast one: low, long bonnet, hardly any room */
 export function sport(v = 0) {
   const g = new T.Group(), c = ["#c0392b", "#e0a92e", "#2f5d92"][v % 3], p = new Pile();
-  p.box(1.6, .34, 4, c, 0, .56, 0).box(1.5, .2, 1.5, c, 0, .78, 1.05, 0, .07).box(1.54, .24, 1, c, 0, .8, -1.4).box(1.22, .36, 1.5, "#2d3e4a", 0, 1.04, -.35).box(1.12, .06, 1, c, 0, 1.24, -.42).box(1.2, .4, .06, "#2d3e4a", 0, 1.02, .5, 0, -.75).box(1.64, .12, 3.7, "#26262a", 0, .36, 0).box(.9, .14, .06, "#26262a", 0, .5, 2.01).box(1.5, .05, .3, "#26262a", 0, 1.08, -1.88).box(.05, .16, .16, "#26262a", -.55, .98, -1.86).box(.05, .16, .16, "#26262a", .55, .98, -1.86); g.add(mesh(p, .04));
-  lights(g, [[.34, .1, -.55, .66, 2.01]], lamp); lights(g, [[.4, .1, -.5, .7, -2.01]], tail);
+  g.add(shell({ top: [[-2, .80], [-1.9, .88], [-1.4, .93], [-.72, 1.20], [-.35, 1.24], [.02, 1.21], [.62, .86], [1.5, .72], [2, .52]], belt: [[-2, .78], [-.9, .84], [.6, .80], [2, .50]], half: [[-2, .72], [-1.25, .80], [-.3, .765], [.6, .77], [1.25, .79], [2, .62]], roof: .53, sill: .20, col: c, arch: [[1.25, .41, .34], [-1.2, .41, .34]], glass: [[-1.0, .40]], screen: [[-1.30, -.74], [.06, .60]], gap: [-.62, .44, .70], hood: 1, round: .30, nose: .82, dip: .12, bulge: .05 }, paint));
+  p.box(1.12, .3, 3.4, "#17181a", 0, .42, 0).box(1.3, .03, .26, c, 0, 1.06, -1.84).box(.05, .16, .16, "#26262a", -.5, .98, -1.82).box(.05, .16, .16, "#26262a", .5, .98, -1.82).box(.9, .10, .04, "#121315", 0, .33, 1.985); g.add(mesh(p, .04));
+  trim(g, { z: 2.0, b: -2.0, w: .79, lamp: [.42, .455, .26, .07], back: [.42, .66, .34, .08], doors: [[-.48, .74]], mir: [.42, .90, .76], plate: .27, exhaust: -.35, low: .26 });
   g.userData = axle(g, [[-.74, 1.25, 1], [.74, 1.25, 1], [-.74, -1.2, 0], [.74, -1.2, 0]], .34, .26, "#d5d5d5"); return g;
 }
 export const vehicle = (k, v = 0) => { stuff = paint; try { return ({ tractor, ape, pickup, van, truck, jeep, sport, banger }[k] || van)(v); } finally { stuff = null; } };
@@ -575,7 +599,16 @@ export function drone() {
 /* boxes of bottles that can stand on anything */
 export const bottles = n => crate(n);
 export function car(v) { stuff = paint; try { return car_(v); } finally { stuff = null; } }
-function car_(v) { const g = new T.Group(), c = ["#d9d3c4", "#a43d32", "#50708c", "#e0b84e", "#58725a"][v % 5], p = new Pile().box(1.2, .5, 2.4, c, 0, .62, 0).box(1.04, .46, 1.2, "#2d3e4a", 0, 1.08, -.1).box(1.06, .08, 1.1, c, 0, 1.34, -.1); g.add(mesh(p, .04)); g.add(new T.Mesh(new Pile().box(.18, .12, .06, "#fff", -.42, .64, 1.21).box(.18, .12, .06, "#fff", .42, .64, 1.21).geo(), lamp)); g.add(new T.Mesh(new Pile().box(.18, .11, .06, "#fff", -.42, .64, -1.21).box(.18, .11, .06, "#fff", .42, .64, -1.21).geo(), tail)); const wh = [], st = []; for (const q of [[-.56, .75, 1], [.56, .75, 1], [-.56, -.75, 0], [.56, -.75, 0]]) { const piv = new T.Group(); piv.position.set(q[0], .28, q[1]); const o = wheel(.28, .18, "#c9c9c9"); piv.add(o); g.add(piv); wh.push([o, .28]); if (q[2]) st.push(piv); } g.userData = { wheels: wh, steer: st }; return g; }
+function car_(v) {
+  const g = new T.Group(), c = ["#cfc8b6", "#8e3a30", "#4a677f", "#c9a24a", "#53695a"][v % 5], k = v % 3; /* a small hatchback, a saloon, an old box on wheels */
+  const S = [
+    { top: [[-1.6, .98], [-1.52, 1.04], [-1.2, 1.36], [-.95, 1.41], [0, 1.42], [.26, 1.38], [.74, .96], [1.3, .86], [1.6, .74]], belt: [[-1.6, .90], [.8, .87], [1.6, .72]], half: [[-1.6, .67], [-1.1, .72], [0, .735], [1.1, .71], [1.6, .65]], roof: .54, glass: [[-1.0, -.44], [-.36, .52]], screen: [[-1.50, -1.22], [.30, .73]], gap: [-.40, .56, .80] },
+    { top: [[-1.8, .82], [-1.7, .90], [-1.15, .93], [-.72, 1.33], [-.5, 1.385], [.05, 1.39], [.28, 1.35], [.78, .94], [1.5, .83], [1.8, .70]], belt: [[-1.8, .82], [.8, .86], [1.8, .69]], half: [[-1.8, .66], [-1.2, .72], [0, .74], [1.2, .72], [1.8, .64]], roof: .52, glass: [[-.98, -.28], [-.20, .56]], screen: [[-1.10, -.73], [.32, .77]], gap: [-.24, .60, .84, -1.2] },
+    { top: [[-1.55, 1.36], [-1.48, 1.44], [-1.2, 1.47], [.3, 1.46], [.44, 1.42], [.80, .98], [1.4, .90], [1.6, .80]], belt: [[-1.6, .90], [.8, .90], [1.6, .78]], half: [[-1.55, .68], [-1, .71], [0, .72], [1.1, .69], [1.6, .63]], roof: .60, glass: [[-1.4, -.92], [-.84, -.22], [-.14, .56]], screen: [[.46, .79]], gap: [-.18, .60, .84, -.88] }][k];
+  const z = S.top[S.top.length - 1][0], b = S.top[0][0], a = z * .64, r = .30; g.add(shell({ ...S, col: c, sill: .27, hood: 1, arch: [[a, r + .065, r], [-a, r + .065, r]], round: .17 }, paint));
+  trim(g, { z, b, w: .725, lamp: k === 1 ? [.44, .60, .24, .13] : [.44, .60, .095], grille: [.52, .13, .60], bump: [.43, .66, .09, k === 1 ? "#2b2d30" : ""], back: [.50, k === 2 ? .80 : .68, .13, .16], doors: [[-.05, .80]], mir: [.56, .93, .70], exhaust: -.4 });
+  g.add(mesh(new Pile().box(1.02, .42, z * 2 - .5, "#17181a", 0, .50, 0), 0, false, paint)); g.userData = axle(g, [[-.61, a, 1], [.61, a, 1], [-.61, -a, 0], [.61, -a, 0]], r, .17, "#b9bbbb"); return g;
+}
 export function cell() { return mesh(new Pile().box(.075, .16, .024, "#2b2f36", 0, 0, 0).box(.058, .1, .006, "#a9d3dc", 0, .018, -.014), .008, false); }
 export function bicycle() { const g = new T.Group(); for (const z of [-.55, .55]) { const w = new T.Mesh(new T.TorusGeometry(.36, .035, 5, 16), new T.MeshBasicMaterial({ color: 0x2a2a2e })); w.rotation.y = Math.PI / 2; w.position.set(0, .38, z); g.add(w); } g.add(mesh(new Pile().box(.05, .05, 1, "#a8432f", 0, .72, 0).box(.05, .5, .05, "#a8432f", 0, .6, -.2).box(.05, .6, .05, "#a8432f", 0, .72, .5).box(.6, .05, .05, "#3b3430", 0, 1.02, .5).box(.18, .06, .26, "#3b2f28", 0, .88, -.24), .02)); return g; }
 
