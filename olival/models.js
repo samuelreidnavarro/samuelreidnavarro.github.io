@@ -1,8 +1,9 @@
 /* Olival: every model, built from simple shapes with a colour on each. What it is made of (plaster, tiles, wood, stone, leaves) comes from real.js. */
-import * as T from "./three.full.js?v=144";
-import { hull as shell, tyre, chrome } from "./cars.js?v=144";
-import { TX, ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=144";
-import { h2, height, bend, TER, wallTop } from "./map.js?v=144";
+import * as T from "./three.full.js?v=145";
+import { hull as shell, tyre, chrome } from "./cars.js?v=145";
+import { TX, ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=145";
+import { PR, PH, zincMat, pailShape, heapShape, bedShape } from "./harvest/tools.js?h=19"; import { oliveMat } from "./harvest/mats.js?h=19";
+import { h2, height, bend, TER, wallTop } from "./map.js?v=145";
 
 /* ---- a surface for everything. The graphics card finds out from the place on the object, its colour and its slope what it is made of, and lays the pictures of real.js over it.
    kind 0: things (plaster, tiles, wood, metal, leaves), 1: the ground, 2: rock, 3: clothes and skin, 4: roads (asphalt of the yards), 5: bark, 6: the valley road and the farm track, 7: slabs of schist, 8: painted metal ---- */
@@ -292,8 +293,17 @@ export function tree(v) {
 export const olive = () => { const g = new T.SphereGeometry(.062, 6, 4); g.scale(1, 1.3, 1); return g; };
 
 /* a black picking bucket with its olives */
-export const fill = (r, h) => { const p = new Pile(); for (let i = 0; i < 14; i++) p.ball(r * .3, ["#26202a", "#1d191f", "#3a3c26", "#2f2733", "#221d26"][i % 5], Math.cos(i * 2.4) * r * .13 * Math.sqrt(i) * 1.6, h + (i < 5 ? r * .16 : 0), Math.sin(i * 2.4) * r * .13 * Math.sqrt(i) * 1.6, 1, 1.2, 1, 0); return mesh(p, 0, false); };
-export function bucket(r = .24) { const g = new T.Group(); g.add(mesh(new Pile().cyl(r, r * .8, r * 1.7, 9, "#33343a", 0, r * .85, 0).cyl(r * .9, r * .9, .02, 9, "#1c1c20", 0, r * 1.71, 0).box(r * 2, .04, .04, "#c9c9c9", 0, r * 2.3, 0), .025)); const f = fill(r, r * 1.68); g.add(f); g.userData.fill = f; return g; }
+/* olives as they are in the harvest, many in one shape (harvest/tools.js) */
+let skin = null; const oliveSkin = () => { if (!skin) { skin = oliveMat(); skin.vertexColors = true; } return skin; }, heaps = new Map();
+export const manyOlives = (key, make) => { if (!heaps.has(key)) heaps.set(key, make()); const m = new T.Mesh(heaps.get(key), oliveSkin()); m.receiveShadow = true; return m; };
+export const fill = (r, h) => { const g = new T.Group(); g.add(manyOlives("f" + r, () => heapShape(r * .96, 0, 1.45)), mesh(new Pile().cyl(r * .96, r * .96, .02, 14, "#1d1920", 0, -.012, 0), 0, false)); g.children.forEach(c => { c.position.y = h; }); return g; };
+export const bed = (w, d, h, most = 1200) => manyOlives([w, d, h, most].join(), () => bedShape(w, d, h, Math.max(1.3, Math.sqrt(w * d / most) / .0225)));
+export function bucket(r = .24) { /* the same zinc bucket you pick into (harvest/tools.js). In the hand and on the yoke its handle stands up */
+  if (!zinc) { const m = zincMat(TX.rockN && TX.rockN.value), o = oliveSkin(); zinc = { m, o, body: pailShape(28), arc: new T.TorusGeometry(PR + .004, .004, 6, 24, Math.PI), heap: heapShape(), floor: new T.CircleGeometry(PR - .012, 20).rotateX(-Math.PI / 2), dark: new T.MeshStandardMaterial({ color: 0x120d10, roughness: 1 }) }; }
+  const g = new T.Group(), s = 1.16, up = r < .215, put = (a, m, p = g) => { const q = new T.Mesh(a, m); q.castShadow = q.receiveShadow = true; p.add(q); return q; }, body = put(zinc.body, zinc.m), arc = put(zinc.arc, zinc.m), f = new T.Group(); body.scale.setScalar(s); arc.position.y = (PH - .02) * s; arc.scale.set(s, up ? 1.45 : s, s); if (!up) arc.rotation.x = Math.PI / 2 - .25; put(zinc.heap, zinc.o, f).scale.setScalar(s); const d = put(zinc.floor, zinc.dark, f); d.scale.setScalar(s); d.position.y = (PH - .045) * s; g.add(f); g.userData.fill = f; return g; }
+let zinc = null;
+/* how full it is, 0 to 1; a bucket is narrower further down */
+export const level = (f, q) => { f.visible = q > .03; f.position.y = -.23 * (1 - q); f.scale.set(.77 + .23 * q, 1, .77 + .23 * q); };
 export const pole = () => mesh(new Pile().cyl(.035, .045, 3.2, 5, "#c49a5e", 0, 1.3, 0), .02);
 /* a hoe, and wild broom: a sheaf of thin green rods full of yellow flowers */
 export const hoe = () => mesh(new Pile().cyl(.024, .028, 1.25, 6, "#b98a50", 0, .6, 0).box(.2, .035, .3, "#6f757b", 0, 1.2, .14).box(.07, .1, .07, "#4c5157", 0, 1.2, 0), .014);
@@ -478,7 +488,7 @@ function trim(g, o) {
   if (o.exhaust) d.cyl(.028, .028, .22, 8, "#6a6762", o.exhaust, o.low || .24, o.b - .02, H);
   g.add(mesh(d, 0, true, paint), new T.Mesh(c.geo(), chrome), new T.Mesh(l.geo(), lamp), new T.Mesh(t.geo(), tail)); return g;
 }
-const heap = (w, d, h) => { const p = new Pile(); for (let i = 0; i < 130; i++) { const x = h2(i, 1) - .5, z = h2(i, 2) - .5; p.ball(.085, ["#29232c", "#1d1920", "#332a35", "#1d1920", "#4a5230"][i % 5], x * w, (1 - (x * x + z * z) * 2.6) * h, z * d, 1, 1.2, 1, 0); } p.box(w, .05, d, "#1d1920", 0, h * .4, 0); return mesh(p, 0, false); };
+const heap = (w, d, h) => { const g = new T.Group(); g.add(bed(w * .97, d * .97, h * .75), mesh(new Pile().box(w, .05, d, "#1d1920", 0, -.03, 0), 0, false)); return g; };
 export function tractor() {
   const g = new T.Group(), r = "#c9382b", p = new Pile(); g.add(shell({ top: [[-.10, 1.50], [0, 1.54], [1.2, 1.48], [1.62, 1.40]], belt: [[-.10, 1.40], [1.62, 1.30]], half: [[-.10, .36], [1.62, .33]], roof: .30, sill: .98, col: r, round: .10, nose: .92, dip: .02, bulge: .01 }, paint));
   p.box(.44, .42, 2.0, "#2b2d30", 0, .80, .70).box(.5, .34, .6, "#3a3c40", 0, .88, .55).cyl(.09, .09, .5, 10, "#4a4c50", .30, .92, .5, Math.PI / 2).box(.52, .42, .03, "#17181a", 0, 1.18, 1.625).box(.8, .10, .5, "#2b2d30", 0, .62, 1.15).box(.62, .5, .9, "#2b2d30", 0, .86, -.5).box(1.0, .06, .5, "#33343a", 0, .66, .02).box(.5, .11, .46, "#1c1d1f", 0, 1.22, -.62).box(.5, .42, .09, "#1c1d1f", 0, 1.46, -.86, 0, -.18).box(.40, .30, .06, "#2b2d30", 0, 1.5, -.06); for (let i = 0; i < 7; i++) p.box(.46, .012, .02, "#8d9698", 0, 1.02 + i * .055, 1.645);

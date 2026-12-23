@@ -1,9 +1,9 @@
 /* Olival: buildings you can walk into. Every wall is a separate piece, so that the ones between you and the camera can
    step aside, like in a doll's house. Each room has somebody behind the counter. */
-import * as T from "./three.full.js?v=144";
-import * as D from "./models.js?v=144";
-import { presser, LEGS } from "./lagar.js?v=144";
-import { h2, height, PLACE } from "./map.js?v=144";
+import * as T from "./three.full.js?v=145";
+import * as D from "./models.js?v=145";
+import { presser, LEGS } from "./lagar.js?v=145";
+import { h2, height, PLACE } from "./map.js?v=145";
 
 const PI = Math.PI, WOOD = "#a5753f", DARK = "#7a5634", STEEL = "#cfd3d2";
 
@@ -71,8 +71,8 @@ const ROOMY = 240, TABLE = 72; /* kg of olives and bottles that fit inside; what
 /* one crate: a wooden box, and the olives in it as a heap of their own that rises */
 function crate20() {
   const p = new D.Pile(), W = "#b98f55"; p.box(.92, .05, .66, "#8a6638", 0, .04, 0); for (const y of [.13, .28, .43]) p.box(.96, .11, .04, W, 0, y, .33).box(.96, .11, .04, W, 0, y, -.33).box(.04, .11, .66, W, .46, y, 0).box(.04, .11, .66, W, -.46, y, 0); for (const a of [-1, 1]) for (const b of [-1, 1]) p.box(.07, .5, .07, "#a67c46", a * .43, .25, b * .29);
-  const o = new D.Pile(); o.box(.88, .06, .6, "#231d26", 0, -.03, 0); for (let i = 0; i < 70; i++) { const x = (i % 10) / 9 - .5, z = Math.floor(i / 10) / 6 - .5; o.ball(.052, ["#26202a", "#1d191f", "#3d2a3c", "#2f2733", "#56632f"][Math.floor(h2(i, 5) * 4.6)], x * .8 + h2(i, 1) * .05, .02 + (.25 - x * x) * .16 + h2(i, 2) * .03, z * .52 + h2(i, 3) * .04, 1.2, 1, 1, 0); }
-  return [D.mesh(p, .014), D.mesh(o, 0, false)];
+  const o = new T.Group(); o.add(D.mesh(new D.Pile().box(.88, .06, .6, "#231d26", 0, -.03, 0), 0, false), D.bed(.86, .58, .05, 480));
+  return [D.mesh(p, .014), o];
 }
 /* id, middle, size, colours, and who works there */
 export const ROOMS = {

@@ -1,16 +1,16 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.full.js?v=144";
-import * as D from "./models.js?v=144";
-import { prepare, SKYV, SKYF, SKY, WIND, TX, LEAF, RINGS, leafDepth, lightsThrough } from "./real.js?v=144"; import { Grove, seedOf } from "./grove.js?v=144"; import { expo, U as HU, rockMat } from "./harvest/mats.js?h=18"; import { Crew } from "./harvest/crew.js?h=18"; import { rod as rodOf, shaker as shakerOf } from "./harvest/tools.js?h=18"; import { stone as pebble, blade } from "./harvest/land.js?h=18"; import { rng } from "./harvest/util.js?h=18";
-import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, WALL, wallFoot, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=144";
-import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=144";
-import * as M from "./people.js?v=144";
-import { donkey, trot } from "./donkey.js?v=144";
-import { Room, ROOMS } from "./rooms.js?v=144";
-import { lagarLight } from "./lagar.js?v=144";
-import { BigTree, N, U } from "./bigtree.js?v=144";
-import { LAMPS, horizon } from "./real.js?v=144"; /* the light of the street lamps and the haze */
-import * as Q from "./props.js?v=144";
+import * as T from "./three.full.js?v=145";
+import * as D from "./models.js?v=145";
+import { prepare, SKYV, SKYF, SKY, WIND, TX, LEAF, RINGS, leafDepth, lightsThrough } from "./real.js?v=145"; import { Grove, seedOf } from "./grove.js?v=145"; import { expo, U as HU, rockMat } from "./harvest/mats.js?h=19"; import { Crew } from "./harvest/crew.js?h=19"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=19"; import { stone as pebble, blade } from "./harvest/land.js?h=19"; import { rng } from "./harvest/util.js?h=19";
+import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, WALL, wallFoot, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=145";
+import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=145";
+import * as M from "./people.js?v=145";
+import { donkey, trot } from "./donkey.js?v=145";
+import { Room, ROOMS } from "./rooms.js?v=145";
+import { lagarLight } from "./lagar.js?v=145";
+import { BigTree, N, U } from "./bigtree.js?v=145";
+import { LAMPS, horizon } from "./real.js?v=145"; /* the light of the street lamps and the haze */
+import * as Q from "./props.js?v=145";
 const groundAt = height, PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = 600; /* olives drawn on a full tree: far away, and within the render distance */
 /* There are no settings for the picture (Samuel, 2026-12-23): it has every pixel of the screen and should run at 60 a second. Sun shadows everywhere */
@@ -483,7 +483,7 @@ export class World {
     const wild = [[], [], []]; for (let i = 0, n = 0; i < 1600 && n < (this.small ? 42 : 82); i++) { const x = lerp(X0 + 10, 186, h2(i, 171)), z = lerp(Z0 + 10, Z1 - 8, h2(i, 172)); if (noise(x * .026 + 20, z * .026) < .52 || riverAt(x, z) < 30 || inWest(x, z, 1.1) || onRoad(x, z).d < 8 || (x > TER.x0 - 10 && x < LANE + 6 && flatZ(x, z) > TER.z - TER.n * TER.step - 7 && flatZ(x, z) < TER.z + 10) || Math.hypot(x - 8 - YARD[0], z + 11 - YARD[1]) < 30 || Math.hypot(x - PLACE.mill[0], z - PLACE.mill[1]) < 16 || Math.hypot((x - PLACE.coop[0]) / 1.3, z - PLACE.coop[1]) < 16 || Math.hypot((x - PLACE.super[0]) / 1.3, z - PLACE.super[1]) < 18 || Math.hypot((x - TOP[0]) / 1.18, z - TOP[1]) < 56 || SOUTH.some(f => Math.hypot(x - f[0], z - f[1]) < f[2] + 4) || (x > 84 + MOVE.vine[0] && x < 136 + MOVE.vine[0] && z > -76 && z < -24) || Math.hypot(x - QUINTA[0] + 3, z - QUINTA[1] - 2) < 18) continue; wild[n++ % 3].push([x, z, 1 + h2(i, 9) * .45, h2(i, 10) * 6.28]); this.under0.push([x, z, 2.3]); }
     this.olives.plant(wild.flat().map(e => [e[0], height(e[0], e[1]) - .08, e[1], e[2] * .85, e[3]])); this.olives.plant(this.wildOlives || []);
     this.ol = new T.InstancedMesh(new T.SphereGeometry(.05, 5, 3).scale(1, 1.3, 1), new T.MeshStandardMaterial({ roughness: .32 }), SLOTS * FULL); this.ol.material.defines.OLIVE = ""; /* gold in the focus */ this.ol.material.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n if(length(instanceMatrix[1].xyz)>50.) transformed*=clamp(.19+.012*distance(cameraPosition,instanceMatrix[3].xyz),.22,.62)*.01;"); }; this.ol.boundingSphere = this.farm; this.ol.setColorAt(0, new T.Color("#fff")); this.scene.add(this.ol);
-    this.fl = new T.InstancedMesh(D.olive(), this.ol.material, 320); this.fl.frustumCulled = false; this.fl.setColorAt(0, new T.Color("#fff")); this.scene.add(this.fl); this.drops = []; this.bigs = []; this.big = null; this.lay = new T.InstancedMesh(D.olive(), this.ol.material, 20 * 70); this.lay.frustumCulled = false; this.lay.setColorAt(0, new T.Color("#fff")); this.lay.count = 0; this.scene.add(this.lay);
+    this.fl = new T.InstancedMesh(D.olive(), this.ol.material, 900); this.fl.frustumCulled = false; this.fl.setColorAt(0, new T.Color("#fff")); this.scene.add(this.fl); this.drops = []; this.bigs = []; this.big = null; this.lay = new T.InstancedMesh(D.olive(), this.ol.material, 20 * 70); this.lay.frustumCulled = false; this.lay.setColorAt(0, new T.Color("#fff")); this.lay.count = 0; this.scene.add(this.lay);
   }
   /* a simple tree that would stand right before the lens is left out */
   /* olives that fell beside the net stay on the ground, the oldest ones give way after a few thousand */
@@ -610,7 +610,7 @@ export class World {
   /* ---- things that come and go ---- */
   pool(make, n) { return Array.from({ length: n }, () => { const o = make(); o.visible = false; this.scene.add(o); return o; }); }
   things() {
-    this.nets = Array.from({ length: this.small ? 8 : 14 }, () => { const n = new D.Net(); this.scene.add(n.mesh); return n; }); this.pairs = this.pool(() => { const g = new T.Group(); for (const x of [-.32, .32]) { const b = D.bucket(.27); b.position.x = x; g.add(b); } return g; }, 24); const box = () => { const g = new T.Group(); g.add(D.mesh(new D.Pile().box(1.1, .5, .75, "#b98f55", 0, .25, 0).box(1, .06, .65, "#5d4a31", 0, .47, 0), .03)); const p = new D.Pile(); for (let i = 0; i < 26; i++) p.ball(.088, ["#26202a", "#1d191f", "#5d6b2f", "#2f2733"][i % 7 === 3 ? 2 : i % 2 ? 1 : 3], -.42 + (i % 7) * .14 + h2(i, 1) * .05, .53 + h2(i, 2) * .05, -.24 + Math.floor(i / 7) * .16 + h2(i, 3) * .04, 1.15, 1, 1, 0); g.add(D.mesh(p, 0, false)); return g; };
+    this.nets = Array.from({ length: this.small ? 8 : 14 }, () => { const n = new D.Net(); this.scene.add(n.mesh); return n; }); this.pairs = this.pool(() => { const g = new T.Group(); for (const x of [-.32, .32]) { const b = D.bucket(.27); b.position.x = x; g.add(b); } return g; }, 24); const box = () => { const g = new T.Group(); g.add(D.mesh(new D.Pile().box(1.1, .5, .75, "#b98f55", 0, .25, 0).box(1, .06, .65, "#5d4a31", 0, .47, 0), .03)); const o = D.bed(.98, .63, .06, 480); o.position.y = .515; g.add(o); return g; };
     this.pile = this.pool(box, 24); this.solid.push([PLACE.load[0] + 3.28, PLACE.load[1] - 4.32, 0, 2.43, .86, 1.2, "crates"]); this.crates12 = this.pool(D.twelve, 10); const can = () => D.mesh(new D.Pile().cyl(.32, .32, .85, 10, "#cfd3d2", 0, .42, 0).cyl(.12, .3, .18, 8, "#aab2b2", 0, .94, 0).box(.34, .3, .04, "#e2c35a", 0, .45, .31), .03); this.yard = {}; for (const k of ["miller", "coop", "own"]) this.yard[k] = { box: this.pool(box, 14), can: this.pool(can, 12) };
     this.kids = [0, 1, 2, 3, 4].map(i => { const o = M.person("kid" + i, .62); o.visible = false; this.scene.add(o); return o; }); this.seekers = new Map(); this.ring = new T.Mesh(new T.RingGeometry(1.15, 1.35, 32), new T.MeshBasicMaterial({ color: 0xfff3c4, side: T.DoubleSide, depthTest: false, transparent: true })); this.ring.rotation.x = -Math.PI / 2; this.ring.visible = false; this.ring.renderOrder = 9; this.scene.add(this.ring);
   }
@@ -728,18 +728,18 @@ export class World {
     const back = Math.exp(-dt * 2.5), most = dt * 3 + .02; for (const [o, m] of l) if (m) { const u = o.userData; let x = (o.position.x - u.bx), z = (o.position.z - u.bz); const wx = x - (u.ax || 0), wz = z - (u.az || 0), w = Math.hypot(wx, wz); if (w > most && w > 0) { x = (u.ax || 0) + wx * most / w; z = (u.az || 0) + wz * most / w; } o.position.x = u.bx + x; o.position.z = u.bz + z; u.ax = x * back; u.az = z * back; if (Math.hypot(u.ax, u.az) < .003) u.ax = u.az = 0; }
   }
   /* a pair of buckets in the hands of whoever carries them */
-  pails(o, f, move, n = 2) { const u = o.userData, g = this.prop(o, "hands", () => { const g = new T.Group(); for (const x of [-1, 1]) g.add(D.bucket(.2)); return g; }); g.children.forEach((b, i) => { const h = u.hands[i]; b.position.set(h.x * 1.12, h.y - .56, h.z); b.rotation.x = move ? Math.sin(u.step * 6.283 + i * 3.14) * .12 : 0; b.visible = n > 1 || i === 1; }); if (n > 1) this.load(g, f); else { const h = g.children[1].userData.fill, q = clamp(f * 2, 0, 1); h.visible = q > .05; h.position.y = -.24 * (1 - q); } }
+  pails(o, f, move, n = 2) { const u = o.userData, g = this.prop(o, "hands", () => { const g = new T.Group(); for (const x of [-1, 1]) g.add(D.bucket(.2)); return g; }); g.children.forEach((b, i) => { const h = u.hands[i]; b.position.set(h.x * 1.12, h.y - .56, h.z); b.rotation.x = move ? Math.sin(u.step * 6.283 + i * 3.14) * .12 : 0; b.visible = n > 1 || i === 1; }); if (n > 1) this.load(g, f); else { const h = g.children[1].userData.fill, q = clamp(f * 2, 0, 1); D.level(h, q); } }
   /* a crate of bottles in both hands */
   cratePut(o, n, move) { const u = o.userData, g = this.prop(o, "twelve", D.twelve); g.userData.set(n); g.position.set(u.p[0], (u.hands[0].y + u.hands[1].y) / 2 - .1, .42 + (move ? 0 : .01)); g.rotation.z = move ? Math.sin(u.step * 6.283) * .03 : 0; }
   /* a bucket that is being tipped out */
-  tipped(o, h, f) { const g = this.prop(o, "tip", () => { const g = new T.Group(), b = D.bucket(.22); b.position.y = -.2; g.add(b); return g; }); g.position.set(h.x, h.y, h.z); g.rotation.x = h.tilt; const q = g.children[0].userData.fill; q.visible = f > .05; q.position.y = -.24 * (1 - f); }
+  tipped(o, h, f) { const g = this.prop(o, "tip", () => { const g = new T.Group(), b = D.bucket(.22); b.position.y = -.2; g.add(b); return g; }); g.position.set(h.x, h.y, h.z); g.rotation.x = h.tilt; const q = g.children[0].userData.fill; D.level(q, f); }
   /* a few olives on their way down */
-  spill(v, vx, vz, g, r, n = 2) { for (let k = 0; k < n && this.drops.length < 320; k++) this.drops.push({ p: new T.Vector3(v.x + (Math.random() - .5) * .16, v.y + (Math.random() - .5) * .08, v.z + (Math.random() - .5) * .16), v: [vx + (Math.random() - .5) * .3, -.3, vz + (Math.random() - .5) * .3], g, c: this.tint(r, k + Math.floor(Math.random() * 40)).getHex(), l: .75, s: .75 }); }
+  spill(v, vx, vz, g, r, n = 2) { for (let k = 0; k < n * 5 && this.drops.length < 900; k++) this.drops.push({ p: new T.Vector3(v.x + (Math.random() - .5) * .16, v.y + (Math.random() - .5) * .08, v.z + (Math.random() - .5) * .16), v: [vx + (Math.random() - .5) * .3, -.3, vz + (Math.random() - .5) * .3], g, c: this.tint(r, k + Math.floor(Math.random() * 40)).getHex(), l: .75, s: .3 }); }
   /* a stream of olives from one place to another */
   arc(a, b, r, n = 3) { for (let k = 0; k < n && this.drops.length < 320; k++) { const T1 = .62 + Math.random() * .1, q = () => (Math.random() - .5) * .4; this.drops.push({ p: new T.Vector3(a.x + q(), a.y, a.z + q()), v: [(b.x - a.x + q()) / T1, (b.y - a.y) / T1 + 7.5 * T1, (b.z - a.z + q()) / T1], g: b.y - .1, c: this.tint(r, k + Math.floor(Math.random() * 40)).getHex(), l: T1 + .12, s: 1 }); } }
-  fillmaker() { const g = new T.Group(), p = new D.Pile(); for (const [x, z] of [[.57, .46], [.62, -.06]]) { const b = D.bucket(.23); b.position.set(x, 0, z); g.add(b); } for (let i = 0; i < 11; i++) p.ball(.045, ["#26202a", "#1d191f", "#2f2733"][i % 3], (h2(i, 1) - .5) * .17, h2(i, 2) * .07, (h2(i, 3) - .5) * .15, 1, 1.2, 1, 0); g.add(D.mesh(p, 0, false)); return g; }
+  fillmaker() { const g = new T.Group(); for (const [x, z] of [[.57, .46], [.62, -.06]]) { const b = D.bucket(.23); b.position.set(x, 0, z); g.add(b); } g.add(D.manyOlives("hand", () => heapShape(.085, 0, 1.1))); return g; }
   pairmaker() { const g = new T.Group(); for (const x of [-.34, .34]) { const b = D.bucket(.27); b.position.x = x; g.add(b); } return g; }
-  load(g, f) { g.children.forEach((b, i) => { if (!b.userData.fill) return; const h = b.userData.fill, q = clamp(f * 2 - i, 0, 1); h.visible = q > .05; h.position.y = -.3 * (1 - q) * .8; }); }
+  load(g, f) { g.children.forEach((b, i) => { if (!b.userData.fill) return; const h = b.userData.fill, q = clamp(f * 2 - i, 0, 1); D.level(h, q); }); }
   /* robots and drones: the simulation says where they are and what they do, here they get height, tilt and moving parts */
   machines(dt, run) {
     const s = this.sim.s, l = s.bots || [], m = this.bots || (this.bots = []); l.forEach((b, i) => {
