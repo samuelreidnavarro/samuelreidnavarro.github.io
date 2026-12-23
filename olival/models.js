@@ -1,9 +1,9 @@
 /* Olival: every model, built from simple shapes with a colour on each. What it is made of (plaster, tiles, wood, stone, leaves) comes from real.js. */
-import * as T from "./three.full.js?v=147";
-import { hull as shell, tyre, chrome } from "./cars.js?v=147";
-import { TX, ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=147";
-import { PR, PH, zincMat, pailShape, heapShape, bedShape } from "./harvest/tools.js?h=19"; import { oliveMat } from "./harvest/mats.js?h=19";
-import { h2, height, bend, TER, wallTop } from "./map.js?v=147";
+import * as T from "./three.full.js?v=148";
+import { hull as shell, tyre, chrome } from "./cars.js?v=148";
+import { TX, ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=148";
+import { PR, PH, zincMat, pailShape, heapShape, bedShape } from "./harvest/tools.js?h=20"; import { oliveMat } from "./harvest/mats.js?h=20";
+import { h2, height, bend, TER, wallTop } from "./map.js?v=148";
 
 /* ---- a surface for everything. The graphics card finds out from the place on the object, its colour and its slope what it is made of, and lays the pictures of real.js over it.
    kind 0: things (plaster, tiles, wood, metal, leaves), 1: the ground, 2: rock, 3: clothes and skin, 4: roads (asphalt of the yards), 5: bark, 6: the valley road and the farm track, 7: slabs of schist, 8: painted metal ---- */

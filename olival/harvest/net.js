@@ -1,6 +1,6 @@
 // the net: one piece of cloth with a hole in the middle for the trunk and a slit from there to one side. It is not simulated: every knot follows a prepared movement (aim()), a little late, so that it looks soft and costs almost nothing.
 // Folded in a pile round the trunk, walked out by its four corners; then four steps, a corner each: lift it, walk along the edge to the next one, and that side of the net is drawn in and drives the olives ahead of it. After the fourth everything lies in one heap
-import * as T from "./three.js?v=3"; import { noise, clamp, smooth } from "./util.js?h=19"; import { top, base } from "./land.js?h=19"; import { netMat } from "./mats.js?h=19";
+import * as T from "./three.js?v=3"; import { noise, clamp, smooth } from "./util.js?h=20"; import { top, base } from "./land.js?h=20"; import { netMat } from "./mats.js?h=20";
 export const NU = 62, NV = 62, CELL = .1, LEN = (NU - 1) * CELL, WID = (NV - 1) * CELL;
 /* the missing cells: the hole in the middle for the trunk, and the slit from there to the edge on the left (-x) */
 const H0 = 28, H1 = 32, SL = 30; export const hole = (i, j) => i >= H0 && i <= H1 && j >= H0 && j <= H1, open = (i, j) => hole(i, j) || j === SL && i < H0;
@@ -69,8 +69,8 @@ const tv = new T.Vector3(); export class Net {
   /* how far from the trunk towards corner k a place is, 0 to 1 between the pile and the open net */
   along(k, x, z) { return (((x - this.trunk.x) * CX[k] + (z - this.trunk.z) * CZ[k]) / 2 - LO) / (R - LO); }
   /* corner k in the hand at x, z: it stays near its way (rx, rz), whatever you do */
-  hold(k, x, z, y, rx, rz, dt) { const lim = .5; let dx = x - rx, dz = z - rz; const m = Math.hypot(dx, dz); if (m > lim) { dx *= lim / m; dz *= lim / m; } let G = this.grip; if (!G || G.k !== k) { this.edge(tv, k); G = this.grip = { k, s: 0, x: tv.x, z: tv.z, y: tv.y }; } const f = 1 - Math.exp(-dt * 9); G.s = Math.min(1, G.s + dt * 4); G.x += (rx + dx - G.x) * f; G.z += (rz + dz - G.z) * f; G.y += (y - G.y) * f; }
-  pull(k, x, z, y, dt) { const d = LO + this.outs[k] * (R - LO); this.hold(k, x, z, y, this.trunk.x + CX[k] * d, this.trunk.z + CZ[k] * d, dt); }
+  hold(k, x, z, y, rx, rz, dt, lim = .5) { let dx = x - rx, dz = z - rz; const m = Math.hypot(dx, dz); if (m > lim) { dx *= lim / m; dz *= lim / m; } let G = this.grip; if (!G || G.k !== k) { this.edge(tv, k); G = this.grip = { k, s: 0, x: tv.x, z: tv.z, y: tv.y }; } const f = 1 - Math.exp(-dt * (lim > .5 ? 14 : 9)); G.s = Math.min(1, G.s + dt * 4); G.x += (rx + dx - G.x) * f; G.z += (rz + dz - G.z) * f; G.y += (y - G.y) * f; }
+  pull(k, x, z, y, dt, lim) { const d = LO + this.outs[k] * (R - LO); this.hold(k, x, z, y, this.trunk.x + CX[k] * d, this.trunk.z + CZ[k] * d, dt, lim); }
   step(dt) {
     const want = this.lifted ? 1 : 0; if (this.high !== want) { this.high = clamp(this.high + clamp(want - this.high, -dt * 1.7, dt * 2.2)); this.awake = 40; } if (!this.high && !this.part) this.done = null;
     if (this.opening) { let on = 0; for (const f of [this.fx, this.fz]) for (let k = 0; k < 4; k++) { f[k] = Math.max(0, f[k] - dt * .9); if (f[k]) on = 1; } this.awake = 40; if (!on) this.opening = false; }
