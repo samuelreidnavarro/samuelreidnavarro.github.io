@@ -1,7 +1,7 @@
 /* Olival: the other way to play, point and click. You look down from the south, always the same way. Tap a place and you walk there,
    tap it twice and you run, tap somebody or something and you go there and use it. This file finds the way and walks it;
    walk.js still moves the body, so that walls, stamina, climbing and footsteps are the same in both ways. */
-import { TER, LANE, X0, X1, Z0, Z1, flatZ } from "./map.js?v=87";
+import { TER, LANE, X0, X1, Z0, Z1, flatZ, bend } from "./map.js?v=88";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 /* how high above the ground the middle of a thing is, and how big it is to a finger, in metres */
@@ -15,13 +15,15 @@ export function tapper({ S, W, me, floor, solid, list, fire, hands, say, tags })
   const el = document.createElement("div"); el.className = "tapmark"; el.hidden = true; el.innerHTML = `<svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg>`; tags.append(el);
 
   /* ---- finding a way: A* over squares of half a metre nearby and one metre far away ---- */
-  function plan(ax, az, bx, bz, rad, crowd) {
-    const D = Math.hypot(bx - ax, bz - az), c = D < 34 ? .5 : 1, m = D < 34 ? 26 : 95, x0 = Math.max(X0 + 3, Math.min(ax, bx) - m), z0 = Math.max(Z0 + 3, Math.min(az, bz) - m), nx = Math.floor((Math.min(X1 - 3, Math.max(ax, bx) + m) - x0) / c) + 1, nz = Math.floor((Math.min(Z1 - 3, Math.max(az, bz) + m) - z0) / c) + 1, N = nx * nz;
+  function plan(ax, az, bx, bz, rad, crowd, wide) {
+    const D = Math.hypot(bx - ax, bz - az), close = D < 34 && !wide, c = close ? .5 : 1, m = close ? 26 : 95, x0 = Math.max(X0 + 3, Math.min(ax, bx) - m), z0 = Math.max(Z0 + 3, Math.min(az, bz) - m), nx = Math.floor((Math.min(X1 - 3, Math.max(ax, bx) + m) - x0) / c) + 1, nz = Math.floor((Math.min(Z1 - 3, Math.max(az, bz) + m) - z0) / c) + 1, N = nx * nz;
     const H = new Float32Array(N).fill(NaN), free = new Uint8Array(N), cost = new Float32Array(N).fill(1e9), from = new Int32Array(N).fill(-1), shut = new Uint8Array(N), X = i => x0 + (i % nx) * c, Z = i => z0 + Math.floor(i / nx) * c, at = (x, z) => clamp(Math.round((z - z0) / c), 0, nz - 1) * nx + clamp(Math.round((x - x0) / c), 0, nx - 1);
     const h = i => { if (H[i] !== H[i]) H[i] = floor(X(i), Z(i)); return H[i]; }, w = Math.round(1 / c);
     /* can you stand there: not in the river, not in a wall, not right under a terrace wall */
-    const open = i => { if (free[i]) return free[i] === 1; const a = i % nx, b = Math.floor(i / nx), x = X(i), z = Z(i), y = h(i); let ok = y > .3; if (ok && Math.hypot(x - ax, z - az) > .8) { for (const j of [a >= w ? i - w : i, a < nx - w ? i + w : i, b >= w ? i - w * nx : i, b < nz - w ? i + w * nx : i]) if (h(j) - y > 1.45) { ok = false; break; } if (ok) { const [sx, sz] = solid(x, z, .5, 0, !crowd); ok = Math.hypot(sx - x, sz - z) < .1; } } free[i] = ok ? 1 : 2; return ok; };
+    const open = i => { if (free[i]) return free[i] === 1; const a = i % nx, b = Math.floor(i / nx), x = X(i), z = Z(i), y = h(i); let ok = y > .3; if (ok && Math.hypot(x - ax, z - az) > .8) { for (const j of [a >= w ? i - w : i, a < nx - w ? i + w : i, b >= w ? i - w * nx : i, b < nz - w ? i + w * nx : i]) if (h(j) - y > 1) { ok = false; break; } if (ok) { const [sx, sz] = solid(x, z, .5, 0, !crowd); ok = Math.hypot(sx - x, sz - z) < .1; } } free[i] = ok ? 1 : 2; return ok; };
     const walls = (x, z) => x > TER.x0 - 1 && x < LANE - 5 && flatZ(x, z) > TER.z - TER.n * TER.step - 12 && flatZ(x, z) < TER.z + 12, climb = !hands();
+    /* which terrace a cell is on. You never just walk up onto the next one, even where a cell lies halfway up the wall */
+    const row = i => walls(X(i), Z(i)) ? Math.floor((TER.z - Z(i) + bend(X(i))) / TER.step - .855) : NaN, over = (i, j) => row(j) > row(i);
     /* the finger may be on a wall or in a bush: take the nearest place where you can stand */
     if (!rad) { const g = at(bx, bz); if (!open(g)) { let best = -1, bd = 1e9; const a = g % nx, b = Math.floor(g / nx), R = Math.round(5 / c); for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) { if (a + i < 0 || a + i >= nx || b + j < 0 || b + j >= nz) continue; const q = g + i + j * nx, d = Math.hypot(i, j) * c + Math.abs(h(q) - h(g)) * .6; if (d < bd && open(q)) { bd = d; best = q; } } if (best >= 0) { bx = X(best); bz = Z(best); } } }
     const by = floor(bx, bz), heap = [], push = (i, f) => { let k = heap.length; heap.push([f, i]); while (k) { const p = (k - 1) >> 1; if (heap[p][0] <= f) break; heap[k] = heap[p]; k = p; } heap[k] = [f, i]; }, pop = () => { const top = heap[0], e = heap.pop(), n = heap.length; if (n) { let k = 0; for (;;) { let q = 2 * k + 1; if (q >= n) break; if (q + 1 < n && heap[q + 1][0] < heap[q][0]) q++; if (heap[q][0] >= e[0]) break; heap[k] = heap[q]; k = q; } heap[k] = e; } return top[1]; };
@@ -29,13 +31,13 @@ export function tapper({ S, W, me, floor, solid, list, fire, hands, say, tags })
     const reach = (i, j, k) => { const q = cost[i] + k; if (q < cost[j] - 1e-4) { cost[j] = q; from[j] = i; push(j, q + left(j) * 1.05); } };
     while (heap.length && n++ < most) {
       const i = pop(); if (shut[i]) continue; shut[i] = 1; const d = left(i), a = i % nx, b = Math.floor(i / nx), y = h(i), level = Math.abs(y - by); if (d + level * 2 < nd) { nd = d + level * 2; near = i; } if (d <= Math.max(rad, c * .75) && level < 1.6) { end = i; break; }
-      for (let v = -1; v < 2; v++) for (let u = -1; u < 2; u++) { if (!u && !v || a + u < 0 || a + u >= nx || b + v < 0 || b + v >= nz) continue; const j = i + u + v * nx; if (shut[j] || !open(j) || u && v && !(open(i + u) && open(i + v * nx))) continue; const l = c * (u && v ? 1.4142 : 1), r = h(j) - y; if (r > l * 1.3 || r < -l * 2.2) continue; reach(i, j, l * (1 + Math.max(0, r / l) * .7)); }
-      /* over a terrace wall: climbing up takes stamina and time, jumping down is quick */
-      if (walls(X(i), Z(i))) for (const v of [-1, 1]) { const q = i + v * nx; if (b + v < 0 || b + v >= nz || v < 0 && !climb) continue; if (open(q) && Math.abs(h(q) - y) < 1.4) continue; for (let k = 1; k * c <= 3.6; k++) { if (b + v * k < 0 || b + v * k >= nz) break; const j = i + v * k * nx, r = h(j) - y; if (v * r > -1.4 || !open(j)) continue; if (Math.abs(r) < 4.6) reach(i, j, v < 0 ? 26 : 6); break; } }
+      for (let v = -1; v < 2; v++) for (let u = -1; u < 2; u++) { if (!u && !v || a + u < 0 || a + u >= nx || b + v < 0 || b + v >= nz) continue; const j = i + u + v * nx; if (shut[j] || !open(j) || u && v && !(open(i + u) && open(i + v * nx))) continue; const l = c * (u && v ? 1.4142 : 1), r = h(j) - y; if (r > l * .9 || r < -l * 2.2 || over(i, j)) continue; reach(i, j, l * (1 + Math.max(0, r / l) * .7)); }
+      /* over a terrace wall: climbing up takes a moment, jumping down is quick */
+      if (walls(X(i), Z(i))) for (const v of [-1, 1]) { const q = i + v * nx; if (b + v < 0 || b + v >= nz || v < 0 && !climb) continue; if (open(q) && Math.abs(h(q) - y) < .9 && row(q) === row(i)) continue; for (let k = 1; k * c <= 3.6; k++) { if (b + v * k < 0 || b + v * k >= nz) break; const j = i + v * k * nx, r = h(j) - y; if (v * r > -1 || !open(j)) continue; if (Math.abs(r) < 4.6) reach(i, j, v < 0 ? 5 : 2); break; } }
     }
     let i = end >= 0 ? end : near; const cells = []; while (i >= 0) { cells.push(i); i = from[i]; } cells.reverse();
     /* pull the string tight: straight lines wherever nothing is in between */
-    const line = (p, q) => { const l = Math.hypot(X(q) - X(p), Z(q) - Z(p)), k = Math.ceil(l / (c * .5)); let was = h(p); for (let t = 1; t <= k; t++) { const j = at(X(p) + (X(q) - X(p)) * t / k, Z(p) + (Z(q) - Z(p)) * t / k); if (!open(j) || Math.abs(h(j) - was) > c * 1.3) return false; was = h(j); } return true; };
+    const line = (p, q) => { const l = Math.hypot(X(q) - X(p), Z(q) - Z(p)), k = Math.ceil(l / (c * .5)); let was = h(p), i = p; for (let t = 1; t <= k; t++) { const j = at(X(p) + (X(q) - X(p)) * t / k, Z(p) + (Z(q) - Z(p)) * t / k); if (!open(j) || Math.abs(h(j) - was) > c * .9 || over(i, j)) return false; was = h(j); i = j; } return true; };
     const hop = k => k > 0 && Math.abs(cells[k] - cells[k - 1]) > nx + 1, pts = []; let k = 0; while (k < cells.length - 1) { let q = k + 1; if (!hop(q)) for (let t = q + 1; t < cells.length && t < k + 80 && !hop(t); t++) if (line(cells[k], cells[t])) q = t; pts.push({ x: X(cells[q]), z: Z(cells[q]), h: h(cells[q]), up: hop(q) && h(cells[q]) > h(cells[k]) ? 1 : 0, hop: hop(q) ? 1 : 0 }); k = q; }
     if (end >= 0 && !rad && pts.length) Object.assign(pts[pts.length - 1], { x: bx, z: bz }); return { pts, ok: end >= 0, n };
   }
@@ -43,7 +45,7 @@ export function tapper({ S, W, me, floor, solid, list, fire, hands, say, tags })
   const inside = (R, deep = 1.5) => R.world(R.o.dx, R.d / 2 - deep);
   /* into and out of a building it goes through the door */
   function route(x, z, rad, crowd) {
-    const A = roomAt(me.x, me.z), B = roomAt(x, z), pts = []; let p = [me.x, me.z], ok = true; const leg = (q, r = 0) => { const w = plan(p[0], p[1], q[0], q[1], r, crowd); pts.push(...w.pts); ok = ok && w.ok; p = q; }, step = q => { pts.push({ x: q[0], z: q[1], door: 1 }); p = q; };
+    const A = roomAt(me.x, me.z), B = roomAt(x, z), pts = []; let p = [me.x, me.z], ok = true; const leg = (q, r = 0) => { let w = plan(p[0], p[1], q[0], q[1], r, crowd); /* with your hands full the way round a wall is long */ if (!w.ok) { const v = plan(p[0], p[1], q[0], q[1], r, crowd, true); if (v.ok) w = v; } pts.push(...w.pts); ok = ok && w.ok; p = q; }, step = q => { pts.push({ x: q[0], z: q[1], door: 1 }); p = q; };
     if (A !== B) { if (A) { leg(inside(A)); step(A.doorAt); } if (B) { leg(B.doorAt); step(inside(B)); } } leg([x, z], rad); return { pts, ok };
   }
 
@@ -94,9 +96,8 @@ export function tapper({ S, W, me, floor, solid, list, fire, hands, say, tags })
         if ((go.see = (go.see || 0) + 1) % 4 === 0) { const n = list(true).find(n => key(n) === key(w)); if (n && Math.hypot(n.x - w.x, n.z - w.z) > .05) { const moved = Math.hypot(n.x - go.x, n.z - go.z) > 1; w.x = n.x; w.z = n.z; if (moved) { go.x = n.x; go.z = n.z; way(); } } }
       }
       const p = go.pts[go.i]; if (!p) { if (!w) stop(); else if ((go.end = (go.end || 0) + dt) > 1) { stop(); say("I can't reach that from here."); } else mark(); return; }
-      const dx = p.x - me.x, dz = p.z - me.z, d = Math.hypot(dx, dz), final = go.i === go.pts.length - 1, high = p.hop && Math.abs(floor(me.x, me.z) - p.h) > 1.2; if (d < (final || p.door ? .3 : go.run ? .7 : .45) && !high) { go.i++; go.best = 1e9; go.slow = 0; return this.step(0, off); }
-      /* get your breath back before you climb */
-      go.wall = !!p.up && high; if (go.wall && (S.stamina < 38 || go.rest)) { go.rest = S.stamina < Math.min(52, S.fresh * .9); go.slow = 0; if (go.rest) { mark(); return; } }
+      const dx = p.x - me.x, dz = p.z - me.z, d = Math.hypot(dx, dz), final = go.i === go.pts.length - 1, high = p.hop && Math.abs(floor(me.x, me.z) - p.h) > .75; if (d < (final || p.door ? .3 : go.run ? .7 : .45) && !high) { go.i++; go.best = 1e9; go.slow = 0; return this.step(0, off); }
+      go.wall = !!p.up && high;
       if (d < go.best - .12) { go.best = d; go.slow = 0; } else if ((go.slow += dt) > (p.up ? 2.2 : .8)) { if (++go.tries > 4) { stop(); return; } way(true); mark(); return; }
       const l = final && !w ? clamp(d / (go.run ? 1.6 : .5), .25, 1) : 1, fx = -Math.sin(me.yaw), fz = -Math.cos(me.yaw), ux = go.wall ? clamp(dx * .5, -.3, .3) : dx / d, uz = go.wall ? -1 : dz / d; go.f = (ux * fx + uz * fz) * l; go.s = (uz * fx - ux * fz) * l; mark();
     }

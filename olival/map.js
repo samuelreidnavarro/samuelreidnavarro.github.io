@@ -1,6 +1,6 @@
 /* Olival: the shape of the land, with no drawing in it. One unit is about a metre and a half.
    x runs east, z runs south (towards the river and the viewer), heights go up. The simulation and the pictures both use this file. */
-import { plan, flow, slotNow, holdOf } from "./land.js?v=87";
+import { plan, flow, slotNow, holdOf } from "./land.js?v=88";
 export const X0 = -245, X1 = 430, Z0 = -195, Z1 = 185;
 
 export function h2(i, j) { const n = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return n - Math.floor(n); }
@@ -58,18 +58,19 @@ export const bend = L ? L.bend : x => 5.4 * Math.sin(x * .042 + .5) + 1.8 * Math
 /* z as if the terraces ran straight: use it to ask whether something lies in the grove. The first valley always asked with z itself */
 export const flatZ = L ? (x, z) => z - bend(Math.max(TER.x0 - 14, Math.min(LANE, x))) : (x, z) => z;
 export const level = k => TER.n - 1 - k; /* row k counted from the river */
-/* height on the terraces: flat ground, then a dry-stone wall */
+/* height on the terraces: the ground slopes gently (SLOPE of the rise, about 10 degrees), then a dry stone wall of WALL metres, chest high. wallFoot and wallTop say
+   where wall k begins and ends. In the middle of a terrace the ground is as high as the farm track beside it */
+export const WALL = 1.25;
+const SLOPE = 1 - WALL / TER.rise, EVEN = .54 * SLOPE;
+export const wallFoot = k => TER.base + (k + SLOPE - EVEN) * TER.rise, wallTop = k => wallFoot(k) + WALL;
 function terraceH(x, z) {
   const u = (TER.z - (z - bend(x))) / TER.step, k = Math.floor(u), f = u - k;
-  return TER.base + (clamp(k, -1, TER.n) + ramp(.852, .876, f)) * TER.rise;
+  return TER.base + clamp(k - EVEN + SLOPE * (Math.min(f, .852) + Math.max(f - .876, 0) + .124) / .976 + (1 - SLOPE) * ramp(.852, .876, f), -1, TER.n) * TER.rise;
 }
 export const LANE = -7.5; /* the farm track that climbs along the east side of the terraces */
 /* the wall at the back of row k (-1 is the lowest wall): where it stands, and its face at a height above its foot, with the direction it looks */
-export const wallZ = (k, x) => TER.z - (k + .855) * TER.step + bend(x), wallFoot = k => TER.base + k * TER.rise;
-export function wallAt(k, x, h) { const m = (bend(x + .1) - bend(x - .1)) / .2, l = Math.hypot(1, m), f = .24 + .1 * (1 - clamp((h + .3) / 3.42, 0, 1)); return { x: x - m / l * f, z: wallZ(k, x) + f / l, nx: -m / l, nz: 1 / l }; }
-/* the long stones that stick out of it, for hands and feet: column i, line j. Drawn by walls() in world.js, held by the climber in walk.js */
-export const HOLD = { dx: .8, lines: 6, x0: TER.x0 - 2.7, n: Math.floor((LANE - 3.5 - TER.x0 + 2.7) / .8) - 1 };
-export const holdAt = (k, i, j) => ({ x: HOLD.x0 + (i + .5 + (j % 2) * .5 + (h2(i + k * 61, j + 930) - .5) * .5) * HOLD.dx, h: .42 + j * .5 + (h2(i + k * 61, j + 940) - .5) * .2, w: .24 + h2(i + k * 61, j + 950) * .18, t: .12 + h2(i + k * 61, j + 960) * .07 });
+export const wallZ = (k, x) => TER.z - (k + .855) * TER.step + bend(x);
+export function wallAt(k, x, h) { const m = (bend(x + .1) - bend(x - .1)) / .2, l = Math.hypot(1, m), f = .24 + .1 * (1 - clamp((h + .35) / (WALL + .17), 0, 1)); return { x: x - m / l * f, z: wallZ(k, x) + f / l, nx: -m / l, nz: 1 / l }; }
 const laneH = z => TER.base + clamp((TER.z - z) / TER.step - .4, -1, TER.n) * TER.rise;
 export function slot(i) { /* place i for a tree: twelve generously spaced trees on every terrace */
   const k = Math.floor(i / TER.per), c = i % TER.per, x = TER.x0 + 6 + c * 10.1 + (h2(i, 3) - .5) * 1.4, z = TER.z - (level(k) + .44) * TER.step + bend(x) + (h2(i, 8) - .5) * 1.4;

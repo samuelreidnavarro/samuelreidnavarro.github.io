@@ -1,13 +1,13 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.min.js?v=87";
-import * as M from "./people.js?v=87";
-import * as D from "./models.js?v=87";
-import { keepers } from "./npc.js?v=87";
-import { tapper } from "./tap.js?v=87";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, HOLD, holdAt, wallAt, wallFoot } from "./map.js?v=87";
-import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=87";
-import { WEB } from "./folk.js?v=87";
+import * as T from "./three.min.js?v=88";
+import * as M from "./people.js?v=88";
+import * as D from "./models.js?v=88";
+import { keepers } from "./npc.js?v=88";
+import { tapper } from "./tap.js?v=88";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, wallAt, wallFoot } from "./map.js?v=88";
+import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=88";
+import { WEB } from "./folk.js?v=88";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -68,7 +68,7 @@ export function walker(c) {
     if (r && me.first) { e.x += Math.sin(r.free.a) * q[1]; e.z += Math.cos(r.free.a) * q[1]; e.y = r.free.y; } if (now || was !== me.first) { W.size(); W.dirty = true; } body.userData.bones[2].scale.setScalar(me.first && !(W.mix && W.mix.t < W.mix.s * .7) ? .001 : 1); body.visible = r && !SEAT[r.kind] ? false : me.first ? !r : (e.now || 9) > 1.25;
   }
   function view(f) { me.first = f; if (!f) me.pitch = clamp(me.pitch, -.2, 1.1); shown = ""; ui(); }
-  const jump = () => { if (me.climb) return leap(); if (me.ride || talk || me.busy || me.vy || count() > 2 || me.y > floor(me.x, me.z) + .1) return; me.vy = count() || S.winded ? 4.4 : 6.6; S.tire(STAMINA.jump); c.step("land", 5); };
+  const jump = () => { if (me.climb || me.ride || talk || me.busy || me.vy || count() > 2 || me.y > floor(me.x, me.z) + .1) return; me.vy = count() || S.winded ? 4.4 : 6.6; S.tire(STAMINA.jump); c.step("land", 5); };
   const inRoom = () => { for (const k in W.rooms) if (W.rooms[k].holds(me.x, me.z) && (k !== "own" || S.s.ownPress)) return k; return ""; };
   const floor = (x, z) => { let g = ground(x, z); for (const k in W.rooms) { const r = W.rooms[k]; if ((k !== "own" || S.s.ownPress) && r.holds(x, z, .3)) g = Math.max(g, r.y + .05); } return g; };
 
@@ -82,57 +82,32 @@ export function walker(c) {
     for (const i in S.s.trees) { const q = W.slots[i], dx = x - q.x, dz = z - q.z, d = Math.hypot(dx, dz), m = .4 + trunk + .55 * S.s.trees[i].age; if (d < m && d > .001) { x = q.x + dx / d * m; z = q.z + dz / d * m; } } return [x, z];
   }
   /* a terrace wall is too high to walk up: it keeps you at arm's length, so that you never stand inside the stones */
-  function wall(x, z) { for (let pass = 0; pass < 2; pass++) { const g = floor(x, z); for (let i = 0; i < 8; i++) { const a = i * .7854, dx = Math.sin(a), dz = Math.cos(a); for (const l of [.38, .76, 1.1]) if (floor(x + dx * l, z + dz * l) - g > 1.05 + l * .38) { x -= dx * (1.18 - l) * .48; z -= dz * (1.18 - l) * .48; break; } } } return [x, z]; }
+  function wall(x, z) { for (let pass = 0; pass < 2; pass++) { const g = floor(x, z); for (let i = 0; i < 8; i++) { const a = i * .7854, dx = Math.sin(a), dz = Math.cos(a); for (const l of [.38, .76, 1.1]) if (floor(x + dx * l, z + dz * l) - g > .75 + l * .3) { x -= dx * (1.18 - l) * .48; z -= dz * (1.18 - l) * .48; break; } } } return [x, z]; }
   const input = () => { let f = 0, s = 0; if (key.w || key.arrowup) f++; if (key.s || key.arrowdown) f--; if (key.d || key.arrowright) s++; if (key.a || key.arrowleft) s--; if (stick) { f = -stick.y; s = stick.x; } if (!f && !s && T_.held) return [T_.held.f, T_.held.s]; if (me.ride) { if (pedal.gas) f = Math.max(f, 1); if (pedal.brake) f = -1; s += pedal.right - pedal.left; } else if (!f && !s && T_.on) return T_.input(); return [f, s]; };
   /* a night in your bed makes you quick, a night outside less so, and no sleep at all makes you slow */
   const fit = () => { const q = S.lastNight; return q === "none" ? .82 : (q === "bed" ? 1.15 : 1) * (S.s.ate === S.day ? 1.06 : 1); };
   const late = () => S.hour > 19.5 || S.hour < 5.5;
-  /* ---- climbing the terrace walls: walk against one, and you take hold of the stones that stick out ---- */
-  const GAP = .43, REST = [[-.27, 1.66], [.27, 1.66], [-.17, .34], [.17, .34]];
-  /* the wall in front of you when you stand below it, or behind the edge you stand on: { k, d } */
-  function wallBy(below) { const x = me.x, u = (TER.z - (me.z - bend(x))) / TER.step - .855; if (x < TER.x0 - 2 || x > LANE - 4 || me.room) return null; const k = below ? Math.ceil(u) : Math.floor(u), d = Math.abs(k - u) * TER.step; if (k < -1 || k >= TER.n || d > (below ? 1.75 : 1.5)) return null; const top = floor(x, wallAt(k, x, 0).z - .9), low = floor(x, wallAt(k, x, 0).z + .7); return top - low > 1.4 && Math.abs(me.y - (below ? low : top)) < (below ? 2.4 : .6) ? { k, d, top: top - wallFoot(k), low: low - wallFoot(k) } : null; }
-  function takeHold(q, down) {
+  /* ---- over the terrace walls: they are chest high, so walk against one and you put your hands on top and climb over ---- */
+  const GAP = .43;
+  /* the wall in front of you when you stand below it */
+  function wallBy() { const x = me.x, u = (TER.z - (me.z - bend(x))) / TER.step - .855; if (x < TER.x0 - 2 || x > LANE - 4 || me.room) return null; const k = Math.ceil(u); if (k < -1 || k >= TER.n || (k - u) * TER.step > 1.75) return null; const z = wallAt(k, x, 0).z, top = floor(x, z - .7), low = floor(x, z + .3); return top - low > .8 && Math.abs(me.y - low) < 1.6 ? { k, top: top - wallFoot(k), low: low - wallFoot(k) } : null; }
+  function takeHold(q) {
     if (count() || box()) { if (!me.toldHands) { me.toldHands = 1; say("You need both hands to climb. Put down what you carry first."); } return false; }
-    if (S.winded) { play("no"); return false; }
-    const h = down ? q.top : Math.max(q.low, me.y - wallFoot(q.k)); me.climb = { k: q.k, x: me.x, h, top: q.top, low: q.low, vx: 0, vh: 0, on: 0, over: down ? 1 : 0, way: down ? -1 : 0, sway: 0, limbs: REST.map(() => null) }; me.v = me.vy = 0; me.grab = 0; me.bank = 0; free(); shown = ""; nearAt = 0; c.step("stone", 2); if (!me.toldClimb) { me.toldClimb = 1; say(me.hold ? "Hold your finger above you to climb, below you to come down. It costs stamina." : me.tap ? "You climb over walls that are in the way. It costs stamina, and you rest first when you need to." : touch ? "Stick up and down to climb. Jump takes you up faster, but costs more stamina." : "W and S to climb, A and D sideways. Space takes you up faster, but costs more stamina."); } return true;
+    me.climb = { k: q.k, x: me.x, h0: clamp(me.y - wallFoot(q.k), q.low, q.top), top: q.top, t: 0, on: 0 }; me.v = me.vy = 0; me.grab = 0; me.bank = 0; free(); shown = ""; nearAt = 0; c.step("stone", 2); S.tire(STAMINA.climb * (S.owns("boots") ? .67 : 1)); return true;
   }
-  function offWall(why) { const b = me.climb; me.climb = null; me.grab = -1.2; me.vy = 0; me.v = 0; shown = ""; nearAt = 0; if (why) { play("no"); W.puff(me.x, me.y + 1.2, me.z, .2); say(why); } return b; }
-  function leap() { const b = me.climb; if (b.over || b.jump > 0 || b.on < .25) return; b.jump = .34; S.tire(STAMINA.leap * (S.owns("boots") ? .67 : 1)); c.step("stone", 6); }
-  /* the stone for hand or foot i, close to where it would like to be */
-  function stoneFor(b, i, sg, lead) {
-    const hand = i < 2, wx = b.x + sg * Math.abs(REST[i][0]) + b.vx * lead, wh = b.h + REST[i][1] + b.vh * lead; let best = { x: wx, h: wh }, bs = .62; const other = b.limbs[i ^ 1];
-    const i0 = Math.round((wx - HOLD.x0) / HOLD.dx - .5), add = (x, h) => { const y = h - b.h; if (hand ? y < 1.15 || y > 2.05 : y < .04 || y > .95) return; const s = Math.hypot((x - wx) * 1.1, h - wh) + ((x - b.x) * sg < -.02 ? .3 : 0) + (other && Math.hypot(other.x - x, other.h - h) < .16 ? .4 : 0); if (s < bs) { bs = s; best = { x, h }; } };
-    for (let q = i0 - 2; q <= i0 + 2; q++) for (let j = 0; j < HOLD.lines; j++) if (q >= 0 && q < HOLD.n) { const o = holdAt(b.k, q, j); add(o.x, o.h + o.t / 2 + (hand ? -.05 : .1)); }
-    add(wx, hand ? b.top - .02 : b.low + .1); return best;
-  }
+  const soft = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
   function climbing(dt) {
-    const b = me.climb, [f, s] = input(), l = Math.hypot(f, s), side = Math.cos(me.yaw) < 0 ? -1 : 1, boots = S.owns("boots") ? .67 : 1; b.on += dt; me.still += dt;
-    if (b.over) { /* over the edge, up or down */
-      b.over = clamp(b.over + b.way * dt / .85, .0001, 1); const t = b.over, e = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, h0 = b.top - 1.6; b.h = h0 + (b.top - h0) * e(t / .72); b.in = e((t - .38) / .62) * (GAP + 1.15);
-      if (b.way > 0 && t >= 1) { const w = wallAt(b.k, b.x, b.top), o = GAP - b.in; me.x = w.x + w.nx * o; me.z = w.z + w.nz * o; me.y = floor(me.x, me.z); me.climb = null; me.grab = 0; shown = ""; nearAt = 0; c.step("grass", 3); return; } if (b.way < 0 && t <= .001) { b.over = b.way = b.in = 0; b.h = h0; }
-    } else {
-      const go = l > .15 && b.on > .25 ? Math.min(1, l) : 0, up = go ? f / Math.max(1, l) : 0, sd = go ? s / Math.max(1, l) * side : 0; if (b.jump > 0) b.jump -= dt; const vh = b.jump > 0 ? 3 : up * (up < 0 ? 1.5 : 1.2) * fit(), vx = b.jump > 0 ? 0 : sd * 1.05 * fit(); b.vh += (vh - b.vh) * Math.min(1, dt * 10); b.vx += (vx - b.vx) * Math.min(1, dt * 10);
-      b.h = Math.max(b.low, b.h + b.vh * dt); b.x = clamp(b.x + b.vx * dt, TER.x0 - 2, LANE - 4); if (go && !(b.jump > 0)) S.tire(STAMINA.climb * boots * (up > .1 ? 1 : .5) * go * dt); const q = wallAt(b.k, b.x, 0); b.top = floor(b.x, q.z - .9) - wallFoot(b.k); b.low = floor(b.x, q.z + .7) - wallFoot(b.k);
-      if (S.winded && b.h < b.top - 1.75) return void offWall("Your arms gave out. Rest a moment before you try again.");
-      if (b.h > b.top - 1.62 && (up > .1 || b.jump > 0)) { b.over = .0001; b.way = 1; b.jump = 0; S.tire(2 * boots); } else if (b.on > .35 && up < -.1 && b.h <= b.low + .03) return void offWall();
-      if (b.h > b.top - 1.6) b.h = b.top - 1.6; b.in = 0;
-    }
-    const w = wallAt(b.k, b.x, b.h), k = b.on < .3 && !b.over ? 1 - Math.exp(-dt * 12) : 1, o = GAP - (b.in || 0), tx = w.x + w.nx * o, tz = w.z + w.nz * o, ty = wallFoot(b.k) + b.h; me.x += (tx - me.x) * k; me.z += (tz - me.z) * k; me.y += (ty - me.y) * k; me.a = Math.atan2(-w.nx, -w.nz); me.v = 0;
-    if (!me.first && !me.tap && me.still > 1) me.yaw += angle(me.a + Math.PI + .35 * Math.sign(angle(me.yaw - me.a - Math.PI) || 1) - me.yaw) * Math.min(1, dt * 1.6);
+    const b = me.climb; b.on += dt; me.still += dt; b.t = Math.min(1, b.t + dt / .8); const t = b.t; b.h = b.h0 + (b.top - b.h0) * soft(t / .72); b.in = soft((t - .38) / .62) * (GAP + 1);
+    const w = wallAt(b.k, b.x, b.h), k = b.on < .3 ? 1 - Math.exp(-dt * 12) : 1, o = GAP - b.in; me.x += (w.x + w.nx * o - me.x) * k; me.z += (w.z + w.nz * o - me.z) * k; me.y += (wallFoot(b.k) + b.h - me.y) * k; me.a += angle(Math.atan2(-w.nx, -w.nz) - me.a) * Math.min(1, dt * 14); me.v = 0;
+    if (t >= 1) { me.y = floor(me.x, me.z); me.climb = null; me.grab = 0; shown = ""; nearAt = 0; c.step("grass", 3); }
   }
-  /* hands and feet stay on their stones while the body moves; the one that is furthest behind reaches for the next */
-  function scaling(o, dt) {
-    const b = me.climb, L = b.limbs, ca = Math.cos(me.a), speed = Math.hypot(b.vx, b.vh), sgn = i => (i % 2 ? 1 : -1) * (ca < 0 ? -1 : 1);
-    if (!L[0]) for (let i = 0; i < 4; i++) { const q = stoneFor(b, i, sgn(i), 0); L[i] = { x: q.x, h: q.h, out: 0 }; }
-    if (!b.over || b.over < .1) { let late = -1, far = .2, moving = 0; for (let i = 0; i < 4; i++) { const q = L[i]; if (q.to) { moving++; continue; } const e = Math.hypot(b.x + sgn(i) * Math.abs(REST[i][0]) - q.x, b.h + REST[i][1] - q.h) + (i === b.last ? -.08 : 0) - (speed < .1 ? .16 : 0); if (e > far) { far = e; late = i; } }
-      if (late >= 0 && moving < (b.jump > 0 ? 3 : 2) && !(moving && L[late ^ 1].to)) { const q = L[late], n = stoneFor(b, late, sgn(late), .3); if (Math.hypot(n.x - q.x, n.h - q.h) > .06) { q.from = [q.x, q.h]; q.to = n; q.t = 0; b.last = late; } } }
-    for (let i = 0; i < 4; i++) { const q = L[i]; if (!q.to) continue; q.t = Math.min(1, q.t + dt / (b.jump > 0 ? .13 : .24)); const e = q.t * q.t * (3 - 2 * q.t); q.x = q.from[0] + (q.to.x - q.from[0]) * e; q.h = q.from[1] + (q.to.h - q.from[1]) * e; q.out = Math.sin(q.t * Math.PI) * .1; if (q.t >= 1) { q.to = null; q.out = 0; c.step("stone", i < 2 ? 1.6 : 2.4); if (i > 1 && Math.random() < .3) W.puff(me.x, me.y + .1, me.z, .08); } }
-    const T = b.over || 0, E = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, at = L.map((q, i) => {
-      let x = q.x, h = q.h, out = q.out + (i < 2 ? .07 : .17);
-      if (T) { const sg = sgn(i), sx = b.x + sg * (i < 2 ? .3 : .15), on = i < 2 ? E(T / .2) : E((T - (i === 2 ? .3 : .55)) / .28), hh = i < 2 ? b.top + .02 : b.top + .1; x += (sx - x) * on; h += (hh - h) * on + (i > 1 ? Math.sin(on * Math.PI) * .16 : 0); out += ((i < 2 ? -.12 : GAP * 0 - .72 + (i === 2 ? .12 : -.06)) - out) * on; }
-      const w = wallAt(b.k, x, h), dx = w.x + w.nx * out - me.x, dz = w.z + w.nz * out - me.z, a = o.rotation.y, cs = Math.cos(a), sn = Math.sin(a); let p = [dx * cs - dz * sn, wallFoot(b.k) + h - me.y, dx * sn + dz * cs];
-      if (T > .62 && i < 2) { const r = E((T - .62) / .38), sd = i ? 1 : -1; p = [p[0] + (sd * .3 - p[0]) * r, p[1] + (.95 - p[1]) * r, p[2] + (.1 - p[2]) * r]; } return p; });
-    /* the weight hangs under the hand that holds */ const free = (L[0].to ? 1 : 0) - (L[1].to ? 1 : 0); b.sway += (free - b.sway) * Math.min(1, dt * 9); return M.scale(at, b.sway * (1 - T), Math.sin(T * Math.PI) * .75);
+  /* hands on top of the wall, then one foot after the other */
+  function scaling(o) {
+    const b = me.climb, T = b.t, ca = Math.cos(me.a), a = o.rotation.y, cs = Math.cos(a), sn = Math.sin(a);
+    return M.scale([0, 1, 2, 3].map(i => {
+      const hand = i < 2, sg = (i % 2 ? 1 : -1) * (ca < 0 ? -1 : 1), on = hand ? soft(T / .2) : soft((T - (i === 2 ? .3 : .55)) / .28), x = b.x + sg * (hand ? .3 : .15), h = hand ? b.h0 + 1 + (b.top + .02 - b.h0 - 1) * on : b.h0 + .1 + (b.top - b.h0) * on + Math.sin(on * Math.PI) * .16, out = hand ? .3 - .42 * on : .4 - (i === 2 ? 1 : 1.18) * on;
+      const w = wallAt(b.k, x, h), dx = w.x + w.nx * out - me.x, dz = w.z + w.nz * out - me.z, p = [dx * cs - dz * sn, wallFoot(b.k) + h - me.y, dx * sn + dz * cs];
+      if (T > .62 && hand) { const r = soft((T - .62) / .38), sd = i ? 1 : -1; p[0] += (sd * .3 - p[0]) * r; p[1] += (.95 - p[1]) * r; p[2] += (.1 - p[2]) * r; } return p; }), 0, Math.sin(T * Math.PI) * .6);
   }
   function move(dt) {
     if (me.climb) return climbing(dt);
@@ -162,8 +137,8 @@ export function walker(c) {
         }
       }
     }
-    /* pushing against a terrace wall for a moment, or jumping at it: you take hold */
-    if (l > .5 && want) { const q = wallBy(true), w = q && wallAt(q.k, me.x, 0); if (q && -(Math.sin(me.go) * w.nx + Math.cos(me.go) * w.nz) > .8) { me.grab = (me.grab || 0) + dt * (me.y > floor(me.x, me.z) + .3 ? 4 : 1); if (me.grab > .28 && takeHold(q)) return; } else me.grab = Math.min(0, (me.grab || 0) + dt); } else me.grab = Math.min(0, (me.grab || 0) + dt);
+    /* pushing against a terrace wall for a moment, or jumping at it: you climb over */
+    if (l > .5 && want) { const q = wallBy(), w = q && wallAt(q.k, me.x, 0); if (q && -(Math.sin(me.go) * w.nx + Math.cos(me.go) * w.nz) > .7) { me.grab = (me.grab || 0) + dt * (me.y > floor(me.x, me.z) + .3 ? 4 : 1); if (me.grab > .1 && takeHold(q)) return; } else me.grab = Math.min(0, (me.grab || 0) + dt); } else me.grab = Math.min(0, (me.grab || 0) + dt);
     /* running costs stamina: more with buckets, more uphill, less downhill. Walking, standing and sitting give it back */
     const far = Math.hypot(me.x - x0, me.z - z0), climb = far > .001 ? clamp((floor(me.x, me.z) - y0) / far, -.4, 1) : 0;
     if (run && want && far > .001) { S.tire(STAMINA.run * (S.owns("boots") ? .67 : 1) * (1 + .3 * n) * (1 + climb) * dt); if (S.winded) { play("no"); if (!me.toldTired) { me.toldTired = 1; say("You are out of breath. Walk or stand still for a moment."); } } }
@@ -204,7 +179,8 @@ export function walker(c) {
     if (f.v) {
       const w = Math.sign(f.v), dx = Math.sin(f.a), dz = Math.cos(f.a), n = r.kind === "donkey" ? .9 : 1.7, rad = r.kind === "donkey" ? .6 : 1.02;
       const step = ground(f.x + dx * w * n, f.z + dz * w * n) - y0;
-      if (step > n * .92 || step < -n * 1.05) { if (Math.abs(f.v) > 5) play("whack"); f.v *= -.22; if (Math.abs(f.v) < .4) f.v = 0; }
+      /* a terrace wall is too high for wheels, also where the ground before it helps */ const edge = Math.max(...[.3, .65, 1].map(q => Math.abs(ground(f.x + dx * w * n * q, f.z + dz * w * n * q) - ground(f.x + dx * w * (n * q - .45), f.z + dz * w * (n * q - .45)))));
+      if (step > n * .92 || step < -n * 1.05 || edge > .7) { if (Math.abs(f.v) > 5) play("whack"); f.v *= -.22; if (Math.abs(f.v) < .4) f.v = 0; }
       const vx = f.x + dx * f.v * dt, vz = f.z + dz * f.v * dt;
       /* check both leading and trailing halves so long vehicles never clip corners */
       let [x, z] = solid(vx + dx * w * n * .5, vz + dz * w * n * .5, rad, .3); x -= dx * w * n * .5; z -= dz * w * n * .5;
@@ -257,7 +233,7 @@ export function walker(c) {
   function show(dt) {
     const o = body, u = o.userData, t = W.t, load = hands(), n = load ? count() : 0, r = ridden(); let p, prop = "";
     if (me.busy) { const b = me.busy; b.t += dt; const k = Math.min(1, b.t / b.len); if (b.k === "lift") { p = M.bend(o, k); if (k > .5 && !b.done) { b.done = true; b.fn(); } if (n && k > .5) prop = "hands"; } else if (b.k === "tip") { prop = "tip"; const h = M.tip(o, k); p = h.p; tipping(o, h, k, b); } else if (b.k === "hack") { p = hacking(o, b, dt); prop = "hoe"; } else if (b.k === "sleep") p = dozing(o, b, dt); else if (b.k === "shift") { p = M.toil(o, t * 1.6); shifting(b, dt); } if (b.k === "lift" && box() && k > .5) prop = "twelve"; if (k >= 1) { if (!b.done && b.fn) b.fn(); if (me.busy === b) me.busy = null; shown = ""; } }
-    else if (me.climb) p = scaling(o, dt); else if (r) p = r.kind === "donkey" ? M.mount(o, t, me.v) : M.sit(o, t, 1); else if (n) { prop = "hands"; } else if (box()) { prop = "twelve"; p = M.carryCrate(o, talk ? 0 : me.v); } else if (talk) p = talk.w.id === "pc" ? M.toil(o, t * 1.3) : M.talk(o, t, true); else if (me.y > floor(me.x, me.z) + .14) { p = M.stand(t, o); p[17] = .34; p[18] = .16; p[19] = -.1; p[21] = .22; p[22] = -.22; p[23] = .5; p[10] = -.42; p[13] = .42; p[11] = p[14] = 1.15; p[6] = .12; } else p = me.v > .3 ? M.walk(o, me.v) : M.stand(t, o);
+    else if (me.climb) p = scaling(o); else if (r) p = r.kind === "donkey" ? M.mount(o, t, me.v) : M.sit(o, t, 1); else if (n) { prop = "hands"; } else if (box()) { prop = "twelve"; p = M.carryCrate(o, talk ? 0 : me.v); } else if (talk) p = talk.w.id === "pc" ? M.toil(o, t * 1.3) : M.talk(o, t, true); else if (me.y > floor(me.x, me.z) + .14) { p = M.stand(t, o); p[17] = .34; p[18] = .16; p[19] = -.1; p[21] = .22; p[22] = -.22; p[23] = .5; p[10] = -.42; p[13] = .42; p[11] = p[14] = 1.15; p[6] = .12; } else p = me.v > .3 ? M.walk(o, me.v) : M.stand(t, o);
     if (!me.busy && !me.climb && !r && !n && !box() && !me.first && (talk ? talk.call : c.reading())) { p = M.ring(o, t, !!talk); prop = "cell"; const g = W.prop(o, "cell", D.cell), h = u.hands[1]; g.position.set(h.x, h.y + .05, h.z + (talk ? 0 : .03)); g.rotation.set(talk ? .15 : -.75, talk ? 1.35 : 0, 0); }
     if (prop === "hands") { const v = talk || me.busy ? 0 : me.v; if (n > 2) { const g = W.prop(o, "yoke", D.yoke), q = p || M.yoke(o, v); g.position.set(0, 1.52 + (u.p[1] - .93), -.02); g.rotation.z = Math.sin(u.step * 6.283) * .05; g.userData.b.forEach((b, i) => { b.visible = i === 0 || i === 3 || n === 4 || i === 2; b.rotation.x = Math.sin(u.step * 12.566 + i) * (v > .3 ? .1 : .02); b.position.y = -.95 + (v > .3 ? Math.sin(u.step * 12.566 + i) * .03 : 0); }); p = q; } else { p = p || M.buckets(o, v, n); W.pails(o, load.kg / 20, v > .3, n); } } else if (prop === "twelve") W.cratePut(o, box() ? box().ob : 0, me.v > .3); else if (prop !== "tip" && prop !== "hoe" && prop !== "cell") W.prop(o, "");
     /* landing cushion, turn banking, and subtle head-look toward nearby interest */
@@ -288,7 +264,7 @@ export function walker(c) {
   function look(how) {
     const keep = more, all = how === true;
     const s = S.s, held = hands() || box(), l = hands(), out = [], two = [], fx = -Math.sin(me.yaw), fz = -Math.cos(me.yaw), add = (x, z, r, w, o, to = out) => { if (all) return void to.push({ ...o, x, z, r, s: w }); const dx = x - me.x, dz = z - me.z, d = Math.hypot(dx, dz); if (d > r) return; const f = d < .5 || me.tap ? 1 : (dx * fx + dz * fz) / d; if (f < -.1 && d > 1.3) return; to.push({ ...o, x, z, r, s: d * (1.6 - .6 * f) + w }); }, best = q => q.sort((a, b) => a.s - b.s)[0] || null; more = null;
-    if (me.ride) { const r = ridden(); if (r && Math.abs(r.free.v) < 1.5) more = { k: "ridemenu", id: r.id, txt: "Load and unload" }; return { k: "off", txt: "Get off" }; } if (me.busy) return how ? [] : null; if (me.climb) return how ? [] : me.climb.over ? null : { k: "letgo", txt: "Let go" };
+    if (me.ride) { const r = ridden(); if (r && Math.abs(r.free.v) < 1.5) more = { k: "ridemenu", id: r.id, txt: "Load and unload" }; return { k: "off", txt: "Get off" }; } if (me.busy) return how ? [] : null; if (me.climb) return how ? [] : null;
     for (const w of s.workers) { const o = W.people.get(w.id); if (o && o.visible) add(o.position.x, o.position.z, w.st === "drive" ? 3.6 : REACH, 0, { k: "person", id: w.id, txt: w.st === "nap" ? `Wake ${w.name}` : `Talk to ${w.name}` }); }
     for (const q of s.seek) { const o = W.seekers.get(q.id); if (o && o.visible) add(o.position.x, o.position.z, REACH, 0, { k: "seek", id: q.id, txt: `Talk to ${q.name}` }); } for (const f of s.folk) add(f.x, f.z, 2.4, .8, { k: "folk", id: f.id, txt: "Say hello" }); s.kids.forEach((k, i) => { if (k.day >= KID.born && W.kids[i].visible) add(k.x, k.z, 3, 0, { k: "kid", id: k.id, txt: `Talk to ${k.name}` }); });
     for (const n of W.npc) if (n.room === "tale" ? n.open && !n.off && n.how !== "sit" && n.say : n.room === "hall" || n.room === "order" || n.room === me.room) add(n.x, n.z, n.room === "hall" ? 3.2 : 4.2, -.6, { k: "npc", id: n.id, txt: `Talk to ${n.room === "tale" ? "your father" : n.name}` }); if (me.room === "cafe") { const q = W.rooms.cafe.world(-4, -2.2); add(q[0], q[1], 2.6, -1, { k: "npc", id: "pc", txt: s.surfed === S.day ? "Use the computer" : `Use the computer, ${eur(WEB, 0)}` }); } if (me.room === "own" && s.ownPress) { const q = W.rooms.own.world(-1, -1); add(q[0], q[1], 4.4, -1, { k: "npc", id: "own", txt: "Use the press" }); }
@@ -318,11 +294,11 @@ export function walker(c) {
       const row = rowAt(me.x, me.z); if (!l && row >= 0 && !s.terr.includes(row)) out.push({ k: "see", o: { t: "terrace", id: row }, txt: "Look at this terrace", s: 9 });
     }
     if (how) { more = keep; return out.concat(two); }
-    more = best(two); if (!more && !me.room && !held && wallBy(false)) more = { k: "climbdown", txt: "Climb down the wall" }; if (!more && !me.room && late() && !held) more = { k: "sleep", txt: "Sleep outside until morning" }; return best(out);
+    more = best(two); if (!more && !me.room && late() && !held) more = { k: "sleep", txt: "Sleep outside until morning" }; return best(out);
   }
   function use(second) {
     if (!me.on || me.busy || me.paused) return; if (talk) return; const n = second ? more : near; if (!n) return; const s = S.s; if (n.x !== undefined && n.k !== "see") { me.a = Math.atan2(n.x - me.x, n.z - me.z); me.v = 0; } nearAt = 0;
-    if (n.k === "letgo") return void offWall(); if (n.k === "climbdown") { const q = wallBy(false); return void (q && takeHold(q, true)); }
+    
     if (n.k === "person") { const w = s.workers.find(w => w.id === n.id); if (!w) return; if (w.st === "nap") { S.wake(w.id); S.feel(w, -.03); play("knock"); return open(w, "worker", "What? Where? I was only looking for a net."); } return open(w, "worker"); }
     if (n.k === "seek") { const q = s.seek.find(q => q.id === n.id); return q && open(q, "seek"); } if (n.k === "folk") { const f = s.folk.find(f => f.id === n.id); return f && open(f, "folk"); } if (n.k === "kid") { const k = s.kids.find(k => k.id === n.id); return k && open(k, "kid"); }
     if (n.k === "npc") { const h = W.npc.find(h => h.id === n.id) || (n.id === "pc" ? { id: "pc", room: "pc", name: "Farm stays worldwide", x: n.x, z: W.rooms.cafe.world(-4, -3.1)[1] } : { id: "own", room: "own", name: "Your own press", x: n.x, z: n.z }); if (n.id === "pc" && !S.surf()) return say("You need two euros for the computer."); return open(h, "npc", h.hello ? h.hello() : K.hello(h.room)); }

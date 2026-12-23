@@ -1,12 +1,12 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.min.js?v=87";
-import * as D from "./models.js?v=87";
-import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, HOLD, holdAt, wallAt, wallFoot, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=87";
-import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=87";
-import * as M from "./people.js?v=87";
-import { donkey, trot } from "./donkey.js?v=87";
-import { Room, ROOMS } from "./rooms.js?v=87";
-import { BigTree, farTree, N, U } from "./bigtree.js?v=87";
+import * as T from "./three.min.js?v=88";
+import * as D from "./models.js?v=88";
+import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, WALL, wallFoot, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=88";
+import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=88";
+import * as M from "./people.js?v=88";
+import { donkey, trot } from "./donkey.js?v=88";
+import { Room, ROOMS } from "./rooms.js?v=88";
+import { BigTree, farTree, N, U } from "./bigtree.js?v=88";
 const groundAt = height, PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = 600; /* olives drawn on a full tree: far away, and within the render distance */
 /* There are no settings for the picture (Samuel, 2026-12-23): it has every pixel of the screen and should run at 60 a second. Sun shadows only where there is a mouse */
@@ -126,7 +126,7 @@ export class World {
     const sx = 1.6, sz = 1.4, nx = Math.round((X1 - X0) / sx), nz = Math.round((Z1 - Z0) / sz), p = new Float32Array((nx + 1) * (nz + 1) * 3), id = []; this.grid = { sx, sz, nx, nz };
     for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const x = X0 + i * sx, k = (j * (nx + 1) + i) * 3; let z = Z0 + j * sz, y = height(x, z);
       /* at a terrace wall the ground runs level up to the stones and starts again at their foot, so that no ditch shows behind them */
-      if (x > TER.x0 - 2 && x < LANE - 3.6) { const q = (TER.z + bend(x) - z) / TER.step - .855, n = Math.round(q), zc = TER.z - (n + .855) * TER.step + bend(x), d = z - zc; if (n >= -1 && n < TER.n) { if (d < 0 && d > -1.8) { y = height(x, zc - 1.9); if (d > -sz) z = zc - .12; } else if (d >= 0 && d <= sz) { y = height(x, zc + .55); z = zc + .12; } } }
+      if (x > TER.x0 - 2 && x < LANE - 3.6) { const q = (TER.z + bend(x) - z) / TER.step - .855, n = Math.round(q), zc = TER.z - (n + .855) * TER.step + bend(x), d = z - zc; if (n >= -1 && n < TER.n) { if (d < 0 && d > -1.8) { y = height(x, Math.min(z, zc - .32)); if (d > -sz) z = zc - .12; } else if (d >= 0 && d <= sz) { y = height(x, zc + .06); z = zc + .12; } } }
       /* the ground lies a little lower under a road, so that it never shows through */
       const rd = onRoad(x, z).d, wd = rd < 4 ? wide(along(x, z)) : 0; if (rd < 2.6 + wd) y -= .14 * (1 - ramp(1.3 + wd, 2.6 + wd, rd)); else if (Math.abs(x - LANE) < 2.4 && z < TER.z + 2 && z > TER.z - TER.n * TER.step - 1) y -= .12 * (1 - ramp(1.2, 2.4, Math.abs(x - LANE)));
       p[k] = x; p[k + 1] = y; p[k + 2] = z; if (i < nx && j < nz) { const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1; id.push([a, b, c, d]); } }
@@ -247,22 +247,20 @@ export class World {
     const [BX, BZ] = BRIDGE, b = new D.Pile(), I = "#5f7480"; b.box(24, .5, 4.6, I, BX, 8.55, BZ); for (const z of [BZ - 2.2, BZ + 2.2]) { b.box(24, .1, .1, I, BX, 10.3, z); for (let i = 0; i <= 16; i++) b.box(.1, 1.1, .1, I, BX - 12 + i * 1.5, 9.75, z); let o = null; for (let i = 0; i <= 14; i++) { const a = i / 14 * Math.PI, q = [BX - Math.cos(a) * 10.5, .2 + Math.sin(a) * 7.6]; if (o) { const dx = q[0] - o[0], dy = q[1] - o[1]; b.box(Math.hypot(dx, dy) + .15, .5, .4, I, (q[0] + o[0]) / 2, (q[1] + o[1]) / 2, z, 0, 0, Math.atan2(dy, dx)); if (i < 14) b.box(.16, 8.4 - q[1], .16, I, q[0], (8.4 + q[1]) / 2, z); } o = q; } } b.box(2.4, 9.4, 5.4, "#cdbfa6", BX - 11.4, 4, BZ).box(2.4, 9.4, 5.4, "#cdbfa6", BX + 11.4, 4, BZ); this.scene.add(D.mesh(b, .05));
   }
   walls() { /* dry stone walls: a face of loose stones (D.wallFace), heavy slabs along the top, and stones that have come down at the foot */
-    const p = new D.Pile(), pos = [], nor = [], col = [], along = [], id = [], step = new D.Pile(), tint = ["#a89a84", "#97897a", "#b8aa92", "#8c8072", "#c2b59c", "#a5876a"], H = D.STONES[1];
+    const p = new D.Pile(), pos = [], nor = [], col = [], along = [], id = [], tint = ["#a89a84", "#97897a", "#b8aa92", "#8c8072", "#c2b59c", "#a5876a"], H = WALL + .17;
     for (let k = -1; k < TER.n; k++) {
-      const y0 = TER.base + k * TER.rise - .3, z = x => TER.z - (k + .855) * TER.step + bend(x), a = TER.x0 - 3, b = LANE - 3.2, off = h2(k, 830) * D.STONES[0], front = .24, thick = .5;
+      const y0 = wallFoot(k) - .35, z = x => TER.z - (k + .855) * TER.step + bend(x), a = TER.x0 - 3, b = LANE - 3.2, off = h2(k, 830) * D.STONES[0], front = .24, thick = .5;
       const col2 = (x, z, u, tx, tz) => { for (const up of [0, 1]) { const lean = up ? 0 : .1; pos.push(x - tz * lean, y0 + up * H, z + tx * lean); nor.push(-tz, .03, tx); col.push(1, 1, 1); along.push(u, up * H, tx, tz); } }, join = i => id.push(i, i + 2, i + 1, i + 1, i + 2, i + 3);
       const first = pos.length / 3; let u = off, last = null; const n = Math.ceil((b - a) / 1.2); for (let i = 0; i <= n; i++) { const x = a + (b - a) * i / n, dz = (z(x + .1) - z(x - .1)) / .2, l = Math.hypot(1, dz), tx = 1 / l, tz = dz / l, X = x - tz * front, Z = z(x) + tx * front; if (last) u += Math.hypot(X - last[0], Z - last[1]); last = [X, Z]; col2(X, Z, u, tx, tz); if (i < n) join(pos.length / 3 - 2); }
       /* the two ends turn the corner from the last stones of the face back into the slope */
       const lastCol = pos.length / 3 - 2; for (const [c, x, s] of [[lastCol, b, 1], [first, a, -1]]) { const i = pos.length / 3, F = [0, 1].map(v => pos.slice((c + v) * 3, (c + v) * 3 + 3)), B = [0, 1].map(v => [F[v][0], F[v][1], z(x) - thick]); for (const [P, d] of s > 0 ? [[F, 0], [B, thick + front]] : [[B, 0], [F, thick + front]]) for (const v of [0, 1]) { pos.push(...P[v]); nor.push(s, .03, 0); col.push(1, 1, 1); along.push(off + 3 + d, v * H, 0, -s); } join(i); }
       /* slabs along the top, each a bit different, with a few gaps where one is missing */
       for (let x = a, i = 0; x < b; i++) { const w = .5 + h2(i, k * 7 + 840) * .75, e = Math.min(b + .08, x + w), g = h2(i, k * 5 + 850), m = (x + e) / 2, r = -Math.atan2(z(e) - z(x), e - x), h = .13 + g * .15; if (e - x > .2 && h2(i, k + 860) > .035) { const geo = new T.BoxGeometry(e - x - .035, h, .66 + h2(i, k + 870) * .22, 2, 1, 2), q = geo.attributes.position; for (let v = 0; v < q.count; v++) { const X = q.getX(v), Y = q.getY(v), Z = q.getZ(v), f = h2(Math.round(X * 40) + i * 31, Math.round(Z * 40) + Math.round(Y * 40) * 7 + k); q.setXYZ(v, X + (f - .5) * .07, Y * (1 - .25 * Math.abs(X) / w) + (f - .5) * .045, Z + (h2(v, i) - .5) * 0 + (f - .5) * .09); } p.add(geo, tint[Math.floor(h2(i, k + 880) * 6)], m, y0 + H + h * .42 - .06, z(m) - .03 + (g - .5) * .08, (g - .5) * .07, r, (h2(i, k + 890) - .5) * .06); } x = e; }
-      /* long stones that stick out: whoever climbs holds on to these */
-      for (let j = 0; j < HOLD.lines; j++) for (let i = 0; i < HOLD.n; i++) { const q = holdAt(k, i, j), f = wallAt(k, q.x, q.h), geo = new T.BoxGeometry(q.w, q.t, .4), v = geo.attributes.position; for (let e = 0; e < v.count; e++) { const X = v.getX(e), Y = v.getY(e), Z = v.getZ(e), r = h2(i * 8 + (X > 0) * 4 + (Y > 0) * 2 + (Z > 0), j * 13 + k + 970), c = Z > 0 ? .78 : 1.1; v.setXYZ(e, X * c + (r - .5) * .06, Y * c + (r - .5) * .03, Z + (r - .5) * .05); } step.at(f.x - f.nx * .06, wallFoot(k) + q.h, f.z - f.nz * .06, Math.atan2(f.nx, f.nz)).add(geo, tint[Math.floor(h2(i, j + k * 9 + 980) * 6)], 0, 0, 0, (h2(i, j + 990) - .5) * .16, 0, (h2(i, j + 995) - .5) * .2); }
       /* fallen stones at the foot */
-      for (let i = 0; i < 26; i++) { const x = lerp(a + 1, b - 1, h2(i, k + 900)), r = .07 + h2(i, k + 910) * .13, o = .42 + h2(i, k + 920) * .5; if (noise(x * .12, k * 3) < .45) continue; const Z = z(x) + o; p.ball(r, tint[i % 6], x, y0 + .3 + r * .35, Z, 1.35, .75, 1, 0); }
+      for (let i = 0; i < 26; i++) { const x = lerp(a + 1, b - 1, h2(i, k + 900)), r = .07 + h2(i, k + 910) * .13, o = .42 + h2(i, k + 920) * .5; if (noise(x * .12, k * 3) < .45) continue; const Z = z(x) + o; p.ball(r, tint[i % 6], x, y0 + .35 + r * .35, Z, 1.35, .75, 1, 0); }
     }
     const g = new T.BufferGeometry(); for (const [n, v, s] of [["position", pos, 3], ["normal", nor, 3], ["color", col, 3], ["along", along, 4]]) g.setAttribute(n, new T.BufferAttribute(new Float32Array(v), s)); g.setIndex(new T.BufferAttribute(new Uint32Array(id), 1));
-    const face = new T.Mesh(g, D.wallFace()), top = new T.Mesh(p.geo(), D.stone); for (const m of [face, top]) { m.castShadow = m.receiveShadow = true; this.scene.add(m); } step.at(0, 0, 0); this.scene.add(D.spread(step, 0, true, D.stone, 45));
+    const face = new T.Mesh(g, D.wallFace()), top = new T.Mesh(p.geo(), D.stone); for (const m of [face, top]) { m.castShadow = m.receiveShadow = true; this.scene.add(m); }
   }
   /* without the shadow map everything stands on a soft dark spot instead, so that nothing floats: fixed ones under trees, bushes and houses, moving ones under people, animals and vehicles */
   softShadows() {

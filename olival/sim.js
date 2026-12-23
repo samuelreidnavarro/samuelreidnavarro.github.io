@@ -1,6 +1,6 @@
 /* Olival: the farm itself, with nothing drawn. Every tree, picker, donkey and litre is followed one by one. */
-import { bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along, pad, MOVE, LAND } from "./map.js?v=87";
-import { FOLK, PEOPLE, SPOTS, HOURS, AROUND, TOWN, ONLINE, WEB, YOUTH, newYouth, inTown } from "./folk.js?v=87";
+import { bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along, pad, MOVE, LAND } from "./map.js?v=88";
+import { FOLK, PEOPLE, SPOTS, HOURS, AROUND, TOWN, ONLINE, WEB, YOUTH, newYouth, inTown } from "./folk.js?v=88";
 
 export const DAY = 640;                /* seconds in a day at normal speed */
 export const KG = 36, CYCLE = 5, GROWN = 5;  /* a grown tree carries 36 kg, ripe after five days; a sapling needs five days to grow up */
@@ -68,7 +68,7 @@ export const LOANS = [
   { id: "big", name: "Estate mortgage", amount: 8000, rate: .0085, text: "For building your own press or growing the estate." }
 ];
 /* your own stamina: how much you have after each kind of night, and what things cost. Running is per second, the rest per time */
-export const STAMINA = { bed: 100, start: 80, out: 60, none: 45, meal: 10, run: 3.4, jump: 5, climb: 11, leap: 9, hoe: 12, stroke: .4, shaker: .7, winded: 18, pause: 1.1 };
+export const STAMINA = { bed: 100, start: 80, out: 60, none: 45, meal: 10, run: 3.4, jump: 5, climb: 3, hoe: 12, stroke: .4, shaker: .7, winded: 18, pause: 1.1 };
 export const SLIDERS = {
   hours: [6, 13, .5], ripe: [40, 100, 5], donkey: [25, 100, 5], pickup: [10, 100, 5], truck: [5, 100, 5], jeep: [10, 100, 5], tractor: [10, 100, 5], oil: [20, 100, 5], price: [4, 16, .25], market: [0, 10, 1], super: [0, 10, 1], city: [0, 10, 1], spray: [0, 100, 5]
 };

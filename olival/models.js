@@ -1,6 +1,6 @@
 /* Olival: every model, built from simple shapes with a colour on each. Drawn with three flat tones and an ink line. */
-import * as T from "./three.min.js?v=87";
-import { h2, height, bend, TER } from "./map.js?v=87";
+import * as T from "./three.min.js?v=88";
+import { h2, height, bend, TER, wallTop } from "./map.js?v=88";
 
 /* ---- the light of a picture book: one clear edge between light and shade, soft enough to stay smooth in every pixel, blue in the shade, and full colours.
    steps: how light falls from the shaded side (left) to the sunny side (right). The two pieces of three.js below colour it, for everything at once ---- */
@@ -203,7 +203,7 @@ export const yoke = () => { const g = new T.Group(); g.add(mesh(new Pile().box(2
 /* the net: a big square cloth with a slit from the upper edge to the trunk. It lies over the terrace, hangs down over the wall and goes on over the terrace below.
    k is how far it has been laid out, pull how far it has been hauled in again. In between it is real cloth: every knot has a place it wants to go to (want),
    but it also hangs on its neighbours, falls, drags over the ground and settles by itself (step). All of that happens in the net's own frame: a along the terrace, b downhill */
-const wall = (x, z) => { const u = (TER.z - (z - bend(x))) / TER.step, k = Math.floor(u); return u - k > .8 && u - k < .92 && k >= -1 && k < TER.n ? TER.base + (k + 1) * TER.rise + .2 : -99; };
+const wall = (x, z) => { const u = (TER.z - (z - bend(x))) / TER.step, k = Math.floor(u); return u - k > .8 && u - k < .92 && k >= -1 && k < TER.n ? wallTop(k) + .2 : -99; };
 let weave, ties; const NX = 30, NZ = 46, WIDE = 10.4, UPHILL = 3.3, LONG = 12.6, HALF = NX / 2, NC = NX + 2, NN = NC * (NZ + 1), SLIT = Math.round(UPHILL / LONG * NZ);
 const ease = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 /* throwing it: how long the arms take, how long it flies */
