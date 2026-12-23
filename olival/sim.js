@@ -1,6 +1,6 @@
 /* Olival: the farm itself, with nothing drawn. Every tree, picker, donkey and litre is followed one by one. */
-import { bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along, pad } from "./map.js?v=83";
-import { FOLK, PEOPLE, SPOTS, HOURS, AROUND, TOWN, ONLINE, WEB, YOUTH, newYouth, inTown } from "./folk.js?v=83";
+import { bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along, pad } from "./map.js?v=84";
+import { FOLK, PEOPLE, SPOTS, HOURS, AROUND, TOWN, ONLINE, WEB, YOUTH, newYouth, inTown } from "./folk.js?v=84";
 
 export const DAY = 640;                /* seconds in a day at normal speed */
 export const KG = 36, CYCLE = 5, GROWN = 5;  /* a grown tree carries 36 kg, ripe after five days; a sapling needs five days to grow up */

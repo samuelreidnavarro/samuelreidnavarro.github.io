@@ -1,7 +1,7 @@
 /* Olival: the olive tree. grow() makes the skeleton, BigTree is the tree seen from close by with every shoot, leaf and olive
    (only one exists at a time), farTree is the same tree with fewer, wider leaves for the view over the land. */
-import * as T from "./three.min.js?v=83";
-import { toon, textured, hull, ink } from "./models.js?v=83";
+import * as T from "./three.min.js?v=84";
+import { toon, textured, hull, ink } from "./models.js?v=84";
 
 export const N = 4200;                      /* olives on a full tree */
 export const CROWN = 2.3;                   /* height of the middle of the crown */

@@ -1,11 +1,11 @@
 /* Olival: the story. João Ribeiro is a boy, and his father Francisco teaches him the whole line of the farm in about five
    minutes: pick, carry, drive, press, sell, hire, plant. Then a truck of a Spanish oil company kills the father, and the
    real game begins ten years later. The childhood is a small farm of its own in the same simulation; STEPS is the list. */
-import * as T from "./three.min.js?v=83";
-import * as D from "./models.js?v=83";
-import * as M from "./people.js?v=83";
-import { Sim, DAY } from "./sim.js?v=83";
-import { PLACE, STOP, SLOTS, LANE, TER, slot, road, along, ground } from "./map.js?v=83";
+import * as T from "./three.min.js?v=84";
+import * as D from "./models.js?v=84";
+import * as M from "./people.js?v=84";
+import { Sim, DAY } from "./sim.js?v=84";
+import { PLACE, STOP, SLOTS, LANE, TER, slot, road, along, ground } from "./map.js?v=84";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), angle = a => Math.atan2(Math.sin(a), Math.cos(a)), HOLDS = { free: "olival:save", story: "olival:story" };
 const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* no room */ } };
@@ -168,8 +168,8 @@ export function tale(c) {
     goal() { const q = now(); return q ? { id: "tale", text: q.text, short: q.short, n: st().i + 1, of: STEPS.length } : null; }, at() { const q = now(); return q ? q.at() : null; },
     /* the first page: a new player starts the story, somebody with a farm is asked once */
     hello(fresh) {
-      if (G.on && S.s.story.i === 0) return page("João Ribeiro", ["Portugal, a hill above the river Douro. You are twelve years old, and your father Francisco grows olives, like his father before him.", "Today he wants to show you everything."], [["Begin", clear], ["Skip the childhood", skip]]);
-      if (!G.on && fresh) page("Olival has a story now", ["You are João, a boy who learns the farm from his father. It begins with about five minutes that show you everything.", "It is a new farm of its own. The farm you have now stays as it is, and you can change between the two in the notebook, under Settings."], [["Play the story", () => c.change("story")], ["Go on with my farm", () => { swapTo("free"); clear(); }]]);
+      if (G.on && S.s.story.i === 0) return page("João Ribeiro", ["Portugal, a hill above the river Douro. You are twelve years old, and your father Francisco grows olives, like his father before him.", "Today he wants to show you everything."], [["Begin", clear], ["Skip the childhood", skip], ...(c.code ? [["I have a code", c.code]] : [])]);
+      if (!G.on && fresh) page("Olival has a story now", ["You are João, a boy who learns the farm from his father. It begins with about five minutes that show you everything.", "It is a new farm of its own. The farm you have now stays as it is, and you can change between the two in the notebook, under Settings."], [["Play the story", () => c.change("story")], ["Go on with my farm", () => { swapTo("free"); clear(); }], ...(c.code ? [["I have a code", c.code]] : [])]);
     },
     step(dt) {
       speak(dt); if (!st()) return; if (!G.on) { /* his hat hangs on a stake beside the tree */ if (st().done && !G.stake) { const q = slot(st().tree), g = G.stake = new T.Group(), x = q.x + 1.5, z = q.z + 1.1; g.add(D.mesh(new D.Pile().cyl(.045, .055, 1.25, 7, "#7a5634", 0, .62, 0), .015)); if (hat) W.scene.remove(hat); hat = hatModel(); hat.position.set(0, 1.2, 0); hat.rotation.set(.16, .4, .1); g.add(hat); g.position.set(x, ground(x, z), z); W.scene.add(g); }

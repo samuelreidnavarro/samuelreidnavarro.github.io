@@ -78,6 +78,7 @@ Several AIs work on this game, one at a time. Before editing: `git pull`, then `
 - With `#still` on localhost the free farm starts and no page is shown on a new save, so test scripts need nothing extra.
 - The film (`finale`, `film`) shows no violence: dark at the moment of the crash, then the hat on the road. Places come from `map.js`, not from numbers.
 
+- Same farm on several devices (`cloud.js`, Samuel, 2026-12-23): a code of eight signs opens the farm on another device (the story and the free farm each have their own code, `olival:cloud:free` and `olival:cloud:story`), anyone with the code may play it. The whole text of `S.save()` is synced, so everything that belongs to a farm must be in `S.s`, never in a localStorage key of its own. The server is `cloud/worker.js` with `cloud/schema.sql` (Cloudflare Worker and D1 database, no secrets); its address is `HOME` in `cloud.js`, and while that is empty the whole thing is hidden. One open page plays a farm at a time. A farm from online is written to localStorage and the page reloads, because `map.js` reads the save when it loads. Two states that both went on: the player chooses, the other one is put aside (`olival:kept`, listed in Settings).
 ## Testing
 `python3 -m http.server 8000`, open `/olival.html`. On localhost `window.OLT` gives access to the game; `/olival.html#still` stops the loop so that a test can call `OLT.step(dt)`. Check a phone size too.
 
