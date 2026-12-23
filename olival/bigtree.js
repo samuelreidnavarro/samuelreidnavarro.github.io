@@ -1,7 +1,7 @@
 /* Olival: the olive tree. grow() makes the skeleton, BigTree is the tree seen from close by with every shoot, leaf and olive
    (only one exists at a time), farTree is the same tree with fewer, wider leaves for the view over the land. */
-import * as T from "./three.min.js?v=85";
-import { toon, textured, hull, ink } from "./models.js?v=85";
+import * as T from "./three.min.js?v=86";
+import { toon, textured, hull, ink } from "./models.js?v=86";
 
 export const N = 4200;                      /* olives on a full tree */
 export const CROWN = 2.3;                   /* height of the middle of the crown */
@@ -124,7 +124,7 @@ export class BigTree {
   shake(limb, dt) { const p = 1 - Math.exp(-dt * (.55 + .8 * this.r)); let n = 0; for (const o of this.o) if (!o.st && o.limb === limb && Math.random() < p) { this.loose(o, .75); n++; } return n; }
   left(limb) { let n = 0; for (const o of this.o) if (!o.st && o.limb === limb) n++; return n; }
   /* the branch closest to a line of sight, preferring what is in front. hook: only wood thick enough to grab */
-  touch(o, d, hook) { let best = null, bd = 1e9; const p = V(0, 0, 0); for (const t of this.nodes) { if (hook ? t.limb < 0 || t.r < .02 : t.r > .05) continue; p.copy(t.p).applyMatrix4(this.g.matrixWorld).sub(o); const a = p.dot(d), q = Math.sqrt(Math.max(0, p.lengthSq() - a * a)); if (q < (hook ? 1.6 : .75) && a > 0) { const e = q + a * (hook ? .1 : .14); if (e < bd) { bd = e; best = o.clone().add(p); best.limb = t.limb; best.node = t; } } } return best; }
+  touch(o, d, hook, wide = hook ? 1.6 : .75) { let best = null, bd = 1e9; const p = V(0, 0, 0); for (const t of this.nodes) { if (hook ? t.limb < 0 || t.r < .02 : t.r > .05) continue; p.copy(t.p).applyMatrix4(this.g.matrixWorld).sub(o); const a = p.dot(d), q = Math.sqrt(Math.max(0, p.lengthSq() - a * a)); if (q < wide && a > 0) { const e = q + a * (hook ? .1 : .14); if (e < bd) { bd = e; best = o.clone().add(p); best.limb = t.limb; best.node = t; } } } return best; }
   /* fall, bounce, roll down the net and lie still. ground(x, z) gives the height of the earth */
   step(dt, ground) {
     U.time.value += dt; U.hitT.value += dt; const O = this.O, all = this.moved, p = V(0, 0, 0), net = this.net && this.net.k > .9 ? this.net : null; let any = all; O.rotation.order = "XYZ"; for (let k = 0; k < N; k++) {

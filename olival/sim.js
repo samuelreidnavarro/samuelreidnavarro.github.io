@@ -1,6 +1,6 @@
 /* Olival: the farm itself, with nothing drawn. Every tree, picker, donkey and litre is followed one by one. */
-import { bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along, pad, MOVE, LAND } from "./map.js?v=85";
-import { FOLK, PEOPLE, SPOTS, HOURS, AROUND, TOWN, ONLINE, WEB, YOUTH, newYouth, inTown } from "./folk.js?v=85";
+import { bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along, pad, MOVE, LAND } from "./map.js?v=86";
+import { FOLK, PEOPLE, SPOTS, HOURS, AROUND, TOWN, ONLINE, WEB, YOUTH, newYouth, inTown } from "./folk.js?v=86";
 
 export const DAY = 640;                /* seconds in a day at normal speed */
 export const KG = 36, CYCLE = 5, GROWN = 5;  /* a grown tree carries 36 kg, ripe after five days; a sapling needs five days to grow up */
@@ -665,7 +665,7 @@ export class Sim {
   stroll() { const s = this.s, l = Math.random() < .5 ? 1 : -1, z = VIL[1] + 4.5 + Math.random() * 4.5, X = VIL[0] + 74, c = { id: ++s.uid, x: X - l * 17, z, hx: X + l * 17, hz: z + Math.random() * 3, n: Math.floor(Math.random() * s.market.stalls), st: "stroll", t: 0, a: 0, path: [[X + l * 17, z]], to: -1, k: -1 }; s.folk.push(c); return c; }
   call(id) { const c = this.s.folk.find(c => c.id === id); if (!c || c.st !== "stroll") return false; c.st = "come"; c.called = 1; return true; }
   /* olives the boss knocked down stand in buckets under the tree */
-  leave(i, kg) { const q = slot(i), t = this.s.trees[i]; for (let n = 0; kg > .3; n++) { const x = Math.min(20, kg); this.s.buckets.push({ id: ++this.s.uid, x: q.x + 1.5 + n * .9, z: q.z + .9, k: q.k, kg: x, r: t ? t.r || .8 : .8, by: 0 }); kg -= x; } }
+  leave(i, kg, at) { const q = slot(i), t = this.s.trees[i]; for (let n = 0; kg > .3; n++) { const x = Math.min(20, kg); this.s.buckets.push({ id: ++this.s.uid, x: at && at[n] ? at[n][0] : q.x + 1.5 + n * .9, z: at && at[n] ? at[n][1] : q.z + .9, k: q.k, kg: x, r: t ? t.r || .8 : .8, by: 0 }); kg -= x; } }
   /* at midnight the day is settled */
   night() {
     const s = this.s; for (const c of this.dailyCosts()) this.pay(c.k, c.x); if (s.money < 0) this.pay("interest", -s.money * .02);

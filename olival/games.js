@@ -1,7 +1,7 @@
 /* Olival: two pieces of work you can do yourself. Pressing: keep the stones turning, then hold the pressure.
    Selling: people come to your stall, make an offer, and you decide how far you go. */
-import * as M from "./people.js?v=85";
-import { VIL, height } from "./map.js?v=85";
+import * as M from "./people.js?v=86";
+import { VIL, height } from "./map.js?v=86";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], half = x => Math.round(x * 2) / 2;
 

@@ -1,13 +1,13 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.min.js?v=85";
-import * as M from "./people.js?v=85";
-import * as D from "./models.js?v=85";
-import { keepers } from "./npc.js?v=85";
-import { tapper } from "./tap.js?v=85";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, HOLD, holdAt, wallAt, wallFoot } from "./map.js?v=85";
-import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=85";
-import { WEB } from "./folk.js?v=85";
+import * as T from "./three.min.js?v=86";
+import * as M from "./people.js?v=86";
+import * as D from "./models.js?v=86";
+import { keepers } from "./npc.js?v=86";
+import { tapper } from "./tap.js?v=86";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, HOLD, holdAt, wallAt, wallFoot } from "./map.js?v=86";
+import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=86";
+import { WEB } from "./folk.js?v=86";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -65,7 +65,7 @@ export function walker(c) {
   function eye(now) {
     const o = talk && !me.first && who(), at = o ? o.position : talk && !me.first && !me.ride ? me : null; /* at the mirror or on the phone you look at yourself */
     const e = W.eye || (W.eye = {}), was = e.first, r = ridden(), q = r && EYES[r.kind]; Object.assign(e, { x: me.x, y: me.y - (me.low || 0), z: me.z, yaw: me.yaw, pitch: me.pitch, d: talk ? Math.min(me.d, (talk.top < W.h * .45 || talk.left) && !me.ride ? 3.3 : 5) : r && me.hold ? far() * (r.kind === "donkey" ? 1 : 1.12) + Math.abs(me.v) * .5 : r && r.kind !== "donkey" ? me.d * 1.45 + Math.abs(me.v) * .09 : me.tap ? far() : me.d, talk: !!talk, ahead: r && me.hold ? me.v * .3 : 0, dir: me.a, tap: !!me.tap && !talk && (!r || me.hold) && (!me.busy || me.busy.k !== "sleep"), face: at ? [at.x, (at.y === undefined ? ground(at.x, at.z) : at.y) + 1.75, at.z] : null, top: talk ? talk.top : 0, left: talk ? talk.left : 0, first: me.first, room: me.room, drive: r ? 1.9 : 0, fovBoost: r && r.kind !== "donkey" ? clamp(Math.abs(me.v) / 26, 0, 1) * 5.5 : 0, h: r ? q[0] : (1.83 + (body.userData.p[1] - .935)) * body.userData.size });
-    if (r && me.first) { e.x += Math.sin(r.free.a) * q[1]; e.z += Math.cos(r.free.a) * q[1]; e.y = r.free.y; } if (now || was !== me.first) { W.size(); W.dirty = true; } body.userData.bones[2].scale.setScalar(me.first ? .001 : 1); body.visible = r && !SEAT[r.kind] ? false : me.first ? !r : (e.now || 9) > 1.25;
+    if (r && me.first) { e.x += Math.sin(r.free.a) * q[1]; e.z += Math.cos(r.free.a) * q[1]; e.y = r.free.y; } if (now || was !== me.first) { W.size(); W.dirty = true; } body.userData.bones[2].scale.setScalar(me.first && !(W.mix && W.mix.t < W.mix.s * .7) ? .001 : 1); body.visible = r && !SEAT[r.kind] ? false : me.first ? !r : (e.now || 9) > 1.25;
   }
   function view(f) { me.first = f; if (!f) me.pitch = clamp(me.pitch, -.2, 1.1); shown = ""; ui(); }
   const jump = () => { if (me.climb) return leap(); if (me.ride || talk || me.busy || me.vy || count() > 2 || me.y > floor(me.x, me.z) + .1) return; me.vy = count() || S.winded ? 4.4 : 6.6; S.tire(STAMINA.jump); c.step("land", 5); };
@@ -335,14 +335,16 @@ export function walker(c) {
     if (n.k === "cratestall") return lift(() => { const x = S.toStall(box()); S.crateGone(); say(`${Math.round(x)} bottles more on your stall.`); }, "clink");
     if (n.k === "bringin") { const r = s.rides.find(r => r.id === n.id); return r && shift(r, { press: PRESS[n.press], door: W.rooms[n.press].doorAt }); }
     if (n.k === "hopper") return empty(.35, () => { const h = hands(), x = Math.round(h.kg); S.deliver(n.id, h); s.hands = null; play("sell"); say(`${x} kg wait to be pressed.`); });
-    if (n.k === "bucket") lift(() => { const l = S.grab(me.x, me.z); if (!l) return; const h = hands(); s.hands = h ? { kg: Math.min(40, h.kg + l.kg), r: (h.r * h.kg + l.r * l.kg) / (h.kg + l.kg) } : l; }); else if (n.k === "scoop") lift(() => { const x = Math.min(10, s.pile); s.pile -= x; s.hands = { kg: x, r: s.pileRipe || .8, old: 1 }; });
+    if (n.k === "bucket") lift(hold); else if (n.k === "scoop") lift(() => { const x = Math.min(10, s.pile); s.pile -= x; s.hands = { kg: x, r: s.pileRipe || .8, old: 1 }; });
     else if (n.k === "crates") { me.a = Math.PI; empty(.35, () => { const l = hands(); S.toPile(l.kg, l.r); if (l.old) { S.s.st.kg -= l.kg; S.page.kg -= l.kg; } s.hands = null; W.beat = 0; s.mine.up = 1; S.cheer("carry", .3); play("sell"); say(`${Math.round(l.kg)} kg in the crates. The carriers saw it and walk faster for a while.`); }); }
     else if (n.k === "fill") empty(1, () => { const l = hands(), r = s.rides.find(r => r.id === n.id); if (!r) return; const x = S.fillRide(r.id, l); if (l.old) { S.s.st.kg -= x; S.page.kg -= x; } r.mine = 1; s.mine.up = 1; if (l.kg < .3) s.hands = null; play("sell"); });
     else if (n.k === "ride") { const r = s.rides.find(r => r.id === n.id); if (r && r.by <= 0) mount(r); } else if (n.k === "off") { if (Math.abs(ridden() ? ridden().free.v : 0) > 6) return say("Slow down first."); getOff(); } else if (n.k === "tree" || n.k === "market") play_(n.k, n.id); else if (n.k === "plant") ACT.plantat(n.id); else if (n.k === "clear") hack(n.id); else if (n.k === "see") { free(); pickOut(n.o); play("up"); }
   }
   /* a game takes over the picture, and gives it back afterwards */
-  function play_(k, x) { if (hands() || box()) putDown(); free(); me.v = 0; me.paused = true; W.eye = null; W.beam(0, 0, 0, ""); c.motor(); W.size(); $("walk").hidden = true; W.prop(body, ""); begin(k, x, body); if (!c.joined()) back(); }
-  function back() { me.paused = false; W.shot = null; S.boss(true); if (body.userData.left) { [me.x, me.z] = body.userData.left; body.userData.left = null; me.y = floor(me.x, me.z); me.a = body.rotation.y; me.yaw = angle(me.a + Math.PI); } me.room = inRoom(); body.visible = true; W.prop(body, ""); $("walk").hidden = false; shown = ""; eye(true); }
+  /* one more bucket into your hands */
+  function hold() { const l = S.grab(me.x, me.z), h = hands(), s = S.s; if (l) s.hands = h ? { kg: Math.min(40, h.kg + l.kg), r: (h.r * h.kg + l.r * l.kg) / (h.kg + l.kg) } : l; }
+  function play_(k, x) { if (hands() || box()) putDown(); free(); me.v = 0; me.paused = true; if (k === "tree") W.ease(1); /* here you see yourself, with your head on */ body.userData.bones[2].scale.setScalar(1); W.eye = null; W.beam(0, 0, 0, ""); c.motor(); W.size(); $("walk").hidden = true; W.prop(body, ""); begin(k, x, body); if (!c.joined()) back(); }
+  function back() { me.paused = false; W.shot = null; S.boss(true); if (body.userData.left) { [me.x, me.z] = body.userData.left; body.userData.left = null; me.y = floor(me.x, me.z); me.a = body.rotation.y; me.yaw = angle(me.a + Math.PI); } me.room = inRoom(); body.visible = true; W.prop(body, ""); $("walk").hidden = false; shown = ""; eye(true); if (me.all) { me.all = 0; lift(() => { for (let k = 0; k < 4 && count() < 4; k++) hold(); }); } }
 
   /* ---- talking ---- */
   function open(w, k, txt, call) {
@@ -451,7 +453,7 @@ export function walker(c) {
     /* for the story: stand somewhere else, give the picture away for a film, and begin again as a grown man */
     put(x, z, a) { me.x = x; me.z = z; me.a = a; me.yaw = angle(a + Math.PI); me.y = floor(x, z); me.v = me.vy = 0; me.room = inRoom(); if (body) body.rotation.y = a; }, off() { getOff(); }, hold() { if (me.ride) getOff(); if (talk) bye(true); free(); me.v = 0; me.busy = null; me.paused = true; W.eye = null; W.beam(0, 0, 0, ""); c.motor(); W.size(); $("walk").hidden = true; W.prop(body, ""); M.pose(body, M.stand(W.t, body), 1); body.position.set(me.x, me.y, me.z); },
     reborn() { me.ride = 0; me.busy = null; me.climb = null; me.paused = false; talk = null; S.talking = 0; near = more = null; S.s.look = S.s.look || { hat: 0 }; M.dress(body, S.s.look); W.shot = null; start(); },
-    play: (k, x) => play_(k, x), drop(e) { fingers.delete(e.pointerId); looking = null; },
+    play: (k, x) => play_(k, x), takeAll() { me.all = 1; }, drop(e) { fingers.delete(e.pointerId); looking = null; },
     lie, wake() { if (me.busy && me.busy.k === "sleep") me.busy.up = 0; },
     keep() { if (me.on && !me.paused) S.s.me = { x: me.x, z: me.z, a: me.a, first: me.first ? 1 : 0 }; },
     step(dt) {
