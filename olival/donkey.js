@@ -1,7 +1,7 @@
 /* Olival: the donkey. One skinned body with real joints: knees that bend forwards, hocks that bend backwards, hoofs that stay where they stand. */
-import * as T from "./three.full.js?v=135";
-import { Body, along, limb } from "./people.js?v=135";
-import { Pile, mesh, fill, bottleRack } from "./models.js?v=135";
+import * as T from "./three.full.js?v=136";
+import { Body, along, limb } from "./people.js?v=136";
+import { Pile, mesh, fill, bottleRack } from "./models.js?v=136";
 const V = (x, y, z) => new T.Vector3(x, y, z), lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, sin = Math.sin, cos = Math.cos, wrap = a => Math.atan2(sin(a), cos(a));
 
 /* Shared procedural PBR materials for the Douro donkey (no cartoon ink outline!) */
@@ -70,11 +70,11 @@ function build() {
   /* head: pale muzzle and pale rings round the eyes */
   const S = [-.05, -.03, 0, .04, .08, .13, .18, .23, .29, .35, .4, .44, .48, .52, .56, .59, .612, .63]; b.grid(S.length - 1, 18, (i, a) => onHead(S[i], a), () => one(2), (i, a) => S[i] >= .4 ? "#e4dccf" : back(a) > 2.5 && S[i] > .06 ? PALE : COAT, { back: 0 });
   for (const s of [-1, 1]) {
-    const e = onHead(.165, 2.08, .93, s);
-    b.mat = D_COAT; b.ball(.052, PALE, e[0], e[1], e[2], 2, .55, 1, 1.05, 0, 0, 0, 10);
-    b.mat = D_EYE; b.ball(.034, "#1a120e", e[0] + s * .017, e[1], e[2] + .004, 2, .7, 1, 1.05, 0, 0, 0, 12);
-    b.ball(.0075, "#ffffff", e[0] + s * .038, e[1] + .012, e[2] + .012, 2, .55, 1, 1, 0, 0, 0, 6);
-    b.mat = D_COAT; b.shape(new T.SphereGeometry(.041, 12, 4, 0, 6.2832, 0, 1.45), "#a79c90", e[0] + s * .014, e[1], e[2] + .003, 19, .8, 1, 1.06, 0, s * .35, 0);
+    const e = onHead(.165, 2.04, .87, s);
+    b.mat = D_COAT; b.ball(.044, PALE, e[0] - s * .002, e[1], e[2] - .002, 2, .52, .95, 1.04, 0, 0, 0, 10);
+    b.mat = D_EYE; b.ball(.027, "#1e140e", e[0] + s * .008, e[1], e[2] + .004, 2, .62, .96, 1.02, 0, 0, 0, 12);
+    b.ball(.0055, "#ffffff", e[0] + s * .023, e[1] + .009, e[2] + .010, 2, .55, 1, 1, 0, 0, 0, 6);
+    b.mat = D_COAT; b.shape(new T.SphereGeometry(.032, 12, 4, 0, 6.2832, 0, 1.52), "#9c9186", e[0] + s * .007, e[1] + .001, e[2] + .003, 19, .72, 1, 1.04, 0, s * .32, 0);
     const n = onHead(.572, 2.0, .97, s); b.ball(.02, "#4a3d38", n[0], n[1], n[2], 2, .5, 1.1, .75, .5, 0, 0, 8);
     /* long ears, pale inside */
     const E0 = [[-.02, .02, .02], [.03, .034, .032], [.12, .054, .034], [.24, .06, .03], [.35, .046, .024], [.43, .024, .016], [.47, .004, .004]], ex = q => s * (.062 + q * .14); pipe(E0.map(([q, w, h]) => [[ex(q), POLL[1] + .075 + q, POLL[2] - .01 - q * .12], w, h, -.12, one(s < 0 ? 3 : 4)]), 12, (i, a) => i > 0 && i < 5 && Math.abs(wrap(a - s * .35)) < .9 ? "#dcc5b4" : i > 3 ? DARK : COAT);
