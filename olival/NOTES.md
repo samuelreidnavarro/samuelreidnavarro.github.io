@@ -55,6 +55,11 @@ Several AIs work on this game, one at a time. Before editing: `git pull`, then `
 - Sound around you (v58): `S.air()` in `sound.js` keeps the beds (wind, leaves, river, crickets, cicadas) and now and then a bird, dog, cock, goats or the church bell; `air()` in `main.js` tells it five times a second where you are. `hear()` in `main.js` plays what others do (steps, hooves, blows, the mill) softer and to one side, `S.traffic` is the nearest engine that is not yours. `W.paved()` says where feet are on stone.
 - Driving with thumbs: `#wheel` (left, right) and `#pedals` (brake, gas) in `walk.js`; no stick behind a wheel. `me.wheel` turns the pressed button into a wheel that goes over and comes back. Brake stops, stands for `me.halt` seconds, then reverses, and its label changes to Reverse.
 - Missions (`#tasks`): `fold()` in `main.js` shows a new mission in full for 7 seconds and then as a small sign with the distance; a tap opens or closes it. While driving nothing opens by itself. The map opens from the round map.
+- Jobs: `LINE` in `sim.js` is the list and order of the jobs everybody can do; talk, phone and notebook all follow it. A new job needs an entry in `JOBS`, `LINE`, `has()` (is there work?), `worth()` (how useful, for Auto), `DO`/`DOING` in `walk.js`, texts in `doing()` and a pose in `folk()`.
+- Every stage the player does can also be done by a worker (Samuel, 2026-12-23). New stages need a worker too.
+- Planting: job `plant`, states `tospot`, `hoe`, `dig`; `w.spot` is the claimed place, `spotFor()` finds it, `spare()` keeps the costs of the day and 50 euros back. `cutting()` in `world.js` lets the giestas shake and shrink.
+- Auto: `w.auto` means the player gave no job. `swap()` asks `useful()` after every tree, trip or load and changes the job. Only the player turns it on (or hires with it); grown children start with it. Jobs that were set stay as they are.
+- Orders: from half of the time on (when the extra fifth is gone) a driver brings the bottles (`orderFor()`, `r.to = "order"`), unless you carry bottles yourself.
 - Third and first person only, no view from above. Every step of the line can be done by the player or by a hired person, who may have two jobs.
 
 ## Testing

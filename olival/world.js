@@ -1,12 +1,12 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.min.js?v=70";
-import * as D from "./models.js?v=70";
-import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, HOLD, holdAt, wallAt, wallFoot, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad } from "./map.js?v=70";
-import { RIDE, HOUSES, KID, KG } from "./sim.js?v=70";
-import * as M from "./people.js?v=70";
-import { donkey, trot } from "./donkey.js?v=70";
-import { Room, ROOMS } from "./rooms.js?v=70";
-import { BigTree, farTree, N, U } from "./bigtree.js?v=70";
+import * as T from "./three.min.js?v=71";
+import * as D from "./models.js?v=71";
+import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, HOLD, holdAt, wallAt, wallFoot, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad } from "./map.js?v=71";
+import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=71";
+import * as M from "./people.js?v=71";
+import { donkey, trot } from "./donkey.js?v=71";
+import { Room, ROOMS } from "./rooms.js?v=71";
+import { BigTree, farTree, N, U } from "./bigtree.js?v=71";
 const PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = 600; /* olives drawn on a full tree: far away, and within the render distance */
 export const SIGHT = [12, 28, 60, 1e4];
@@ -476,10 +476,14 @@ export class World {
   knock(n) { const b = this.big; if (n > 0 && U.gripA.value > 0 && this.only === undefined) { const l = b.o.filter(o => !o.st && o.limb === U.grip.value).slice(0, n); for (const o of l) b.loose(o, .7); n -= l.length; if (n < 1) return; } const on = b.o.map((o, k) => k).filter(k => b.o[k].st === 0); if (!on.length || n < 1) return; const c = b.home[on[Math.floor(Math.random() * on.length)]], l = on.sort((x, y) => b.home[x].distanceTo(c) - b.home[y].distanceTo(c)).slice(0, n); U.hit.value.copy(b.world(l[0])); U.hitT.value = 0; U.power.value = .9; for (const k of l) b.loose(b.o[k]); }
   shown(t) { return Math.round(P * clamp(t.kg / KG, 0, 1)); }
   /* giestas on every place that was never worked, a stake with a ribbon where you can plant. While somebody hacks at one it shakes and gets smaller */
+  /* the places where your people swing the hoe right now, how much is gone, and how it shakes after a blow */
+  cutting() {
+    const m = new Map(), c = this.cam.position; for (const w of this.sim.s.workers) if (w.st === "hoe" && w.spot >= 0) { const k = clamp(1 - w.t / HOE, 0, .9999) * 4 + .26, n = Math.floor(k), a = (k - n) * HOE / 4; m.set(w.spot, { k: n / 4, w: n && a < .8 && Math.hypot(w.x - c.x, w.z - c.z) < 40 ? Math.sin(a * 30) * Math.exp(-a * 6) : 0 }); } return m;
+  }
   broom() {
-    const s = this.sim.s, sig = s.terr.length + "|" + Object.keys(s.trees).join() + "|" + Object.keys(s.clear || {}).join() + "|" + (this.cut ? this.cut.i + this.cut.k.toFixed(3) + this.cut.w.toFixed(2) : ""); if (sig === this.broomed) return; this.broomed = sig;
+    const cuts = this.cutting(), s = this.sim.s, sig = s.terr.length + "|" + Object.keys(s.trees).join() + "|" + Object.keys(s.clear || {}).join() + "|" + (this.cut ? this.cut.i + this.cut.k.toFixed(3) + this.cut.w.toFixed(2) : "") + [...cuts].map(c => c[0] + ":" + c[1].k + c[1].w.toFixed(2)).join(); if (sig === this.broomed) return; this.broomed = sig;
     if (!this.gi) { const g = D.giesta(), st = D.stake(), mk = (a, m) => { const q = new T.InstancedMesh(a, m, SLOTS * 3); q.frustumCulled = false; this.scene.add(q); return q; }; this.gi = mk(g, D.toon); this.gi.castShadow = this.gi.receiveShadow = true; this.st = [mk(st, D.toon), mk(D.hull(st, .016), D.ink)]; this.st[0].castShadow = true; }
-    const O = this.O; let n = 0, m = 0; for (let i = 0; i < SLOTS; i++) { if (s.trees[i]) continue; const q = this.slots[i], own = s.terr.includes(q.k), c = this.cut && this.cut.i === i ? this.cut : null;
+    const O = this.O; let n = 0, m = 0; for (let i = 0; i < SLOTS; i++) { if (s.trees[i]) continue; const q = this.slots[i], own = s.terr.includes(q.k), c = this.cut && this.cut.i === i ? this.cut : cuts.get(i) || null;
       if (!(s.clear && s.clear[i])) for (let j = 0; j < (own ? 3 : 1); j++) { const a = q.ry + j * 2.1, r = j ? .75 : .1, x = q.x + Math.cos(a) * r, z = q.z + Math.sin(a) * r, f = c ? clamp(1 - (c.k * 3 - j) , 0, 1) : 1; if (f <= 0) continue; O.position.set(x, height(x, z) - .04, z); O.rotation.set(c ? c.w * .16 : 0, a * 3, c ? (1 - f) * 1.1 + c.w * .1 : 0); O.scale.setScalar((own ? .72 : 1.05) * (1 + h2(i, 310 + j) * .5) * (.35 + .65 * f)); O.updateMatrix(); this.gi.setMatrixAt(n++, O.matrix); }
       if (own) { const x = q.x + 1.25, z = q.z + .7; O.position.set(x, height(x, z) - .03, z); O.rotation.set(.04, q.ry, -.05); O.scale.setScalar(1); O.updateMatrix(); for (const e of this.st) e.setMatrixAt(m, O.matrix); m++; } }
     this.gi.count = n; for (const e of this.st) e.count = m; for (const e of [this.gi, ...this.st]) e.instanceMatrix.needsUpdate = true;
@@ -631,15 +635,17 @@ export class World {
         else { const h = M.beat(o, t, move ? .3 : ((1 - w.t) + .76) % 1, legs); this.held(o, prop = "pole", D.pole, h); p = h.p; } }
       else if (w.st === "gather" && w.t > 0) p = move && sp > 1 ? M.walk(o, sp) : M.haul(o, t, net ? net.heave : t);
       else if (w.st === "gather") { /* handful after handful, first one bucket, then the other */ prop = "pair"; const g = this.prop(o, prop, this.fillmaker), far = w.load > 10, f = (u.sc = (u.sc || 0) + go * .52) % 1, h = M.fill(o, t, f, far), l = g.children[2]; this.load(g, w.load / 20); p = h.p; l.visible = h.held; l.position.set((u.hands[0].x + u.hands[1].x) / 2, (u.hands[0].y + u.hands[1].y) / 2 + .03, (u.hands[0].z + u.hands[1].z) / 2 + .04); if (h.pour && run && (u.sp = !u.sp)) { const v = new T.Vector3(l.position.x, l.position.y - .02, l.position.z); o.localToWorld(v); this.spill(v, 0, 0, y + .12 + .3 * clamp(w.load / 10 - (far ? 1 : 0), 0, 1), tree ? tree.r : .8, 3); } }
+      else if (w.st === "hoe" || w.st === "dig" && w.t > SOIL) { const k = w.st === "hoe" ? (1 - w.t / HOE) * 4 : (1 - (w.t - SOIL) / (DIG - SOIL)) * 3, h = M.chop(o, t, clamp(k, 0, 3.999) % 1); this.held(o, prop = "hoe", D.hoe, h); p = h.p; }
+      else if (w.st === "dig") p = M.scoop(o, t);
       else if (w.st === "drop") { const h = M.tip(o, clamp(1 - w.t / 2.6, 0, 1)); prop = "tip"; this.tipped(o, h, w.load > 0 ? clamp(w.load / 20, .1, 1) : 0); p = h.p; if (w.load > 0 && w.t < 1.9 && run && (u.sp = !u.sp)) { const v = new T.Vector3(h.x, h.y - .1, h.z + .34); o.localToWorld(v); this.spill(v, Math.sin(o.rotation.y) * .8, Math.cos(o.rotation.y) * .8, y + (w.into ? .85 : .4), w.ripe || .8, 3); } }
       else if (w.st === "nap") { flat = true; prop = ""; p = M.stand(t * .5, o, 0); p[10] = -.12; p[11] = 1.2; p[12] = .16; p[13] = .12; p[14] = 1.16; p[15] = .17; p[9] = .3; }
       else if (w.job === "carry" && w.load > .5) { prop = "yoke"; const g = this.prop(o, prop, D.yoke); g.position.set(0, 1.52 + (u.p[1] - .93), -.02); g.rotation.z = Math.sin(u.step * 6.283) * .05; g.userData.b.forEach((b, i) => { b.visible = w.load > i * 10 + .5; b.rotation.x = Math.sin(u.step * 12.566 + i) * (move ? .1 : .02); b.position.y = -.95 + (move ? Math.sin(u.step * 12.566 + i) * .03 : 0); }); p = M.yoke(o, sp); }
       else if (w.load > .5) { prop = "hands"; this.pails(o, w.load / 20, move); p = M.buckets(o, sp); }
       else if (w.st === "cheer") p = M.cheer(o, t); else if (w.st === "work") p = w.job === "sell" ? M.sell(o, t) : w.job === "press" && !s.press[this.sim.pressAt.k].on ? M.stand(t, o) : M.toil(o, t);
-      else if (move) { p = M.walk(o, sp); if (w.job === "pick" && w.k >= 0) { prop = this.sim.combed(w) ? "shaker" : "pole"; const h = { b: W.set(.33, .7, -.35), d: (this.sd || (this.sd = new T.Vector3())).set(.02, .8, .62).normalize() }; this.held(o, prop, prop === "pole" ? D.pole : () => { const g = D.shaker(1.25); g.userData.reach(3); return g; }, h); p[13] = .34; p[14] = 1.2; p[15] = .06; } }
+      else if (move) { p = M.walk(o, sp); if ((w.job === "pick" || w.job === "plant") && w.k >= 0) { prop = w.job === "plant" ? "hoe" : this.sim.combed(w) ? "shaker" : "pole"; const h = { b: W.set(.33, .7, -.35), d: (this.sd || (this.sd = new T.Vector3())).set(.02, .8, .62).normalize() }; this.held(o, prop, prop === "hoe" ? D.hoe : prop === "pole" ? D.pole : () => { const g = D.shaker(1.25); g.userData.reach(3); return g; }, h); p[13] = .34; p[14] = 1.2; p[15] = .06; } }
       else p = M.stand(t, o);
       /* whoever talks with you stops and looks at you */
-      if (this.sim.talking === w.id && !ride && !flat) { if (!move && !bike && prop !== "pair") { p = prop === "hands" || prop === "yoke" ? p : M.talk(o, t); if (prop === "pole" || prop === "shaker" || prop === "tip") prop = ""; } ang = w.look === undefined ? ang : w.look; }
+      if (this.sim.talking === w.id && !ride && !flat) { if (!move && !bike && prop !== "pair") { p = prop === "hands" || prop === "yoke" ? p : M.talk(o, t); if (prop === "pole" || prop === "hoe" || prop === "shaker" || prop === "tip") prop = ""; } ang = w.look === undefined ? ang : w.look; }
       if (!prop || prop === "bike") this.prop(o, prop, D.bicycle); u.nap = w.st === "nap"; M.pose(o, p, E); let da = ang - o.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da)); o.rotation.set(flat ? -1.5 : 0, flat ? ang : o.rotation.y + da * Math.min(1, dt * (6 + 4 * run)), 0); if (flat) o.rotation.order = "YXZ"; o.position.set(x, y + (flat ? .22 : 0), z);
       if (net) { if ((w.st === "net" && net.clock < .75) || (w.st === "gather" && w.t > 0)) net.grab(o); if (w.st === "gather" && w.t <= 0) { net.mesh.visible = tree.net > .2; } else net.mesh.visible = true; if (!(this.big && this.big.i === w.tree)) for (let j = 0, c = this.eye || this.only !== undefined ? Math.min(170, Math.round(tree.net / KG * 170)) : Math.min(70, Math.round(tree.net / KG * 70)); j < c && ln < 1390; j++) { const O = this.O, e = net.olive(.1 + .8 * h2(j, 41), .05 + .75 * h2(j, 42), W); O.position.set(e.x, e.y + .06, e.z); O.rotation.set(1.4, 0, j); O.scale.setScalar(this.eye || this.only !== undefined ? .6 : 1.3); O.updateMatrix(); this.lay.setMatrixAt(ln, O.matrix); this.lay.setColorAt(ln, this.tint(tree.r, j)); ln++; } }
     }

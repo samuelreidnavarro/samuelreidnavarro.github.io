@@ -1,11 +1,11 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.min.js?v=70";
-import * as M from "./people.js?v=70";
-import * as D from "./models.js?v=70";
-import { keepers } from "./npc.js?v=70";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, HOLD, holdAt, wallAt, wallFoot } from "./map.js?v=70";
-import { JOBS, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=70";
+import * as T from "./three.min.js?v=71";
+import * as M from "./people.js?v=71";
+import * as D from "./models.js?v=71";
+import { keepers } from "./npc.js?v=71";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, HOLD, holdAt, wallAt, wallFoot } from "./map.js?v=71";
+import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=71";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -346,23 +346,23 @@ export function walker(c) {
     if (k === "seek") return `${w.about} Looking for work, yes. ${eur(w.wage, 0)} a day.`; if (k === "folk") return w.st === "leave" && w.has ? "I just bought some. My kitchen smells of it already." : pick(STRANGER); if (k === "kid") return S.kidAge(w) < 5 ? "…" : pick(["Catch me!", "When can I help?", "The donkey bit my hat."]);
     const m = S.mood(w); if (m < .42) return pick(SOUR); if (m > .85 && Math.random() < .6) return pick(GLAD); return pick(HELLO[w.name] || HELLO[w.kid ? "kid" : w.kind] || HELLO.local);
   }
-  /* the five jobs of the line, always in this order */
-  const LINE = ["pick", "carry", "drive", "sell", "press"], DO = { pick: "Pick", carry: "Carry", drive: "Drive", sell: "Sell", press: "Press" }, DOING = { pick: "Picking", carry: "Carrying", drive: "Driving", sell: "Selling", press: "Pressing", lead: "Cheering", office: "Managing" };
+  /* the jobs of the line, always in the order of LINE */
+  const DO = { pick: "Pick", carry: "Carry", drive: "Drive", sell: "Sell", press: "Press", plant: "Plant" }, DOING = { pick: "Picking", carry: "Carrying", drive: "Driving", sell: "Selling", press: "Pressing", plant: "Planting", lead: "Cheering", office: "Managing" };
   const heads = n => `<small>${n ? n + (n === 1 ? " person" : " people") : "nobody"}</small>`;
   const dots = (w, j) => `<i>${"●".repeat(Math.round(w.skill[JOBS[j].skill]))}${"○".repeat(5 - Math.round(w.skill[JOBS[j].skill]))}</i>`;
   function options() {
     const { w, k, step } = talk; if (k === "npc") return K.options(talk); if (k === "ride") return K.ride(talk); if (k === "home") return K.home(); if (k === "mirror") { const v = S.s.look || (S.s.look = {}), N = { hat: "Hat or hair", shirt: "Colour of the shirt", cut: "Kind of shirt", pant: "Trousers", hair: "Colour of the hair", skin: "Skin", face: "Beard" }; return [...Object.keys(N).map(q => { const n = M.WEAR[q].length || M.WEAR[q]; return [`${N[q]} <i>${(v[q] || 0) + 1} of ${n}</i>`, () => { v[q] = ((v[q] || 0) + 1) % n; M.dress(body, v); play("up"); }]; }), ["Done.", bye]]; }
-    if (k === "seek") { const no = S.why(w); return [...LINE.map(j => [`${DO[j]}${dots(w, j)}${heads(S.crew(j).first)}`, () => take(j), !!no, "a", ""]), ...LINE.map(j => [`${DO[j]}${heads(S.crew(j).also)}`, () => {}, true, "b", ""]), ["Not today.", bye]]; }
+    if (k === "seek") { const no = S.why(w); return [...LINE.map(j => [`${DO[j]}${dots(w, j)}${heads(S.crew(j).first)}`, () => take(j), !!no, "a", ""]), ...LINE.map(j => [`${DO[j]}${heads(S.crew(j).also)}`, () => {}, true, "b", ""]), ["Auto <i>finds work alone</i>", () => take("auto"), !!no, "h", ""], ["Not today.", bye]]; }
     if (k === "folk") return [...(w.st === "stroll" || w.st === "leave" && !w.has ? [["Come and try my oil.", () => { if (w.st === "leave") { w.st = "come"; w.called = 1; } else S.call(w.id); say2(pick(["Why not?", "Only a small bottle, then.", "If it is as good as they say."])); }]] : []), ["Good day.", bye]]; if (k === "kid") return [["Play nicely.", bye]];
     if (step === "gone") return [["Goodbye.", bye]];
     const rd = !talk.call && w.st === "drive" && S.s.rides.find(r => r.id === w.ride);
     const one = S.first(w), lead = JOBS[one].kid, soon = () => { talk.step = ""; }, r2 = "talk-red";
     /* always the same buttons in the same places: first job, second job, what you say, goodbye. What only sometimes makes sense stands above them. */
-    const first = j => { if (j === one) return say2(`${DOING[j]} is what I do, boss.`); S.setJob(w.id, j); say2(j === "drive" && !S.has(w, "drive") ? "All right. " + S.idleWhy(w) : pick(["Good, a change.", "All right, I will do that.", "If you think I can."])); };
+    const first = j => { if (j === one && !w.auto) return say2(`${DOING[j]} is what I do, boss.`); S.setJob(w.id, j); say2(j === "drive" && !S.has(w, "drive") ? "All right. " + S.idleWhy(w) : pick(["Good, a change.", "All right, I will do that.", "If you think I can."])); };
     const second = j => { if (j === w.also) { S.setAlso(w.id, ""); return say2("Good. One thing at a time."); } S.setAlso(w.id, j); say2(`${DOING[one]} first, then ${DOING[j].toLowerCase()}. ${j === "drive" ? "When there are olives in the crates, I bring them away." : "I will remember."}`); };
     return [
-      ...LINE.map(j => [`${DO[j]}${dots(w, j)}${heads(S.crew(j).first)}`, () => first(j), false, "a", j === one ? "on" : ""]),
-      ...LINE.map(j => [`${DO[j]}${heads(S.crew(j).also)}`, () => second(j), lead || j === one, "b", j === w.also ? "on" : ""]),
+      ...LINE.map(j => [`${DO[j]}${dots(w, j)}${heads(S.crew(j).first)}`, () => first(j), false, "a", j === one && !w.auto ? "on" : ""]),
+      ...LINE.map(j => [`${DO[j]}${heads(S.crew(j).also)}`, () => second(j), lead || !!w.auto || j === one, "b", j === w.also ? "on" : ""]),
       ...(step === "fire" ? [["Yes. Take your things.", () => { const n = w.name; S.fire(w.id); play("knock"); talk.step = "gone"; talk.txt = pick(GONE); say(`${n} no longer works for you. The others saw it.`); }, false, "x", r2], ["No, stay.", () => { soon(); talk.txt = "You scared me."; }, false, "x"]] : [
         ...(!talk.call && w.job === "press" && ["work", "tocar", "tohop"].includes(w.st) ? K.helper(talk) : []),
         ...(rd ? [[`I will take ${the(rd)} from here.`, () => { bye(); mount(rd); }]] : []),
@@ -370,21 +370,22 @@ export function walker(c) {
         ...(w.job === "pick" && w.any !== S.day ? [["Pick olives now, ripe or not.", () => { w.any = S.day; if (w.st === "idle") w.t = 0; const t = S.find(w); say2(t ? "If you say so. I am on my way." : S.hour > S.stop - .3 || S.hour < S.start ? "Now? The working day is over, boss. You can make it longer in the notebook." : "There is nothing on the trees, boss."); }]] : [])].map(o => [o[0], o[1], o[2], "x"])),
       ["Well done.", () => { const r = S.thank(w.id); say2(pick(r === "again" ? ENOUGH : THANKS)); play("award"); }, false, "c"],
       ["Work harder!", () => { const r = S.harder(w.id); say2(pick(r === "again" ? AGAIN : r === "angry" ? ANGRY : PUSHED)); play("knock"); }, false, "c"],
-      ...(w.kid ? ["lead", "office"].map(j => [j === "lead" ? "Cheer the others" : "Manage the farm", () => first(j), false, "c", j === one ? "on" : ""]) : [
+      ...(w.kid ? ["lead", "office"].map(j => [j === "lead" ? "Cheer the others" : "Manage the farm", () => first(j), false, "c", j === one && !w.auto ? "on" : ""]) : [
         ["A raise <i>€2 a day</i>", () => { S.raise(w.id); say2(pick(RICHER)); play("sell"); }, false, "c"],
         [talk.call ? "Let go <i>face to face</i>" : "Let go", () => { talk.step = "fire"; talk.txt = S.mood(w) > .6 ? "Me? But I like it here." : "Are you serious?"; }, w.kind === "family" || step === "fire" || !!talk.call, "c"]]),
+      ["Auto <i>finds work alone</i>", () => { if (w.auto) { S.setJob(w.id, w.job); return say2(`Then I stay with this: ${DOING[w.job].toLowerCase()}.`); } S.setAuto(w.id); say2("Good. I look for what the farm needs most, and do that."); }, false, "h", w.auto ? "on" : ""],
       [talk.call ? "Hang up" : "Carry on.", () => bye()]
     ];
   }
   const say2 = t => { if (talk) { talk.txt = t; talk.step = ""; } };
-  function take(j) { const q = S.hire(talk.w.id, j); if (!q) return say2("Something is in the way."); play("buy"); talk = { w: q, k: "worker", step: "", fresh: 1, txt: pick(["Then I start right away.", "You will see, I am worth it.", "Good. Where are the nets?"]) }; S.talking = q.id; say(`${q.name} works for you now and ${JOBS[j].name.toLowerCase()}.`); }
+  function take(j) { const q = S.hire(talk.w.id, j); if (!q) return say2("Something is in the way."); play("buy"); talk = { w: q, k: "worker", step: "", fresh: 1, txt: pick(["Then I start right away.", "You will see, I am worth it.", "Good. Where are the nets?"]) }; S.talking = q.id; say(`${q.name} works for you now and ${q.auto ? "looks for work alone" : JOBS[j].name.toLowerCase()}.`); }
   function choose(i) { if (!talk) return; const o = talk.o[i]; if (!o || o[2]) return; const t = talk; o[1](); if (talk === t || talk) draw(); }
   function draw() {
     const el = $("talk"); if (!talk) { el.hidden = true; return; } const { w, k, step } = talk; if (talk.txt !== talk.told) { talk.told = talk.txt; S.saying = performance.now() + clamp(talk.txt.length * 62, 700, 4500); } talk.o = options(); const known = k === "worker" || k === "seek" || (k === "npc" && w.id !== "own"), mine = k === "worker" && step !== "gone", m = mine ? S.mood(w) : 0;
     /* the last option is always the way out and always lies at the bottom; everything is measured from the bottom, so a long answer never moves a button */
     const low = {}, last = talk.o.length - 1; talk.o.forEach((o, i) => { if (i < last) (low[o[3] || ""] = low[o[3] || ""] || []).push(i); });
     const btn = (i, cls = "") => { const o = talk.o[i]; return `<button data-t="${i}" class="${cls} ${o[4] || ""}" ${o[4] === "on" ? 'aria-pressed="true"' : ""} ${o[2] ? "disabled" : ""}>${touch || i > 9 ? "" : `<kbd>${(i + 1) % 10}</kbd>`}<span>${o[0]}</span></button>`; }, row = (g, cls) => low[g] ? `<div class="${cls}">${low[g].map(i => btn(i)).join("")}</div>` : "";
-    el.classList.toggle("work", !!low.a); el.innerHTML = `<div class="top"><header>${known ? `<img class="pic" src="${face(w)}" alt="">` : ""}<div><b>${esc(k === "folk" ? "Somebody from the village" : w.name)}</b><span>${mine ? `${talk.call ? "On the phone. " : ""}<u id="tdo">${doing(w)}</u> ${w.kid ? "Your child" : `${eur(S.wage(w))} a day`}, ${moodWord(m)}${w.push > S.s.t ? ", hurrying" : ""}.` : k === "seek" ? `${FOLK[w.kind].name}, ${w.age}` : k === "kid" ? S.kidAge(w) + " years old" : k === "npc" ? K.sub(w.room) : k === "ride" ? RIDE[w.r.kind].name : ""}</span>${mine ? `<i class="bar ${m < .42 ? "out" : ""}"><u style="width:${m * 100}%"></u></i>` : ""}</div><button class="x" data-t="x" aria-label="Close">×</button></header><p>${esc(talk.txt)}</p>${low.a ? `${row("x", "opts")}</div><div class="fix">${row("c", "opts say")}<div class="jobs"><h4>${k === "seek" ? S.why(w) || `Hire them. First job${FOLK[w.kind].fee ? ` <i>${eur(FOLK[w.kind].fee, 0)} to start</i>` : ""}` : "First job"}</h4>${row("a", "five")}<h4>Second job <i>${k === "seek" ? "once they work for you" : w.also ? "tap again for none" : "when the first is done"}</i></h4>${row("b", "five")}</div>` : `${row("", "opts")}</div><div class="fix">`}${btn(talk.o.length - 1, "leave")}</div>`; el.hidden = false; document.body.classList.add("talking"); talk.top = el.offsetTop; talk.left = getComputedStyle(el).transform === "none" ? el.offsetLeft : 0; if (seen !== talk.w) { seen = talk.w; el.firstChild.scrollTop = 0; }
+    el.classList.toggle("work", !!low.a); el.innerHTML = `<div class="top"><header>${known ? `<img class="pic" src="${face(w)}" alt="">` : ""}<div><b>${esc(k === "folk" ? "Somebody from the village" : w.name)}</b><span>${mine ? `${talk.call ? "On the phone. " : ""}<u id="tdo">${doing(w)}</u> ${w.kid ? "Your child" : `${eur(S.wage(w))} a day`}, ${moodWord(m)}${w.push > S.s.t ? ", hurrying" : ""}.` : k === "seek" ? `${FOLK[w.kind].name}, ${w.age}` : k === "kid" ? S.kidAge(w) + " years old" : k === "npc" ? K.sub(w.room) : k === "ride" ? RIDE[w.r.kind].name : ""}</span>${mine ? `<i class="bar ${m < .42 ? "out" : ""}"><u style="width:${m * 100}%"></u></i>` : ""}</div><button class="x" data-t="x" aria-label="Close">×</button></header><p>${esc(talk.txt)}</p>${low.a ? `${row("x", "opts")}</div><div class="fix">${row("c", "opts say")}<div class="jobs"><div class="jh"><h4>${k === "seek" ? S.why(w) || `Hire them. First job${FOLK[w.kind].fee ? ` <i>${eur(FOLK[w.kind].fee, 0)} to start</i>` : ""}` : "First job"}</h4>${low.h ? btn(low.h[0], "auto") : ""}</div>${row("a", "five")}<h4>Second job <i>${k === "seek" ? "once they work for you" : w.auto ? "not needed with Auto" : w.also ? "tap again for none" : "when the first is done"}</i></h4>${row("b", "five")}</div>` : `${row("", "opts")}</div><div class="fix">`}${btn(talk.o.length - 1, "leave")}</div>`; el.hidden = false; document.body.classList.add("talking"); talk.top = el.offsetTop; talk.left = getComputedStyle(el).transform === "none" ? el.offsetLeft : 0; if (seen !== talk.w) { seen = talk.w; el.firstChild.scrollTop = 0; }
   }
   let seen = null; $("talk").addEventListener("click", e => { const b = e.target.closest("[data-t]"); if (!b) return; if (b.dataset.t === "x") bye(true); else choose(+b.dataset.t); });
 

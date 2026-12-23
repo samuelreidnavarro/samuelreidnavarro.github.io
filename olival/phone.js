@@ -1,26 +1,26 @@
 /* Olival: the cell phone. With it you call people, share out the work and see your vehicles from wherever you are.
    Calling somebody opens the same talk as standing in front of them (walk.js), so every button lies in its usual place. */
-import { JOBS, RIDE } from "./sim.js?v=70";
+import { JOBS, LINE, RIDE } from "./sim.js?v=71";
 
-const LINE = ["pick", "carry", "drive", "sell", "press"], TABS = { crew: "People", jobs: "Jobs", farm: "Vehicles" };
+const TABS = { crew: "People", jobs: "Jobs", farm: "Vehicles" };
 export function phone(c) {
   const { S, $, play, face, ridePic, doing, riding, esc, call, hhmm, blocked } = c, el = $("phone"), btn = $("pb"), badge = btn.querySelector("b");
   let open = false, tab = "crew", job = "pick", second = 0, shown = "", down = false;
   const crew = () => S.s.workers.filter(w => w.name !== "You"), waits = w => S.waits(w);
   const dots = (w, j) => { const n = Math.round(w.skill[JOBS[j].skill]); return `<i class="dots">${"●".repeat(n)}${"○".repeat(5 - n)}</i>`; };
-  const does = w => `${JOBS[S.first(w)].name}${w.also ? `<small>then ${JOBS[w.also].name.toLowerCase()}</small>` : ""}`;
+  const does = w => w.auto ? `Auto<small>now ${JOBS[w.job].name.toLowerCase()}</small>` : `${JOBS[S.first(w)].name}${w.also ? `<small>then ${JOBS[w.also].name.toLowerCase()}</small>` : ""}`;
   const PAGE = {
     crew() {
-      const l = crew(), n = l.filter(waits).length;
-      return `<p>${n ? `${n} of ${l.length} ${n === 1 ? "has" : "have"} nothing to do right now.` : "Tap somebody to call them."}</p>` + l.map(w => `<button class="pr" data-p="call:${w.id}"><img src="${face(w)}" alt=""><span><b>${esc(w.name)}</b><small data-now="${w.id}" class="${waits(w) ? "bad" : ""}"></small></span><em>${does(w)}</em></button>`).join("");
+      const l = crew(), n = l.filter(waits).length, idle = l.filter(w => waits(w) && !w.auto && w.st !== "nap").length;
+      return `<p>${n ? `${n} of ${l.length} ${n === 1 ? "has" : "have"} nothing to do right now.` : "Tap somebody to call them."}</p>${idle ? `<button class="btn wide" data-p="find:0">Set ${idle === 1 ? "this one" : `these ${idle}`} to Auto<small>They find useful work alone</small></button>` : ""}` + l.map(w => `<button class="pr" data-p="call:${w.id}"><img src="${face(w)}" alt=""><span><b>${esc(w.name)}</b><small data-now="${w.id}" class="${waits(w) ? "bad" : ""}"></small></span><em>${does(w)}</em></button>`).join("");
     },
     jobs() {
       const l = crew(), first = j => S.crew(j).first, also = j => S.crew(j).also;
-      const room = { drive: `You have ${S.s.rides.length} ${S.s.rides.length === 1 ? "thing" : "things"} to drive.`, sell: `You have ${S.s.market.stalls} ${S.s.market.stalls === 1 ? "stall, for one seller" : "stalls, one seller each"}.`, press: S.s.ownPress ? "At your own press." : "Helps Senhor Albano at the mill." }[job] || "";
-      return `<div class="pj">${LINE.map(j => `<button data-p="job:${j}" class="${j === job ? "on" : ""}" aria-pressed="${j === job}"><b>${first(j)}</b>${JOBS[j].name}</button>`).join("")}</div><div class="seg"><button data-p="kind:0" class="${second ? "" : "on"}">First job</button><button data-p="kind:1" class="${second ? "on" : ""}">Second job</button></div>
-        <p>${second ? `${also(job)} ${also(job) === 1 ? "person does" : "people do"} this when their first job is done. Tap to add or remove.` : `Tap somebody to make this their first job. ${room}`}</p>` + l.map(w => {
-          const one = S.first(w), on = second ? w.also === job : one === job, no = second && (one === job || JOBS[one].kid);
-          return `<button class="pr ${on ? "on" : ""}" data-p="give:${w.id}" aria-pressed="${on}" ${no ? "disabled" : ""}><img src="${face(w)}" alt=""><span><b>${esc(w.name)}</b><small>${dots(w, job)}</small></span><em>${does(w)}</em></button>`;
+      const room = { drive: `You have ${S.s.rides.length} ${S.s.rides.length === 1 ? "thing" : "things"} to drive.`, sell: `You have ${S.s.market.stalls} ${S.s.market.stalls === 1 ? "stall, for one seller" : "stalls, one seller each"}.`, plant: `${S.places0()} free ${S.places0() === 1 ? "place" : "places"} on your terraces.`, press: S.s.ownPress ? "At your own press." : "Helps Senhor Albano at the mill." }[job] || "";
+      return `<div class="pj">${LINE.map(j => `<button data-p="job:${j}" class="${j === job ? "on" : ""}" aria-pressed="${j === job}"><b>${first(j)}</b>${JOBS[j].name}</button>`).join("")}<button data-p="job:auto" class="two ${job === "auto" ? "on" : ""}" aria-pressed="${job === "auto"}"><b>${first("auto")}</b>Auto</button></div><div class="seg"><button data-p="kind:0" class="${second ? "" : "on"}">First job</button><button data-p="kind:1" ${job === "auto" ? "disabled" : ""} class="${second ? "on" : ""}">Second job</button></div>
+        <p>${second ? `${also(job)} ${also(job) === 1 ? "person does" : "people do"} this when their first job is done. Tap to add or remove.` : job === "auto" ? "Whoever is on Auto finds the most useful work alone. Tap to add or remove." : `Tap somebody to make this their first job. ${room}`}</p>` + l.map(w => {
+          const one = S.first(w), on = job === "auto" ? !!w.auto : second ? w.also === job : one === job && !w.auto, no = second && (w.auto || one === job || JOBS[one].kid);
+          return `<button class="pr ${on ? "on" : ""}" data-p="give:${w.id}" aria-pressed="${on}" ${no ? "disabled" : ""}><img src="${face(w)}" alt=""><span><b>${esc(w.name)}</b><small>${job === "auto" ? `<u data-now="${w.id}"></u>` : dots(w, job)}</small></span><em>${does(w)}</em></button>`;
         }).join("");
     },
     farm() {
@@ -46,9 +46,10 @@ export function phone(c) {
     if (on && (!S.s.phone || blocked())) return; if (on === open) return; open = on; down = false; shown = ""; el.hidden = !on; document.body.classList.toggle("phoning", on); if (on) { c.opened(); draw(true); }
   }
   const DO = {
-    off: () => show(false), tab: k => { tab = k; draw(true); }, job: j => { job = j; draw(); }, kind: k => { second = +k; draw(); },
+    off: () => show(false), tab: k => { tab = k; draw(true); }, job: j => { job = j; if (j === "auto") second = 0; draw(); }, kind: k => { second = +k; draw(); },
     call: id => { show(false); play("ring"); call(+id); },
-    give: id => { const w = S.s.workers.find(w => w.id === +id); if (!w) return; if (second) S.setAlso(w.id, w.also === job ? "" : job); else if (S.first(w) !== job) S.setJob(w.id, job); else return; play("up"); draw(); },
+    give: id => { const w = S.s.workers.find(w => w.id === +id); if (!w) return; if (job === "auto") S.setJob(w.id, w.auto ? w.job : "auto"); else if (second) S.setAlso(w.id, w.also === job ? "" : job); else if (w.auto || S.first(w) !== job) S.setJob(w.id, job); else return; play("up"); draw(); },
+    find: () => { for (const w of crew()) if (waits(w) && w.st !== "nap") S.setAuto(w.id); play("up"); draw(); },
     keep: id => { const r = S.s.rides.find(r => r.id === +id); if (r && r.by <= 0 && r.by !== -7) { r.lock = 1; r.mine = 1; play("up"); draw(); } },
     share: id => { const r = S.s.rides.find(r => r.id === +id); if (r && r.by <= 0 && S.shareRide(r)) { play("up"); draw(); } }
   };
