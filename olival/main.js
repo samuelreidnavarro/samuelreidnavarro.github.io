@@ -1,16 +1,16 @@
 /* Olival: the clock, the fingers and the panels. The farm is in sim.js, the picture in world.js. */
-import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB, STAMINA, BOT } from "./sim.js?v=71";
-import { World, GFX_PRESETS } from "./world.js?v=71";
-import { TER, PLACE, STOP, VIL, level, slot, height, riverAt, inCity, inWest, along, onRoad, LANE } from "./map.js?v=71";
-import { U } from "./bigtree.js?v=71";
-import * as M from "./people.js?v=71";
-import { donkey } from "./donkey.js?v=71";
-import * as D from "./models.js?v=71";
-import * as T from "./three.min.js?v=71";
-import { walker, moodWord } from "./walk.js?v=71";
-import { chart, NAMES } from "./chart.js?v=71";
-import { phone } from "./phone.js?v=71";
-import { pressing, selling } from "./games.js?v=71";
+import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB, STAMINA, BOT } from "./sim.js?v=72";
+import { World, GFX_PRESETS } from "./world.js?v=72";
+import { TER, PLACE, STOP, VIL, level, slot, height, riverAt, inCity, inWest, along, onRoad, LANE } from "./map.js?v=72";
+import { U } from "./bigtree.js?v=72";
+import * as M from "./people.js?v=72";
+import { donkey } from "./donkey.js?v=72";
+import * as D from "./models.js?v=72";
+import * as T from "./three.min.js?v=72";
+import { walker, moodWord } from "./walk.js?v=72";
+import { chart, NAMES } from "./chart.js?v=72";
+import { phone } from "./phone.js?v=72";
+import { pressing, selling } from "./games.js?v=72";
 
 const $ = id => document.getElementById(id), KEY = "olival:save", eur = (x, d) => { const a = Math.abs(x), n = d === undefined ? (a < 100 ? 2 : 0) : d; return (x < 0 ? "−" : "") + "€" + a.toLocaleString("en", { minimumFractionDigits: n, maximumFractionDigits: n }); }, kg = x => Math.round(x) + " kg", li = x => (x < 10 ? x.toFixed(1) : Math.round(x)) + " L", pc = x => Math.round(x * 100) + "%", esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
 const S = new Sim(); try { const t = localStorage.getItem(KEY); if (t) S.load(t); } catch (e) { /* start again */ }
@@ -67,7 +67,7 @@ const PANEL = {
     const s = S.s, g = W.gfx, k = s.set.sight === undefined ? (W.small ? 0 : 1) : s.set.sight;
     const seg = (key, opts, cur) => `<div class="seg">${opts.map((n, i) => `<button data-a="gfx:${key}:${i}" class="${i === cur ? "on" : ""}">${n}</button>`).join("")}</div>`;
     const match = Object.keys(GFX_PRESETS).find(p => Object.keys(GFX_PRESETS[p]).every(q => GFX_PRESETS[p][q] === g[q])) || "";
-    return `<h3>Quality preset</h3><div class="seg">${[["low", "Low"], ["med", "Medium"], ["high", "High"], ["ultra", "Ultra"]].map(([id, n]) => `<button data-a="preset:${id}" class="${match === id ? "on" : ""}">${n}</button>`).join("")}</div><p class="q">Adjusts resolution, shadow sharpness, foliage, view distance, and cel effects together. Saved automatically.</p>
+    return `<h3>How you walk</h3><div class="seg">${[["stick", "Stick"], ["tap", "Tap to walk"]].map(([id, n]) => `<button data-a="control:${id}" class="${(walk.me.tap ? "tap" : "stick") === id ? "on" : ""}">${n}</button>`).join("")}</div><p class="q">${walk.me.tap ? "Tap a place to walk there, tap twice to run. Tap somebody or something to go there and use it. Pinch to come closer. The camera always looks north. On the map, tap a place to walk all the way." : "Walk with the stick and look around with your finger. The eye button on the screen also changes this."}</p><h3>Quality preset</h3><div class="seg">${[["low", "Low"], ["med", "Medium"], ["high", "High"], ["ultra", "Ultra"]].map(([id, n]) => `<button data-a="preset:${id}" class="${match === id ? "on" : ""}">${n}</button>`).join("")}</div><p class="q">Adjusts resolution, shadow sharpness, foliage, view distance, and cel effects together. Saved automatically.</p>
       <h3>Resolution</h3>${seg("res", ["0.75×", "1×", "1.5×", "Native"], g.res)}<p class="q">Higher values make cel outlines and leaves razor-sharp on Retina and iPad screens.</p>
       <h3>Shadows</h3>${seg("shadow", ["Off", "Medium", "High", "Ultra"], g.shadow)}<p class="q">Real-time shadows cast globally from the moving sun by day and the moon at night.</p>
       <h3>Cel shading</h3>${seg("cel", ["Crisp 3-band", "Soft 4-band"], g.cel)}
@@ -136,7 +136,7 @@ let way = null, find = null; const mark = p => { way = p; find = null; };
 /* ---- buttons ---- */
 let sure = 0; function done(ok, s = "buy") { play(ok ? s : "no"); W.dirty = true; W.beat = 0; ui(true); return ok; }
 const ACT = {
-  call: id => cell.call(+id), tab: k => tab(k), sight: k => { S.s.set.sight = +k; W.dirty = true; ui(true); }, gfx: (k, v) => { W.applyGfx({ [k]: +v }); drawn.sheet = ""; ui(true); play("up"); }, preset: id => { const p = GFX_PRESETS[id]; if (!p) return; W.applyGfx(p); S.s.set.sight = { low: 0, med: 1, high: 2, ultra: 3 }[id]; drawn.sheet = ""; ui(true); play("up"); }, shut: () => tab(""), close: () => pickOut(null), book: k => { bookDay = k; ui(true); }, buypress: () => { if (done(S.buyPress())) { say("Your press stands. You can press there yourself, or let somebody do it."); pickOut(null); map.shoot(); } }, kid: () => done(!!S.haveKid(), "award"),
+  control: k => { walk.mode(k === "tap" ? "tap" : "third"); drawn.sheet = ""; ui(true); play("up"); }, call: id => cell.call(+id), tab: k => tab(k), sight: k => { S.s.set.sight = +k; W.dirty = true; ui(true); }, gfx: (k, v) => { W.applyGfx({ [k]: +v }); drawn.sheet = ""; ui(true); play("up"); }, preset: id => { const p = GFX_PRESETS[id]; if (!p) return; W.applyGfx(p); S.s.set.sight = { low: 0, med: 1, high: 2, ultra: 3 }[id]; drawn.sheet = ""; ui(true); play("up"); }, shut: () => tab(""), close: () => pickOut(null), book: k => { bookDay = k; ui(true); }, buypress: () => { if (done(S.buyPress())) { say("Your press stands. You can press there yourself, or let somebody do it."); pickOut(null); map.shoot(); } }, kid: () => done(!!S.haveKid(), "award"),
   plantat: i => { if (done(S.plant(+i))) { W.shake[i] = 1; play("up"); } }, askfell: () => { if (sel) { sel.ask = 1; pickOut(sel); } }, spare: () => { if (sel) { sel.ask = 0; pickOut(sel); } }, fell: i => { done(S.fell(+i), "branch"); pickOut(null); }, terrace: k => { if (done(S.buyTerrace(+k))) { W.paint(); map.shoot(); pickOut(null); } }, house: k => done(S.buyHouse(k)), extra: k => done(S.extra(k)), see: (t, id) => pickOut({ t, id: +id }), join: (k, i) => { pickOut(null); walk.play(k, i); },
   find: (t, id) => { tab(""); pickOut(null); way = null; find = { t, id: t === "place" ? id : +id }; map.show(true); }, comb: () => { if (done(S.buyComb()) && join) joinUI(); }, speed: n => { speed = +n; ui(true); }, order: () => unfold("order"), goal: () => unfold("goal"), hag: (a, v) => join && join.act && join.act(a, v),
   reset: b => { if (Date.now() - sure > 4000) { sure = Date.now(); say("Press it once more to lose this farm and start again."); return; } localStorage.removeItem(KEY); gone = true; location.reload(); }
@@ -222,7 +222,7 @@ const cell = phone({ S, $, play, face, ridePic, doing, riding, esc, hhmm, call: 
 const goalAt = () => { const g = S.goal(), p = PLACE, s = S.s; if (!g) return null; const pick = s.rides.find(r => r.kind === "pickup"), ride = r => { const o = r && W.rides.get(r.id); return o ? [o.position.x, o.position.z] : p.load; }, inside = k => W.rooms[k].doorAt, by = s.set.press === "miller" ? "mill" : s.set.press, t = best(), oil = Object.keys(s.press).find(k => s.press[k].oil >= 1);
   const freeSlot = () => { let bestS = null, bd = 1e9; for (let i = 0; i < SLOTS; i++) { const q = slot(i); if (!s.trees[i] && s.terr.includes(q.k)) { const d = Math.hypot(q.x - walk.me.x, q.z - walk.me.z); if (d < bd) { bd = d; bestS = [q.x, q.z]; } } } return bestS || p.hall; };
   return { beat: () => { if (!t) return null; const q = slot(t.i); return [q.x, q.z]; }, up: () => s.hands || !s.buckets.length ? [p.load[0] + 3.2, p.load[1] - 2.2] : [s.buckets[0].x, s.buckets[0].z], mill: () => pick && pick.load > 20 && by !== "own" ? inside(by) : ride(pick), pressed: () => inside("mill"), stall: () => s.box || s.rides.some(r => S.bottles(r) >= 1) ? p.market : oil ? inside(oil === "miller" ? "mill" : oil) : inside("mill"), sell: () => p.market, hire: () => p.tavern, plant: freeSlot, carry: () => { const w = s.workers.find(w => w.name !== "You"); return w && w.st !== "home" ? [w.x, w.z] : p.tavern; }, terr: () => p.hall, donkey: () => inside("garage"), phone: () => inside("tools"), super: () => inside("super"), house: () => p.hall, city: () => inside("city"), tractor: () => inside("garage"), forty: freeSlot, kid: () => p.hall, press: () => p.own, all: freeSlot }[g.id]?.() || null; };
-const map = chart({ S, W, $, me: () => ({ x: walk.me.x, z: walk.me.z, a: walk.me.a, yaw: W.look.yaw, ride: walk.me.ride }), mark, free: () => { walk.free(); walk.clear(); }, targets: () => targets() });
+const map = chart({ S, W, $, me: () => ({ x: walk.me.x, z: walk.me.z, a: walk.me.a, yaw: W.look.yaw, ride: walk.me.ride }), mark: p => { mark(p); /* point and click: a tap on the map walks there */ if (p && walk.me.tap && !walk.ride && !walk.talk) { map.show(false); walk.tapper.to(p[0], p[1]); } else if (!p) walk.tapper.stop(); }, free: () => { walk.free(); walk.clear(); }, targets: () => targets() });
 /* where to go. Each one has a colour, and it is the same on its card, on the map and in the valley */
 const GREEN = "#2f9a3f", ORANGE = "#e87b0c", PINK = "#d6318a"; let aims = [], aimsAt = 0; function targets() {
   if (performance.now() < aimsAt) return aims; aimsAt = performance.now() + 120; const l = [], q = S.s.order, g = goalAt(); if (g) l.push({ id: "goal", c: GREEN, x: g[0], z: g[1], name: S.goal().short || "Next step" }); if (q && !q.done) l.push({ id: "order", c: ORANGE, x: q.x, z: q.z, name: q.name });
@@ -245,7 +245,7 @@ function pointers() {
   }
   for (const id of ["goal", "order"]) { const o = l.find(o => o.id === id), h = o ? `${Math.round(o.d)} m` : ""; for (const e of $(id).querySelectorAll("em")) if (e.textContent !== h) e.textContent = h; }
 }
-$("vb").onclick = () => { walk.view(!walk.me.first); $("vb").blur(); }; $("nb").onclick = () => tab(open ? "" : "run");
+$("vb").onclick = () => { walk.next(); $("vb").blur(); }; $("nb").onclick = () => tab(open ? "" : "run");
 const cv = $("view"), pt = new Map(); let pinch = 0, drag = null; const mouse = e => e.pointerType === "mouse";
 const zoom = f => { W.to.d = Math.max(7, Math.min(20, W.to.d * f)); };
 /* around the tree: down is a stroke right there, sliding turns the tree and goes on hitting */
@@ -284,7 +284,7 @@ function olivePop() {
   const t = ti >= 0 ? s.trees[ti] : null;
   if (!t) { if (treePop) treePop.classList.remove("on"); treePopId = -1; return; }
   const q = W.slots[ti], sc = W.scale(t), p = W.screen(q.x, q.y + 3.8 * sc, q.z);
-  if (!p || p[0] < 40 || p[0] > W.w - 40 || p[1] < 70 || p[1] > W.h - 80) { if (treePop) treePop.classList.remove("on"); return; }
+  if (!p || p[0] < 40 || p[0] > W.w - 40 || p[1] < (walk.me.tap && W.w < W.h ? 262 : 70) || p[1] > W.h - 80) { if (treePop) treePop.classList.remove("on"); return; }
   if (!treePop) { treePop = document.createElement("button"); treePop.className = "treepop"; treePop.tabIndex = -1; treePop.onclick = e => { e.stopPropagation(); if (treePopId >= 0) { walk.free(); pickOut({ t: "tree", id: treePopId }); } }; $("tags").append(treePop); }
   treePopId = ti; treePop.style.transform = `translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px) translate(-50%,-100%)`; treePop.classList.add("on");
   const olivesN = Math.round(t.kg / KG * 4200), ripePct = Math.round(t.r * 100), ready = !t.by && t.kg > 4 && t.r >= s.set.ripe / 100, col = t.r < .45 ? "#7e9a38" : t.r < .72 ? "#5e503d" : "#2d2336";

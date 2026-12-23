@@ -1,6 +1,6 @@
 /* Olival: every model, built from simple shapes with a colour on each. Drawn with three flat tones and an ink line. */
-import * as T from "./three.min.js?v=71";
-import { h2, height, bend, TER } from "./map.js?v=71";
+import * as T from "./three.min.js?v=72";
+import { h2, height, bend, TER } from "./map.js?v=72";
 
 const CEL3 = new Uint8Array([92, 92, 92, 255, 178, 178, 178, 255, 255, 255, 255, 255, 255, 255, 255, 255]);
 const CEL4 = new Uint8Array([88, 88, 88, 255, 152, 152, 152, 255, 214, 214, 214, 255, 255, 255, 255, 255]);

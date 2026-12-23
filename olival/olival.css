@@ -199,3 +199,8 @@ select[data-j] { display: block; margin-left: auto; margin-bottom: 4px; } select
 }
 @media (pointer: coarse) and (max-height: 520px) { #wheel, #pedals { bottom: max(16px, var(--sb)); } #wheel button, #pedals button { width: 88px; height: 78px; } .driving #wdo { bottom: calc(max(16px, var(--sb)) + 88px); } }
 @media (pointer: coarse) and (max-width: 520px) { .drivehud { bottom: calc(max(26px, calc(var(--sb) + 12px)) + 94px); } }
+
+/* ---- point and click: no stick and no jump on foot, and the signs over places let the finger through ---- */
+.taps:not(.driving) #stick, .taps:not(.driving) #thumb, .taps:not(.driving) #jump { display: none; } .taps #tags .tag, .taps .treepop, .taps .treepop.on { pointer-events: none; }
+.tapmark { position: absolute; left: 0; top: 0; width: 30px; height: 30px; pointer-events: none; } .tapmark[hidden] { display: none; } .tapmark svg { width: 100%; height: 100%; display: block; fill: none; stroke: #ffd23e; stroke-width: 4.5; stroke-linecap: round; filter: drop-shadow(0 0 1.5px #2b2420) drop-shadow(0 0 1px #2b2420); } .tapmark.hot svg { stroke: #f0503a; } .tapmark.new svg { animation: tapin .28s ease-out; } @keyframes tapin { from { transform: scale(1.9); opacity: .2; } }
+@media (pointer: coarse) { .taps:not(.driving) #wdo { bottom: max(30px, calc(var(--sb) + 14px)); } }
