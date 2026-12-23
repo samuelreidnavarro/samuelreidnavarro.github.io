@@ -1,8 +1,8 @@
 /* Olival: what you can say to the people behind the counters, and what you can do with a cart, a donkey or a bed.
    Every option is [text, what happens, disabled]. */
-import { ORDERS, PRESS, RIDE, HOUSES, TERRACE, STALL, COMB, LOANS, GEAR, PHONE, SKY, BOT, FOLK } from "./sim.js?v=122";
-import { WEB, letter } from "./folk.js?v=122";
-import { PLACE } from "./map.js?v=122";
+import { ORDERS, PRESS, RIDE, HOUSES, TERRACE, STALL, SHAKERS, LOANS, GEAR, PHONE, SKY, BOT, FOLK } from "./sim.js?v=123";
+import { WEB, letter } from "./folk.js?v=123";
+import { PLACE } from "./map.js?v=123";
 
 const pick = l => l[Math.floor(Math.random() * l.length)], sum = (l, f) => l.reduce((a, x) => a + f(x), 0), n0 = x => Math.floor(x + .01);
 const NO = ["Not today. Ask me again tomorrow.", "I have a family too, you know.", "Hm. No. But I like that you ask."], YES = ["You bargain like your grandmother. Fine.", "All right. But do not tell the others.", "Because it is you."], WORSE = ["That much? Now I feel insulted. It just got worse for you.", "Ha! For that joke you pay extra."], MAX = ["Lower than this I cannot go. Really.", "This is my last word, for good."], AGAIN = ["We talked about that today. Tomorrow is another day."];
@@ -48,7 +48,7 @@ export function keepers(c) {
   /* simple things for the work: always the same lines in the same places */
   function tools(t) {
     const s = S.s, buy = (txt, x, fn, no) => [`${txt}${i(no || eur(x, 0))}`, () => { fn(); c.sound("buy"); }, !!no || !S.can(x)];
-    return [buy(`A shaker${s.combs ? ", one more" : ""}`, COMB, () => { c.ACT.comb(); t.txt = "Hold it against a limb and the olives rain down. You and one of your pickers can use it."; }, s.combs >= 8 ? "you have enough" : ""),
+    return [...SHAKERS.map((q, k) => buy(q.name, q.price, () => { c.ACT.comb(k + 1); t.txt = q.text + " You and one of your pickers can use it."; }, s.combs >= 8 ? "you have enough" : "")),
       ...["nets", "boots"].map(k => buy(GEAR[k].name, GEAR[k].price, () => { S.buyGear(k); t.txt = GEAR[k].text; }, S.owns(k) ? "yours already" : "")), [`A smartphone${i(s.phone ? "yours already" : eur(PHONE, 0))}`, () => { if (!S.buyPhone()) return; c.sound("ring"); t.txt = "The numbers of all your people are in it. Now you can call them from anywhere and give them other work."; }, !!s.phone || !S.can(PHONE)], ["Até logo.", c.bye]];
   }
   /* the near future, in the city */

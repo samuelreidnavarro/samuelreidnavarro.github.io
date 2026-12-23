@@ -1,10 +1,15 @@
 /* Olival: the farm itself, with nothing drawn. Every tree, picker, donkey and litre is followed one by one. */
-import { height, bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along, pad, MOVE, LAND } from "./map.js?v=122";
-import { FOLK, PEOPLE, SPOTS, HOURS, AROUND, TOWN, ONLINE, WEB, YOUTH, newYouth, inTown } from "./folk.js?v=122";
+import { height, bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along, pad, MOVE, LAND } from "./map.js?v=123";
+import { FOLK, PEOPLE, SPOTS, HOURS, AROUND, TOWN, ONLINE, WEB, YOUTH, newYouth, inTown } from "./folk.js?v=123";
 
 export const DAY = 640;                /* seconds in a day at normal speed */
 export const KG = 36, CYCLE = 5, GROWN = 5;  /* a grown tree carries 36 kg, ripe after five days; a sapling needs five days to grow up */
-export const COMB = 90;               /* a shaker: a long stick with a rubber hook that grabs a limb and shakes all of it */
+/* shakers: a long pole with a rubber hook that grabs a limb and shakes all of it. Real investments (Samuel). x: how much faster a picker beats with it */
+export const SHAKERS = [
+  { name: "Cheap shaker", price: 500, x: 1.8, text: "It is loud and it is heavy, but it beats any stick." },
+  { name: "Medium shaker", price: 1000, x: 2.4, text: "This one shakes a wider piece of the tree, and harder." },
+  { name: "Good shaker", price: 1500, x: 3.2, text: "Carbon pole, the strongest motor I have. Hook it in and stand back." }
+];
 /* things you buy once, and that go on helping */
 export const GEAR = {
   nets: { name: "Wide nets", price: 180, text: "Your pickers spread and lift them in half the time." },
@@ -89,7 +94,7 @@ export class Sim {
   constructor() {
     this.on = () => {}; this.shut = -1;
     const s = this.s = {
-      v: 2, meet: 1, coming: [], movers: [], wide: 1, high: 1, real: 1, curve: 1, soft: 1, mix: 1, open: 1, south: 1, land: LAND, t: DAY * 1.5 / 24, money: 600, uid: 0, trees: {}, terr: [0], combs: 0, workers: [], seek: [], rides: [], folk: [], buckets: [], boxes: [], box: null, pile: 0, pileAge: 0, soil: .9, clean: 6, label: true,
+      v: 2, meet: 1, coming: [], movers: [], wide: 1, high: 1, real: 1, curve: 1, soft: 1, mix: 1, open: 1, south: 1, land: LAND, t: DAY * 1.5 / 24, money: 250, uid: 0, trees: {}, terr: [0], combs: 0, workers: [], seek: [], rides: [], folk: [], buckets: [], boxes: [], box: null, pile: 0, pileAge: 0, soil: .9, clean: 6, label: true,
       press: { miller: { kg: 0, age: 0, ripe: .9, oil: 18, q: .85 }, coop: { kg: 0, age: 0, ripe: .9, oil: 0, q: .74 }, own: { kg: 0, age: 0, ripe: .9, oil: 0, q: .85 } }, ownPress: 0, morale: {}, kids: [], market: { stock: 12, q: .85, stalls: 1 }, sent: { market: 0, super: 0, city: 0 }, room: { super: 40, city: 160 }, house: {}, stable: 2, shed: 3, deal: {}, asked: {}, mine: {}, loan: { debt: 0, rate: .012, borrowed: 0, paid: 0 },
       set: { hours: 9, ripe: 60, donkey: 75, pickup: 60, truck: 30, jeep: 60, tractor: 60, oil: 50, price: 9, market: 8, super: 2, city: 0, spray: 0, press: "miller" }, books: [], done: {}, st: { kg: 0, litres: 0, sold: 0, refused: 0, trips: 0 }
     };
@@ -355,7 +360,7 @@ export class Sim {
       case "net": if ((w.t -= dt * v) <= 0) { w.st = "beat"; w.t = .5; if (s.trees[w.tree]) this.took(s.trees[w.tree]); } break;
       case "beat": {
         const t = s.trees[w.tree]; if (!t) { w.st = "seek"; return; }
-        if ((w.t -= dt * v * (this.combed(w) ? 1.8 : 1)) > 0) return; w.t = 1;
+        if ((w.t -= dt * v * (this.combed(w) ? SHAKERS[this.shaker(this.pickers().indexOf(w)) - 1].x : 1)) > 0) return; w.t = 1;
         if (w.kind === "drunk" && Math.random() < .006) { w.st = "nap"; w.t = DAY * .14; this.on("nap", w); return; }
         const x = Math.min(t.kg, .95); t.kg -= x; t.net += x; this.on("beat", { w, t, x });
         if (t.kg < .3 || this.hour > this.stop + .3) { w.st = "gather"; w.t = this.owns("nets") ? 5.8 : 9; } break;
@@ -443,7 +448,10 @@ export class Sim {
     r.speed = 0; r.hand = .82 + .06 * w.skill.road; w.today = r.today; r.task === "oil" ? this.oil(r, dt) : this.olives(r, dt); w.s = r.s; this.place(w); w.a = Math.atan2(road(r.s).dx * r.dir, road(r.s).dz * r.dir);
     if (r.st === "tied") { r.by = 0; w.ride = 0; r.speed = 0; w.st = "free"; }
   }
-  combed(w) { return this.s.workers.filter(q => q.job === "pick").indexOf(w) < this.s.combs && w.job === "pick"; }
+  pickers() { return this.s.workers.filter(q => q.job === "pick"); }
+  combed(w) { return this.pickers().indexOf(w) < this.s.combs && w.job === "pick"; }
+  /* all shakers from the best down: which kind (1 to 3) number i is, 0 if there are not so many. combs counts them all, comb2 and comb3 the better ones, so older farms own cheap ones */
+  shaker(i = 0) { const s = this.s, a = s.comb3 || 0, b = a + (s.comb2 || 0); return i < 0 || i >= s.combs ? 0 : i < a ? 3 : i < b ? 2 : 1; }
   owns(k) { return !!(this.s.gear && this.s.gear[k]); }
   buyGear(k) { if (this.owns(k) || !this.can(GEAR[k].price)) return false; this.pay("invest", GEAR[k].price); (this.s.gear || (this.s.gear = {}))[k] = 1; return true; }
   /* ---- robots and drones. They claim trees and buckets with a minus sign, so that nobody mistakes them for people ---- */
@@ -472,7 +480,7 @@ export class Sim {
       default: { const q = on ? this.find(b) : null; if (q) { q.by = -b.id; b.tree = q.i; b.home = 0; const e = slot(q.i); this.route(b, e.x + 1.9, e.z + 1.3, e.k); b.st = "go"; } else if (!b.home && b.st !== "home") { this.route(b, home[0], home[1], -1); b.st = "home"; b.t = 4; } }
     }
   }
-  buyComb() { if (this.s.combs >= 8 || !this.can(COMB)) return false; this.pay("invest", COMB); this.s.combs++; return true; }
+  buyComb(k = 1) { const s = this.s, x = SHAKERS[k - 1].price; if (s.combs >= 8 || !this.can(x)) return false; this.pay("invest", x); s.combs++; if (k > 1) s["comb" + k] = (s["comb" + k] || 0) + 1; return true; }
   /* the person called You stops their own work while you do it yourself, and goes on afterwards */
   boss(on) { const w = this.s.workers.find(w => w.name === "You"); if (!w) return; if (on && w.st !== "boss") { if (w.ride) w.s = this.s.rides.find(r => r.id === w.ride).s; w.lane = w.k >= 0 || w.job === "pick" || w.job === "carry" || w.job === "plant" ? "farm" : "road"; this.free(w); w.st = "boss"; } else if (!on && w.st === "boss") { w.st = "start"; w.path = []; } }
   /* a drunkard who did not turn up sits at the tavern until you fetch him */
@@ -687,8 +695,8 @@ export class Sim {
   goal() {
     if (this.s.story && this.s.story.on) return this.tale ? this.tale() : null;
     const s = this.s, n = Object.keys(s.trees).length, y = s.mine, g = [
-      ["beat", "Walk to a ripe tree and beat it", y.beat], ["shaker", "Buy a shaker at the tool shop, it brings the olives down much faster", s.combs > 0], ["up", "Take buckets up to the crates, or put them on the donkey", y.up], ["mill", "Load the pickup and bring the olives to a press", y.press], ["pressed", "Talk to the miller and press your olives yourself", y.pressed], ["stall", "Load the oil and bring it to your stall in the village", y.stall], ["sell", "Stand behind the stall and sell", y.sold],
-      ["hire", "Talk to somebody outside the tavern and hire them", s.workers.length >= 4], ["plant", "Cut the giestas on your terrace and plant four trees there", n >= 8], ["carry", "Let one person only carry buckets", s.workers.some(w => w.job === "carry")], ["phone", "Buy a smartphone, so that you can call your people from anywhere", !!s.phone], ["terr", "Buy a second terrace from Dona Amélia on the square", s.terr.length >= 2], ["donkey", "Buy a second donkey at the garage", s.rides.filter(r => r.kind === "donkey").length >= 2],
+      ["beat", "Walk to a ripe tree and beat it", y.beat], ["up", "Take buckets up to the crates, or put them on the donkey", y.up], ["mill", "Load the pickup and bring the olives to a press", y.press], ["pressed", "Talk to the miller and press your olives yourself", y.pressed], ["stall", "Load the oil and bring it to your stall in the village", y.stall], ["sell", "Stand behind the stall and sell", y.sold],
+      ["hire", "Talk to somebody outside the tavern and hire them", s.workers.length >= 4], ["shaker", `Save ${SHAKERS[0].price} euros for a shaker from the tool shop`, s.combs > 0], ["plant", "Cut the giestas on your terrace and plant four trees there", n >= 8], ["carry", "Let one person only carry buckets", s.workers.some(w => w.job === "carry")], ["phone", "Buy a smartphone, so that you can call your people from anywhere", !!s.phone], ["terr", "Buy a second terrace from Dona Amélia on the square", s.terr.length >= 2], ["donkey", "Buy a second donkey at the garage", s.rides.filter(r => r.kind === "donkey").length >= 2],
       ["super", "Drive oil to the supermarket and sell it there", y.super], ["house", "Buy a house, so that people from far away have a bed", !!(s.house.blue || s.house.school)], ["city", "Sell oil in the city, over the bridge", (s.done.city = s.done.city || s.sent.city > 0)], ["woof", "Write to a WWOOFer in the internet café in the city", !!y.woof], ["tractor", "Buy a tractor at the garage", s.rides.some(r => r.kind === "tractor")], ["forty", "Let 32 trees grow", n >= 32], ["kid", "Buy a bigger family house and have a child", this.family()[0] > 0], ["press", "Build your own press at the quinta", !!s.ownPress], ["all", "Let 64 trees grow", n >= 64], ...(s.story ? [["rival", "Sell more than 200 bottles in one day, more than Cuervo Negro", !!s.story.won]] : [])
     ]; const o = g.find(q => !q[2] && !s.done[q[0]]); for (const q of g) if (q[2]) s.done[q[0]] = 1; return o ? { id: o[0], text: o[1], n: g.indexOf(o) + 1, of: g.length } : null;
   }
