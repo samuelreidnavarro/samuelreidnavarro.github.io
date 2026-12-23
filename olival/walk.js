@@ -1,18 +1,18 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.min.js?v=94";
-import * as M from "./people.js?v=94";
-import * as D from "./models.js?v=94";
-import { keepers } from "./npc.js?v=94";
-import { tapper } from "./tap.js?v=94";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, wallAt, wallFoot } from "./map.js?v=94";
-import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=94";
-import { WEB } from "./folk.js?v=94";
+import * as T from "./three.min.js?v=95";
+import * as M from "./people.js?v=95";
+import * as D from "./models.js?v=95";
+import { keepers } from "./npc.js?v=95";
+import { tapper } from "./tap.js?v=95";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, wallAt, wallFoot } from "./map.js?v=95";
+import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=95";
+import { WEB } from "./folk.js?v=95";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
 /* the crates at the loading place, where buckets are emptied */
-const CRATES = [PLACE.load[0] + 3.2, PLACE.load[1] - 2.2];
+const CRATES = [PLACE.load[0] + 3.2, PLACE.load[1] - 3.4];
 
 /* how each of them drives: top speed, how fast it gets there, how fast it turns, how much it minds rough ground */
 const DRIVE = { donkey: [9, 6, 2.7, .92], tractor: [13, 5, 1.7, .85], pickup: [30, 10, 1.9, .55], ape: [20, 8, 2.2, .5], van: [26, 8, 1.7, .5], banger: [19, 6, 2, .5], jeep: [30, 11, 2, .86], truck: [22, 5, 1.35, .5], sport: [44, 17, 2.1, .34] };

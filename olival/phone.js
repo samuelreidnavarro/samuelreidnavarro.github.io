@@ -1,6 +1,6 @@
 /* Olival: the smartphone. With it you call people, share out the work and see your vehicles from wherever you are.
    Calling somebody opens the same talk as standing in front of them (walk.js), so every button lies in its usual place. */
-import { JOBS, LINE, RIDE } from "./sim.js?v=94";
+import { JOBS, LINE, RIDE } from "./sim.js?v=95";
 
 const TABS = { all: "Farm", crew: "People", jobs: "Jobs", farm: "Vehicles" };
 export function phone(c) {

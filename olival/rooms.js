@@ -1,8 +1,8 @@
 /* Olival: buildings you can walk into. Every wall is a separate piece, so that the ones between you and the camera can
    step aside, like in a doll's house. Each room has somebody behind the counter. */
-import * as T from "./three.min.js?v=94";
-import * as D from "./models.js?v=94";
-import { h2, height, PLACE } from "./map.js?v=94";
+import * as T from "./three.min.js?v=95";
+import * as D from "./models.js?v=95";
+import { h2, height, PLACE } from "./map.js?v=95";
 
 const PI = Math.PI, WOOD = "#a5753f", DARK = "#7a5634", STEEL = "#cfd3d2";
 
@@ -91,17 +91,17 @@ function crate20() {
 }
 /* id, middle, size, colours, and who works there */
 export const ROOMS = {
-  mill: { w: 9, d: 6.6, h: 3.5, ry: PI, wall: "#e9dfca", trim: "#5e8a5a", roof: "gable", dx: .4, door: 2.2, sign: ["LAGAR", 3, .6, "#5e8a5a"], host: ["Senhor Albano", 2.4, -1.8] },
+  mill: { w: 9, d: 6.6, h: 3.5, ry: 0, wall: "#e9dfca", trim: "#5e8a5a", roof: "gable", dx: .4, door: 2.2, sign: ["LAGAR", 3, .6, "#5e8a5a"], host: ["Senhor Albano", 2.4, -1.8] },
   coop: { w: 12.4, d: 8, h: 3.9, ry: 0, wall: "#e4ddcd", trim: "#5e8a5a", roof: "saw", dx: -.4, door: 3, sign: ["COOPERATIVA", 5.4, .7, "#5e8a5a"], host: ["Dona Teresa", 0, -1.5] },
   super: { w: 12.6, d: 7.6, h: 3.6, ry: 0, wall: "#efeae0", trim: "#c9382b", roof: "flat", dx: .4, door: 2.8, sign: ["SUPERMERCADO", 7, .8, "#c9382b"], host: ["Sónia Prates", 2.4, -.4] },
   city: { w: 8.2, d: 6, h: 3.5, ry: 0, wall: "#f3ebdc", trim: "#2f5d92", roof: "gable", dx: 1.4, door: 2, sign: ["AZEITES", 4, .7, "#2f5d92"], host: ["Senhor Vasconcelos", .6, -1.75] },
   house: { w: 8, d: 6, h: 3.4, ry: 0, wall: "#f8efdd", trim: "#2f5d92", roof: "gable", dx: .5, door: 1.5 },
-  garage: { w: 7, d: 5.4, h: 3.3, ry: PI, wall: "#dfe3dc", trim: "#5f7480", roof: "gable", dx: .5, door: 3.4, sign: ["GARAGEM", 3.4, .6, "#5f7480"], host: ["Zeca", -.3, -.7] },
+  garage: { w: 7, d: 5.4, h: 3.3, ry: 0, wall: "#dfe3dc", trim: "#5f7480", roof: "gable", dx: .5, door: 3.4, sign: ["GARAGEM", 3.4, .6, "#5f7480"], host: ["Zeca", -.3, -.7] },
   own: { w: 8.4, d: 6, h: 3.5, ry: 0, wall: "#ece4d4", trim: "#5c6a58", roof: "gable", dx: .5, door: 2.6, sign: ["LAGAR", 2.6, .55, "#5c6a58"] },
   stand: { w: 15, d: 8, h: 4, ry: 0, wall: "#eef0ee", trim: "#33424f", roof: "flat", dx: .8, door: 3, sign: ["STAND DOURO", 6, .8, "#33424f"], host: ["Carla Meireles", 4.4, -2.6] },
   tools: { w: 7.6, d: 5.6, h: 3.4, ry: 0, wall: "#f2dfae", trim: "#7a4a2a", roof: "gable", dx: -.4, door: 2, sign: ["FERRAGENS", 3.4, .6, "#7a4a2a"], host: ["Senhor Firmino", 1.4, -1.75] },
   tech: { w: 11, d: 7.4, h: 3.8, ry: 0, wall: "#f4f7f7", trim: "#2b8a99", roof: "flat", dx: 0, door: 2.6, sign: ["ROBÓTICA", 5, .85, "#2b8a99"], host: ["Marta Quintela", 3, -2.2] },
-  cafe: { w: 10.6, d: 7, h: 3.6, ry: PI, wall: "#f6e3cf", trim: "#7d4a78", roof: "flat", dx: .4, door: 2.2, sign: ["CIBERCAFÉ", 4.6, .8, "#7d4a78"], host: ["Vera Falcão", 3.2, -2.3] },
+  cafe: { w: 10.6, d: 7, h: 3.6, ry: 0, wall: "#f6e3cf", trim: "#7d4a78", roof: "flat", dx: .4, door: 2.2, sign: ["CIBERCAFÉ", 4.6, .8, "#7d4a78"], host: ["Vera Falcão", 3.2, -2.3] },
   bank: { w: 7.4, d: 5.8, h: 3.8, ry: 0, wall: "#eee7d8", trim: "#2d4c68", roof: "flat", dx: 0, door: 2.2, sign: ["BANCO DO DOURO", 4.6, .68, "#2d4c68"], host: ["Dr. Henrique", 0, -1.65] }
 };
 
@@ -111,7 +111,7 @@ export class Room {
     g.position.set(x, this.y, z); g.rotation.y = o.ry; scene.add(g); this.walls = [];
     const add = (nx, nz, make) => { const p = new D.Pile(), v = new D.Pile(); make(p, v); const m = D.mesh(p, .045); if (v.p.length) m.add(new T.Mesh(v.geo(), D.glow)); g.add(m); this.walls.push({ m, nx, nz }); }, low = "#cbbfa6";
     const win = (p, v, x, y, z, s) => { if (s) { p.box(.32, 1.05, 1.15, "#fffaf0", x, y, z); v.box(.36, .85, .95, "#fff", x, y, z); } else { p.box(1.15, 1.05, .32, "#fffaf0", x, y, z); v.box(.95, .85, .36, "#fff", x, y, z); } };
-    add(0, -1, (p, v) => { p.box(w, h + 3, T0, o.wall, 0, h / 2 - 1.5, -d / 2).box(w + .06, .4, T0 + .08, trim, 0, .2, -d / 2); /* only where no shelf or board hangs in front */ if (!["coop", "city", "mill", "super", "tools", "tech", "bank", "cafe"].includes(id)) win(p, v, w * .3, 2, -d / 2); });
+    add(0, -1, (p, v) => { p.box(w, h + 3, T0, o.wall, 0, h / 2 - 1.5, -d / 2).box(w + .06, .4, T0 + .08, trim, 0, .2, -d / 2); /* only where no shelf or board hangs in front */ if (!["coop", "city", "mill", "super", "tools", "tech", "bank", "cafe"].includes(id)) win(p, v, w * .3, 2, -d / 2); D.rear(p, v, w, d, h, trim, ["house", "garage", "own", "stand"].includes(id)); });
     for (const s of [-1, 1]) add(s, 0, (p, v) => { p.box(T0, h + 3, d, o.wall, s * w / 2, h / 2 - 1.5, 0).box(T0 + .08, .4, d + .06, trim, s * w / 2, .2, 0); win(p, v, s * w / 2, 1.9, .9, 1); win(p, v, s * w / 2, 1.9, -d / 2 + 1.3, 1); });
     const L = dx - door / 2 + w / 2, R = w / 2 - dx - door / 2, zf = d / 2; add(0, 1, (p, v) => {
       p.box(L, h + 3, T0, o.wall, -w / 2 + L / 2, h / 2 - 1.5, zf).box(R, h + 3, T0, o.wall, w / 2 - R / 2, h / 2 - 1.5, zf).box(door, h - H, T0, o.wall, dx, H + (h - H) / 2, zf).box(L, .4, T0 + .08, trim, -w / 2 + L / 2, .2, zf).box(R, .4, T0 + .08, trim, w / 2 - R / 2, .2, zf).box(.16, H, .34, trim, dx - door / 2, H / 2, zf).box(.16, H, .34, trim, dx + door / 2, H / 2, zf).box(door + .3, .18, .34, trim, dx, H, zf);
@@ -138,7 +138,7 @@ export class Room {
     const slots = [], box = []; for (const y of [.88, .23]) for (let k = 0; k < 3; k++) { const q = (k - 1) * .74, put = (a, b) => flat ? [bx + b, bz + a] : [bx + a, bz + b], [x, z] = put(0, q); box.push([x, y, z, slots.length]); for (let i = 0; i < 12; i++) { const [u, v] = put((i % 3 - 1) * .19, q + (Math.floor(i / 3) - 1.5) * .165); slots.push([u, y + .05, v, .8]); } } this.rack = D.bottleRack(slots, box, flat ? .7 : .62, flat ? .62 : .7); s.add(this.rack.g);
     if (crates) hard.push([ox, oz, 1.55, .74]); hard.push([bx, bz, L / 2 + .02, B / 2]); this.spots = { olives: [ox, oz], oil: [bx, bz] };
   }
-  stock(kg, oil) { const n = Math.ceil(Math.min(kg, ROOMY) / 20 - .01); this.boxes.forEach(([a, o], i) => { a.visible = i < 6 || i < n; const f = Math.max(0, Math.min(1, (kg - i * 20) / 20)); o.visible = f > .02; o.position.y = .1 + .36 * f; }); this.rack.set(Math.min(TABLE, Math.floor(oil + .01)), TABLE); return [Math.max(0, kg - ROOMY), Math.max(0, oil - TABLE)]; }
+  stock(kg, oil) { const n = Math.ceil(Math.min(kg, ROOMY) / 20 - .01); this.boxes.forEach(([a, o], i) => { a.visible = i < 6 || i < n; const f = Math.max(0, Math.min(1, (kg - i * 20) / 20)); o.visible = f > .02; /* no olives above the rim when another crate stands on it */ o.position.y = .1 + (i + 6 < n ? .22 : .36) * f; }); this.rack.set(Math.min(TABLE, Math.floor(oil + .01)), TABLE); return [Math.max(0, kg - ROOMY), Math.max(0, oil - TABLE)]; }
   /* the door opens for whoever comes near and falls shut behind them; tells when it starts to open */
   swing(dt, x, z) { const [a, b] = this.local(x, z), near = Math.hypot(a - this.o.dx, b - this.d / 2) < 2.3, was = this.ajar || 0; this.ajar = was + ((near ? 1 : 0) - was) * Math.min(1, dt * (near ? 6 : 2.6)); this.leaf.rotation.y = -1.75 * this.ajar; const go = near && !this.near; this.near = near; return go; }
   local(px, pz) { return [(px - this.x) * this.c, (pz - this.z) * this.c]; }

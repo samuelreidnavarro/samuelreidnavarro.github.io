@@ -1,8 +1,8 @@
 /* Olival: what you can say to the people behind the counters, and what you can do with a cart, a donkey or a bed.
    Every option is [text, what happens, disabled]. */
-import { ORDERS, PRESS, RIDE, HOUSES, TERRACE, STALL, COMB, LOANS, GEAR, PHONE, SKY, BOT, FOLK } from "./sim.js?v=94";
-import { WEB, letter } from "./folk.js?v=94";
-import { PLACE } from "./map.js?v=94";
+import { ORDERS, PRESS, RIDE, HOUSES, TERRACE, STALL, COMB, LOANS, GEAR, PHONE, SKY, BOT, FOLK } from "./sim.js?v=95";
+import { WEB, letter } from "./folk.js?v=95";
+import { PLACE } from "./map.js?v=95";
 
 const pick = l => l[Math.floor(Math.random() * l.length)], sum = (l, f) => l.reduce((a, x) => a + f(x), 0), n0 = x => Math.floor(x + .01);
 const NO = ["Not today. Ask me again tomorrow.", "I have a family too, you know.", "Hm. No. But I like that you ask."], YES = ["You bargain like your grandmother. Fine.", "All right. But do not tell the others.", "Because it is you."], WORSE = ["That much? Now I feel insulted. It just got worse for you.", "Ha! For that joke you pay extra."], MAX = ["Lower than this I cannot go. Really.", "This is my last word, for good."], AGAIN = ["We talked about that today. Tomorrow is another day."];
@@ -40,7 +40,7 @@ export function keepers(c) {
     if (s.market.stalls < 4) out.push(buy("Another place on the market", STALL * s.market.stalls, () => c.ACT.extra("stall"), "It is the one next to yours. Somebody has to stand behind it.")); out.push(["Only saying hello.", c.bye]); return out;
   }
   function garage(t, car) {
-    const s = S.s, at = car ? [PLACE.stand[0] + 1, PLACE.stand[1] + 7.3, 1.57] : [PLACE.garage[0] + 6.4, PLACE.garage[1] - 5, 1.4], buy = (txt, x, fn, no) => [`${txt}${i(no || eur(x, 0))}`, fn, !!no || !S.can(x)];
+    const s = S.s, at = car ? [PLACE.stand[0] + 1, PLACE.stand[1] + 7.3, 1.57] : [PLACE.garage[0] + 5.2, PLACE.garage[1] + 5.8, 1.5], buy = (txt, x, fn, no) => [`${txt}${i(no || eur(x, 0))}`, fn, !!no || !S.can(x)];
     if (t.step === "sell") return [...s.rides.filter(r => r.by <= 0).map(r => [`${r.name}${i(eur(RIDE[r.kind].price / 2, 0))}`, () => { S.sellRide(r.id); c.sound("sell"); t.txt = "Deal. I will find somebody for it."; t.step = ""; }]), ["I keep them all.", () => { t.step = ""; }]];
     if (t.step === "ride") return [...(car ? ["van", "jeep", "truck", "sport"] : ["donkey", "banger", "ape", "pickup", "tractor"]).map(k => { const p = S.places(k); return buy(RIDE[k].name, RIDE[k].price, () => { const r = S.buyRide(k); if (!r) return; r.mine = 1; r.free = { x: at[0], z: at[1], a: at[2], v: 0 }; c.sound("buy"); t.step = ""; t.txt = `${r.name} stands outside. ${RIDE[k].text}`; }, p[0] >= p[1] ? k === "donkey" ? "no place in your stable" : "no place in your shed" : ""); }), ["Something else.", () => { t.step = ""; }]];
     return [["Show me what you have.", () => { t.step = "ride"; t.txt = car ? "All of it new, all of it washed this morning." : "Four wheels, three wheels, four legs. Not one of them is new. My cousin breeds the donkeys."; }], ["I want to sell something.", () => { t.step = "sell"; t.txt = "Half of what it cost. I have to live too."; }], ...(car ? [["Drive safely.", c.bye]] : []), ...(car ? [] : [...(s.shed < 7 ? [buy("Make my shed bigger", 550, () => { c.ACT.extra("shed"); t.txt = "Two more fit in now."; })] : []), ...(s.stable < 6 ? [buy("Make my stable bigger", 320, () => { c.ACT.extra("stable"); t.txt = "Two more donkeys can sleep there."; })] : []), ["Goodbye.", c.bye]])];

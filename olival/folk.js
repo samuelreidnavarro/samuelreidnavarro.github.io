@@ -1,7 +1,7 @@
 /* Olival: everybody you can hire, where you meet them, and what they are like. No drawing in here.
    In the village: drunkards at the tavern, young people at the fountain, neighbours at the tables.
    In the city: people you have to meet in person, and the internet café, where you write to WWOOFers far away. */
-import { VIL, PLACE, MOVE } from "./map.js?v=94";
+import { VIL, PLACE, MOVE } from "./map.js?v=95";
 
 export const FOLK = {
   family: { name: "Family", wage: 3 },
@@ -43,7 +43,7 @@ export const SPOTS = {
   local: [V(64.8, -8.2, .9, "glass"), V(67.2, -6.8, -1.6, "glass")],
   young: [V(80.3, -5.3, -.7, "cell"), V(81.6, -4.3, -1.1, "stand"), V(79.2, -4.2, .4, "cell")],
   /* the garden, the station, before the internet café, before the technology shop, and one at a computer inside */
-  town: [C(299.6, 27.2, 2.6, "stand"), C(375.5, 9, -1.3, "stand"), C(330.4, 19.8, 3, "cell"), C(313.6, 5.6, .4, "stand"), [PLACE.cafe[0] + .6, PLACE.cafe[1] + 2.35, 0, "type", .11]]
+  town: [C(299.6, 27.2, 2.6, "stand"), C(375.5, 9, -1.3, "stand"), C(301.6, 6, .5, "cell"), C(313.6, 5.6, .4, "stand"), [PLACE.cafe[0] - .6, PLACE.cafe[1] - 2.35, Math.PI, "type", .11]]
 };
 /* when you can find them there */
 export const HOURS = { village: [7, 23], young: [9, 22], town: [8, 21.5] };

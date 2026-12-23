@@ -1,12 +1,12 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.min.js?v=94";
-import * as D from "./models.js?v=94";
-import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, WALL, wallFoot, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=94";
-import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=94";
-import * as M from "./people.js?v=94";
-import { donkey, trot } from "./donkey.js?v=94";
-import { Room, ROOMS } from "./rooms.js?v=94";
-import { BigTree, farTree, N, U } from "./bigtree.js?v=94";
+import * as T from "./three.min.js?v=95";
+import * as D from "./models.js?v=95";
+import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, WALL, wallFoot, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=95";
+import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=95";
+import * as M from "./people.js?v=95";
+import { donkey, trot } from "./donkey.js?v=95";
+import { Room, ROOMS } from "./rooms.js?v=95";
+import { BigTree, farTree, N, U } from "./bigtree.js?v=95";
 const groundAt = height, PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = 600; /* olives drawn on a full tree: far away, and within the render distance */
 /* There are no settings for the picture (Samuel, 2026-12-23): it has every pixel of the screen and should run at 60 a second. Sun shadows only where there is a mouse */
@@ -183,7 +183,7 @@ export class World {
       /* no ruler was used here: the paving ends where the last houses stand, sometimes sooner, sometimes later */
       if (LAND && cx > 180) { const e = 5 * (noise(x * .13, z * .13) - .5) + 9 * (noise(x * .04 + 9, z * .04) - .5), box = (x0, z0, x1, z1) => Math.max(x0 - cx, cx - x1, z0 - cz, cz - z1), q = Math.min(box(186, -20, 262, 37), box(250, -44, 350, 60), box(340, -4, 391, 32)); k.lerp(m.set("#c8bda7"), .8 * (1 - ramp(1, 5, q + e))); } if (cx > 293 && cx < 311 && cz > 17 && cz < 45 || cx > 262 && cx < 338 && cz > -31 && cz < -14) k.lerp(m.set(PAL[2]), .75);
       /* paved yards in front of the places you drive to */
-      for (const [a, b, c2, d, q] of [yard("mill", 40, 27, 62, 43, "#c8b58c"), yard("coop", 73, 6, 102, 13, "#b8b0a0"), yard("super", 124, 5, 150, 10, "#b8b0a0"), [PLACE.garage[0] - 6, PLACE.garage[1] - 5, PLACE.garage[0] + 6, PLACE.garage[1] - 1, "#c8b58c"], [PLACE.stable[0] - 5, PLACE.stable[1] - 6, PLACE.own[0] + 5, PLACE.stable[1] + 5, "#cfbb8f"]]) if (x > a && x < c2 && z > b && z < d) k.lerp(m.set(q), .85);
+      for (const [a, b, c2, d, q] of [yard("mill", 39, 27, 61, 50, "#c8b58c"), yard("coop", 73, 6, 102, 13, "#b8b0a0"), yard("super", 124, 5, 150, 10, "#b8b0a0"), [PLACE.garage[0] - 5, PLACE.garage[1] + 1, PLACE.garage[0] + 8, PLACE.garage[1] + 9, "#c8b58c"], [PLACE.stable[0] - 5, PLACE.stable[1] - 6, PLACE.own[0] + 5, PLACE.stable[1] + 5, "#cfbb8f"]]) if (x > a && x < c2 && z > b && z < d) k.lerp(m.set(q), .85);
       const j = (.94 + f * .11) * ao; c.setXYZ(i, k.r * j, k.g * j, k.b * j);
     } c.needsUpdate = true;
   }
@@ -275,7 +275,7 @@ export class World {
     const pic = box => { const c = document.createElement("canvas"), S = c.width = c.height = 64, g = c.getContext("2d"), d = g.createImageData(S, S); for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const u = Math.abs((x + .5) / S * 2 - 1), v = Math.abs((y + .5) / S * 2 - 1), k = clamp((1 - (box ? Math.pow(u ** 8 + v ** 8, .125) : Math.hypot(u, v))) / (box ? .2 : .55), 0, 1), i = (y * S + x) * 4; d.data[i] = d.data[i + 1] = d.data[i + 2] = 255; d.data[i + 3] = 255 * k * k * (3 - 2 * k); } g.putImageData(d, 0, 0); return new T.CanvasTexture(c); };
     const mat = box => new T.MeshBasicMaterial({ color: "#1b2c46", map: pic(box), transparent: true, opacity: .4, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), g = new T.PlaneGeometry(2, 2); g.rotateX(-PI / 2); this.soft = new T.Group(); this.scene.add(this.soft);
     const round = this.softMat = mat(false), box = this.softBox = mat(true), O = new T.Object3D();
-    const some = (l, m) => { const q = D.scatter(g, m, l, (o, j, i) => { this.onLand(O.matrix, ...l[i]); o.setMatrixAt(j, O.matrix); }, 90); for (const o of q.children) o.renderOrder = 1; this.soft.add(q); };
+    const some = (l, m) => { const q = D.scatter(g, m, l, (o, i, j) => { this.onLand(O.matrix, ...l[i]); o.setMatrixAt(j, O.matrix); }, 90); for (const o of q.children) o.renderOrder = 1; this.soft.add(q); };
     some(this.under0 || [], round); const homes = Object.values(this.rooms).filter(r => r.id !== "own").map(r => { const b = new T.Box3().setFromObject(r.g); return [(b.min.x + b.max.x) / 2, (b.min.z + b.max.z) / 2, (b.max.x - b.min.x) / 2 + .7, (b.max.z - b.min.z) / 2 + .7, 0]; }); some(homes.concat(this.solid.filter(b => !b[6] ? b[3] > 1.4 && b[4] > 1.4 && b[5] > 2.5 && b[5] < 9 : 0).map(b => [b[0], b[1], b[3] * 1.22 + .3, b[4] * 1.22 + .3, b[2]])), box);
     this.softOne = [round, box].map(m => { const o = new T.InstancedMesh(g, m, 260); o.frustumCulled = false; o.count = 0; o.renderOrder = 1; this.soft.add(o); return o; });
   }
@@ -317,8 +317,8 @@ export class World {
     [
       /* West Quarter */ [45, -16, .42], [35, -10, .68], [32, 1, 1.35], [38, 17, 2.72], [46, 20.5, 3.05], [38, -25, .32], [48, -27, .22], [27, -18, .55],
       /* North Alto da Igreja */ [58, -32, .12], [67, -37, -.05], [76, -42, 0], [98, -34, -.18], [109, -28, -.35], [96, -24, -.12], [45, -37, .26], [108, -39, -.25],
-      /* East Terraced Lane */ [114, -15, -.62], [119, -5, -1.1], [122, 4, -1.35], [114, 19.5, 3.2], [124, 21.5, 3.3],
-      /* South Village Rim */ [68, 20, 3.1], [79, 20.5, 3.15], [90, 20, 3.08], [101, 20, 3.2], [73, 29, 3.1], [86, 29, 3.15]
+      /* East Terraced Lane */ [114, -15, -.62], [119, -5, -1.1], [122, 4, -1.35], [114, 19.5, 3.2], [124, 23.8, 3.3],
+      /* South Village Rim */ [68, 20, 3.1], [79, 20.5, 3.15], [90, 20, 3.08], [101, 20, 3.2], [73, 29, 3.1], [86, 29, 3.15], [57, 20, 3.12]
     ].forEach((q, i) => H(...V(q[0], q[1]), q[2], 4.4 + h2(i, 2) * 1.8, 3.1 + (h2(i, 4) > .42 ? 2.1 : 0), 4.1 + h2(i, 6) * 1.1, { wall: col[i % col.length], trim: trim[(i * 3 + 1) % 5], chimney: i % 3 ? 1 : 0, awning: i % 7 === 0 ? 1 : 0 }));
     /* a few well-spaced riverside quintas along the approach to the bridge */
     [[112, -3, .1], [122, -6, -.05], [150, -3, .08], [108, 24, 3.1], [122, 26, 3.15], [140, 25, 3.05]].forEach((q, i) => H(q[0] + MOVE.super[0], q[1] + MOVE.super[1], q[2], 4.4, 3.8 + (i % 2) * 2.1, 4.4, { wall: ["#f3ebdc", "#f1d58c", "#e9b0a0", "#a9c4c9", "#f6efe2", "#e8c9a4"][i % 6], trim: trim[i % 5], chimney: i % 2 }));
@@ -333,7 +333,7 @@ export class World {
     for (const [bx, bz, bry] of [[71.5, -11.8, .4], [80.5, -11.8, -.4], [69.5, -6.5, 1.57], [83, -6.5, -1.57]]) { const p = V(bx, bz), y = height(...p); vp.at(p[0], y, p[1], bry).box(1.7, .12, .52, "#cfc4b0", 0, .5, 0).box(.24, .46, .46, "#b5aa96", -.62, .23, 0).box(.24, .46, .46, "#b5aa96", .62, .23, 0); this.solid.push([p[0], p[1], bry, .88, .3, .7]); }
     for (const [px, pz] of [[67, -14.5], [84, -14.5], [64.8, 1.5], [85.5, 1.5], [56, -9.5], [94, -10.5]]) { const p = V(px, pz), y = height(...p); vp.at(p[0], y, p[1], 0).cyl(.34, .24, .52, 8, "#b85c38", 0, .26, 0).cyl(.37, .36, .08, 8, "#c96a44", 0, .52, 0).ball(.42, "#5b7d42", 0, .92, 0, 1, 1.15, 1, 1); }
     /* wrought-iron streetlamps glowing warmly at dusk/night across the village & farmyard */
-    for (const p of [V(67, -3.5), V(84, -3.5), V(66, -15.5), V(84, -15.5), V(54, 4), V(76, 4), V(98, 4), V(44, -8), [PLACE.house[0] - 4, PLACE.house[1] + 8.5], [PLACE.load[0] + 6, PLACE.load[1] + 3]]) {
+    for (const p of [V(67, -3.5), V(84, -3.5), V(66, -15.5), V(84, -15.5), V(54, 4), V(76, 4), V(98, 4), V(44, -8), [PLACE.house[0] - 4, PLACE.house[1] + 8.5], [PLACE.load[0] + 6, PLACE.load[1] + 5.4]]) {
       const y = height(...p); vp.at(p[0], y, p[1], 0).cyl(.09, .14, .7, 6, "#2c2b2e", 0, .35, 0).cyl(.055, .07, 3.1, 6, "#2c2b2e", 0, 2.2, 0).box(.36, .08, .36, "#2c2b2e", 0, 3.78, 0).add(new T.ConeGeometry(.28, .22, 4), "#2c2b2e", 0, 4.18, 0, 0, .78);
       vl.at(p[0], y, p[1], 0).box(.24, .32, .24, "#ffffff", 0, 3.96, 0);
     }
@@ -377,7 +377,7 @@ export class World {
     for (let z = -30; z < -4; z += 6) { H(254.6, z, PI / 2); H(345.4, z, -PI / 2); } for (let z = 32; z < 48; z += 6) { H(254.6, z, PI / 2); H(345.4, z, -PI / 2); }
     for (let x = 270; x < 332; x += 6) { H(x, -41.6, 0, 1); H(x, 57.6, PI, 1); }
     /* the middle, south of the avenue: houses left and right of the garden */
-    for (const x of [270, 276, 282, 288, 316, 322, 328]) { if (x > 320) i++; /* the internet café */ else H(x, 24.4, PI, 1); H(x, 41, 0); }
+    for (const x of [270, 276, 282, 288, 316, 322, 328]) { H(x, 24.4, PI, 1); H(x, 41, 0); }
     /* the station closes the avenue */
     { const x = 384, z = 14; a.at(x, F, z, -PI / 2).box(22, 6.4, 7, "#efe6d2", 0, 3.2, 0).box(22.3, .6, 7.3, "#2f5d92", 0, .3, 0).roof(23, 2.6, 8, "#c4643f", 0, 6.4, 0).box(6.4, 9, 7.6, "#f5eede", 0, 4.5, .2).roof(7, 2.2, 8.6, "#c4643f", 0, 9, .2).box(6.8, .3, 8, "#cfc4ae", 0, 7, .2).cyl(1, 1, .2, 18, "#fffaf0", 0, 7.9, 4.02, PI / 2).box(.1, .75, .06, "#26262a", 0, 8.2, 4.16).box(.5, .1, .06, "#26262a", .2, 7.9, 4.16); for (const k of [-1, 0, 1]) a.box(1.5, 3, .16, "#2d3e4a", k * 1.95, 1.7, 4); for (const s of [-1, 1]) for (let k = 0; k < 3; k++) { a.box(1.5, 2.6, .14, "#3f6d9a", s * (4.6 + k * 2.4), 2.2, 3.5); t.win(s * (4.6 + k * 2.4), 5, 3.53, .9, 1.1, 0, "", 1, 0); } this.solid.push([x, z, 0, 3.8, 11, 9]); const sg = D.sign("ESTAÇÃO", 5, .9, "#f7f0e0", "#2f5d92"); sg.position.set(x - 4.35, F + 6.2, z); sg.rotation.y = -PI / 2; this.scene.add(sg); }
     a.at(0, 0, 0); this.scene.add(t.meshes(.06, 1));
@@ -389,7 +389,7 @@ export class World {
     for (let x = 232; x < 376; x += 12) { if (Math.abs(x - 262) < 6 || Math.abs(x - 338) < 6) continue; for (const z of [9.7, 18.3]) { if (z < 10 && x > 270 && x < 332) continue; (x / 12) % 2 < 1 ? tree(x, z, .8) : (g.cyl(.09, .14, .7, 6, "#2c2b2e", x, F + .35, z).cyl(.055, .07, 3.4, 6, "#2c2b2e", x, F + 2.3, z).box(.36, .08, .36, "#2c2b2e", x, F + 4.1, z), lamp.box(.26, .34, .26, "#fff", x, F + 4.3, z), this.solid.push([x, z, 0, .2, .2, 4])); } }
     this.scene.add(D.spread(g, .03), new T.Mesh(lamp.geo(), D.lamp));
     /* what the dealer has standing outside */
-    for (const [k, x, z, r] of [["truck", 297.5, .5, .5], ["jeep", 302.5, 1, .5], ["van", 307, 1.4, .5]]) { (this.far2 || (this.far2 = [])).push(this.put(D.vehicle(k), x, z, r)); this.solid.push([x, z, r, 1, k === "truck" ? 3 : 2.1, 2]); }
+    for (const [k, x, z, r] of [["truck", 296, .5, .3], ["jeep", 272, 1.4, .5], ["van", 267.6, 1.4, .5]]) { (this.far2 || (this.far2 = [])).push(this.put(D.vehicle(k), x, z, r)); this.solid.push([x, z, r, 1, k === "truck" ? 3 : 2.1, 2]); }
   }
   /* which slopes across the river carry vines */
   vines(x, z) { return noise(x * .024 + 3, z * .03 + 8) > .35; }
@@ -411,16 +411,16 @@ export class World {
     /* the nearest place beside q where a tree can stand: never on a road, the farm track or in a building, wherever this valley has put them */
     const stand = q => { const ok = (x, z) => onRoad(x, z).d > 5.2 && Math.abs(x - LANE) > 4 && riverAt(x, z) > 14 && !this.solid.some(b => Math.hypot(x - b[0], z - b[1]) < Math.hypot(b[3], b[4]) + 1.3); for (let r = 0; r < 14; r += .8) for (let i = 0; i < 16; i++) { const x = q[0] + Math.cos(i * .3927) * r, z = q[1] + Math.sin(i * .3927) * r; if (ok(x, z)) return [x, z]; } return null; };
     /* sculptural cypress landmarks framing the quinta, the lane and the hilltop village */
-    for (const q of [[-12, -23], [16, -26], [30, -13], [-32, -18], [-54, -29]].map(q => [q[0] + YARD[0], q[1] + YARD[1]]).concat([[64, -29], [82, -29], [41, 7], [46, -11], [96, 15]].map(q => [q[0] + VIL[0], q[1] + VIL[1]])).map(stand)) if (q) D.cypress(p, q[0], height(...q), q[1], 1.25);
+    for (const q of [[-12, -23], [16, -26], [30, -13], [-32, -18], [-54, -29]].map(q => [q[0] + YARD[0], q[1] + YARD[1]]).concat([[64, -29], [82, -29], [27, -8], [46, -11], [96, 15]].map(q => [q[0] + VIL[0], q[1] + VIL[1]])).map(stand)) if (q) D.cypress(p, q[0], height(...q), q[1], 1.25);
     /* old olive groves on the hills: round dark trees standing along the contour tracks (CONTOUR metres of height apart) */
     { const at = [], most = this.small ? 900 : 1900, C = D.CONTOUR; for (let i = 0; i < 12000 && at.length < most; i++) {
         let x = lerp(X0 + 6, X1 - 6, h2(i, 611)), z = lerp(Z0 + 6, Z1 - 6, h2(i, 612)), y = height(x, z); if (this.contours(x, z, y) < .6) continue;
         const gx = height(x + .8, z) - height(x - .8, z), gz = height(x, z + .8) - height(x, z - .8), g2 = (gx * gx + gz * gz) / 2.56; if (g2 > .01) { const to = (Math.floor(y / C) + .55) * C - y, t = clamp(to / g2 / 1.6, -5, 5); x += gx * t; z += gz * t; y = height(x, z); }
         if (!clear(x, z) || at.some(q => Math.abs(q[0] - x) < 3 && Math.abs(q[2] - z) < 3)) continue; at.push([x, y, z, i]); }
       const tr = new D.Pile().cyl(.13, .22, 1.3, 5, "#6d5e4d", 0, .5, 0); for (const [x, y, z, r] of [[0, 1.75, 0, .95], [.6, 1.5, .25, .68], [-.55, 1.55, .3, .7], [.05, 1.5, -.62, .72]]) tr.add(new T.IcosahedronGeometry(r, r > .9 && !this.small ? 1 : 0), "#ffffff", x, y, z, x, z * 3, 0, .22);
-      const O = new T.Object3D(), c = new T.Color(), all = at.slice().map(q => [q[0], q[2]]), tm = D.scatter(tr.geo(), D.toon, all, (m, j, i) => { const q = at[i]; O.position.set(q[0], q[1], q[2]); O.rotation.set(0, h2(q[3], 613) * 6.28, 0); const s = .75 + h2(q[3], 614) * .75; O.scale.set(s * 1.08, s, s * 1.08); O.updateMatrix(); m.setMatrixAt(j, O.matrix); m.setColorAt(j, c.set(["#6f8258", "#7d8d66", "#5f7550", "#8a9670"][Math.floor(h2(q[3], 615) * 4)])); }); for (const m of tm.children) m.castShadow = m.receiveShadow = true; for (const q of at) low.push([q[0], q[2], 1.5]); this.scene.add(tm); this.groves = tm; }
+      const O = new T.Object3D(), c = new T.Color(), all = at.slice().map(q => [q[0], q[2]]), tm = D.scatter(tr.geo(), D.toon, all, (m, i, j) => { const q = at[i]; O.position.set(q[0], q[1], q[2]); O.rotation.set(0, h2(q[3], 613) * 6.28, 0); const s = .75 + h2(q[3], 614) * .75; O.scale.set(s * 1.08, s, s * 1.08); O.updateMatrix(); m.setMatrixAt(j, O.matrix); m.setColorAt(j, c.set(["#6f8258", "#7d8d66", "#5f7550", "#8a9670"][Math.floor(h2(q[3], 615) * 4)])); }); for (const m of tm.children) m.castShadow = m.receiveShadow = true; for (const q of at) low.push([q[0], q[2], 1.5]); this.scene.add(tm); this.groves = tm; }
     /* vineyards on the other bank, in rows that follow the hill */
-    const vg = new T.IcosahedronGeometry(.75, 0), at = []; for (let r = 0; r < 28; r++) for (let x = X0 + 8; x < EAST - 8; x += 2.6) { const z = riverZ(x) + 30 + r * 3.4; if (z > Z1 - 4 || !this.vines(x, z) || SOUTH.some(f => Math.hypot(x - f[0], z - f[1]) < f[2])) continue; at.push([x, z, r]); } const O = new T.Object3D(), vc = new T.Color(), vm = D.scatter(vg, new T.MeshToonMaterial({ gradientMap: D.toon.gradientMap }), at, (m, j, i) => { const q = at[i]; O.position.set(q[0], height(q[0], q[1]) + .55, q[1]); O.scale.set(1.5, .8, .7); O.rotation.y = h2(i, 6) * .5; O.updateMatrix(); m.setMatrixAt(j, O.matrix); m.setColorAt(j, vc.set(["#8aa04e", "#9aa956", "#b79a4a", "#a9803f"][Math.floor(noise(q[0] * .05, q[1] * .05) * 3.99)]).multiplyScalar(.92 + .16 * h2(i, 9))); }); this.scene.add(vm);
+    const vg = new T.IcosahedronGeometry(.75, 0), at = []; for (let r = 0; r < 28; r++) for (let x = X0 + 8; x < EAST - 8; x += 2.6) { const z = riverZ(x) + 30 + r * 3.4; if (z > Z1 - 4 || !this.vines(x, z) || SOUTH.some(f => Math.hypot(x - f[0], z - f[1]) < f[2])) continue; at.push([x, z, r]); } const O = new T.Object3D(), vc = new T.Color(), vm = D.scatter(vg, new T.MeshToonMaterial({ gradientMap: D.toon.gradientMap }), at, (m, i, j) => { const q = at[i]; O.position.set(q[0], height(q[0], q[1]) + .55, q[1]); O.scale.set(1.5, .8, .7); O.rotation.y = h2(i, 6) * .5; O.updateMatrix(); m.setMatrixAt(j, O.matrix); m.setColorAt(j, vc.set(["#8aa04e", "#9aa956", "#b79a4a", "#a9803f"][Math.floor(noise(q[0] * .05, q[1] * .05) * 3.99)]).multiplyScalar(.92 + .16 * h2(i, 9))); }); this.scene.add(vm);
     /* granite Douro boulders along hillsides & riverbanks */
     const rk = new D.Pile();
     for (let i = 0, rn = 0; i < 1200 && rn < (this.small ? 65 : 130); i++) {
@@ -614,13 +614,15 @@ export class World {
   pool(make, n) { return Array.from({ length: n }, () => { const o = make(); o.visible = false; this.scene.add(o); return o; }); }
   things() {
     this.nets = Array.from({ length: this.small ? 8 : 14 }, () => { const n = new D.Net(); this.scene.add(n.mesh); return n; }); this.pairs = this.pool(() => { const g = new T.Group(); for (const x of [-.32, .32]) { const b = D.bucket(.27); b.position.x = x; g.add(b); } return g; }, 24); const box = () => { const g = new T.Group(); g.add(D.mesh(new D.Pile().box(1.1, .5, .75, "#b98f55", 0, .25, 0).box(1, .06, .65, "#5d4a31", 0, .47, 0), .03)); const p = new D.Pile(); for (let i = 0; i < 26; i++) p.ball(.088, ["#26202a", "#1d191f", "#5d6b2f", "#2f2733"][i % 7 === 3 ? 2 : i % 2 ? 1 : 3], -.42 + (i % 7) * .14 + h2(i, 1) * .05, .53 + h2(i, 2) * .05, -.24 + Math.floor(i / 7) * .16 + h2(i, 3) * .04, 1.15, 1, 1, 0); g.add(D.mesh(p, 0, false)); return g; };
-    this.pile = this.pool(box, 24); this.crates12 = this.pool(D.twelve, 10); const can = () => D.mesh(new D.Pile().cyl(.32, .32, .85, 10, "#cfd3d2", 0, .42, 0).cyl(.12, .3, .18, 8, "#aab2b2", 0, .94, 0).box(.34, .3, .04, "#e2c35a", 0, .45, .31), .03); this.yard = {}; for (const k of ["miller", "coop", "own"]) this.yard[k] = { box: this.pool(box, 14), can: this.pool(can, 12) };
+    this.pile = this.pool(box, 24); this.solid.push([PLACE.load[0] + 3.28, PLACE.load[1] - 4.32, 0, 2.43, .86, 1.2, "crates"]); this.crates12 = this.pool(D.twelve, 10); const can = () => D.mesh(new D.Pile().cyl(.32, .32, .85, 10, "#cfd3d2", 0, .42, 0).cyl(.12, .3, .18, 8, "#aab2b2", 0, .94, 0).box(.34, .3, .04, "#e2c35a", 0, .45, .31), .03); this.yard = {}; for (const k of ["miller", "coop", "own"]) this.yard[k] = { box: this.pool(box, 14), can: this.pool(can, 12) };
     this.kids = [0, 1, 2, 3, 4].map(i => { const o = M.person("kid" + i, .62); o.visible = false; this.scene.add(o); return o; }); this.seekers = new Map(); this.ring = new T.Mesh(new T.RingGeometry(1.15, 1.35, 32), new T.MeshBasicMaterial({ color: 0xfff3c4, side: T.DoubleSide, depthTest: false, transparent: true })); this.ring.rotation.x = -Math.PI / 2; this.ring.visible = false; this.ring.renderOrder = 9; this.scene.add(this.ring);
   }
   yardAt(k) { return k === "miller" ? [PLACE.mill[0] + 6.2, PLACE.mill[1] - 2, PLACE.mill[0] + 6.4, PLACE.mill[1] + 1] : k === "coop" ? [PLACE.coop[0] - 12, PLACE.coop[1] + 2.5, PLACE.coop[0] - 11.8, PLACE.coop[1] + 6] : [PLACE.own[0] + 5.6, PLACE.own[1] + 1.4, PLACE.own[0] + 5.7, PLACE.own[1] - 1.5]; }
+  /* crates and cans outside are as solid as walls, as far as they reach */
+  inYard(k, a, b) { const y = this.yard[k], [x, z, cx, cz] = this.yardAt(k), set = (o, x, z, n, w, dx, dz, hw, hd) => { const c = Math.min(n, w) - 1, r = n > w ? 1 : 0; o[0] = x + c * dx / 2; o[1] = z + r * dz / 2; o[3] = n ? hw + c * dx / 2 : -9; o[4] = hd + r * dz / 2; }; if (!y.solid) { y.solid = [0, 1].map(() => [0, 0, 0, -9, 0, 1, "crates"]); this.solid.push(...y.solid); } set(y.solid[0], x, z, Math.min(a, 14), 4, 1.25, .95, .55, .38); set(y.solid[1], cx, cz, Math.min(b, 12), 6, .72, .8, .32, .32); }
   heaps() {
-    const s = this.sim.s, lay = (l, n, x, z, w, dx, dz, dy, m = 0) => l.forEach((o, i) => { o.visible = i < Math.max(n, m); if (m) o.children[1].visible = i < n; if (o.visible) { const c = i % w, r = Math.floor(i / w) % 2, y = Math.floor(i / (w * 2)); o.position.set(x + c * dx, height(x, z) + y * dy, z + r * dz); } }); lay(this.pile, Math.ceil(s.pile / 20), PLACE.load[0] + 1.4, PLACE.load[1] - 3.6, 4, 1.25, .95, .55, 8);
-    for (const k in this.yard) { const m = s.press[k], [x, z, cx, cz] = this.yardAt(k), R = this.rooms[k === "miller" ? "mill" : k], [kg, oil] = R.stock(m.kg, m.oil); R.st.visible = Math.hypot(R.x - this.cam.position.x, R.z - this.cam.position.z) < 50; lay(this.yard[k].box, Math.ceil(kg / 20), x, z, 4, 1.25, .95, .55); lay(this.yard[k].can, Math.ceil(oil / 6), cx, cz, 6, .72, .8, 0); }
+    const s = this.sim.s, lay = (l, n, x, z, w, dx, dz, dy, m = 0) => l.forEach((o, i) => { o.visible = i < Math.max(n, m); /* a crate with another one on it has no olives above its rim */ if (o.children[1]) o.children[1].visible = i < n && i + w * 2 >= Math.max(n, m); if (o.visible) { const c = i % w, r = Math.floor(i / w) % 2, y = Math.floor(i / (w * 2)); o.position.set(x + c * dx, height(x, z) + y * dy, z + r * dz); } }); lay(this.pile, Math.ceil(s.pile / 20), PLACE.load[0] + 1.4, PLACE.load[1] - 4.8, 4, 1.25, .95, .5, 8);
+    for (const k in this.yard) { const m = s.press[k], [x, z, cx, cz] = this.yardAt(k), R = this.rooms[k === "miller" ? "mill" : k], [kg, oil] = R.stock(m.kg, m.oil); R.st.visible = Math.hypot(R.x - this.cam.position.x, R.z - this.cam.position.z) < 50; lay(this.yard[k].box, Math.ceil(kg / 20), x, z, 4, 1.25, .95, .5); this.inYard(k, Math.ceil(kg / 20), Math.ceil(oil / 6)); lay(this.yard[k].can, Math.ceil(oil / 6), cx, cz, 6, .72, .8, 0); }
     /* the bottles you brought to the shops */ for (const k of ["super", "city"]) { const R = this.rooms[k]; R.stock(0, s.sent[k]); R.st.visible = Math.hypot(R.x - this.cam.position.x, R.z - this.cam.position.z) < 50; }
     this.crates12.forEach((o, i) => { const b = s.boxes[i]; o.visible = !!b; if (b) { o.position.set(b.x, this.lie(b.x, b.z), b.z); o.userData.set(b.ob); } });
     this.pairs.forEach((o, i) => { const b = s.buckets[i]; o.visible = !!b; if (b) { o.position.set(b.x, height(b.x, b.z), b.z); this.load(o, b.kg / 20); o.children[1].visible = b.kg > 10.2; } }); this.stalls.forEach((o, i) => { o.visible = i < s.market.stalls; const n = Math.max(0, Math.min(45, s.market.stock - i * 45)); if (o.userData.bottles && o.userData.bottles.set) o.userData.bottles.set(n, 45); }); this.scrub.forEach((m, k) => m.visible = !s.terr.includes(k)); this.broom(); this.own.visible = !!s.ownPress; this.site.visible = !s.ownPress;
@@ -752,7 +754,7 @@ export class World {
         if (r.by > 0 && go && r.s < STOP.mill && (u.dust = (u.dust || 0) - dt * Math.abs(r.speed)) < 0) { u.dust = 1.6; this.puff(x - Math.sin(u.ang) * 1.6, y + .28, z - Math.cos(u.ang) * 1.6, .28); }
         if (r.kind === "tractor" && (u.exh = (u.exh || 0) - dt) < 0) { u.exh = .36; this.smoke(x + Math.sin(u.ang) * .95 + Math.cos(u.ang) * .28, y + 2.4, z + Math.cos(u.ang) * .95 - Math.sin(u.ang) * .28, .18); }
       }
-      if (u.heap) { u.heap.visible = f > .01; u.heap.position.y = lerp(u.lift[0], u.lift[1], f); }
+      if (u.heap) { u.heap.visible = f > .01; u.heap.position.y = lerp(u.lift[0], u.lift[1], f); if (u.bottles && u.bottles.pack && r.kind !== "van") { const e = u.bottles.pack(u.heap.visible && (r.ob || 0) >= .5), h = u.heap; if (h.userData.z === undefined) h.userData.z = h.position.z; h.scale.z = e ? e[0] : 1; h.position.z = h.userData.z - (e ? e[1] : 0); if (e) h.position.y = lerp(u.lift[0], u.lift[1], f * .35); } }
       if (u.bottles && u.bottles.set) u.bottles.set(r.ob || 0, RIDE[r.kind].oil);
       else if (u.crates) u.crates.forEach((c, i) => c.visible = (r.ob || 0) / RIDE[r.kind].oil * u.crates.length > i + .05);
     } for (const [id, o] of this.rides) if (o.userData.seen !== this.frame) { this.scene.remove(o); this.rides.delete(id); }

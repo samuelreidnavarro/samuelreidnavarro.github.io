@@ -1,6 +1,6 @@
 /* Olival: the shape of the land, with no drawing in it. One unit is about a metre and a half.
    x runs east, z runs south (towards the river and the viewer), heights go up. The simulation and the pictures both use this file. */
-import { plan, flow, slotNow, holdOf } from "./land.js?v=94";
+import { plan, flow, slotNow, holdOf } from "./land.js?v=95";
 export const X0 = -245, X1 = 430, Z0 = -195, Z1 = 185;
 
 export function h2(i, j) { const n = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return n - Math.floor(n); }
@@ -136,12 +136,13 @@ export function ground(x, z) { const q = nearRoad(x, z), h = height(x, z); if (q
 /* ---- flat places: centre, size, height ---- */
 export const TOP = [VIL[0] + 74, VIL[1] - 6, 48, HIGH];
 export const FLAT = [[...inY(8, -11), 29, 38.0], by("mill", 48, 36, 15, 6.0), by("coop", 88, 3, 18, 7.3, 2.0), by("super", 136, 1, 19, 7.5), by("city", 210, 9, 25, 6.8)];
+/* every place you use has its door on the south side, so that it looks at you in the view from above, where north is always up (Samuel, 2026-12-23) */
 export const PLACE = {
   load: inY(-14, -1), house: inY(6, -13), stable: inY(21, -8), shed: inY(-7, -17), own: inY(25, -19),
   mill: by("mill", 48, 38), coop: by("coop", 88, 3), super: by("super", 138, 1), city: by("city", 208, 4),
   blue: inV(88, -15), school: inV(103, -15), shop: inV(62, -1.5), family: inV(110, -2), manor: inV(86, -33),
-  tavern: inV(60, -13), market: inV(76, 0), garage: inV(57, 19), hall: inV(81, -8), bank: inV(49, -1.5),
-  stand: by("city", 283, .4), tools: by("village", -168, -128), tech: by("city", 322, .6), cafe: by("city", 325, 25.4)
+  tavern: inV(60, -13), market: inV(76, 0), garage: inV(40.2, -1.3), hall: inV(81, -8), bank: inV(49, -1.5),
+  stand: by("city", 283, .4), tools: by("village", -168, -128), tech: by("city", 322, .6), cafe: by("city", 307, .6)
 };
 
 /* the other bank: sweeping terraced vineyards, white hamlets and the riverside railway */

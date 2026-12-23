@@ -1,23 +1,23 @@
 /* Olival: the clock, the fingers and the panels. The farm is in sim.js, the picture in world.js. */
-import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB, STAMINA, BOT } from "./sim.js?v=94";
-import { World } from "./world.js?v=94";
-import { TER, PLACE, STOP, VIL, level, slot, height, riverAt, inCity, inWest, along, onRoad, LANE, LAND, newLand } from "./map.js?v=94";
-import { U } from "./bigtree.js?v=94";
-import * as M from "./people.js?v=94";
-import { donkey } from "./donkey.js?v=94";
-import * as D from "./models.js?v=94";
-import * as T from "./three.min.js?v=94";
-import { walker, moodWord } from "./walk.js?v=94";
-import { chart, NAMES } from "./chart.js?v=94";
-import { music } from "./music.js?v=94";
-import { phone } from "./phone.js?v=94";
-import { report } from "./report.js?v=94";
-import { sky } from "./sky.js?v=94";
-import { pressing, selling } from "./games.js?v=94";
+import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB, STAMINA, BOT } from "./sim.js?v=95";
+import { World } from "./world.js?v=95";
+import { TER, PLACE, STOP, VIL, level, slot, height, riverAt, inCity, inWest, along, onRoad, LANE, LAND, newLand } from "./map.js?v=95";
+import { U } from "./bigtree.js?v=95";
+import * as M from "./people.js?v=95";
+import { donkey } from "./donkey.js?v=95";
+import * as D from "./models.js?v=95";
+import * as T from "./three.min.js?v=95";
+import { walker, moodWord } from "./walk.js?v=95";
+import { chart, NAMES } from "./chart.js?v=95";
+import { music } from "./music.js?v=95";
+import { phone } from "./phone.js?v=95";
+import { report } from "./report.js?v=95";
+import { sky } from "./sky.js?v=95";
+import { pressing, selling } from "./games.js?v=95";
 
-import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=94";
+import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=95";
 
-import * as cloud from "./cloud.js?v=94";
+import * as cloud from "./cloud.js?v=95";
 /* two farms: the free one, and the story of João Ribeiro */ const FARM = slotNow();
 const $ = id => document.getElementById(id), KEY = holdOf(FARM), eur = (x, d) => { const a = Math.abs(x), n = d === undefined ? (a < 100 ? 2 : 0) : d; return (x < 0 ? "−" : "") + "€" + a.toLocaleString("en", { minimumFractionDigits: n, maximumFractionDigits: n }); }, kg = x => Math.round(x) + " kg", li = x => (x < 10 ? x.toFixed(1) : Math.round(x)) + " L", pc = x => Math.round(x * 100) + "%", esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
 await cloud.begin(); /* with a code the farm may come from another device */
@@ -354,7 +354,7 @@ function olivePop() {
 /* numbers hang over a place only while you stand near it on foot. From further away you see the crates, the bottles and the houses themselves. From the camera drone they appear when it is low */
 const nearby = (x, z, d) => above.on ? W.look.d < 75 && Math.hypot(x - W.look.x, z - W.look.z) < 45 : !walk.ride && !walk.talk && Math.hypot(x - walk.me.x, z - walk.me.z) < d;
 let tick = 0; function signs() {
-  pointers(); olivePop(); tick++; const s = S.s, at = (p, h) => [p[0], height(p[0], p[1]) + h, p[1]], sel1 = id => () => pickOut({ t: "place", id }); if (s.pile > .5 && nearby(...PLACE.load, 9)) tag("load", ...at([PLACE.load[0] + 3, PLACE.load[1] - 3.1], 3), `${kg(s.pile)}<small>waiting</small>`, 150, sel1("load")); for (const [k, id, h] of [["miller", "mill", 7.4], ["coop", "coop", 6], ["own", "own", 5]]) { const m = s.press[k]; if ((m.kg > 1 || m.oil > 1) && nearby(...PLACE[id], 14)) tag(id, ...at(PLACE[id], h), `${Math.round(m.kg)} kg<small>${li(m.oil)} oil</small>`, 200, sel1(id)); }
+  pointers(); olivePop(); tick++; const s = S.s, at = (p, h) => [p[0], height(p[0], p[1]) + h, p[1]], sel1 = id => () => pickOut({ t: "place", id }); if (s.pile > .5 && nearby(...PLACE.load, 9)) tag("load", ...at([PLACE.load[0] + 3, PLACE.load[1] - 4.3], 3), `${kg(s.pile)}<small>waiting</small>`, 150, sel1("load")); for (const [k, id, h] of [["miller", "mill", 7.4], ["coop", "coop", 6], ["own", "own", 5]]) { const m = s.press[k]; if ((m.kg > 1 || m.oil > 1) && nearby(...PLACE[id], 14)) tag(id, ...at(PLACE[id], h), `${Math.round(m.kg)} kg<small>${li(m.oil)} oil</small>`, 200, sel1(id)); }
   if (nearby(VIL[0] + 74, VIL[1], 12)) tag("market", VIL[0] + 74, height(VIL[0] + 74, VIL[1]) + 4.2, VIL[1], `${eur(s.set.price)}<small>${Math.floor(s.market.stock)} bottles</small>`, 200, sel1("market")); if (nearby(...PLACE.super, 14)) tag("super", ...at(PLACE.super, 6), `${eur(S.bulk("super"))}<small>supermarket</small>`, 200, sel1("super")); if (nearby(...PLACE.city, 14)) tag("city", ...at([PLACE.city[0], PLACE.city[1] + 1], 9), `${eur(S.bulk("city"))}<small>city</small>`, 200, sel1("city"));
   /* what a vehicle carries lies on it for all to see; the exact numbers are in "Load and unload" */
   for (const w of s.workers) if (w.st === "nap" && (above.on ? nearby(w.x, w.z, 45) : Math.hypot(w.x - walk.me.x, w.z - walk.me.z) < 45)) tag("n" + w.id, w.x, height(w.x, w.z) + 1.6, w.z, "Zzz", 110, () => { S.wake(w.id); play("knock"); }); if (W.look.d < (above.on ? 75 : 48)) for (const w of s.workers) if (w.st !== "home" && w.st !== "boss" && w.st !== "drive" && w.st !== "nap" && nearby(w.x, w.z, 12)) tag("w" + w.id, w.x, height(w.x, w.z) + 2.7, w.z, `<small>${esc(w.name)}</small>`, above.on ? 75 : 48, () => pickOut({ t: "person", id: w.id }));

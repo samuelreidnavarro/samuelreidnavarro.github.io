@@ -1,6 +1,6 @@
 /* Olival: every model, built from simple shapes with a colour on each. Drawn with three flat tones and an ink line. */
-import * as T from "./three.min.js?v=94";
-import { h2, height, bend, TER, wallTop } from "./map.js?v=94";
+import * as T from "./three.min.js?v=95";
+import { h2, height, bend, TER, wallTop } from "./map.js?v=95";
 
 /* ---- the light of a picture book: one clear edge between light and shade, soft enough to stay smooth in every pixel, blue in the shade, and full colours.
    steps: how light falls from the shaded side (left) to the sunny side (right). The two pieces of three.js below colour it, for everything at once ---- */
@@ -390,7 +390,10 @@ function gridRack(cx, cz, bx, bz, cw, cd, y, zMid, bScale = .78) {
       slots.push([x0 + lx, y + .05, z0 + lz, bScale]);
     }
   }
-  return bottleRack(slots, boxes, cw, cd);
+  const r = bottleRack(slots, boxes, cw, cd), L = cd + .05, front = Math.ceil(cz / 2), O = new T.Object3D();
+  /* olives and bottles on the same bed: the crates at the back go on top of the ones in front, and the olives get the room behind them [how much of the length, how far back] */
+  r.pack = on => { if (cz < 2) return null; if (!!on !== !!r.packed) { r.packed = !!on; const at = i => { const iz = Math.floor(i / cx), up = on && iz >= front; return [up ? .5 : 0, up ? front * L : 0]; }; slots.forEach((q, i) => { const [y, z] = at(Math.floor(i / perBox)); O.position.set(q[0], q[1] + y, q[2] + z); O.rotation.set(0, (i * 1.7) % 6.28, 0); O.scale.setScalar(q[3]); O.updateMatrix(); r.im.setMatrixAt(i, O.matrix); }); r.im.instanceMatrix.needsUpdate = true; r.im.boundingSphere = null; r.crates.forEach((c, i) => { const [y, z] = at(i); c.position.y = boxes[i][1] + y; c.position.z = boxes[i][2] + z; }); } return on ? [(cz - front) / cz * .94, front * L / 2 + .03] : null; };
+  return r;
 }
 /* a crate of twelve bottles to carry. set(n): how many are in it */
 export function twelve() { const r = gridRack(1, 1, 4, 3, .66, .5, 0, 0, .78); r.g.userData.set = n => r.set(n, 12); r.set(12, 12); return r.g; }
@@ -479,6 +482,23 @@ export function bicycle() { const g = new T.Group(); for (const z of [-.55, .55]
 
 /* ---- houses: detailed cel-shaded Portuguese Douro architecture ---- */
 const TILE = "#c4643f", WALL = "#f3ebdc";
+/* what makes the back of a house look lived in: a back door, a gutter with its pipe, and one of a few things people keep there. Nothing stands out further than .42, that is as close as you can walk.
+   a: the pile, turned and moved to the house; bz: the back wall; n: which of the things (0 to 4); door: where the back door is */
+function behind(a, w, h, bz, n, door, trim) {
+  const z = d => bz - d; a.box(1, 1.86, .08, "#e2d7c2", door, .93, z(.03)).box(.8, 1.7, .1, n % 2 ? "#8a5f35" : trim, door, .85, z(.04)).box(.62, .06, .03, "#5a3d24", door, .5, z(.1)).box(.62, .06, .03, "#5a3d24", door, 1.25, z(.1)).box(.07, .07, .07, "#e3bc46", door - .28, .9, z(.11)).box(1.1, .13, .36, "#cfc4b0", door, .06, z(.18));
+  a.cyl(.05, .05, h - .1, 6, "#8d8f88", w / 2 - .16, h / 2, z(.1)).cyl(.055, .055, .3, 6, "#8d8f88", w / 2 - .16, .14, z(.2), 1.1);
+  const s = door > 0 ? -1 : 1, x = s * w * .27;
+  if (n === 0) { /* firewood under a little roof */ for (let k = 0; k < 10; k++) a.cyl(.085, .085, .34, 6, ["#a5753f", "#8e663f", "#b98a50"][k % 3], x - .42 + (k % 4) * .19 + (k > 7 ? .1 : 0), .1 + Math.floor(k / 4) * .16, z(.2), Math.PI / 2); a.box(1.15, .06, .42, "#c4643f", x, .8, z(.21), 0, .2).box(.06, .74, .06, "#7a5634", x - .52, .37, z(.36)).box(.06, .74, .06, "#7a5634", x + .52, .37, z(.36)); }
+  else if (n === 1) { /* washing on a line */ a.box(1.9, .02, .02, "#f3ebdc", x, 2.12, z(.3)); for (const e of [-.95, .95]) a.box(.05, .05, .34, "#5a4326", x + e, 2.12, z(.17)); [["#f7f1e4", .5, .62], ["#c9382b", .3, .42], ["#4f73a0", .34, .5], ["#f0d9a0", .3, .36]].forEach(([c, b, l], k) => a.box(b, l, .03, c, x - .62 + k * .42, 2.12 - l / 2, z(.3))); }
+  else if (n === 2) { /* a rain barrel and flower pots */ a.cyl(.21, .19, .72, 10, "#7a5634", w / 2 - .42, .36, z(.22)).cyl(.215, .215, .05, 10, "#4a4a4a", w / 2 - .42, .56, z(.22)); for (let k = 0; k < 3; k++) a.cyl(.13, .09, .22, 7, "#b85c38", x - .4 + k * .36, .11, z(.2)).ball(.16, ["#5b7d42", "#6d8f4a", "#587d42"][k], x - .4 + k * .36, .32, z(.2), 1, 1.1, 1, 0).ball(.06, ["#d93c34", "#e3b93c", "#d98ab0"][k], x - .4 + k * .36, .47, z(.22), 1, 1, 1, 0); }
+  else if (n === 3) { /* a bench under a climbing plant */ a.box(1.15, .07, .34, "#a5753f", x, .44, z(.22)).box(.08, .42, .3, "#7a5634", x - .45, .21, z(.22)).box(.08, .42, .3, "#7a5634", x + .45, .21, z(.22)); for (let k = 0; k < 5; k++) a.ball(.3, k % 2 ? "#5b7d42" : "#6d8f4a", x - .75 + k * .36, 2.02 + (k % 2) * .12, z(.12), 1, .7, .55, 0); a.cyl(.03, .04, 1.9, 5, "#7a5634", x - .82, .95, z(.1)); }
+  else { /* boxes and a ladder against the wall */ a.box(.5, .34, .36, "#b98f55", x - .2, .17, z(.2)).box(.42, .3, .34, "#a5753f", x - .16, .49, z(.2)); for (const e of [-.17, .17]) a.box(.05, 2.1, .05, "#8a6a42", x + .55 + e, 1.04, z(.18), 0, .1); for (let k = 0; k < 6; k++) a.box(.36, .04, .04, "#8a6a42", x + .55, .3 + k * .32, z(.26 - k * .032)); }
+}
+/* the same for the buildings you can walk into. It hangs on the outside of the back wall, so nobody sees it from inside. has: there is already a real window on the right */
+export function rear(p, v, w, d, h, trim, has) {
+  const door = -w * .06, n = Math.floor(w / 2.3), z = -d / 2 - .13; behind(p, w, h, -d / 2 - .1, Math.round(w * 10 + d * 7) % 5, door, trim);
+  for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * w / n; if (Math.abs(x - door) < 1.15 || has && Math.abs(x - w * .3) < 1.3) continue; p.box(1.05, 1, .08, "#fffaf0", x, 2, z).box(1.2, .09, .2, "#cfc4ae", x, 1.44, z - .05).box(.05, .8, .05, "#fffaf0", x, 2, z - .06); v.box(.82, .78, .1, "#fff", x, 2, z - .01); }
+}
 export class Town { /* gathers walls and windows; windows light up at night */
   constructor() { this.a = new Pile(); this.w = new Pile(); }
   win(x, y, z, w = .55, h = .75, side = 0, shut = "", sill = 1, flowers = 0) {
@@ -517,10 +537,11 @@ export class Town { /* gathers walls and windows; windows light up at night */
     }
     const n = Math.max(1, Math.floor(w / 1.75)), fl = Math.max(1, Math.floor((h - .1) / 2.1));
     const shut = o.shut === 0 ? "" : (o.shut || trim);
+    const bn = Math.floor(h2(Math.round(x * 3), Math.round(z * 3)) * 5), bd = (n > 1 ? (bn % 2 ? -.5 : .5) * (n % 2 ? 0 : 1) * w / n : 0); behind(a, w, h, -d / 2, bn, bd, trim);
     for (let f = 0; f < fl; f++) for (let i = 0; i < n; i++) {
       const wx = (i - (n - 1) / 2) * w / n;
       if (f || Math.abs(wx - dx) > 1.0) this.win(wx, 1.38 + f * 2.15, d / 2 + .03, .55, .78, 0, shut, 1, f > 0 && ((i + Math.round(x)) % 2 === 0));
-      if (i % 2 === 0) this.win(wx, 1.38 + f * 2.15, -d / 2 - .03, .55, .74, 0, shut, 1, 0);
+      /* the back, as it is lived in */ if (f || Math.abs(wx - bd) > .85) this.win(wx, 1.38 + f * 2.15, -d / 2 - .03, .55, .74, 0, f || i % 2 ? shut : "", 1, 0);
     }
     for (let f = 0; f < fl; f++) { this.win(w / 2 + .03, 1.38 + f * 2.15, 0, .52, .74, 1, shut, 1, 0); this.win(-w / 2 - .03, 1.38 + f * 2.15, 0, .52, .74, 1, shut, 1, 0); }
     /* wrought-iron Portuguese balcony on 2-story facades */
