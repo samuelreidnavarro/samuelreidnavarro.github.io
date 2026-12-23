@@ -1,7 +1,7 @@
 /* Olival: the other way to play, point and click. You look down from the south, always the same way. Tap a place and you walk there,
    tap it twice and you run, tap somebody or something and you go there and use it. This file finds the way and walks it;
    walk.js still moves the body, so that walls, stamina, climbing and footsteps are the same in both ways. */
-import { TER, LANE, X0, X1, Z0, Z1, flatZ, bend } from "./map.js?v=96";
+import { TER, LANE, X0, X1, Z0, Z1, flatZ, bend } from "./map.js?v=97";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 /* how high above the ground the middle of a thing is, and how big it is to a finger, in metres */
@@ -84,7 +84,7 @@ export function tapper({ S, W, me, floor, solid, list, fire, hands, say, tags })
     get on() { return !!go; }, get go() { return go; }, stop, plan, route, find,
     to(x, z, run) { set({ x, z }, run); },
     /* a finger; the second one soon after the first, near the same spot, makes you run */
-    tap(px, py, only) { const now = performance.now(), twice = last && now - last.t < 380 && Math.hypot(px - last.x, py - last.y) < 44; last = { t: now, x: px, y: py }; if (twice && go) { go.run = true; return; } const q = find(px, py); if (q && (!only || q.want || q.enter)) set(q, twice); },
+    tap(px, py) { const now = performance.now(), twice = last && now - last.t < 380 && Math.hypot(px - last.x, py - last.y) < 44; last = { t: now, x: px, y: py }; if (twice && go) { go.run = true; return; } const q = find(px, py); if (q) set(q, twice); },
     /* where the stick would be: forward and sideways as the camera sees it */
     input() { return go ? [go.f, go.s] : null; },
     step(dt, off) {

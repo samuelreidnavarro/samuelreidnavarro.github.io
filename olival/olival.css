@@ -244,3 +244,13 @@ select[data-j] { display: block; margin-left: auto; margin-bottom: 4px; } select
 #fps { position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 6px); transform: translateX(-50%); z-index: 99; padding: 4px 12px; border-radius: 99px; background: #1d1a20; color: #fff; font: 700 18px "Alegreya Sans", sans-serif; pointer-events: none; }
 .corner { position: absolute; left: 0; top: 0; width: 46px; height: 46px; margin: -23px; box-sizing: border-box; border: 4px solid #fffaf0; border-radius: 50%; background: rgba(255, 250, 240, .28); box-shadow: 0 0 0 2px var(--ink), inset 0 0 0 1.5px var(--ink); } .corner[hidden] { display: none; } .corner.on { background: rgba(255, 210, 62, .6); }
 .olival div.note { pointer-events: none; } /* a finger goes through to what lies behind it */
+/* the view from above: the way back when it is turned, and the first hints */
+#side #rb { display: none; } .turned #side #rb { display: flex; width: auto; padding: 0 12px 0 9px; white-space: nowrap; } #rb b { font-size: 15px; } .flying #side #rb { display: none; } @media (max-width: 899px) and (orientation: portrait) { #side #rb { order: 9; } }
+#hint { position: absolute; left: 0; top: 0; z-index: 3; width: 0; height: 0; pointer-events: none; } #hint[hidden] { display: none; }
+#hint b { position: absolute; left: 0; top: 38px; transform: translateX(-50%); width: max-content; max-width: 200px; text-align: center; background: var(--paper); border: 2px solid var(--ink); border-radius: 10px; padding: 5px 11px; font-size: 16px; line-height: 1.25; }
+#hint i { position: absolute; left: -26px; top: -26px; width: 52px; height: 52px; box-sizing: border-box; border: 4px solid #fff; border-radius: 50%; background: rgba(255, 255, 255, .35); box-shadow: 0 0 0 2px rgba(43, 36, 32, .55); animation: press 1.5s ease-in-out infinite; } #hint i + i { display: none; } #hint.tap i { animation-duration: .9s; }
+#hint.zoom i, #hint.turn i { display: block; left: -17px; top: -17px; width: 34px; height: 34px; animation: pinch 1.8s ease-in-out infinite alternate; } #hint.zoom i + i, #hint.turn i + i { --s: -1; } #hint.turn i { animation-name: twist; }
+@media (pointer: fine) { #hint.zoom i, #hint.turn i { display: none; } #hint.zoom b, #hint.turn b { top: 0; } }
+@keyframes press { 0%, 100% { transform: scale(1.15); } 45%, 75% { transform: scale(.82); } }
+@keyframes pinch { from { transform: translateX(calc(var(--s, 1) * 22px)); } to { transform: translateX(calc(var(--s, 1) * 62px)); } }
+@keyframes twist { from { transform: rotate(-35deg) translateX(calc(var(--s, 1) * 44px)); } to { transform: rotate(45deg) translateX(calc(var(--s, 1) * 44px)); } }
