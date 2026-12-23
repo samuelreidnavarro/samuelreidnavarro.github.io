@@ -1,16 +1,16 @@
 /* Olival: the clock, the fingers and the panels. The farm is in sim.js, the picture in world.js. */
-import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB, STAMINA, BOT } from "./sim.js?v=76";
-import { World, GFX_PRESETS } from "./world.js?v=76";
-import { TER, PLACE, STOP, VIL, level, slot, height, riverAt, inCity, inWest, along, onRoad, LANE } from "./map.js?v=76";
-import { U } from "./bigtree.js?v=76";
-import * as M from "./people.js?v=76";
-import { donkey } from "./donkey.js?v=76";
-import * as D from "./models.js?v=76";
-import * as T from "./three.min.js?v=76";
-import { walker, moodWord } from "./walk.js?v=76";
-import { chart, NAMES } from "./chart.js?v=76";
-import { phone } from "./phone.js?v=76";
-import { pressing, selling } from "./games.js?v=76";
+import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB, STAMINA, BOT } from "./sim.js?v=77";
+import { World, GFX_PRESETS } from "./world.js?v=77";
+import { TER, PLACE, STOP, VIL, level, slot, height, riverAt, inCity, inWest, along, onRoad, LANE } from "./map.js?v=77";
+import { U } from "./bigtree.js?v=77";
+import * as M from "./people.js?v=77";
+import { donkey } from "./donkey.js?v=77";
+import * as D from "./models.js?v=77";
+import * as T from "./three.min.js?v=77";
+import { walker, moodWord } from "./walk.js?v=77";
+import { chart, NAMES } from "./chart.js?v=77";
+import { phone } from "./phone.js?v=77";
+import { pressing, selling } from "./games.js?v=77";
 
 const $ = id => document.getElementById(id), KEY = "olival:save", eur = (x, d) => { const a = Math.abs(x), n = d === undefined ? (a < 100 ? 2 : 0) : d; return (x < 0 ? "−" : "") + "€" + a.toLocaleString("en", { minimumFractionDigits: n, maximumFractionDigits: n }); }, kg = x => Math.round(x) + " kg", li = x => (x < 10 ? x.toFixed(1) : Math.round(x)) + " L", pc = x => Math.round(x * 100) + "%", esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
 const S = new Sim(); try { const t = localStorage.getItem(KEY); if (t) S.load(t); } catch (e) { /* start again */ }
@@ -67,7 +67,7 @@ const PANEL = {
     const s = S.s, g = W.gfx, k = s.set.sight === undefined ? (W.small ? 0 : 1) : s.set.sight;
     const seg = (key, opts, cur) => `<div class="seg">${opts.map((n, i) => `<button data-a="gfx:${key}:${i}" class="${i === cur ? "on" : ""}">${n}</button>`).join("")}</div>`;
     const match = Object.keys(GFX_PRESETS).find(p => Object.keys(GFX_PRESETS[p]).every(q => GFX_PRESETS[p][q] === g[q])) || "";
-    return `<h3>How you walk</h3><div class="seg">${[["stick", "Stick"], ["tap", "Tap to walk"]].map(([id, n]) => `<button data-a="control:${id}" class="${(walk.me.tap ? "tap" : "stick") === id ? "on" : ""}">${n}</button>`).join("")}</div><p class="q">${walk.me.tap ? "Tap a place to walk there, tap twice to run. Tap somebody or something to go there and use it. Pinch to come closer. The camera always looks north. On the map, tap a place to walk all the way." : "Walk with the stick and look around with your finger. The eye button on the screen also changes this."}</p><h3>Quality preset</h3><div class="seg">${[["low", "Low"], ["med", "Medium"], ["high", "High"], ["ultra", "Ultra"]].map(([id, n]) => `<button data-a="preset:${id}" class="${match === id ? "on" : ""}">${n}</button>`).join("")}</div><p class="q">Adjusts resolution, shadow sharpness, foliage, view distance, and cel effects together. Saved automatically.</p>
+    return `<h3>How you walk</h3><div class="seg">${[["stick", "Stick"], ["tap", "Tap to walk"]].map(([id, n]) => `<button data-a="control:${id}" class="${(walk.me.tap ? "tap" : "stick") === id ? "on" : ""}">${n}</button>`).join("")}</div><p class="q">${walk.me.tap ? "Tap a place to walk there, tap twice to run. Tap somebody or something to go there and use it. Pinch to come closer. The camera always looks north. On the map, tap a place to walk all the way." : "Walk with the stick and look around with your finger. Tap your money at the top to change the view."}</p><h3>Quality preset</h3><div class="seg">${[["low", "Low"], ["med", "Medium"], ["high", "High"], ["ultra", "Ultra"]].map(([id, n]) => `<button data-a="preset:${id}" class="${match === id ? "on" : ""}">${n}</button>`).join("")}</div><p class="q">Adjusts resolution, shadow sharpness, foliage, view distance, and cel effects together. Saved automatically.</p>
       <h3>Resolution</h3>${seg("res", ["Low", "Medium", "High", "Full"], g.res)}<p class="q">Full draws every pixel of your screen. Now: ${W.cv.width} × ${W.cv.height}, ${Math.round(W.fps || 0)} pictures a second.</p>
       <h3>Shadows</h3>${seg("shadow", ["Off", "Medium", "High", "Ultra"], g.shadow)}<p class="q">Real-time shadows cast globally from the moving sun by day and the moon at night.</p>
       <h3>Cel shading</h3>${seg("cel", ["Crisp 3-band", "Soft 4-band"], g.cel)}
@@ -232,7 +232,7 @@ const GREEN = "#2f9a3f", ORANGE = "#e87b0c", PINK = "#d6318a"; let aims = [], ai
 /* a sign over the place itself; when it is out of sight the sign waits at the edge of the picture and points the way */
 const flags = {}, busyAt = { t: -1, l: [] };
 /* the parts of the screen that belong to buttons and words. A sign that would lie on one of them is pushed off it the short way */
-function busyRects() { const now = performance.now(); if (busyAt.t < 0 || now - busyAt.t > 350) { busyAt.t = now; const c = cv.getBoundingClientRect(); busyAt.l = [...document.querySelectorAll("#wdo .btn, #jump, #pedals button, #wheel button, #stick, #map, #goal, #order, #side button, .topbar, .drivehud")].map(e => e.getBoundingClientRect()).filter(r => r.width > 4 && r.height > 4).map(r => [r.left - c.left, r.top - c.top, r.right - c.left, r.bottom - c.top]); } return busyAt.l; }
+function busyRects() { const now = performance.now(); if (busyAt.t < 0 || now - busyAt.t > 350) { busyAt.t = now; const c = cv.getBoundingClientRect(); busyAt.l = [...document.querySelectorAll("#wdo .btn, #jump, #pedals button, #wheel button, #stick, #map, #goal, #order, #side button, #bar, #fold")].map(e => e.getBoundingClientRect()).filter(r => r.width > 4 && r.height > 4).map(r => [r.left - c.left, r.top - c.top, r.right - c.left, r.bottom - c.top]); } return busyAt.l; }
 function clear(x, y, hw, hh) { for (let turn = 0; turn < 4; turn++) { const r = busyRects().find(r => x + hw > r[0] && x - hw < r[2] && y + hh > r[1] && y - hh < r[3]); if (!r) break; const go = [[r[0] - hw - 1, y], [r[2] + hw + 1, y], [x, r[1] - hh - 1], [x, r[3] + hh + 1]].filter(([a, b]) => a > hw && a < W.w - hw && b > hh && b < W.h - hh).sort((a, b) => Math.hypot(a[0] - x, a[1] - y) - Math.hypot(b[0] - x, b[1] - y))[0]; if (!go) break; [x, y] = go; } return [x, y]; }
 function pointers() {
   const on = !join && !open && !cell.open && !map.open && W.eye, l = on ? targets() : []; for (const id of ["goal", "order", "way"]) {
@@ -274,12 +274,8 @@ function olivePop() {
   const s = S.s, show = !join && !open && !cell.open && !map.open && !walk.talk && !walk.ride && W.eye && !W.eye.room;
   let ti = -1;
   if (show) {
-    /* prefer the tree you are right next to, otherwise the closest tree you are looking at within 10 m */
+    /* only the tree you stand at; the others show their olives */
     const n = walk.near; if (n && (n.k === "tree" || (n.k === "see" && n.o && n.o.t === "tree"))) ti = n.k === "tree" ? n.id : n.o.id;
-    else {
-      const fx = -Math.sin(walk.me.yaw), fz = -Math.cos(walk.me.yaw); let bd = 1e9;
-      for (const k in s.trees) { const q = W.slots[k], dx = q.x - walk.me.x, dz = q.z - walk.me.z, d = Math.hypot(dx, dz); if (d > 10.5 || d < .2) continue; const f = (dx * fx + dz * fz) / d; if (f < .42) continue; const sc = d * (1.7 - f); if (sc < bd) { bd = sc; ti = +k; } }
-    }
   }
   const t = ti >= 0 ? s.trees[ti] : null;
   if (!t) { if (treePop) treePop.classList.remove("on"); treePopId = -1; return; }
@@ -287,23 +283,26 @@ function olivePop() {
   if (!p || p[0] < 40 || p[0] > W.w - 40 || p[1] < (walk.me.tap && W.w < W.h ? 262 : 70) || p[1] > W.h - 80) { if (treePop) treePop.classList.remove("on"); return; }
   if (!treePop) { treePop = document.createElement("button"); treePop.className = "treepop"; treePop.tabIndex = -1; treePop.onclick = e => { e.stopPropagation(); if (treePopId >= 0) { walk.free(); pickOut({ t: "tree", id: treePopId }); } }; $("tags").append(treePop); }
   treePopId = ti; treePop.style.transform = `translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px) translate(-50%,-100%)`; treePop.classList.add("on");
-  const olivesN = Math.round(t.kg / KG * 4200), ripePct = Math.round(t.r * 100), ready = !t.by && t.kg > 4 && t.r >= s.set.ripe / 100, col = t.r < .45 ? "#7e9a38" : t.r < .72 ? "#5e503d" : "#2d2336";
+  const ready = !t.by && t.kg > 4 && t.r >= s.set.ripe / 100;
   const by = t.by > 0 ? s.workers.find(w => w.id === t.by) : null;
   const badge = by ? `<em class="tp-work">${esc(by.name.split(" ")[0])} picking</em>` : t.age < .35 ? `<em class="tp-grow">Growing ${pc(t.age)}</em>` : ready ? `<em class="tp-ready">Ready to pick</em>` : `<em class="tp-wait">${days(S.daysLeft(t))}</em>`;
-  const h = `<div class="tp-top"><svg viewBox="0 0 20 20" class="tp-ico"><ellipse cx="10" cy="11" rx="5.5" ry="7" fill="${col}" stroke="#2b2420" stroke-width="1.6"/><ellipse cx="8.2" cy="8.5" rx="1.4" ry="2.4" fill="rgba(255,255,255,.32)" transform="rotate(-18 8.2 8.5)"/><path d="M10 4c1-2.2 3-2.6 5-2.2-.8 1.6-2.4 2.4-5 2.2z" fill="#6f8746" stroke="#2b2420" stroke-width="1.1"/></svg><div><b>${Math.round(t.kg)} kg <i>· ~${olivesN.toLocaleString("en")} olives</i></b>${badge}</div></div><div class="tp-bar"><u style="width:${ripePct}%;background:${col}"></u></div><div class="tp-sub"><span>Ripe ${ripePct}%</span><span>${t.net > .5 ? Math.round(t.net) + " kg on net" : `Terrace ${Math.floor(ti / TER.per) + 1}`}</span></div>`;
+  const h = `<b>${Math.round(t.kg)} kg</b>${badge}`;
   if (treePop.h !== h) { treePop.innerHTML = h; treePop.h = h; }
 }
+/* numbers hang over a place only while you stand near it on foot. From further away you see the crates, the bottles and the houses themselves */
+const nearby = (x, z, d) => !walk.ride && !walk.talk && Math.hypot(x - walk.me.x, z - walk.me.z) < d;
 let tick = 0; function signs() {
-  pointers(); olivePop(); tick++; const s = S.s, at = (p, h) => [p[0], height(p[0], p[1]) + h, p[1]], sel1 = id => () => pickOut({ t: "place", id }); tag("load", ...at([PLACE.load[0] + 3, PLACE.load[1] - 3.1], 3), `${kg(s.pile)}<small>waiting</small>`, 150, sel1("load")); for (const [k, id, h] of [["miller", "mill", 7.4], ["coop", "coop", 6], ["own", "own", 5]]) { const m = s.press[k]; if (s.set.press === k || m.kg > 1 || m.oil > 1) tag(id, ...at(PLACE[id], h), `${Math.round(m.kg)} kg<small>${li(m.oil)} oil</small>`, 200, sel1(id)); }
-  tag("market", VIL[0] + 74, height(VIL[0] + 74, VIL[1]) + 4.2, VIL[1], `${eur(s.set.price)}<small>${Math.floor(s.market.stock)} bottles</small>`, 200, sel1("market")); tag("super", ...at(PLACE.super, 6), `${eur(S.bulk("super"))}<small>supermarket</small>`, 200, sel1("super")); tag("city", ...at([PLACE.city[0], PLACE.city[1] + 1], 9), `${eur(S.bulk("city"))}<small>city</small>`, 200, sel1("city"));
-  for (const r of s.rides) { const m = W.rides.get(r.id); if (m && (r.load > .5 || r.ob > .5 || r.by)) tag("r" + r.id, m.position.x, m.position.y + 3.3, m.position.z, r.ob > .5 && r.load < .5 ? `${Math.round(r.ob)}/${RIDE[r.kind].oil} L` : `${Math.round(r.load)}/${RIDE[r.kind].cap} kg`, 85, () => pickOut({ t: "ride", id: r.id })); } for (const w of s.workers) if (w.st === "nap") tag("n" + w.id, w.x, height(w.x, w.z) + 1.6, w.z, "Zzz", 110, () => { S.wake(w.id); play("knock"); }); if (W.look.d < 48) for (const w of s.workers) if (w.st !== "home" && w.st !== "boss" && w.st !== "drive" && w.st !== "nap") tag("w" + w.id, w.x, height(w.x, w.z) + 2.7, w.z, `<small>${esc(w.name)}</small>`, 48, () => pickOut({ t: "person", id: w.id }));
+  pointers(); olivePop(); tick++; const s = S.s, at = (p, h) => [p[0], height(p[0], p[1]) + h, p[1]], sel1 = id => () => pickOut({ t: "place", id }); if (s.pile > .5 && nearby(...PLACE.load, 9)) tag("load", ...at([PLACE.load[0] + 3, PLACE.load[1] - 3.1], 3), `${kg(s.pile)}<small>waiting</small>`, 150, sel1("load")); for (const [k, id, h] of [["miller", "mill", 7.4], ["coop", "coop", 6], ["own", "own", 5]]) { const m = s.press[k]; if ((m.kg > 1 || m.oil > 1) && nearby(...PLACE[id], 14)) tag(id, ...at(PLACE[id], h), `${Math.round(m.kg)} kg<small>${li(m.oil)} oil</small>`, 200, sel1(id)); }
+  if (nearby(VIL[0] + 74, VIL[1], 12)) tag("market", VIL[0] + 74, height(VIL[0] + 74, VIL[1]) + 4.2, VIL[1], `${eur(s.set.price)}<small>${Math.floor(s.market.stock)} bottles</small>`, 200, sel1("market")); if (nearby(...PLACE.super, 14)) tag("super", ...at(PLACE.super, 6), `${eur(S.bulk("super"))}<small>supermarket</small>`, 200, sel1("super")); if (nearby(...PLACE.city, 14)) tag("city", ...at([PLACE.city[0], PLACE.city[1] + 1], 9), `${eur(S.bulk("city"))}<small>city</small>`, 200, sel1("city"));
+  /* what a vehicle carries lies on it for all to see; the exact numbers are in "Load and unload" */
+  for (const w of s.workers) if (w.st === "nap" && Math.hypot(w.x - walk.me.x, w.z - walk.me.z) < 45) tag("n" + w.id, w.x, height(w.x, w.z) + 1.6, w.z, "Zzz", 110, () => { S.wake(w.id); play("knock"); }); if (W.look.d < 48) for (const w of s.workers) if (w.st !== "home" && w.st !== "boss" && w.st !== "drive" && w.st !== "nap" && nearby(w.x, w.z, 12)) tag("w" + w.id, w.x, height(w.x, w.z) + 2.7, w.z, `<small>${esc(w.name)}</small>`, 48, () => pickOut({ t: "person", id: w.id }));
   for (const k in tags) if (tags[k].seen !== tick) { tags[k].remove(); delete tags[k]; }
   if (sel) { const p = where(sel); W.ring.visible = !!p && sel.t !== "place" && sel.t !== "terrace"; if (p) W.ring.position.set(p[0], height(p[0], p[1]) + .25, p[1]); } else W.ring.visible = false;
 }
 
 /* ---- the bar on top ---- */
 const SND = on => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/>${on ? '<path d="M16.5 9c1.5 1.5 1.5 4.5 0 6M19 6.500c3 3 3 8 0 11"/>' : '<path d="M17 9.500l5 5M22 9.500l-5 5"/>'}</svg>`;
-$("snd").innerHTML = SND(sound); $("snd").onclick = () => { sound = !sound; localStorage.setItem("olival:sound", sound ? "1" : "0"); airAt = 9; $("snd").innerHTML = SND(sound); if (sound) { snd.wake(); play("up"); } };
+const sndUi = () => { $("snd").innerHTML = SND(sound) + `<span>${sound ? "Sound on" : "Sound off"}</span>`; }; sndUi(); $("snd").onclick = () => { sound = !sound; localStorage.setItem("olival:sound", sound ? "1" : "0"); airAt = 9; sndUi(); if (sound) { snd.wake(); play("up"); } };
 $("speed").innerHTML = [[0, "❚❚", "Pause"], [1, "1×", "Normal"], [2, "2×", "Fast"], [4, "4×", "Very fast"]].map(q => `<button data-a="speed:${q[0]}" title="${q[2]}" aria-label="${q[2]}">${q[1]}</button>`).join(""); $("goal").dataset.a = "goal"; $("order").dataset.a = "order";
 /* a mission shows itself in full once, then it folds into a small sign. A tap opens it again for a while, another tap closes it. Behind a wheel nothing opens by itself */
 /* time with the game on the screen, so that loading does not count */
@@ -312,8 +311,11 @@ let played = 0; const task = {}; function fold(id, key, full, short) {
   const small = now > k.until, h = small ? `<span class="mini">${short}<em></em></span>` : full; if (e.h !== h) { e.innerHTML = h; e.h = h; aimsAt = 0; } e.classList.toggle("small", small); e.setAttribute("aria-expanded", String(!small)); document.body.classList.toggle("tasked", Object.keys(task).some(q => !$(q).hidden && !$(q).classList.contains("small")));
 }
 function unfold(id) { const k = task[id]; if (k) { k.until = played > k.until ? played + 10 : 0; ui(true); } }
+/* money and time are always there; date, speed, view and sound lie behind them */
+const folded = v => { $("fold").hidden = v; $("bar").setAttribute("aria-expanded", String(!v)); };
+$("bar").onclick = () => { folded(!$("fold").hidden); $("bar").blur(); play("up"); }; addEventListener("pointerdown", e => { if (!$("fold").hidden && !e.target.closest(".topbar")) folded(true); }, true);
 let sheetAt = 0; function ui(now) {
-  const s = S.s, o = S.sums(6), t = q => Object.entries(q).reduce((a, e) => a + (e[0] === "invest" || e[0] === "loan" || e[0] === "repay" ? 0 : e[1]), 0); $("money").textContent = eur(s.money, 0); $("money").classList.toggle("bad", s.money < 0); $("net").textContent = s.books.length > 1 ? `${eur((t(o.in) - t(o.out)) / o.n, 0)} a day` : ""; $("clock").textContent = hhmm(S.hour - S.hour % (1 / 6)); $("date").textContent = `${SEASONS[S.season][0]}, day ${S.day % SEASON + 1}`; for (const b of $("speed").children) b.classList.toggle("on", b.dataset.a === "speed:" + speed);
+  const s = S.s, o = S.sums(6), t = q => Object.entries(q).reduce((a, e) => a + (e[0] === "invest" || e[0] === "loan" || e[0] === "repay" ? 0 : e[1]), 0); $("money").textContent = eur(s.money, 0); $("money").classList.toggle("bad", s.money < 0); $("net").textContent = s.books.length > 1 ? `${eur((t(o.in) - t(o.out)) / o.n, 0)} a day` : ""; $("clock").textContent = hhmm(S.hour - S.hour % (1 / 6)); $("date").textContent = `${SEASONS[S.season][0]}, day ${S.day % SEASON + 1}`; { const p = speed === 1 ? "" : speed ? speed + "×" : "❚❚"; if ($("pace").textContent !== p) { $("pace").textContent = p; $("pace").hidden = !p; } } for (const b of $("speed").children) b.classList.toggle("on", b.dataset.a === "speed:" + speed);
   /* the order of the day, with the person who waits for it */
   const q = s.order; W.npc = W.npc.filter(n => n.room !== "order" || (q && n.id === "q" + q.id)); if (q && !W.npc.some(n => n.room === "order")) W.npc.push({ id: "q" + q.id, room: "order", name: q.name, x: q.x, z: q.z, a: Math.atan2(PLACE.mill[0] - q.x, PLACE.mill[1] - q.z) }); const qo = !!q && !q.done && !join && !open; $("order").hidden = !qo; if (qo) { const left = (q.end - s.t) / DAY * 24, h = `<small>${left > 1 ? Math.floor(left) + " h" : Math.max(1, Math.round(left * 60)) + " min"} left${S.tip(q) > 1 ? ", 20% more if you hurry" : ""}<em></em></small>${Math.floor(q.n)} bottles for ${esc(q.name)}, ${eur(q.price)} each`, short = left > 1 ? Math.floor(left) + " h" : Math.max(1, Math.round(left * 60)) + " min"; fold("order", q.id, h, short); }
   const g = S.goal(); $("goal").hidden = !g || !!join || !!open; if (g) { const h = `<small>${g.n} of ${g.of}<em></em></small>${g.text}`; fold("goal", g.text, h, `${g.n}/${g.of}`); } if (sel) { const h = card(); if (h) put($("card"), h); else pickOut(null); } if (open && (now || performance.now() > sheetAt)) { sheetAt = performance.now() + 1500; put($("sheet"), book()); }
