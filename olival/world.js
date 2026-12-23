@@ -1,14 +1,14 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.full.js?v=114";
-import * as D from "./models.js?v=114";
-import { prepare, SKYV, SKYF, SKY, WIND, TX, LEAF, RINGS, leafDepth, lightsThrough } from "./real.js?v=114"; import { Grove } from "./grove.js?v=114";
-import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, WALL, wallFoot, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=114";
-import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=114";
-import * as M from "./people.js?v=114";
-import { donkey, trot } from "./donkey.js?v=114";
-import { Room, ROOMS } from "./rooms.js?v=114";
-import { lagarLight } from "./lagar.js?v=114";
-import { BigTree, N, U } from "./bigtree.js?v=114";
+import * as T from "./three.full.js?v=115";
+import * as D from "./models.js?v=115";
+import { prepare, SKYV, SKYF, SKY, WIND, TX, LEAF, RINGS, leafDepth, lightsThrough } from "./real.js?v=115"; import { Grove } from "./grove.js?v=115";
+import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, WALL, wallFoot, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=115";
+import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=115";
+import * as M from "./people.js?v=115";
+import { donkey, trot } from "./donkey.js?v=115";
+import { Room, ROOMS } from "./rooms.js?v=115";
+import { lagarLight } from "./lagar.js?v=115";
+import { BigTree, N, U } from "./bigtree.js?v=115";
 const groundAt = height, PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = 600; /* olives drawn on a full tree: far away, and within the render distance */
 /* There are no settings for the picture (Samuel, 2026-12-23): it has every pixel of the screen and should run at 60 a second. Sun shadows everywhere */
@@ -472,7 +472,7 @@ export class World {
     /* the olives are only laid out again when something about them changed */
     const cx = this.cam.position.x, cz = this.cam.position.z, near = this.small ? SIGHT : 28; let sig = near, redo = false; if (full) { for (const i in s.trees) { const t = s.trees[i]; sig = (sig * 31 + +i * 7 + this.shown(t) * 3 + Math.round(t.r * 25) + Math.round(t.age * 60) * 11) % 1e9; } if (this.big) sig += this.big.i + 1; if (Math.hypot(cx - (this.olx || 0), cz - (this.olz || 0)) > 3) redo = true; if (sig !== this.sig) redo = true; if (redo) { this.sig = sig; this.olx = cx; this.olz = cz; } }
     for (let i = 0; i < SLOTS; i++) { const t = s.trees[i]; if (!t || (this.big && this.big.i === i) || this.blocks(i)) continue; const q = this.slots[i], w = this.shake[i], a = this.scale(t); { const e = q.live || (q.live = { x: q.x, y: q.y - .05, z: q.z, ry: q.ry, v: q.v }); e.s = a; e.rx = Math.sin(this.t * 34) * .035 * w; e.rz = Math.cos(this.t * 29) * .035 * w; live.push(e); }
-      /* olives look smaller the further away they are. They only grow a little with the distance, so that you can still tell which trees are full */ const far = Math.hypot(q.x - this.cam.position.x, q.z - this.cam.position.z), many = far < 40 ? 2 : 1, big = (many > 1 ? .8 : 1) * Math.pow(Math.max(far, 15) / 15, .45), out = clamp((far - 9) / 14, 0, 1) * 1.7, ox = (this.cam.position.x - q.x) / far * out, oz = (this.cam.position.z - q.z) / far * out, few = far > 75 ? 2 : 1; if (redo && far < near + 3) { /* every olive in its own size */ const z = clamp(.25 + far * .017, .27, .95); for (let j = 0, l = this.shown(t) * FULL / P; j < l; j++) { const o = (j * 7) % FULL; this.spot(i, o, this.v); /* hang them on the outside, where the leaves do not cover them */ const e = 1 + clamp((far - 6) / 200, 0, .12), b = clamp((far - 6) / 30, 0, 1); O.position.set(q.x + (this.v.x - q.x) * e + (cx - q.x) / far * b, this.v.y, q.z + (this.v.z - q.z) * e + (cz - q.z) / far * b); O.rotation.set(0, j, .2); O.scale.setScalar(z); O.updateMatrix(); this.ol.setMatrixAt(k, O.matrix); this.ol.setColorAt(k, this.tint(t.r, o + i)); k++; } } else if (redo) for (let j = 0, l = this.shown(t) * many; j < l; j += few) { const o = (j * 7) % (P * many); this.spot(i, o, this.v); O.position.set(this.v.x + ox, this.v.y, this.v.z + oz); O.rotation.set(0, j, .2); O.scale.setScalar(big); O.updateMatrix(); this.ol.setMatrixAt(k, O.matrix); this.ol.setColorAt(k, this.tint(t.r, o + i)); k++; } }
+      /* olives look smaller the further away they are. They only grow a little with the distance, so that you can still tell which trees are full */ const far = Math.hypot(q.x - this.cam.position.x, q.z - this.cam.position.z), many = far < 40 ? 2 : 1, big = (many > 1 ? .55 : .7) * Math.pow(Math.max(far, 15) / 15, .45), out = clamp((far - 9) / 14, 0, 1) * .3, ox = (this.cam.position.x - q.x) / far * out, oz = (this.cam.position.z - q.z) / far * out, few = far > 75 ? 2 : 1; if (redo && far < near + 3) { /* every olive in its own size */ const z = clamp(.25 + far * .008, .27, .62); for (let j = 0, l = this.shown(t) * FULL / P; j < l; j++) { const o = (j * 7) % FULL; this.spot(i, o, this.v); /* hang them on the outside, where the leaves do not cover them */ const e = 1 + clamp((far - 6) / 200, 0, .12), b = clamp((far - 6) / 30, 0, .22); O.position.set(q.x + (this.v.x - q.x) * e + (cx - q.x) / far * b, this.v.y, q.z + (this.v.z - q.z) * e + (cz - q.z) / far * b); O.rotation.set(0, j, .2); O.scale.setScalar(z); O.updateMatrix(); this.ol.setMatrixAt(k, O.matrix); this.ol.setColorAt(k, this.tint(t.r, o + i)); k++; } } else if (redo) for (let j = 0, l = this.shown(t) * many; j < l; j += few) { const o = (j * 7) % (P * many); this.spot(i, o, this.v); O.position.set(this.v.x + ox, this.v.y, this.v.z + oz); O.rotation.set(0, j, .2); O.scale.setScalar(big); O.updateMatrix(); this.ol.setMatrixAt(k, O.matrix); this.ol.setColorAt(k, this.tint(t.r, o + i)); k++; } }
     this.live = live; this.olives.draw(this.cam, live, moved); if (redo) { this.ol.count = k; for (const [a, m] of [[this.ol.instanceMatrix, 16], [this.ol.instanceColor, 3]]) { a.clearUpdateRanges(); a.addUpdateRange(0, k * m); a.needsUpdate = true; } }
   }
   /* olives come down */
