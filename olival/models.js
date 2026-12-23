@@ -1,21 +1,28 @@
 /* Olival: every model, built from simple shapes with a colour on each. Drawn with three flat tones and an ink line. */
-import * as T from "./three.min.js?v=101";
-import { h2, height, bend, TER, wallTop } from "./map.js?v=101";
+import * as T from "./three.min.js?v=102";
+import { h2, height, bend, TER, wallTop } from "./map.js?v=102";
 
 /* ---- the light of a picture book: one clear edge between light and shade, soft enough to stay smooth in every pixel, blue in the shade, and full colours.
    steps: how light falls from the shaded side (left) to the sunny side (right). The two pieces of three.js below colour it, for everything at once ---- */
 const smooth = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 const steps = new T.DataTexture(new Uint8Array(256 * 4), 256, 1); steps.minFilter = steps.magFilter = 1006;
 for (let i = 0; i < 256; i++) { const d = i / 127.5 - 1; steps.image.data.fill(Math.round((smooth(-.03, .12, d) * .6 + smooth(.08, .8, d) * .4) * 255), i * 4, i * 4 + 4); } steps.needsUpdate = true;
+/* shadows of the sun: four looks that together make one soft even edge (three.js takes five and strews them, which is grainy), fading out at the rim of the map */
+{ const K = "shadowmap_pars_fragment", c = T.ShaderChunk[K], a = c.indexOf("float phi = interleavedGradientNoise"), b = c.indexOf("* 0.2;", a); if (a < 0 || b < 0) throw new Error("three.js piece missing: " + K);
+  T.ShaderChunk[K] = c.slice(0, a) + `vec2 o = radius * .75; shadow = .25 * ( texture( shadowMap, vec3( shadowCoord.xy + vec2( o.x, o.y * .5 ), shadowCoord.z ) ) + texture( shadowMap, vec3( shadowCoord.xy + vec2( -o.x * .5, o.y ), shadowCoord.z ) ) + texture( shadowMap, vec3( shadowCoord.xy + vec2( -o.x, -o.y * .5 ), shadowCoord.z ) ) + texture( shadowMap, vec3( shadowCoord.xy + vec2( o.x * .5, -o.y ), shadowCoord.z ) ) );
+        vec2 rim = abs( shadowCoord.xy - .5 ); shadow = mix( shadow, 1., smoothstep( .44, .5, max( rim.x, rim.y ) ) );` + c.slice(b + 6); }
 { const C = T.ShaderChunk, put = (k, a, b) => { if (!C[k].includes(a)) throw new Error("three.js piece missing: " + k); C[k] = C[k].replace(a, b); };
   put("gradientmap_pars_fragment", "return vec3( textureLod( gradientMap, coord, 0.0 ).r );", "return mix( vec3( .08, .10, .15 ), vec3( 1. ), textureLod( gradientMap, coord, 0.0 ).r );");
   put("opaque_fragment", "gl_FragColor = vec4( outgoingLight, diffuseColor.a );", "outgoingLight = max( vec3( 0. ), mix( vec3( dot( outgoingLight, vec3( .3, .59, .11 ) ) ), outgoingLight, 1.17 ) );\ngl_FragColor = vec4( outgoingLight, diffuseColor.a );"); }
 /* ---- a surface for everything: no pictures, the graphics card works it out from the place on the object and from its colour.
    kind 0: things (plaster, tiles, wood, metal, leaves), 1: the ground, 2: dry stone, 3: clothes and skin, 4: roads (asphalt of the yards), 5: bark, 6: the valley road and the farm track ---- */
+/* the dice of s2(): 256 x 256 thrown numbers in a small picture. Looking one up is much cheaper than working out four of them, for every dot on the screen several times */
+const DICE = { value: new T.DataTexture(Uint8Array.from({ length: 65536 }, (_, i) => h2(i & 255, (i >> 8) + 4000) * 255.99), 256, 256, T.RedFormat) }; Object.assign(DICE.value, { wrapS: T.RepeatWrapping, wrapT: T.RepeatWrapping, magFilter: T.LinearFilter, minFilter: T.LinearFilter, needsUpdate: true });
 const SURFACE = `
 varying vec3 sP; varying vec3 sN;
 float s1(vec2 p){ p=fract(p*vec2(.1031,.1130)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x); }
-float s2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(s1(i),s1(i+vec2(1,0)),f.x),mix(s1(i+vec2(0,1)),s1(i+vec2(1,1)),f.x),f.y); }
+uniform sampler2D dice;
+float s2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return textureLod(dice,(i+f+.5)/256.,0.).r; }
 float far(float f,float w){ return 1.-smoothstep(.22,.75,f*w); }
 /* little stones: x = how much of one is here, y = which one */
 vec2 pebble(vec2 p,float big){ vec2 i=floor(p),f=fract(p)-.5; float r=s1(i),q=s1(i+7.3); vec2 o=(vec2(r,q)-.5)*.5; float d=length((f-o)*vec2(1.,1.+q*.6)); float z=big*(.35+.65*s1(i+3.1)); return vec2(1.-smoothstep(z*.75,z,d),q); }
@@ -75,9 +82,9 @@ vec3 surface(vec3 c){
 export const CONTOUR = 2.4;
 export const VERGE = { value: new T.Color("#8da158") }; /* the grass on the road follows the season */
 /* what is turned away from the sun is in the shade in any case: asking the shadow map there only draws stripes */
-const SHADE = "#include <shadowmap_pars_fragment>\n#if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0\n#define getShadow(a,b,c,d,e,f) (getShadow(a,b,c,d,e,f)*smoothstep(.0,.14,dot(geometryNormal,directLight.direction)))\n#endif";
+const SHADE = "#include <shadowmap_pars_fragment>\n#if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0\n#define getShadow(a,b,c,d,e,f) (dot(geometryNormal,directLight.direction)>0.?getShadow(a,b,c,d,e,f)*smoothstep(.0,.14,dot(geometryNormal,directLight.direction)):0.)\n#endif";
 export function textured(m, kind) {
-  const was = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { was && was.call(m, s, r); s.vertexShader = s.vertexShader.replace("void main() {", "varying vec3 sP; varying vec3 sN;\nvoid main() {\n sP = position; sN = normal;"); s.fragmentShader = s.fragmentShader.replace("#include <shadowmap_pars_fragment>", SHADE).replace("void main() {", SURFACE.replace("varying vec3 sP;", "#define CONTOUR " + CONTOUR.toFixed(1) + "\nvarying vec3 sP;") + KIND[kind] + "\n  return c*clamp(k,.45,1.5);\n}\nvoid main() {").replace("#include <color_fragment>", "#include <color_fragment>\n diffuseColor.rgb = surface(diffuseColor.rgb);"); };
+  const was = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { was && was.call(m, s, r); s.uniforms.dice = DICE; s.vertexShader = s.vertexShader.replace("void main() {", "varying vec3 sP; varying vec3 sN;\nvoid main() {\n sP = position; sN = normal;"); s.fragmentShader = s.fragmentShader.replace("#include <shadowmap_pars_fragment>", SHADE).replace("void main() {", SURFACE.replace("varying vec3 sP;", "#define CONTOUR " + CONTOUR.toFixed(1) + "\nvarying vec3 sP;") + KIND[kind] + "\n  return c*clamp(k,.45,1.5);\n}\nvoid main() {").replace("#include <color_fragment>", "#include <color_fragment>\n diffuseColor.rgb = surface(diffuseColor.rgb);"); };
   if (kind === 3) { const go = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { go(s, r); /* a fine bright edge towards the light lifts people off the background */ s.fragmentShader = s.fragmentShader.replace("#include <opaque_fragment>", "{ float e = 1. - max(0., dot(normalize(normal), normalize(vViewPosition))); outgoingLight += diffuseColor.rgb * smoothstep(.62, .78, e) * reflectedLight.directDiffuse / max(diffuseColor.rgb, vec3(.05)) * .32; }\n#include <opaque_fragment>"); }; }
   if (kind === 1) { const go = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { go(s, r); s.vertexShader = "attribute float grove, sunlit; varying float sG, sL;\n" + s.vertexShader.replace("sP = position;", "sP = position; sG = grove; sL = sunlit;"); /* sL: 0 where a hill stands before the sun */ s.fragmentShader = "varying float sG, sL;\n" + s.fragmentShader.replace("diffuseColor.rgb = surface(diffuseColor.rgb);", "diffuseColor.rgb = surface(diffuseColor.rgb) * mix(vec3(.30, .37, .52), vec3(1.), smoothstep(.25, .75, sL));"); }; }
   if (kind === 6) { const go = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { go(s, r); s.uniforms.uVerge = VERGE; s.uniforms.uGrass = { value: 1 }; s.vertexShader = "attribute vec4 lane; varying vec4 sR;\n" + s.vertexShader.replace("sP = position;", "sP = position; sR = lane;"); s.fragmentShader = "varying vec4 sR; uniform vec3 uVerge; uniform float uGrass;\n" + s.fragmentShader; }; }
@@ -105,7 +112,7 @@ function stones() {
 /* wall: attribute "along" = metres along, metres up, and the direction of the wall on the ground (x, z) */
 export function wallFace() {
   const m = plain(), map = { value: stones() }; m.onBeforeCompile = s => {
-    s.uniforms.uStones = map; s.vertexShader = "attribute vec4 along; varying vec4 sA; varying vec3 sP; varying vec3 sN;\n" + s.vertexShader.replace("void main() {", "void main() {\n sP = position; sN = normal; sA = along;");
+    s.uniforms.uStones = map; s.uniforms.dice = DICE; s.vertexShader = "attribute vec4 along; varying vec4 sA; varying vec3 sP; varying vec3 sN;\n" + s.vertexShader.replace("void main() {", "void main() {\n sP = position; sN = normal; sA = along;");
     s.fragmentShader = "uniform sampler2D uStones; varying vec4 sA; vec3 wallN = vec3(0., 0., 1.);\n" + SURFACE.replace("vec3 surface(vec3 c){", `vec3 surface(vec3 c){
       vec3 T3=normalize(vec3(sA.z,0.,sA.w)),N3=normalize(sN),V=cameraPosition-sP; float dist=length(V); V/=dist; vec2 size=vec2(${STONES[0].toFixed(2)},${STONES[1].toFixed(2)}),uv=sA.xy/size,gx=dFdx(uv),gy=dFdy(uv);
       /* two looks into the wall along the line of sight are enough for joints that look deep: this wall can fill the whole screen, so every look counts */
@@ -168,12 +175,18 @@ export function hull(g, w = .06) {
 export function mesh(pile, line = .05, shadow = true, mat = toon) { const g = pile.geo(), o = new T.Mesh(g, mat); o.castShadow = shadow; o.receiveShadow = true; return o; }
 
 /* the same, but cut into squares of the map, so that only the squares in front of you are drawn */
-export function spread(pile, line = .05, shadow = true, mat = toon, cell = 90) {
+export function spread(pile, line = .05, shadow = true, mat = toon, cell = 36) {
   const g = new T.Group(), m = new Map(), p = pile.p, c = pile.c; g.userData.lots = 1; for (let i = 0; i < p.length; i += 9) { const k = Math.round((p[i] + p[i + 3] + p[i + 6]) / 3 / cell) * 999 + Math.round((p[i + 2] + p[i + 5] + p[i + 8]) / 3 / cell); let q = m.get(k); if (!q) m.set(k, q = new Pile()); for (let j = i; j < i + 9; j++) { q.p.push(p[j]); q.c.push(c[j]); } }
   for (const q of m.values()) g.add(mesh(q, line, shadow, mat)); return g;
 }
+/* cuts a big finished mesh into such squares. The first one stays in o, the others hang on it, so showing, hiding and moving o works as before */
+export function chop(o, cell = 36) {
+  const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry, p = g.attributes.position.array, m = new Map(); for (let i = 0; i < p.length; i += 9) { const k = Math.round((p[i] + p[i + 3] + p[i + 6]) / 3 / cell) * 999 + Math.round((p[i + 2] + p[i + 5] + p[i + 8]) / 3 / cell); m.has(k) ? m.get(k).push(i / 3) : m.set(k, [i / 3]); }
+  if (m.size < 2) return; let first = true; for (const l of m.values()) { const q = new T.BufferGeometry(); for (const n in g.attributes) { const a = g.attributes[n], z = a.itemSize, out = new a.array.constructor(l.length * 3 * z); l.forEach((v, i) => out.set(a.array.subarray(v * z, (v + 3) * z), i * 3 * z)); q.setAttribute(n, new T.BufferAttribute(out, z, a.normalized)); }
+    if (first) { o.geometry = q; first = false; } else { const c = new T.Mesh(q, o.material); c.castShadow = o.castShadow; c.receiveShadow = o.receiveShadow; c.renderOrder = o.renderOrder; o.add(c); } }
+}
 /* many copies of one thing, also square by square. at: [x, z] of copy i, set: puts copy i into place j of a mesh */
-export function scatter(geo, mat, at, set, cell = 130) { const g = new T.Group(), m = new Map(); g.userData.lots = 1; at.forEach((q, i) => { const k = Math.round(q[0] / cell) * 999 + Math.round(q[1] / cell); m.has(k) ? m.get(k).push(i) : m.set(k, [i]); }); for (const l of m.values()) { const o = new T.InstancedMesh(geo, mat, l.length); l.forEach((i, j) => set(o, i, j)); g.add(o); } return g; }
+export function scatter(geo, mat, at, set, cell = 55) { const g = new T.Group(), m = new Map(); g.userData.lots = 1; at.forEach((q, i) => { const k = Math.round(q[0] / cell) * 999 + Math.round(q[1] / cell); m.has(k) ? m.get(k).push(i) : m.set(k, [i]); }); for (const l of m.values()) { const o = new T.InstancedMesh(geo, mat, l.length); l.forEach((i, j) => set(o, i, j)); g.add(o); } return g; }
 
 /* ---- the olive tree: twisted trunk, silver-green cushions of leaves, and places where the olives hang ---- */
 export function tree(v) {
