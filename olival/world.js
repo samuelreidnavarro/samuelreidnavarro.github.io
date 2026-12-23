@@ -1,11 +1,11 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.min.js?v=41";
-import * as D from "./models.js?v=41";
-import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level } from "./map.js?v=41";
-import { RIDE, HOUSES, KID, KG } from "./sim.js?v=41";
-import * as M from "./people.js?v=41";
-import { Room, ROOMS } from "./rooms.js?v=41";
-import { BigTree, farTree, N, U } from "./bigtree.js?v=41";
+import * as T from "./three.min.js?v=42";
+import * as D from "./models.js?v=42";
+import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level } from "./map.js?v=42";
+import { RIDE, HOUSES, KID, KG } from "./sim.js?v=42";
+import * as M from "./people.js?v=42";
+import { Room, ROOMS } from "./rooms.js?v=42";
+import { BigTree, farTree, N, U } from "./bigtree.js?v=42";
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = 600; /* olives drawn on a full tree: far away, and within the render distance */
 export const SIGHT = [12, 28, 60, 1e4];
@@ -152,12 +152,19 @@ export class World {
     });
   }
   paint() {
-    const g = this.ground.geometry, p = g.attributes.position, n = g.attributes.normal, c = g.attributes.color, k = new T.Color(), m = new T.Color(), own = this.sim.s.terr;
+    const g = this.ground.geometry, p = g.attributes.position, n = g.attributes.normal, c = g.attributes.color, k = new T.Color(), m = new T.Color(), own = this.sim.s.terr, se = this.sim.season || 0;
+    this.lastSeason = se;
+    const PAL = [
+      ["#8da158", "#b5a468", "#728848", "#bd9f71", "#a29f5e", "#7d914e", "#9da05c"], /* Autumn: golden olive harvest */
+      ["#788f62", "#969e78", "#617956", "#a89878", "#8e966c", "#6f825b", "#869168"], /* Winter: cool misty hills */
+      ["#739e46", "#9bb358", "#5b893c", "#b5a072", "#8fa854", "#6b9342", "#8ea74e"], /* Spring: lush emerald bloom */
+      ["#a4a758", "#cbb26e", "#87934c", "#c6a572", "#b3a55e", "#949950", "#b8aa62"]  /* Summer: sun-baked golden straw */
+    ][se];
     for (let i = 0; i < p.count; i++) {
-      const x = p.getX(i), y = p.getY(i), z = p.getZ(i), up = n.getY(i), v = noise(x * .08, z * .08), f = h2(Math.round(x * 3), Math.round(z * 3)); k.set("#8da158").lerp(m.set("#b3a66c"), ramp(.35, .75, v)).lerp(m.set("#728848"), ramp(.58, .9, noise(x * .025 + 5, z * .025)));
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i), up = n.getY(i), v = noise(x * .08, z * .08), f = h2(Math.round(x * 3), Math.round(z * 3)); k.set(PAL[0]).lerp(m.set(PAL[1]), ramp(.35, .75, v)).lerp(m.set(PAL[2]), ramp(.58, .9, noise(x * .025 + 5, z * .025)));
       if (up < .8) k.lerp(m.set("#998d6e"), ramp(0, 1, (.8 - up) * 3.5) * .72); if (y < 1.5) k.lerp(m.set("#d4be8c"), ramp(1.5, .6, y) || 1 - ramp(.6, 1.5, y));
       let ao = 1;
-      if (x > TER.x0 - 2 && x < LANE - 3 && z < TER.z + 3 && z > TER.z - TER.n * TER.step - 1) { const u = (TER.z - (z - bend(x))) / TER.step, t = Math.floor(u), frac = u - t; if (t >= 0 && t < TER.n) { if (own.includes(level(t))) k.set("#bd9f71").lerp(m.set("#a29f5e"), ramp(.35, .72, v)); else k.set("#7d914e").lerp(m.set("#9da05c"), v); if (frac > .72 && frac < .95) ao *= .86; } }
+      if (x > TER.x0 - 2 && x < LANE - 3 && z < TER.z + 3 && z > TER.z - TER.n * TER.step - 1) { const u = (TER.z - (z - bend(x))) / TER.step, t = Math.floor(u), frac = u - t; if (t >= 0 && t < TER.n) { if (own.includes(level(t))) k.set(PAL[3]).lerp(m.set(PAL[4]), ramp(.35, .72, v)); else k.set(PAL[5]).lerp(m.set(PAL[6]), v); if (frac > .72 && frac < .95) ao *= .86; } }
       if (Math.abs(x - LANE) < 2.4 && z < TER.z + 2 && z > TER.z - TER.n * TER.step - 3) k.set("#d9bf90");
       if (Math.hypot(x - 8 - YARD[0], z + 11 - YARD[1]) < 21 && x > LANE + 1) k.lerp(m.set("#d7c396"), .74);
       if (Math.hypot((x - 74 - VIL[0]) / 38, (z + 6 - VIL[1]) / 26) < 1) k.lerp(m.set("#cfc4ab"), .72);
@@ -434,9 +441,22 @@ export class World {
       this.scene.add(g);
       this.flies.push({ g, wl, wr, cx, cz, r: 2.2 + h2(i, 533) * 3.8, sp: .55 + h2(i, 534) * .55, ph: h2(i, 535) * 6.28 });
     }
+    /* friendly village locals strolling gently around the hilltop square & fountain by day */
+    this.locals = [];
+    const V = (x, z) => [x + VIL[0], z + VIL[1]];
+    [
+      ["Beatriz", V(76, -9.5), 7.2, 5.2, .16, 0],
+      ["Manuel", V(66, -4), 8.5, 4.4, -.13, 1.8],
+      ["Carmo", V(86, -6), 7.8, 5.5, .14, 3.1],
+      ["Tiago", V(56, 3), 9.5, 4.0, .15, 4.5],
+      ["Isabel", V(76, -16), 9.0, 4.2, -.12, 5.4]
+    ].forEach(([name, c, rx, rz, sp, ph]) => {
+      const o = M.person(name, .96, true); o.visible = false; this.scene.add(o);
+      this.locals.push({ o, cx: c[0], cz: c[1], rx, rz, sp, ph });
+    });
   }
   lifeTick(dt) {
-    const day = this.wm.uniforms.day.value > .45, t = this.t;
+    const day = this.wm.uniforms.day.value > .45, t = this.t, h = this.sim.hour;
     if (this.birds) for (const b of this.birds) {
       b.g.visible = day; if (!day) continue;
       const a = t * b.sp * b.dir + b.ph, na = a + .05 * b.dir;
@@ -448,13 +468,24 @@ export class World {
       b.wl.rotation.z = fl; b.wr.rotation.z = -fl;
     }
     if (this.flies) for (const f of this.flies) {
-      f.g.visible = day && Math.hypot(f.cx - this.cam.position.x, f.cz - this.cam.position.z) < 55;
+      f.g.visible = day && this.sim.season !== 1 && Math.hypot(f.cx - this.cam.position.x, f.cz - this.cam.position.z) < 55;
       if (!f.g.visible) continue;
       const a = t * f.sp + f.ph, x = f.cx + Math.cos(a) * f.r, z = f.cz + Math.sin(a * 1.3) * f.r * .8;
       f.g.position.set(x, height(x, z) + .75 + Math.sin(t * 2.6 + f.ph) * .35, z);
       f.g.rotation.y = Math.atan2(-Math.sin(a) * f.r, Math.cos(a * 1.3) * f.r * 1.04);
       const fl = Math.sin(t * 18 + f.ph) * 1.05;
       f.wl.rotation.z = fl; f.wr.rotation.z = -fl;
+    }
+    if (this.locals) for (const l of this.locals) {
+      const show = h > 8 && h < 20.5 && Math.hypot(l.cx - this.cam.position.x, l.cz - this.cam.position.z) < 120;
+      l.o.visible = show; if (!show) continue;
+      const pause = Math.sin(t * .22 + l.ph * 2) > .72;
+      if (!pause) l.at = (l.at || l.ph) + dt * l.sp;
+      const a = l.at || l.ph, x = l.cx + Math.cos(a) * l.rx, z = l.cz + Math.sin(a) * l.rz;
+      const vx = -Math.sin(a) * l.rx * l.sp, vz = Math.cos(a) * l.rz * l.sp, spd = pause ? 0 : Math.hypot(vx, vz);
+      l.o.position.set(x, height(x, z), z);
+      if (spd > .2) { l.o.rotation.y = Math.atan2(vx, vz); l.o.userData.step += M.paces(Math.min(2.6, spd)) * dt; }
+      M.pose(l.o, spd > .2 ? M.walk(l.o, Math.min(2.6, spd)) : M.stand(t, l.o), Math.min(1, dt * 8));
     }
   }
   /* ---- things that come and go ---- */
@@ -469,6 +500,13 @@ export class World {
     const s = this.sim.s, lay = (l, n, x, z, w, dx, dz, dy, m = 0) => l.forEach((o, i) => { o.visible = i < Math.max(n, m); if (m) o.children[1].visible = i < n; if (o.visible) { const c = i % w, r = Math.floor(i / w) % 2, y = Math.floor(i / (w * 2)); o.position.set(x + c * dx, height(x, z) + y * dy, z + r * dz); } }); lay(this.pile, Math.ceil(s.pile / 20), PLACE.load[0] + 1.4, PLACE.load[1] - 3.6, 4, 1.25, .95, .55, 8);
     for (const k in this.yard) { const m = s.press[k], [x, z, cx, cz] = this.yardAt(k); lay(this.yard[k].box, Math.ceil(m.kg / 20), x, z, 4, 1.25, .95, .55); lay(this.yard[k].can, Math.ceil(m.oil / 6), cx, cz, 6, .72, .8, 0); }
     this.pairs.forEach((o, i) => { const b = s.buckets[i]; o.visible = !!b; if (b) { o.position.set(b.x, height(b.x, b.z), b.z); this.load(o, b.kg / 20); o.children[1].visible = b.kg > 10.2; } }); this.stalls.forEach((o, i) => { o.visible = i < s.market.stalls; const n = Math.max(0, Math.min(45, s.market.stock - i * 45)); if (o.userData.bottles && o.userData.bottles.set) o.userData.bottles.set(n, 45); }); this.scrub.forEach((m, k) => m.visible = !s.terr.includes(k)); this.broom(); this.own.visible = !!s.ownPress; this.site.visible = !s.ownPress;
+    /* update seasonal ground, grass & wildflower visuals automatically when the season turns */
+    if (this.lastSeason !== this.sim.season) {
+      this.paint();
+      const se = this.sim.season || 0;
+      if (this.grassMesh) this.grassMesh.material.color.set(["#ffffff", "#c4d4be", "#dcffc8", "#fff0c2"][se]);
+      if (this.flowerMesh) this.flowerMesh.visible = se !== 1;
+    }
     /* diegetic farmhouse interior: gold stack scales with cash & organic certificate hangs on the wall when earned */
     const hr = this.rooms && this.rooms.house && this.rooms.house.g.userData;
     if (hr && hr.gold) { const gLvl = clamp(s.money / 6000, 0, 1.6); hr.gold.visible = s.money > 150; hr.gold.scale.set(1, .35 + gLvl * 1.1, 1); }
