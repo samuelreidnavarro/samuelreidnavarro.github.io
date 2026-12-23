@@ -1,15 +1,15 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.full.js?v=139";
-import * as D from "./models.js?v=139";
-import { prepare, SKYV, SKYF, SKY, WIND, TX, LEAF, RINGS, leafDepth, lightsThrough } from "./real.js?v=139"; import { Grove } from "./grove.js?v=139"; import { expo, U as HU, rockMat } from "./harvest/mats.js?h=17"; import { stone as pebble, blade } from "./harvest/land.js?h=17"; import { rng } from "./harvest/util.js?h=17";
-import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, WALL, wallFoot, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=139";
-import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=139";
-import * as M from "./people.js?v=139";
-import { donkey, trot } from "./donkey.js?v=139";
-import { Room, ROOMS } from "./rooms.js?v=139";
-import { lagarLight } from "./lagar.js?v=139";
-import { BigTree, N, U } from "./bigtree.js?v=139";
-import { LAMPS, horizon } from "./real.js?v=139"; /* the light of the street lamps and the haze */
+import * as T from "./three.full.js?v=140";
+import * as D from "./models.js?v=140";
+import { prepare, SKYV, SKYF, SKY, WIND, TX, LEAF, RINGS, leafDepth, lightsThrough } from "./real.js?v=140"; import { Grove } from "./grove.js?v=140"; import { expo, U as HU, rockMat } from "./harvest/mats.js?h=17"; import { stone as pebble, blade } from "./harvest/land.js?h=17"; import { rng } from "./harvest/util.js?h=17";
+import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, WALL, wallFoot, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=140";
+import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=140";
+import * as M from "./people.js?v=140";
+import { donkey, trot } from "./donkey.js?v=140";
+import { Room, ROOMS } from "./rooms.js?v=140";
+import { lagarLight } from "./lagar.js?v=140";
+import { BigTree, N, U } from "./bigtree.js?v=140";
+import { LAMPS, horizon } from "./real.js?v=140"; /* the light of the street lamps and the haze */
 const groundAt = height, PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = 600; /* olives drawn on a full tree: far away, and within the render distance */
 /* There are no settings for the picture (Samuel, 2026-12-23): it has every pixel of the screen and should run at 60 a second. Sun shadows everywhere */
@@ -184,21 +184,27 @@ export class World {
       const j = (.94 + f * .11) * ao; c.setXYZ(i, k.r * j, k.g * j, k.b * j);
     } c.needsUpdate = true;
   }
+  /* the heights of the valley as a small picture */
+  relief() { const W = 384, H = 256, d = new Uint16Array(W * H), k = T.DataUtils.toHalfFloat; for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) d[j * W + i] = k(height(lerp(X0, X1, (i + .5) / W), lerp(Z0, Z1, (j + .5) / H))); const t = new T.DataTexture(d, W, H, T.RedFormat, T.HalfFloatType); t.magFilter = t.minFilter = T.LinearFilter; t.needsUpdate = true; return t; }
   water() {
     this.wm = new T.ShaderMaterial({
-      uniforms: { t: { value: 0 }, day: { value: 1 }, low: { value: 0 }, fx: { value: 1 }, fogc: { value: new T.Color("#c5dce2") }, fogs: { value: new T.Vector2(80, 900) }, sun: { value: new T.Vector3(.5, .6, .4) }, shine: { value: new T.Vector3(.5, .6, .4) }, glow: { value: new T.Color(1, 1, 1) } },
+      uniforms: { t: { value: 0 }, day: { value: 1 }, low: { value: 0 }, fx: { value: 1 }, fogc: { value: new T.Color("#c5dce2") }, fogs: { value: new T.Vector2(80, 900) }, sun: { value: new T.Vector3(.5, .6, .4) }, shine: { value: new T.Vector3(.5, .6, .4) }, glow: { value: new T.Color(1, 1, 1) }, land: { value: this.relief() }, box: { value: new T.Vector4(X0, Z0, 1 / (X1 - X0), 1 / (Z1 - Z0)) } },
       vertexShader: "attribute float aDepth; varying vec3 w; varying float dep; void main(){ dep = aDepth; w = (modelMatrix * vec4(position, 1.)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }",
-      fragmentShader: `uniform float t, day, low, fx; uniform vec3 fogc, sun, shine, glow; uniform vec2 fogs; varying vec3 w; varying float dep; ${SKY}
+      fragmentShader: `uniform float t, day, low, fx; uniform vec3 fogc, sun, shine, glow; uniform vec2 fogs; uniform sampler2D land; uniform vec4 box; varying vec3 w; varying float dep; ${SKY}
+        /* the banks and hills in the water: walk along the mirrored ray over the relief of the valley until it goes into the ground */
+        vec4 shore(vec3 p, vec3 r, vec3 lit){ float a=0., b=0., s=1.6; vec2 u; bool hit=false; float m0=9., bm=0.; for(int i=0;i<26;i++){ a=b; b+=s; s*=1.19; vec3 q=p+r*b; u=(q.xz-box.xy)*box.zw; if(u.x<0.||u.y<0.||u.x>1.||u.y>1.||q.y>90.) break; float cl=(q.y-texture2D(land,u).r)/b; if(cl<=0.){ hit=true; break; } if(cl<m0&&i>3){ m0=cl; bm=b; } } /* a ray that only just passes over the bank still takes some of its colour: no hard rim */ float al=hit?1.:1.-smoothstep(0.,.055,m0); if(al<=0.) return vec4(0.); if(!hit){ a=b=bm; }
+          for(int i=0;i<5;i++){ float m=(a+b)*.5; vec3 q=p+r*m; if(texture2D(land,(q.xz-box.xy)*box.zw).r>q.y) b=m; else a=m; } vec3 q=p+r*b; u=(q.xz-box.xy)*box.zw; vec4 h=texture2D(land,u); vec2 e=vec2(2.5,0.); float hx=texture2D(land,u+e.xy*box.zw).r-texture2D(land,u-e.xy*box.zw).r, hz=texture2D(land,u+e.yx*box.zw).r-texture2D(land,u-e.yx*box.zw).r; vec3 n=normalize(vec3(-hx,5.,-hz));
+          float n1=vs(q.xz*.35+q.y*.6), n2=vs(q.xz*1.7+q.y*2.); vec3 c=mix(vec3(.13,.115,.055),vec3(.20,.15,.09),n1); c=mix(vec3(.17,.155,.13)*(.6+.8*n2),c,smoothstep(.62,.86,n.y)); c*=.7+.6*n2; c=c*(lit*.75+glow*max(dot(n,shine),0.)*.30); return vec4(c, al*smoothstep(0.,.06,min(min(u.x,1.-u.x),min(u.y,1.-u.y)))); }
         /* the slope of small waves, worked out from three noises that drift over each other */
         vec2 wave(vec2 p, float d){ vec2 e=vec2(.06+d*.0012,0.); float k1=1.-smoothstep(25.,120.,d); 
           #define WV(q) (vs((q)*vec2(.32,.75)+vec2(t*.22,t*.05))*.55+vs((q)*vec2(.95,1.9)-vec2(t*.30,t*.12))*.24+k1*vs((q)*vec2(2.9,5.2)+vec2(t*.5,-t*.4))*.10)
           float a=WV(p); return vec2(WV(p+e.xy)-a,WV(p+e.yx)-a)/e.x; }
         void main(){
-          vec3 V=normalize(cameraPosition-w); float d=distance(cameraPosition,w); vec2 s=wave(w.xz,d); s*=.20*mix(1.,.35,smoothstep(60.,500.,d)); vec3 N=normalize(vec3(-s.x,1.,-s.y)); vec3 R=reflect(-V,N); R.y=abs(R.y)+.03;
+          vec3 V=normalize(cameraPosition-w); float d=distance(cameraPosition,w); vec2 s=wave(w.xz,d); s*=.13*mix(1.,.30,smoothstep(40.,400.,d)); vec3 N=normalize(vec3(-s.x,1.,-s.y)); vec3 R=reflect(-V,N); R.y=abs(R.y)+.03;
           float f=.025+.975*pow(1.-max(dot(N,V),0.),5.); f=mix(f,min(f,.72),.8); vec3 up=skyc(normalize(vec3(0.,1.,.3)),sun);
           /* what lies under it: brown-green water, the sand of the banks shows where it is shallow */
           float D=max(dep,0.); vec3 deep=vec3(.020,.040,.036), bed=vec3(.20,.165,.11)*(.7+.6*vs(w.xz*2.)); vec3 lit=up*.9+glow*max(shine.y,0.)*.16; vec3 under=mix(bed*lit,deep*lit*2.2,1.-exp(-D*vec3(3.2,2.2,2.6)));
-          /* hills stand on the other bank and mirror in it */ float hill=smoothstep(.30,.10,R.y+.10*(vs(w.xz*.02)-.5)); vec3 sky=mix(skyc(R,sun),vec3(.10,.105,.06)*lit,hill*.75); vec3 c=mix(under,sky,f);
+          /* far hills beyond the valley, and the banks themselves */ float hill=smoothstep(.20,.13,R.y+.06*(vs(R.xz*6.)-.5)); vec3 sky=mix(skyc(R,sun),mix(vec3(.10,.105,.06)*lit,pow(fogc,vec3(2.2)),.35),hill*.8); vec4 sh=shore(w,R,lit); sky=mix(sky,sh.rgb,sh.a); vec3 c=mix(under,sky,f);
           vec3 H=normalize(shine+V); float sp=pow(max(dot(N,H),0.),420.)*18.+pow(max(dot(N,H),0.),60.)*.35; c+=glow*sp*.22*fx;
           float lap=sin(t*1.6-D*16.+vs(w.xz*.8)*6.)*.5+.5, foam=smoothstep(.16+.10*lap,.0,D)*smoothstep(.35,.7,vs(w.xz*3.+t*.2)); c=mix(c,vec3(.75,.76,.72)*lit*1.6,foam*.5);
           float hz=1.-exp(-pow(max(0.,d-fogs.x)/fogs.y,1.25)); c=mix(c,pow(fogc,vec3(2.2)),hz); gl_FragColor=vec4(c,1.);
