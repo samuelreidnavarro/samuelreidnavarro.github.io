@@ -1,12 +1,12 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.min.js?v=106";
-import * as D from "./models.js?v=106";
-import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, WALL, wallFoot, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=106";
-import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=106";
-import * as M from "./people.js?v=106";
-import { donkey, trot } from "./donkey.js?v=106";
-import { Room, ROOMS } from "./rooms.js?v=106";
-import { BigTree, farTree, N, U } from "./bigtree.js?v=106";
+import * as T from "./three.min.js?v=107";
+import * as D from "./models.js?v=107";
+import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, WALL, wallFoot, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=107";
+import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=107";
+import * as M from "./people.js?v=107";
+import { donkey, trot } from "./donkey.js?v=107";
+import { Room, ROOMS } from "./rooms.js?v=107";
+import { BigTree, farTree, N, U } from "./bigtree.js?v=107";
 const groundAt = height, PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = 600; /* olives drawn on a full tree: far away, and within the render distance */
 /* There are no settings for the picture (Samuel, 2026-12-23): it has every pixel of the screen and should run at 60 a second. Sun shadows everywhere */
@@ -730,6 +730,8 @@ export class World {
       if (!prop || prop === "bike") this.prop(o, prop, D.bicycle); u.nap = w.st === "nap"; M.pose(o, p, E); let da = ang - o.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da)); o.rotation.set(flat ? -1.5 : 0, flat ? ang : o.rotation.y + da * Math.min(1, dt * (6 + 4 * run)), 0); if (flat) o.rotation.order = "YXZ"; o.position.set(x, y + (flat ? .22 : 0), z);
       if (net) { if ((w.st === "net" && net.clock < .75) || (w.st === "gather" && w.t > 0 && net.bo && net.bo.hold)) net.grab(o); else if (w.st === "gather") net.hand = null; if (w.st === "gather" && w.t <= 0) { net.mesh.visible = tree.net > .2; } else net.mesh.visible = true; if (!(this.big && this.big.i === w.tree)) for (let j = 0, c = this.eye || this.only !== undefined ? Math.min(170, Math.round(tree.net / KG * 170)) : Math.min(70, Math.round(tree.net / KG * 70)); j < c && ln < 1390; j++) { const O = this.O, e = net.olive(.1 + .8 * h2(j, 41), .05 + .75 * h2(j, 42), W); O.position.set(e.x, e.y + .06, e.z); O.rotation.set(1.4, 0, j); O.scale.setScalar(this.eye || this.only !== undefined ? .6 : 1.3); O.updateMatrix(); this.lay.setMatrixAt(ln, O.matrix); this.lay.setColorAt(ln, this.tint(tree.r, j)); ln++; } }
     }
+    /* nets that somebody left lying under a tree, with the olives on them */
+    for (const i in s.trees) { const tr = s.trees[i]; if (!tr.spread || tr.by || +i === this.only) continue; const q = this.slots[i], e = this.eye || this.look; if (Math.hypot(q.x - e.x, q.z - e.z) > 70) continue; const n = this.netOf(+i); if (!n) continue; n.k = 1; n.pull = 0; n.hand = null; n.mesh.visible = true; for (let j = 0, c = Math.min(170, Math.round(tr.net / KG * 170)); j < c && ln < 1390; j++) { const O = this.O, e = n.olive(.1 + .8 * h2(j, 41), .05 + .75 * h2(j, 42), W); O.position.set(e.x, e.y + .06, e.z); O.rotation.set(1.4, 0, j); O.scale.setScalar(.8); O.updateMatrix(); this.lay.setMatrixAt(ln, O.matrix); this.lay.setColorAt(ln, this.tint(tr.r, j)); ln++; } }
     for (const n of this.nets) { if (n.use !== this.frame) { n.mesh.visible = false; if (n.i !== -1 && n.use < this.frame - 2) n.i = -1; } else { const e = this.eye || this.look; n.update(dt * (run || 0), Math.hypot(n.q.x - e.x, n.q.z - e.z) < 45); } } if (this.only === undefined) U.gripA.value += ((gripping ? .8 : 0) - U.gripA.value) * Math.min(1, dt * 9); this.lay.count = ln; if (ln) { this.lay.instanceMatrix.needsUpdate = true; this.lay.instanceColor.needsUpdate = true; }
     /* people of the village */
     for (const c of s.folk) { const o = this.someone(this.crowd, c.id, c.name || "v" + c.id % 23, .96, !c.name && c.mg !== 2 && this.sim.talking !== c.id && !(this.crowd.has(c.id) && !this.crowd.get(c.id).userData.crowd)), u = o.userData, d = u.pos ? Math.hypot(c.x - u.pos.x, c.z - u.pos.z) : 0, v = run && dt ? d / dt / run : 0; u.pos = { x: c.x, z: c.z }; u.v = (u.v || 0) + (Math.min(6, v) - (u.v || 0)) * Math.min(1, dt * 12); if (u.v > .3) u.step += M.paces(Math.min(3.4, u.v)) / Math.min(3.4, u.v) * d; o.position.set(c.x, height(c.x, c.z), c.z); const tk = this.sim.talking === c.id; let da = (tk && c.look !== undefined ? c.look : c.a) - o.rotation.y; o.rotation.y += Math.atan2(Math.sin(da), Math.cos(da)) * E; M.pose(o, u.v > .3 ? M.walk(o, Math.min(3.4, u.v)) : tk ? M.talk(o, t) : M.stand(t, o), E); }

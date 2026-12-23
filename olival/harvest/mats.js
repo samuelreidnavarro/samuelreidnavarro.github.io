@@ -1,5 +1,5 @@
 // materials: physically based, with the few extra lines that leaves, ground and net need
-import * as T from "./three.js?v=1";
+import * as T from "./three.js?v=2";
 export const SUN = new T.Vector3(-.74, .50, .42).normalize();
 export const U = { uT: { value: 0 }, uHit: { value: [0, 1, 2, 3].map(() => new T.Vector4(0, -99, 0, 0)) }, uDir: { value: [0, 1, 2, 3].map(() => new T.Vector4(0, 0, 0, 99)) }, uNet: { value: null }, uShake: { value: new T.Vector4(0, -99, 0, 0) } };
 // everything on the tree moves by this one rule: a breath of wind, and the last four blows running through the crown

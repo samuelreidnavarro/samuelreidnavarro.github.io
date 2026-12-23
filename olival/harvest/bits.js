@@ -1,5 +1,5 @@
 // olives, leaves and twigs, every one a body of its own: hangs, falls, bounces off branches, rolls on the net, comes to rest, piles up
-import * as T from "./three.js?v=1"; import { rng, clamp, noise } from "./util.js?v=1"; import { top } from "./land.js?v=1"; import { NU, NV, CELL } from "./net.js?v=1"; import { oliveMat, leafMat, swaying, depthOf } from "./mats.js?v=1"; import { sprig } from "./tree.js?v=1";
+import * as T from "./three.js?v=2"; import { rng, clamp, noise } from "./util.js?v=2"; import { top } from "./land.js?v=2"; import { NU, NV, CELL } from "./net.js?v=2"; import { oliveMat, leafMat, swaying, depthOf } from "./mats.js?v=2"; import { sprig } from "./tree.js?v=2";
 export const HANG = 0, LOOSE = 1, REST = 2, FLY = 3, PAIL = 4, GONE = 5, WAIT = 6, RAD = .0105; const HN = 16384, HC = .0235;
 export class Bits {
   constructor(scene, hang, seed, maxLeaf = 380, maxTwig = 40) {
@@ -21,6 +21,7 @@ export class Bits {
   /* a blow at (x, y, z): what hangs close by comes down, some of it a moment later */
   strike(p, R, power, dir) { let n = 0; const r = this.r; for (let i = 0; i < this.N; i++) { if (this.st[i] !== HANG) continue; const dx = this.x[i] - p.x, dy = this.y[i] - p.y, dz = this.z[i] - p.z, d2 = (dx * dx + dy * dy + dz * dz) / (R * R); if (d2 > 4) continue; const f = power * Math.exp(-d2 * 1.1); this.hold[i] -= f * .22; if (f * (.6 + .8 * r()) > this.hold[i]) { n++; this.loosen(i, dir.x * f * 1.1 + (r() - .5) * .9, dir.y * f * .8 + (r() - .3) * .8, dir.z * f * 1.1 + (r() - .5) * .9, .02 + r() * r() * .45); } } return n; }
   hanging() { let n = 0; for (let i = 0; i < this.N; i++) if (this.st[i] === HANG) n++; return n; }
+  lying() { let n = 0; for (let i = 0; i < this.N; i++) if (this.st[i] === LOOSE || this.st[i] === REST || this.st[i] === WAIT) n++; return n; }
   wake(x, y, z, R) { for (let i = 0; i < this.n; i++) if (this.st[i] === REST && (this.x[i] - x) ** 2 + (this.z[i] - z) ** 2 < R * R) { this.st[i] = LOOSE; this.rest[i] = 0; } }
   step(dt, cover, moving) {
     const { x, y, z, vx, vy, vz, st, net, u, v, sg, rad, head, next, rest, N } = this, nets = cover.nets, all = this.n; let act = 0; head.fill(-1); const hash = (a, b, c) => (Math.imul(a, 73856093) ^ Math.imul(b, 19349663) ^ Math.imul(c, 83492791)) & HN - 1;

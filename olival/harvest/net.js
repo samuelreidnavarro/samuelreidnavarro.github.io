@@ -1,6 +1,6 @@
 // the net: a big sheet of real cloth, knot by knot. It lies on the stones and tufts below it, folds, wrinkles, and follows the hand that holds a corner
-import * as T from "./three.js?v=1"; import { noise, clamp } from "./util.js?v=1"; import { top, base } from "./land.js?v=1"; import { netMat } from "./mats.js?v=1";
-export const NU = 60, NV = 35, CELL = .092, LEN = (NU - 1) * CELL, WID = (NV - 1) * CELL;
+import * as T from "./three.js?v=2"; import { noise, clamp } from "./util.js?v=2"; import { top, base } from "./land.js?v=2"; import { netMat } from "./mats.js?v=2";
+export const NU = 60, NV = 35, CELL = .092, LEN = (NU - 1) * CELL, WID = (NV - 1) * CELL, SU = 16, SV = 12;
 export class Net {
   constructor(scene, side, trunk) {
     const n = NU * NV; this.side = side; this.trunk = trunk; this.p = new Float32Array(n * 3); this.q = new Float32Array(n * 3); this.n = new Float32Array(n * 3); this.load = new Float32Array(n); this.lift = new Float32Array(n); this.grab = -1; this.hand = new T.Vector3(); this.awake = 200; this.still = 0;
@@ -14,8 +14,12 @@ export class Net {
   }
   /* tufts and leaves of grass keep it a little off the ground, everywhere a bit different */
   lifted() { const p = this.p; for (let k = 0; k < NU * NV; k++) { const x = p[k * 3], z = p[k * 3 + 2], u = k % NU, v = k / NU | 0; const h = noise(x * 2.6 + 31, z * 2.6), h2 = noise(x * 7 + 3, z * 7); let c = 0; if (v + 5 < NV) { const b = (k + 5 * NU) * 3; c = 1 - Math.min(1, Math.hypot(p[b] - x, p[b + 2] - z) / (5 * CELL)); } if (c > .4) this.fold = 1; this.lift[k] = .012 + .085 * h * h * h2 * 2 + .025 * h2 + c * .02 * (v / 5 % 7); } }
+  /* how it lies, in few numbers (centimetres), so that somebody else can go on later; and back again. Without numbers it lies spread out on its side of the trunk */
+  shape() { const o = new Int16Array(SU * SV * 2); for (let j = 0, k = 0; j < SV; j++) for (let i = 0; i < SU; i++) { const e = (Math.round(j / (SV - 1) * (NV - 1)) * NU + Math.round(i / (SU - 1) * (NU - 1))) * 3; o[k++] = this.p[e] * 100; o[k++] = this.p[e + 2] * 100; } return o; }
+  lay(o) { const p = this.p; for (let j = 0, e = 0; j < NV; j++) for (let i = 0; i < NU; i++, e += 3) { let x, z; if (o) { const a = i / (NU - 1) * (SU - 1), b = j / (NV - 1) * (SV - 1), c = Math.min(SU - 2, a | 0), d = Math.min(SV - 2, b | 0), f = a - c, g = b - d, q = n => { const k = (d * SU + c) * 2 + n; return ((o[k] * (1 - f) + o[k + 2] * f) * (1 - g) + (o[k + SU * 2] * (1 - f) + o[k + SU * 2 + 2] * f) * g) / 100; }; x = q(0); z = q(1); } else { x = (i - (NU - 1) / 2) * CELL * .97; z = this.side * (.16 + j * CELL * .97); } p[e] = x; p[e + 1] = top(x, z) + .03; p[e + 2] = z; } this.q.set(p); this.lifted(); this.awake = 60; this.alone = 0; this.used = true; this.moved = true; }
   corner(i, o) { const k = this.corners[i] * 3; return o.set(this.p[k], this.p[k + 1], this.p[k + 2]); }
   step(dt, sub = 1) {
+    if (this.grab >= 0) this.used = true;
     if (this.grab < 0 && this.awake <= 0) return false; this.alone = this.grab < 0 ? (this.alone || 0) + dt : 0; const calm = Math.max(0, 1 - Math.max(0, this.alone - .9) * .35), fx = .975 * (.45 + .55 * calm), fy = .985 * (.45 + .55 * calm), p = this.p, q = this.q, n = NU * NV, A = this.A, B = this.B, Rl = this.Rl, K = this.K, g = -9.8 * dt * dt, ld = this.load; let mv = 0; const tx = this.trunk.x, tz = this.trunk.z, tr = this.trunk.r; if ((this.tick = (this.tick || 0) + 1) % 6 === 0) this.lifted();
     for (let k = 0, e = 0; k < n; k++, e += 3) { const vx = (p[e] - q[e]) * fx, vy = (p[e + 1] - q[e + 1]) * fy, vz = (p[e + 2] - q[e + 2]) * fx; q[e] = p[e]; q[e + 1] = p[e + 1]; q[e + 2] = p[e + 2]; p[e] += vx; p[e + 1] += vy + g; p[e + 2] += vz; }
     const h = this.grab, hx = this.hand.x, hy = this.hand.y, hz = this.hand.z, hi = h % NU, hj = h / NU | 0;

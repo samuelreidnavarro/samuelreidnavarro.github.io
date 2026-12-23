@@ -1,6 +1,6 @@
 /* Olival: the farm itself, with nothing drawn. Every tree, picker, donkey and litre is followed one by one. */
-import { height, bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along, pad, MOVE, LAND } from "./map.js?v=106";
-import { FOLK, PEOPLE, SPOTS, HOURS, AROUND, TOWN, ONLINE, WEB, YOUTH, newYouth, inTown } from "./folk.js?v=106";
+import { height, bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along, pad, MOVE, LAND } from "./map.js?v=107";
+import { FOLK, PEOPLE, SPOTS, HOURS, AROUND, TOWN, ONLINE, WEB, YOUTH, newYouth, inTown } from "./folk.js?v=107";
 
 export const DAY = 640;                /* seconds in a day at normal speed */
 export const KG = 36, CYCLE = 5, GROWN = 5;  /* a grown tree carries 36 kg, ripe after five days; a sapling needs five days to grow up */
@@ -218,7 +218,7 @@ export class Sim {
   worth(w, job) {
     /* a driver who still has no vehicle after a moment found nothing to drive */
     if (!this.has(w, job) || job === "drive" && w.job === job && w.st === "free" && w.on > 3) return -9; const s = this.s, l = s.workers.filter(q => q !== w && q.job === job && q.st !== "home" && q.st !== "leave" && q.st !== "boss"), x = w.skill[JOBS[job].skill] * .6; switch (job) {
-      case "pick": { const need = s.set.ripe / 100; let n = 0; for (const i in s.trees) { const t = s.trees[i]; if (!t.by && t.kg > 3 && t.r >= need) n++; } return x + Math.min(2.5, n * .6); }
+      case "pick": { const need = s.set.ripe / 100; let n = 0; for (const i in s.trees) { const t = s.trees[i]; if (!t.by && (t.kg > 3 && t.r >= need || t.spread)) n++; } return x + Math.min(2.5, n * .6); }
       case "carry": { const kg = s.buckets.reduce((a, b) => a + (b.by ? 0 : b.kg), 0); return x + (kg > 35 * (l.length + 1) ? 3 : kg > 25 ? 1 : -1.5); }
       case "drive": return x + 2.5 - 4 * l.filter(q => !q.ride).length;
       case "sell": return x + 2;
@@ -270,7 +270,10 @@ export class Sim {
   /* the boss came by and worked along: for a while everybody in that job works faster */
   boost(j) { const m = this.s.morale[j]; return m && m.t > this.s.t ? m.x : 1; }
   cheer(j, score) { const x = 1.1 + .3 * clamp(score, 0, 1), len = DAY * (.35 + .65 * clamp(score, 0, 1)); this.s.morale[j] = { t: this.s.t + len, x }; return { x, hours: len / DAY * 24 }; }
-  release(w) { const t = this.s.trees[w.tree]; if (t && t.by === w.id) t.by = 0; w.tree = -1; }
+  release(w) { const t = this.s.trees[w.tree]; if (t && t.by === w.id) { t.by = 0; this.lies(t); } w.tree = -1; }
+  /* somebody stopped under a tree: net and fallen olives stay there (t.spread, t.net), whoever comes next goes on. t.lie is how exactly they lie, only the first person harvest knows it */
+  lies(t) { if (t.net > .3) t.spread = 1; }
+  took(t) { t.spread = 0; delete t.lie; }
   /* a way on foot: along the terrace, up or down the farm track, along the other terrace */
   route(w, x, z, k) {
     const p = [], lane = LANE - .9 + (w.id % 4) * .55, at = (k, x) => TER.z - (level(k) + .12) * TER.step + bend(x) - .4, tr = (k, a, b) => { const n = Math.max(1, Math.round(Math.abs(a - b) / 6)); for (let i = 1; i <= n; i++) { const q = a + (b - a) * i / n; p.push([q, at(k, q)]); } };
@@ -284,7 +287,7 @@ export class Sim {
   find(w) {
     /* first what is as ripe as you want it; rather than stand around they then take what is nearly there, or anything at all if you told them so */
     const s = this.s, need = s.set.ripe / 100, low = w.any === this.day ? .15 : Math.min(need, .5); let best = null, bd = 1e9;
-    for (const i in s.trees) { const t = s.trees[i]; if (t.by || t.kg < 3 || t.r < low) continue; const q = slot(t.i), d = (w.k === q.k ? 0 : w.k < 0 ? q.k * 9 - q.x - 8 : 30 + Math.abs(q.k - w.k) * 9 - q.x - w.x) + (w.k === q.k ? Math.abs(q.x - w.x) : 0) + (t.r < need ? 500 - t.r * 200 : 0); if (d < bd) { bd = d; best = t; } } return best;
+    for (const i in s.trees) { const t = s.trees[i]; if (t.by || !t.spread && (t.kg < 3 || t.r < low)) continue; const q = slot(t.i), d = (w.k === q.k ? 0 : w.k < 0 ? q.k * 9 - q.x - 8 : 30 + Math.abs(q.k - w.k) * 9 - q.x - w.x) + (w.k === q.k ? Math.abs(q.x - w.x) : 0) + (t.spread ? -25 : t.r < need ? 500 - t.r * 200 : 0); if (d < bd) { bd = d; best = t; } } return best;
   }
   /* where somebody could plant next: the nearest free place of yours that nobody else works at. Without money they only cut the giestas */
   spotFor(w) {
@@ -348,8 +351,8 @@ export class Sim {
       case "dig": { /* a hole, the young tree in it, and then the earth is pressed down with both hands */
         const t = w.t; w.t -= dt * v; if (t > SOIL && w.t <= SOIL) { if (!this.spare() || !this.plant(w.spot)) { w.spot = -1; w.st = "seek"; return; } w.today++; this.on("planted", w); } if (w.t <= 0) { w.spot = -1; w.unit = 1; w.st = "seek"; } break;
       }
-      case "go": if (this.move(w, walk, dt)) { w.st = "net"; w.t = this.owns("nets") ? 3 : 6; const q = slot(w.tree); w.a = Math.atan2(q.x - w.x, q.z - w.z); } break;
-      case "net": if ((w.t -= dt * v) <= 0) { w.st = "beat"; w.t = .5; } break;
+      case "go": if (this.move(w, walk, dt)) { const t = s.trees[w.tree]; w.st = "net"; w.t = t && t.spread ? .01 : this.owns("nets") ? 3 : 6; const q = slot(w.tree); w.a = Math.atan2(q.x - w.x, q.z - w.z); } break;
+      case "net": if ((w.t -= dt * v) <= 0) { w.st = "beat"; w.t = .5; if (s.trees[w.tree]) this.took(s.trees[w.tree]); } break;
       case "beat": {
         const t = s.trees[w.tree]; if (!t) { w.st = "seek"; return; }
         if ((w.t -= dt * v * (this.combed(w) ? 1.8 : 1)) > 0) return; w.t = 1;
@@ -464,14 +467,14 @@ export class Sim {
     switch (b.st) {
       case "go": if (!t || t.by !== -b.id) return off(); if (this.move(b, 3.4, dt)) { const q = slot(b.tree); b.a = Math.atan2(q.x - b.x, q.z - b.z); b.st = "grip"; b.t = 2.5; } return;
       case "grip": if ((b.t -= dt) <= 0) b.st = "shake"; return;
-      case "shake": { if (!t || t.by !== -b.id) { put(); return off(); } const x = Math.min(t.kg, 1.05 * dt, BUCKETS - b.load); t.kg -= x; b.load += x; b.ripe = t.r; if (b.load >= BUCKETS - .01) { put(); } if (t.kg < .3) { t.kg = 0; t.r = 0; put(); off(); } return; }
+      case "shake": { if (!t || t.by !== -b.id) { put(); return off(); } if (t.net > 0 || t.spread) { t.kg += t.net || 0; t.net = 0; this.took(t); } const x = Math.min(t.kg, 1.05 * dt, BUCKETS - b.load); t.kg -= x; b.load += x; b.ripe = t.r; if (b.load >= BUCKETS - .01) { put(); } if (t.kg < .3) { t.kg = 0; t.r = 0; put(); off(); } return; }
       case "home": if (this.move(b, 3.4, dt)) { b.st = "pad"; b.home = 1; b.a = 0; } if (!on || (b.t -= dt) > 0) return; b.t = 4; /* falls through to look for work on the way */
       default: { const q = on ? this.find(b) : null; if (q) { q.by = -b.id; b.tree = q.i; b.home = 0; const e = slot(q.i); this.route(b, e.x + 1.9, e.z + 1.3, e.k); b.st = "go"; } else if (!b.home && b.st !== "home") { this.route(b, home[0], home[1], -1); b.st = "home"; b.t = 4; } }
     }
   }
   buyComb() { if (this.s.combs >= 8 || !this.can(COMB)) return false; this.pay("invest", COMB); this.s.combs++; return true; }
   /* the person called You stops their own work while you do it yourself, and goes on afterwards */
-  boss(on) { const w = this.s.workers.find(w => w.name === "You"); if (!w) return; if (on && w.st !== "boss") { if (w.ride) w.s = this.s.rides.find(r => r.id === w.ride).s; const t = this.s.trees[w.tree]; if (t && t.net > 0) { this.leave(w.tree, t.net); t.net = 0; } w.lane = w.k >= 0 || w.job === "pick" || w.job === "carry" || w.job === "plant" ? "farm" : "road"; this.free(w); w.st = "boss"; } else if (!on && w.st === "boss") { w.st = "start"; w.path = []; } }
+  boss(on) { const w = this.s.workers.find(w => w.name === "You"); if (!w) return; if (on && w.st !== "boss") { if (w.ride) w.s = this.s.rides.find(r => r.id === w.ride).s; w.lane = w.k >= 0 || w.job === "pick" || w.job === "carry" || w.job === "plant" ? "farm" : "road"; this.free(w); w.st = "boss"; } else if (!on && w.st === "boss") { w.st = "start"; w.path = []; } }
   /* a drunkard who did not turn up sits at the tavern until you fetch him */
   skips(w) { return w.skip === this.day && w.st === "home"; }
   fetch(id) { const w = this.s.workers.find(w => w.id === id); if (!w || !this.skips(w)) return false; w.skip = -1; this.feel(w, -.05); return true; }
@@ -489,7 +492,7 @@ export class Sim {
   /* nobody may hold on to a tree, a bucket or a vehicle that they no longer work with: otherwise the others would leave it alone for ever */
   unclaim() {
     const s = this.s, who = {}; for (const w of s.workers) who[w.id] = w;
-    for (const t of Object.values(s.trees)) if (t.by > 0) { const w = who[t.by]; if (w && (w.tree === t.i || w.st === "boss")) continue; t.by = 0; if (t.net > 0) { this.leave(t.i, t.net); t.net = 0; } }
+    for (const t of Object.values(s.trees)) if (t.by > 0) { const w = who[t.by]; if (w && (w.tree === t.i || w.st === "boss")) continue; t.by = 0; this.lies(t); }
     for (const b of s.buckets) if (b.by > 0 && !(who[b.by] && who[b.by].st === "fetch")) b.by = 0;
     for (const r of s.rides) if (r.by > 0 && !(who[r.by] && who[r.by].ride === r.id)) { r.by = 0; r.speed = 0; }
   }
@@ -599,7 +602,7 @@ export class Sim {
   bare(i) { return !!(this.s.clear && this.s.clear[i]); }
   clear(i) { if (this.s.trees[i] || !this.s.terr.includes(Math.floor(i / TER.per))) return false; (this.s.clear || (this.s.clear = {}))[i] = 1; return true; }
   plant(i) { const k = Math.floor(i / TER.per); if (this.s.trees[i] || !this.s.terr.includes(k) || !this.bare(i) || !this.can(SAPLING)) return false; this.pay("invest", SAPLING); this.s.trees[i] = { i, age: .02, kg: 0, r: 0, net: 0 }; return true; }
-  fell(i) { const t = this.s.trees[i]; if (!t) return false; delete this.s.trees[i]; (this.s.clear || (this.s.clear = {}))[i] = 1; for (const w of this.s.workers) if (w.tree === i) { w.tree = -1; if (w.st !== "nap") w.st = "seek"; } return true; }
+  fell(i) { const t = this.s.trees[i]; if (!t) return false; if (t.net > .3) this.leave(i, t.net); delete this.s.trees[i]; (this.s.clear || (this.s.clear = {}))[i] = 1; for (const w of this.s.workers) if (w.tree === i) { w.tree = -1; if (w.st !== "nap") w.st = "seek"; } return true; }
   buyTerrace(k) { if (this.s.terr.includes(k) || !this.can(TERRACE[k])) return false; this.pay("invest", TERRACE[k]); this.s.terr.push(k); return true; }
   buyHouse(h) { if (this.s.house[h] || !this.can(HOUSES[h].price)) return false; this.pay("invest", HOUSES[h].price); this.s.house[h] = 1; return true; }
   /* the camera drone: the view from above, late in the game. It is flown with the smartphone */
