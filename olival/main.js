@@ -1,15 +1,15 @@
 /* Olival: the clock, the fingers and the panels. The farm is in sim.js, the picture in world.js. */
-import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB, STAMINA } from "./sim.js?v=49";
-import { World, GFX_PRESETS } from "./world.js?v=49";
-import { TER, PLACE, STOP, VIL, level, slot, height } from "./map.js?v=49";
-import { U } from "./bigtree.js?v=49";
-import * as M from "./people.js?v=49";
-import { donkey } from "./donkey.js?v=49";
-import * as D from "./models.js?v=49";
-import * as T from "./three.min.js?v=49";
-import { walker, moodWord } from "./walk.js?v=49";
-import { chart, NAMES } from "./chart.js?v=49";
-import { pressing, selling } from "./games.js?v=49";
+import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB, STAMINA } from "./sim.js?v=50";
+import { World, GFX_PRESETS } from "./world.js?v=50";
+import { TER, PLACE, STOP, VIL, level, slot, height } from "./map.js?v=50";
+import { U } from "./bigtree.js?v=50";
+import * as M from "./people.js?v=50";
+import { donkey } from "./donkey.js?v=50";
+import * as D from "./models.js?v=50";
+import * as T from "./three.min.js?v=50";
+import { walker, moodWord } from "./walk.js?v=50";
+import { chart, NAMES } from "./chart.js?v=50";
+import { pressing, selling } from "./games.js?v=50";
 
 const $ = id => document.getElementById(id), KEY = "olival:save", eur = (x, d) => { const a = Math.abs(x), n = d === undefined ? (a < 100 ? 2 : 0) : d; return (x < 0 ? "−" : "") + "€" + a.toLocaleString("en", { minimumFractionDigits: n, maximumFractionDigits: n }); }, kg = x => Math.round(x) + " kg", li = x => (x < 10 ? x.toFixed(1) : Math.round(x)) + " L", pc = x => Math.round(x * 100) + "%", esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
 const S = new Sim(); try { const t = localStorage.getItem(KEY); if (t) S.load(t); } catch (e) { /* start again */ }
@@ -293,11 +293,13 @@ let sheetAt = 0; function ui(now) {
   const q = s.order; W.npc = W.npc.filter(n => n.room !== "order" || (q && n.id === "q" + q.id)); if (q && !W.npc.some(n => n.room === "order")) W.npc.push({ id: "q" + q.id, room: "order", name: q.name, x: q.x, z: q.z, a: Math.atan2(PLACE.mill[0] - q.x, PLACE.mill[1] - q.z) }); const qo = !!q && !q.done && !join && !open; $("order").hidden = !qo; if (qo) { const left = (q.end - s.t) / DAY * 24, h = `<small>${left > 1 ? Math.floor(left) + " h" : Math.max(1, Math.round(left * 60)) + " min"} left${S.tip(q) > 1 ? ", 20% more if you hurry" : ""}<em></em></small>${Math.floor(q.n)} bottles for ${esc(q.name)}, ${eur(q.price)} each`; if ($("order").h !== h) { $("order").innerHTML = h; $("order").h = h; } const G = $("goal"); $("order").style.top = (G.hidden ? 62 : G.offsetTop + G.offsetHeight + 6) + "px"; }
   const g = S.goal(); $("goal").hidden = !g || !!join || !!open; if (g) { const h = `<small>${g.n} of ${g.of}<em></em></small>${g.text}`; if ($("goal").h !== h) { $("goal").innerHTML = h; $("goal").h = h; } } if (sel) { const h = card(); if (h) put($("card"), h); else pickOut(null); } if (open && (now || performance.now() > sheetAt)) { sheetAt = performance.now() + 1500; put($("sheet"), book()); }
 }
-/* your stamina, always next to the round map wherever the map stands. The dark part is what a bad night took away */
-const stam = $("stam"); let stamH = ""; function stamina() {
-  const m = $("map"), top = !!join || !m.offsetWidth, full = STAMINA.bed + STAMINA.meal, x = S.stamina, h = [Math.round(x / full * 200), S.fresh, S.winded ? 1 : 0].join("|"); stam.hidden = !!open || map.open || top && !document.body.classList.contains("beating"); if (stam.hidden) return;
-  if (h !== stamH) { stamH = h; stam.classList.toggle("low", !!S.winded || x < 15); stam.querySelector("u").style.width = x / full * 100 + "%"; stam.querySelector("s").style.width = (1 - S.fresh / full) * 100 + "%"; stam.setAttribute("aria-valuenow", Math.round(x)); stam.setAttribute("aria-valuemax", S.fresh); }
-  const j = $("join"), a = top ? j : m, r = a.getBoundingClientRect(), below = r.bottom + 34 < W.h, w = top ? Math.min(180, r.width) : r.width, pos = `translate(${Math.round(r.left + (r.width - w) / 2)}px,${Math.round(below ? r.bottom + 5 : r.top - 31)}px)`; if (stam.pos !== pos) { stam.pos = pos; stam.style.transform = pos; stam.style.width = w + "px"; }
+/* your stamina: a circle beside your shoulder. It appears when you use some and goes away once it is full. A thin grey line is what a bad night took away */
+const stam = $("stam"); let stamH = "", stamFull = 9; function stamina(dt) {
+  const x = S.stamina, all = Math.max(STAMINA.bed, S.fresh), m = walk.me, h = [Math.round(x / all * 200), S.fresh, S.winded ? 1 : 0].join("|"); stamFull = x < S.fresh - .5 ? 0 : stamFull + dt;
+  const on = stamFull < .7 && !open && !map.open && !resting && !walk.talk && (!join || join.k === "tree"); stam.classList.toggle("show", on); if (!on) return;
+  if (h !== stamH) { stamH = h; stam.classList.toggle("low", !!S.winded || x < 15); stam.querySelector(".on").style.strokeDasharray = `${x / all * 100} 200`; stam.querySelector(".off").style.strokeDasharray = `0 ${S.fresh / all * 100} ${100 - S.fresh / all * 100} 0`; stam.setAttribute("aria-valuenow", Math.round(x)); stam.setAttribute("aria-valuemax", S.fresh); }
+  let px = W.w / 2 + 62, py = W.h * .46; if (join || !m.first) { const o = join ? me.position : m, e = W.cam.matrixWorld.elements, y = o.y + 1.62, a = W.screen(o.x, y, o.z), b = W.screen(o.x + e[0] * .62, y, o.z + e[2] * .62); if (a && b) { px = Math.max(b[0], a[0] + 34); py = b[1]; } }
+  stam.style.transform = `translate(${Math.max(28, Math.min(W.w - 28, px)).toFixed(1)}px,${Math.max(28, Math.min(W.h - 28, py)).toFixed(1)}px)`;
 }
 function save() { if (gone) return; walk.keep(); for (const t of Object.values(S.s.trees)) if (t.by === -1 && !join) t.by = 0; try { localStorage.setItem(KEY, S.save()); } catch (e) { /* no room */ } }
 addEventListener("pagehide", save); document.addEventListener("visibilitychange", () => { if (document.hidden) save(); }); addEventListener("resize", () => W.size());
@@ -305,5 +307,5 @@ addEventListener("pagehide", save); document.addEventListener("visibilitychange"
 cv.addEventListener("touchend", e => { if (e.cancelable) e.preventDefault(); }, { passive: false }); for (const n of ["gesturestart", "gesturechange"]) document.addEventListener(n, e => e.preventDefault(), { passive: false }); addEventListener("touchend", () => { if (sound) snd.wake(); }, { passive: true, capture: true }); document.addEventListener("visibilitychange", () => { if (document.hidden) walk.clear(); });
 for (const t of Object.values(S.s.trees)) if (t.by === -1) t.by = 0; /* a farm saved in the middle of working along */
 function frame(now) { requestAnimationFrame(frame); const dt = Math.min(.1, (now - last) / 1000 || .016); last = now; if (document.hidden) return; step(dt); }
-function step(dt) { if (join) joining(dt); walk.step(dt); keys(dt); const night = join || walk.ride || walk.talk ? 1 : S.hour > 21.5 || S.hour < 5.8 ? 4 : 1; if (speed && !resting) S.step(dt * speed * night); W.frameAt(dt, speed); signs(); stamina(); if (!join) map.step(dt); uiAt -= dt; if (uiAt < 0) { uiAt = .25; ui(); } saveAt += dt; if (saveAt > 15) { saveAt = 0; save(); } }
+function step(dt) { if (join) joining(dt); walk.step(dt); keys(dt); const night = join || walk.ride || walk.talk ? 1 : S.hour > 21.5 || S.hour < 5.8 ? 4 : 1; if (speed && !resting) S.step(dt * speed * night); W.frameAt(dt, speed); signs(); stamina(dt); if (!join) map.step(dt); uiAt -= dt; if (uiAt < 0) { uiAt = .25; ui(); } saveAt += dt; if (saveAt > 15) { saveAt = 0; save(); } }
 walk.start(); if (location.hostname === "localhost") window.OLT = { walk, S, W, step, ACT, tab, pickOut, hit, point, map, rest, goalAt, get join() { return join; }, get resting() { return resting; }, photo }; ui(true); if (!(location.hostname === "localhost" && location.hash === "#still")) requestAnimationFrame(frame); document.body.classList.add("ready");

@@ -108,9 +108,9 @@ select[data-j] { display: block; margin-left: auto; margin-bottom: 4px; } select
 .mmeta { display: flex; justify-content: space-between; font-size: 13.5px; color: var(--soft); margin-top: 2px; }
 .driving #news { bottom: calc(134px + env(safe-area-inset-bottom)); }
 @media (max-width: 899px) { .drivehud { left: max(12px, env(safe-area-inset-left)); right: auto; top: auto; bottom: calc(max(26px, env(safe-area-inset-bottom)) + 136px); transform: none; font-size: 12.5px; padding: 3px 9px; gap: 6px; } .driving #news { bottom: auto; top: calc(max(10px, env(safe-area-inset-top)) + 242px); } .treepop { min-width: 158px; padding: 6px 9px 7px; } }
-/* stamina: a bar that follows the round map */
-#stam { position: absolute; left: 0; top: 0; box-sizing: border-box; padding: 2px 8px 5px; background: var(--paper); border: 2px solid var(--ink); border-radius: 9px; pointer-events: none; font-size: 12px; font-weight: 700; line-height: 1.1; } #stam span { display: block; }
-#stam i { display: block; position: relative; height: 7px; margin-top: 1px; border-radius: 4px; background: var(--paper2); box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; } #stam u { position: absolute; left: 0; top: 0; bottom: 0; background: #2f9a3f; } #stam s { position: absolute; right: 0; top: 0; bottom: 0; background: repeating-linear-gradient(135deg, var(--ink) 0 2px, var(--soft) 2px 5px); } #stam.low u { background: var(--red); } #stam.low span { color: var(--red); }
+/* stamina: a small circle next to the player that runs empty, and fades away when it is full */
+#stam { position: absolute; left: 0; top: 0; width: 44px; height: 44px; margin: -22px 0 0 -22px; pointer-events: none; opacity: 0; transition: opacity .35s; } #stam.show { opacity: 1; transition-duration: .1s; } #stam circle { fill: none; transform: rotate(-90deg); transform-origin: 22px 22px; }
+#stam .rim { stroke: var(--ink); stroke-width: 11; opacity: .82; } #stam .off { stroke: #8d8577; stroke-width: 2; } #stam .on { stroke: #63c74a; stroke-width: 7; } #stam.low .on { stroke: #e0432f; } #stam.low.show .on { animation: gasp .45s infinite alternate; } @keyframes gasp { to { stroke: #ff9a80; } }
 
 /* ---- talking: every button has its own place. The panel is measured from the bottom, so a longer answer or an extra line grows upwards and never moves a button. ---- */
 #talk { padding: 0; overflow: hidden; display: flex; flex-direction: column; max-height: calc(100% - 96px - env(safe-area-inset-top)); -webkit-touch-callout: none; }
