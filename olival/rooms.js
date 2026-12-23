@@ -1,8 +1,8 @@
 /* Olival: buildings you can walk into. Every wall is a separate piece, so that the ones between you and the camera can
    step aside, like in a doll's house. Each room has somebody behind the counter. */
-import * as T from "./three.min.js?v=53";
-import * as D from "./models.js?v=53";
-import { h2, height, PLACE } from "./map.js?v=53";
+import * as T from "./three.min.js?v=54";
+import * as D from "./models.js?v=54";
+import { h2, height, PLACE } from "./map.js?v=54";
 
 const PI = Math.PI, WOOD = "#a5753f", DARK = "#7a5634", STEEL = "#cfd3d2";
 

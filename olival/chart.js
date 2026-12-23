@@ -1,6 +1,6 @@
 /* Olival: the map. A clean illustrated photograph of the valley from straight above, with full 2D pan & zoom and uncluttered landmarks. */
-import * as T from "./three.min.js?v=53";
-import { height, X0, X1, Z0, Z1, PLACE, VIL, ROAD, STREET } from "./map.js?v=53";
+import * as T from "./three.min.js?v=54";
+import { height, X0, X1, Z0, Z1, PLACE, VIL, ROAD, STREET } from "./map.js?v=54";
 
 const W0 = X1 - X0, H0 = Z1 - Z0, SCALE = 2.6;
 export const NAMES = { house: "Your house", mill: "Mill", coop: "Cooperative", super: "Supermarket", city: "Oil merchant", garage: "Garage", stand: "Car dealer", market: "Market", tavern: "Tavern", bank: "Bank", hall: "Mayor" };

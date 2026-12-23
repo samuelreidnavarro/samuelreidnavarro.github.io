@@ -1,15 +1,15 @@
 /* Olival: the clock, the fingers and the panels. The farm is in sim.js, the picture in world.js. */
-import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB, STAMINA } from "./sim.js?v=53";
-import { World, GFX_PRESETS } from "./world.js?v=53";
-import { TER, PLACE, STOP, VIL, level, slot, height } from "./map.js?v=53";
-import { U } from "./bigtree.js?v=53";
-import * as M from "./people.js?v=53";
-import { donkey } from "./donkey.js?v=53";
-import * as D from "./models.js?v=53";
-import * as T from "./three.min.js?v=53";
-import { walker, moodWord } from "./walk.js?v=53";
-import { chart, NAMES } from "./chart.js?v=53";
-import { pressing, selling } from "./games.js?v=53";
+import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB, STAMINA } from "./sim.js?v=54";
+import { World, GFX_PRESETS } from "./world.js?v=54";
+import { TER, PLACE, STOP, VIL, level, slot, height } from "./map.js?v=54";
+import { U } from "./bigtree.js?v=54";
+import * as M from "./people.js?v=54";
+import { donkey } from "./donkey.js?v=54";
+import * as D from "./models.js?v=54";
+import * as T from "./three.min.js?v=54";
+import { walker, moodWord } from "./walk.js?v=54";
+import { chart, NAMES } from "./chart.js?v=54";
+import { pressing, selling } from "./games.js?v=54";
 
 const $ = id => document.getElementById(id), KEY = "olival:save", eur = (x, d) => { const a = Math.abs(x), n = d === undefined ? (a < 100 ? 2 : 0) : d; return (x < 0 ? "−" : "") + "€" + a.toLocaleString("en", { minimumFractionDigits: n, maximumFractionDigits: n }); }, kg = x => Math.round(x) + " kg", li = x => (x < 10 ? x.toFixed(1) : Math.round(x)) + " L", pc = x => Math.round(x * 100) + "%", esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
 const S = new Sim(); try { const t = localStorage.getItem(KEY); if (t) S.load(t); } catch (e) { /* start again */ }

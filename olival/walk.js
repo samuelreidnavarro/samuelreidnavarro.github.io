@@ -1,11 +1,11 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.min.js?v=53";
-import * as M from "./people.js?v=53";
-import * as D from "./models.js?v=53";
-import { keepers } from "./npc.js?v=53";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground } from "./map.js?v=53";
-import { JOBS, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=53";
+import * as T from "./three.min.js?v=54";
+import * as M from "./people.js?v=54";
+import * as D from "./models.js?v=54";
+import { keepers } from "./npc.js?v=54";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground } from "./map.js?v=54";
+import { JOBS, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=54";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -95,7 +95,7 @@ export function walker(c) {
       if (me.y < floor(me.x, me.z) + .12 && st1 !== st0 && me.v > .5) {
         c.step(me.room ? "wood" : onRoad(me.x, me.z).d < 2.7 ? "road" : "grass", me.v);
         if (!me.room) {
-          W.stepPrint(me.x, me.z, me.a, st1 % 2 ? 1 : -1, "boot");
+          W.stepPrint(me.x, me.z, me.go, st1 % 2 ? 1 : -1, "boot", M.landing(me.v));
           if (me.v > 5.2) W.puff(me.x - Math.sin(me.a) * .25, me.y + .1, me.z - Math.cos(me.a) * .25, .16);
         }
       }
@@ -153,11 +153,8 @@ export function walker(c) {
       const du = W.rides.get(r.id), hn = du ? du.userData.hoofs : 0; if (f.v && hn !== me.hoof) { me.hoof = hn; c.step("hoof", 5); me.hs = -(me.hs || 1); W.stepPrint(f.x - Math.sin(f.a) * .5, f.z - Math.cos(f.a) * .5, f.a, me.hs, "hoof"); }
     } else {
       const q = Math.abs(f.v) / top; c.motor(r.kind, clamp(q, 0, 1), Math.abs(g));
-      if (Math.abs(f.v) > .8 && (me.tr = (me.tr || 0) - Math.abs(f.v) * dt) < 0) {
-        me.tr = .75;
-        const bx = f.x - Math.sin(f.a) * 1.2, bz = f.z - Math.cos(f.a) * 1.2;
-        W.stepPrint(bx, bz, f.a, -1, "tire"); W.stepPrint(bx, bz, f.a, 1, "tire");
-      }
+      /* the tread of the back wheels, piece after piece without gaps, however fast you go */
+      if (Math.abs(f.v) > .3) { const w = { tractor: .86, ape: .6, van: .7 }[r.kind] || .68, back = r.kind === "tractor" ? 3.1 : 1.15, sx = Math.sin(f.a), cx = Math.cos(f.a); me.tr = (me.tr || 0) + Math.abs(f.v) * dt; for (; me.tr > .75; me.tr -= .75) for (const q of [-1, 1]) W.stepPrint(f.x - sx * (back + Math.sign(f.v) * me.tr), f.z - cx * (back + Math.sign(f.v) * me.tr), f.a, q * w / .68, "tire"); }
       if (Math.abs(f.v) > 3 && !road && (me.dust = (me.dust || 0) - dt * Math.abs(f.v)) < 0) { me.dust = .9; for (const s of [-.7, .7]) W.puff(f.x - Math.sin(f.a) * 1.5 + Math.cos(f.a) * s, f.y + .25, f.z - Math.cos(f.a) * 1.5 - Math.sin(f.a) * s, .22 + Math.min(18, Math.abs(f.v)) * .016); }
     }
     const h = (a, b) => ground(f.x + Math.sin(f.a) * a + Math.cos(f.a) * b, f.z + Math.cos(f.a) * a - Math.sin(f.a) * b), k = Math.min(1, dt * 10), y = ground(f.x, f.z) + .02; f.y = f.y === undefined ? y : f.y + (y - f.y) * Math.min(1, dt * 16); f.tilt = (f.tilt || 0) + (-Math.atan2(h(1.2, 0) - h(-1.2, 0), 2.4) + (f.pitchDyn || 0) - (f.tilt || 0)) * k; f.roll = (f.roll || 0) + (Math.atan2(h(0, .7) - h(0, -.7), 1.4) + (f.rollDyn || 0) - (f.roll || 0)) * k; r.speed = f.v; r.s = 0; if (r.kind === "donkey" && f.v) f.y += Math.abs(Math.sin(W.t * 8)) * .008;

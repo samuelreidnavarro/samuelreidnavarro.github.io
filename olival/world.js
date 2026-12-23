@@ -1,12 +1,12 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.min.js?v=53";
-import * as D from "./models.js?v=53";
-import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, CITY, END, STREET, inCity } from "./map.js?v=53";
-import { RIDE, HOUSES, KID, KG } from "./sim.js?v=53";
-import * as M from "./people.js?v=53";
-import { donkey, trot } from "./donkey.js?v=53";
-import { Room, ROOMS } from "./rooms.js?v=53";
-import { BigTree, farTree, N, U } from "./bigtree.js?v=53";
+import * as T from "./three.min.js?v=54";
+import * as D from "./models.js?v=54";
+import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, CITY, END, STREET, inCity } from "./map.js?v=54";
+import { RIDE, HOUSES, KID, KG } from "./sim.js?v=54";
+import * as M from "./people.js?v=54";
+import { donkey, trot } from "./donkey.js?v=54";
+import { Room, ROOMS } from "./rooms.js?v=54";
+import { BigTree, farTree, N, U } from "./bigtree.js?v=54";
 const PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = 600; /* olives drawn on a full tree: far away, and within the render distance */
 export const SIGHT = [12, 28, 60, 1e4];
@@ -608,7 +608,7 @@ export class World {
         else { net.k = 1; net.pull = 1; x = spot.x + net.tz * .95; z = spot.z - net.tx * .95; ang = down; fast = 3 * run; }
       }
       /* nobody jumps: the body walks to where it should be */
-      const at = u.pos || (u.pos = { x, z }); let dx = x - at.x, dz = z - at.z, l = Math.hypot(dx, dz); const most = l > 9 || ride || bike ? 1e9 : Math.max(.001, fast * Math.max(1, run) * dt), m = l > most ? most / l : 1; dx *= m; dz *= m; at.x += dx; at.z += dz; const v = run && dt > 0 ? Math.min(6, Math.hypot(dx, dz) / dt / run) : 0; u.v = (u.v || 0) + (v - (u.v || 0)) * Math.min(1, dt * 12); const move = u.v > .35, sp = u.v; x = at.x; z = at.z; if (l > .25 && net && move && w.st !== "net") ang = w.st === "beat" ? ang : Math.atan2(dx, dz); if (move && !bike && !ride) { const st0 = Math.floor(u.step * 2); u.step += M.paces(sp) / sp * Math.hypot(dx, dz) / u.size; const st1 = Math.floor(u.step * 2); if (Math.hypot(x - this.cam.position.x, z - this.cam.position.z) < 28) { if (st1 !== st0) this.stepPrint(x, z, o.rotation.y, st1 % 2 ? 1 : -1, "boot"); const gx = Math.sin(o.rotation.y) * .4, gz = Math.cos(o.rotation.y) * .4; u.grade = (u.grade || 0) + (clamp((height(x + gx, z + gz) - height(x - gx, z - gz)) / .8, -.45, .45) - (u.grade || 0)) * Math.min(1, dt * 8); } else u.grade = 0; } if (y === undefined) { y = bike ? road(w.s).h + .12 : height(x, z); if (net && w.st !== "nap") { const n = net.pull < .3 && net.k > .9 ? net.under(x, z) : null; if (n && n.y < y + .5) y = Math.max(y, n.y); } }
+      const at = u.pos || (u.pos = { x, z }); let dx = x - at.x, dz = z - at.z, l = Math.hypot(dx, dz); const most = l > 9 || ride || bike ? 1e9 : Math.max(.001, fast * Math.max(1, run) * dt), m = l > most ? most / l : 1; dx *= m; dz *= m; at.x += dx; at.z += dz; const v = run && dt > 0 ? Math.min(6, Math.hypot(dx, dz) / dt / run) : 0; u.v = (u.v || 0) + (v - (u.v || 0)) * Math.min(1, dt * 12); const move = u.v > .35, sp = u.v; x = at.x; z = at.z; if (l > .25 && net && move && w.st !== "net") ang = w.st === "beat" ? ang : Math.atan2(dx, dz); if (move && !bike && !ride) { const st0 = Math.floor(u.step * 2); u.step += M.paces(sp) / sp * Math.hypot(dx, dz) / u.size; const st1 = Math.floor(u.step * 2); if (Math.hypot(x - this.cam.position.x, z - this.cam.position.z) < 28) { if (st1 !== st0) this.stepPrint(x, z, o.rotation.y, st1 % 2 ? 1 : -1, "boot", M.landing(sp)); const gx = Math.sin(o.rotation.y) * .4, gz = Math.cos(o.rotation.y) * .4; u.grade = (u.grade || 0) + (clamp((height(x + gx, z + gz) - height(x - gx, z - gz)) / .8, -.45, .45) - (u.grade || 0)) * Math.min(1, dt * 8); } else u.grade = 0; } if (y === undefined) { y = bike ? road(w.s).h + .12 : height(x, z); if (net && w.st !== "nap") { const n = net.pull < .3 && net.k > .9 ? net.under(x, z) : null; if (n && n.y < y + .5) y = Math.max(y, n.y); } }
       if (ride === "sit") p = M.sit(o, t, run ? 1 : 0); else if (ride) p = sp > .3 ? M.hold(o, t, sp) : M.stand(t, o); else if (bike) { prop = "bike"; u.pedal = (u.pedal || 0) + go * 9; p = M.bike(o, u.pedal); }
       else if (w.st === "net") p = M.push(o, Math.max(1, sp));
       else if (w.st === "beat") {
@@ -734,16 +734,25 @@ export class World {
   }
   lie(x, z) { return ground(x, z); }
   /* clouds of dust behind the wheels, soft chimney smoke, fluttering olive leaves, and footprints/tracks */
-  stepPrint(x, z, ang, side = 1, kind = "boot") {
+  /* boot: x, z is the body, and the foot has just come down `ahead` metres in front of it. side: 1 left, -1 right */
+  stepPrint(x, z, ang, side = 1, kind = "boot", ahead = 0) {
     /* skip deep water and the paved stretches: the village, and everything east of the mill */
     if (onRoad(x, z).d < 2.2) { const s = along(x, z); if (s < 58 || s > STOP.mill - 5) return; }
-    if (height(x, z) < .42) return;
-    const off = kind === "boot" ? .14 * side : kind === "hoof" ? .24 * side : .68 * side;
-    const px = x + Math.cos(ang) * off, pz = z - Math.sin(ang) * off, py = this.lie(px, pz) + .028;
-    const hx = (height(px + .25, pz) - height(px - .25, pz)) / .5, hz = (height(px, pz + .25) - height(px, pz - .25)) / .5;
-    const l = this.prints || (this.prints = []);
-    if (l.length >= 240) l.shift();
-    l.push({ x: px, y: py, z: pz, a: ang, hx, hz, k: kind, t: 0, max: kind === "tire" ? 14 : 18 });
+    const off = (kind === "boot" ? .1 : kind === "hoof" ? .15 : kind === "tire" ? .68 : kind) * side, sa = Math.sin(ang), ca = Math.cos(ang), px = x + ca * off + sa * ahead, pz = z - sa * off + ca * ahead, h = height(px, pz); if (h < .42) return;
+    const long = typeof kind === "number" || kind === "tire", e = long ? .4 : .13, k = long ? "tire" : kind, y = this.lie(px, pz);
+    /* it lies on the ground as steep as the ground is there: up = the ground's own up, the length points where you go */
+    const N = new T.Vector3(this.lie(px - e, pz) - this.lie(px + e, pz), 2 * e, this.lie(px, pz - e) - this.lie(px, pz + e)); if (N.y < .55 * N.length()) return; N.normalize(); const F = new T.Vector3(sa, 0, ca); F.addScaledVector(N, -F.dot(N)).normalize(); const R = new T.Vector3().crossVectors(N, F);
+    const l = this.prints || (this.prints = []); if (l.length >= 300) l.shift(); l.push({ m: new T.Matrix4().makeBasis(R, N, F).setPosition(px + N.x * .022, y + N.y * .022, pz + N.z * .022), k: k === "boot" ? side > 0 ? "left" : "right" : k, t: 0, max: k === "tire" ? 14 : 20 });
+  }
+  /* what is pressed into the ground: a boot with heel and sole for each foot, a small hoof, and the tread of a tyre. The toes are at the top of the picture */
+  printMaker(k) {
+    const c = document.createElement("canvas"), g = c.getContext("2d"), W = c.width = 64, H = c.height = 128; g.fillStyle = "#43331f"; const blob = f => { g.beginPath(); f(); g.fill(); };
+    if (k === "tire") { for (let i = 0; i < 8; i++) for (const s of [-1, 1]) { const y = i * 16 + (s > 0 ? 8 : 0); blob(() => { g.moveTo(32 + s * 3, y + 9); g.lineTo(32 + s * 27, y); g.lineTo(32 + s * 27, y + 8); g.lineTo(32 + s * 3, y + 17); }); } g.globalAlpha = .4; g.fillRect(4, 0, 56, 128); }
+    else if (k === "hoof") { blob(() => g.ellipse(32, 60, 25, 34, 0, 0, 7)); g.globalCompositeOperation = "destination-out"; blob(() => { g.moveTo(32, 62); g.lineTo(20, 100); g.lineTo(44, 100); }); }
+    else { if (k === "right") { g.translate(64, 0); g.scale(-1, 1); } /* a left foot: the big toe is on the right, the arch is cut in there */ blob(() => { g.moveTo(37, 3); g.bezierCurveTo(56, 4, 59, 24, 55, 42); g.bezierCurveTo(52, 58, 46, 64, 45, 76); g.lineTo(18, 76); g.bezierCurveTo(17, 62, 8, 52, 9, 36); g.bezierCurveTo(10, 16, 22, 2, 37, 3); }); blob(() => { g.moveTo(17, 85); g.lineTo(46, 85); g.bezierCurveTo(50, 108, 46, 125, 32, 125); g.bezierCurveTo(17, 125, 13, 108, 17, 85); });
+      g.globalCompositeOperation = "destination-out"; g.globalAlpha = .55; for (let y = 14; y < 72; y += 11) g.fillRect(4, y, 56, 3.500); for (let y = 95; y < 120; y += 11) g.fillRect(4, y, 56, 3.500); }
+    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; const q = new T.PlaneGeometry(...{ tire: [.24, .8], hoof: [.13, .15] }[k] || [.125, .3]); q.rotateX(-Math.PI / 2); q.rotateY(Math.PI);
+    const m = new T.InstancedMesh(q, new T.MeshBasicMaterial({ map: t, transparent: true, opacity: k === "tire" ? .34 : .5, depthWrite: false }), 300); m.count = 0; m.frustumCulled = false; m.renderOrder = 2; this.scene.add(m); return m;
   }
   puff(x, y, z, s) { const l = this.puffs || (this.puffs = []); if (l.length < 60) l.push({ x: x + (Math.random() - .5) * .5, y, z: z + (Math.random() - .5) * .5, s: s * (.7 + Math.random() * .6), t: 0 }); }
   smoke(x, y, z, s = .35) { const l = this.smokes || (this.smokes = []); if (l.length < 44) l.push({ x: x + (Math.random() - .5) * .16, y, z: z + (Math.random() - .5) * .16, s: s * (.8 + Math.random() * .4), t: 0, max: 3.4 + Math.random() * 1.4 }); }
@@ -773,29 +782,11 @@ export class World {
       this.smokes.forEach((p, i) => { const k = p.t / p.max; O.position.set(p.x + k * 2.4 + Math.sin(p.t * 1.4 + p.x) * .25, p.y + k * 5.2, p.z + k * .8); O.rotation.set(p.t * .5, p.t * .7, 0); O.scale.setScalar(p.s * (.4 + 2.6 * k) * Math.min(1, k * 5) * Math.min(1, (1 - k) * 1.8)); O.updateMatrix(); this.smMesh.setMatrixAt(i, O.matrix); });
       this.smMesh.count = this.smokes.length; this.smMesh.instanceMatrix.needsUpdate = true; this.smMesh.material.color.set("#5c6780").lerp(this.col.set("#f2efe8"), this.wm.uniforms.day.value);
     }
-    if (this.prints && this.prints.length) {
-      if (!this.printMesh) {
-        const pc = document.createElement("canvas"); pc.width = pc.height = 64; const px = pc.getContext("2d");
-        px.fillStyle = "#4b3b28";
-        px.beginPath(); px.ellipse(32, 22, 13, 18, 0, 0, 7); px.fill();
-        px.beginPath(); px.ellipse(32, 50, 10, 9, 0, 0, 7); px.fill();
-        const pt = new T.CanvasTexture(pc); pt.colorSpace = T.SRGBColorSpace;
-        const pg = new T.PlaneGeometry(.19, .33); pg.rotateX(-Math.PI / 2);
-        this.printMesh = new T.InstancedMesh(pg, new T.MeshBasicMaterial({ map: pt, transparent: true, opacity: .48, depthWrite: false }), 240);
-        this.printMesh.frustumCulled = false; this.printMesh.renderOrder = 2; this.scene.add(this.printMesh);
-      }
-      this.prints = this.prints.filter(p => (p.t += dt) < p.max);
-      this.prints.forEach((p, i) => {
-        const fade = Math.min(1, (1 - p.t / p.max) * 4);
-        O.position.set(p.x, p.y, p.z);
-        O.rotation.set(-Math.atan(p.hz), p.a, Math.atan(p.hx), "YXZ");
-        if (p.k === "tire") O.scale.set(1.55 * fade, 1, 2.3 * fade);
-        else if (p.k === "hoof") O.scale.set(.95 * fade, 1, .68 * fade);
-        else O.scale.set(fade, 1, fade);
-        O.updateMatrix(); this.printMesh.setMatrixAt(i, O.matrix);
-      });
-      this.printMesh.count = this.prints.length; this.printMesh.instanceMatrix.needsUpdate = true;
-    } else if (this.printMesh) this.printMesh.count = 0;
+    if (this.prints) {
+      const P = this.printMesh || (this.printMesh = { left: this.printMaker("left"), right: this.printMaker("right"), hoof: this.printMaker("hoof"), tire: this.printMaker("tire") }), m = this.pmx || (this.pmx = new T.Matrix4()); for (const k in P) P[k].count = 0;
+      this.prints = this.prints.filter(p => (p.t += dt) < p.max); for (const p of this.prints) { const f = Math.min(1, (1 - p.t / p.max) * 4), q = P[p.k]; m.copy(p.m); if (f < 1) m.scale(this.v.set(f, 1, p.k === "tire" ? 1 : f)); q.setMatrixAt(q.count++, m); }
+      for (const k in P) if (P[k].count) P[k].instanceMatrix.needsUpdate = true;
+    }
   }
   /* ---- the camera ---- */
   camera(dt) {
