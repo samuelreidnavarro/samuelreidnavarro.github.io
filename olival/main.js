@@ -1,15 +1,15 @@
 /* Olival: the clock, the fingers and the panels. The farm is in sim.js, the picture in world.js. */
-import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB, STAMINA } from "./sim.js?v=54";
-import { World, GFX_PRESETS } from "./world.js?v=54";
-import { TER, PLACE, STOP, VIL, level, slot, height } from "./map.js?v=54";
-import { U } from "./bigtree.js?v=54";
-import * as M from "./people.js?v=54";
-import { donkey } from "./donkey.js?v=54";
-import * as D from "./models.js?v=54";
-import * as T from "./three.min.js?v=54";
-import { walker, moodWord } from "./walk.js?v=54";
-import { chart, NAMES } from "./chart.js?v=54";
-import { pressing, selling } from "./games.js?v=54";
+import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB, STAMINA } from "./sim.js?v=55";
+import { World, GFX_PRESETS } from "./world.js?v=55";
+import { TER, PLACE, STOP, VIL, level, slot, height } from "./map.js?v=55";
+import { U } from "./bigtree.js?v=55";
+import * as M from "./people.js?v=55";
+import { donkey } from "./donkey.js?v=55";
+import * as D from "./models.js?v=55";
+import * as T from "./three.min.js?v=55";
+import { walker, moodWord } from "./walk.js?v=55";
+import { chart, NAMES } from "./chart.js?v=55";
+import { pressing, selling } from "./games.js?v=55";
 
 const $ = id => document.getElementById(id), KEY = "olival:save", eur = (x, d) => { const a = Math.abs(x), n = d === undefined ? (a < 100 ? 2 : 0) : d; return (x < 0 ? "−" : "") + "€" + a.toLocaleString("en", { minimumFractionDigits: n, maximumFractionDigits: n }); }, kg = x => Math.round(x) + " kg", li = x => (x < 10 ? x.toFixed(1) : Math.round(x)) + " L", pc = x => Math.round(x * 100) + "%", esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
 const S = new Sim(); try { const t = localStorage.getItem(KEY); if (t) S.load(t); } catch (e) { /* start again */ }
@@ -22,7 +22,7 @@ const shots = {}; let cam2; function photo(key, make, y = 1.2, d = 4.4, turn = .
   if (shots[key]) return shots[key]; if (!cam2) { const c = document.createElement("canvas"); c.width = c.height = 132; cam2 = { r: new T.WebGLRenderer({ canvas: c, alpha: true, antialias: true, preserveDrawingBuffer: true }), c, s: new T.Scene(), k: new T.PerspectiveCamera(28, 1, .1, 200) }; cam2.r.setSize(132, 132, false); const l = new T.DirectionalLight("#fff4e2", 2.4); l.position.set(-3, 5, 5); cam2.s.add(new T.HemisphereLight("#fff6e4", "#9a9478", 1.7), l); }
   const o = make(); o.rotation.y = turn; cam2.s.add(o); cam2.k.position.set(0, y + d * .22, d); cam2.k.lookAt(0, y, 0); cam2.r.render(cam2.s, cam2.k); shots[key] = cam2.c.toDataURL(); cam2.s.remove(o); return shots[key];
 }
-const face = w => photo("p" + w.name, () => M.person(w.name), 1.72, 2.1, .35), ridePic = k => k === "donkey" ? photo(k, donkey, 1.3, 8.6, .8) : k === "tractor" || k === "truck" ? photo(k, () => D.vehicle(k), .9, 13, .9) : k === "jeep" || k === "sport" ? photo(k, () => D.vehicle(k), k === "sport" ? .7 : 1.1, 9.4, .8) : k === "pickup" ? photo(k, () => D.pickup(0), 1, 9.6, .8) : k === "ape" ? photo(k, () => D.ape(0), 1, 7.4, .7) : photo(k, D.van, 1.1, 9, .7);
+const face = w => photo("p" + w.name, () => M.person(w.name), 1.72, 2.1, .35), ridePic = k => k === "donkey" ? photo(k, donkey, 1.3, 8.6, .8) : k === "tractor" || k === "truck" ? photo(k, () => D.vehicle(k), .9, 13, .9) : k === "jeep" || k === "sport" || k === "banger" ? photo(k, () => D.vehicle(k), k === "sport" ? .7 : 1, 9.4, .8) : k === "pickup" ? photo(k, () => D.pickup(0), 1, 9.6, .8) : k === "ape" ? photo(k, () => D.ape(0), 1, 7.4, .7) : photo(k, D.van, 1.1, 9, .7);
 const img = (src, c = "pic") => `<img class="${c}" src="${src}" alt="">`;
 
 /* ---- news ---- */
@@ -206,7 +206,7 @@ Object.assign(ACT, { stopjoin: () => endJoin(), pressmore: () => join.more(), ag
 /* ---- fingers and keys ---- */
 /* the night goes by behind a dark curtain */
 let resting = false; function rest(h, bed, nap) { if (resting || join) return; resting = true; walk.keep(); walk.lie(bed, () => { $("dark").classList.add("on"); setTimeout(() => { let n = h / 24 * DAY; const go = () => { S.step(Math.min(n, 40)); n -= 40; if (n > 0) setTimeout(go, 0); else { if (!nap) S.s.slept = { t: S.s.t, bed: bed ? 1 : 0 }; S.refresh(); say(nap ? "You rested. Your stamina is back." : bed ? "You slept in your own bed. You have full stamina and walk faster today." : "You slept on the ground. Your back hurts, and you have less stamina today."); W.beat = 0; W.dirty = true; save(); ui(true); $("dark").classList.remove("on"); resting = false; walk.wake(); } }; go(); }, 700); }); }
-const walk = walker({ step: (k, v) => { try { if (sound) snd.step(k, v); } catch (e) { /* silent */ } }, motor: (...a) => { try { if (sound && a.length) a[0] = { truck: "tractor", jeep: "pickup", sport: "pickup" }[a[0]] || a[0]; snd.motor(...(sound ? a : [])); } catch (e) { /* silent */ } },  S, W, $, say, play, begin, pickOut, face, doing, eur, esc, ACT, rest, joined: () => !!join });
+const walk = walker({ step: (k, v) => { try { if (sound) snd.step(k, v); } catch (e) { /* silent */ } }, motor: (...a) => { try { if (sound && a.length) a[0] = { truck: "tractor", jeep: "pickup", sport: "pickup", banger: "ape" }[a[0]] || a[0]; snd.motor(...(sound ? a : [])); } catch (e) { /* silent */ } },  S, W, $, say, play, begin, pickOut, face, doing, eur, esc, ACT, rest, joined: () => !!join });
 const goalAt = () => { const g = S.goal(), p = PLACE, s = S.s; if (!g) return null; const pick = s.rides.find(r => r.kind === "pickup"), ride = r => { const o = r && W.rides.get(r.id); return o ? [o.position.x, o.position.z] : p.load; }, inside = k => W.rooms[k].doorAt, by = s.set.press === "miller" ? "mill" : s.set.press, t = best(), oil = Object.keys(s.press).find(k => s.press[k].oil >= 1);
   const freeSlot = () => { let bestS = null, bd = 1e9; for (let i = 0; i < SLOTS; i++) { const q = slot(i); if (!s.trees[i] && s.terr.includes(q.k)) { const d = Math.hypot(q.x - walk.me.x, q.z - walk.me.z); if (d < bd) { bd = d; bestS = [q.x, q.z]; } } } return bestS || p.hall; };
   return { beat: () => { if (!t) return null; const q = slot(t.i); return [q.x, q.z]; }, up: () => s.hands || !s.buckets.length ? [p.load[0] + 3.2, p.load[1] - 2.2] : [s.buckets[0].x, s.buckets[0].z], mill: () => pick && pick.load > 20 && by !== "own" ? inside(by) : ride(pick), pressed: () => inside("mill"), stall: () => s.rides.some(r => S.bottles(r) >= 1) ? p.market : oil ? inside(oil === "miller" ? "mill" : oil) : inside("mill"), sell: () => p.market, hire: () => p.tavern, plant: freeSlot, carry: () => { const w = s.workers.find(w => w.name !== "You"); return w && w.st !== "home" ? [w.x, w.z] : p.tavern; }, terr: () => p.hall, donkey: () => inside("garage"), super: () => inside("super"), house: () => p.hall, city: () => inside("city"), tractor: () => inside("garage"), forty: freeSlot, kid: () => p.hall, press: () => p.own, all: freeSlot }[g.id]?.() || null; };

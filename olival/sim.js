@@ -1,9 +1,14 @@
 /* Olival: the farm itself, with nothing drawn. Every tree, picker, donkey and litre is followed one by one. */
-import { bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along } from "./map.js?v=54";
+import { bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along } from "./map.js?v=55";
 
 export const DAY = 640;                /* seconds in a day at normal speed */
 export const KG = 36, CYCLE = 5, GROWN = 5;  /* a grown tree carries 36 kg, ripe after five days; a sapling needs five days to grow up */
 export const COMB = 260;               /* a shaker: a long stick with a rubber hook that grabs a limb and shakes all of it */
+/* things you buy once, and that go on helping */
+export const GEAR = {
+  nets: { name: "Wide nets", price: 180, text: "Your pickers spread and lift them in half the time." },
+  boots: { name: "Good boots", price: 75, text: "Running tires you a third less." }
+};
 export const YOKE = 40, BUCKETS = 20;             /* two buckets of ten kilos */
 export const SEASONS = [["Autumn", 1.35], ["Winter", .7], ["Spring", .85], ["Summer", 1.1]], SEASON = 6;
 
@@ -40,12 +45,13 @@ export const RIDE = {
   pickup: { name: "Pickup", price: 1900, keep: 3, cap: 100, oil: 50, speed: 13, rate: 20, fuel: .02, job: "olives", names: ["Grandfather's pickup", "The blue pickup", "The third pickup"], text: "Takes 100 kg of olives or 50 bottles, and it is quick." },
   ape: { name: "Three-wheeler", price: 1100, keep: 2.5, cap: 60, oil: 30, speed: 12, rate: 12, fuel: .012, job: "oil", names: ["The Ape", "The blue Ape", "The third Ape"], text: "Takes 60 kg of olives or 30 bottles. Brings the oil to the shops, and olives to the press when there is no oil to bring." },
   van: { name: "Van", price: 4200, keep: 5, cap: 200, oil: 120, speed: 14, rate: 30, fuel: .022, job: "oil", names: ["The van", "The second van", "The third van"], text: "Takes 200 kg of olives or 120 bottles. Worth it for the city." },
+  banger: { name: "Old hatchback", price: 690, keep: 3.5, cap: 45, oil: 24, speed: 10.5, rate: 14, fuel: .02, job: "olives", names: ["The rust bucket", "The other rust bucket", "The third rust bucket"], text: "Takes 45 kg of olives or 24 bottles. It coughs, and now and then it stops for a moment. It always starts again. So far." },
   jeep: { name: "Four-wheel drive", price: 5600, keep: 4.5, cap: 150, oil: 64, speed: 16, rate: 26, fuel: .024, job: "olives", names: ["The jeep", "The second jeep", "The third jeep"], text: "Takes 150 kg of olives or 64 bottles, climbs any hill and hardly slows down off the road." },
   truck: { name: "Truck", price: 11500, keep: 9, cap: 600, oil: 240, speed: 11, rate: 60, fuel: .05, job: "olives", names: ["The truck", "The second truck", "The third truck"], text: "Takes 600 kg of olives or 240 bottles in one trip. Heavy, thirsty and slow uphill." },
   sport: { name: "Sports car", price: 14900, keep: 8, cap: 10, oil: 6, speed: 20, rate: 10, fuel: .034, job: "olives", names: ["The fast one", "The second fast one", "The third fast one"], text: "Six bottles fit behind the seats. Nobody buys it for the bottles." }
 };
 /* where you stand to tip olives into it: so far back from the middle, and so far to the side (0 = right behind it) */
-const BAY = { donkey: [0, 1.05], tractor: [3.1, 1.65], pickup: [1.25, 1.6], ape: [.8, 1.35], van: [3, 0], jeep: [1.4, 1.75], truck: [1.2, 2.05], sport: [1.3, 1.6] };
+const BAY = { donkey: [0, 1.05], tractor: [3.1, 1.65], pickup: [1.25, 1.6], ape: [.8, 1.35], van: [3, 0], banger: [1.5, 1.45], jeep: [1.4, 1.75], truck: [1.2, 2.05], sport: [1.3, 1.6] };
 export const HOUSES = {
   blue: { name: "The blue house", price: 850, keep: 2, beds: 3, text: "Three beds, for people who come from far away." },
   school: { name: "The old school", price: 1800, keep: 3, beds: 6, text: "Six beds, for people who come from far away." },
@@ -268,14 +274,14 @@ export class Sim {
       }
       case "idle": if ((w.t -= dt) <= 0) w.st = "seek"; if (w.k >= 0 && !w.path.length) this.route(w, PLACE.load[0] - 1 + (w.id % 3), PLACE.load[1] + 3 + (w.id % 2), -1); if (w.path.length) this.move(w, walk, dt); break;
       case "fetch": if (this.move(w, walk, dt)) { const b = s.buckets.find(b => b.by === w.id); if (b) { const x = Math.min(b.kg, (w.job === "carry" ? YOKE : BUCKETS) - w.load); w.ripe = ((w.ripe || .8) * w.load + b.r * x) / (w.load + x); w.load += x; b.kg -= x; b.by = 0; if (b.kg < .1) s.buckets = s.buckets.filter(q => q !== b); } w.st = "seek"; } break;
-      case "go": if (this.move(w, walk, dt)) { w.st = "net"; w.t = 6; const q = slot(w.tree); w.a = Math.atan2(q.x - w.x, q.z - w.z); } break;
+      case "go": if (this.move(w, walk, dt)) { w.st = "net"; w.t = this.owns("nets") ? 3 : 6; const q = slot(w.tree); w.a = Math.atan2(q.x - w.x, q.z - w.z); } break;
       case "net": if ((w.t -= dt * v) <= 0) { w.st = "beat"; w.t = .5; } break;
       case "beat": {
         const t = s.trees[w.tree]; if (!t) { w.st = "seek"; return; }
         if ((w.t -= dt * v * (this.combed(w) ? 1.8 : 1)) > 0) return; w.t = 1;
         if (w.kind === "drunk" && Math.random() < .006) { w.st = "nap"; w.t = DAY * .14; this.on("nap", w); return; }
         const x = Math.min(t.kg, .95); t.kg -= x; t.net += x; this.on("beat", { w, t, x });
-        if (t.kg < .3 || this.hour > this.stop + .3) { w.st = "gather"; w.t = 5; } break;
+        if (t.kg < .3 || this.hour > this.stop + .3) { w.st = "gather"; w.t = this.owns("nets") ? 2.5 : 5; } break;
       }
       case "gather": { /* lift the net, then fill two buckets at a time and stand them beside the tree */
         const t = s.trees[w.tree]; if (!t) { w.st = "seek"; return; } if ((w.t -= dt * v) > 0) return; const x = Math.min(t.net, dt * 2.6 * v, BUCKETS - w.load); t.net -= x; w.load += x; w.ripe = t.r;
@@ -353,6 +359,8 @@ export class Sim {
     if (r.st === "tied") { r.by = 0; w.ride = 0; r.speed = 0; w.st = "free"; }
   }
   combed(w) { return this.s.workers.filter(q => q.job === "pick").indexOf(w) < this.s.combs && w.job === "pick"; }
+  owns(k) { return !!(this.s.gear && this.s.gear[k]); }
+  buyGear(k) { if (this.owns(k) || !this.can(GEAR[k].price)) return false; this.pay("invest", GEAR[k].price); (this.s.gear || (this.s.gear = {}))[k] = 1; return true; }
   buyComb() { if (this.s.combs >= 8 || !this.can(COMB)) return false; this.pay("invest", COMB); this.s.combs++; return true; }
   /* the person called You stops their own work while you do it yourself, and goes on afterwards */
   boss(on) { const w = this.s.workers.find(w => w.name === "You"); if (!w) return; if (on && w.st !== "boss") { if (w.ride) w.s = this.s.rides.find(r => r.id === w.ride).s; const t = this.s.trees[w.tree]; if (t && t.net > 0) { this.leave(w.tree, t.net); t.net = 0; } w.lane = w.k >= 0 || w.job === "pick" || w.job === "carry" ? "farm" : "road"; this.free(w); w.st = "boss"; } else if (!on && w.st === "boss") { w.st = "start"; w.path = []; } }

@@ -84,9 +84,12 @@ export const along = (x, z) => { const q = nearRoad(x, z); return LEN[q.k] + (LE
 export const STOP = { market: along(-88, -116), load: along(-2, -80.5), stable: along(18, -78.5), own: along(34, -76), mill: along(48, 28), coop: along(88, 13.5), super: along(136, 11.5), city: along(206, 12.5) };
 /* the city on the far bank: a wide flat place [middle x, z, half width, half depth, height], the avenue runs through it and one street goes round the middle blocks */
 export const CITY = [300, 10, 100, 62, 6.8], END = LEN[LEN.length - 1];
+export const inWest = (x, z, m = 1) => Math.hypot((x - WEST[0]) / (WEST[2] * m), (z - WEST[1]) / (WEST[3] * m)) < 1;
 export const inCity = (x, z, m = 1) => Math.hypot((x - CITY[0]) / (CITY[2] * m), (z - CITY[1]) / (CITY[3] * m)) < 1;
 export const STREET = (() => { const [x0, z0, x1, z1, r] = [262, -34, 338, 50, 9], p = []; for (const [x, z, a] of [[x1 - r, z0 + r, -1.5708], [x1 - r, z1 - r, 0], [x0 + r, z1 - r, 1.5708], [x0 + r, z0 + r, 3.1416]]) for (let k = 0; k <= 6; k++) p.push([x + Math.cos(a + k * .2618) * r, z + Math.sin(a + k * .2618) * r]); p.push(p[0]); return p; })();
-const streetD = (x, z) => { if (x < 250 || x > 350 || z < -46 || z > 62) return 1e9; let m = 1e9; for (let i = 1; i < STREET.length; i++) m = Math.min(m, seg(STREET[i - 1], STREET[i], x, z)[0]); return m; };
+/* the west end of the village: the lane goes on from the square to the tool shop and the paddock [middle x, z, half width, half depth, height] */
+export const WEST = [-181, -121, 40, 31, 41.2], VLANE = [[-119, -114], [-134, -114.2], [-150, -115], [-166, -117], [-182, -119], [-200, -120]];
+const streetD = (x, z) => { const l = x > 250 && x < 350 && z > -46 && z < 62 ? STREET : x > -212 && x < -116 && z > -132 && z < -102 ? VLANE : null; let m = 1e9; if (l) for (let i = 1; i < l.length; i++) m = Math.min(m, seg(l[i - 1], l[i], x, z)[0]); return m; };
 export const onRoad = (x, z) => { const q = nearRoad(x, z), d = streetD(x, z); return d < q.d ? { ...q, d, street: 1 } : q; };
 /* the mountain road is wider: this much more on each side, s metres along */
 const M0 = along(-60, -114), M1 = along(43, 20);
@@ -102,7 +105,7 @@ export const PLACE = {
   mill: [48, 38], coop: [88, 3], super: [138, 1], city: [208, 4],
   blue: inV(88, -15), school: inV(103, -15), shop: inV(62, -1.5), family: inV(110, -2), manor: inV(86, -33),
   tavern: inV(60, -13), market: inV(76, 0), garage: inV(57, 19), hall: inV(81, -8), bank: inV(49, -1.5),
-  stand: [283, .4]
+  stand: [283, .4], tools: [-168, -128]
 };
 
 /* the other bank: sweeping terraced vineyards, white hamlets and the riverside railway */
@@ -136,6 +139,7 @@ export function height(x, z) {
   if (south) { for (const f of SOUTH) { const q = Math.hypot(x - f[0], z - f[1]) / f[2]; if (q < 1.6) { const w = 1 - ramp(.75, 1.6, q); h = h * (1 - w) + (13 + (z - f[1]) * .11) * w; } } if (d < 27) { const w = 1 - ramp(21, 27, d); h = h * (1 - w) + 3.4 * w; } }
   /* the hilltop village plateau */
   if (west && z < 0) { const c = 1 - ramp(72, 136, Math.hypot((x - TOP[0] - 16) / 1.35, z - TOP[1] - 6)); if (c > 0) h = h * (1 - c) + Math.min(h, 33 + 8 * n) * c; const q = Math.hypot((x - TOP[0]) / 1.18, z - TOP[1]) / TOP[2]; if (q < 1.55) { const w = 1 - ramp(.92, 1.55, q); h = h * (1 - w) + TOP[3] * w; } }
+  if (x < -120 && z < -60) { const q = Math.hypot((x - WEST[0]) / WEST[2], (z - WEST[1]) / WEST[3]); if (q < 1.7) { const w = 1 - ramp(1, 1.7, q); h = h * (1 - w) + WEST[4] * w; } }
   /* the city lies flat on its own bank, the hills begin behind the last houses */
   if (x > 180 && !west) { const q = Math.hypot((x - CITY[0]) / CITY[2], (z - CITY[1]) / CITY[3]); if (q < 1.5) { const w = 1 - ramp(1, 1.5, q); h = h * (1 - w) + CITY[4] * w; } }
   /* the mountain road lies on the slope like a shelf: a bank on the hill side, and on the river side the land falls away, so that the valley is open */

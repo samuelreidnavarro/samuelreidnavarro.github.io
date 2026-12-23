@@ -1,8 +1,8 @@
 /* Olival: buildings you can walk into. Every wall is a separate piece, so that the ones between you and the camera can
    step aside, like in a doll's house. Each room has somebody behind the counter. */
-import * as T from "./three.min.js?v=54";
-import * as D from "./models.js?v=54";
-import { h2, height, PLACE } from "./map.js?v=54";
+import * as T from "./three.min.js?v=55";
+import * as D from "./models.js?v=55";
+import { h2, height, PLACE } from "./map.js?v=55";
 
 const PI = Math.PI, WOOD = "#a5753f", DARK = "#7a5634", STEEL = "#cfd3d2";
 
@@ -49,6 +49,8 @@ const INSIDE = {
   },
   garage(p) { p.box(2.4, .9, .6, "#5f7480", -1.6, .45, -2.1).box(2.4, 1, .05, "#a5753f", -1.6, 1.9, -2.42).box(.6, .1, .06, "#5a5a5a", -2.2, 2.1, -2.38).box(.1, .5, .06, "#5a5a5a", -1.4, 1.9, -2.38).box(.1, .6, .06, "#a8432f", -.9, 1.9, -2.38); for (let i = 0; i < 4; i++) p.cyl(.4, .4, .22, 12, "#2a2a2e", 2.6, .12 + i * .23, -1.9); p.box(.7, .8, .5, "#a8432f", 2.9, .4, .6).cyl(.28, .28, .8, 10, "#3f6d9a", 1.8, .4, -2.2); return [[-1.6, -2.1, 1.3, .4], [2.6, -1.9, .4, .4], [2.9, .6, .4, .3], [1.8, -2.2, .3, .3]]; },
   stand(p, g) { /* a bright showroom with the fast one in the middle */ counter(p, 4.4, -1.6, 2.8, "#33424f"); p.box(.5, .34, .06, "#26262a", 4.2, 1.2, -1.7).box(.12, .1, .12, "#26262a", 4.2, 1.02, -1.7).cyl(2.5, 2.5, .12, 28, "#e9e4d8", -2.2, .1, -.3).box(3.6, 1.5, .05, "#c0392b", -2.2, 2.3, -3.86).box(3.3, 1.2, .06, "#f3ebdc", -2.2, 2.3, -3.84).box(.7, .42, .7, "#2f5d92", 6.4, .24, 1.6).box(.7, .5, .14, "#264b76", 6.4, .6, 1.9).cyl(.26, .2, .42, 8, "#b85c38", -6.7, .21, 3).ball(.4, "#587d42", -6.7, .8, 3, 1, 1.3, 1); const s = D.sport(0); s.position.set(-2.2, .16, -.3); s.rotation.y = .7; g.add(s); return [[4.4, -1.6, 1.5, .4], [-2.2, -.3, 1.9, 1.9], [6.4, 1.6, .4, .4], [-6.7, 3, .3, .3]]; },
+  tools(p) { /* a wall of tools, nets in rolls, boots, buckets */ counter(p, 1.4, -.9, 2.8); p.box(6.6, 1.7, .06, "#8a6a42", 0, 1.9, -2.66); for (let i = 0; i < 13; i++) { const x = -3 + i * .5, k = i % 4; k === 0 ? p.box(.06, 1.1, .06, WOOD, x, 1.9, -2.58).box(.34, .1, .08, STEEL, x, 2.42, -2.56) : k === 1 ? p.cyl(.025, .025, 1.3, 5, "#b9c0c2", x, 1.9, -2.56).box(.12, .24, .1, "#e2762c", x, 1.3, -2.56) : k === 2 ? p.box(.3, .12, .05, "#c9382b", x, 2.3, -2.58).box(.05, .5, .05, WOOD, x, 2, -2.58) : p.cyl(.16, .16, .05, 10, "#d2c29d", x, 2, -2.58, PI / 2); }
+    for (let k = 0; k < 3; k++) p.cyl(.24, .24, 1.7, 9, ["#4f7a4a", "#3f6d4a", "#5e8a5a"][k], -2.6 + (k % 2) * .25, .26 + Math.floor(k / 2) * .44, .3 + k * .42 - Math.floor(k / 2) * .6, 0, PI / 2); for (let k = 0; k < 4; k++) p.cyl(.2, .15, .32, 9, "#9fb0b5", 2.9, .16 + k * .13, 1.5); p.box(1.4, .08, .4, WOOD, -2.6, .7, -1.7); for (let k = 0; k < 4; k++) p.box(.16, .3, .18, "#6b4a2c", -3.1 + k * .34, .9, -1.72).box(.16, .1, .3, "#5a3d24", -3.1 + k * .34, .79, -1.66); p.box(1.3, .7, .06, DARK, -2.6, .36, -1.86); return [[1.4, -.9, 1.5, .4], [-2.5, .6, .95, .55], [-2.6, -1.7, .8, .3], [2.9, 1.5, .25, .25]]; },
   bank(p) {
     /* mahogany teller desk with brass bars, green banker's lamp, steel vault door & velvet seating */
     counter(p, 0, -.75, 4.2, "#634128");
@@ -74,6 +76,7 @@ export const ROOMS = {
   garage: { w: 7, d: 5.4, h: 3.3, ry: PI, wall: "#dfe3dc", trim: "#5f7480", roof: "gable", dx: .5, door: 3.4, sign: ["GARAGEM", 3.4, .6, "#5f7480"], host: ["Zeca", -.3, -.7] },
   own: { w: 8.4, d: 6, h: 3.5, ry: 0, wall: "#ece4d4", trim: "#5c6a58", roof: "gable", dx: .5, door: 2.6, sign: ["LAGAR", 2.6, .55, "#5c6a58"] },
   stand: { w: 15, d: 8, h: 4, ry: 0, wall: "#eef0ee", trim: "#33424f", roof: "flat", dx: .8, door: 3, sign: ["STAND DOURO", 6, .8, "#33424f"], host: ["Carla Meireles", 4.4, -2.6] },
+  tools: { w: 7.6, d: 5.6, h: 3.4, ry: 0, wall: "#f2dfae", trim: "#7a4a2a", roof: "gable", dx: -.4, door: 2, sign: ["FERRAGENS", 3.4, .6, "#7a4a2a"], host: ["Senhor Firmino", 1.4, -1.75] },
   bank: { w: 7.4, d: 5.8, h: 3.8, ry: 0, wall: "#eee7d8", trim: "#2d4c68", roof: "flat", dx: 0, door: 2.2, sign: ["BANCO DO DOURO", 4.6, .68, "#2d4c68"], host: ["Dr. Henrique", 0, -1.65] }
 };
 

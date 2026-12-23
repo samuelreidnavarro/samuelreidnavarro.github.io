@@ -1,9 +1,9 @@
 /* Olival: the map. A clean illustrated photograph of the valley from straight above, with full 2D pan & zoom and uncluttered landmarks. */
-import * as T from "./three.min.js?v=54";
-import { height, X0, X1, Z0, Z1, PLACE, VIL, ROAD, STREET } from "./map.js?v=54";
+import * as T from "./three.min.js?v=55";
+import { height, X0, X1, Z0, Z1, PLACE, VIL, ROAD, STREET, VLANE } from "./map.js?v=55";
 
 const W0 = X1 - X0, H0 = Z1 - Z0, SCALE = 2.6;
-export const NAMES = { house: "Your house", mill: "Mill", coop: "Cooperative", super: "Supermarket", city: "Oil merchant", garage: "Garage", stand: "Car dealer", market: "Market", tavern: "Tavern", bank: "Bank", hall: "Mayor" };
+export const NAMES = { house: "Your house", mill: "Mill", coop: "Cooperative", super: "Supermarket", city: "Oil merchant", garage: "Garage", tools: "Tool shop", stand: "Car dealer", market: "Market", tavern: "Tavern", bank: "Bank", hall: "Mayor" };
 const COLOUR = { worker: "#8a6fb0", seek: "#f4e3a0", npc: "#3f7fc0", ride: "#5b626c", mine: "#fff6df", order: "#e87b0c", place: "#fbf5e6", way: "#d6318a" };
 
 export function chart(c) {
@@ -18,7 +18,7 @@ export function chart(c) {
     const cv = photo || document.createElement("canvas"); cv.width = w; cv.height = h; const g = cv.getContext("2d"), pr = W.r.getPixelRatio(); W.r.setPixelRatio(1); W.r.setSize(w, h, false); W.r.render(W.scene, cam); g.drawImage(W.r.domElement, 0, 0, w, h); W.r.setPixelRatio(pr); W.size(); W.sun.intensity = sun; W.sky.intensity = amb; W.sun.color.copy(sc); W.sky.color.copy(kc); W.sun.castShadow = sh; W.scene.fog = fog; W.scene.background = sky; W.wm.uniforms.day.value = day; for (const o of hide) o.visible = true;
     /* crisp Douro river & warm illustrated road */
     g.fillStyle = "#69a0b4"; for (let i = 0; i < w; i += 3) for (let j = 0; j < h; j += 3) { const X = X0 + i / SCALE, Z = Z0 + j / SCALE; if (height(X, Z) < .15) g.fillRect(i, j, 3, 3); }
-    g.lineJoin = g.lineCap = "round"; for (const [col, lw] of [["rgba(70,52,34,.55)", 5.6], ["#f3e2bb", 3.6]]) { g.strokeStyle = col; g.lineWidth = lw * SCALE; g.beginPath(); for (const l of [STREET, ROAD]) l.forEach((q, i) => g[i ? "lineTo" : "moveTo"]((q[0] - X0) * SCALE, (q[1] - Z0) * SCALE)); g.stroke(); }
+    g.lineJoin = g.lineCap = "round"; for (const [col, lw] of [["rgba(70,52,34,.55)", 5.6], ["#f3e2bb", 3.6]]) { g.strokeStyle = col; g.lineWidth = lw * SCALE; g.beginPath(); for (const l of [STREET, VLANE, ROAD]) l.forEach((q, i) => g[i ? "lineTo" : "moveTo"]((q[0] - X0) * SCALE, (q[1] - Z0) * SCALE)); g.stroke(); }
     photo = cv; W.dirty = true;
   }
   function things(full) {

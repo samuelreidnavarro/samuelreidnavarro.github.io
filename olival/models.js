@@ -1,6 +1,6 @@
 /* Olival: every model, built from simple shapes with a colour on each. Drawn with three flat tones and an ink line. */
-import * as T from "./three.min.js?v=54";
-import { h2, height, bend, TER } from "./map.js?v=54";
+import * as T from "./three.min.js?v=55";
+import { h2, height, bend, TER } from "./map.js?v=55";
 
 const CEL3 = new Uint8Array([92, 92, 92, 255, 178, 178, 178, 255, 255, 255, 255, 255, 255, 255, 255, 255]);
 const CEL4 = new Uint8Array([88, 88, 88, 255, 152, 152, 152, 255, 214, 214, 214, 255, 255, 255, 255, 255]);
@@ -302,6 +302,14 @@ export function truck(v = 0) {
   const b = gridRack(2, 5, 6, 4, .92, .78, 1.16, -1.2, .74); g.add(b.g); const h = heap(1.9, 4, .34); h.position.set(0, 1.1, -1.2); g.add(h);
   g.userData = { ...axle(g, [[-.9, 2.2, 1], [.9, 2.2, 1], [-.9, -1.4, 0], [.9, -1.4, 0], [-.9, -2.5, 0], [.9, -2.5, 0]], .5, .32, k), bottles: b, heap: h, hz: -1.2, lift: [1.1, 1.62] }; return g;
 }
+/* thirty years old, one door from another car, rust where it likes, a crate on the roof */
+export function banger(v = 0) {
+  const g = new T.Group(), c = ["#b7a66a", "#8fa08a", "#a88f86"][v % 3], r = "#8a4a2c", p = new Pile();
+  p.box(1.36, .5, 3, c, 0, .68, 0).box(1.22, .5, 1.75, "#2d3e4a", 0, 1.16, -.35).box(1.26, .08, 1.6, c, 0, 1.43, -.38).box(1.3, .52, .14, c, 0, 1.16, -.2).box(.04, .44, .86, "#5f7f9a", .69, .7, .12).box(.05, .2, .5, r, -.69, .55, 1.1).box(.05, .16, .7, r, .69, .5, -1).box(.42, .02, .5, r, -.36, .94, 1.15).box(1.2, .16, .06, "#33343a", 0, .7, 1.51).box(1.44, .12, .12, "#9a958a", 0, .47, 1.54, 0, 0, .05).box(1.44, .12, .12, "#9a958a", 0, .47, -1.54).box(1.1, .06, 1.3, "#4a4a4a", 0, 1.5, -.4).box(1.05, .2, 1.2, "#a5753f", 0, 1.6, -.4).cyl(.04, .04, .4, 6, "#5a5a5a", -.4, .34, -1.6, Math.PI / 2); g.add(mesh(p, .04));
+  lights(g, [[.2, .16, -.48, .74, 1.53]], lamp); lights(g, [[.16, .16, -.52, .74, -1.52]], tail);
+  const b = gridRack(1, 2, 4, 3, .82, .54, 1.58, -.4, .7); g.add(b.g); const h = heap(.95, 1.1, .2); h.position.set(0, 1.6, -.4); g.add(h);
+  g.userData = { ...axle(g, [[-.62, .95, 1], [.62, .95, 1], [-.62, -.95, 0], [.62, -.95, 0]], .3, .18, "#a9a393"), bottles: b, heap: h, hz: -.4, lift: [1.56, 1.72] }; return g;
+}
 /* a new four-wheel drive with a short bed */
 export function jeep(v = 0) {
   const g = new T.Group(), c = ["#5d7350", "#c98a35", "#7d8794"][v % 3], d = "#26262a", p = new Pile();
@@ -317,7 +325,7 @@ export function sport(v = 0) {
   lights(g, [[.34, .1, -.55, .66, 2.01]], lamp); lights(g, [[.4, .1, -.5, .7, -2.01]], tail);
   g.userData = axle(g, [[-.74, 1.25, 1], [.74, 1.25, 1], [-.74, -1.2, 0], [.74, -1.2, 0]], .34, .26, "#d5d5d5"); return g;
 }
-export const vehicle = (k, v = 0) => ({ tractor, ape, pickup, van, truck, jeep, sport }[k] || van)(v);
+export const vehicle = (k, v = 0) => ({ tractor, ape, pickup, van, truck, jeep, sport, banger }[k] || van)(v);
 /* boxes of bottles that can stand on anything */
 export const bottles = n => crate(n);
 export function car(v) { const g = new T.Group(), c = ["#d9d3c4", "#a43d32", "#50708c", "#e0b84e", "#58725a"][v % 5], p = new Pile().box(1.2, .5, 2.4, c, 0, .62, 0).box(1.04, .46, 1.2, "#2d3e4a", 0, 1.08, -.1).box(1.06, .08, 1.1, c, 0, 1.34, -.1); g.add(mesh(p, .04)); g.add(new T.Mesh(new Pile().box(.18, .12, .06, "#fff", -.42, .64, 1.21).box(.18, .12, .06, "#fff", .42, .64, 1.21).geo(), lamp)); g.add(new T.Mesh(new Pile().box(.18, .11, .06, "#fff", -.42, .64, -1.21).box(.18, .11, .06, "#fff", .42, .64, -1.21).geo(), tail)); const wh = [], st = []; for (const q of [[-.56, .75, 1], [.56, .75, 1], [-.56, -.75, 0], [.56, -.75, 0]]) { const piv = new T.Group(); piv.position.set(q[0], .28, q[1]); const o = wheel(.28, .18, "#c9c9c9"); piv.add(o); g.add(piv); wh.push([o, .28]); if (q[2]) st.push(piv); } g.userData = { wheels: wh, steer: st }; return g; }

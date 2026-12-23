@@ -1,11 +1,11 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.min.js?v=54";
-import * as M from "./people.js?v=54";
-import * as D from "./models.js?v=54";
-import { keepers } from "./npc.js?v=54";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground } from "./map.js?v=54";
-import { JOBS, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=54";
+import * as T from "./three.min.js?v=55";
+import * as M from "./people.js?v=55";
+import * as D from "./models.js?v=55";
+import { keepers } from "./npc.js?v=55";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground } from "./map.js?v=55";
+import { JOBS, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=55";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -13,11 +13,11 @@ const FULL = 20, REACH = 2.9;
 const CRATES = [PLACE.load[0] + 3.2, PLACE.load[1] - 2.2];
 
 /* how each of them drives: top speed, how fast it gets there, how fast it turns, how much it minds rough ground */
-const DRIVE = { donkey: [9, 6, 2.7, .92], tractor: [13, 5, 1.7, .85], pickup: [30, 10, 1.9, .55], ape: [20, 8, 2.2, .5], van: [26, 8, 1.7, .5], jeep: [30, 11, 2, .86], truck: [22, 5, 1.35, .5], sport: [44, 17, 2.1, .34] };
+const DRIVE = { donkey: [9, 6, 2.7, .92], tractor: [13, 5, 1.7, .85], pickup: [30, 10, 1.9, .55], ape: [20, 8, 2.2, .5], van: [26, 8, 1.7, .5], banger: [19, 6, 2, .5], jeep: [30, 11, 2, .86], truck: [22, 5, 1.35, .5], sport: [44, 17, 2.1, .34] };
 /* where you sit: [x, height, z], and where your eyes are when you look through them */
-const SEAT = { donkey: [0, 1.16, -.12], tractor: [0, .92, -.5] }, EYES = { donkey: [2.75, -.1], tractor: [2.3, -.3], pickup: [2.02, .75], ape: [2, .9], van: [1.98, 1.3], jeep: [2.1, .4], truck: [2.7, 2.2], sport: [1.35, -.1] };
+const SEAT = { donkey: [0, 1.16, -.12], tractor: [0, .92, -.5] }, EYES = { donkey: [2.75, -.1], tractor: [2.3, -.3], pickup: [2.02, .75], ape: [2, .9], van: [1.98, 1.3], jeep: [2.1, .4], banger: [1.72, 0], truck: [2.7, 2.2], sport: [1.35, -.1] };
 /* half width, half length, and how far the middle lies behind */
-const BODY = { donkey: [.45, .9, 0], tractor: [.95, 3.1, -1.5], pickup: [.82, 2.2, 0], ape: [.7, 1.5, 0], van: [.9, 2.1, 0], jeep: [.92, 2.2, 0], truck: [1.1, 3.3, -.1], sport: [.86, 2, 0] };
+const BODY = { donkey: [.45, .9, 0], tractor: [.95, 3.1, -1.5], pickup: [.82, 2.2, 0], ape: [.7, 1.5, 0], van: [.9, 2.1, 0], jeep: [.92, 2.2, 0], banger: [.74, 1.6, 0], truck: [1.1, 3.3, -.1], sport: [.86, 2, 0] };
 /* walking with 0, 1, 2, 3 or 4 buckets */
 const PACE = [2.4, 2.3, 2.1, 1.8, 1.5], RUN = [9.4, 6, 4.1, 2.4, 1.8];
 
@@ -102,7 +102,7 @@ export function walker(c) {
     }
     /* running costs stamina: more with buckets, more uphill, less downhill. Walking, standing and sitting give it back */
     const far = Math.hypot(me.x - x0, me.z - z0), climb = far > .001 ? clamp((floor(me.x, me.z) - y0) / far, -.4, 1) : 0;
-    if (run && want && far > .001) { S.tire(STAMINA.run * (1 + .3 * n) * (1 + climb) * dt); if (S.winded) { play("no"); if (!me.toldTired) { me.toldTired = 1; say("You are out of breath. Walk or stand still for a moment."); } } }
+    if (run && want && far > .001) { S.tire(STAMINA.run * (S.owns("boots") ? .67 : 1) * (1 + .3 * n) * (1 + climb) * dt); if (S.winded) { play("no"); if (!me.toldTired) { me.toldTired = 1; say("You are out of breath. Walk or stand still for a moment."); } } }
     else if (!me.busy || me.busy.k !== "hack") S.recover(me.v > .3 ? (n > 2 ? 1 : 4) : 9, dt);
     const g = floor(me.x, me.z); if (me.vy > 0 || me.y > g + .05) { me.vy -= 17 * dt; me.y = Math.max(g, me.y + me.vy * dt); if (me.y === g) { if (me.vy < -2.5) { c.step(me.room ? "wood" : "land", 7); me.land = clamp(-me.vy / 8.5, .25, 1); if (!me.room) { W.stepPrint(me.x, me.z, me.a, -1, "boot"); W.stepPrint(me.x, me.z, me.a, 1, "boot"); W.puff(me.x, me.y + .12, me.z, .26); } } me.vy = 0; } } else { me.vy = 0; me.y += (g - me.y) * Math.min(1, dt * 14); }
     if (me.land > 0) me.land = Math.max(0, me.land - dt * 4.2);
@@ -123,6 +123,8 @@ export function walker(c) {
     if (key[" "] && Math.abs(f.v) > .1) { f.v *= Math.pow(.04, dt); g = 0; }
     const road = onRoad(f.x, f.z).d < 3.4, fx = Math.sin(f.a), fz = Math.cos(f.a), y0 = ground(f.x, f.z), hill = (ground(f.x + fx * 1.2, f.z + fz * 1.2) - y0) / 1.2, load = r.load / RIDE[r.kind].cap, max = top * (road ? 1 : rough) * (1 - .14 * load) * clamp(1 - hill * .55, .35, 1.12);
     const prevV = f.v;
+    /* the old hatchback coughs and stops for a moment, then it starts again */
+    if (r.kind === "banger") { if (f.dead > 0) { f.dead -= dt; g = 0; if ((me.fume = (me.fume || 0) - dt) < 0) { me.fume = .16; W.smoke(f.x + Math.sin(f.a) * 1.5, f.y + 1, f.z + Math.cos(f.a) * 1.5, .3); } if (f.dead <= 0) play("drive"); } else if (f.v > 5 && (f.cough = (f.cough === undefined ? 14 : f.cough) - dt) < 0) { f.cough = 18 + Math.random() * 30; f.dead = 1.5; play("whack"); if (!me.toldCough) { me.toldCough = 1; say("It coughed and stopped. Give it a moment, it starts again."); } } }
     if (g > 0 && f.v > -.1) f.v += clamp(max * g - f.v, -acc * 1.6, acc) * dt * 1.2; else if (g < 0 && f.v > .3) f.v -= acc * 2.6 * dt; else if (g < 0) f.v += (Math.max(-top * .3, -4) - f.v) * dt * 2; else if (g > 0) f.v += acc * 2.4 * dt; else f.v *= Math.pow(r.kind === "donkey" ? .08 : .34, dt); if (!g && Math.abs(f.v) < .12) f.v = 0;
     const bite = r.kind === "donkey" ? .45 + .55 * clamp(Math.abs(f.v) / 3, 0, 1) : clamp(Math.abs(f.v) / 4.5, 0, 1) * (1 - .35 * clamp(f.v / 18, 0, 1)); f.a -= s * turn * bite * dt * (f.v < -.1 ? -1 : 1);
     /* smooth steering angle & dynamic suspension pitch/roll */
