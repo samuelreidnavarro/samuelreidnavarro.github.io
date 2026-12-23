@@ -1,6 +1,6 @@
 /* Olival: what makes the valley look real. Surfaces worked out once at the start, leaves, the sky, and the light with its three rings of shadows.
    models.js makes the materials from this, world.js the light and the plants. The surfaces of the harvest (harvest/tex.js) are used here too. */
-import * as T from "./three.full.js?v=152";
+import * as T from "./three.full.js?v=153";
 import { surface as made, litter, pass } from "./harvest/tex.js?h=23";
 
 /* ---- light. Three directional lights stand in the scene: the first one shines, the other two only bring their shadow map, one ring around the other.
@@ -120,7 +120,8 @@ function atlas(S) {
   const tuft = (q, a, n, l0) => { for (let k = 0; k < n; k++) { const b = a + (R() - .5) * 3.6, l = u * l0 * (.65 + .5 * R()), v = (100 + R() * 85) * (.75 + .25 * shade); x.lineWidth = u * (1.3 + .7 * R()); x.strokeStyle = `rgb(${v * .84 | 0},${v | 0},${v * .60 | 0})`; x.beginPath(); x.moveTo(...q); x.quadraticCurveTo(q[0] + Math.cos(b) * l * .55, q[1] + Math.sin(b) * l * .55 + 2 * u, q[0] + Math.cos(b) * l, q[1] + Math.sin(b) * l); x.stroke(); } };
   cell(2, () => spray({ gap: 40 * u, thick: 5, bend: .3, stem: "rgb(112,88,64)", kid: { p: .95, o: { gap: 30 * u, thick: 2.6 } }, at: (q, a, f, i) => { if (f > .3 && (f > .97 || R() < .75)) tuft(q, a, f > .97 ? 34 : 20, f > .97 ? 34 : 25); } }, 6, .88, 1.9));
   cell(3, () => spray({ gap: 8 * u, thick: 4, kid: { p: .30, o: {} }, at: (q, a) => { for (let k = 0; k < 3; k++) leaf(q[0], q[1], a + (R() - .5) * 1.5, u * (16 + 14 * R()), u * (3.2 + 2 * R()), [128, 146, 104], .9); } }, 5, .86, 1.1));
-  cell(4, () => spray({ gap: 13 * u, thick: 3.4, stem: "rgb(112,128,66)", bend: .1, kid: { p: .4, o: {} }, at: (q, a, f) => { if (R() < .8) leaf(q[0], q[1], a + (R() - .5) * 1.4, u * 17, u * 3.4, [126, 142, 74], 1); if (f > .35 && R() < .26) for (let k = 0; k < 2; k++) leaf(q[0], q[1], a + (R() - .5) * 2.6, u * (15 + 8 * R()), u * (7 + 3 * R()), [226, 178, 48], 1); } }, 9, .95, 1.5));
+  /* broom in winter: a sheaf of thin green rods with hardly a leaf, and here and there a flower that is early */
+  cell(4, () => spray({ gap: 15 * u, thick: 2.7, stem: "rgb(82,94,56)", bend: .07, kid: { p: .55, o: { thick: 1.9, stem: "rgb(96,108,66)" } }, at: (q, a, f) => { if (R() < .5) leaf(q[0], q[1], a + (R() - .5) * 1.1, u * (8 + 5 * R()), u * 2.1, [104, 116, 72], 1); if (f > .5 && R() < .055) for (let k = 0; k < 2; k++) leaf(q[0], q[1], a + (R() - .5) * 2.2, u * (8 + 3 * R()), u * (3.6 + 1.4 * R()), [218, 176, 62], 1); } }, 15, .97, 1.15));
   cell(5, () => spray({ gap: 34 * u, thick: 4, kid: { p: .5, o: {} }, at: (q, a) => { const b = a + (R() - .5) * 2, w = u * (26 + 16 * R()), col = [[168, 120, 62], [178, 88, 52], [150, 140, 72], [120, 84, 52]][R() * 4 | 0]; for (let k = -2; k <= 2; k++) leaf(q[0], q[1], b + k * .52, w * (1.25 - .14 * Math.abs(k)), w * .34, col, 1.05); } }, 5, .8, 1.5));
   cell(6, () => spray({ gap: 17 * u, bend: .24, thick: 3.6, kid: { p: .6, o: { thick: 2 } }, at: (q, a) => { for (const s of [-1, 1]) if (R() < .8) leaf(q[0], q[1], a + s * (.4 + R() * 1.1), u * (19 + 11 * R()), u * (7 + 4 * R()), R() < .25 ? [170, 176, 116] : [146, 156, 104], .95); } }, 6, .88, 1.8));
   cell(7, () => spray({ gap: 40 * u, thick: 2.4, stem: "rgb(190,170,120)", bend: .1, at: (q, a) => { for (let k = 0; k < 2; k++) leaf(q[0], q[1], a + (R() - .5) * .9, u * (70 + 50 * R()), u * 3.4, [198, 178, 124], 1); } }, 12, .9, 1.5));

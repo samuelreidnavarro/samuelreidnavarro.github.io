@@ -1,9 +1,9 @@
 /* Olival: every model, built from simple shapes with a colour on each. What it is made of (plaster, tiles, wood, stone, leaves) comes from real.js. */
-import * as T from "./three.full.js?v=152";
-import { hull as shell, tyre, chrome } from "./cars.js?v=152";
-import { TX, ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=152";
+import * as T from "./three.full.js?v=153";
+import { hull as shell, tyre, chrome } from "./cars.js?v=153";
+import { TX, ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=153";
 import { PR, PH, zincMat, pailShape, heapShape, bedShape } from "./harvest/tools.js?h=23"; import { oliveMat } from "./harvest/mats.js?h=23";
-import { h2, height, bend, TER, wallTop } from "./map.js?v=152";
+import { h2, height, bend, TER, wallTop } from "./map.js?v=153";
 
 /* ---- a surface for everything. The graphics card finds out from the place on the object, its colour and its slope what it is made of, and lays the pictures of real.js over it.
    kind 0: things (plaster, tiles, wood, metal, leaves), 1: the ground, 2: rock, 3: clothes and skin, 4: roads (asphalt of the yards), 5: bark, 6: the valley road and the farm track, 7: slabs of schist, 8: painted metal ---- */
@@ -49,7 +49,7 @@ vec3 surface(vec3 c){
   else { vec4 t=tx(tPlaster,.7); c*=mix(1.,t.r*2.,.45); rN=bump(tPlasterN,.7,.35); rR=.62; }
   `,
   /* ground: earth, dry and green grass and rock, mixed by the colour of the land, by chance and by the slope; setts on the squares */ `
-  q=sP.xz; gQ=q; gX=dX.xz; gY=dY.xz; float cob=smoothstep(.24,.17,sat)*smoothstep(.62,.70,hi)*smoothstep(.90,.96,a.y); k=1.;
+  vec3 gn=abs(normalize(cross(dX,dY)+1e-9)); /* where the ground really drops, whatever the soft normal says, the pictures lie on the side */ bool dropp=gn.y<.60; q=sP.xz; if(dropp){ bool ax=gn.x>gn.z; gQ=ax?sP.zy:sP.xy; gX=ax?dX.zy:dX.xy; gY=ax?dY.zy:dY.xy; } else { gQ=q; gX=dX.xz; gY=dY.xz; } float cob=smoothstep(.24,.17,sat)*smoothstep(.62,.70,hi)*smoothstep(.90,.96,a.y); k=1.;
   float n1=s2(q*.071+3.),n2=s2(q*.31),n3=s2(q*1.3+9.),n4=s2(q*4.7);
   vec4 d1=tx(tDirt,.62),d2=turned(tDirt,.17),g1=tx(tTurf,.95),g2=turned(tTurf,.27),g3=tx(tTurf,.055); float lum=max(.02,dot(c,vec3(.3,.59,.11)));
   /* the blotches that would show the repeat are taken out of the earth, its grain stays */ { float lo=log2(float(textureSize(tDirt,0).x))-3.5; vec3 dm=vec3(.115,.075,.047); d1.rgb*=dm/max(textureLod(tDirt,q*.62,lo).rgb,vec3(.01)); d2.rgb=mix(d2.rgb,dm*1.4,.6); }
@@ -57,11 +57,11 @@ vec3 surface(vec3 c){
   float grow=smoothstep(-.085,.035,s.g-s.r), green=smoothstep(-.02,.075,s.g-s.r);
   vec3 dc=d1.rgb*vec3(1.72,2.05,2.35)*(.55+1.1*d2.rgb/vec3(.19,.13,.085)*.45)*(.8+.45*n2), gc=mix(g1.rgb,g2.rgb,.42); float gl=dot(gc,vec3(.33)); gc=mix(mix(gc,vec3(gl)*vec3(1.25,1.08,.72),.6)*1.12,gl*vec3(.80,1.02,.42),smoothstep(.35,.75,n1*.5+n2*.35+n3*.15)*(.25+.65*green));
   float S=.18+.62*grow+1.15*(n2*.34+n3*.38+n4*.28-.5)+.25*(n1-.5); float m=smoothstep(-.12,.12,S-.5+(g1.a-d1.a)*.55+(g2.a-d2.a)*.25);
-  vec3 land=mix(dc*mix(vec3(1.),c/lum*.9,.35),gc*mix(vec3(1.),c/lum,.40),m)*(.72+.34*n1+.22*n2); rN=mix(bump(tDirtN,.62,1.),bump(tTurfN,.95,1.),m); rN.xy+=(turned(tDirtN,.17).xy*2.-1.)*.45; rA=.6+.4*mix(d1.a,g1.a,m); rR=.97;
+  vec3 land=mix(dc*mix(vec3(1.),c/lum*.9,.35),gc*mix(vec3(1.),c/lum,.40),m)*(.72+.34*n1+.22*n2); rN=mix(bump(tDirtN,.62,1.),bump(tTurfN,.95,.55),m); rN.xy+=(turned(tDirtN,.17).xy*2.-1.)*.45; rA=.6+.4*mix(d1.a,g1.a,m); rR=.97;
   /* from further away: the grain of scrub and grass that the small pictures have lost */
   float off=smoothstep(.02,.20,w); land*=mix(1.,.55+.95*g3.a+.35*(n3-.5),off*.75);
   /* rock comes out where it is steep */
-  float ro=smoothstep(.82,.64,n.y+.16*(n3-.5)+.10*(n4-.5)); if(ro>.01){ bool ax=a.x>a.z; vec2 s0=ax?sP.zy:sP.xy, sx=ax?dX.zy:dX.xy, sy=ax?dY.zy:dY.xy; vec4 r1=textureGrad(tRock,s0*.62,sx*.62,sy*.62), r2=textureGrad(tRock,s0.yx*.21+.3,sx.yx*.21,sy.yx*.21); float lr=dot(r1.rgb,vec3(.333)), l2=dot(r2.rgb,vec3(.333));
+  float ro=smoothstep(.82,.64,clamp(n.y,gn.y-.10,gn.y+.12)+.16*(n3-.5)+.10*(n4-.5)); /* on the terraces the only steep strip is the soil behind the top of a wall */ if(sP.x>-140.&&sP.x<-8.&&sP.z>-80.&&sP.z<42.) ro=0.; if(ro>.01){ bool ax=gn.x>gn.z; vec2 s0=ax?sP.zy:sP.xy, sx=ax?dX.zy:dX.xy, sy=ax?dY.zy:dY.xy; vec4 r1=textureGrad(tRock,s0*.62,sx*.62,sy*.62), r2=textureGrad(tRock,s0.yx*.21+.3,sx.yx*.21,sy.yx*.21); float lr=dot(r1.rgb,vec3(.333)), l2=dot(r2.rgb,vec3(.333));
     /* beds of schist, a little tilted, broken into blocks: every block stands out differently, the joints between them are dark */
     vec2 b0=s0; b0.y+=.30*s0.x+1.1*s2(s0*.23)+.22*s2(s0*1.3); vec2 vp=b0*vec2(.62,1.75)+vec2(1.3*s2(s0*.5+3.),.35*s2(s0*2.1)), vi=floor(vp), vf=fract(vp), vb=vec2(0.); float f1=9., f2=9.; for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 g=vec2(x,y); float r=s1(vi+g), r_=s1(vi+g+11.7); vec2 o=g+vec2(r,r_)*.86+.07-vf; float l=max(abs(o.x)*.92+abs(o.y)*.28,abs(o.y)); if(l<f1){ f2=f1; f1=l; vb=vi+g; } else if(l<f2) f2=l; }
     float hb=s1(vb+3.1), h2_=s1(vb+5.3), wr=max(length(sx),length(sy)), ed=(f2-f1)*.45+.035*(lr*3.-.5), bf=clamp(.5-(vf.y-(vb.y-vi.y)-.5),0.,1.), str=s2(vec2(b0.x*.7,b0.y*11.))*.6+s2(vec2(b0.x*1.6,b0.y*27.))*.4;
@@ -109,7 +109,10 @@ vec3 surface(vec3 c){
     if(sR.z>.01){ vec2 uv=vec2(x*.34,(l+.06*x*x)*.34); vec4 st=textureGrad(tSett,uv,dFdx(uv),dFdy(uv)); float have=smoothstep(.15,.45,sR.z*.55+st.a*.5-.18); vec3 sc=st.rgb*1.2*(.82+.36*s2(q*.5)); sc=mix(sc,sc*vec3(.62,.58,.5),smoothstep(1.55,1.9,e)*.5); sc*=.94+.14*(1.-smoothstep(.15,.5,abs(e-.72))); vec3 sn=textureGrad(tSettN,uv,dFdx(uv),dFdy(uv)).xyz*2.-1.; o=mix(de,sc,have*step(e,2.02+.06*wob)); rN=mix(rN,sn,have); rA=mix(rA,.5+.5*smoothstep(.1,.5,st.a),have); rR=mix(.97,.72,have); } else o=de; }
   return o;`,
   /* slabs of schist: thin layers on the broken sides, rust and pale lichen on top */ `
-  if(a.y<.6){ gQ.y*=1.6; gX.y*=1.6; gY.y*=1.6; } vec4 r1=tx(tRock,1.1); float l0=max(.05,dot(c,vec3(.3,.59,.11))); c=r1.rgb*mix(vec3(1.),c/l0,.35)*(.8+.5*s2(q*2.1)); rN=bump(tRockN,1.1,1.2); rA=.5+.5*r1.a; rR=.88;`,
+  if(a.y<.6){ gQ.y*=2.2; gX.y*=2.2; gY.y*=2.2; } gQ+=floor(vec2(c.r,c.g)*97.)*.37; vec4 r1=tx(tRock,1.35), r2=turned(tRock,3.3); float l0=max(.05,dot(c,vec3(.3,.59,.11))), l1=dot(r1.rgb,vec3(.3,.59,.11)), l2=dot(r2.rgb,vec3(.3,.59,.11)), near_=far(18.,w);
+  c=mix(vec3(l0),c,.62); c=c/l0*mix(.20,.33,smoothstep(.12,.5,l0))*mix(1.,(.45+l1*2.2)*(.6+l2*1.6),.85); /* the layers it splits into */ if(a.y<.6) c*=1.+(s2(vec2(q.x*4.,q.y*85.))-.5)*.75*near_;
+  float li=s2(q*7.+31.)*.6+s2(q*23.)*.4; c=mix(c,vec3(.40,.405,.35)*(.7+.6*l2),smoothstep(.60,.68,li)*.6*step(.6,a.y)); c=mix(c,vec3(.12,.14,.05)*(.5+l1*2.),smoothstep(.50,.66,s2(q*2.1+20.)*.7+s2(q*11.)*.3)*.7*smoothstep(.1,.7,n.y));
+  rN=bump(tRockN,1.35,1.1)+vec3((turned(tRockN,3.3).xy*2.-1.)*.5,0.); rA=.5+.5*r1.a; rR=.92; k=1.;`,
   /* painted metal: cars, tractors. Dust settles low down */ `
   c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,.92)*.72; bool dull=hi<.30; float dust=smoothstep(.75,.15,sP.y)*.55+smoothstep(.45,.8,s2(q*3.))*.12; c=mix(c,vec3(.24,.185,.125),dust*.8); rR=mix(dull?.55:.28,.95,dust); k=1.;`];
 export const CONTOUR = 2.4;
@@ -155,8 +158,8 @@ function stones() {
 }
 /* one slab of schist: a broken outline, thin, a little smaller at the bottom. r: numbers from 0 to 1 */
 export function slab(p, r, col, w, h, d, x, y, z, rx = 0, ry = 0, rz = 0) {
-  const n = 6, pos = [], P = (i, y) => { const a = (i % n + .85 * r(i % n)) / n * 6.283, c = Math.cos(a), s = Math.sin(a), k = (.8 + .42 * r(i % n + 9)) / Math.pow(c ** 4 + s ** 4, .17) * (y > 0 ? .95 : 1.02); return [c * w * .47 * k, y * h * (.5 + .22 * r(i % n + 20)), s * d * .47 * k]; };
-  for (let i = 0; i < n; i++) { const a = P(i, 1), b = P(i + 1, 1), c = P(i, -1), e = P(i + 1, -1); pos.push(...a, ...c, ...b, ...b, ...c, ...e); if (i && i < n - 1) pos.push(...P(0, 1), ...b, ...a); }
+  const n = 7, pos = [], P = (i, l) => { const m = i % n, a = (m + .85 * r(m)) / n * 6.283, c = Math.cos(a), s = Math.sin(a), b = Math.min(.035, h * .35) * (.4 + 1.4 * r(m + 40)), k = (.78 + .44 * r(m + 9)) / Math.pow(c ** 4 + s ** 4, .17) * (l ? 1 : 1.01), X = c * w * .47 * k, Z = s * d * .47 * k, e = Math.hypot(X, Z), f = l > 1 ? (e - b) / e : 1; return [X * f, l ? h * (.5 + .22 * r(m + 20)) - (l < 2 ? b * .8 : 0) : -h * .5, Z * f]; };
+  for (let i = 0; i < n; i++) { for (const l of [0, 1]) { const a = P(i, l + 1), b = P(i + 1, l + 1), c = P(i, l), e = P(i + 1, l); pos.push(...a, ...c, ...b, ...b, ...c, ...e); } if (i && i < n - 1) pos.push(...P(0, 2), ...P(i + 1, 2), ...P(i, 2)); }
   for (let i = 0; i < pos.length; i += 9) { /* all faces look outwards */ const [a, b, c, e, f, g, l, m, o] = pos.slice(i, i + 9), N = [(f - b) * (o - c) - (g - c) * (m - b), (g - c) * (l - a) - (e - a) * (o - c), (e - a) * (m - b) - (f - b) * (l - a)]; if (N[0] * (a + e + l) + N[1] * (b + f + m) + N[2] * (c + g + o) < 0) pos.splice(i + 3, 6, l, m, o, e, f, g); }
   const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(new Float32Array(pos), 3)); return p.add(g, col, x, y, z, rx, ry, rz);
 }
@@ -173,14 +176,15 @@ export function wallFace() {
       float shade=dist<34.?1.-.4*clamp((textureGrad(uStones,uv+vec2(.004,.016),gx,gy).r-t.r-.12)*2.6,0.,1.)*(1.-smoothstep(20.,34.,dist)):1.;
       vec2 p=uv*size; float id=t.g;
       /* schist: grey brown, ochre where it is freshly broken, rust, a few pale ones */
-      vec3 st=id<.34?vec3(.215,.185,.135):id<.58?vec3(.31,.26,.18):id<.76?vec3(.44,.33,.18):id<.9?vec3(.33,.16,.07):vec3(.52,.44,.30);
-      st=mix(vec3(.30,.245,.16),st,1.-.65*smoothstep(30.,90.,dist)); float near_=1.-smoothstep(12.,28.,dist);
+      vec3 st=id<.34?vec3(.200,.182,.155):id<.60?vec3(.285,.255,.210):id<.80?vec3(.365,.315,.240):id<.88?vec3(.300,.205,.135):vec3(.430,.395,.325);
+      st=mix(vec3(.285,.250,.195),st,1.-.65*smoothstep(30.,90.,dist)); float near_=1.-smoothstep(12.,28.,dist);
       /* thin layers in the stone, rust that has run out of it */
-      float k=1.+(s2(p*vec2(3.,46.))-.5)*.5*near_+(s2(p*vec2(17.,23.)+9.)-.5)*.3*near_; st=mix(st,vec3(.36,.18,.075),smoothstep(.62,.8,s2(p*vec2(1.7,4.)+40.))*.5);
+      float k=1.+(s2(p*vec2(3.,46.))-.5)*.5*near_+(s2(p*vec2(17.,23.)+9.)-.5)*.3*near_; st=mix(st,vec3(.30,.185,.11),smoothstep(.66,.82,s2(p*vec2(1.7,4.)+40.))*.4);
       /* lichen in pale spots, moss in the joints and low down */
-      st=mix(st,vec3(.50,.49,.37),smoothstep(.64,.72,s2(p*4.3+70.)*.75+s2(p*19.)*.25)*.75*smoothstep(.35,.6,t.r));
-      float mo=smoothstep(.60,.68,s2(p*.8+20.)+.14*(1.-sA.y/size.y))*(1.-.6*smoothstep(.5,.75,t.r)); st=mix(st,vec3(.21,.24,.08),mo*.6);
-      float joint=smoothstep(.02,.5,t.r); { vec2 rp=p*.8+vec2(id*7.3,id*3.1); vec3 rk=textureGrad(tRock,rp,gx*size*.8,gy*size*.8).rgb; float rh=textureGrad(tRock,rp,gx*size*.8,gy*size*.8).a; st=mix(st*.62,rk*st/max(.08,dot(st,vec3(.3,.59,.11)))*1.05,.72*near_+.25); vec3 rb=textureGrad(tRockN,rp,gx*size*.8,gy*size*.8).xyz*2.-1.; wallN=normalize(wallN+(T3*rb.x+vec3(0.,1.,0.)*rb.y)*.7*near_); rA=mix(.35,1.,joint)*(.6+.4*rh); }
+      st=mix(st,vec3(.46,.465,.41),smoothstep(.64,.72,s2(p*4.3+70.)*.75+s2(p*19.)*.25)*.75*smoothstep(.35,.6,t.r));
+      float joint=smoothstep(.02,.5,t.r); { vec2 rp=p*.8+vec2(id*7.3,id*3.1); vec3 rk=textureGrad(tRock,rp,gx*size*.8,gy*size*.8).rgb; rk=mix(vec3(dot(rk,vec3(.3,.59,.11))),rk,.45); float rh=textureGrad(tRock,rp,gx*size*.8,gy*size*.8).a; st=mix(st*.62,rk*st/max(.10,dot(st,vec3(.3,.59,.11)))*1.05,.72*near_+.25); vec3 rb=textureGrad(tRockN,rp,gx*size*.8,gy*size*.8).xyz*2.-1.; wallN=normalize(wallN+(T3*rb.x+vec3(0.,1.,0.)*rb.y)*.7*near_); rA=mix(.35,1.,joint)*(.6+.4*rh); }
+      /* moss lies on top of the stone, thick in the joints and low on the wall, in patches */
+      float mo=smoothstep(.60,.72,s2(p*.8+20.)*.62+s2(p*5.3+3.)*.34+.14*(1.-sA.y/size.y))*(1.-.65*smoothstep(.45,.8,t.r)); st=mix(st,vec3(.115,.135,.048)*(.55+.9*s2(p*38.)),mo*.8);
       rR=.9; return c*st*k*shade*mix(.2,1.,joint);
     }
     vec3 unused(vec3 c){`) + "return c*k;}\n" + s.fragmentShader.replace("#include <color_fragment>", "#include <color_fragment>\n diffuseColor.rgb = surface(diffuseColor.rgb);").replace("#include <roughnessmap_fragment>", "float roughnessFactor = rR;").replace("#include <aomap_fragment>", "reflectedLight.indirectDiffuse*=rA; reflectedLight.indirectSpecular*=rA*rA;").replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n normal = normalize((viewMatrix * vec4(wallN, 0.)).xyz);");
@@ -661,7 +665,7 @@ function behind(a, w, h, bz, n, door, trim) {
   if (n === 0) { /* firewood under a little roof */ for (let k = 0; k < 10; k++) a.cyl(.085, .085, .34, 6, ["#a5753f", "#8e663f", "#b98a50"][k % 3], x - .42 + (k % 4) * .19 + (k > 7 ? .1 : 0), .1 + Math.floor(k / 4) * .16, z(.2), Math.PI / 2); a.box(1.15, .06, .42, "#c4643f", x, .8, z(.21), 0, .2).box(.06, .74, .06, "#7a5634", x - .52, .37, z(.36)).box(.06, .74, .06, "#7a5634", x + .52, .37, z(.36)); }
   else if (n === 1) { /* washing on a line */ a.box(1.9, .02, .02, "#f3ebdc", x, 2.12, z(.3)); for (const e of [-.95, .95]) a.box(.05, .05, .34, "#5a4326", x + e, 2.12, z(.17)); [["#f7f1e4", .5, .62], ["#c9382b", .3, .42], ["#4f73a0", .34, .5], ["#f0d9a0", .3, .36]].forEach(([c, b, l], k) => a.box(b, l, .03, c, x - .62 + k * .42, 2.12 - l / 2, z(.3))); }
   else if (n === 2) { /* a rain barrel and flower pots */ a.cyl(.21, .19, .72, 10, "#7a5634", w / 2 - .42, .36, z(.22)).cyl(.215, .215, .05, 10, "#4a4a4a", w / 2 - .42, .56, z(.22)); for (let k = 0; k < 3; k++) a.cyl(.13, .09, .22, 7, "#b85c38", x - .4 + k * .36, .11, z(.2)).ball(.16, ["#5b7d42", "#6d8f4a", "#587d42"][k], x - .4 + k * .36, .32, z(.2), 1, 1.1, 1, 0).ball(.06, ["#d93c34", "#e3b93c", "#d98ab0"][k], x - .4 + k * .36, .47, z(.22), 1, 1, 1, 0); }
-  else if (n === 3) { /* a bench under a climbing plant */ a.box(1.15, .07, .34, "#a5753f", x, .44, z(.22)).box(.08, .42, .3, "#7a5634", x - .45, .21, z(.22)).box(.08, .42, .3, "#7a5634", x + .45, .21, z(.22)); for (let k = 0; k < 5; k++) a.ball(.3, k % 2 ? "#5b7d42" : "#6d8f4a", x - .75 + k * .36, 2.02 + (k % 2) * .12, z(.12), 1, .7, .55, 0); a.cyl(.03, .04, 1.9, 5, "#7a5634", x - .82, .95, z(.1)); }
+  else if (n === 3) { /* a bench under a climbing plant */ a.box(1.15, .07, .34, "#a5753f", x, .44, z(.22)).box(.08, .42, .3, "#7a5634", x - .45, .21, z(.22)).box(.08, .42, .3, "#7a5634", x + .45, .21, z(.22)); for (let k = 0; k < 5; k++) a.ball(.3, k % 2 ? "#5b7d42" : "#6d8f4a", x - .75 + k * .36, 2.02 + (k % 2) * .12, z(.27), 1, .7, .55, 0); a.cyl(.03, .04, 1.9, 5, "#7a5634", x - .82, .95, z(.1)); }
   else { /* boxes and a ladder against the wall */ a.box(.5, .34, .36, "#b98f55", x - .2, .17, z(.2)).box(.42, .3, .34, "#a5753f", x - .16, .49, z(.2)); for (const e of [-.17, .17]) a.box(.05, 2.1, .05, "#8a6a42", x + .55 + e, 1.04, z(.18), 0, .1); for (let k = 0; k < 6; k++) a.box(.36, .04, .04, "#8a6a42", x + .55, .3 + k * .32, z(.26 - k * .032)); }
 }
 /* the same for the buildings you can walk into. It hangs on the outside of the back wall, so nobody sees it from inside. has: there is already a real window on the right */
@@ -779,7 +783,7 @@ export function signpost(boards) {
 const lot = (x, z) => Math.floor(h2(Math.round(x * 3), Math.round(z * 3)) * 9999);
 export function cypress(p, x, y, z, s) {
   const id = lot(x, z), H = 6.1 * s, W = .62 * s; p.cyl(.09 * s, .15 * s, 1.1 * s, 6, "#6b5a49", x, y + .5 * s, z);
-  p.cyl(W * .12, W * .62, H * .8, 7, "#1d2a18", x, y + .5 * s + H * .42, z);
+  p.cyl(W * .12, W * .55, H * .68, 8, "#1d2a18", x, y + .5 * s + H * .48, z).cyl(W * .55, W * .10, H * .13, 8, "#1d2a18", x, y + .5 * s + H * .075, z);
   for (let i = 0; i < 150; i++) { const f = (i + .5) / 150, a = i * 2.39996 + id, r = W * Math.pow(Math.sin(Math.PI * Math.pow(.06 + f * .94, .62)), .8) * (.72 + .3 * h2(i, id)), X = Math.cos(a), Z = Math.sin(a), v = .6 + .55 * h2(i, id + 3); p.leaf(LEAF.cypress, C.set("#4b5f3c").multiplyScalar(v).getHex(), x + X * r * .55, y + .45 * s + f * H * .97, z + Z * r * .55, [X * .42, 1, Z * .42], s * (.62 + .3 * h2(i, id + 5)), [X, .3, Z], (h2(i, id + 7) - .5) * .9, .8); }
 }
 export function pine(p, x, y, z, s) {
