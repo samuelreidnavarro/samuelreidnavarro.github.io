@@ -111,3 +111,47 @@ select[data-j] { display: block; margin-left: auto; margin-bottom: 4px; } select
 /* stamina: a bar that follows the round map */
 #stam { position: absolute; left: 0; top: 0; box-sizing: border-box; padding: 2px 8px 5px; background: var(--paper); border: 2px solid var(--ink); border-radius: 9px; pointer-events: none; font-size: 12px; font-weight: 700; line-height: 1.1; } #stam span { display: block; }
 #stam i { display: block; position: relative; height: 7px; margin-top: 1px; border-radius: 4px; background: var(--paper2); box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; } #stam u { position: absolute; left: 0; top: 0; bottom: 0; background: #2f9a3f; } #stam s { position: absolute; right: 0; top: 0; bottom: 0; background: repeating-linear-gradient(135deg, var(--ink) 0 2px, var(--soft) 2px 5px); } #stam.low u { background: var(--red); } #stam.low span { color: var(--red); }
+
+/* ---- talking: every button has its own place. The panel is measured from the bottom, so a longer answer or an extra line grows upwards and never moves a button. ---- */
+#talk { padding: 0; overflow: hidden; display: flex; flex-direction: column; max-height: calc(100% - 96px - env(safe-area-inset-top)); -webkit-touch-callout: none; }
+#talk .top { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 12px 15px 10px; } #talk .fix { flex: none; padding: 0 15px 13px; display: grid; gap: 6px; } #talk p { margin: 8px 0 0; min-height: 2.6em; } #talk .top .opts { margin-top: 8px; }
+#talk .x { width: 44px; height: 44px; margin: -4px -6px 0 0; align-self: flex-start; }
+.opts { grid-auto-rows: 1fr; } .opts button, .leave { min-height: 48px; line-height: 1.15; }
+.leave { width: 100%; box-sizing: border-box; background: none; border: 1.5px solid var(--ink); border-radius: 9px; font-size: 17px !important; font-weight: 700 !important; }
+#talk .fix .say + .jobs, #talk .jobs:first-child { border-top: 1px solid var(--line); padding-top: 5px; } #talk h4 { font: 700 16px/1.2 "Alegreya Sans", system-ui, sans-serif; margin: 3px 0 4px; } #talk h4 i { font-style: normal; font-weight: 500; color: var(--soft); margin-left: 6px; }
+#talk .jobs .five:last-child { margin-bottom: 0; } .five { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; margin-bottom: 6px; } .five button { min-height: 46px; padding: 3px 2px; background: var(--paper2); border: 1.5px solid var(--line); border-radius: 9px; font-size: 16.5px !important; font-weight: 700 !important; line-height: 1.1; text-align: center; } .five button i { display: block; font-style: normal; font-weight: 500; font-size: 10px; letter-spacing: 0; color: var(--soft); } .five kbd { margin: 0 4px 0 0; padding: 0 4px; font-size: 11px; vertical-align: 1px; } .five kbd + span { display: inline-block; }
+#talk .on { background: var(--olive); border-color: var(--ink); color: #fff; } #talk .on i { color: #fff; } #talk .five button:disabled:not(.on) { opacity: .42; cursor: default; }
+.opts.say button { justify-content: center; text-align: center; } .opts.say i { font-size: 14px; } #talk .talk-red { background: var(--red); border-color: var(--ink); color: #fff; }
+@media (hover: hover) { .five button:not(:disabled):hover, .leave:hover { border-color: var(--ink); } } #talk button:not(:disabled):active { transform: translateY(1px); filter: brightness(.94); }
+.talking #walk, .talking .aim { visibility: hidden; } #talk header span { display: block; } #talk header .bar { margin-top: 5px; }
+
+/* ---- fingers: left thumb walks, right thumb looks, jumps and does things. This block comes last and decides for every touch screen. ---- */
+#thumb { display: none; }
+@media (pointer: coarse) {
+  body.olival { --sl: env(safe-area-inset-left); --sr: env(safe-area-inset-right); --sb: env(safe-area-inset-bottom); --st: env(safe-area-inset-top); position: fixed; inset: 0; } .olival #game, .olival #game button { -webkit-touch-callout: none; }
+  #thumb { display: block; position: absolute; left: 0; bottom: 0; width: 48%; height: 42%; pointer-events: auto; touch-action: none; } .sheeted #thumb { display: none; }
+  #stick { left: calc(22px + var(--sl)); bottom: max(30px, calc(var(--sb) + 14px)); width: 128px; height: 128px; opacity: .82; } #stick.held { opacity: 1; } #stick i { width: 58px; height: 58px; margin: -29px; }
+  #jump { left: auto; right: calc(18px + var(--sr)); bottom: max(30px, calc(var(--sb) + 14px)); width: 68px; height: 68px; padding: 15px; touch-action: none; }
+  #pedals { right: calc(16px + var(--sr)); bottom: max(30px, calc(var(--sb) + 14px)); } #pedals button { min-width: 82px; height: 68px; font-size: 17px; }
+  #wdo, .driving #wdo { left: auto; right: calc(16px + var(--sr)); bottom: calc(max(30px, calc(var(--sb) + 14px)) + 80px); transform: none; flex-direction: column-reverse; align-items: flex-end; gap: 9px; max-width: calc(100vw - 180px - var(--sl) - var(--sr)); }
+  #wdo .btn { min-height: 52px; white-space: normal; text-align: right; font-size: 17px !important; touch-action: none; } #wdo [data-w="horn"] { order: 9; } #wdo .btn.on, #jump.on { transform: translateY(2px); filter: brightness(.9); }
+  #talk { bottom: max(10px, var(--sb)); } .talking #news { bottom: auto; top: calc(max(10px, var(--st)) + 58px); z-index: 5; }
+}
+/* a phone held upright */
+@media (pointer: coarse) and (max-width: 520px) {
+  .talking #goal, .talking #order, .talking #side, .talking #map, .talking #stam { visibility: hidden; } #talk { width: calc(100vw - 14px); max-height: calc(100% - 72px - var(--st) - max(10px, var(--sb))); } #talk .top { padding: 10px 12px 8px; } #talk .fix { padding: 0 12px 11px; } #talk p { font-size: 18px; } .opts button { font-size: 16px; padding: 4px 10px; min-height: 50px; } #talk .top .opts { gap: 5px; } /* tall enough for four lines, so that a longer sentence does not push the others */ #talk:not(.work) .opts button { min-height: 74px; font-size: 15.5px; }
+  .speed { flex: none; } .speed button { min-width: 30px; }
+}
+/* a phone on its side */
+@media (pointer: coarse) and (max-height: 520px) {
+  .olival .sitenav { left: calc(14px + var(--sl)); } .olival .topbar { left: calc(66px + var(--sl)); right: auto; gap: 10px; padding-left: 13px; } .olival #net { display: none; } .speed button { min-width: 32px; } .olival #snd { width: 34px; padding: 6px; }
+  #map { left: auto; right: calc(12px + var(--sr)); top: 10px; bottom: auto; width: 108px; height: 108px; } #side { left: auto; right: calc(134px + var(--sr)); top: 10px; } #side span { display: none; } #side button { width: 48px; height: 48px; padding: 0 10px; }
+  #goal { left: calc(14px + var(--sl)); top: 68px; max-width: 270px !important; } #order, .walking #order { left: calc(296px + var(--sl)); top: 68px !important; max-width: calc(100vw - 440px - var(--sl) - var(--sr)); font-size: 14px; } #news, .driving #news { top: 126px; bottom: auto; width: min(400px, 44vw); }
+  #thumb { width: 42%; height: 54%; } #stick, #jump, #pedals { bottom: max(18px, var(--sb)); } #wdo, .driving #wdo { bottom: calc(max(18px, var(--sb)) + 78px); flex-direction: row-reverse; flex-wrap: wrap-reverse; justify-content: flex-start; max-width: 46vw; } #wdo .btn { min-height: 48px; }
+  .drivehud { left: 50%; right: auto; bottom: max(14px, var(--sb)); transform: translateX(-50%); }
+  .talking #goal, .talking #order, .talking #map, .talking #side, .talking .sitenav, .talking #stam { visibility: hidden; }
+  #talk { width: min(640px, calc(100vw - 24px - var(--sl) - var(--sr))); max-height: calc(100% - 20px); } #talk p { font-size: 17px; min-height: 0; margin-top: 6px; } .opts button, .leave { min-height: 44px; font-size: 16px !important; }
+  /* with a worker: who and what they say on the left, the fixed buttons on the right */
+  #talk.work { flex-direction: row; align-items: stretch; width: min(800px, calc(100vw - 24px - var(--sl) - var(--sr))); } #talk.work .top { flex: 1 1 0; border-right: 1px solid var(--line); } #talk.work .top .opts { grid-template-columns: 1fr; } #talk.work .fix { flex: 0 0 57%; box-sizing: border-box; padding: 8px 12px 10px; align-content: end; } #talk.work .fix .jobs { border: 0; padding: 0; } #talk.work .five button { min-height: 44px; }
+}
+@media (pointer: coarse) and (max-width: 520px) { .drivehud { left: 12px; } }

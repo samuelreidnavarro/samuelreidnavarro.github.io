@@ -1,14 +1,14 @@
 /* Olival: the clock, the fingers and the panels. The farm is in sim.js, the picture in world.js. */
-import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB, STAMINA } from "./sim.js?v=47";
-import { World, GFX_PRESETS } from "./world.js?v=47";
-import { TER, PLACE, STOP, VIL, level, slot, height } from "./map.js?v=47";
-import { U } from "./bigtree.js?v=47";
-import * as M from "./people.js?v=47";
-import * as D from "./models.js?v=47";
-import * as T from "./three.min.js?v=47";
-import { walker, moodWord } from "./walk.js?v=47";
-import { chart, NAMES } from "./chart.js?v=47";
-import { pressing, selling } from "./games.js?v=47";
+import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB, STAMINA } from "./sim.js?v=48";
+import { World, GFX_PRESETS } from "./world.js?v=48";
+import { TER, PLACE, STOP, VIL, level, slot, height } from "./map.js?v=48";
+import { U } from "./bigtree.js?v=48";
+import * as M from "./people.js?v=48";
+import * as D from "./models.js?v=48";
+import * as T from "./three.min.js?v=48";
+import { walker, moodWord } from "./walk.js?v=48";
+import { chart, NAMES } from "./chart.js?v=48";
+import { pressing, selling } from "./games.js?v=48";
 
 const $ = id => document.getElementById(id), KEY = "olival:save", eur = (x, d) => { const a = Math.abs(x), n = d === undefined ? (a < 100 ? 2 : 0) : d; return (x < 0 ? "−" : "") + "€" + a.toLocaleString("en", { minimumFractionDigits: n, maximumFractionDigits: n }); }, kg = x => Math.round(x) + " kg", li = x => (x < 10 ? x.toFixed(1) : Math.round(x)) + " L", pc = x => Math.round(x * 100) + "%", esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
 const S = new Sim(); try { const t = localStorage.getItem(KEY); if (t) S.load(t); } catch (e) { /* start again */ }
@@ -300,6 +300,8 @@ const stam = $("stam"); let stamH = ""; function stamina() {
 }
 function save() { if (gone) return; walk.keep(); for (const t of Object.values(S.s.trees)) if (t.by === -1 && !join) t.by = 0; try { localStorage.setItem(KEY, S.save()); } catch (e) { /* no room */ } }
 addEventListener("pagehide", save); document.addEventListener("visibilitychange", () => { if (document.hidden) save(); }); addEventListener("resize", () => W.size());
+/* iPhone: a tap on the picture must not also press the button that has just appeared under the finger, two fingers must not zoom the page, and sound may only start when a finger is lifted */
+cv.addEventListener("touchend", e => { if (e.cancelable) e.preventDefault(); }, { passive: false }); for (const n of ["gesturestart", "gesturechange"]) document.addEventListener(n, e => e.preventDefault(), { passive: false }); addEventListener("touchend", () => { if (sound) snd.wake(); }, { passive: true, capture: true }); document.addEventListener("visibilitychange", () => { if (document.hidden) walk.clear(); });
 for (const t of Object.values(S.s.trees)) if (t.by === -1) t.by = 0; /* a farm saved in the middle of working along */
 function frame(now) { requestAnimationFrame(frame); const dt = Math.min(.1, (now - last) / 1000 || .016); last = now; if (document.hidden) return; step(dt); }
 function step(dt) { if (join) joining(dt); walk.step(dt); keys(dt); const night = join || walk.ride || walk.talk ? 1 : S.hour > 21.5 || S.hour < 5.8 ? 4 : 1; if (speed && !resting) S.step(dt * speed * night); W.frameAt(dt, speed); signs(); stamina(); if (!join) map.step(dt); uiAt -= dt; if (uiAt < 0) { uiAt = .25; ui(); } saveAt += dt; if (saveAt > 15) { saveAt = 0; save(); } }
