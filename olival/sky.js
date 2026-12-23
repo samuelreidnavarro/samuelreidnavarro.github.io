@@ -29,6 +29,15 @@ export function sky(c) {
     step(dt) {
       if (!on) return; const k = q => keys[q] ? 1 : 0, x = k("d") + k("arrowright") - k("a") - k("arrowleft"), y = k("s") + k("arrowdown") - k("w") - k("arrowup"), r = k("q") - k("e");
       if (x || y) W.pan(-x * W.h * .9 * dt, -y * W.h * .9 * dt); if (r) W.to.yaw += r * 1.5 * dt;
+    },
+    pad(dt, P) {
+      if (!on || !P || !P.on) return;
+      if (Math.hypot(P.lx, P.ly) > .01) W.pan(-P.lx * W.h * 1.05 * dt, -P.ly * W.h * 1.05 * dt);
+      if (Math.abs(P.rx) > .01) W.to.yaw -= P.rx * 2.1 * dt;
+      const z = (P.lt - P.rt) + (Math.abs(P.ry) > .25 ? P.ry * .75 : 0);
+      if (Math.abs(z) > .02) zoom(Math.exp(z * 1.35 * dt));
+      if (P.down(0) || P.down(2)) tap(W.hit(W.w / 2, W.h / 2));
+      if (P.down(1) || P.down(9)) show(false);
     }
   };
 }

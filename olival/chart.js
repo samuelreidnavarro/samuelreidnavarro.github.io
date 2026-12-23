@@ -1,6 +1,7 @@
 /* Olival: the map. A clean illustrated photograph of the valley from straight above, with full 2D pan & zoom and uncluttered landmarks. */
-import * as T from "./three.full.js?v=133";
-import { height, X0, X1, Z0, Z1, PLACE, VIL, ROAD, STREET, VLANE } from "./map.js?v=133";
+import * as T from "./three.full.js?v=134";
+import { height, X0, X1, Z0, Z1, PLACE, VIL, ROAD, STREET, VLANE } from "./map.js?v=134";
+import { by } from "./input.js?v=134";
 
 const W0 = X1 - X0, H0 = Z1 - Z0, SCALE = 2.6;
 export const NAMES = { house: "Your house", mill: "Mill", coop: "Cooperative", super: "Supermarket", city: "Oil merchant", garage: "Garage", tools: "Tool shop", stand: "Car dealer", tech: "Robots and drones", cafe: "Internet café", market: "Market", tavern: "Tavern", bank: "Bank", hall: "Mayor" };
@@ -90,6 +91,11 @@ export function chart(c) {
     home(g, ...to(...PLACE.house), dpr * 1.3);
     for (const w2 of c.targets()) { const [px, py] = to(w2.x, w2.z); flag(g, px, py, dpr * 1.3, w2.c); pill(g, px, py + 21 * dpr, dpr, w2.name, w2.c, "#fff"); }
     arrow(g, ...to(me.x, me.z), Math.PI - me.a, dpr * 1.25);
+    if (by.pad) {
+      const [cx, cy] = to(view.cx, view.cz), r = 11 * dpr;
+      g.strokeStyle = "#2b2420"; g.lineWidth = 3.5 * dpr; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.moveTo(cx - r * 1.6, cy); g.lineTo(cx + r * 1.6, cy); g.moveTo(cx, cy - r * 1.6); g.lineTo(cx, cy + r * 1.6); g.stroke();
+      g.strokeStyle = "#fbf5e6"; g.lineWidth = 1.7 * dpr; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.moveTo(cx - r * 1.6, cy); g.lineTo(cx + r * 1.6, cy); g.moveTo(cx, cy - r * 1.6); g.lineTo(cx, cy + r * 1.6); g.stroke();
+    }
   }
   const pts = new Map(); let drag = null, pinch = 0;
   big.addEventListener("pointerdown", e => { pts.set(e.pointerId, [e.offsetX, e.offsetY]); if (pts.size > 1) { pinch = 0; drag = null; return; } drag = { x: e.offsetX, y: e.offsetY, m: 0 }; try { big.setPointerCapture(e.pointerId); } catch (q) { /* fine */ } });
@@ -106,5 +112,24 @@ export function chart(c) {
   const show = on => { open = on; $("mapbox").hidden = !on; if (on) { const me = c.me(); view.cx = me.x; view.cz = me.z; view.z = innerHeight > innerWidth ? 1.5 : 1.15; c.free(); whole(); } };
   small.addEventListener("click", () => show(true)); $("mapx").onclick = () => show(false); $("mapoff").onclick = () => { c.mark(null); whole(); };
   if ($("mapin")) $("mapin").onclick = () => zoomBtn(1.35); if ($("mapout")) $("mapout").onclick = () => zoomBtn(1 / 1.35);
-  return { shoot() { photo && shoot(); }, get open() { return open; }, show, step(dt) { at -= dt; if (at > 0) return; at = open ? .3 : .05; if (!photo) shoot(); if (open) whole(); else mini(); } };
+  return {
+    shoot() { photo && shoot(); }, get open() { return open; }, show,
+    pad(dt, P) {
+      if (!open || !P || !P.on) return;
+      let moved = false;
+      const sp = 210 / Math.max(1, view.z);
+      if (Math.hypot(P.lx, P.ly) > .01) { view.cx = Math.max(X0, Math.min(X1, view.cx + P.lx * sp * dt)); view.cz = Math.max(Z0, Math.min(Z1, view.cz + P.ly * sp * dt)); moved = true; }
+      const z = (P.rt - P.lt) + (P.held(5) ? .7 : 0) - (P.held(4) ? .7 : 0);
+      if (Math.abs(z) > .02) { view.z = Math.max(1, Math.min(3.4, view.z * Math.exp(z * 1.35 * dt))); moved = true; }
+      if (P.down(0) || P.down(2)) {
+        let b = [view.cx, view.cz], bd = 16;
+        for (const [a, q] of things(true)) { const l = Math.hypot(a - view.cx, q - view.cz); if (l < bd) { bd = l; b = [a, q]; } }
+        c.mark(b); moved = true;
+      }
+      if (P.down(3)) { c.mark(null); moved = true; }
+      if (P.down(1) || P.down(8) || P.down(9) || P.down(13)) { show(false); return; }
+      if (moved) whole();
+    },
+    step(dt) { at -= dt; if (at > 0) return; at = open ? .3 : .05; if (!photo) shoot(); if (open) whole(); else mini(); }
+  };
 }

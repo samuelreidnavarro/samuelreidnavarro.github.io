@@ -1,17 +1,18 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.full.js?v=133";
-import * as M from "./people.js?v=133";
-import * as D from "./models.js?v=133";
-import { keepers } from "./npc.js?v=133";
-import { tapper } from "./tap.js?v=133";
-import { by, both, kb, legend } from "./input.js?v=133";
-import { hints } from "./hints.js?v=133";
-import { menus } from "./menu.js?v=133";
-import { pair } from "./harvest/fingers.js?h=16";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, wallAt, wallFoot } from "./map.js?v=133";
-import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=133";
-import { WEB } from "./folk.js?v=133";
+import * as T from "./three.full.js?v=134";
+import * as M from "./people.js?v=134";
+import * as D from "./models.js?v=134";
+import { keepers } from "./npc.js?v=134";
+import { tapper } from "./tap.js?v=134";
+import { by, both, kb, legend } from "./input.js?v=134";
+import { pad as GP } from "./pad.js?v=134";
+import { hints } from "./hints.js?v=134";
+import { menus } from "./menu.js?v=134";
+import { pair } from "./harvest/fingers.js?h=17";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, wallAt, wallFoot } from "./map.js?v=134";
+import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=134";
+import { WEB } from "./folk.js?v=134";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -54,7 +55,7 @@ export function walker(c) {
   const T_ = tapper({ S, W, me, floor: (x, z) => floor(x, z), solid: (...a) => solid(...a), list: how => look(how), fire: n => { near = n; use(); }, hands: () => !!(hands() || box()), say, tags: $("tags") }), H_ = hints({ W, me, box: $("walk") }), PITCH = .88, LOW = .5, STEEP = 1.45; let tilt = PITCH; try { tilt = clamp(+localStorage.getItem("olival:tilt") || PITCH, LOW, STEEP); } catch (e) { /* not kept */ }
   /* how steeply you look down in the view from above, the same next time */
   const lean = v => { tilt = clamp(v, LOW, STEEP); try { localStorage.setItem("olival:tilt", tilt.toFixed(3)); } catch (e) { /* no room */ } };
-  const dress = () => { document.body.classList.toggle("taps", !!me.tap); document.body.classList.toggle("holds", !!me.hold); document.querySelector("#mapbox header b").textContent = `${by.touch ? "Tap" : "Click"} a place to ${me.tap ? "walk there" : "mark it"}`; };
+  const dress = () => { document.body.classList.toggle("taps", !!me.tap); document.body.classList.toggle("holds", !!me.hold); document.querySelector("#mapbox header b").textContent = by.pad ? `${GP.label("ls")} move · ${GP.label("a")} ${me.tap ? "walk there" : "mark"} · ${GP.label("lt")}/${GP.label("rt")} zoom` : `${by.touch ? "Tap" : "Click"} a place to ${me.tap ? "walk there" : "mark it"}`; };
   /* three ways to play. From above (me.tap, and me.hold with it) you keep the finger down to go that way, also in a vehicle, or tap a place to go there */
   const MODES = { hold: "From above", third: "Third person", first: "First person" }, way = () => me.tap ? "hold" : me.first ? "first" : "third", TOLD = {}, far = () => me.td || (W.w < W.h ? 38 : 28);
   /* from above north is up, but you can turn the view: two fingers, or the right mouse button. The button that appears then (or R) puts it back */
@@ -70,7 +71,7 @@ export function walker(c) {
   }
   /* João is a boy in the first part of the story */ const size = () => { const k = S.s.story && S.s.story.on ? .76 : 1; body.scale.setScalar(k); body.userData.size = k; };
   /* the mouse belongs to the camera in first and third person, as long as nothing is open that needs a pointer */
-  const wants = () => c.looks() || !!me.on && !me.paused && !me.sky && !me.tap && !by.touch && !document.body.matches(".sheeted, .joined, .phoning, .flying, .film") && $("scene").hidden && $("mapbox").hidden && !$("cloudbox");
+  const wants = () => c.looks() || !!me.on && !me.paused && !me.sky && !me.tap && !by.touch && !by.pad && !document.body.matches(".sheeted, .joined, .phoning, .flying, .film") && $("scene").hidden && $("mapbox").hidden && !$("cloudbox");
   const X_ = menus({ $, view: $("view"), wants, close: id => { if (id === "talk") bye(true); else c.shut(id); } }), free = () => X_.free();
   function eye(now) {
     const o = talk && !me.first && who(), at = o ? o.position : talk && !me.first && !me.ride ? me : null; /* at the mirror or on the phone you look at yourself */
@@ -95,7 +96,24 @@ export function walker(c) {
   function wall(x, z) { for (let pass = 0; pass < 2; pass++) { const g = floor(x, z); for (let i = 0; i < 8; i++) { const a = i * .7854, dx = Math.sin(a), dz = Math.cos(a); for (const l of [.38, .76, 1.1]) if (floor(x + dx * l, z + dz * l) - g > .75 + l * .3) { x -= dx * (1.18 - l) * .48; z -= dz * (1.18 - l) * .48; break; } } } return [x, z]; }
   /* how fast you walk or run without a load, for the harvest: the same legs */
   const pace = (run, dt) => { const r = run && !S.winded; if (r) S.tire(STAMINA.run * (S.owns("boots") ? .67 : 1) * dt); return (r ? RUN : PACE)[0] * fit(); };
-  const input = () => { let f = 0, s = 0; if (key.w || key.arrowup) f++; if (key.s || key.arrowdown) f--; if (key.d || key.arrowright) s++; if (key.a || key.arrowleft) s--; if (stick) { f = -stick.y; s = stick.x; } if (!f && !s && T_.held) return [T_.held.f, T_.held.s]; if (me.ride) { if (pedal.gas) f = Math.max(f, 1); if (pedal.brake) f = -1; s += pedal.right - pedal.left; } else if (!f && !s && T_.on) return T_.input(); return [f, s]; };
+  const input = () => {
+    let f = 0, s = 0; if (key.w || key.arrowup) f++; if (key.s || key.arrowdown) f--; if (key.d || key.arrowright) s++; if (key.a || key.arrowleft) s--;
+    if (stick) { f = -stick.y; s = stick.x; }
+    if (!f && !s && T_.held) return [T_.held.f, T_.held.s];
+    if (me.ride) {
+      if (pedal.gas) f = Math.max(f, 1); if (pedal.brake) f = -1; s += pedal.right - pedal.left;
+      if (GP.on) {
+        const trig = GP.rt - GP.lt;
+        if (Math.abs(trig) > .01) f = trig;
+        else if (!f && Math.abs(GP.ly) > .12) f = -GP.ly;
+        if (!s && Math.abs(GP.lx) > .01) s = GP.lx;
+      }
+    } else {
+      if (!f && !s && GP.on && Math.hypot(GP.lx, GP.ly) > .01) { f = -GP.ly; s = GP.lx; }
+      else if (!f && !s && T_.on) return T_.input();
+    }
+    return [f, s];
+  };
   /* a night in your bed makes you quick, a night outside less so, and no sleep at all makes you slow */
   const fit = () => { const q = S.lastNight; return q === "none" ? .82 : (q === "bed" ? 1.15 : 1) * (S.s.ate === S.day ? 1.06 : 1); };
   const late = () => S.hour > 19.5 || S.hour < 5.5;
@@ -105,7 +123,7 @@ export function walker(c) {
   function wallBy() { const x = me.x, u = (TER.z - (me.z - bend(x))) / TER.step - .855; if (x < TER.x0 - 2 || x > LANE - 4 || me.room) return null; const k = Math.ceil(u); if (k < -1 || k >= TER.n || (k - u) * TER.step > 1.75) return null; const z = wallAt(k, x, 0).z, top = floor(x, z - .7), low = floor(x, z + .3); return top - low > .8 && Math.abs(me.y - low) < 1.6 ? { k, top: top - wallFoot(k), low: low - wallFoot(k) } : null; }
   function takeHold(q) {
     if (count() || box()) { if (!me.toldHands) { me.toldHands = 1; say("You need both hands to climb. Put down what you carry first."); } return false; }
-    me.climb = { k: q.k, x: me.x, h0: clamp(me.y - wallFoot(q.k), q.low, q.top), top: q.top, t: 0, on: 0 }; me.v = me.vy = 0; me.grab = 0; me.bank = 0; shown = ""; nearAt = 0; c.step("stone", 2); S.tire(STAMINA.climb * (S.owns("boots") ? .67 : 1)); return true;
+    me.climb = { k: q.k, x: me.x, h0: clamp(me.y - wallFoot(q.k), q.low, q.top), top: q.top, t: 0, on: 0 }; me.v = me.vy = 0; me.grab = 0; me.bank = 0; shown = ""; nearAt = 0; c.step("stone", 2); GP.rumble(35, .28, .22); S.tire(STAMINA.climb * (S.owns("boots") ? .67 : 1)); return true;
   }
   const soft = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
   function climbing(dt) {
@@ -123,7 +141,7 @@ export function walker(c) {
   }
   function move(dt) {
     if (me.climb) return climbing(dt);
-    const [f, s] = input(), l = Math.hypot(f, s), ask = key.shift || (stick && stick.run) || (T_.on && T_.go.run && !T_.go.wall) || (T_.held && T_.held.run), n = count(), run = ask && !S.winded, want = talk || me.busy || l < .12 ? 0 : (run ? RUN : PACE)[n] * fit() * Math.min(1, l); me.v += (want - me.v) * Math.min(1, dt * 9); if (me.v < .05) me.v = 0;
+    const [f, s] = input(), l = Math.hypot(f, s), ask = key.shift || GP.held(7) || GP.held(10) || (stick && stick.run) || (T_.on && T_.go.run && !T_.go.wall) || (T_.held && T_.held.run), n = count(), run = ask && !S.winded, want = talk || me.busy || l < .12 ? 0 : (run ? RUN : PACE)[n] * fit() * Math.min(1, l); me.v += (want - me.v) * Math.min(1, dt * 9); if (me.v < .05) me.v = 0;
     pad.classList.toggle("sprint", !!stick && run && !!want); const x0 = me.x, z0 = me.z, y0 = floor(me.x, me.z);
     if (l > .12 && want) { const fx = -Math.sin(me.yaw), fz = -Math.cos(me.yaw), dir = Math.atan2(fx * f - fz * s, fz * f + fx * s), da = angle(dir - me.a); me.a += da * Math.min(1, dt * 11); me.bank = (me.bank || 0) + (clamp(da, -1, 1) * clamp((me.v - 3) / 5, 0, 1) - (me.bank || 0)) * Math.min(1, dt * 8); me.go = dir; }
     else me.bank = (me.bank || 0) * Math.exp(-dt * 10);
@@ -155,16 +173,16 @@ export function walker(c) {
     const far = Math.hypot(me.x - x0, me.z - z0), climb = far > .001 ? clamp((floor(me.x, me.z) - y0) / far, -.4, 1) : 0;
     if (run && want && far > .001) { S.tire(STAMINA.run * (S.owns("boots") ? .67 : 1) * (1 + .3 * n) * (1 + climb) * dt); if (S.winded) { play("no"); if (!me.toldTired) { me.toldTired = 1; say("You are out of breath. Walk or stand still for a moment."); } } }
     else if (!me.busy || me.busy.k !== "hack") S.recover(me.v > .3 ? (n > 2 ? 1 : 4) : 9, dt);
-    const g = floor(me.x, me.z); if (me.vy > 0 || me.y > g + .05) { me.vy -= 17 * dt; me.y = Math.max(g, me.y + me.vy * dt); if (me.y === g) { if (me.vy < -2.5) { c.step(me.room ? "wood" : "land", 7); me.land = clamp(-me.vy / 8.5, .25, 1); if (!me.room) { W.stepPrint(me.x, me.z, me.a, -1, "boot"); W.stepPrint(me.x, me.z, me.a, 1, "boot"); W.puff(me.x, me.y + .12, me.z, .26); } } me.vy = 0; } } else { me.vy = 0; me.y += (g - me.y) * Math.min(1, dt * 14); }
+    const g = floor(me.x, me.z); if (me.vy > 0 || me.y > g + .05) { me.vy -= 17 * dt; me.y = Math.max(g, me.y + me.vy * dt); if (me.y === g) { if (me.vy < -2.5) { c.step(me.room ? "wood" : "land", 7); GP.rumble(45, .32, .38); me.land = clamp(-me.vy / 8.5, .25, 1); if (!me.room) { W.stepPrint(me.x, me.z, me.a, -1, "boot"); W.stepPrint(me.x, me.z, me.a, 1, "boot"); W.puff(me.x, me.y + .12, me.z, .26); } } me.vy = 0; } } else { me.vy = 0; me.y += (g - me.y) * Math.min(1, dt * 14); }
     if (me.land > 0) me.land = Math.max(0, me.land - dt * 4.2);
   }
 
   /* ---- riding and driving ---- */
   function mount(r) {
     if (hands() || box()) return say(`Put the ${box() ? "bottles" : "buckets"} down first, or load them.`); const o = W.rides.get(r.id); if (!o) return; if (!r.free) r.free = { x: o.position.x, z: o.position.z, a: o.rotation.y, v: 0 }; S.takeRide(r.id); Object.assign(r.free, { v: 0, y: o.position.y }); me.ride = r.id; me.v = 0; me.still = 9; me.room = ""; play("drive"); shown = "";
-    letGo(); me.wheel = 0; me.halt = 0; if (!me.toldDrive) { me.toldDrive = 1; say(!by.touch ? "W to go, S to brake, A and D to turn, Space for the handbrake, E to get off." : me.hold ? "Hold your finger where you want to go. Further away is faster, just behind you is backward." : "Left and right on the left side, forward and backward on the right side."); }
+    letGo(); me.wheel = 0; me.halt = 0; if (!me.toldDrive) { me.toldDrive = 1; say(by.pad ? `${GP.label("rt")} to go, ${GP.label("lt")} to brake, ${GP.label("ls")} to steer, ${GP.label("a")} for the handbrake, ${GP.label("x")} to get off.` : !by.touch ? "W to go, S to brake, A and D to turn, Space for the handbrake, E to get off." : me.hold ? "Hold your finger where you want to go. Further away is faster, just behind you is backward." : "Left and right on the left side, forward and backward on the right side."); }
   }
-  const horn = () => { const r = ridden(); if (!r) return; play(r.kind === "donkey" ? "bray" : "horn"); if (r.kind === "donkey") r.brayAt = W.t; for (const w of S.s.workers) if (w.st === "nap" && Math.hypot(w.x - me.x, w.z - me.z) < 18) { S.wake(w.id); say(`${w.name} is awake again.`); } };
+  const horn = () => { const r = ridden(); if (!r) return; play(r.kind === "donkey" ? "bray" : "horn"); GP.rumble(r.kind === "donkey" ? 65 : 40, .25, .2); if (r.kind === "donkey") r.brayAt = W.t; for (const w of S.s.workers) if (w.st === "nap" && Math.hypot(w.x - me.x, w.z - me.z) < 18) { S.wake(w.id); say(`${w.name} is awake again.`); } };
   function getOff() {
     for (const f of handsOff) f(); me.wheel = 0;
     const r = ridden(); me.ride = 0; shown = ""; c.motor(); if (!r || !r.free) return; const f = r.free, w = r.kind === "donkey" ? 1.15 : 1.7; let best = null; for (const s of [1, -1]) { const x = f.x + Math.cos(f.a) * w * s, z = f.z - Math.sin(f.a) * w * s, [sx, sz] = solid(x, z), d = Math.hypot(sx - x, sz - z) + Math.abs(ground(x, z) - ground(f.x, f.z)); if (!best || d < best[2] - .3) best = [sx, sz, d]; } me.x = best[0]; me.z = best[1]; me.y = ground(me.x, me.z); me.a = f.a; me.v = 0; f.v = 0; S.parkRide(r); r.speed = 0;
@@ -176,7 +194,7 @@ export function walker(c) {
     me.wheel = me.wheel || 0; { const to = s * (r.kind === "donkey" ? 1 : 1 - .4 * clamp(Math.abs(f.v) / 30, 0, 1)), go = (Math.abs(to) < Math.abs(me.wheel) || to * me.wheel < 0 ? 7 : 3.6) * dt; me.wheel += clamp(to - me.wheel, -go, go); s = me.wheel; }
     /* backward: a moving car stops first, stands for a blink and then goes backwards */
     if (g < 0) { if (f.v > .3) me.halt = .15; else if (me.halt > 0) { me.halt -= dt; f.v = 0; g = 0; } } else me.halt = 0;
-    if (key[" "] && Math.abs(f.v) > .1) { f.v *= Math.pow(.04, dt); g = 0; }
+    if ((key[" "] || GP.held(0)) && Math.abs(f.v) > .1) { f.v *= Math.pow(.04, dt); g = 0; }
     const road = onRoad(f.x, f.z).d < 3.4, fx = Math.sin(f.a), fz = Math.cos(f.a), y0 = ground(f.x, f.z), hill = (ground(f.x + fx * 1.2, f.z + fz * 1.2) - y0) / 1.2, load = r.load / RIDE[r.kind].cap, max = top * (road ? 1 : rough) * (1 - .14 * load) * clamp(1 - hill * .55, .35, 1.12);
     const prevV = f.v;
     /* the old hatchback coughs and stops for a moment, then it starts again */
@@ -192,7 +210,7 @@ export function walker(c) {
       const w = Math.sign(f.v), dx = Math.sin(f.a), dz = Math.cos(f.a), n = r.kind === "donkey" ? .9 : 1.7, rad = r.kind === "donkey" ? .6 : 1.02;
       const step = ground(f.x + dx * w * n, f.z + dz * w * n) - y0;
       /* a terrace wall is too high for wheels, also where the ground before it helps */ const edge = Math.max(...[.3, .65, 1].map(q => Math.abs(ground(f.x + dx * w * n * q, f.z + dz * w * n * q) - ground(f.x + dx * w * (n * q - .45), f.z + dz * w * (n * q - .45)))));
-      if (step > n * .92 || step < -n * 1.05 || edge > .7) { if (Math.abs(f.v) > 5) play("whack"); f.v *= -.22; if (Math.abs(f.v) < .4) f.v = 0; }
+      if (step > n * .92 || step < -n * 1.05 || edge > .7) { if (Math.abs(f.v) > 5) { play("whack"); GP.rumble(85, .5, .65); } f.v *= -.22; if (Math.abs(f.v) < .4) f.v = 0; }
       const vx = f.x + dx * f.v * dt, vz = f.z + dz * f.v * dt;
       /* check both leading and trailing halves so long vehicles never clip corners */
       let [x, z] = solid(vx + dx * w * n * .5, vz + dz * w * n * .5, rad, .3); x -= dx * w * n * .5; z -= dz * w * n * .5;
@@ -201,7 +219,7 @@ export function walker(c) {
       if (push > .015) {
         /* slide smoothly along walls/guardrails on glancing hits, only brake hard on head-on impacts */
         const nx = px / push, nz = pz / push, headOn = Math.max(0, -(dx * w * nx + dz * w * nz));
-        if (headOn > .55 && push > .08 && Math.abs(f.v) > 5.5) play("whack");
+        if (headOn > .55 && push > .08 && Math.abs(f.v) > 5.5) { play("whack"); GP.rumble(85, .5, .65); }
         f.v *= Math.max(0, 1 - headOn * .65) * Math.pow(.45, dt * 3);
       }
       x = clamp(x, X0 + 4, X1 - 4); z = clamp(z, Z0 + 4, Z1 - 4);
@@ -396,17 +414,26 @@ export function walker(c) {
     /* the last option is always the way out and always lies at the bottom; everything is measured from the bottom, so a long answer never moves a button */
     const low = {}, last = talk.o.length - 1; talk.o.forEach((o, i) => { if (i < last) (low[o[3] || ""] = low[o[3] || ""] || []).push(i); });
     const btn = (i, cls = "") => { const o = talk.o[i]; return `<button data-t="${i}" class="${cls} ${o[4] || ""}" ${o[4] === "on" ? 'aria-pressed="true"' : ""} ${o[2] ? "disabled" : ""}>${i > 9 ? "" : `<kbd>${(i + 1) % 10}</kbd>`}<span>${o[0]}</span></button>`; }, row = (g, cls) => low[g] ? `<div class="${cls}">${low[g].map(i => btn(i)).join("")}</div>` : "";
-    el.classList.toggle("work", !!low.a); el.innerHTML = `<div class="top"><header>${known ? `<img class="pic" src="${face(P)}" alt="">` : ""}<div><b>${esc(k === "folk" ? "Somebody from the village" : P.name)}</b><span>${mine ? `${talk.call ? "On the phone. " : ""}<u id="tdo">${doing(w)}</u> ${w.kid ? "Your child" : `${eur(S.wage(w))} a day`}, ${moodWord(m)}${w.push > S.s.t ? ", hurrying" : ""}.` : k === "seek" ? `${FOLK[w.kind].name}, ${w.age}` : k === "kid" ? S.kidAge(w) + " years old" : talk.pic ? `WWOOFer, ${P.age}, from ${P.from}` : k === "npc" ? w.sub || K.sub(w.room) : k === "ride" ? RIDE[w.r.kind].name : ""}</span>${mine ? `<i class="bar ${m < .42 ? "out" : ""}"><u style="width:${m * 100}%"></u></i>` : ""}</div><button class="x" data-t="x" aria-label="Close">×</button></header><p>${esc(talk.txt)}</p>${low.a ? `${row("x", "opts")}</div><div class="fix">${row("c", "opts say")}<div class="jobs"><div class="jh"><h4>${k === "seek" ? S.why(w) || `Hire them. First job${FOLK[w.kind].fee ? ` <i>${eur(FOLK[w.kind].fee, 0)} to start</i>` : ""}` : "First job"}</h4>${low.h ? btn(low.h[0], "auto") : ""}</div>${row("a", "five")}<h4>Second job <i>${k === "seek" ? "once they work for you" : w.auto ? "not needed with Auto" : w.also ? `${by.touch ? "tap" : "press"} again for none` : "when the first is done"}</i></h4>${row("b", "five")}</div>` : `${row("", "opts")}</div><div class="fix">`}${btn(talk.o.length - 1, "leave").replace(/<kbd>.*?<.kbd>|(?=<span>)/, "<kbd>Q</kbd>")}</div>`; el.hidden = false; document.body.classList.add("talking"); talk.top = el.offsetTop; talk.left = getComputedStyle(el).transform === "none" ? el.offsetLeft : 0; if (seen !== talk.w) { seen = talk.w; el.firstChild.scrollTop = 0; }
+    el.classList.toggle("work", !!low.a); el.innerHTML = `<div class="top"><header>${known ? `<img class="pic" src="${face(P)}" alt="">` : ""}<div><b>${esc(k === "folk" ? "Somebody from the village" : P.name)}</b><span>${mine ? `${talk.call ? "On the phone. " : ""}<u id="tdo">${doing(w)}</u> ${w.kid ? "Your child" : `${eur(S.wage(w))} a day`}, ${moodWord(m)}${w.push > S.s.t ? ", hurrying" : ""}.` : k === "seek" ? `${FOLK[w.kind].name}, ${w.age}` : k === "kid" ? S.kidAge(w) + " years old" : talk.pic ? `WWOOFer, ${P.age}, from ${P.from}` : k === "npc" ? w.sub || K.sub(w.room) : k === "ride" ? RIDE[w.r.kind].name : ""}</span>${mine ? `<i class="bar ${m < .42 ? "out" : ""}"><u style="width:${m * 100}%"></u></i>` : ""}</div><button class="x" data-t="x" aria-label="Close">×</button></header><p>${esc(talk.txt)}</p>${low.a ? `${row("x", "opts")}</div><div class="fix">${row("c", "opts say")}<div class="jobs"><div class="jh"><h4>${k === "seek" ? S.why(w) || `Hire them. First job${FOLK[w.kind].fee ? ` <i>${eur(FOLK[w.kind].fee, 0)} to start</i>` : ""}` : "First job"}</h4>${low.h ? btn(low.h[0], "auto") : ""}</div>${row("a", "five")}<h4>Second job <i>${k === "seek" ? "once they work for you" : w.auto ? "not needed with Auto" : w.also ? `${by.touch ? "tap" : "press"} again for none` : "when the first is done"}</i></h4>${row("b", "five")}</div>` : `${row("", "opts")}</div><div class="fix">`}${btn(talk.o.length - 1, "leave").replace(/<kbd>.*?<.kbd>|(?=<span>)/, `<kbd>${by.pad ? GP.label("b") : "Q"}</kbd>`)}</div>`; el.hidden = false; document.body.classList.add("talking"); talk.top = el.offsetTop; talk.left = getComputedStyle(el).transform === "none" ? el.offsetLeft : 0; if (seen !== talk.w) { seen = talk.w; el.firstChild.scrollTop = 0; }
   }
   let seen = null; $("talk").addEventListener("click", e => { const b = e.target.closest("[data-t]"); if (!b) return; if (b.dataset.t === "x") bye(true); else choose(+b.dataset.t); });
 
   /* ---- buttons, keys and fingers ---- */
   function ui() {
-    if (!me.on || me.paused) return; const l = hands(), r = ridden(), quiet = talk || me.busy, txt = quiet ? "" : near ? near.txt : "", two = quiet ? "" : more ? more.txt : "", h = [way(), txt, two, l ? Math.round(l.kg) : box() ? -1 : 0, talk ? 1 : 0, me.told, me.ride, me.tap, by.touch].join("|"); if (h === shown) return; shown = h;
+    if (!me.on || me.paused) return; const l = hands(), r = ridden(), quiet = talk || me.busy, txt = quiet ? "" : near ? near.txt : "", two = quiet ? "" : more ? more.txt : "", h = [way(), txt, two, l ? Math.round(l.kg) : box() ? -1 : 0, talk ? 1 : 0, me.told, me.ride, me.tap, by.touch, by.pad, GP.style].join("|"); if (h === shown) return; shown = h;
     document.body.classList.toggle("driving", !!r);
     $("vw").textContent = MODES[way()];
-    $("wdo").innerHTML = `${me.ride && !quiet ? `<button class="btn quiet" data-w="horn">${kb("H")}${ridden() && ridden().kind === "donkey" ? "Hee-haw" : "Horn"}</button>` : ""}${txt ? `<button class="btn" data-w="use">${kb("E")}${esc(txt)}</button>` : ""}${two ? `<button class="btn quiet" data-w="more">${kb("F")}${esc(two)}</button>` : ""}${(l || box()) && !quiet ? `<button class="btn quiet" data-w="down">${kb("Q")}Put down ${!l ? "the bottles" : count() === 1 ? "the bucket" : count() + " buckets"}</button>` : ""}`; $("whelp").hidden = !!talk; $("whelp").innerHTML = legend(r ? [["W S", r.kind === "donkey" ? "go, back" : "drive, brake"], ["A D", "steer"], ["Space", "handbrake"], ["V", "view"]] : me.tap ? [["W A S D", "walk"], ["Shift", "run"], ["Right-drag", "turn"], ["Z X", "tilt"], ["Scroll", "zoom"], ["V", "view"]] : [["W A S D", "walk"], ["Shift", "run"], ["Space", "jump"], [locked ? "Mouse" : "Click", "look around"], ["V", "view"]]);
+    const kHorn = by.pad ? GP.label("lb") : "H", kUse = by.pad ? GP.label("x") : "E", kMore = by.pad ? GP.label("y") : "F", kDown = by.pad ? GP.label("b") : "Q";
+    $("wdo").innerHTML = `${me.ride && !quiet ? `<button class="btn quiet" data-w="horn">${kb(kHorn)}${ridden() && ridden().kind === "donkey" ? "Hee-haw" : "Horn"}</button>` : ""}${txt ? `<button class="btn" data-w="use">${kb(kUse)}${esc(txt)}</button>` : ""}${two ? `<button class="btn quiet" data-w="more">${kb(kMore)}${esc(two)}</button>` : ""}${(l || box()) && !quiet ? `<button class="btn quiet" data-w="down">${kb(kDown)}Put down ${!l ? "the bottles" : count() === 1 ? "the bucket" : count() + " buckets"}</button>` : ""}`; $("whelp").hidden = !!talk;
+    $("whelp").innerHTML = legend(by.pad
+      ? (r ? [[GP.label("rt"), r.kind === "donkey" ? "go" : "gas"], [GP.label("lt"), "brake"], [GP.label("ls"), "steer"], [GP.label("a"), "handbrake"], [GP.label("rb"), "view"]]
+        : me.tap ? [[GP.label("ls"), "walk"], [GP.label("rt"), "run"], [GP.label("rs"), "turn & tilt"], [`${GP.label("lt")} ${GP.label("lb")}`, "zoom"], [GP.label("rb"), "view"]]
+        : [[GP.label("ls"), "walk"], [GP.label("rt"), "run"], [GP.label("a"), "jump"], [GP.label("rs"), "look"], [GP.label("rb"), "view"]])
+      : (r ? [["W S", r.kind === "donkey" ? "go, back" : "drive, brake"], ["A D", "steer"], ["Space", "handbrake"], ["V", "view"]]
+        : me.tap ? [["W A S D", "walk"], ["Shift", "run"], ["Right-drag", "turn"], ["Z X", "tilt"], ["Scroll", "zoom"], ["V", "view"]]
+        : [["W A S D", "walk"], ["Shift", "run"], ["Space", "jump"], [locked ? "Mouse" : "Click", "look around"], ["V", "view"]]));
   }
+  addEventListener("byinput", () => { shown = ""; ui(); if (me.on) dress(); if (talk) draw(); });
   const press = k => { if (k === "use") use(); else if (k === "more") use(true); else if (k === "down") putDown(); else if (k === "horn") horn(); else if (k === "jump") jump(); };
   /* an iPhone sends no click for a second finger, so fingers act at once when they land, and the click that would follow is stopped */
   $("walk").addEventListener("pointerdown", e => { if (e.pointerType === "mouse") return; const b = e.target.closest("[data-w]"); if (!b) return; b.classList.add("on"); setTimeout(() => b.classList.remove("on"), 140); press(b.dataset.w); });
@@ -458,7 +485,29 @@ export function walker(c) {
       if (talk && me.aim !== undefined) { me.yaw += angle(me.aim - me.yaw) * Math.min(1, dt * 5); me.pitch += ((me.first ? .16 : me.room ? .3 : .14) - me.pitch) * Math.min(1, dt * 5); }
       T_.hold(me.hold && looking && !looking.spin && fingers.size === 1 && !talk && !me.busy && (looking.m > 10 || performance.now() - looking.at > 180) ? looking : null, ridden()); if (T_.held && !me.ride) H_.did(T_.held.run ? "run" : "walk", dt * 1.6); document.body.classList.toggle("turned", !!me.tap && !!me.turn);
       H_.step(dt, me.tap && !talk && !me.busy && !me.ride && !me.climb && !T_.held && !T_.on && !document.body.matches(".sheeted, .joined, .phoning, .flying, .telling, .film") && $("scene").hidden && $("card").hidden);
-      if (T_.on) T_.step(dt, talk || me.busy || me.ride || key.w || key.a || key.s || key.d || key.arrowup || key.arrowdown || key.arrowleft || key.arrowright); if (me.paused) return; /* arriving there started a game: the camera is no longer yours */
+      if (T_.on) T_.step(dt, talk || me.busy || me.ride || key.w || key.a || key.s || key.d || key.arrowup || key.arrowdown || key.arrowleft || key.arrowright || (GP.on && Math.hypot(GP.lx, GP.ly) > .15)); if (me.paused) return; /* arriving there started a game: the camera is no longer yours */
+      const freePlay = GP.on && !me.sky && !document.body.matches(".sheeted, .joined, .phoning, .flying, .film") && $("scene").hidden && $("mapbox").hidden && !$("cloudbox");
+      if (freePlay) {
+        if (talk || !$("card").hidden) { X_.pad(dt, GP); }
+        else {
+          if (!me.tap) { if (Math.hypot(GP.rx, GP.ry) > .01) turn(GP.rx * 640 * dt, GP.ry * 480 * dt); }
+          else {
+            if (Math.abs(GP.rx) > .01) { me.turn = angle((me.turn || 0) - GP.rx * 2.2 * dt); me.yaw = angle(me.yaw - GP.rx * 2.2 * dt); H_.did("turn", Math.abs(GP.rx) * dt * 2); }
+            if (Math.abs(GP.ry) > .01) { lean(tilt + GP.ry * 1.15 * dt); me.pitch = tilt; H_.did("tilt", Math.abs(GP.ry) * dt * 2); }
+            if (GP.down(11)) north();
+          }
+          if (!me.ride) {
+            const z = GP.lt - (GP.held(4) ? .85 : 0);
+            if (Math.abs(z) > .08) zoom(Math.exp(z * 1.35 * dt));
+          }
+          if (GP.down(2)) use();
+          else if (GP.down(3)) use(true);
+          else if (GP.down(0) && !me.ride) jump();
+          else if (GP.down(1)) { if (me.ride) horn(); else if ((hands() || box()) && !me.busy) putDown(); }
+          else if (GP.down(4) && me.ride) horn();
+          else if (GP.down(5) || GP.down(12)) { const l = Object.keys(MODES); mode(l[(l.indexOf(way()) + 1) % l.length]); }
+        }
+      }
       if (me.tap && !talk && (key.z || key.x)) { lean(tilt + ((key.x ? 1 : 0) - (key.z ? 1 : 0)) * dt * .7); H_.did("tilt", dt * 2); }
       if (me.tap && !talk && (!me.ride || me.hold) && !me.busy) { const k = Math.min(1, dt * 4); me.yaw = angle(me.yaw + angle((me.turn || 0) - me.yaw) * k); me.pitch += (tilt - me.pitch) * k; } else if (me.tap && me.ride) me.pitch += (.26 - me.pitch) * Math.min(1, dt * 4);
       if (me.ride) drive(dt); else { me.ra = undefined; move(dt); me.room = inRoom(); }

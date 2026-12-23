@@ -1,25 +1,26 @@
 /* Olival: the clock, the fingers and the panels. The farm is in sim.js, the picture in world.js. */
-import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, SHAKERS, STAMINA, BOT } from "./sim.js?v=133";
-import { World } from "./world.js?v=133"; import { seedOf } from "./grove.js?v=133";
-import { TER, PLACE, STOP, VIL, level, slot, height, riverAt, inCity, inWest, along, onRoad, LANE, LAND, newLand } from "./map.js?v=133";
-import { U } from "./bigtree.js?v=133";
-import * as M from "./people.js?v=133";
-import { donkey } from "./donkey.js?v=133";
-import * as D from "./models.js?v=133";
-import * as T from "./three.full.js?v=133";
-import { walker, moodWord } from "./walk.js?v=133";
-import { chart, NAMES } from "./chart.js?v=133";
-import { music } from "./music.js?v=133";
-import { by, both, kb } from "./input.js?v=133";
-import { phone } from "./phone.js?v=133";
-import { report } from "./report.js?v=133";
-import { sky } from "./sky.js?v=133";
-import { selling } from "./games.js?v=133";
-import { pressing } from "./lagar.js?v=133";
+import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, SHAKERS, STAMINA, BOT } from "./sim.js?v=134";
+import { World } from "./world.js?v=134"; import { seedOf } from "./grove.js?v=134";
+import { TER, PLACE, STOP, VIL, level, slot, height, riverAt, inCity, inWest, along, onRoad, LANE, LAND, newLand } from "./map.js?v=134";
+import { U } from "./bigtree.js?v=134";
+import * as M from "./people.js?v=134";
+import { donkey } from "./donkey.js?v=134";
+import * as D from "./models.js?v=134";
+import * as T from "./three.full.js?v=134";
+import { walker, moodWord } from "./walk.js?v=134";
+import { chart, NAMES } from "./chart.js?v=134";
+import { music } from "./music.js?v=134";
+import { by, both, kb, legend } from "./input.js?v=134";
+import { pad } from "./pad.js?v=134";
+import { phone } from "./phone.js?v=134";
+import { report } from "./report.js?v=134";
+import { sky } from "./sky.js?v=134";
+import { selling } from "./games.js?v=134";
+import { pressing } from "./lagar.js?v=134";
 
-import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=133";
+import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=134";
 
-import * as cloud from "./cloud.js?v=133";
+import * as cloud from "./cloud.js?v=134";
 /* two farms: the free one, and the story of João Ribeiro */ const FARM = slotNow();
 const $ = id => document.getElementById(id), KEY = holdOf(FARM), eur = (x, d) => { const a = Math.abs(x), n = d === undefined ? (a < 100 ? 2 : 0) : d; return (x < 0 ? "−" : "") + "€" + a.toLocaleString("en", { minimumFractionDigits: n, maximumFractionDigits: n }); }, kg = x => Math.round(x) + " kg", li = x => (x < 10 ? x.toFixed(1) : Math.round(x)) + " L", pc = x => Math.round(x * 100) + "%", esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
 await cloud.begin(); /* with a code the farm may come from another device */
@@ -69,7 +70,7 @@ function slInfo(k) {
     case "spray": return [v ? v + "%" : "none", v === 0 ? (s.label ? "Organic certificate: every bottle sells for 15% more." : `Organic certificate comes back after ${6 - s.clean} more days without spray.`) + ` A tree ripens in ${(1 / S.ripening()).toFixed(1)} days. Soil ${pc(s.soil)}.` : `A tree ripens in ${(1 / S.ripening()).toFixed(1)} days instead of ${((1 + .008 * v) / S.ripening()).toFixed(1)}. Acidity goes up by about ${(S.acid(S.quality(.9, .3)) - S.acid(S.quality(.9, .3) + .0032 * v)).toFixed(1)} points${s.label ? ", and tonight you lose the organic certificate" : ", no organic certificate"}. Soil ${pc(s.soil)}, ${v > 35 ? "getting worse" : "slowly recovering"}.`];
   } return ["", ""];
 }
-const deg = () => `${Math.round(walk.tilt * 180 / Math.PI)}°`; const sl = (k, n) => { const i = slInfo(k); return slide(k, n, i[0], i[1]); }, act = (a, txt, dis = false, c = "") => `<button class="btn ${c}" data-a="${a}" ${dis ? "disabled" : ""}>${a === "stopjoin" ? kb("Esc") : ""}${txt}</button>`;
+const deg = () => `${Math.round(walk.tilt * 180 / Math.PI)}°`; const sl = (k, n) => { const i = slInfo(k); return slide(k, n, i[0], i[1]); }, act = (a, txt, dis = false, c = "") => `<button class="btn ${c}" data-a="${a}" ${dis ? "disabled" : ""}>${a === "stopjoin" ? kb(by.pad ? pad.label("b") : "Esc") : ""}${txt}</button>`;
 const PANEL = {
   farm: () => view.overview(bookDay),
   run() {
@@ -77,7 +78,7 @@ const PANEL = {
     return h + `<h3>Selling</h3>${sl("price", "Price of a bottle on the square")}<p class="q">Share of the oil that goes to each:</p>${sl("market", "The square")}${sl("super", "Supermarket")}${sl("city", "City")}`;
   },
   look() {
-    return `<h3>Farm</h3>${act("newgame", "New game")}<div class="seg">${[["story", "Story"], ["free", "Free farm"]].map(([id, n]) => `<button data-a="farm:${id}" class="${FARM === id ? "on" : ""}">${n}</button>`).join("")}</div><p class="q">${FARM === "story" ? "You play the story of João Ribeiro. The free farm is another farm without a story." : "This is your farm without a story. The story of João Ribeiro has a farm of its own."} Both are saved.</p>${story && story.on ? act("skiptale", "Skip the childhood", false, "quiet") : `<h3>Valley</h3>${act("valley:new", "Move this farm to a new valley", false, "quiet")}${LAND ? act("valley:0", "Move it to the first valley", false, "quiet") : ""}<p class="q">Every new farm gets a valley of its own. If you move this one, your trees, people, vehicles and money come along.</p>`}${cloud.page(act)}<h3>How you play</h3><div class="seg">${Object.entries(walk.MODES).map(([id, n]) => `<button data-a="control:${id}" class="${walk.way === id ? "on" : ""}">${n}</button>`).join("")}</div><p class="q">${walk.me.tap ? "Keep your finger or the mouse button down and you go that way: near you walk, further away you run. Or tap a place to walk there, tap twice to run. Tap somebody or something to go there and use it. A vehicle drives towards your finger, and backward when you hold just behind it." : by.touch ? "Walk with the stick and look around with your finger." : "Walk with W A S D and look around with the mouse."}${walk.me.tap ? " Pinch or scroll to come closer. Turn two fingers, or drag with the right mouse button, to turn the camera left and right, and up and down to tilt it (or hold Z or X). On the map, tap a place to walk all the way." : ""} You can also change this by tapping your money at the top.</p>${walk.me.tap ? `<label class="sl"><span>Camera angle<b id="tiltis">${deg()}</b></span><input type="range" id="tilt" min="29" max="83" step="1" value="${parseInt(deg())}"></label>` : ""}<p class="q"><a href="index.html">Samuel Reid Navarro</a></p>`;
+    return `<h3>Farm</h3>${act("newgame", "New game")}<div class="seg">${[["story", "Story"], ["free", "Free farm"]].map(([id, n]) => `<button data-a="farm:${id}" class="${FARM === id ? "on" : ""}">${n}</button>`).join("")}</div><p class="q">${FARM === "story" ? "You play the story of João Ribeiro. The free farm is another farm without a story." : "This is your farm without a story. The story of João Ribeiro has a farm of its own."} Both are saved.</p>${story && story.on ? act("skiptale", "Skip the childhood", false, "quiet") : `<h3>Valley</h3>${act("valley:new", "Move this farm to a new valley", false, "quiet")}${LAND ? act("valley:0", "Move it to the first valley", false, "quiet") : ""}<p class="q">Every new farm gets a valley of its own. If you move this one, your trees, people, vehicles and money come along.</p>`}${cloud.page(act)}<h3>How you play</h3><div class="seg">${Object.entries(walk.MODES).map(([id, n]) => `<button data-a="control:${id}" class="${walk.way === id ? "on" : ""}">${n}</button>`).join("")}</div><p class="q">${by.pad ? `Bluetooth controller active (${pad.name}): ${pad.label("ls")} moves, ${pad.label("rs")} looks and tilts, ${pad.label("x")} uses, ${pad.label("y")} loads/inspects, ${pad.label("a")} jumps/handbrakes, ${pad.label("rt")}/${pad.label("lt")} drives or runs, ${pad.label("rb")} changes view, ${pad.label("start")} opens the notebook and ${pad.label("back")} opens the map.` : walk.me.tap ? "Keep your finger or the mouse button down and you go that way: near you walk, further away you run. Or tap a place to walk there, tap twice to run. Tap somebody or something to go there and use it. A vehicle drives towards your finger, and backward when you hold just behind it." : by.touch ? "Walk with the stick and look around with your finger." : "Walk with W A S D and look around with the mouse. Bluetooth controllers are also supported."}${!by.pad && walk.me.tap ? " Pinch or scroll to come closer. Turn two fingers, or drag with the right mouse button, to turn the camera left and right, and up and down to tilt it (or hold Z or X). On the map, tap a place to walk all the way." : ""} You can also change this by tapping your money at the top.</p>${walk.me.tap ? `<label class="sl"><span>Camera angle<b id="tiltis">${deg()}</b></span><input type="range" id="tilt" min="29" max="83" step="1" value="${parseInt(deg())}"></label>` : ""}<p class="q"><a href="index.html">Samuel Reid Navarro</a></p>`;
   },
   people() {
     const s = S.s, b = S.beds(), f = S.family(); let h = `<p class="q">${s.workers.length} people, ${eur(s.workers.reduce((a, w) => a + S.wage(w), 0), 0)} a day. ${b[0]} of ${b[1]} beds for WWOOFers are taken.${s.coming.length ? ` On the way: ${s.coming.map(p => `${esc(p.name)} from ${esc(p.from)}`).join(", ")}.` : ""}</p>`;
@@ -158,15 +159,15 @@ const stick = D.longpole(), comb = D.shaker(); stick.visible = comb.visible = fa
 const game = body => ({ S, W, $, el: $("join"), play, eur, say, float, body, btn: (a, txt, c = "") => act(a, txt, false, c) });
 const best = () => { const e = me ? me.position : { x: 0, z: 0 }; return Object.values(S.s.trees).filter(t => !t.by && (t.kg > 6 && t.r > .3 || t.spread) && t.age > .35).sort((a, b) => { const d = t => { const q = slot(t.i); return Math.hypot(q.x - e.x, q.z - e.z) - t.kg * t.r * .2; }; return d(a) - d(b); })[0]; };
 /* picking (harvest/): it happens at the tree itself, in the middle of the valley, and everything else goes on meanwhile */
-const css = new Promise(ok => { const l = document.createElement("link"); l.id = "hvcss"; l.rel = "stylesheet"; l.href = "olival/harvest/harvest.css?h=16"; l.onload = l.onerror = ok; document.head.append(l); });
+const css = new Promise(ok => { const l = document.createElement("link"); l.id = "hvcss"; l.rel = "stylesheet"; l.href = "olival/harvest/harvest.css?h=17"; l.onload = l.onerror = ok; document.head.append(l); });
 let inside = null, owed = false; /* the signs of the farm stay while you pick. Whoever uses one of them simply stops picking */ document.getElementById("game").addEventListener("pointerdown", e => { if (inside && e.target.closest(".topbar, #side, #map")) inside.leave(); }, true); document.querySelector(".site-icon").addEventListener("pointerdown", () => { if (inside) inside.leave(); }, true);
  const STILL = location.hostname === "localhost" && location.hash === "#still";
 let seen = null; async function pick1(t) {
   t.by = -1; join = { k: "own", phase: "own", speed, step(dt) { if (inside) inside.tick(dt); }, draw() { }, end() { }, down() { }, move() { }, up() { } }; pickOut(null); if (open) tab(""); const s = S.s, tale = !!(story && story.on);
   const finish = r => { inside = null; document.body.classList.remove("picking"); W.ease(.35); t.by = 0; t.kg = r.left; t.net = r.net; t.spread = r.spread ? 1 : 0; if (t.kg + t.net < 1.5) { t.kg = t.net = t.r = t.spread = 0; } if (t.spread) { t.lie = r.lie; t.lay = ++s.uid; /* only the last few keep every olive in its place, the farm must stay small enough to save */ Object.values(s.trees).filter(q => q.lie).sort((a, b) => b.lay - a.lay).slice(4).forEach(q => delete q.lie); } else delete t.lie; if (r.kg > .3) { S.leave(t.i, r.kg); s.tidy = (s.tidy === undefined ? .6 : s.tidy) + (r.clean - (s.tidy === undefined ? .6 : s.tidy)) * Math.min(.7, r.kg / 45); for (const g of ["pick", "carry"]) S.cheer(g, r.kg / KG); } if (r.kg > .5) { s.mine.beat = 1; say(`${Math.round(r.kg)} kg stand in buckets under the tree. Now they have to go up to the farmyard.`); } speed = join.speed || 1; join = null; W.dirty = true; W.beat = 0; last = performance.now(); ui(true); save(); if (owed) { owed = false; snd.onback(); } };
   let G = null, l = null; try {
-    await css; const { harvest } = await import("./harvest/harvest.js?h=16"), view_ = { tilt: walk.tilt, turn: walk.me.turn || 0, d: walk.far() }; seen = null; G = W.invite(t.i, walk.me, me); G.host.pace = walk.pace;
-    G.api = await harvest({ host: G.host, seed: seedOf(W.slots[t.i].v), kg: t.kg, net: t.net || 0, lie: t.lie, olives: t.lie ? t.lie.n : Math.max(400, Math.round((tale ? 1500 : 3200) * Math.min(1, (t.kg + (t.net || 0)) / KG))), tale, body: me, pose: M.pose, poses: M, view: walk.way, look: view_, shaker: S.shaker(), price: s.combs || tale ? "" : eur(SHAKERS[0].price, 0), acid: c => S.acid(S.quality(t.r, .4, c)), onView: v => { seen = v; }, onLeave: q => { l = q; if (q.kg > .3) q.stay = []; me.userData.left = [q.x + W.slots[t.i].x, q.z + W.slots[t.i].z]; me.userData.look = q.view === "hold" ? [view_.turn, view_.tilt] : [q.yaw, -q.pitch]; }, still: STILL,
+    await css; const { harvest } = await import("./harvest/harvest.js?h=17"), view_ = { tilt: walk.tilt, turn: walk.me.turn || 0, d: walk.far() }; seen = null; G = W.invite(t.i, walk.me, me); G.host.pace = walk.pace;
+    G.api = await harvest({ host: G.host, pad, seed: seedOf(W.slots[t.i].v), kg: t.kg, net: t.net || 0, lie: t.lie, olives: t.lie ? t.lie.n : Math.max(400, Math.round((tale ? 1500 : 3200) * Math.min(1, (t.kg + (t.net || 0)) / KG))), tale, body: me, pose: M.pose, poses: M, view: walk.way, look: view_, shaker: S.shaker(), price: s.combs || tale ? "" : eur(SHAKERS[0].price, 0), acid: c => S.acid(S.quality(t.r, .4, c)), onView: v => { seen = v; }, onLeave: q => { l = q; if (q.kg > .3) q.stay = []; me.userData.left = [q.x + W.slots[t.i].x, q.z + W.slots[t.i].z]; me.userData.look = q.view === "hold" ? [view_.turn, view_.tilt] : [q.yaw, -q.pitch]; }, still: STILL,
       onDone: r => { W.farewell(G, l, me, r.spread); finish(r); if (seen && seen !== walk.way) walk.mode(seen); if (walk.me.tap) { walk.lean(view_.tilt); walk.me.turn = Math.abs(Math.sin(view_.turn / 2)) < .1 ? 0 : view_.turn; } else if (l) walk.adopt(l.fingers || []); } });
     me.userData.bones[2].scale.setScalar(me.userData.head || 1); inside = G.api; { const f = walk.fingers; walk.clear(); document.body.classList.add("picking"); inside.adopt(f); } W.ease(.35);
   }
@@ -357,6 +358,83 @@ const held = {}; addEventListener("keydown", e => {
 addEventListener("keyup", e => { above.key(e, false); walk.key(e, false); if (/^[ e]$/i.test(e.key) && join && join.up) join.up(); delete held[e.key.toLowerCase()]; }); addEventListener("blur", () => { for (const k in held) delete held[k]; if (join && join.k === "press") join.up(); walk.clear(); above.clear(); });
 function keys(dt) { if (!join || join.k !== "tree") return; const x = (held.arrowleft || held.a ? 1 : 0) - (held.arrowright || held.d ? 1 : 0), y = (held.arrowup || held.w ? 1 : 0) - (held.arrowdown || held.s ? 1 : 0); if (x || y) spin(x * 420 * dt, y * 300 * dt); }
 
+/* ---- Bluetooth controller bindings for global menus, map, drone, press, market and story ---- */
+function padBadges() {
+  const k = (id, key, pkey) => { const e = $(id); const q = e && e.querySelector("kbd"); if (q) q.textContent = by.pad ? pkey : key; };
+  if ($("mk")) $("mk").textContent = by.pad ? pad.label("back") : "M";
+  k("rb", "R", pad.label("r3")); k("sb", "G", "→"); k("pb", "T", "←"); k("nb", "N", pad.label("start")); k("vb", "V", pad.label("rb"));
+  const fl = $("fly");
+  if (fl) {
+    const lg = fl.querySelector(".legend"), bk = fl.querySelector(".btn kbd");
+    if (lg) lg.innerHTML = legend(by.pad ? [[pad.label("ls"), "move"], [pad.label("rs"), "turn"], [`${pad.label("lt")} ${pad.label("rt")}`, "zoom"], [pad.label("a"), "inspect"]] : [["W A S D", "move"], ["Q E", "turn"], ["Scroll", "zoom"]]);
+    if (bk) bk.textContent = by.pad ? pad.label("b") : "Esc";
+  }
+}
+addEventListener("byinput", padBadges);
+pad.onChange((ok, name) => { padBadges(); say(ok ? `Controller connected: ${name}` : `Controller disconnected`); });
+let padPress = false;
+function padStep(dt) {
+  pad.poll(dt);
+  if (!pad.on) { if (padPress && join && join.up) join.up(); padPress = false; return; }
+  if (!$("again").hidden) { if (pad.anyDown()) $("again").click(); return; }
+  if (resting) return;
+  if (story && story.scene) {
+    const sk = $("skipfilm");
+    if (sk && !sk.hidden && (pad.down(9) || pad.down(1))) { sk.click(); return; }
+    if (!$("scene").hidden) walk.menu.pad(dt, pad);
+    return;
+  }
+  if ($("cloudbox")) { walk.menu.pad(dt, pad); return; }
+  if (map.open) { map.pad(dt, pad); return; }
+  if (join) {
+    if (join.k === "own") return; /* handled inside harvest.js */
+    if (join.k === "press") {
+      if (join.phase === "done") {
+        if (pad.down(0) || pad.down(2)) { const b = $("join").querySelector('[data-a="pressmore"], [data-a="stopjoin"]'); if (b) b.click(); }
+        else if (pad.down(1) || pad.down(9)) endJoin();
+        return;
+      }
+      if (pad.down(1) || pad.down(9)) { if (padPress) { join.up(); padPress = false; } endJoin(); return; }
+      const down = pad.down(0) || pad.down(2) || pad.down(7), hold = pad.held(0) || pad.held(2) || pad.held(7);
+      if (down) { join.down(); padPress = true; }
+      else if (padPress && !hold) { join.up(); padPress = false; }
+      return;
+    }
+    if (join.k === "market") {
+      if (join.phase === "done") {
+        if (pad.down(0) || pad.down(2)) { const b = $("join").querySelector('[data-a="again"], [data-a="stopjoin"]'); if (b) b.click(); }
+        else if (pad.down(1) || pad.down(9)) endJoin();
+        return;
+      }
+      if (pad.down(1) || pad.down(9)) return endJoin();
+      if (join.cur) {
+        const bs = $("join").querySelectorAll(".hag button");
+        const pickBtn = i => { if (bs[i] && !bs[i].disabled) { bs[i].click(); pad.rumble(25, .2, .15); } };
+        if (pad.down(0)) pickBtn(0); else if (pad.down(2)) pickBtn(1); else if (pad.down(3)) pickBtn(2); else if (pad.down(4) || pad.down(5)) pickBtn(3);
+      } else if (pad.down(0) || pad.down(2)) { if (join.callAny) join.callAny(); }
+      return;
+    }
+    if (join.k === "tree") {
+      if (Math.hypot(pad.lx, pad.ly) > .01) spin(-pad.lx * 420 * dt, -pad.ly * 300 * dt);
+      if (pad.down(0) || pad.down(2) || pad.down(7)) hit(...(join.xy || [W.w / 2, W.h / 2]));
+      if (pad.down(1) || pad.down(9)) endJoin();
+    }
+    return;
+  }
+  if (open || cell.open) { walk.menu.pad(dt, pad); return; }
+  if (above.on) {
+    if (!$("card").hidden) walk.menu.pad(dt, pad);
+    else above.pad(dt, pad);
+    return;
+  }
+  if (!walk.talk && $("card").hidden) {
+    if (pad.down(9)) tab("farm");
+    else if (pad.down(8) || pad.down(13)) map.show(true);
+    else if (pad.down(14) && S.s.phone) cell.show(true);
+    else if (pad.down(15)) { if (S.s.sky) above.show(true); else tab("farm"); }
+  }
+}
+
 /* ---- the small signs over places, and the olive pop-up over the tree in front of you ---- */
 const tags = {}; function tag(id, x, y, z, h, far = 200, a) { let n = tags[id]; if (!n) { n = tags[id] = document.createElement("button"); n.className = id === "home" ? "tag home" : "tag"; n.tabIndex = -1; n.onclick = e => { e.stopPropagation(); if (n.act) { walk.free(); n.act(); } }; $("tags").append(n); n.h = ""; } n.act = a; n.seen = tick; const p = W.look.d < far && !join && (!W.eye || id === "home" || Math.hypot(x - W.eye.x, z - W.eye.z) < (far < 60 ? 55 : 170)) ? W.screen(x, y, z) : null; if (!p || p[0] < -60 || p[0] > W.w + 60 || p[1] < 40 || p[1] > W.h) { n.style.display = "none"; return; } n.style.display = ""; n.style.transform = `translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px) translate(-50%,-100%)`; if (n.h !== h) { n.innerHTML = h; n.h = h; } }
 let treePop = null, treePopId = -1;
@@ -446,5 +524,5 @@ const CHURCH = [VIL[0] + 73, VIL[1] - 23]; let airAt = 0, milling = 0; function 
     if (best && !(story && story.scene > 1)) { const [k, v, p] = best, g = (1 - bd / 48) / (1 + bd * bd / 150) * .8 * (r ? .35 : 1); snd.traffic({ truck: "tractor", jeep: "pickup", sport: "pickup", banger: "ape" }[k] || k, Math.min(.9, v), v > .02 ? .35 : 0, g, (( p.x - x) * Math.cos(m.yaw) - (p.z - z) * Math.sin(m.yaw)) / Math.max(1, bd) * .8); } else snd.traffic();
   } catch (e) { /* silent */ }
 }
-function step(dt) { played += dt; cloud.played(dt); air(dt); if (join) joining(dt); walk.step(dt); above.step(dt); story.step(dt); keys(dt); const night = join || walk.ride || walk.talk ? 1 : S.hour > 21.5 || S.hour < 5.8 ? 4 : 1; if (speed && !resting) S.step(dt * speed * night); W.frameAt(dt, speed); signs(); stamina(dt); if (!join || inside) map.step(dt); W.most = story.on ? 1500 : 3200; uiAt -= dt; if (uiAt < 0) { uiAt = .25; ui(); cell.step(); $("sb").hidden = !S.s.sky; } saveAt += dt; if (saveAt > 15) { saveAt = 0; save(); } }
-walk.start(); await W.ready(); await loaded(.92); step(1 / 60); await loaded(1); if (location.hostname === "localhost") window.OLT = { story, walk, S, W, TABS, cell, above, step, ACT, tab, pickOut, hit, point, map, rest, goalAt, get join() { return join; }, get resting() { return resting; }, photo }; ui(true); if (!(location.hostname === "localhost" && location.hash === "#still")) requestAnimationFrame(frame); document.body.classList.add("ready"); last = performance.now(); { const l = $("loading"); if (l) { l.classList.add("gone"); setTimeout(() => l.remove(), 600); } } story.hello(had && !localStorage.getItem("olival:slot"));
+function step(dt) { played += dt; padStep(dt); cloud.played(dt); air(dt); if (join) joining(dt); walk.step(dt); above.step(dt); story.step(dt); keys(dt); const night = join || walk.ride || walk.talk ? 1 : S.hour > 21.5 || S.hour < 5.8 ? 4 : 1; if (speed && !resting) S.step(dt * speed * night); W.frameAt(dt, speed); signs(); stamina(dt); if (!join || inside) map.step(dt); W.most = story.on ? 1500 : 3200; uiAt -= dt; if (uiAt < 0) { uiAt = .25; ui(); cell.step(); $("sb").hidden = !S.s.sky; } saveAt += dt; if (saveAt > 15) { saveAt = 0; save(); } }
+walk.start(); await W.ready(); await loaded(.92); step(1 / 60); await loaded(1); if (location.hostname === "localhost") window.OLT = { story, walk, S, W, TABS, cell, above, step, ACT, tab, pickOut, hit, point, map, rest, goalAt, pad, get join() { return join; }, get resting() { return resting; }, photo }; ui(true); if (!(location.hostname === "localhost" && location.hash === "#still")) requestAnimationFrame(frame); document.body.classList.add("ready"); last = performance.now(); { const l = $("loading"); if (l) { l.classList.add("gone"); setTimeout(() => l.remove(), 600); } } story.hello(had && !localStorage.getItem("olival:slot"));

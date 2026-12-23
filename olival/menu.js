@@ -1,6 +1,6 @@
-/* Olival: menus with the keyboard, and the mouse that belongs to the camera.
-   In first and third person the mouse stays captured while you talk to somebody or stand at your bed: arrows or W A S D choose, E or Enter
-   takes it, Q goes back, and moving the mouse shows a pointer of our own. The notebook and the phone let the mouse go and take it back when they close. */
+/* Olival: menus with the keyboard or controller, and the mouse that belongs to the camera.
+   In first and third person the mouse stays captured while you talk to somebody or stand at your bed: arrows, W A S D or a controller choose,
+   E/Enter/A takes it, Q/B goes back, and moving the mouse shows a pointer of our own. The notebook and the phone let the mouse go and take it back when they close. */
 const MOVE = { arrowup: [0, -1], w: [0, -1], arrowdown: [0, 1], s: [0, 1], arrowleft: [-1, 0], a: [-1, 0], arrowright: [1, 0], d: [1, 0] };
 export function menus({ $, view, wants, close }) {
   let box = null, at = 0, since = 0, sel = null, own = false, had = false, was = true, tried = 0, x = 0, y = 0, dot = null; const down = new Set();
@@ -9,7 +9,7 @@ export function menus({ $, view, wants, close }) {
   const mark = (l, i) => { at = Math.max(0, Math.min(l.length - 1, i)); if (sel !== l[at]) { if (sel) sel.classList.remove("sel"); sel = l[at] || null; if (sel) sel.classList.add("sel"); } };
   /* the menu that is open now. What is drawn again keeps its place in the list */
   function look() {
-    const b = ["talk", "phone", "sheet", "card"].map($).find(e => e && !e.hidden) || null;
+    const b = ["cloudbox", "scene", "talk", "phone", "sheet", "card"].map($).find(e => e && !e.hidden) || null;
     if (b !== box) { if (sel) sel.classList.remove("sel"); sel = null; box = b; since = performance.now(); down.clear(); point(false); if (b) { const l = list(), on = l.findIndex(e => e.classList.contains("on")); mark(l, b.id === "talk" && on > 0 ? on : 0); } }
     else if (b && (!sel || !sel.isConnected || sel.disabled)) mark(list(), at);
     return b;
@@ -22,6 +22,15 @@ export function menus({ $, view, wants, close }) {
   }
   function change(e, d) { if (e.tagName === "SELECT") { const i = e.selectedIndex + d; if (i < 0 || i >= e.options.length) return; e.selectedIndex = i; } else if (d > 0) e.stepUp(); else e.stepDown(); for (const n of ["input", "change"]) e.dispatchEvent(new Event(n, { bubbles: true })); }
   function take() { if (performance.now() - since < 250) return; if (sel && sel.tagName === "BUTTON") sel.click(); }
+  function stepTab(d) {
+    if (!box) return false;
+    const tabs = box.id === "sheet" ? [...box.querySelectorAll("header .seg button")] : box.id === "phone" ? [...box.querySelectorAll("nav button")] : [];
+    if (tabs.length < 2) return false;
+    const i = tabs.findIndex(b => b.classList.contains("on"));
+    const next = tabs[((i < 0 ? 0 : i) + d + tabs.length) % tabs.length];
+    if (next) { next.click(); return true; }
+    return false;
+  }
   function point(on) { if (!dot) { if (!on) return; dot = document.createElement("div"); dot.id = "pointer"; dot.innerHTML = '<svg viewBox="0 0 20 26" width="20" height="26"><path d="M2 1.500v19l5-4.500 3.200 7.500 3.300-1.400-3.200-7.300H17z" fill="#fff" stroke="#2b2420" stroke-width="1.600" stroke-linejoin="round"/></svg>'; $("game").append(dot); } dot.hidden = !on; }
   /* asking for the mouse can be refused without a key or a click just before it, so the next key asks again */
   function grab() { if (document.pointerLockElement || !view.requestPointerLock || performance.now() - tried < 300) return; tried = performance.now(); try { const p = view.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* dragging works too */ } }
@@ -35,10 +44,36 @@ export function menus({ $, view, wants, close }) {
   return {
     /* true: this key was for the menu */
     key(e) {
-      if (!look()) return false; const k = e.key.toLowerCase(), card = box.id === "card"; if (e.repeat && !down.has(k)) return !card && !!MOVE[k];
+      if (!look() || box.id === "scene" || box.id === "cloudbox") return false; const k = e.key.toLowerCase(), card = box.id === "card"; if (e.repeat && !down.has(k)) return !card && !!MOVE[k];
       if (MOVE[k] && !(card && k.length === 1)) { down.add(k); if (MOVE[k][0] && sel && (sel.type === "range" || sel.tagName === "SELECT")) change(sel, MOVE[k][0]); else go(MOVE[k]); return true; }
       if (e.repeat) return false; if (k === "enter" || k === "e" || k === " " && !card) { if (card && !sel) close("card"); else take(); return true; }
       if (k === "q" || k === "backspace") { close(box.id); return true; } return false;
+    },
+    /* controller navigation for any open menu, talk, phone, notebook, card, story page or modal */
+    pad(dt, P) {
+      if (!P || !P.on || !look()) return false;
+      const mv = P.nav(dt);
+      if (mv) {
+        if (mv[0] && sel && (sel.type === "range" || sel.tagName === "SELECT")) change(sel, mv[0]);
+        else go(mv);
+      }
+      if (Math.abs(P.ry) > .12) {
+        const sc = box.id === "phone" ? box.querySelector(".pb") : box.id === "talk" ? box.querySelector(".top") : box;
+        if (sc) sc.scrollTop += P.ry * 480 * dt;
+      }
+      if (P.down(4)) stepTab(-1);
+      if (P.down(5)) stepTab(1);
+      if (P.down(0) || P.down(2)) {
+        if (box.id === "card" && !sel) close("card");
+        else take();
+        return true;
+      }
+      if (P.down(1) || (P.down(9) && (box.id === "sheet" || box.id === "phone"))) {
+        if (box.id === "cloudbox") { const q = box.querySelector(".quiet"); if (q) q.click(); }
+        else if (box.id !== "scene") close(box.id);
+        return true;
+      }
+      return true;
     },
     grab, get had() { return had; },
     free() { if (document.pointerLockElement) { own = true; document.exitPointerLock(); } },
