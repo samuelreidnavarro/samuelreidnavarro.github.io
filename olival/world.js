@@ -1,12 +1,12 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.min.js?v=97";
-import * as D from "./models.js?v=97";
-import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, WALL, wallFoot, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=97";
-import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=97";
-import * as M from "./people.js?v=97";
-import { donkey, trot } from "./donkey.js?v=97";
-import { Room, ROOMS } from "./rooms.js?v=97";
-import { BigTree, farTree, N, U } from "./bigtree.js?v=97";
+import * as T from "./three.min.js?v=98";
+import * as D from "./models.js?v=98";
+import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, WALL, wallFoot, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=98";
+import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=98";
+import * as M from "./people.js?v=98";
+import { donkey, trot } from "./donkey.js?v=98";
+import { Room, ROOMS } from "./rooms.js?v=98";
+import { BigTree, farTree, N, U } from "./bigtree.js?v=98";
 const groundAt = height, PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = 600; /* olives drawn on a full tree: far away, and within the render distance */
 /* There are no settings for the picture (Samuel, 2026-12-23): it has every pixel of the screen and should run at 60 a second. Sun shadows only where there is a mouse */
@@ -884,7 +884,7 @@ export class World {
     this.cam.up.set(-Math.sin(c.yaw) * Math.sin(tilt), Math.cos(tilt), -Math.cos(c.yaw) * Math.sin(tilt)); this.cam.lookAt(c.x, c.y0 + c.lift, c.z); this.cam.updateMatrixWorld(); this.slide(this.only !== undefined ? -(this.panel || 0) / 2 : 0, dt);
   }
   /* a fixed look at something, for the games at the press and the stall */
-  film(dt) { const q = this.shot, e = this.eye || {}, p = this.cam.position; if (!q.p) { q.p = p.clone(); q.l = new T.Vector3(e.x || p.x, (e.y || p.y) + 1.5, e.z || p.z); } const k = 1 - Math.exp(-dt * 4); q.p.lerp(this.v.set(...q.from), k); q.l.lerp(this.v.set(...q.at), k); p.copy(q.p); this.cam.up.set(0, 1, 0); this.cam.lookAt(q.l); this.cam.updateMatrixWorld(); this.slide(-(this.panel || 0) * .45, dt); for (const r of Object.values(this.rooms)) r.open(r.id === q.room ? p : null); }
+  film(dt) { const q = this.shot, e = this.eye || {}, p = this.cam.position; if (!q.p) { q.p = p.clone(); q.l = new T.Vector3(e.x || p.x, (e.y || p.y) + 1.5, e.z || p.z); } const k = 1 - Math.exp(-dt * 4); q.p.lerp(this.v.set(...q.from), k); q.l.lerp(this.v.set(...q.at), k); p.copy(q.p); this.cam.up.set(0, 1, 0); this.cam.lookAt(q.l); /* a film shakes the camera and changes the lens itself */ if (q.lens) q.lens(this.cam); this.cam.updateMatrixWorld(); this.slide(-(this.panel || 0) * .45, dt); for (const r of Object.values(this.rooms)) r.open(r.id === q.room ? p : null); }
   /* through your eyes, or over your shoulder; a wall or a slope brings the camera closer */
   sight(dt) {
     const e = this.eye, c = this.look, p = this.cam.position, cp = Math.cos(e.pitch), f = [-Math.sin(e.yaw) * cp, -Math.sin(e.pitch), -Math.cos(e.yaw) * cp]; Object.assign(c, { x: e.x, z: e.z, y0: e.y, yaw: e.yaw, pitch: e.pitch, d: 8, lift: 1 }); Object.assign(this.to, { x: e.x, z: e.z, yaw: e.yaw, pitch: e.pitch, d: 8, lift: 1 }); this.cam.up.set(0, 1, 0);

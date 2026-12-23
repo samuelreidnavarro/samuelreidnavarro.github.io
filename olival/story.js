@@ -1,12 +1,13 @@
 /* Olival: the story. João Ribeiro is a boy, and his father Francisco teaches him the whole line of the farm in about five
    minutes: pick, carry, drive, press, sell, hire, plant. Then a truck of a Spanish oil company kills the father, and the
    real game begins ten years later. The childhood is a small farm of its own in the same simulation; STEPS is the list. */
-import * as T from "./three.min.js?v=97";
-import * as D from "./models.js?v=97";
-import * as M from "./people.js?v=97";
-import { slotNow, holdOf } from "./land.js?v=97";
-import { Sim, DAY } from "./sim.js?v=97";
-import { PLACE, STOP, SLOTS, LANE, TER, slot, road, along, ground } from "./map.js?v=97";
+import * as T from "./three.min.js?v=98";
+import * as D from "./models.js?v=98";
+import * as M from "./people.js?v=98";
+import { lastMorning } from "./film.js?v=98";
+import { slotNow, holdOf } from "./land.js?v=98";
+import { Sim, DAY } from "./sim.js?v=98";
+import { PLACE, STOP, SLOTS, LANE, TER, slot, road, along, ground } from "./map.js?v=98";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* no room */ } };
@@ -59,10 +60,10 @@ export function tale(c) {
   /* what somebody says, as a line at the bottom of the picture */
   function tell(...l) { for (const q of l) lines.push(q); }
   const once = (k, ...l) => { if (!told[k]) { told[k] = 1; tell(...l); } };
-  const hush = () => { lines.length = 0; said = 0; $("tale").hidden = true; document.body.classList.remove("telling"); pai.says = 0; };
+  const hush = () => { lines.length = 0; said = 0; $("tale").hidden = true; document.body.classList.remove("telling"); pai.says = 0; G.says = ""; };
   function speak(dt) {
-    const e = $("tale"); if (said > 0 && (said -= dt) <= 0) { e.hidden = true; document.body.classList.remove("telling"); pai.says = 0; } if (said > 0 || !lines.length || walk.talk || !$("scene").hidden) { if (walk.talk && !e.hidden) hush(); return; }
-    const q = lines.shift(), [who, txt] = q.includes("|") ? q.split("|") : ["Father", q]; e.innerHTML = "<b></b><span></span>"; e.firstChild.textContent = who; e.lastChild.textContent = txt; e.hidden = false; document.body.classList.add("telling"); said = clamp(txt.length * .058, 2, 6); pai.says = who === "Father" ? 1 : 0; play("note");
+    const e = $("tale"); if (said > 0 && (said -= dt) <= 0) { e.hidden = true; document.body.classList.remove("telling"); pai.says = 0; G.says = ""; } if (said > 0 || !lines.length || walk.talk || !$("scene").hidden) { if (walk.talk && !e.hidden) hush(); return; }
+    const q = lines.shift(), [who, txt] = q.includes("|") ? q.split("|") : ["Father", q]; e.innerHTML = "<b></b><span></span>"; e.firstChild.textContent = who; e.lastChild.textContent = txt; e.hidden = false; document.body.classList.add("telling"); said = clamp(txt.length * .058, 2, 6); pai.says = who === "Father" ? 1 : 0; G.says = who; if (!cut && !(window.OlvSound && window.OlvSound.voice)) play("note"); c.fx("voice", who, txt, who === "João" ? { kid: G.on, fem: false } : {});
   }
   /* a dark page with words and buttons */
   function page(title, text, btns) {
@@ -76,8 +77,8 @@ export function tale(c) {
   /* he walks to a place, along the terrace and round the tree */
   function goTo(x, z, dt, v = 2.6) { const dx = x - pai.x, dz = z - pai.z, l = Math.hypot(dx, dz); if (l < .12) { pai.how = "stand"; pai.a = facing(); return true; } const m = Math.min(1, v * dt / l); pai.x += dx * m; pai.z += dz * m; pai.y = undefined; pai.a = Math.atan2(dx, dz); pai.how = "walk"; pai.v = v; return false; }
   pai.play = (o, dt, E) => {
-    const t = W.t, u = o.userData, tk = S.talking === "pai", h = W.rooms.house; u.say = pai.says || (tk && performance.now() < S.saying) ? 1 : 0; u.nap = pai.how === "bed" && !tk && !pai.says && walk.me.room !== "house"; W.prop(o, ""); let p, y = pai.y === undefined ? ground(pai.x, pai.z) : pai.y, a = pai.a;
-    if (pai.how === "bed") p = M.doze(o, t, tk ? 1.72 : 2, .69); else if (pai.how === "sit") p = M.sit(o, t, .4); else if (pai.how === "walk") { u.step += M.paces(pai.v) * dt; p = M.walk(o, pai.v); } else { if (tk) a = pai.look === undefined ? a : pai.look; p = pai.how === "wave" ? M.sell(o, 1.2 + (t % 1.6)) : tk || pai.says ? M.talk(o, t) : M.stand(t, o); }
+    const t = W.t, u = o.userData, tk = S.talking === "pai", h = W.rooms.house; u.say = pai.says || (tk && performance.now() < S.saying) ? 1 : 0; u.nap = pai.pose ? 0 : pai.how === "bed" && !tk && !pai.says && walk.me.room !== "house"; W.prop(o, ""); let p, y = pai.y === undefined ? ground(pai.x, pai.z) : pai.y, a = pai.a;
+    if (pai.pose) p = pai.pose(o, t, dt); else if (pai.how === "bed") p = M.doze(o, t, tk ? 1.72 : 2, .69); else if (pai.how === "sit") p = M.sit(o, t, .4); else if (pai.how === "walk") { u.step += M.paces(pai.v) * dt; p = M.walk(o, pai.v); } else { if (tk) a = pai.look === undefined ? a : pai.look; p = pai.how === "wave" ? M.sell(o, 1.2 + (t % 1.6)) : tk || pai.says ? M.talk(o, t) : M.stand(t, o); }
     if (o.userData.first === undefined || pai.new) { o.userData.first = 0; pai.new = 0; o.rotation.y = a; } o.position.set(pai.x, y, pai.z); o.rotation.y += angle(a - o.rotation.y) * (pai.how === "sit" || pai.how === "bed" ? 1 : E); M.pose(o, p, E); o.visible = !pai.off;
   };
   pai.hello = () => pai.say ? pai.say[0] : "Go on, João."; pai.options = t => pai.say ? pai.say[1](t) : [["Yes, father.", () => walk.bye()]];
@@ -121,34 +122,18 @@ export function tale(c) {
   const byHouse = back => { const d = W.rooms.house.doorAt, p = road(along(...d) - back); return { x: p.x, z: p.z, a: Math.atan2(-p.dx, -p.dz), v: 0 }; };
   const drop = m => { if (m) W.scene.remove(m.g || m); return null; };
 
-  /* ---- the last morning ---- */
+  /* ---- the last morning: film.js shows it, here is only what comes before and after ---- */
   function finale() {
-    const d = W.rooms.house.doorAt, s1 = along(...d), p = road(s1), side = -1.1; hush(); walk.hold(); document.body.classList.add("film"); G.scene = 2; clock = 0; if (!truck) { truck = ravenTruck(); W.scene.add(truck); } truck.visible = false; put(d[0], d[1] - .6, 0); cut = { d, s1, s: s1 + 92, n: 0, x: p.x - p.dz * side, z: p.z + p.dx * side };
-    /* u points along the road, away from the coming truck; w points from the door to the road */ { const q = road(s1 + 30), ux = cut.x - q.x, uz = cut.z - q.z, l = Math.hypot(ux, uz), wx = cut.x - d[0], wz = cut.z - d[1], m = Math.hypot(wx, wz); Object.assign(cut, { q, u: [ux / l, uz / l], w: [wx / m, wz / m] }); }
+    hush(); walk.hold(); document.body.classList.add("film"); G.scene = 2; if (!truck) { truck = ravenTruck(); W.scene.add(truck); } if (!hat) { hat = hatModel(); W.scene.add(hat); } hat.visible = truck.visible = false;
     const r = donkey(); r.free = { x: PLACE.load[0] - 3, z: PLACE.load[1] - 5, a: 1.5, v: 0 }; cart = drop(cart);
-    const x = slot(st().tree >= 0 ? st().tree : 11); walk.put(x.x + 2, x.z + 1.4, .9);
-  }
-  const shot = (from, at) => { W.shot = { from, at, p: V3(...from), l: V3(...at) }; };
-  function film(dt) {
-    const f = cut, y = ground(f.x, f.z), [ux, uz] = f.u, [wx, wz] = f.w, P = (a, h, b) => [f.x + ux * a + wx * b, y + h, f.z + uz * a + wz * b]; clock += dt; const go = (n, t, fn) => { if (f.n === n && clock >= t) { f.n++; fn(); } };
-    for (const o of W.cars) if (Math.hypot(o.position.x - f.x, o.position.z - f.z) < 70) o.visible = false;
-    go(0, 0, () => { shot(P(3.4, 1.9, 4), [f.d[0], y + 1.5, f.d[1]]); });
-    go(1, .7, () => { tell("João! I am on my feet again!", "Let me see your tree."); });
-    if (f.n >= 2 && f.n < 5) { if (goTo(f.x, f.z, dt, 1.9)) { pai.a = Math.atan2(ux + wx * .2, uz + wz * .2); pai.how = "wave"; } W.shot.at = [pai.x, y + 1.45, pai.z]; }
-    go(2, 6.6, () => { shot(P(6.4, 1.5, 1.2), P(-9, 1.75, .1)); truck.visible = true; });
-    if (f.n >= 3 && f.n < 6) f.s -= 31 * dt;
-    go(3, 7.9, () => { play("horn"); tell("João|Father!"); });
-    if (f.n === 4 && f.s < f.s1 + 5.2) { f.n = 5; f.hit = clock; hush(); $("scene").innerHTML = ""; $("scene").hidden = false; $("scene").classList.add("now", "on"); play("whack"); pai.off = 1; }
-    if (f.n === 5 && clock > f.hit + 2) { f.n = 6; f.s = f.s1 - 12; if (!hat) { hat = hatModel(); W.scene.add(hat); } hat.visible = true; hat.position.set(f.x - .5, ground(f.x - .5, f.z) + .02, f.z); hat.rotation.set(.1, .6, .14); shot(P(-2.9, .75, .35), P(9, W.w < W.h ? 1.1 : -.8, -.35)); $("scene").classList.remove("now", "on"); f.away = clock; }
-    if (f.n === 6) { f.s -= 12 * dt; if (clock > f.away + 1) once("f1", "João|He did not brake. He did not even stop."); if (clock > f.away + 5.6) { f.n = 7; ending(); } }
-    if (truck.visible) { const q = road(f.s), x = q.x - q.dz * 1.1 * -1, z = q.z + q.dx * 1.1 * -1; truck.position.set(x, ground(x, z), z); const b = road(f.s - 3); truck.rotation.set(-Math.atan2(b.h - q.h, 3), Math.atan2(-q.dx, -q.dz), 0, "YXZ"); for (const [w, r] of truck.userData.wheels || []) w.rotation.x += (f.n === 6 ? 12 : 31) * dt / r; }
+    cut = lastMorning({ W, $, play, fx: c.fx, tell, hush, who: () => G.says, sad: () => M.dress(walk.body, { ...S.s.look, sad: 1 }), body: walk.body, pai, truck, hat, end: () => { cut.done = 1; ending(); } });
   }
   function ending() {
     page("Francisco Ribeiro", ["He died on the road in front of his own house, killed by a truck with a black raven on its side: Aceites Cuervo Negro, olive oil from Spain.", "He had refused to sell them his trees. They called it an accident. Nobody in the village believed it."], [["Go on", () => page("Ten years later", ["Now Cuervo Negro sells its oil in every shop from here to the city, and people say the company belongs to the mafia.", "You are João Ribeiro. You still have the land, your grandparents, and everything your father taught you.", "You will not forgive them. You will make better oil than they do, and sell more of it, until nobody needs theirs."], [["Begin", adult]])]]);
   }
   function adult() {
     grown(S); for (const m of [W.people, W.rides, W.seekers, W.crowd, W.hosts || new Map()]) { for (const o of m.values()) W.scene.remove(o); m.clear(); }
-    W.npc = W.npc.filter(n => n !== pai); cart = drop(cart); if (truck) truck = drop(truck); W.rooms.house.cover.visible = false; W.shot = null; cut = null; document.body.classList.remove("film"); told = {}; walk.reborn(); W.paint(); W.dirty = true; W.beat = 0; c.fresh(); stepAt = -1; c.save(); clear();
+    W.npc = W.npc.filter(n => n !== pai); cart = drop(cart); if (truck) truck = drop(truck); W.rooms.house.cover.visible = false; W.shot = null; if (cut && cut.clear) cut.clear(); cut = null; pai.pose = null; document.body.classList.remove("film", "grief"); told = {}; walk.reborn(); W.paint(); W.dirty = true; W.beat = 0; c.fresh(); stepAt = -1; c.save(); clear();
     tell("João|My tree. It has become a real one, father.", "João|Cuervo Negro sells 200 bottles a day in this valley. I will sell more."); 
   }
   const skip = () => { hush(); adult(); };
@@ -164,7 +149,7 @@ export function tale(c) {
 
   /* ---- called by main.js ---- */
   Object.defineProperties(G, Object.getOwnPropertyDescriptors({
-    get on() { return !!(st() && st().on); }, get i() { return st() ? st().i : -1; }, pai, STEPS, skip, tell,
+    get film() { return cut; }, get on() { return !!(st() && st().on); }, get i() { return st() ? st().i : -1; }, pai, STEPS, skip, tell,
     goal() { const q = now(); return q ? { id: "tale", text: q.text, short: q.short, n: st().i + 1, of: STEPS.length } : null; }, at() { const q = now(); return q ? q.at() : null; },
     /* the first page: a new player starts the story, somebody with a farm is asked once */
     hello(fresh) {
@@ -174,7 +159,7 @@ export function tale(c) {
     step(dt) {
       speak(dt); if (!st()) return; if (!G.on) { /* his hat hangs on a stake beside the tree */ if (st().done && !G.stake) { const q = slot(st().tree), g = G.stake = new T.Group(), x = q.x + 1.5, z = q.z + 1.1; g.add(D.mesh(new D.Pile().cyl(.045, .055, 1.25, 7, "#7a5634", 0, .62, 0), .015)); if (hat) W.scene.remove(hat); hat = hatModel(); hat.position.set(0, 1.2, 0); hat.rotation.set(.16, .4, .1); g.add(hat); g.position.set(x, ground(x, z), z); W.scene.add(g); }
         if (st().done && !st().won && S.s.books.some(b => b.sold >= 200)) { st().won = 1; c.save(); page("More than Cuervo Negro", ["More than 200 bottles in one day. In this valley people buy the oil of João Ribeiro now, and the truck with the raven drives home full.", "They will not like that."], [["Good", clear]]); } return; }
-      if (!W.npc.includes(pai)) W.npc.push(pai); roll(dt); if (cut) { if (cut.n < 7) film(dt); return; } if (G.scene) return; const q = now(); if (!q || !cart) return; if (stepAt !== st().i) { stepAt = st().i; pai.say = null; q.begin && q.begin(); return; }
+      if (!W.npc.includes(pai)) W.npc.push(pai); roll(dt); if (cut) { if (!cut.done) cut.step(dt); return; } if (G.scene) return; const q = now(); if (!q || !cart) return; if (stepAt !== st().i) { stepAt = st().i; pai.say = null; q.begin && q.begin(); return; }
       q.run && q.run(dt); pai.open = 1; if (!walk.me.busy && q.done()) { play("award"); if (q.end) q.end(); else next(); }
     }
   })); return G;

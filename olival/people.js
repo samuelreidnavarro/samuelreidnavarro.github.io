@@ -1,7 +1,7 @@
 /* Olival: the people. One skinned body each, with a face, clothes and shoes. A pose says where hands, feet, hips and head
    should be, and the elbows and knees follow. Poses flow into each other. */
-import * as T from "./three.min.js?v=97";
-import { cloth, inkMen as ink } from "./models.js?v=97";
+import * as T from "./three.min.js?v=98";
+import { cloth, inkMen as ink } from "./models.js?v=98";
 const V = (x, y, z) => new T.Vector3(x, y, z), lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, sin = Math.sin, cos = Math.cos;
 
 /* bones: 0 hips 1 chest 2 head, then upper arm, forearm (left 3 4, right 5 6), then thigh, shin, foot (left 7 8 9, right 10 11 12), 13 the eyelids, 14 15 the toes, 16 the jaw, 17 the irises */
@@ -47,6 +47,7 @@ export class Body {
 const SKIN = ["#e8b48c", "#d79a6e", "#c58557", "#f0c5a0", "#a86d45"], SHIRT = ["#c0503c", "#3f6d9a", "#e2b344", "#5e8a5a", "#8a5a86", "#d98148", "#d8d2c2", "#47808a"], PANT = ["#4a5a76", "#6b5644", "#3c4652", "#7f7058", "#53624c"], HAIR = ["#3a2a20", "#6b4a2c", "#d8b36a", "#a9a7a2", "#1f1a18", "#a4532c"];
 const LOOKS = {
   "You": { skin: 0, shirt: "#c0503c", pant: 0, hat: "straw", hair: 0, plaid: 1, roll: 1 }, "Avô António": { skin: 1, shirt: "#e4ddcd", pant: 1, hat: "cap", hair: 3, vest: "#4b443c", tache: 1, old: 1 }, "Avó Maria": { fem: 1, skin: 0, shirt: "#3b3d47", pant: 2, hat: "scarf", hair: 3, skirt: "#34343d", apron: "#d9cfc0", old: 1, cloth: "#8a3b3b" },
+  "Francisco Ribeiro without hat": { skin: 1, shirt: "#5e7f9a", pant: 1, hat: "hair", hair: 0, vest: "#5a4632", tache: 1, roll: 1 },
   "Francisco Ribeiro": { skin: 1, shirt: "#5e7f9a", pant: 1, hat: "straw", hair: 0, vest: "#5a4632", tache: 1, roll: 1 },
   "Padre Anselmo": { skin: 1, shirt: "#26262c", pant: 2, hair: 3, belly: .25 },
   "Senhor Albano": { skin: 1, shirt: "#e4ddcd", pant: 1, hat: "cap", hair: 3, apron: "#6b5a44", tache: 1, belly: .3, roll: 1 }, "Dona Teresa": { fem: 1, skin: 0, shirt: "#5e8a5a", pant: 2, hat: "bun", hair: 0, skirt: "#3c4652" }, "Sónia Prates": { fem: 1, skin: 3, shirt: "#c9382b", pant: 2, hat: "long", hair: 4, roll: 1 }, "Senhor Vasconcelos": { skin: 0, shirt: "#f3ebdc", pant: 2, hat: "hair", hair: 3, vest: "#2f3f5a", beard: 1 }, "Dona Amélia": { fem: 1, skin: 1, shirt: "#8a5a86", pant: 2, hat: "bun", hair: 3, skirt: "#4a4152", cloth: "#d9a441" }, "Dr. Henrique": { skin: 0, shirt: "#f5efe0", pant: 2, hat: "hair", hair: 3, vest: "#263c52", tache: 1 }, "Zeca": { skin: 2, shirt: "#d8d2c2", pant: 0, hat: "cap", hair: 4, bib: "#3f5f86", tache: 1, roll: 1 },
@@ -157,10 +158,10 @@ function build(L, crowd) {
       const [x, y, z] = [EYE[0] * s * wide, EYE[1], EYE[2]]; b.ball(.0315, "#f7f2e8", x, y, z - .002, 2, 1, .92, .9, 0, 0, 0, 12); b.ball(.0162, iris, x - s * .002, y, z + .0205, 17, 1, 1.05, .5, 0, 0, 0, 12); b.ball(.009, "#140e0a", x - s * .002, y, z + .0255, 17, 1, 1.05, .45, 0, 0, 0, 10); b.ball(.0036, "#ffffff", x + .005, y + .006, z + .0288, 17, 1, 1, .5, 0, 0, 0, 5);
       /* the upper lid closes when somebody blinks; its rim is the lash line */ const lid = (r, t0, t1, col, sx) => b.shape(new T.SphereGeometry(r, 14, 4, 0, 6.2832, t0, t1 - t0), col, x, y, z - .002, 13, 1.02 * (sx || 1), .96, .95, -.42, 0, 0); lid(.0338, 0, 1.6, shade(skin, .93)); lid(.0349, 1.5, 1.66, "#2a1b14", fem ? 1.04 : 1);
       /* the lower lid */ b.shape(new T.SphereGeometry(.0334, 12, 3, 0, 6.2832, 2.2, .94), shade(skin, .95), x, y, z - .002, 2, 1.02, .96, .95, -.12, 0, 0);
-      const brow = L.old ? "#b9b5ac" : shade(hair, .78), bt = fem ? .005 : L.old ? .0095 : .0078, mid = A => 1.893 + .008 * sin((A - .15) * 4.2) - .01 * smooth((A - .5) / .3); lay(A => mid(A) - bt * (1 - .55 * smooth((A - .4) / .35)), A => mid(A) + bt * (1 - .7 * smooth((A - .4) / .35)), () => .0065, brow, { a0: s > 0 ? .16 : -.74, a1: s > 0 ? .74 : -.16, n: 7, rows: 3, flat: 1, line: 0 });
+      const brow = L.old ? "#b9b5ac" : shade(hair, .78), bt = fem ? .005 : L.old ? .0095 : .0078, mid = A => 1.893 + (L.sad ? .016 * (1 - Math.abs(A) / .45) : 0) + .008 * sin((A - .15) * 4.2) - .01 * smooth((A - .5) / .3); lay(A => mid(A) - bt * (1 - .55 * smooth((A - .4) / .35)), A => mid(A) + bt * (1 - .7 * smooth((A - .4) / .35)), () => .0065, brow, { a0: s > 0 ? .16 : -.74, a1: s > 0 ? .74 : -.16, n: 7, rows: 3, flat: 1, line: 0 });
     }
     /* the mouth: the dark line between the lips opens into a gap when the jaw drops, with the upper teeth in it */
-    const LIP = "#" + lip.getHexString(), my = A => 1.7285 + .06 * A * A + (L.old ? -.05 * A * A : 0), lp = A => Math.sqrt(Math.max(0, 1 - A * A / .075)), gape = a => smooth(lp(Math.abs(wrap(a))) * 1.3), low = (i, a) => jawed(gape(a)), up = () => H;
+    const LIP = "#" + lip.getHexString(), my = A => 1.7285 + (L.sad ? -.075 : .06) * A * A + (L.old ? -.05 * A * A : 0) /* the corners go down when somebody is sad */, lp = A => Math.sqrt(Math.max(0, 1 - A * A / .075)), gape = a => smooth(lp(Math.abs(wrap(a))) * 1.3), low = (i, a) => jawed(gape(a)), up = () => H;
     lay(A => my(A) - .0022, A => my(A) + .0022, () => .0034, "#6d2b24", { a0: -.3, a1: .3, n: 12, rows: 2, line: 0, W: (i, a) => i > 1 ? H : low(i, a) });
     lay(A => my(A) - .0006, A => my(A) + .001, () => .0038, "#efe7d6", { a0: -.2, a1: .2, n: 8, rows: 2, line: 0, W: (i, a) => i > 1 ? H : jawed(gape(a) * .36) });
     lay(A => my(A) - .0025 - .0105 * lp(A), A => my(A) - .0012, () => .0042, LIP, { a0: -.27, a1: .27, n: 12, rows: 2, line: 0, W: low }); lay(A => my(A) - .0004, A => my(A) + .002 + (fem ? .007 : .0036) * lp(A) * (1 - .25 * bump(A, .06)), () => .0042, LIP, { a0: -.27, a1: .27, n: 12, rows: 2, line: 0, W: up });
@@ -195,7 +196,7 @@ export function person(name, small = 1, crowd = false) {
 /* what you wear, chosen in front of the mirror: each part has a few kinds, numbered from 0 */
 export const WEAR = { hat: ["straw", "cap", "beanie", "scarf", "hair", "long", "bun", "bald"], shirt: ["#c0503c", "#3f6d9a", "#5e8a5a", "#e2b344", "#e4ddcd", "#8a5a86", "#26262c", "#d98148"], cut: 4, pant: PANT.length, hair: HAIR.length, skin: SKIN.length, face: 3 };
 export function dress(o, w) {
-  const L = LOOKS.You = { skin: w.skin || 0, shirt: WEAR.shirt[w.shirt || 0], pant: w.pant || 0, hat: WEAR.hat[w.hat || 0], hair: w.hair || 0, plaid: (w.cut || 0) === 0 ? 1 : 0, roll: 1, vest: w.cut === 2 ? "#4b443c" : 0, bib: w.cut === 3 ? "#3f5f86" : 0, beard: w.face === 1 ? 1 : 0, tache: w.face === 2 ? 1 : 0, cloth: WEAR.shirt[((w.shirt || 0) + 3) % 8] }; if (w.hat < 2 || w.hat > 3) L.cloth = 0;
+  const L = LOOKS.You = { sad: w.sad || 0, skin: w.skin || 0, shirt: WEAR.shirt[w.shirt || 0], pant: w.pant || 0, hat: WEAR.hat[w.hat || 0], hair: w.hair || 0, plaid: (w.cut || 0) === 0 ? 1 : 0, roll: 1, vest: w.cut === 2 ? "#4b443c" : 0, bib: w.cut === 3 ? "#3f5f86" : 0, beard: w.face === 1 ? 1 : 0, tache: w.face === 2 ? 1 : 0, cloth: WEAR.shirt[((w.shirt || 0) + 3) % 8] }; if (w.hat < 2 || w.hat > 3) L.cloth = 0;
   made.delete("Youfalse"); const g = build(L, false); made.set("Youfalse", g); if (o) o.children.filter(m => m.isSkinnedMesh).forEach((m, i) => { m.geometry.dispose(); m.geometry = g[i]; });
 }
 

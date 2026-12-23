@@ -1,23 +1,23 @@
 /* Olival: the clock, the fingers and the panels. The farm is in sim.js, the picture in world.js. */
-import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB, STAMINA, BOT } from "./sim.js?v=97";
-import { World } from "./world.js?v=97";
-import { TER, PLACE, STOP, VIL, level, slot, height, riverAt, inCity, inWest, along, onRoad, LANE, LAND, newLand } from "./map.js?v=97";
-import { U } from "./bigtree.js?v=97";
-import * as M from "./people.js?v=97";
-import { donkey } from "./donkey.js?v=97";
-import * as D from "./models.js?v=97";
-import * as T from "./three.min.js?v=97";
-import { walker, moodWord } from "./walk.js?v=97";
-import { chart, NAMES } from "./chart.js?v=97";
-import { music } from "./music.js?v=97";
-import { phone } from "./phone.js?v=97";
-import { report } from "./report.js?v=97";
-import { sky } from "./sky.js?v=97";
-import { pressing, selling } from "./games.js?v=97";
+import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB, STAMINA, BOT } from "./sim.js?v=98";
+import { World } from "./world.js?v=98";
+import { TER, PLACE, STOP, VIL, level, slot, height, riverAt, inCity, inWest, along, onRoad, LANE, LAND, newLand } from "./map.js?v=98";
+import { U } from "./bigtree.js?v=98";
+import * as M from "./people.js?v=98";
+import { donkey } from "./donkey.js?v=98";
+import * as D from "./models.js?v=98";
+import * as T from "./three.min.js?v=98";
+import { walker, moodWord } from "./walk.js?v=98";
+import { chart, NAMES } from "./chart.js?v=98";
+import { music } from "./music.js?v=98";
+import { phone } from "./phone.js?v=98";
+import { report } from "./report.js?v=98";
+import { sky } from "./sky.js?v=98";
+import { pressing, selling } from "./games.js?v=98";
 
-import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=97";
+import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=98";
 
-import * as cloud from "./cloud.js?v=97";
+import * as cloud from "./cloud.js?v=98";
 /* two farms: the free one, and the story of João Ribeiro */ const FARM = slotNow();
 const $ = id => document.getElementById(id), KEY = holdOf(FARM), eur = (x, d) => { const a = Math.abs(x), n = d === undefined ? (a < 100 ? 2 : 0) : d; return (x < 0 ? "−" : "") + "€" + a.toLocaleString("en", { minimumFractionDigits: n, maximumFractionDigits: n }); }, kg = x => Math.round(x) + " kg", li = x => (x < 10 ? x.toFixed(1) : Math.round(x)) + " L", pc = x => Math.round(x * 100) + "%", esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
 await cloud.begin(); /* with a code the farm may come from another device */
@@ -273,7 +273,7 @@ const walk = walker({ voice: (...a) => { try { if (sound) snd.voice(...a); } cat
 const view = report({ S, W, face, doing, esc, eur });
 const cell = phone({ view, day: () => bookDay, S, $, play, face, ridePic, doing, riding, esc, hhmm, call: id => { if (open) tab(""); pickOut(null); walk.call(id); }, blocked: () => !!join || !!walk.talk || resting || !!walk.me.busy || map.open, opened: () => { if (open) tab(""); pickOut(null); walk.free(); walk.clear(); walk.me.v = 0; } });
 const above = sky({ S, W, $, walk, say, play, tap: o => { pickOut(o); if (o) play("up"); }, blocked: () => !!join || !!walk.talk || resting || !!walk.me.busy || !!walk.me.climb, opened: () => { if (open) tab(""); cell.show(false); map.show(false); pickOut(null); } });
-story = tale({ S, W, $, play, walk, join: () => join, save: () => save(), change: k => ACT.farm(k), code: cloud.ready ? () => ACT.code("enter") : null, fresh: () => { drawn = {}; tab(""); pickOut(null); way = find = null; aimsAt = 0; map.shoot(); ui(true); } }); S.tale = () => story.goal();
+story = tale({ S, W, $, play, fx: (n, ...a) => { try { if (!sound) return; if (snd[n]) snd[n](...a); else snd.play(n); } catch (e) { /* silent */ } }, walk, join: () => join, save: () => save(), change: k => ACT.farm(k), code: cloud.ready ? () => ACT.code("enter") : null, fresh: () => { drawn = {}; tab(""); pickOut(null); way = find = null; aimsAt = 0; map.shoot(); ui(true); } }); S.tale = () => story.goal();
 const goalAt = () => { const g = S.goal(), p = PLACE, s = S.s; if (!g) return null; if (g.id === "tale") return story.at(); const pick = s.rides.find(r => r.kind === "pickup"), ride = r => { const o = r && W.rides.get(r.id); return o ? [o.position.x, o.position.z] : p.load; }, inside = k => W.rooms[k].doorAt, by = s.set.press === "miller" ? "mill" : s.set.press, t = best(), oil = Object.keys(s.press).find(k => s.press[k].oil >= 1);
   const freeSlot = () => { let bestS = null, bd = 1e9; for (let i = 0; i < SLOTS; i++) { const q = slot(i); if (!s.trees[i] && s.terr.includes(q.k)) { const d = Math.hypot(q.x - walk.me.x, q.z - walk.me.z); if (d < bd) { bd = d; bestS = [q.x, q.z]; } } } return bestS || p.hall; };
   return { beat: () => { if (!t) return null; const q = slot(t.i); return [q.x, q.z]; }, up: () => s.hands || !s.buckets.length ? [p.load[0] + 3.2, p.load[1] - 2.2] : [s.buckets[0].x, s.buckets[0].z], mill: () => pick && pick.load > 20 && by !== "own" ? inside(by) : ride(pick), pressed: () => inside("mill"), stall: () => s.box || s.rides.some(r => S.bottles(r) >= 1) ? p.market : oil ? inside(oil === "miller" ? "mill" : oil) : inside("mill"), sell: () => p.market, hire: () => p.tavern, plant: freeSlot, carry: () => { const w = s.workers.find(w => w.name !== "You"); return w && w.st !== "home" ? [w.x, w.z] : p.tavern; }, terr: () => p.hall, donkey: () => inside("garage"), phone: () => inside("tools"), super: () => inside("super"), house: () => p.hall, city: () => inside("city"), woof: () => inside("cafe"), tractor: () => inside("garage"), forty: freeSlot, kid: () => p.hall, press: () => p.own, all: freeSlot, rival: () => p.market }[g.id]?.() || null; };
@@ -413,7 +413,7 @@ const CHURCH = [VIL[0] + 73, VIL[1] - 23]; let airAt = 0, milling = 0; function 
     if ((milling -= d) < 0) { milling = .85; for (const k of ["mill", "own"]) if (S.s.press[k === "mill" ? "miller" : "own"].on && speed && !W.rooms[k].busy) hear("grind", PLACE[k][0], PLACE[k][1], 26, r === k ? .75 : .4); }
     /* the nearest engine that somebody else drives */
     let best = null, bd = 48; if (speed) { for (const q of S.s.rides) { const o = W.rides.get(q.id); if (!o || q.kind === "donkey" || q.by <= 0 || q.id === m.ride) continue; const e = Math.hypot(o.position.x - x, o.position.z - z); if (e < bd) { bd = e; best = [q.kind, Math.abs(q.speed || 0) / 16, o.position]; } } for (const o of W.cars) { const e = Math.hypot(o.position.x - x, o.position.z - z); if (e < bd) { bd = e; best = ["van", (o.userData.now || 0) / 16, o.position]; } } }
-    if (best) { const [k, v, p] = best, g = (1 - bd / 48) / (1 + bd * bd / 150) * .8 * (r ? .35 : 1); snd.traffic({ truck: "tractor", jeep: "pickup", sport: "pickup", banger: "ape" }[k] || k, Math.min(.9, v), v > .02 ? .35 : 0, g, (( p.x - x) * Math.cos(m.yaw) - (p.z - z) * Math.sin(m.yaw)) / Math.max(1, bd) * .8); } else snd.traffic();
+    if (best && !(story && story.scene > 1)) { const [k, v, p] = best, g = (1 - bd / 48) / (1 + bd * bd / 150) * .8 * (r ? .35 : 1); snd.traffic({ truck: "tractor", jeep: "pickup", sport: "pickup", banger: "ape" }[k] || k, Math.min(.9, v), v > .02 ? .35 : 0, g, (( p.x - x) * Math.cos(m.yaw) - (p.z - z) * Math.sin(m.yaw)) / Math.max(1, bd) * .8); } else snd.traffic();
   } catch (e) { /* silent */ }
 }
 function step(dt) { played += dt; cloud.played(dt); air(dt); if (join) joining(dt); walk.step(dt); above.step(dt); story.step(dt); keys(dt); const night = join || walk.ride || walk.talk ? 1 : S.hour > 21.5 || S.hour < 5.8 ? 4 : 1; if (speed && !resting) S.step(dt * speed * night); W.frameAt(dt, speed); signs(); stamina(dt); if (!join) map.step(dt); uiAt -= dt; if (uiAt < 0) { uiAt = .25; ui(); cell.step(); $("sb").hidden = !S.s.sky; } saveAt += dt; if (saveAt > 15) { saveAt = 0; save(); } }
