@@ -1,14 +1,14 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.min.js?v=99";
-import * as M from "./people.js?v=99";
-import * as D from "./models.js?v=99";
-import { keepers } from "./npc.js?v=99";
-import { tapper } from "./tap.js?v=99";
-import { hints } from "./hints.js?v=99";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, wallAt, wallFoot } from "./map.js?v=99";
-import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=99";
-import { WEB } from "./folk.js?v=99";
+import * as T from "./three.min.js?v=100";
+import * as M from "./people.js?v=100";
+import * as D from "./models.js?v=100";
+import { keepers } from "./npc.js?v=100";
+import { tapper } from "./tap.js?v=100";
+import { hints } from "./hints.js?v=100";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, wallAt, wallFoot } from "./map.js?v=100";
+import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=100";
+import { WEB } from "./folk.js?v=100";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -282,7 +282,7 @@ export function walker(c) {
     /* the table for your oil in the shops: put the bottles down there, no need to ask */
     if (s.sent[me.room] !== undefined && W.rooms[me.room].spots && !l) {
       const R = W.rooms[me.room], o = R.world(...R.spots.oil), r = b || waiting(R.doorAt).filter(r => S.bottles(r) >= 1).sort((a, b) => S.bottles(b) - S.bottles(a))[0], n = r ? Math.floor(Math.min(S.bottles(r), s.room[me.room])) : 0;
-      if (n >= 1) add(o[0], o[1], 2.6, -1.4, { k: "shopin", id: me.room, r, txt: `${b ? "Put" : "Bring in"} ${n} bottle${n > 1 ? "s" : ""}${b ? " on the table" : " from " + the(r)}, ${eur(S.bulk(me.room, r.q))} each` });
+      if (n >= 1) add(o[0], o[1], 2.6, -1.4, { k: "shopin", id: me.room, from: r, txt: `${b ? "Put" : "Bring in"} ${n} bottle${n > 1 ? "s" : ""}${b ? " on the table" : " from " + the(r)}, ${eur(S.bulk(me.room, r.q))} each` });
     }
     if (b && !me.room) { /* with bottles in your hands: where they can go */
       for (const r of s.rides) { const o = W.rides.get(r.id); if (o && r.by <= 0 && S.roomB(r) >= 1) add(o.position.x, o.position.z, { tractor: 5.4, truck: 5.2 }[r.kind] || 4.2, -.6, { k: "cratein", id: r.id, txt: `Load the bottles onto ${the(r)}` }); }
@@ -310,7 +310,7 @@ export function walker(c) {
     if (n.k === "cratebox") return lift(() => { const q = s.boxes.find(q => q.id === n.id); if (!q) return; s.boxes = s.boxes.filter(o => o !== q); s.box = { ob: q.ob, q: q.q }; }, "clink");
     if (n.k === "loadall") { const r = s.rides.find(r => r.id === n.id); return lift(() => { const x = S.fetchOil(n.press, r); say(`${Math.floor(x + .01)} bottles are on ${the(r)}.`); }, "clink"); }
     if (n.k === "cratein") { const r = s.rides.find(r => r.id === n.id); return lift(() => { const x = S.crateIn(r); r.mine = 1; say(`${Math.round(S.bottles(r))} of ${RIDE[r.kind].oil} bottles are on ${the(r)}.`); if (!x) play("no"); }, "clink"); }
-    if (n.k === "shopin") return lift(() => { const e = S.sellTo(n.id, n.r); S.crateGone(); s.mine[n.id] = 1; if (e > 0) { play("sell"); say(`Sold for ${eur(e)}.`); } }, "clink");
+    if (n.k === "shopin") return lift(() => { const e = S.sellTo(n.id, n.from); S.crateGone(); s.mine[n.id] = 1; if (e > 0) { play("sell"); say(`Sold for ${eur(e)}.`); } }, "clink");
     if (n.k === "cratestall") return lift(() => { const x = S.toStall(box()); S.crateGone(); say(`${Math.round(x)} bottles more on your stall.`); }, "clink");
     if (n.k === "bringin") { const r = s.rides.find(r => r.id === n.id); return r && shift(r, { press: PRESS[n.press], door: W.rooms[n.press].doorAt }); }
     if (n.k === "hopper") return empty(.35, () => { const h = hands(), x = Math.round(h.kg); S.deliver(n.id, h); s.hands = null; play("sell"); say(`${x} kg wait to be pressed.`); });
