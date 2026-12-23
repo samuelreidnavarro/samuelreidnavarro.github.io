@@ -1,6 +1,6 @@
 /* Olival: every model, built from simple shapes with a colour on each. Drawn with three flat tones and an ink line. */
-import * as T from "./three.min.js?v=104";
-import { h2, height, bend, TER, wallTop } from "./map.js?v=104";
+import * as T from "./three.min.js?v=105";
+import { h2, height, bend, TER, wallTop } from "./map.js?v=105";
 
 /* ---- the light of a picture book: one clear edge between light and shade, soft enough to stay smooth in every pixel, blue in the shade, and full colours.
    steps: how light falls from the shaded side (left) to the sunny side (right). The two pieces of three.js below colour it, for everything at once ---- */
@@ -15,13 +15,13 @@ for (let i = 0; i < 256; i++) { const d = i / 127.5 - 1; steps.image.data.fill(M
   put("gradientmap_pars_fragment", "return vec3( textureLod( gradientMap, coord, 0.0 ).r );", "return mix( vec3( .08, .10, .15 ), vec3( 1. ), textureLod( gradientMap, coord, 0.0 ).r );");
   put("opaque_fragment", "gl_FragColor = vec4( outgoingLight, diffuseColor.a );", "outgoingLight = max( vec3( 0. ), mix( vec3( dot( outgoingLight, vec3( .3, .59, .11 ) ) ), outgoingLight, 1.17 ) );\ngl_FragColor = vec4( outgoingLight, diffuseColor.a );"); }
 /* ---- a surface for everything: no pictures, the graphics card works it out from the place on the object and from its colour.
-   kind 0: things (plaster, tiles, wood, metal, leaves), 1: the ground, 2: dry stone, 3: clothes and skin, 4: roads (asphalt of the yards), 5: bark, 6: the valley road and the farm track ---- */
+   kind 0: things (plaster, tiles, wood, metal, leaves), 1: the ground, 2: dry stone, 3: clothes and skin, 4: roads (asphalt of the yards), 5: bark, 6: the valley road and the farm track, 7: slabs of schist ---- */
 /* the dice of s2(): 256 x 256 thrown numbers in a small picture. Looking one up is much cheaper than working out four of them, for every dot on the screen several times */
-const DICE = { value: new T.DataTexture(Uint8Array.from({ length: 65536 }, (_, i) => h2(i & 255, (i >> 8) + 4000) * 255.99), 256, 256, T.RedFormat) }; Object.assign(DICE.value, { wrapS: T.RepeatWrapping, wrapT: T.RepeatWrapping, magFilter: T.LinearFilter, minFilter: T.LinearFilter, needsUpdate: true });
+export const DICE = { value: new T.DataTexture(Uint8Array.from({ length: 65536 }, (_, i) => h2(i & 255, (i >> 8) + 4000) * 255.99), 256, 256, T.RedFormat) }; Object.assign(DICE.value, { wrapS: T.RepeatWrapping, wrapT: T.RepeatWrapping, magFilter: T.LinearFilter, minFilter: T.LinearFilter, needsUpdate: true });
 const SURFACE = `
 varying vec3 sP; varying vec3 sN;
 float s1(vec2 p){ p=fract(p*vec2(.1031,.1130)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x); }
-uniform sampler2D dice;
+uniform sampler2D dice, turf, soil;
 float s2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return textureLod(dice,(i+f+.5)/256.,0.).r; }
 float far(float f,float w){ return 1.-smoothstep(.22,.75,f*w); }
 /* little stones: x = how much of one is here, y = which one */
@@ -38,11 +38,11 @@ vec3 surface(vec3 c){
   q=sP.xz; float g=smoothstep(-.03,.06,s.g-s.r+.02),cob=smoothstep(.24,.17,sat)*smoothstep(.62,.70,hi)*smoothstep(.90,.96,a.y),wild=1.-cob; float n1=s2(q*.31),n2=s2(q*1.15+9.),n3=s2(q*4.3),f1=far(3.,w),f2=far(9.,w); float m=n1*.5+n2*.33+n3*.17*f1+.085*(1.-f1);
   /* dry straw, darker green and bare earth lie in patches with ragged edges */
   c=mix(c,c*vec3(1.24,1.13,.98),wild*smoothstep(.52,.62,m)*.75); c=mix(c,c*vec3(.60,.70,.58),wild*smoothstep(.45,.34,m)*.7);
-  float bare=smoothstep(.60,.72,n2*.6+n3*.4)*(1.-smoothstep(.55,.7,n1)); c=mix(c,vec3(.30,.20,.105),wild*bare*.6*f1);
+  float bare=smoothstep(.60,.72,n2*.6+n3*.4)*(1.-smoothstep(.55,.7,n1)); c=mix(c,vec3(.30,.20,.105),wild*bare*.6);
   k=1.; if(cob>.01){ vec2 cq=q*3.; float crow=floor(cq.y); cq.x+=mod(crow,2.)*.48; vec2 cf=abs(fract(cq)-.5)-vec2(.3); float d=length(max(cf,0.))+min(max(cf.x,cf.y),0.)-.13; k+=cob*f1*((s1(floor(cq))-.5)*.2-.26*smoothstep(-.02,.05,d))+cob*(n1-.5)*.16; }
-  if(f1>0.&&wild>.01){ /* blades, lying in all directions, and loose schist with a lit and a shaded side */
-    vec2 t=q+vec2(n2,n1)*.4; k+=wild*(mix(s2(t*vec2(17.,5.)),s2(vec2(t.x+t.y*.8,t.y-t.x*.8)*vec2(4.6,15.)),smoothstep(.4,.6,n1))-.5)*.5*f2*(.45+.55*g)+wild*(n3-.5)*.26*f1;
-    float st=s2(q*6.3+31.),st2=s2(q*6.3+vec2(31.12,31.2)),here=wild*f1*smoothstep(.56,.70,n2*.6+(1.-n1)*.4)*.8; c=mix(c,vec3(.44,.36,.225),here*smoothstep(.76,.80,st)); k-=here*.4*smoothstep(.76,.80,st2)*(1.-smoothstep(.76,.80,st)); }
+  /* close by: a drawn piece of turf, straw and leaves, and one of crumbs, chips of schist and dirt, laid over each other in ragged patches */
+  if(wild>.01){ vec2 q0=q; q.y-=sP.y; vec3 t1=texture2D(turf,q*.31).rgb,e1=texture2D(soil,vec2(q.y*.83+q.x*.56,q.x*.83-q.y*.56)*.35).rgb;
+    float d=smoothstep(.36,.62,n2*.55+(1.-n1)*.5+(e1.r-.5)*.55-.16*g); vec3 t=mix(t1,e1,d); c=mix(c,c*vec3(1.06,.90,.76),wild*d*.25); c*=mix(vec3(1.),t*2.,wild); k+=wild*(n3-.5)*.3*f1; q=q0; }
   /* old groves: narrow tracks along the contours, a pale line with a darker bank above it */
   if(sG>.02){ float cy=(sP.y+(s2(q*.23)-.5)*.5)/CONTOUR, t2=fract(cy), wy=max(fwidth(cy),1e-4), fade=(1.-smoothstep(.12,.45,wy))*sG*smoothstep(.998,.985,a.y)*step(.18,s2(vec2(floor(cy)*7.3,q.x*.05+q.y*.03)));
     float track=smoothstep(.0,.06,t2)*(1.-smoothstep(.2,.27,t2)), bank=smoothstep(.24,.3,t2)*(1.-smoothstep(.36,.6,t2));
@@ -79,36 +79,65 @@ vec3 surface(vec3 c){
     vec3 pave=mix(joint,st,mix(.8,top,near_)); if(e<2.01) o=mix(dirt,pave,have);
     edge=mix(edge,sR.z>1.4?2.:2.12+wob*.4,have);
   }
-  if(e>edge) discard; return o;`];
+  if(e>edge) discard; return o;`,
+  /* slabs of schist: thin layers on the broken sides, rust and pale lichen on top */ `
+  float near_=far(6.,w); k=1.+(a.y>.6?(s2(q*3.1)-.5)*.34+(s2(q*vec2(9.,21.))-.5)*.34*near_+(s2(q*vec2(34.,71.))-.5)*.4*far(40.,w):(s2(vec2(q.x*3.,sP.y*46.))-.5)*.6*near_);
+  c=mix(c,vec3(.36,.19,.08),smoothstep(.6,.78,s2(q*1.7+50.))*.55); c=mix(c,vec3(.50,.49,.37),smoothstep(.60,.70,s2(q*4.7+20.)*.75+s2(q*21.)*.25)*.7*step(.3,n.y));`];
 export const CONTOUR = 2.4;
 export const VERGE = { value: new T.Color("#8da158") }; /* the grass on the road follows the season */
 /* what is turned away from the sun is in the shade in any case: asking the shadow map there only draws stripes */
 const SHADE = "#include <shadowmap_pars_fragment>\n#if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0\n#define getShadow(a,b,c,d,e,f) (dot(geometryNormal,directLight.direction)>0.?getShadow(a,b,c,d,e,f)*smoothstep(.0,.14,dot(geometryNormal,directLight.direction)):0.)\n#endif";
+/* a drawn tile of ground that repeats, about three metres wide. grass: turf with straw and olive leaves, otherwise dirt with crumbs and chips. Its middle tone is grey, so that it only changes the colour the land already has */
+function litter(grass) {
+  const S = 1024, v = document.createElement("canvas"); v.width = v.height = S; const g = v.getContext("2d", { willReadFrequently: true }); let n = 0; const r = () => h2(n++ % 9973, 930 + grass + Math.floor(n / 9973)), rgb = (a, k) => `rgb(${a.map(x => Math.round(x * k)).join()})`;
+  g.fillStyle = grass ? "#6d6a4e" : "#806f5a"; g.fillRect(0, 0, S, S);
+  const all = (x, y, m, draw) => { for (const i of [0, -S, S]) for (const j of [0, -S, S]) if (x + i > -m && x + i < S + m && y + j > -m && y + j < S + m) { g.save(); g.translate(x + i, y + j); draw(); g.restore(); } };
+  const blot = (R, col, al) => { const x = r() * S, y = r() * S, a = r() * 3, q = .4 + r() * .6; all(x, y, R, () => { g.rotate(a); g.scale(1, q); g.globalAlpha = al; g.fillStyle = col; g.beginPath(); g.arc(0, 0, R, 0, 7); g.fill(); }); };
+  const chip = (R, col) => { const x = r() * S, y = r() * S, m = 5 + Math.floor(r() * 3), a0 = r() * 6, q = .45 + r() * .5, P = Array.from({ length: m }, (_, i) => { const a = (i + r() * .7) / m * 6.283, k = R * (.65 + r() * .4); return [Math.cos(a) * k, Math.sin(a) * k * q]; }), k = .75 + r() * .5, at = o => { g.beginPath(); P.forEach(p => { const X = p[0] * Math.cos(a0) - p[1] * Math.sin(a0) + o, Y = p[0] * Math.sin(a0) + p[1] * Math.cos(a0) + o; g.lineTo(X, Y); }); g.closePath(); g.fill(); }; all(x, y, R * 2, () => { g.globalAlpha = .6; g.fillStyle = "#1f1812"; at(R * .22 + .8); g.globalAlpha = 1; g.fillStyle = rgb(col, k * 1.18); at(-.7); g.fillStyle = rgb(col, k); at(.4); }); };
+  const blade = (l, w, col, al) => { const x = r() * S, y = r() * S, a = r() * 6.283, b = (r() - .5) * l * .5, k = .7 + r() * .6; all(x, y, l, () => { g.rotate(a); g.globalAlpha = al; g.lineWidth = w; g.lineCap = "round"; g.globalAlpha = al * .4; g.strokeStyle = rgb([44, 40, 26], 1); g.beginPath(); g.moveTo(1, 1.6); g.quadraticCurveTo(l / 2, b + 1.6, l, 1.6); g.stroke(); g.globalAlpha = al; g.strokeStyle = rgb(col, k); g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(l / 2, b, l, 0); g.stroke(); }); };
+  const leaf = col => { const x = r() * S, y = r() * S, a = r() * 6.283, l = 5 + r() * 5, k = .8 + r() * .4; all(x, y, 20, () => { g.rotate(a); g.globalAlpha = .5; g.fillStyle = "#1c1810"; g.beginPath(); g.ellipse(1, 2, l, l * .2, 0, 0, 7); g.fill(); g.globalAlpha = 1; g.fillStyle = rgb(col, k); g.beginPath(); g.ellipse(0, 0, l, l * .17, 0, 0, 7); g.fill(); }); };
+  for (let i = 0; i < 420; i++) blot(8 + r() * 34, r() < .5 ? "#2e2818" : grass ? "#8c8a52" : "#a8906c", .10);
+  const GREEN = [104, 118, 58], STRAW = [186, 164, 112], BROWN = [104, 82, 54], ROCK = [[136, 122, 98], [158, 136, 100], [112, 104, 90], [146, 100, 62]];
+  if (grass) { for (let i = 0; i < 5200; i++) blade(14 + r() * 30, 1.6 + r() * 1.6, r() < .56 ? GREEN : r() < .72 ? STRAW : BROWN, .8); for (let i = 0; i < 700; i++) blade(26 + r() * 44, 1.5 + r(), STRAW, .9); for (let i = 0; i < 60; i++) chip(4 + r() * 9, ROCK[Math.floor(r() * 4)]); for (let i = 0; i < 90; i++) leaf(r() < .5 ? [122, 128, 92] : [120, 88, 52]); }
+  else { for (let i = 0; i < 6500; i++) blot(1.2 + r() * r() * 5, r() < .5 ? "#3d3122" : "#b8a07a", .5); for (let i = 0; i < 850; i++) chip(2.5 + r() * r() * 9, r() < .4 ? [128, 108, 80] : ROCK[Math.floor(r() * 4)]); for (let i = 0; i < 48; i++) chip(12 + r() * 16, ROCK[Math.floor(r() * 4)]); for (let i = 0; i < 520; i++) blade(12 + r() * 40, 1.4 + r(), r() < .7 ? STRAW : BROWN, .85); for (let i = 0; i < 170; i++) leaf(r() < .4 ? [122, 128, 92] : [120, 88, 52]); }
+  const d = g.getImageData(0, 0, S, S).data, mean = [0, 0, 0], o = new Uint8Array(S * S * 4); for (let i = 0; i < d.length; i += 16) for (let j = 0; j < 3; j++) mean[j] += d[i + j]; const N = d.length / 16; for (let i = 0; i < d.length; i += 4) { for (let j = 0; j < 3; j++) o[i + j] = Math.max(0, Math.min(255, 128 * Math.pow(d[i + j] / (mean[j] / N), 1.45))); o[i + 3] = 255; }
+  const t = new T.DataTexture(o, S, S); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = 1006; t.minFilter = 1008; t.generateMipmaps = true; t.anisotropy = 2; t.needsUpdate = true; return t;
+}
 export function textured(m, kind) {
   const was = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { was && was.call(m, s, r); s.uniforms.dice = DICE; s.vertexShader = s.vertexShader.replace("void main() {", "varying vec3 sP; varying vec3 sN;\nvoid main() {\n sP = position; sN = normal;"); s.fragmentShader = s.fragmentShader.replace("#include <shadowmap_pars_fragment>", SHADE).replace("void main() {", SURFACE.replace("varying vec3 sP;", "#define CONTOUR " + CONTOUR.toFixed(1) + "\nvarying vec3 sP;") + KIND[kind] + "\n  return c*clamp(k,.45,1.5);\n}\nvoid main() {").replace("#include <color_fragment>", "#include <color_fragment>\n diffuseColor.rgb = surface(diffuseColor.rgb);"); };
   if (kind === 3) { const go = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { go(s, r); /* a fine bright edge towards the light lifts people off the background */ s.fragmentShader = s.fragmentShader.replace("#include <opaque_fragment>", "{ float e = 1. - max(0., dot(normalize(normal), normalize(vViewPosition))); outgoingLight += diffuseColor.rgb * smoothstep(.62, .78, e) * reflectedLight.directDiffuse / max(diffuseColor.rgb, vec3(.05)) * .32; }\n#include <opaque_fragment>"); }; }
-  if (kind === 1) { const go = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { go(s, r); s.vertexShader = "attribute float grove, sunlit; varying float sG, sL;\n" + s.vertexShader.replace("sP = position;", "sP = position; sG = grove; sL = sunlit;"); /* sL: 0 where a hill stands before the sun */ s.fragmentShader = "varying float sG, sL;\n" + s.fragmentShader.replace("diffuseColor.rgb = surface(diffuseColor.rgb);", "diffuseColor.rgb = surface(diffuseColor.rgb) * mix(vec3(.30, .37, .52), vec3(1.), smoothstep(.25, .75, sL));"); }; }
+  if (kind === 1) { const go = m.onBeforeCompile, turf = { value: litter(1) }, soil = { value: litter(0) }; m.onBeforeCompile = (s, r) => { go(s, r); s.uniforms.turf = turf; s.uniforms.soil = soil; s.vertexShader = "attribute float grove, sunlit; varying float sG, sL;\n" + s.vertexShader.replace("sP = position;", "sP = position; sG = grove; sL = sunlit;"); /* sL: 0 where a hill stands before the sun */ s.fragmentShader = "varying float sG, sL;\n" + s.fragmentShader.replace("diffuseColor.rgb = surface(diffuseColor.rgb);", "diffuseColor.rgb = surface(diffuseColor.rgb) * mix(vec3(.30, .37, .52), vec3(1.), smoothstep(.25, .75, sL));"); }; }
   if (kind === 6) { const go = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { go(s, r); s.uniforms.uVerge = VERGE; s.uniforms.uGrass = { value: 1 }; s.vertexShader = "attribute vec4 lane; varying vec4 sR;\n" + s.vertexShader.replace("sP = position;", "sP = position; sR = lane;"); s.fragmentShader = "varying vec4 sR; uniform vec3 uVerge; uniform float uGrass;\n" + s.fragmentShader; }; }
   const key = m.customProgramCacheKey ? m.customProgramCacheKey.bind(m) : () => ""; m.customProgramCacheKey = () => key() + "|surface" + kind; return m;
 }
 const plain = o => new T.MeshToonMaterial(Object.assign({ vertexColors: true, gradientMap: steps }, o));
-export const toon = textured(plain(), 0), toon2 = textured(plain({ side: T.DoubleSide }), 0), earth = textured(plain(), 1), stone = textured(plain(), 2), cloth = textured(plain(), 3), lane = textured(plain({ side: T.DoubleSide }), 6), bark = textured(plain(), 5);
+export const toon = textured(plain(), 0), toon2 = textured(plain({ side: T.DoubleSide }), 0), earth = textured(plain(), 1), stone = textured(plain(), 2), schist = textured(plain(), 7), cloth = textured(plain(), 3), lane = textured(plain({ side: T.DoubleSide }), 6), bark = textured(plain(), 5);
 /* ---- dry stone walls. One picture of loose stones is worked out once when the game starts: r = how far a stone stands out, g = which stone,
    b and a = where its face looks. The wall itself is flat; the graphics card looks into the picture at a slant, so the joints are really deep.
    The picture covers STONES[0] metres of wall, STONES[1] high, and repeats. ---- */
 export const STONES = [11, 3.42];
 function stones() {
-  const W = 1024, H = 512, NX = 17, NY = 11, px = new Float32Array(NX * NY), py = new Float32Array(NX * NY), pw = new Float32Array(NX * NY), ax = STONES[0], ay = STONES[1], cx = ax / NX, cy = ay / NY, S = 1.75; /* S: stones lie flat, wider than high */
-  for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const k = j * NX + i; px[k] = (i + .5 + (j % 2) * .5 + (h2(i, j + 700) - .5) * .62) * cx; py[k] = (j + .5 + (h2(i, j + 740) - .5) * .5) * cy; pw[k] = (h2(i, j + 780) - .4) * .034; }
-  const hi = new Float32Array(W * H), id = new Uint8Array(W * H), grain = (x, y, n) => { /* noise that repeats after n cells */ const i = Math.floor(x), j = Math.floor(y); let u = x - i, v = y - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); const q = (a, b) => h2((a % n + n) % n, (b % (n / 2) + n / 2) % (n / 2) + 800); return (q(i, j) * (1 - u) + q(i + 1, j) * u) * (1 - v) + (q(i, j + 1) * (1 - u) + q(i + 1, j + 1) * u) * v; };
+  /* schist breaks into thin slabs, so the wall is laid in uneven courses: each course is cut into lots, each lot is one to four slabs on top of each other, some of them broken in two */
+  const W = 1024, H = 512, [ax, ay] = STONES, rows = [], wide = []; for (let i = 0; i < 14; i++) wide.push(.17 + .2 * h2(i, 700)); const all = wide.reduce((a, b) => a + b);
+  let n = 0, y0 = 0; for (const w of wide) { const j = rows.length, h = w / all * ay, lots = []; let x = 0; while (x < ax - .3) { const l = lots.length, e = x + .28 + .75 * h2(l, j + 710), x1 = ax - e < .3 ? ax : e, m = Math.max(1, Math.min(4, Math.round(h / (.06 + .13 * h2(l, j + 720))))), cut = [0], slabs = []; for (let k = 1; k < m; k++) cut.push((k + (h2(l * 5 + k, j + 730) - .5) * .55) / m * h); cut.push(h);
+      for (let k = 0; k < m; k++) slabs.push({ y0: cut[k], y1: cut[k + 1], t0: k ? (h2(l * 5 + k, j + 740) - .5) * .09 : 0, t1: k < m - 1 ? (h2(l * 5 + k + 1, j + 740) - .5) * .09 : 0, at: x1 - x > .5 && h2(l * 5 + k, j + 750) < .55 ? x + (x1 - x) * (.25 + .5 * h2(l * 5 + k, j + 760)) : 0, n: (n += 2) }); lots.push({ x0: x, x1, slabs, lean: (h2(l, j + 770) - .5) * .5 }); x = x1; } rows.push({ y0, h, lots, off: h2(j, 780) * ax }); y0 += h; }
+  const hi = new Float32Array(W * H), id = new Uint8Array(W * H), wrap = (v, m) => (v % m + m) % m, grain = (x, y, n) => { /* noise that repeats after n cells */ const i = Math.floor(x), j = Math.floor(y); let u = x - i, v = y - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); const q = (a, b) => h2(wrap(a, n), wrap(b, n / 2) + 800); return (q(i, j) * (1 - u) + q(i + 1, j) * u) * (1 - v) + (q(i, j + 1) * (1 - u) + q(i + 1, j + 1) * u) * v; };
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const g1 = grain(x / 32, y / 32, 32), g2 = grain(x / 8, y / 8, 128), X = (x + .5) / W * ax + (g1 - .5) * .1, Y = (y + .5) / H * ay + (g2 - .5) * .022 + (g1 - .5) * .05, ci = Math.floor(X / cx), cj = Math.floor(Y / cy); let a = 1e9, b = 1e9, ka = 0, kb = 0, axx = 0, ayy = 0, bxx = 0, byy = 0;
-    for (let j = cj - 1; j <= cj + 1; j++) for (let i = ci - 2; i <= ci + 2; i++) { const jj = (j + NY) % NY, ii = (i + NX) % NX, k = jj * NX + ii, qx = px[k] + (i - ii) * cx, qy = py[k] + (j - jj) * cy, dx = X - qx, dy = (Y - qy) * S, d = dx * dx + dy * dy - pw[k]; if (d < a) { b = a; kb = ka; bxx = axx; byy = ayy; a = d; ka = k; axx = qx; ayy = qy; } else if (d < b) { b = d; kb = k; bxx = qx; byy = qy; } }
-    const e = (b - a) / (2 * Math.hypot(bxx - axx, (byy - ayy) * S) + .001), t = Math.max(0, Math.min(1, (e - .012) / .075)), edge = Math.sqrt(1 - (1 - t) * (1 - t)), out = h2(ka, 820), tilt = (h2(ka, 821) - .5) * (X - axx) * .9 + (h2(ka, 822) - .5) * (Y - ayy) * 1.4;
-    hi[y * W + x] = edge * Math.max(.3, Math.min(1, .58 + out * .3 + tilt + (g1 - .5) * .14 + (g2 - .5) * .1)); id[y * W + x] = h2(ka, 823) * 255;
+    const g0 = grain(x / 128, y / 128, 8), g1 = grain(x / 32, y / 32, 32), g2 = grain(x / 8, y / 8, 128), Y = wrap((y + .5) / H * ay + (g0 - .5) * .34 + (g1 - .5) * .05 + (g2 - .5) * .014, ay), R = rows.find(r => Y < r.y0 + r.h) || rows[0], X = wrap((x + .5) / W * ax + R.off + (g2 - .5) * .05, ax), v = Y - R.y0, lean = (v - R.h / 2);
+    let l = R.lots.findIndex(q => X < q.x1 + q.lean * lean); if (l < 0) l = 0; const L = R.lots[l], N = R.lots[(l + R.lots.length - 1) % R.lots.length], mid = (L.x0 + L.x1) / 2, u = X - mid;
+    let S = L.slabs.find(q => v < q.y1 + q.t1 * u) || L.slabs[L.slabs.length - 1], a = L.x0 + N.lean * lean, b = L.x1 + L.lean * lean, k = S.n; if (S.at) { if (X < S.at) b = S.at; else { a = S.at; k++; } }
+    const ex = Math.min(X - a, b - X), ey = Math.min(v - S.y0 - S.t0 * u, S.y1 + S.t1 * u - v), r = Math.min(ex * .7, ey) - .004, t = Math.max(0, Math.min(1, r / .02)), out = h2(k, 820), tilt = (h2(k, 821) - .5) * (X - (a + b) / 2) * .8 + (h2(k, 822) - .35) * (v - (S.y0 + S.y1) / 2) * 2.2;
+    hi[y * W + x] = Math.sqrt(1 - (1 - t) * (1 - t)) * Math.max(.22, Math.min(1, .42 + out * .5 + tilt + (g1 - .5) * .16 + (g2 - .5) * .14)); id[y * W + x] = h2(k, 823) * 255;
   }
-  const d = new Uint8Array(W * H * 4), n8 = v => Math.max(0, Math.min(255, 127.5 + v * 127.5)); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const k = y * W + x, r = (x + 2) % W, l = (x + W - 2) % W, u = (y + 2) % H, o = (y + H - 2) % H; d[k * 4] = hi[k] * 255; d[k * 4 + 1] = id[k]; d[k * 4 + 2] = n8((hi[y * W + l] - hi[y * W + r]) * 2.1); d[k * 4 + 3] = n8((hi[o * W + x] - hi[u * W + x]) * 2.1); }
+  const d = new Uint8Array(W * H * 4), n8 = v => Math.max(0, Math.min(255, 127.5 + v * 127.5)); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const k = y * W + x, r = (x + 1) % W, l = (x + W - 1) % W, u = (y + 1) % H, o = (y + H - 1) % H; d[k * 4] = hi[k] * 255; d[k * 4 + 1] = id[k]; d[k * 4 + 2] = n8((hi[y * W + l] - hi[y * W + r]) * 1.7); d[k * 4 + 3] = n8((hi[o * W + x] - hi[u * W + x]) * 1.7); }
   const t = new T.DataTexture(d, W, H); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = 1006; t.minFilter = 1008; /* linear, with smaller copies for far away */ t.generateMipmaps = true; t.anisotropy = 2; t.needsUpdate = true; return t;
+}
+/* one slab of schist: a broken outline, thin, a little smaller at the bottom. r: numbers from 0 to 1 */
+export function slab(p, r, col, w, h, d, x, y, z, rx = 0, ry = 0, rz = 0) {
+  const n = 6, pos = [], P = (i, y) => { const a = (i % n + .85 * r(i % n)) / n * 6.283, c = Math.cos(a), s = Math.sin(a), k = (.8 + .42 * r(i % n + 9)) / Math.pow(c ** 4 + s ** 4, .17) * (y > 0 ? .95 : 1.02); return [c * w * .47 * k, y * h * (.5 + .22 * r(i % n + 20)), s * d * .47 * k]; };
+  for (let i = 0; i < n; i++) { const a = P(i, 1), b = P(i + 1, 1), c = P(i, -1), e = P(i + 1, -1); pos.push(...a, ...c, ...b, ...b, ...c, ...e); if (i && i < n - 1) pos.push(...P(0, 1), ...b, ...a); }
+  for (let i = 0; i < pos.length; i += 9) { /* all faces look outwards */ const [a, b, c, e, f, g, l, m, o] = pos.slice(i, i + 9), N = [(f - b) * (o - c) - (g - c) * (m - b), (g - c) * (l - a) - (e - a) * (o - c), (e - a) * (m - b) - (f - b) * (l - a)]; if (N[0] * (a + e + l) + N[1] * (b + f + m) + N[2] * (c + g + o) < 0) pos.splice(i + 3, 6, l, m, o, e, f, g); }
+  const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(new Float32Array(pos), 3)); return p.add(g, col, x, y, z, rx, ry, rz);
 }
 /* wall: attribute "along" = metres along, metres up, and the direction of the wall on the ground (x, z) */
 export function wallFace() {
@@ -117,18 +146,19 @@ export function wallFace() {
     s.fragmentShader = "uniform sampler2D uStones; varying vec4 sA; vec3 wallN = vec3(0., 0., 1.);\n" + SURFACE.replace("vec3 surface(vec3 c){", `vec3 surface(vec3 c){
       vec3 T3=normalize(vec3(sA.z,0.,sA.w)),N3=normalize(sN),V=cameraPosition-sP; float dist=length(V); V/=dist; vec2 size=vec2(${STONES[0].toFixed(2)},${STONES[1].toFixed(2)}),uv=sA.xy/size,gx=dFdx(uv),gy=dFdy(uv);
       /* two looks into the wall along the line of sight are enough for joints that look deep: this wall can fill the whole screen, so every look counts */
-      float deep=.1*(1.-smoothstep(12.,26.,dist)); if(deep>.004){ vec2 go=-vec2(dot(V,T3),V.y)/max(dot(V,N3),.35)*deep/size; float h=textureGrad(uStones,uv,gx,gy).r; vec2 u1=uv+go*(1.-h); h=.5*(h+textureGrad(uStones,u1,gx,gy).r); uv+=go*(1.-h); }
+      float deep=.11*(1.-smoothstep(10.,24.,dist))*smoothstep(.08,.55,dot(V,N3)); if(deep>.004){ vec2 go=-vec2(dot(V,T3),V.y)/max(dot(V,N3),.5)*deep/size; float h=textureGrad(uStones,uv,gx,gy).r; vec2 u1=uv+go*(1.-h); h=.5*(h+textureGrad(uStones,u1,gx,gy).r); uv+=go*(1.-h); }
       vec4 t=textureGrad(uStones,uv,gx,gy); vec2 nn=(t.ba*2.-1.)*(1.-.55*smoothstep(20.,60.,dist)); wallN=normalize(N3+T3*nn.x*1.25+vec3(0.,1.,0.)*nn.y*1.25);
       /* a little shadow from the stone above, looking up towards the light */
       float shade=dist<34.?1.-.4*clamp((textureGrad(uStones,uv+vec2(.004,.016),gx,gy).r-t.r-.12)*2.6,0.,1.)*(1.-smoothstep(20.,34.,dist)):1.;
       vec2 p=uv*size; float id=t.g;
-      /* granite grey, warm schist, a few rusty and pale ones */
-      vec3 st=id<.3?vec3(.36,.28,.17):id<.55?vec3(.25,.20,.14):id<.74?vec3(.47,.38,.23):id<.88?vec3(.31,.17,.09):vec3(.58,.49,.32);
-      st=mix(vec3(.35,.28,.18),st,1.-.6*smoothstep(30.,90.,dist));
-      float k=1.02+(s2(p*vec2(3.,11.))-.5)*.34*(1.-smoothstep(14.,30.,dist));
-      /* moss in the joints and low down */
-      
-      float mo=smoothstep(.58,.66,s2(p*.8+20.)+.12*(1.-sA.y/size.y))*(1.-.6*smoothstep(.55,.8,t.r)); st=mix(st,vec3(.24,.27,.10),mo*.6);
+      /* schist: grey brown, ochre where it is freshly broken, rust, a few pale ones */
+      vec3 st=id<.34?vec3(.215,.185,.135):id<.58?vec3(.31,.26,.18):id<.76?vec3(.44,.33,.18):id<.9?vec3(.33,.16,.07):vec3(.52,.44,.30);
+      st=mix(vec3(.30,.245,.16),st,1.-.65*smoothstep(30.,90.,dist)); float near_=1.-smoothstep(12.,28.,dist);
+      /* thin layers in the stone, rust that has run out of it */
+      float k=1.+(s2(p*vec2(3.,46.))-.5)*.5*near_+(s2(p*vec2(17.,23.)+9.)-.5)*.3*near_; st=mix(st,vec3(.36,.18,.075),smoothstep(.62,.8,s2(p*vec2(1.7,4.)+40.))*.5);
+      /* lichen in pale spots, moss in the joints and low down */
+      st=mix(st,vec3(.50,.49,.37),smoothstep(.64,.72,s2(p*4.3+70.)*.75+s2(p*19.)*.25)*.75*smoothstep(.35,.6,t.r));
+      float mo=smoothstep(.60,.68,s2(p*.8+20.)+.14*(1.-sA.y/size.y))*(1.-.6*smoothstep(.5,.75,t.r)); st=mix(st,vec3(.21,.24,.08),mo*.6);
       float joint=smoothstep(.02,.5,t.r); return c*st*k*shade*mix(.2,1.,joint);
     }
     vec3 unused(vec3 c){`) + "return c*k;}\n" + s.fragmentShader.replace("#include <color_fragment>", "#include <color_fragment>\n diffuseColor.rgb = surface(diffuseColor.rgb);").replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n normal = normalize((viewMatrix * vec4(wallN, 0.)).xyz);");
@@ -207,7 +237,9 @@ export const pole = () => mesh(new Pile().cyl(.035, .045, 3.2, 5, "#c49a5e", 0, 
 /* a hoe, and wild broom: a sheaf of thin green rods full of yellow flowers */
 export const hoe = () => mesh(new Pile().cyl(.024, .028, 1.25, 6, "#b98a50", 0, .6, 0).box(.2, .035, .3, "#6f757b", 0, 1.2, .14).box(.07, .1, .07, "#4c5157", 0, 1.2, 0), .014);
 /* lite: for further away, a third of the twigs and those thicker */
-export function giesta(lite) { const p = new Pile(), big = lite ? 1.7 : 1; for (let i = 0; i < 36; i += lite ? 3 : 1) { const a = i * 2.4, r = .08 + .4 * h2(i, 301), t = .12 + r * 1.15 * (.6 + .5 * h2(i, 302)), l = 1 + .75 * h2(i, 303) - r * .5, x = Math.cos(a), z = Math.sin(a), sx = Math.sin(t) * l, sy = Math.cos(t) * l; p.add(new T.ConeGeometry(.034 * big, l, 3, 1, true), ["#5d7a35", "#6f8c3c", "#4f6b31"][i % 3], x * (r + sx / 2), sy / 2, z * (r + sx / 2), t * z, 0, -t * x); for (let k = 0; k < 3; k++) { const q = .52 + k * .19 + h2(i * 5 + k, 304) * .06; p.add(new T.SphereGeometry((.056 + .026 * h2(i + k, 305)) * big, 3, 2), k % 2 ? "#f2c81e" : "#ffdf3d", x * (r + sx * q) + (h2(i, k + 306) - .5) * .09, sy * q, z * (r + sx * q) + (h2(k, i + 307) - .5) * .09, i, k * 2, 0); } } return p.geo(); }
+export function giesta(lite) { const p = new Pile(), big = lite ? 1.9 : 1; for (let i = 0; i < 40; i += lite ? 3 : 1) { const a = i * 2.4, r = .06 + .4 * h2(i, 301), t = .1 + r * 1.25 * (.6 + .5 * h2(i, 302)), l = 1 + .75 * h2(i, 303) - r * .5, x = Math.cos(a), z = Math.sin(a), sx = Math.sin(t) * l, sy = Math.cos(t) * l; p.add(new T.ConeGeometry(.02 * big, l, 3, 1, true), ["#566d34", "#66803a", "#47602e"][i % 3], x * (r + sx / 2), sy / 2, z * (r + sx / 2), t * z, 0, -t * x); for (let k = 0; k < (lite ? 4 : 6); k++) { const q = .42 + k * (lite ? .15 : .1) + h2(i * 5 + k, 304) * .06; p.add(new T.SphereGeometry((.03 + .02 * h2(i + k, 305)) * big, 3, 2), ["#e3bb2a", "#f0d048", "#cfa526"][k % 3], x * (r + sx * q) + (h2(i, k + 306) - .5) * .15, sy * q, z * (r + sx * q) + (h2(k, i + 307) - .5) * .15, i, k * 2, 0); } } return p.geo(); }
+/* a wild little shrub: pointed sprigs in all directions, dark inside */
+export function shrub(p, x, y, z, s, col, n = 120) { const C = new T.Color(col), c = new T.Color(); p.ball(s * .46, c.copy(C).multiplyScalar(.45), x, y + s * .34, z, 1.05, .72, 1, 1); for (let i = 0; i < n; i++) { const a = i * 2.4 + h2(i, 931) * .5, e = Math.acos(1 - (i + .5) / n * 1.05), l = s * (.2 + .26 * h2(i, 932)), k = s * (.42 + .26 * h2(i, 933)), X = Math.sin(e) * Math.cos(a), Y = Math.cos(e), Z = Math.sin(e) * Math.sin(a), g = new T.ConeGeometry(s * (.05 + .035 * h2(i, 934)), l, 3, 1, true); g.applyQuaternion(new T.Quaternion().setFromUnitVectors(V.set(0, 1, 0), new T.Vector3(X + h2(i, 936) - .5, Y + .3 + (h2(i, 937) - .5) * .6, Z + h2(i, 938) - .5).normalize())); p.add(g, c.copy(C).multiplyScalar(.7 + .55 * h2(i, 935) + .15 * Y), x + X * k, y + s * .3 + Y * k * .72, z + Z * k); } return p; }
 /* a stake with a ribbon: here is room for a tree */
 export const stake = () => new Pile().cyl(.035, .045, 1.25, 5, "#d9b77c", 0, .6, 0).box(.13, .13, .13, "#fffaf0", 0, 1.12, 0).box(.32, .11, .02, "#e0452f", .2, 1.12, 0, .3).geo();
 export const yoke = () => { const g = new T.Group(); g.add(mesh(new Pile().box(2.1, .08, .1, "#a5753f", 0, 0, 0), .02)); g.userData.b = [-.95, -.62, .62, .95].map(x => { const b = bucket(.21); b.add(mesh(new Pile().cyl(.012, .012, .5, 4, "#cdbb94", 0, .72, 0), 0, false)); b.position.set(x, -.95, 0); g.add(b); return b; }); return g; };
