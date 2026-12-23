@@ -1,13 +1,24 @@
 /* Oliveiro: every sound is made here, no recordings. A plucked string for picking, a hoof, a stone, a coin,
    and, if wanted, a guitar that makes up slow tunes over a minor key by itself. */
 (function (root) {
-  var ac = null, out = null, bus = null, S = { on: true, music: false, mat: 0 }, strings = {}, timer = 0, beat = 0, next = 0, mel = 69;
+  var ac = null, out = null, bus = null, S = { on: true, music: false, mat: 0 }, strings = {}, timer = 0, beat = 0, next = 0, mel = 69, away = false, born = 0;
+  function start() { try { var p = ac.resume(); if (p && p.catch) p.catch(function () { }); } catch (e) { /* the next tap tries again */ } }
+  /* iPhone: after another app was in front, the sound can stay dead although it says "running" (WebKit bugs 263627 and 276687).
+     Only a new sound system helps for certain, and it may only be made while a finger lifts. What was painted is kept. */
+  var APPLE = /iP(hone|ad|od)/.test(navigator.userAgent) || /Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1;
+  function renew() { var old = ac; away = false; ac = null; air = null; last = {}; next = 0; cupsOn = []; try { var p = old.close(); if (p && p.catch) p.catch(function () { }); } catch (e) { /* already gone */ } ready(); }
+  function back() { if (!ac || document.hidden || !(S.on || S.music)) return; start(); var a = ac, t = a.currentTime; setTimeout(function () { if (ac === a && !document.hidden && (a.state !== "running" || a.currentTime === t)) away = true; }, 600); }
+  function tapped() { if (ac && (S.on || S.music)) { if (away) renew(); else if (ac.state !== "running") start(); } }
+  ["touchend", "click", "keydown"].forEach(function (n) { addEventListener(n, tapped, { capture: true, passive: true }); });
+  addEventListener("pageshow", function (e) { if (e.persisted) { away = away || APPLE; back(); } });
+  /* for music.js: the sound system of now (a new number after it was made anew) and a way in */
+  S.desk = function () { return ac ? { ac: ac, out: out, n: born } : null; };
   function ready() {
-    if (!ac) { var K = root.AudioContext || root.webkitAudioContext; if (!K) return false; ac = new K(); out = ac.createGain(); out.gain.value = .5;
+    if (!ac) { var K = root.AudioContext || root.webkitAudioContext; if (!K) return false; ac = new K(); born++; out = ac.createGain(); out.gain.value = .5;
       /* many sounds at once must never go over the top: a limiter catches the peaks, the gain after it undoes its own boost */
       var lim = ac.createDynamicsCompressor(), end = ac.createGain(); lim.threshold.value = -12; lim.knee.value = 6; lim.ratio.value = 16; lim.attack.value = .002; lim.release.value = .12; end.gain.value = .48; out.connect(lim); lim.connect(end); end.connect(ac.destination); bus = ac.createGain(); bus.gain.value = .55; bus.connect(out);
       var d = ac.createDelay(1), f = ac.createGain(), lp = ac.createBiquadFilter(); d.delayTime.value = .29; f.gain.value = .28; lp.type = "lowpass"; lp.frequency.value = 1800; bus.connect(d); d.connect(lp); lp.connect(f); f.connect(d); f.connect(out); }
-    if (ac.state !== "running" && !document.hidden) ac.resume(); return true;
+    if (ac.state !== "running" && !document.hidden) start(); return true;
   }
   /* Karplus-Strong string, one buffer per note */
   function string(m) {
@@ -105,9 +116,9 @@
   /* turn: how fast it goes, 0 to 1; work: how hard you press. The gears change by themselves */
   function engine() { var eng = null; return function (kind, turn, work, vol, pan) {
     if (vol === undefined) vol = 1;
-    if (!ac || (!eng && !kind)) return; var t = ac.currentTime, w = HUM[kind]; if (!w || !S.on || (eng && eng.k !== kind)) { if (eng) { eng.g.gain.setTargetAtTime(0, t, .12); eng.r.gain.setTargetAtTime(0, t, .12); var e = eng; eng = null; setTimeout(function () { e.s.stop(); e.n.stop(); e.g.disconnect(); e.r.disconnect(); }, 900); } return; }
+    if (eng && eng.n0 !== born) eng = null; if (!ac || (!eng && !kind)) return; var t = ac.currentTime, w = HUM[kind]; if (!w || !S.on || (eng && eng.k !== kind)) { if (eng) { eng.g.gain.setTargetAtTime(0, t, .12); eng.r.gain.setTargetAtTime(0, t, .12); var e = eng; eng = null; setTimeout(function () { e.s.stop(); e.n.stop(); e.g.disconnect(); e.r.disconnect(); }, 900); } return; }
     if (!eng) { var L = loops[kind]; if (!L) { var d = strokes(ac.sampleRate, w); L = loops[kind] = ac.createBuffer(1, d.length, ac.sampleRate); L.getChannelData(0).set(d); } var H = loops.wind; if (!H) { H = loops.wind = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); var z = H.getChannelData(0), l = 0; for (var i = 0; i < z.length; i++) { l += (rnd() - l) * .06; z[i] = l * 2.4; } }
-      var s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), n = ac.createBufferSource(), r = ac.createGain(), side = ac.createStereoPanner ? ac.createStereoPanner() : null; s.buffer = L; s.loop = true; n.buffer = H; n.loop = true; f.type = "lowpass"; g.gain.value = 0; r.gain.value = 0; s.connect(f); f.connect(g); n.connect(r); if (side) { g.connect(side); r.connect(side); side.connect(out); } else { g.connect(out); r.connect(out); } s.start(); n.start(); eng = { side: side, k: kind, s: s, f: f, g: g, n: n, r: r, gear: 0 }; }
+      var s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), n = ac.createBufferSource(), r = ac.createGain(), side = ac.createStereoPanner ? ac.createStereoPanner() : null; s.buffer = L; s.loop = true; n.buffer = H; n.loop = true; f.type = "lowpass"; g.gain.value = 0; r.gain.value = 0; s.connect(f); f.connect(g); n.connect(r); if (side) { g.connect(side); r.connect(side); side.connect(out); } else { g.connect(out); r.connect(out); } s.start(); n.start(); eng = { side: side, k: kind, s: s, f: f, g: g, n: n, r: r, gear: 0, n0: born }; }
     var N = kind === "tractor" ? 2 : 4, x = Math.min(.999, turn) * N; if (x > eng.gear + 1.02) eng.gear++; else if (x < eng.gear - .12) eng.gear--; eng.gear = Math.max(0, Math.min(N - 1, eng.gear)); var part = x - eng.gear, rev = eng.gear ? .42 + .58 * Math.max(0, part) : .08 + .92 * Math.max(0, part); if (turn < .02) rev = work * .12;
     eng.s.playbackRate.setTargetAtTime(1 + (w.top / w.idle - 1) * rev, t, .09); eng.f.frequency.setTargetAtTime(w.cut * (.45 + .5 * rev + .6 * work), t, .1); eng.g.gain.setTargetAtTime(vol * w.v * (.42 + .2 * rev + .38 * work), t, .1); eng.r.gain.setTargetAtTime(vol * .5 * turn * turn, t, .2); if (eng.side) eng.side.pan.setTargetAtTime(pan || 0, t, .1);
   }; }
@@ -138,7 +149,7 @@
   };
   /* one second of the start is folded over the end, so that a bed goes round without a seam */
   function bed(sec, f) { var N = Math.floor(RATE * sec), F = Math.floor(RATE * .8), raw = new Float32Array(N + F), m = { sr: RATE }, i, top = .001; for (i = 0; i < N + F; i++) raw[i] = f(i / RATE, m, i); var b = ac.createBuffer(1, N, RATE), d = b.getChannelData(0); for (i = 0; i < N; i++) { var k = i < F ? i / F : 1; d[i] = k < 1 ? raw[i] * Math.sqrt(k) + raw[N + i] * Math.sqrt(1 - k) : raw[i]; top = Math.max(top, Math.abs(d[i])); } for (i = 0; i < N; i++) d[i] *= .8 / top; return b; }
-  var BED = {
+  var beds = {}, BED = {
     wind: [7, function (q, m) { m.a = (m.a || 0) + (rnd() - (m.a || 0)) * .11; m.b = (m.b || 0) + (m.a - (m.b || 0)) * .11; m.c = (m.c || 0) + (m.b - (m.c || 0)) * .012; return m.b - m.c; }],
     leaves: [6, function (q, m, i) { if (i % 400 === 0) m.t = .35 + .65 * Math.random(); m.e = (m.e || 0) + ((m.t || .5) - (m.e || 0)) * .002; m.a = (m.a || 0) + (rnd() - (m.a || 0)) * .7; m.b = (m.b || 0) + (m.a - (m.b || 0)) * .3; return (m.a - m.b) * m.e; }],
     /* water: a soft rush, and in it hundreds of little bubbles that rise in pitch as they burst */
@@ -160,7 +171,7 @@
   S.air = function (o, dt) {
     if (!o || !S.on) { if (air) air.g.gain.setTargetAtTime(0, ac.currentTime, .15); return; } if (!ac || ac.state !== "running" && !S._force) return; if (!air) { open(); return; }
     var t = ac.currentTime, h = o.hour, day = Math.max(0, Math.min(1, (h - 5.6) / 1.2)) * Math.max(0, Math.min(1, (20.4 - h) / 1.2)), night = 1 - day, a = air;
-    /* one bed is painted at a time, so that the game does not stop */ if (a.todo.length) { var n = a.todo.shift(), b = ac.createBufferSource(), g = ac.createGain(); b.buffer = bed(BED[n][0], BED[n][1]); b.loop = true; g.gain.value = 0; b.connect(g); g.connect(a.g); b.start(0, Math.random() * 3); a.beds[n] = g; }
+    /* one bed is painted at a time, so that the game does not stop */ if (a.todo.length) { var n = a.todo.shift(), b = ac.createBufferSource(), g = ac.createGain(); b.buffer = beds[n] || (beds[n] = bed(BED[n][0], BED[n][1])); b.loop = true; g.gain.value = 0; b.connect(g); g.connect(a.g); b.start(0, Math.random() * 3); a.beds[n] = g; }
     a.g.gain.setTargetAtTime(1 - .72 * o.inside, t, .12); a.lp.frequency.setTargetAtTime(o.inside > .5 ? 850 : 12000, t, .12);
     if (Math.random() < dt * .35) a.want = Math.pow(Math.random(), 1.4); a.gust += (a.want - a.gust) * Math.min(1, dt * .8);
     var level = { wind: (.03 + .12 * a.gust) * (1 + .5 * o.high), leaves: o.trees * (.012 + .085 * a.gust * a.gust), river: .3 * o.river * o.river, crickets: .05 * night * (1 - .75 * o.town) * (o.season === 1 ? .25 : 1), cicadas: o.season === 3 ? .035 * day * (h > 10 && h < 18 ? 1 : 0) * (.4 + .6 * o.trees) : 0 }; for (var k in a.beds) a.beds[k].gain.setTargetAtTime(level[k], t, .5);
@@ -201,6 +212,6 @@
   S.wake = function () { if (S.on || S.music) ready(); };
   S.play = function (n) { if (!S.on || !ready()) return; var t = ac.currentTime; if (last[n] && t - last[n] < (n === "pick" ? .07 : .06)) return; last[n] = t; try { FX[n](); } catch (e) {} };
   S.setMusic = function (b) { S.music = b; if (b && ready() && !timer) timer = setInterval(play, 140); if (!b && timer) { clearInterval(timer); timer = 0; } };
-  document.addEventListener("visibilitychange", function () { if (!ac) return; if (document.hidden) ac.suspend(); else if (S.on || S.music) ac.resume(); });
+  document.addEventListener("visibilitychange", function () { if (!ac) return; if (document.hidden) { away = away || APPLE; try { var p = ac.suspend(); if (p && p.catch) p.catch(function () { }); } catch (e) { /* asleep already */ } } else back(); });
   root.OlvSound = S;
 })(window);
