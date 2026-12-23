@@ -1,7 +1,7 @@
 // Olival realistic mode: procedural 3D characters, anatomically sculpted faces, hair, eyes, and PBR Douro clothing.
 // 100% pure code (zero external model or texture files), compatible with the 18-bone Olival skeleton.
 import * as T from "./three.js?v=3";
-import { rng, noise, fbm, clamp, mix, smooth } from "./util.js?h=12";
+import { rng, noise, fbm, clamp, mix, smooth } from "./util.js?h=13";
 
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 const sin = Math.sin, cos = Math.cos, abs = Math.abs, exp = Math.exp, pow = Math.pow, sqrt = Math.sqrt, PI = Math.PI, TAU = PI * 2;
@@ -1695,24 +1695,33 @@ export function person(name, scale = 1) {
 
 const P0 = [0, 0.91, 0, 0, 0, 0, 0.03, 0, 0, 0, -0.25, 0.88, 0.08, 0.25, 0.88, 0.08, -0.10, 0.09, 0, 0, 0.10, 0.09, 0, 0, 0.25];
 const E = new T.Euler(), A = V(), Bv = V(), Cv = V(), Xv = V(), Yv = V(), Zv = V(), M4 = new T.Matrix4();
-const QH = new T.Quaternion(), QC = new T.Quaternion(), TB = V();
+const QH = new T.Quaternion(), QC = new T.Quaternion(), QF = new T.Quaternion(), TB = V();
 
+/* singularity-safe bone aiming: never flips 180 degrees when limb aligns with pole */
 const aim = (bone, from, to, pole) => {
   bone.position.copy(from);
-  Yv.copy(from).sub(to).normalize();
-  Zv.copy(pole).addScaledVector(Yv, -pole.dot(Yv)).normalize();
+  Yv.copy(from).sub(to);
+  if (Yv.lengthSq() < 1e-8) Yv.set(0, 1, 0); else Yv.normalize();
+  Zv.copy(pole).addScaledVector(Yv, -pole.dot(Yv));
+  if (Zv.lengthSq() < 1e-4) Zv.set(abs(Yv.z) < 0.8 ? 0 : 1, 0, abs(Yv.z) < 0.8 ? 1 : 0).addScaledVector(Yv, -Yv.dot(Zv));
+  Zv.normalize();
   Xv.copy(Yv).cross(Zv);
   M4.makeBasis(Xv, Yv, Zv);
   bone.quaternion.setFromRotationMatrix(M4);
 };
 
+/* soft-IK two-bone solver: gently cushions near full extension so knees and elbows never snap or pop */
 export function limb(b1, b2, from, to, l1, l2, pole, face = 1) {
-  const d = Cv.copy(to).sub(from), l = clamp(d.length(), 0.05, (l1 + l2) * 0.999);
-  d.normalize();
+  const d = Cv.copy(to).sub(from), maxL = l1 + l2, softStart = maxL * 0.94, raw = d.length();
+  let l = raw < 0.05 ? 0.05 : raw;
+  if (l > softStart) { const ex = (l - softStart) / (maxL * 0.06); l = softStart + maxL * 0.054 * (ex / (1 + ex)); }
+  if (raw > 1e-6) d.multiplyScalar(1 / raw); else d.set(0, -1, 0);
   const a = (l1 * l1 - l2 * l2 + l * l) / (2 * l), h = sqrt(Math.max(0, l1 * l1 - a * a));
-  const k = A.copy(pole).addScaledVector(d, -pole.dot(d)).normalize();
+  const k = A.copy(pole).addScaledVector(d, -pole.dot(d));
+  if (k.lengthSq() < 1e-4) k.set(0, 0, face).addScaledVector(d, -d.z * face);
+  k.normalize();
   const end = Bv.copy(from).addScaledVector(d, l), mid = from.clone().addScaledVector(d, a).addScaledVector(k, h);
-  const pl = pole.clone().multiplyScalar(face);
+  const pl = k.clone().multiplyScalar(face);
   aim(b1, from.clone(), mid, pl);
   aim(b2, mid, end.clone(), pl);
   return end.clone();
@@ -1720,11 +1729,13 @@ export function limb(b1, b2, from, to, l1, l2, pole, face = 1) {
 
 export function pose(o, p, k = 1, timeOverride = null) {
   const u = o.userData, q = u.p || (u.p = p.slice()), b = u.bones;
-  for (let i = 0; i < q.length; i++) q[i] += (p[i] - q[i]) * k;
+  u.live = (u.live || 0) + ((p.live ? 1 : 0) - (u.live || 0)) * Math.min(1, k * 1.6);
+  const kBody = Math.min(1, k * 1.15), kFoot = Math.max(kBody, u.live * u.live * 0.92);
+  for (let i = 0; i < q.length; i++) q[i] += (p[i] - q[i]) * (i >= 16 && i <= 23 ? kFoot : kBody);
   QH.setFromEuler(E.set(q[3], q[5], q[4], "YXZ"));
-  b[0].position.set(q[0], q[1] + 0.02, q[2]);
+  b[0].position.set(q[0], q[1] + 0.015, q[2]);
   b[0].quaternion.copy(QH);
-  const base = V(q[0], q[1] + 0.02, q[2]);
+  const base = V(q[0], q[1] + 0.015, q[2]);
   const chest = V(0, 0.25, 0).applyQuaternion(QH).add(base);
   QC.setFromEuler(E.set(q[3] + q[6], q[5] + q[7], q[4] * 0.3, "YXZ"));
   b[1].position.copy(chest);
@@ -1759,18 +1770,23 @@ export function pose(o, p, k = 1, timeOverride = null) {
     const sg = s ? 1 : -1;
     const sh = V(sg * 0.205, 0.255, 0).applyQuaternion(QC).add(chest);
     const to = V(q[10 + s * 3], q[11 + s * 3], q[12 + s * 3]);
-    const pl = V(sg * q[24], -0.35, -1).applyQuaternion(QC);
+    /* anatomical overhead elbow pole so pole swings & carries never twist awkwardly */
+    const raise = sstep(-0.22, 0.33, to.y - sh.y), reach = sstep(0.18, 0.53, to.z - sh.z);
+    const pl = V(sg * (q[24] + 0.32 * raise + 0.18 * reach), lerp(-0.35, -1.05, raise), lerp(-1, -0.28, raise)).applyQuaternion(QC);
     u.hands[s].copy(limb(b[3 + s * 2], b[4 + s * 2], sh, to, UP_ARM, FORE, pl, -1));
     const hp = V(sg * 0.095, -0.015, 0).applyQuaternion(QH).add(base);
     const ft = V(q[16 + s * 4], q[17 + s * 4], q[18 + s * 4]);
-    const kn = V(sg * 0.12, 0, 1).applyQuaternion(QH);
+    const kn = V(sg * (p.knees || 0.10), 0, 1).applyQuaternion(QH);
     const an = limb(b[7 + s * 3], b[8 + s * 3], hp, ft, THIGH, SHIN, kn);
-    const F = b[9 + s * 3], N = b[14 + s];
+    const t = q[19 + s * 4], F = b[9 + s * 3], N = b[14 + s];
+    const yaw = sg * 0.08 + q[5] * 0.5 * (1 - u.live);
     F.position.copy(an);
-    F.quaternion.setFromEuler(E.set(q[19 + s * 4], sg * 0.08 + q[5] * 0.5, 0, "YXZ"));
+    F.quaternion.setFromEuler(E.set(t, yaw, 0, "YXZ"));
     TB.set(0, -0.065, TOE_Z).applyQuaternion(F.quaternion).add(an);
+    const near = 1 - sstep(0.035, 0.135, TB.y - (p.grade || 0) * TB.z);
+    const turn = t > 0 ? -Math.min(1.05, t) * (0.25 + 0.75 * near) : 0;
     N.position.copy(TB);
-    N.quaternion.copy(F.quaternion);
+    N.quaternion.copy(F.quaternion).multiply(QF.setFromEuler(E.set(turn, 0, 0)));
   }
 }
 
