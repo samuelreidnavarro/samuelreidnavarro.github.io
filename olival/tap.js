@@ -1,7 +1,7 @@
 /* Olival: the other way to play, point and click. You look down from the south, always the same way. Tap a place and you walk there,
    tap it twice and you run, tap somebody or something and you go there and use it. This file finds the way and walks it;
    walk.js still moves the body, so that walls, stamina, climbing and footsteps are the same in both ways. */
-import { TER, LANE, X0, X1, Z0, Z1 } from "./map.js?v=81";
+import { TER, LANE, X0, X1, Z0, Z1 } from "./map.js?v=82";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 /* how high above the ground the middle of a thing is, and how big it is to a finger, in metres */
@@ -11,7 +11,7 @@ const NOT = { plant: 1, ridemenu: 1, sleep: 1 };
 const key = n => n.k + "|" + (n.id !== undefined ? n.id : n.o ? n.o.t + n.o.id : "");
 
 export function tapper({ S, W, me, floor, solid, list, fire, hands, say, tags }) {
-  let go = null, last = null, clock = 0;
+  let go = null, last = null, clock = 0, held = null;
   const el = document.createElement("div"); el.className = "tapmark"; el.hidden = true; el.innerHTML = `<svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg>`; tags.append(el);
 
   /* ---- finding a way: A* over squares of half a metre nearby and one metre far away ---- */
@@ -68,11 +68,21 @@ export function tapper({ S, W, me, floor, solid, list, fire, hands, say, tags })
   function way(crowd) { const r = route(go.x, go.z, go.want ? go.want.r * .7 : 0, crowd); go.pts = r.pts; go.ok = r.ok; go.i = 0; go.best = 1e9; go.slow = 0; }
   function stop() { go = null; el.hidden = true; }
   function mark() { const p = W.screen(go.x, floor(go.x, go.z) + .1, go.z); if (p) el.style.transform = `translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px) translate(-50%,-50%)`; el.style.opacity = p ? 1 : 0; }
+  /* ---- hold to walk: the finger (or the mouse button) stays down and you go towards it; near you walk, further away you run ---- */
+  function hold(p, r) {
+    if (!p) { held = null; return; } const was = held || {}, o = W.cam.position, a = W.ray(p.x, p.y), y = me.y + (r ? 0 : .8), t = a.y < -.05 ? (y - o.y) / a.y : 200, dx = o.x + a.x * t - me.x, dz = o.z + a.z * t - me.z, l = Math.hypot(dx, dz) || 1, q = W.screen(me.x, y, me.z) || [W.w / 2, W.h / 2], px = Math.hypot(p.x - q[0], p.y - q[1]) / Math.min(W.w, W.h, 620);
+    if (go) stop(); held = { f: 0, s: 0, run: false, back: false }; if (px < (r ? .07 : .045)) { if (r && r.free.v > 1) held.f = -1; return; }
+    if (!r) { held.run = px > (was.run ? .25 : .29); const fx = -Math.sin(me.yaw), fz = -Math.cos(me.yaw); held.f = (dx * fx + dz * fz) / l; held.s = (dz * fx - dx * fz) / l; return; }
+    /* a vehicle turns towards the finger, faster the further away it is; just behind it, it goes backwards */
+    const turn = b => Math.atan2(Math.sin(b - r.free.a), Math.cos(b - r.free.a)), to = Math.atan2(dx, dz), d = turn(to); held.back = was.back ? Math.abs(d) > 1.5 && px < .42 : Math.abs(d) > 2.2 && px < .34 && r.free.v < 3;
+    if (held.back) { held.f = -1; held.s = clamp(turn(to + Math.PI) * 1.6, -1, 1); } else { held.f = clamp(Math.pow(Math.max(0, px - .03) / .5, 1.35), .14, 1) * (1 - .6 * clamp((Math.abs(d) - .5) / 1.2, 0, 1)); held.s = clamp(-d * 1.6, -1, 1); }
+  }
   return {
+    hold, get held() { return held; },
     get on() { return !!go; }, get go() { return go; }, stop, plan, route, find,
     to(x, z, run) { set({ x, z }, run); },
     /* a finger; the second one soon after the first, near the same spot, makes you run */
-    tap(px, py) { const now = performance.now(), twice = last && now - last.t < 380 && Math.hypot(px - last.x, py - last.y) < 44; last = { t: now, x: px, y: py }; if (twice && go) { go.run = true; return; } const q = find(px, py); if (q) set(q, twice); },
+    tap(px, py, only) { const now = performance.now(), twice = last && now - last.t < 380 && Math.hypot(px - last.x, py - last.y) < 44; last = { t: now, x: px, y: py }; if (twice && go) { go.run = true; return; } const q = find(px, py); if (q && (!only || q.want || q.enter)) set(q, twice); },
     /* where the stick would be: forward and sideways as the camera sees it */
     input() { return go ? [go.f, go.s] : null; },
     step(dt, off) {

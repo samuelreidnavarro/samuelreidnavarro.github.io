@@ -227,3 +227,7 @@ select[data-j] { display: block; margin-left: auto; margin-bottom: 4px; } select
 #scene > div { max-width: 520px; } #scene h2 { font: 400 38px/1.1 "IM Fell Double Pica", Georgia, serif; margin: 0 0 14px; } #scene p { font-size: 20px; line-height: 1.4; margin: 0 0 12px; } #scene nav { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; } #scene .btn { min-height: 50px; padding: 6px 22px; font-size: 18px !important; border-color: #f6eedb; } #scene .btn.quiet { background: none; color: #f6eedb !important; }
 @media (max-height: 520px) { #scene h2 { font-size: 30px; margin-bottom: 8px; } #scene p { font-size: 17px; margin-bottom: 8px; } #scene nav { margin-top: 12px; } }
 .film .topbar, .film #tasks, .film #side, .film #map, .film #tags, .film #news, .film #card, .film #stam, .film .site-icon { display: none !important; }
+
+/* hold to walk: a vehicle follows the finger too, so its four buttons are not needed */
+.holds.driving #wheel, .holds.driving #pedals { display: none !important; } @media (pointer: coarse) { .holds.driving #wdo { bottom: max(30px, calc(var(--sb) + 14px)); } }
+.seg.four { display: grid; grid-template-columns: 1fr 1fr; } .seg.four button { min-height: 40px; }
