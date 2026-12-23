@@ -1,1 +1,4 @@
 .DS_Store
+node_modules/
+olival/sculpt/bin/
+olival/sculpt/package-lock.json
