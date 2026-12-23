@@ -1,7 +1,7 @@
 /* Olival: the people. Realistic procedural 3D characters with true human proportions (~7.4 heads tall),
    sculpted anatomical torsos/shoulders/glutes/limbs/hands, tailored layered PBR clothing, sculpted faces,
    and smooth soft-IK posing. 100% pure JS code — zero external model or texture files. */
-import * as T from "./three.full.js?v=136";
+import * as T from "./three.full.js?v=137";
 const V = (x, y, z) => new T.Vector3(x, y, z), lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, sin = Math.sin, cos = Math.cos, abs = Math.abs;
 
 /* bones: 0 hips 1 chest 2 head, then upper arm, forearm (left 3 4, right 5 6), then thigh, shin, foot (left 7 8 9, right 10 11 12), 13 eyelids, 14 15 toes, 16 jaw, 17 irises */
@@ -357,9 +357,9 @@ const TRUNK_M = [
   [1.330, .190, -.002, .130, .120], /* chest / pectorals */
   [1.400, .190, -.006, .120, .118], /* axillary chest shelf */
   [1.448, .172, -.009, .100, .104], /* smooth clavicle curve into deltoid */
-  [1.488, .134, -.010, .082, .086], /* graceful trapezius slope */
-  [1.528, .090, -.009, .066, .070], /* collar base */
-  [1.562, .062, -.007, .056, .058]  /* neck base */
+  [1.488, .138, -.010, .084, .088], /* graceful fuller trapezius slope */
+  [1.538, .094, -.009, .068, .072], /* grounded collar base */
+  [1.574, .065, -.007, .058, .060]  /* natural neck base */
 ];
 const TRUNK_F = [
   [.820, .088, -.006, .070, .078],
@@ -374,9 +374,9 @@ const TRUNK_F = [
   [1.330, .168, -.002, .130, .110], /* sculpted bust line */
   [1.395, .164, -.006, .110, .108], /* upper chest */
   [1.445, .148, -.009, .090, .094], /* graceful narrow feminine shoulder */
-  [1.485, .116, -.009, .074, .078], /* slender trapezius */
-  [1.525, .080, -.008, .060, .064],
-  [1.560, .054, -.007, .050, .052]
+  [1.488, .120, -.009, .076, .080], /* slender trapezius */
+  [1.536, .084, -.008, .062, .066], /* grounded feminine collar base */
+  [1.572, .057, -.007, .052, .054]
 ];
 const LINE = {
   short: [[0, 1.804], [.48, 1.798], [.86, 1.782], [1.14, 1.746], [1.30, 1.712], [1.44, 1.718], [1.56, 1.742], [1.78, 1.732], [2.02, 1.676], [2.42, 1.640], [3.15, 1.634]],
@@ -451,12 +451,13 @@ function makeFaceMat(L, skinHex, hairHex, wide, big, fem, seed) {
   const nScale = big / wide;
   rad(256, hy(1.685), 2, 18 * nScale, "rgba(76,40,26,0.22)", "rgba(76,40,26,0)");
   for (const s of [-1, 1]) {
-    /* Dark warm anatomical nostril cavity */
+    /* Soft warm anatomical nostril cavity (blended cleanly so it never looks like harsh black dots!) */
     g.save();
+    g.filter = "blur(1.2px)";
     g.translate(ax(s * .094 * nScale), hy(1.6868));
     g.rotate(s * -.35);
-    g.fillStyle = "rgba(38,18,12,0.82)";
-    g.beginPath(); g.ellipse(0, 0, 4.4 * big, 2.5 * big, 0, 0, 6.2832); g.fill();
+    g.fillStyle = "rgba(44,22,16,0.62)";
+    g.beginPath(); g.ellipse(0, 0, 4.0 * big, 2.3 * big, 0, 0, 6.2832); g.fill();
     g.restore();
     /* Delicate curved alar crease wrapping around nostril wing */
     g.strokeStyle = "rgba(86,46,32,0.34)"; g.lineWidth = 1.8;
@@ -612,10 +613,12 @@ function makeFaceMat(L, skinHex, hairHex, wide, big, fem, seed) {
     g.restore();
   }
 
-  /* 10. Soft under-jaw & hairline transition shadow (eliminates sharp helmet-hair seam!) */
-  const chinSh = g.createLinearGradient(0, hy(1.618), 0, 512);
-  chinSh.addColorStop(0, "rgba(56,30,18,0)"); chinSh.addColorStop(1, "rgba(56,30,18,0.28)");
-  g.fillStyle = chinSh; g.fillRect(0, hy(1.618), 512, 512 - hy(1.618));
+  /* 10. Soft under-jaw shadow (fades cleanly back to base skin at neck join y=1.586 so ZERO collar seam!) & hairline blend */
+  const chinSh = g.createLinearGradient(0, hy(1.620), 0, 512);
+  chinSh.addColorStop(0, "rgba(56,30,18,0)");
+  chinSh.addColorStop(0.55, "rgba(56,30,18,0.16)");
+  chinSh.addColorStop(1, "rgba(56,30,18,0)");
+  g.fillStyle = chinSh; g.fillRect(0, hy(1.620), 512, 512 - hy(1.620));
   if (L.hat && L.hat !== "bald") {
     const hl = g.createLinearGradient(0, 0, 0, hy(1.792));
     hl.addColorStop(0, rgb(hairHex, .92));
@@ -643,12 +646,12 @@ function build(L, crowd, seed = 1) {
   /* ---- 1. ANATOMICAL TORSO (ASYMMETRIC FRONT/BACK S-SPINE, SCULPTED GLUTES, WAIST, PECS/BUST, BLOUSED SHIRT) ---- */
   const body = fem ? TRUNK_F : TRUNK_M, n = crowd ? 10 : 28;
   const ys = crowd
-    ? [.820, .87, .93, .99, 1.05, 1.09, 1.16, 1.26, 1.37, 1.45, 1.515, 1.562]
-    : [.820, .855, .895, .94, .99, 1.04, 1.068, 1.092, 1.118, 1.155, 1.20, 1.25, 1.30, 1.35, 1.40, 1.445, 1.478, 1.508, 1.535, 1.562];
-  const spine = y => { const c = smooth((y - 1.03) / .24), h = smooth((y - 1.54) / .08); return h > 0 ? [[1, 1 - h * .60], [2, h * .60]] : c <= 0 ? one(0) : c >= 1 ? one(1) : [[0, 1 - c], [1, c]]; };
+    ? [.820, .87, .93, .99, 1.05, 1.09, 1.16, 1.26, 1.37, 1.45, 1.525, 1.574]
+    : [.820, .855, .895, .94, .99, 1.04, 1.068, 1.092, 1.118, 1.155, 1.20, 1.25, 1.30, 1.35, 1.40, 1.445, 1.482, 1.515, 1.545, 1.574];
+  const spine = y => { const c = smooth((y - 1.03) / .24), h = smooth((y - 1.55) / .08); return h > 0 ? [[1, 1 - h * .60], [2, h * .60]] : c <= 0 ? one(0) : c >= 1 ? one(1) : [[0, 1 - c], [1, c]]; };
 
   const torsoPt = (y, a, k = 0) => {
-    const [rx0, zc, df0, db0] = along(body, clamp(y, .820, 1.562));
+    const [rx0, zc, df0, db0] = along(body, clamp(y, .820, 1.574));
     const sa = sin(a), ca = cos(a), A = abs(wrap(a));
     const sq = smooth((y - 1.18) / .24) * (1 - smooth((y - 1.44) / .08));
     const corner = 1 + .020 * sq * (sin(2 * a) ** 2);
@@ -706,20 +709,20 @@ function build(L, crowd, seed = 1) {
     }
   }
 
-  /* Clean sculpted neck & crisp open V-throat collarbone skin patch (M_SKIN) sitting cleanly inside the collar lapels! */
+  /* Grounded sculpted neck (with subtle throat/clavicle shading!) & open V-throat collarbone skin patch */
   b.mat = M_SKIN;
-  const nRx = fem ? .048 : .057, nRz = fem ? .046 : .054;
+  const nRx = fem ? .051 : .061, nRz = fem ? .048 : .057;
   b.tube([
-    [[0, 1.515, -.005], nRx * 1.12, nRz * 1.12, one(1)],
-    [[0, 1.550, -.007], nRx * 1.02, nRz * 1.02, [[1, .78], [2, .22]]],
-    [[0, 1.578, -.005], nRx * .97, nRz * .97, [[1, .40], [2, .60]]],
-    [[0, 1.608, -.002], nRx * .95, nRz * .95, [[1, .10], [2, .90]]],
-    [[0, 1.642, .002], nRx * .94, nRz * .94, H]
-  ], crowd ? 8 : 20, () => skin, false, { uvU: 1.5, uvV: 1.0 });
+    [[0, 1.522, -.005], nRx * 1.14, nRz * 1.14, one(1)],
+    [[0, 1.558, -.007], nRx * 1.03, nRz * 1.03, [[1, .76], [2, .24]]],
+    [[0, 1.584, -.005], nRx * .98, nRz * .98, [[1, .38], [2, .62]]],
+    [[0, 1.610, -.002], nRx * .95, nRz * .95, [[1, .10], [2, .90]]],
+    [[0, 1.644, .002], nRx * .94, nRz * .94, H]
+  ], crowd ? 8 : 20, (i, a) => i >= 2 && cos(a) > 0 ? shade(skin, .94) : skin, false, { uvU: 1.5, uvV: 1.0 });
   if (!crowd && !L.cloth && !L.bib) {
     /* Smooth open V-collar throat skin merging seamlessly into neck (zero hairline seam!) */
     b.grid(6, 12, (i, t) => {
-      const vi = i / 6, y = lerp(1.488, 1.568, vi), w = lerp(.02, .40, Math.pow(vi, .85));
+      const vi = i / 6, y = lerp(1.500, 1.580, vi), w = lerp(.02, .40, Math.pow(vi, .85));
       return torsoPt(y, lerp(-w, w, t), .0048 - .0020 * smooth((vi - .75) / .25));
     }, () => one(1), () => skin, { a1: 1, uvU: 1, uvV: 1 });
   }
@@ -756,7 +759,7 @@ function build(L, crowd, seed = 1) {
       b.grid(3, crowd ? 10 : 26, (i, t) => { const y = lerp(1.015, 1.062, i / 3), a = lerp(open(1.05) - .02, r - open(1.05) + .02, t), wob = crowd ? 0 : .0045 * sin(a * 17 + i * 2); return torsoPt(y, a, .024 + .005 * sin(i / 3 * 3.1416) + wob); }, i => spine(lerp(1.015, 1.062, i / 3)), () => wo, { a1: 1, uvU: 3.5, uvV: .55 });
       if (!crowd) for (const s of [0, 1]) b.grid(11, 3, (i, t) => { const y = lerp(1.052, 1.495, i / 11), a = s ? lerp(r - open(y) - .10, r - open(y) + .02, t) : lerp(open(y) - .02, open(y) + .10, t), wob = .0035 * sin(i * 2.1 + t * 4); return torsoPt(y, a, .022 + .005 * sin(t * 3.1416) + wob); }, i => spine(lerp(1.052, 1.495, i / 11)), () => wo, { a1: 1, uvU: .65, uvV: 2.6 });
       const C = [[.144, .090], [.160, .108], [.162, .128], [.140, .142], [.098, .136]];
-      b.grid(4, crowd ? 10 : 26, (i, t) => { const a = lerp(.50, r - .50, t), f = .5 + .5 * cos(a), wob = crowd || !i || i > 3 ? 0 : .0045 * sin(a * 21 + i * 2); return [sin(a) * (C[i][0] + wob), 1.404 + C[i][1] + .018 * i * (1 - f) - .040 * f * f, -.016 + cos(a) * (C[i][0] - .014 + wob)]; }, () => one(1), () => wo, { a1: 1, uvU: 3.5, uvV: .85 });
+      b.grid(4, crowd ? 10 : 26, (i, t) => { const a = lerp(.50, r - .50, t), f = .5 + .5 * cos(a), wob = crowd || !i || i > 3 ? 0 : .0045 * sin(a * 21 + i * 2); return [sin(a) * (C[i][0] + wob), 1.416 + C[i][1] + .018 * i * (1 - f) - .040 * f * f, -.016 + cos(a) * (C[i][0] - .014 + wob)]; }, () => one(1), () => wo, { a1: 1, uvU: 3.5, uvV: .85 });
       b.mat = M_CLOTH;
     }
   }
@@ -783,8 +786,8 @@ function build(L, crowd, seed = 1) {
       }
       b.mat = L.plaid ? M_PLAID : M_CLOTH;
     }
-    const cr = fem ? .88 : 1.0;
-    const lay = [[1.534, .106 * cr, .098 * cr], [1.556, .086 * cr, .082 * cr], [1.576, .069 * cr, .067 * cr], [1.570, .060 * cr, .058 * cr]], gap = [.44, .32, .24, .26];
+    const cr = fem ? .90 : 1.03;
+    const lay = [[1.546, .108 * cr, .100 * cr], [1.568, .088 * cr, .084 * cr], [1.588, .071 * cr, .069 * cr], [1.582, .062 * cr, .060 * cr]], gap = [.44, .32, .24, .26];
     b.grid(3, 26, (i, t) => {
       const [y, x, z] = lay[i], a = lerp(gap[i], 6.28319 - gap[i], t);
       const tip = i === 0 ? -.028 * bump(abs(wrap(a)) - .48, .18) : 0;
@@ -1229,20 +1232,11 @@ function build(L, crowd, seed = 1) {
         const aPart = side * lerp(.18, 3.1416, vj), aFrame = side * lerp(1.52, 3.1416, Math.pow(vj, .72));
         const a = lerp(aPart, aFrame, smooth(vi / .44)) + .022 * sin(vi * 6 + vj * 5);
         const y = lerp(1.852 - vj * .008, 1.460 - .034 * sin(vj * 3.1416), vi);
-        const wave = crowd ? 0 : .0034 * sin(vj * 20 + vi * 5);
+        const wave = crowd ? 0 : .0038 * sin(vj * 18 + vi * 5) + .0028 * bump(vj - .14, .14) * sin(vi * 3.1416);
         if (y > 1.638) return surf(a, y, .012 + .010 * sin(vi * 2.5) + wave);
         const fall = (1.638 - y) / .18, q = surf(a, 1.638, .015 + wave);
         return [q[0] * (1 + .30 * fall * (1 - .40 * vj)) + side * (.010 * fall + .005 * sin(fall * 4 + vj * 4)), y, q[2] - .036 * fall - .016 * vj * fall];
       }, i => { const vi = i / rows; return vi > .66 ? [[2, .52], [1, .48]] : H; }, (i, t) => streak(i, t * 5), { a1: 1, back: side < 0, uvU: 2.8, uvV: 2.8 });
-      if (!crowd) {
-        /* Soft swept temple bangs riding cleanly outside the main long hair curtain (zero z-fighting!) */
-        const pts = [];
-        for (let m = 0; m <= 10; m++) {
-          const t = m / 10, a = side * lerp(.14, 1.38, Math.pow(t, .88)), y = lerp(1.812, 1.716, t) + .004 * sin(t * 3.1416);
-          pts.push(surf(a, y, .016 + .004 * sin(t * 3.1416)));
-        }
-        addLock(pts, .010, .0018, shade(hair, .92));
-      }
     }
   } else if (hat === "bun") {
     b.mat = M_HAIR;
@@ -1281,13 +1275,14 @@ function build(L, crowd, seed = 1) {
     const wob = (a, k) => 1 + k * (.028 * sin(a * 2 + .6) + .016 * sin(a * 5 + 1)), RIM = [.096, .126, .162, .196, .220];
     const brim = d => (i, a) => { const k = i / 4, r = RIM[i] * wob(a, k); return [sin(a) * r, 1.802 - d - .004 * k + k * k * (.032 * sin(a) ** 2 - .014 * cos(a) ** 2 + .018 * cos(a)), -.010 + cos(a) * (r * 1.03 + .010)]; };
     b.mat = M_STRAW;
-    b.grid(4, N, (i, a) => brim(0)(4 - i, a), () => H, i => i === 0 ? "#b8965f" : i % 2 ? s1 : s2, { uvU: 3.5, uvV: 1.2 });
-    b.grid(4, N, brim(.005), () => H, () => "#8d7046", { uvU: 3.5, uvV: 1.2 });
+    /* Natural horizontal braided golden straw bands (zero checkerboard pattern!) */
+    b.grid(4, N, (i, a) => brim(0)(4 - i, a), () => H, (i, a) => i === 0 ? "#b8965f" : shade(s1, .94 + .05 * sin(i * 1.9 + sin(a * 3) * .5)), { soft: 1, uvU: 3.8, uvV: 1.3 });
+    b.grid(4, N, brim(.005), () => H, () => "#8d7046", { uvU: 3.8, uvV: 1.3 });
     const pin = k => a => 1 - k * (.28 * bump(abs(wrap(a)) - .62, .4) + .05 * cos(a) ** 2);
     b.mat = M_LEATHER;
     b.tube([[[0, 1.794, -.009], .098, .114, H], [[0, 1.812, -.009], .100, .116, H]], N, () => "#4a3322", false, { uvU: 2, uvV: .2 });
     b.mat = M_STRAW;
-    b.tube([[[0, 1.810, -.009], .099, .115, H], [[0, 1.834, -.010], .096, .112, H, pin(.35)], [[0, 1.860, -.012], .088, .104, H, pin(.78)], [[0, 1.878, -.014], .072, .090, H, pin(1)], [[0, 1.886, -.015], .044, .064, H, pin(1)], [[0, 1.880, -.016], .002, .018, H]], N, (i, a, j) => (i + (crowd ? 0 : j % 2)) % 2 ? s1 : s2, false, { uvU: 3.5, uvV: 1.4 });
+    b.tube([[[0, 1.810, -.009], .099, .115, H], [[0, 1.834, -.010], .096, .112, H, pin(.35)], [[0, 1.860, -.012], .088, .104, H, pin(.78)], [[0, 1.878, -.014], .072, .090, H, pin(1)], [[0, 1.886, -.015], .044, .064, H, pin(1)], [[0, 1.880, -.016], .002, .018, H]], N, (i, a) => shade(s1, .95 + .04 * sin(i * 2.2 + a * .5)), false, { soft: 1, uvU: 3.8, uvV: 1.5 });
   }
   return [b.geo(false)[0], faceMat];
 }
