@@ -1,16 +1,16 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.full.js?v=151";
-import * as D from "./models.js?v=151";
-import { prepare, SKYV, SKYF, SKY, WIND, TX, LEAF, RINGS, leafDepth, lightsThrough } from "./real.js?v=151"; import { Grove, seedOf } from "./grove.js?v=151"; import { expo, U as HU, rockMat } from "./harvest/mats.js?h=22"; import { Crew } from "./harvest/crew.js?h=22"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=22"; import { stone as pebble, blade } from "./harvest/land.js?h=22"; import { rng } from "./harvest/util.js?h=22";
-import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, WALL, wallFoot, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=151";
-import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=151";
-import * as M from "./people.js?v=151";
-import { donkey, trot } from "./donkey.js?v=151";
-import { Room, ROOMS } from "./rooms.js?v=151";
-import { lagarLight } from "./lagar.js?v=151";
-import { BigTree, N, U } from "./bigtree.js?v=151";
-import { LAMPS, HEADS, horizon } from "./real.js?v=151"; /* the light of the street lamps and the haze */
-import * as Q from "./props.js?v=151";
+import * as T from "./three.full.js?v=152";
+import * as D from "./models.js?v=152";
+import { prepare, SKYV, SKYF, SKY, WIND, TX, LEAF, RINGS, leafDepth, lightsThrough } from "./real.js?v=152"; import { Grove, seedOf } from "./grove.js?v=152"; import { expo, U as HU, rockMat } from "./harvest/mats.js?h=23"; import { Crew } from "./harvest/crew.js?h=23"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=23"; import { stone as pebble, blade } from "./harvest/land.js?h=23"; import { rng } from "./harvest/util.js?h=23";
+import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, WALL, wallFoot, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=152";
+import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=152";
+import * as M from "./people.js?v=152";
+import { donkey, trot } from "./donkey.js?v=152";
+import { Room, ROOMS } from "./rooms.js?v=152";
+import { lagarLight } from "./lagar.js?v=152";
+import { BigTree, N, U } from "./bigtree.js?v=152";
+import { LAMPS, HEADS, horizon } from "./real.js?v=152"; /* the light of the street lamps and the haze */
+import * as Q from "./props.js?v=152";
 const groundAt = height, PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = 600; /* olives drawn on a full tree: far away, and within the render distance */
 /* There are no settings for the picture (Samuel, 2026-12-23): it has every pixel of the screen and should run at 60 a second. Sun shadows everywhere */
@@ -686,7 +686,7 @@ export class World {
       /* nobody jumps: the body walks to where it should be */
       const at = u.pos || (u.pos = { x, z }); let dx = x - at.x, dz = z - at.z, l = Math.hypot(dx, dz); const most = l > 9 || ride || bike ? 1e9 : Math.max(.001, fast * Math.max(1, run) * dt), m = l > most ? most / l : 1; dx *= m; dz *= m; at.x += dx; at.z += dz; const v = run && dt > 0 ? Math.min(6, Math.hypot(dx, dz) / dt / run) : 0; u.v = (u.v || 0) + (v - (u.v || 0)) * Math.min(1, dt * 12); const move = u.v > .35, sp = u.v; x = at.x; z = at.z; if (l > .25 && net && move && w.st !== "net" && !(w.st === "gather" && net.bo && net.bo.hold && l < 1)) ang = w.st === "beat" ? ang : Math.atan2(dx, dz); if (task && move && l > .3 && !task.hold && !task.aim) ang = Math.atan2(dx, dz); if (move && !bike && !ride) { const st0 = Math.floor(u.step * 2); u.step += M.paces(sp) / sp * Math.hypot(dx, dz) / u.size; const st1 = Math.floor(u.step * 2); if (Math.hypot(x - this.cam.position.x, z - this.cam.position.z) < 28) { if (st1 !== st0) { this.stepPrint(x, z, o.rotation.y, st1 % 2 ? 1 : -1, "boot", M.landing(sp)); if (this.heard) this.heard(this.paved(x, z) ? "stone" : onRoad(x, z).d < 2.7 ? "road" : "grass", x, z, sp); } const gx = Math.sin(o.rotation.y) * .4, gz = Math.cos(o.rotation.y) * .4; u.grade = (u.grade || 0) + (clamp((height(x + gx, z + gz) - height(x - gx, z - gz)) / .8, -.45, .45) - (u.grade || 0)) * Math.min(1, dt * 8); } else u.grade = 0; } if (y === undefined) { y = bike ? road(w.s).h + .12 : height(x, z); if (net && w.st !== "nap") { const n = (net.pull < .3 || (net.bo && !net.bo.hold)) && net.k > .9 ? net.under(x, z) : null; if (n && n.y < y + .5) y = Math.max(y, n.y); } }
       if (ride === "sit") p = M.sit(o, t, run ? 1 : 0); else if (ride) p = sp > .3 ? M.hold(o, t, sp) : M.stand(t, o); else if (bike) { prop = "bike"; u.pedal = (u.pedal || 0) + go * 9; p = M.bike(o, u.pedal); }
-      else if (task && w.st !== "nap") { const g = crew.g.position, r = crew.act(o, { x: x - g.x, y: y - g.y, z: z - g.z, a: o.rotation.y }, move, sp, t, M); p = r.p; if (r.h) { const q = this.tool(w); this.held(o, prop = q[0], q[1], r.h); } if (crew.hit) crew.hit = false; }
+      else if (task && w.st !== "nap") { const g = crew.g.position, r = crew.act(o, { x: x - g.x, y: y - g.y, z: z - g.z, a: o.rotation.y }, move, sp, t, M); p = r.p; if (r.h) { const q = this.tool(w); this.held(o, prop = q[0], q[1], r.h); } /* and you hear it: the blow or the motor, then the olives on the net */ if (this.heard) { if (crew.hit) { this.heard("branch", x, z); crew.rain = .22; } if (crew.hum && (crew.buzz = (crew.buzz || 0) - dt) < 0) { crew.buzz = .24; this.heard("shake", x, z); if ((crew.drum = !crew.drum)) this.heard("patter", g.x, g.z); } if (crew.rain > 0 && (crew.rain -= dt) <= 0) this.heard("patter", g.x, g.z); } crew.hit = false; }
       else if (w.st === "net") { if (move && sp > 1) p = M.walk(o, sp); else if (net && net.clock > 2.4) { const c = Math.max(0, Math.sin((net.clock - 2.4) * 3.2)); net.tug = c; p = M.tug(o, t, c); } else p = M.cast(o, t, net ? net.clock / .62 : 2); }
       else if (w.st === "beat") {
         const legs = move ? M.walk(o, sp) : null; if (this.sim.combed(w)) { const big = this.big && this.big.i === w.tree && this.only === undefined ? this.big : null, h = M.shaker(o, t, run && !move, legs); if (big && !move && run) { if (u.limbAt === undefined || (u.limbAt -= go) < 0 || !big.left(u.limb)) { u.limbAt = 5; let best = -1, bn = 0; big.k.limbs.forEach((node, li) => { const n = big.left(li), e = W.copy(big.k.nodes[node].p).applyMatrix4(big.g.matrixWorld), d = Math.hypot(e.x - x, e.z - z); if (n * (1 / (1 + d)) > bn) { bn = n / (1 + d); best = li; } }); u.limb = best; } if (u.limb >= 0) { gripping = true; U.grip.value = u.limb; } } h.d.set(-.06, 1, .42).normalize(); this.held(o, prop = this.tool(w)[0], this.tool(w)[1], h); p = h.p; }
