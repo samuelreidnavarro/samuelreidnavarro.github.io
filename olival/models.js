@@ -1,7 +1,7 @@
 /* Olival: every model, built from simple shapes with a colour on each. What it is made of (plaster, tiles, wood, stone, leaves) comes from real.js. */
-import * as T from "./three.full.js?v=127";
-import { TX, ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=127";
-import { h2, height, bend, TER, wallTop } from "./map.js?v=127";
+import * as T from "./three.full.js?v=128";
+import { TX, ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=128";
+import { h2, height, bend, TER, wallTop } from "./map.js?v=128";
 
 /* ---- a surface for everything. The graphics card finds out from the place on the object, its colour and its slope what it is made of, and lays the pictures of real.js over it.
    kind 0: things (plaster, tiles, wood, metal, leaves), 1: the ground, 2: rock, 3: clothes and skin, 4: roads (asphalt of the yards), 5: bark, 6: the valley road and the farm track, 7: slabs of schist, 8: painted metal ---- */
@@ -679,7 +679,7 @@ export function cypress(p, x, y, z, s) {
 }
 export function pine(p, x, y, z, s) {
   /* a stone pine: bare leaning trunk, a few limbs, a wide flat crown */
-  const id = lot(x, z), r = i => h2(i, id + 11), lean = (r(1) - .5) * .5 * s, le2 = (r(2) - .5) * .5 * s, H = (3.4 + 1.3 * r(3)) * s, B = "#7a5236", seg = (a, b, r0, r1) => { const d = V1.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]), l = d.length(), g = new T.CylinderGeometry(r1, r0, l * 1.03, 6, 1, true); g.applyQuaternion(new T.Quaternion().setFromUnitVectors(V2.set(0, 1, 0), d.normalize())); p.add(g, B, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); };
+  const id = lot(x, z), r = i => h2(i, id + 11), lean = (r(1) - .5) * .5 * s, le2 = (r(2) - .5) * .5 * s, H = (3.4 + 1.3 * r(3)) * s, B = "#6f5845", seg = (a, b, r0, r1) => { const d = V1.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]), l = d.length(), g = new T.CylinderGeometry(r1, r0, l * 1.03, 6, 1, true); g.applyQuaternion(new T.Quaternion().setFromUnitVectors(V2.set(0, 1, 0), d.normalize())); p.add(g, B, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); };
   const at = f => [x + lean * f * f, y - .2 + H * f, z + le2 * f * f]; for (let i = 0; i < 4; i++) seg(at(i / 4), at((i + 1) / 4), (.21 - .03 * i) * s, (.18 - .03 * i) * s); const t = at(.86), n = 5; const top = at(1);
   for (let i = 0; i < n; i++) { const a = i / n * 6.283 + r(4) * 6, d = (1.15 + .5 * r(i + 20)) * s, e = [t[0] + Math.cos(a) * d, top[1] + (.25 + .3 * r(i + 30)) * s, t[2] + Math.sin(a) * d]; seg(t, e, .075 * s, .04 * s); p.crown(LEAF.pine, ["#5c6f3e", "#54663a", "#677845"][i % 3], e[0], e[1] + .1 * s, e[2], 1.05 * s, .55 * s, 1.05 * s, 34, .95 * s, -.3, id + i); }
   p.crown(LEAF.pine, "#667846", top[0], top[1] + .5 * s, top[2], 1.25 * s, .6 * s, 1.25 * s, 44, 1 * s, -.2, id + 9);
