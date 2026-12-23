@@ -1,24 +1,24 @@
 /* Olival: the clock, the fingers and the panels. The farm is in sim.js, the picture in world.js. */
-import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB, STAMINA, BOT } from "./sim.js?v=110";
-import { World } from "./world.js?v=110";
-import { TER, PLACE, STOP, VIL, level, slot, height, riverAt, inCity, inWest, along, onRoad, LANE, LAND, newLand } from "./map.js?v=110";
-import { U } from "./bigtree.js?v=110";
-import * as M from "./people.js?v=110";
-import { donkey } from "./donkey.js?v=110";
-import * as D from "./models.js?v=110";
-import * as T from "./three.min.js?v=110";
-import { walker, moodWord } from "./walk.js?v=110";
-import { chart, NAMES } from "./chart.js?v=110";
-import { music } from "./music.js?v=110";
-import { by, both, kb } from "./input.js?v=110";
-import { phone } from "./phone.js?v=110";
-import { report } from "./report.js?v=110";
-import { sky } from "./sky.js?v=110";
-import { pressing, selling } from "./games.js?v=110";
+import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB, STAMINA, BOT } from "./sim.js?v=111";
+import { World } from "./world.js?v=111";
+import { TER, PLACE, STOP, VIL, level, slot, height, riverAt, inCity, inWest, along, onRoad, LANE, LAND, newLand } from "./map.js?v=111";
+import { U } from "./bigtree.js?v=111";
+import * as M from "./people.js?v=111";
+import { donkey } from "./donkey.js?v=111";
+import * as D from "./models.js?v=111";
+import * as T from "./three.min.js?v=111";
+import { walker, moodWord } from "./walk.js?v=111";
+import { chart, NAMES } from "./chart.js?v=111";
+import { music } from "./music.js?v=111";
+import { by, both, kb } from "./input.js?v=111";
+import { phone } from "./phone.js?v=111";
+import { report } from "./report.js?v=111";
+import { sky } from "./sky.js?v=111";
+import { pressing, selling } from "./games.js?v=111";
 
-import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=110";
+import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=111";
 
-import * as cloud from "./cloud.js?v=110";
+import * as cloud from "./cloud.js?v=111";
 /* two farms: the free one, and the story of João Ribeiro */ const FARM = slotNow();
 const $ = id => document.getElementById(id), KEY = holdOf(FARM), eur = (x, d) => { const a = Math.abs(x), n = d === undefined ? (a < 100 ? 2 : 0) : d; return (x < 0 ? "−" : "") + "€" + a.toLocaleString("en", { minimumFractionDigits: n, maximumFractionDigits: n }); }, kg = x => Math.round(x) + " kg", li = x => (x < 10 ? x.toFixed(1) : Math.round(x)) + " L", pc = x => Math.round(x * 100) + "%", esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
 await cloud.begin(); /* with a code the farm may come from another device */
@@ -158,7 +158,7 @@ let first = false, owed = false; const STILL = location.hostname === "localhost"
 async function pick1(t) {
   first = true; t.by = -1; join = { k: "own", phase: "own", speed, step() { }, draw() { }, end() { } }; pickOut(null); if (open) tab(""); const s = S.s, tale = !!(story && story.on);
   const finish = r => { first = false; t.by = 0; t.kg = r.left; t.net = r.net; t.spread = r.spread ? 1 : 0; if (t.kg + t.net < 1.5) { t.kg = t.net = t.r = t.spread = 0; } if (t.spread) { t.lie = r.lie; t.lay = ++s.uid; /* only the last few keep every olive in its place, the farm must stay small enough to save */ Object.values(s.trees).filter(q => q.lie).sort((a, b) => b.lay - a.lay).slice(4).forEach(q => delete q.lie); } else delete t.lie; if (r.kg > .3) { S.leave(t.i, r.kg); s.tidy = (s.tidy === undefined ? .6 : s.tidy) + (r.clean - (s.tidy === undefined ? .6 : s.tidy)) * Math.min(.7, r.kg / 45); for (const g of ["pick", "carry"]) S.cheer(g, r.kg / KG); } if (r.kg > .5) { s.mine.beat = 1; say(`${Math.round(r.kg)} kg stand in buckets under the tree. Now they have to go up to the farmyard.`); } speed = join.speed || 1; join = null; me.userData.left = null; W.dirty = true; W.beat = 0; last = performance.now(); ui(true); save(); if (owed) { owed = false; snd.onback(); } };
-  try { if (!document.getElementById("hvcss")) await new Promise((ok, no) => { const l = document.createElement("link"); l.id = "hvcss"; l.rel = "stylesheet"; l.href = "olival/harvest/harvest.css?h=4"; l.onload = ok; l.onerror = no; document.head.append(l); }); const { harvest } = await import("./harvest/harvest.js?h=4"); await harvest({ seed: t.i * 13 + 7, kg: t.kg, net: t.net || 0, lie: t.lie, olives: tale ? 1500 : 3200, tale, shaker: s.combs > 0, price: s.combs || tale ? "" : eur(COMB, 0), acid: c => S.acid(S.quality(t.r, .4, c)), onDone: finish, still: STILL }); }
+  try { if (!document.getElementById("hvcss")) await new Promise((ok, no) => { const l = document.createElement("link"); l.id = "hvcss"; l.rel = "stylesheet"; l.href = "olival/harvest/harvest.css?h=5"; l.onload = ok; l.onerror = no; document.head.append(l); }); const { harvest } = await import("./harvest/harvest.js?h=5"); await harvest({ seed: t.i * 13 + 7, kg: t.kg, net: t.net || 0, lie: t.lie, olives: tale ? 1500 : 3200, tale, shaker: s.combs > 0, price: s.combs || tale ? "" : eur(COMB, 0), acid: c => S.acid(S.quality(t.r, .4, c)), onDone: finish, still: STILL }); }
   catch (e) { /* the phone cannot do it: the old way of picking */ console.error(e); const h = document.getElementById("hv"); if (h) h.remove(); first = false; t.kg += t.net || 0; t.net = 0; S.took(t); join = { k: "tree", speed }; start(t); shown1("tree"); }
 }
 function begin(k, i, body) {
