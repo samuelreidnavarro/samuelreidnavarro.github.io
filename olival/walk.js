@@ -1,17 +1,17 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.full.js?v=131";
-import * as M from "./people.js?v=131";
-import * as D from "./models.js?v=131";
-import { keepers } from "./npc.js?v=131";
-import { tapper } from "./tap.js?v=131";
-import { by, both, kb, legend } from "./input.js?v=131";
-import { hints } from "./hints.js?v=131";
-import { menus } from "./menu.js?v=131";
+import * as T from "./three.full.js?v=132";
+import * as M from "./people.js?v=132";
+import * as D from "./models.js?v=132";
+import { keepers } from "./npc.js?v=132";
+import { tapper } from "./tap.js?v=132";
+import { by, both, kb, legend } from "./input.js?v=132";
+import { hints } from "./hints.js?v=132";
+import { menus } from "./menu.js?v=132";
 import { pair } from "./harvest/fingers.js?h=16";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, wallAt, wallFoot } from "./map.js?v=131";
-import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=131";
-import { WEB } from "./folk.js?v=131";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, wallAt, wallFoot } from "./map.js?v=132";
+import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=132";
+import { WEB } from "./folk.js?v=132";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;

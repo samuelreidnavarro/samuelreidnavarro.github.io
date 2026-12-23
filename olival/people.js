@@ -1,7 +1,7 @@
 /* Olival: the people. Realistic procedural 3D characters with true human proportions (~7.4 heads tall),
    sculpted anatomical torsos/shoulders/glutes/limbs/hands, tailored layered PBR clothing, sculpted faces,
    and smooth soft-IK posing. 100% pure JS code — zero external model or texture files. */
-import * as T from "./three.full.js?v=131";
+import * as T from "./three.full.js?v=132";
 const V = (x, y, z) => new T.Vector3(x, y, z), lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, sin = Math.sin, cos = Math.cos, abs = Math.abs;
 
 /* bones: 0 hips 1 chest 2 head, then upper arm, forearm (left 3 4, right 5 6), then thigh, shin, foot (left 7 8 9, right 10 11 12), 13 eyelids, 14 15 toes, 16 jaw, 17 irises */
@@ -69,7 +69,47 @@ function getMaterials() {
   };
   mSkin.customProgramCacheKey = () => "olival_valley_skin_sss";
 
-  const mEye = new T.MeshPhysicalMaterial({ vertexColors: true, roughness: .03, metalness: 0, clearcoat: 1.0, clearcoatRoughness: .02, reflectivity: 1.0 });
+  const mEye = new T.MeshPhysicalMaterial({ vertexColors: true, roughness: .03, metalness: 0, clearcoat: 1.0, clearcoatRoughness: .018, reflectivity: 1.0 });
+  /* Shared 256x256 procedural eye texture: left half = warm sclera with soft upper-lid shadow,
+     right half = detailed radial iris fibers + dark limbal ring + golden collarette + deep black pupil! */
+  {
+    const ec = document.createElement("canvas"); ec.width = 512; ec.height = 256;
+    const g = ec.getContext("2d");
+    /* Left half (u: 0..0.5): warm sclera with natural soft upper-eyelid shadow & faint corner tint */
+    const sg = g.createLinearGradient(0, 0, 0, 256);
+    sg.addColorStop(0.0, "#b8a89c");
+    sg.addColorStop(0.28, "#e6ddd2");
+    sg.addColorStop(0.62, "#f5efe6");
+    sg.addColorStop(1.0, "#dfd2c8");
+    g.fillStyle = sg; g.fillRect(0, 0, 256, 256);
+    /* Right half (u: 0.5..1.0): rich radial iris stroma (tinted cleanly per character by vertex color!) */
+    const cx = 384, cy = 128, R = 112;
+    g.fillStyle = "#1c1612"; g.fillRect(256, 0, 256, 256);
+    const ig = g.createRadialGradient(cx, cy, R * .20, cx, cy, R);
+    ig.addColorStop(0.0, "#080605");
+    ig.addColorStop(0.38, "#d4c8b8");
+    ig.addColorStop(0.76, "#968c82");
+    ig.addColorStop(0.90, "#2c241e");
+    ig.addColorStop(1.0, "#14100d");
+    g.fillStyle = ig; g.beginPath(); g.arc(cx, cy, R, 0, 6.2832); g.fill();
+    /* Crisp radial iris stroma fibers + golden-warm inner collarette */
+    for (let i = 0; i < 150; i++) {
+      const a = i / 150 * 6.2832, f0 = R * (.34 + h2(i, 1) * .08), f1 = R * (.84 + h2(i, 2) * .10);
+      const br = h2(i, 3) > .45;
+      g.strokeStyle = br ? `rgba(245,235,215,${.18 + h2(i, 4) * .22})` : `rgba(12,8,6,${.28 + h2(i, 5) * .28})`;
+      g.lineWidth = 1.2 + h2(i, 6) * 1.4;
+      g.beginPath(); g.moveTo(cx + cos(a) * f0, cy + sin(a) * f0); g.lineTo(cx + cos(a + (h2(i, 7) - .5) * .05) * f1, cy + sin(a + (h2(i, 7) - .5) * .05) * f1); g.stroke();
+    }
+    /* Deep black pupil + natural upper-eyelid shadow over top of iris */
+    const pg = g.createRadialGradient(cx, cy, R * .22, cx, cy, R * .40);
+    pg.addColorStop(0, "#040303"); pg.addColorStop(0.84, "#0a0807"); pg.addColorStop(1, "rgba(10,8,7,0)");
+    g.fillStyle = pg; g.beginPath(); g.arc(cx, cy, R * .40, 0, 6.2832); g.fill();
+    const sh = g.createLinearGradient(0, 10, 0, 145);
+    sh.addColorStop(0, "rgba(18,10,8,0.58)"); sh.addColorStop(0.60, "rgba(18,10,8,0.16)"); sh.addColorStop(1, "rgba(18,10,8,0)");
+    g.fillStyle = sh; g.fillRect(256, 0, 256, 148);
+    const et = new T.CanvasTexture(ec); et.colorSpace = T.SRGBColorSpace; et.anisotropy = 4; et.needsUpdate = true;
+    mEye.map = et;
+  }
   const mHair = new T.MeshStandardMaterial({ vertexColors: true, roughness: .46, metalness: .02, normalMap: nHair, normalScale: new T.Vector2(.72, .25), side: T.DoubleSide });
   mHair.onBeforeCompile = s => {
     s.fragmentShader = s.fragmentShader.replace("#include <lights_fragment_begin>", `#include <lights_fragment_begin>
@@ -388,10 +428,10 @@ function build(L, crowd) {
     [[0, 1.642, .002], nRx * .94, nRz * .94, H]
   ], crowd ? 8 : 20, () => skin, false, { uvU: 1.5, uvV: 1.0 });
   if (!crowd && !L.cloth && !L.bib) {
-    /* Smooth open V-collar throat skin inset cleanly over front sternum (zero turtleneck look, zero z-fighting!) */
+    /* Smooth open V-collar throat skin merging seamlessly into neck (zero hairline seam!) */
     b.grid(6, 12, (i, t) => {
-      const vi = i / 6, y = lerp(1.488, 1.562, vi), w = lerp(.02, .38, Math.pow(vi, .88));
-      return torsoPt(y, lerp(-w, w, t), .0042);
+      const vi = i / 6, y = lerp(1.488, 1.568, vi), w = lerp(.02, .40, Math.pow(vi, .85));
+      return torsoPt(y, lerp(-w, w, t), .0048 - .0020 * smooth((vi - .75) / .25));
     }, () => one(1), () => skin, { a1: 1, uvU: 1, uvV: 1 });
   }
 
@@ -739,39 +779,74 @@ function build(L, crowd) {
   const strands = (k, d) => (a, t) => k * (1 + d * sin(a * 11 + t * 2) * (1 - t) + d * .6 * sin(a * 5 + 1)), edge = q => A => along(LINE[q], A)[0], top = () => 1.858;
   const streak = (i, a) => shade(hair, .92 + .06 * sin(a * 13 + i * .5) + .04 * sin(a * 5.3 - i * .3) - .05 * (i < 1));
 
+  /* Sculpted 3D ears: pinna shell, curved raised helix rim, antihelix ridge, tragus flap & soft attached lobe */
   if (L.hat !== "scarf") {
     b.mat = M_SKIN;
     for (const s of [-1, 1]) {
       const ex = surf(1.54, 1.720)[0] * s, ez = -.009;
-      b.ball(.021, skin, ex + s * .0018, 1.720, ez, 2, .42, 1.18, .72, .16, -s * .14, 0, crowd ? 6 : 12);
+      b.ball(.021, skin, ex + s * .0016, 1.720, ez, 2, .40, 1.18, .72, .16, -s * .14, 0, crowd ? 6 : 12);
       if (!crowd) {
-        b.ball(.0135, shade(skin, .80), ex + s * .0056, 1.720, ez + .0020, 2, .36, 1.02, .60, .16, -s * .14, 0, 9);
-        b.ball(.0078, skin, ex + s * .0020, 1.699, ez + .0015, 2, .48, .80, .64, 0, -s * .10, 0, 8);
+        b.ball(.0135, shade(skin, .78), ex + s * .0054, 1.720, ez + .0018, 2, .34, 1.02, .58, .16, -s * .14, 0, 9);
+        b.ball(.0076, skin, ex + s * .0018, 1.699, ez + .0015, 2, .48, .80, .64, 0, -s * .10, 0, 8);
+        b.ball(.0046, shade(skin, .95), ex + s * .0048, 1.716, ez + .0085, 2, .55, 1.15, .65, 0, 0, 0, 6); /* tragus */
+        const hxPts = [];
+        for (let k = 0; k <= 10; k++) {
+          const t = k / 10, ang = lerp(-.65, 2.55, t);
+          const hy = sin(ang) * .022, hz = -cos(ang) * .012;
+          hxPts.push(V(ex + s * (.0042 + .0028 * sin(t * 3.1416)), 1.721 + hy * .95 - hz * .20, ez + hz * .95 + hy * .20));
+        }
+        b.shape(new T.TubeGeometry(new T.CatmullRomCurve3(hxPts), 12, .0030, 5, false), shade(skin, .98), 0, 0, 0, 2);
       }
     }
   }
 
+  /* Photorealistic Textured Eyes (radial iris fibers, limbal ring, upper-lid shadow, clearcoat catchlights),
+     lacrimal caruncle, curved 3D eyelashes, relaxed almond lids & arched brows */
   if (crowd) {
     b.mat = M_EYE;
     for (const s of [-1, 1]) { const q = surf(s * .42, EYE[1]); b.ball(.008, "#2b2017", q[0], EYE[1], q[2] + .001, 2, 1, 1.1, .5, 0, 0, 0, 6); }
   } else {
-    const iris = L.eyes || ["#4f321c", "#5e3e22", "#382412", "#4c6d82", "#2d1d12"][L.skin];
-    const limbal = shade(iris, .36);
+    const iris = L.eyes || ["#784620", "#8c572a", "#5c3618", "#5582a2", "#422714"][L.skin];
+    /* Pre-mapped sclera sphere (left half of eyeTex: u = 0.05..0.45) and properly oriented radial iris cornea dome (right half) */
+    const scGeo = new T.SphereGeometry(EYE_R, 18, 14);
+    { const uv = scGeo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, .06 + uv.getX(i) * .38, uv.getY(i)); }
+    const irGeo = new T.SphereGeometry(.0064, 18, 12, 0, 6.2832, 0, 1.57);
+    irGeo.rotateX(Math.PI / 2);
+    { const pos = irGeo.attributes.position, uv = irGeo.attributes.uv;
+      for (let i = 0; i < pos.count; i++) {
+        uv.setXY(i, .75 + (pos.getX(i) / .0064) * .225, .5 + (pos.getY(i) / .0064) * .45);
+      }
+    }
     for (const s of [-1, 1]) {
       const [x, y, z] = [EYE[0] * s * wide, EYE[1], EYE[2] - .0020];
       b.mat = M_EYE;
-      b.ball(EYE_R, "#e9e2d6", x, y, z, 2, 1.04, .98, .96, 0, 0, 0, 16);
-      b.ball(.0062, limbal, x + s * .0004, y - .0001, z + .0092, 17, 1, 1.02, .44, 0, 0, 0, 14);
-      b.ball(.0055, iris, x + s * .0004, y - .0001, z + .0097, 17, 1, 1.02, .42, 0, 0, 0, 14);
-      b.ball(.0028, "#0a0705", x + s * .0004, y - .0001, z + .0108, 17, 1, 1.02, .36, 0, 0, 0, 12);
-      b.ball(.0011, "#ffffff", x + s * .0004 + .0018, y + .0018, z + .0113, 17, 1, 1, .16, 0, 0, 0, 6);
+      b.shape(scGeo, "#ffffff", x, y, z, 2, 1.04, .98, .96, 0, 0, 0);
+      b.shape(irGeo, iris, x + s * .0004, y - .0001, z + .0084, 17, 1.0, 1.02, .50, 0, 0, 0);
+      /* Tiny flush crisp sky catchlight dot on cornea */
+      b.ball(.0010, "#ffffff", x + s * .0004 + .0017, y + .0018, z + .0116, 17, 1, 1, .14, 0, 0, 0, 6);
+      /* Soft pink inner lacrimal caruncle nestled at inner corner */
       b.mat = M_SKIN;
+      b.ball(.0020, "#c2756a", x - s * .0102, y - .0006, z + .0068, 2, 1.1, .85, .8, 0, 0, 0, 6);
+      /* Alert, relaxed almond upper eyelid (covers top ~16% of iris, blinks via bone 13) */
       const lid = (r, t0, t1, col, sx = 1) => b.shape(new T.SphereGeometry(r, 16, 6, 0, 6.2832, t0, t1 - t0), col, x, y, z, 13, 1.09 * sx, 1.02, 1.03, -.32, 0, 0);
       lid(EYE_R + .0013, 0, 1.54, shade(skin, .91));
+      /* Dark upper lash line + delicate curved 3D eyelashes! */
       b.mat = M_HAIR;
-      lid(EYE_R + .0017, 1.46, 1.58, "#1e130e", fem ? 1.04 : 1.01);
+      lid(EYE_R + .0017, 1.46, 1.58, "#1c120d", fem ? 1.04 : 1.01);
+      const lashLen = fem ? .0036 : .0022;
+      for (let k = 0; k < 9; k++) {
+        const t = (k + .5) / 9, u = lerp(-.75, .85, t), arch = Math.sqrt(Math.max(0, 1 - u * u));
+        const lx = x + s * u * .0116, ly = y + .0038 * arch + .0012 * u;
+        const lz = z + Math.sqrt(Math.max(1e-5, (EYE_R + .0018) ** 2 - (u * .0116) ** 2 - (ly - y) ** 2));
+        const ln = lashLen * (.55 + .5 * sin(t * 3.1416) + .18 * t);
+        b.v([lx - .0004, ly, lz], "#1a110c", [[13, .45], [2, .55]], 0);
+        b.v([lx + .0004, ly, lz], "#1a110c", [[13, .45], [2, .55]], 0);
+        b.v([lx + s * u * ln * .35, ly + ln * .42, lz + ln * .86], "#1a110c", [[13, .45], [2, .55]], 0);
+      }
+      /* Fitted lower eyelid cradling the bottom of the iris */
       b.mat = M_SKIN;
       b.shape(new T.SphereGeometry(EYE_R + .0011, 14, 4, 0, 6.2832, 2.08, 1.00), shade(skin, .95), x, y, z, 2, 1.08, 1.02, 1.02, -.06, 0, 0);
+      /* Natural arched eyebrows along supraorbital brow ridge */
       b.mat = M_HAIR;
       const brow = L.old ? "#b7b3aa" : shade(hair, .78), bt = fem || L.kid ? .0028 : L.old ? .0052 : .0042;
       const mid = A => 1.755 + (L.sad ? .008 * (1 - abs(A) / .45) : 0) + .0045 * sin((A - .16) * 4.2) - .0055 * smooth((A - .50) / .28);
@@ -792,7 +867,20 @@ function build(L, crowd) {
     }
   }
 
-  /* ---- 5. REALISTIC HAIRSTYLES & PROPORTIONATE HEADWEAR ---- */
+  /* ---- 5. REALISTIC HAIRSTYLES (SCULPTED VOLUME + ORGANIC FLOWING LOCKS) & PROPORTIONATE HEADWEAR ---- */
+  const addLock = (pts, wBase, thick, col = hair, bone = H) => {
+    const m = pts.length;
+    b.grid(m - 1, 2, (i, t) => {
+      const u = i / (m - 1), p = pts[i], nxt = pts[Math.min(m - 1, i + 1)], prv = pts[Math.max(0, i - 1)];
+      const tx = nxt[0] - prv[0], ty = nxt[1] - prv[1], tz = nxt[2] - prv[2], tl = Math.hypot(tx, ty, tz) || 1;
+      const ox = p[0], oy = p[1] - 1.73, oz = p[2] + .01, ol = Math.hypot(ox, oy, oz) || 1;
+      const sx = (ty * oz - tz * oy) / (tl * ol), sy = (tz * ox - tx * oz) / (tl * ol), sz = (tx * oy - ty * ox) / (tl * ol);
+      const sl = Math.hypot(sx, sy, sz) || 1;
+      const w = wBase * Math.pow(sin(clamp(u, .04, .96) * 3.1416), .6), arch = thick * sin(clamp(u, .04, .96) * 3.1416);
+      const sideK = (t - .5) * 2, midK = 1 - abs(sideK);
+      return [p[0] + sx / sl * sideK * w + ox / ol * midK * arch, p[1] + sy / sl * sideK * w + oy / ol * midK * arch, p[2] + sz / sl * sideK * w + oz / ol * midK * arch];
+    }, () => bone, () => col, { a1: 1, uvU: .6, uvV: 1.8 });
+  };
   const short = (hi, k = .0085) => { b.mat = M_HAIR; lay(edge(L.fem ? "up" : "short"), () => hi, strands(k, .12), streak, { soft: 1, rows: 5, uvU: 4, uvV: 2 }); };
   const hat = L.hat;
   if (hat === "hair") {
@@ -803,6 +891,18 @@ function build(L, crowd) {
       const quiff = .011 * bump(wrap(a - .18), .82) * sin(t * 3.1416) * smooth(t * 3);
       return (.010 + .014 * smooth(t * 1.6) + quiff) * partDip * (1 + .14 * sin(a * 11 + t * 3) + .09 * sin(a * 5 + 1.5));
     }, streak, { soft: 1, rows: 9, uvU: 4.5, uvV: 2.2 });
+    if (!crowd) {
+      /* Coherent swept front & crown wave locks (breaks up the smooth hairline cap organically!) */
+      for (let k = 0; k < 10; k++) {
+        const f = k / 9, a0 = lerp(-.44, .72, f), pts = [];
+        for (let m = 0; m <= 6; m++) {
+          const t = m / 6, a = wrap(a0 + .38 * t);
+          const y = clamp(lerp(1.802 + .010 * sin(f * 3.1416), 1.848 - .016 * f, t) + .006 * sin(t * 3.1416), 1.792, 1.856);
+          pts.push(surf(a, y, .012 + .006 * sin(t * 3.1416)));
+        }
+        addLock(pts, .014, .0036, k % 2 ? shade(hair, .94) : shade(hair, 1.04));
+      }
+    }
   } else if (hat === "bald") {
     b.mat = M_HAIR;
     lay(edge("ring"), A => Math.max(edge("ring")(A), along([[0, 1.868], [1, 1.788], [1.4, 1.778], [3.15, 1.766]], A)[0]), strands(.008, .15), streak, { soft: 1, rows: 4, flat: 1, a0: 1.15, a1: 5.133, uvU: 3, uvV: 1.2 });
@@ -821,6 +921,15 @@ function build(L, crowd) {
         const fall = (1.638 - y) / .18, q = surf(a, 1.638, .015 + wave);
         return [q[0] * (1 + .30 * fall * (1 - .40 * vj)) + side * (.010 * fall + .005 * sin(fall * 4 + vj * 4)), y, q[2] - .036 * fall - .016 * vj * fall];
       }, i => { const vi = i / rows; return vi > .66 ? [[2, .52], [1, .48]] : H; }, (i, t) => streak(i, t * 5), { a1: 1, back: side < 0, uvU: 2.8, uvV: 2.8 });
+      if (!crowd) {
+        /* Soft swept temple bangs nestled cleanly into the crown hair */
+        const pts = [];
+        for (let m = 0; m <= 8; m++) {
+          const t = m / 8, a = side * lerp(.08, 1.38, Math.pow(t, .85)), y = lerp(1.816, 1.716, t) + .006 * sin(t * 3.1416);
+          pts.push(surf(a, y, .006 + .0035 * sin(t * 3.1416)));
+        }
+        addLock(pts, .013, .0028, shade(hair, .96));
+      }
     }
   } else if (hat === "bun") {
     b.mat = M_HAIR;
@@ -831,6 +940,10 @@ function build(L, crowd) {
     const c = L.cloth || "#8a3b3b";
     b.mat = M_HAIR;
     lay(A => 1.792 - .018 * A, () => 1.816, strands(.006, .2), hair, { a0: -.85, a1: .85, n: 14, rows: 3, uvU: 2.5, uvV: .8 });
+    if (!crowd) for (const s of [-1, 1]) {
+      const pts = []; for (let m = 0; m <= 7; m++) { const t = m / 7; pts.push(surf(s * lerp(.06, .92, t), lerp(1.800, 1.770, Math.pow(t, 1.25)), .0045 + .003 * sin(t * 3.1416))); }
+      addLock(pts, .010, .0024, shade(hair, 1.04));
+    }
     b.mat = M_CLOTH;
     lay(edge("scarf"), top, (a, t) => .014 + .005 * sin(a * 4 + 1) * (1 - t) + .005 * smooth(t * 3), (i, a) => i === 1 ? shade(c, .82) : c, { rows: 9, uvU: 2.5, uvV: 2.2 });
     if (!crowd) {
@@ -920,7 +1033,9 @@ export function pose(o, p, k = 1) {
   QC.setFromEuler(E.set(q[3] + q[6], q[5] + q[7], q[4] * .28, "YXZ")); b[1].position.copy(chest); b[1].quaternion.copy(QC);
   b[2].position.copy(V(0, .37, 0).applyQuaternion(QC).add(chest));
   b[2].quaternion.setFromEuler(E.set((q[3] + q[6]) * .45 + q[8], q[5] + q[7] * .6 + q[9], 0, "YXZ"));
-  const now = typeof performance === "undefined" ? 0 : performance.now() / 1000, bl = (now + u.ph * 3.1) % (3.1 + u.ph * .3), shut = u.nap ? 1 : bl < .16 ? sin(bl / .16 * 3.1416) : 0;
+  const now = typeof performance === "undefined" ? 0 : performance.now() / 1000, per = 3.1 + u.ph * .3, bl = (now + u.ph * 3.1) % per;
+  /* Natural blinks with occasional human double-blink */
+  const shut = u.nap ? 1 : bl < .15 ? sin(bl / .15 * 3.1416) : (u.ph > 4.5 && bl > .24 && bl < .38) ? sin((bl - .24) / .14 * 3.1416) * .85 : 0;
   const on = (i, x, y, z) => { b[i].position.set(x, y - 1.59, z).applyQuaternion(b[2].quaternion).multiplyScalar(b[2].scale.x).add(b[2].position); b[i].scale.copy(b[2].scale); b[i].quaternion.copy(b[2].quaternion); };
   on(13, 0, EYE[1], EYE[2]); b[13].quaternion.multiply(QH.setFromEuler(E.set(shut * .88, 0, 0)));
   const say = u.say || 0, syl = say && Math.max(0, sin(now * 17 + u.ph) * .6 + sin(now * 11.3 + u.ph * 2) * .55) * (sin(now * 2.1 + u.ph) > -.75 ? 1 : 0), open = u.nap ? .04 : say * (.016 + .095 * syl); u.jaw = (u.jaw || 0) + (open - (u.jaw || 0)) * .45; on(16, ...JAW); b[16].quaternion.multiply(QH.setFromEuler(E.set(u.jaw, 0, 0)));
@@ -978,17 +1093,21 @@ export function walk(o, v = 2, grade = o.userData.grade || 0) {
   p[0] = -lerp(.024 * calm, .014, run) * W(1, mid); p[4] = lerp(.045 * calm, .042, run) * W(1, mid - .06); p[5] = lerp(.11 * calm, .18, run) * W(1, .02); p[7] = -p[5] - lerp(.11 * calm, .22, run) * W(1, .04);
   p[3] = lerp(.02 + .025 * calm, lerp(.11, .21, fast), run) + clamp(grade, -.5, .5) * .22; p[6] = .025 + .014 * W(2, .06) + run * .035 + old * .15; p[2] = 0; p[8] = -(p[3] + p[6]) * .42 - .008 * W(2, .1); p[9] = -(p[5] + p[7] * .62);
   let roof = 9; for (const [a, z, y] of sides) if (a < D || a > .93) { const d = z - p[2]; roof = Math.min(roof, y + Math.sqrt(Math.max(.2, .705 - d * d))); } if (p[1] > roof - .010) { const e = p[1] - roof + .010; p[1] -= (e > .024 ? e - .012 : e * e / .048) * (1 - run * .78); }
-  for (const s of [0, 1]) { const sg = s ? 1 : -1, ph = s ? 0 : .5, c = W(1, ph + .03), d = W(1, ph + .075), al = lerp(-.03 + .34 * calm * c, lerp(-.32, -.48, fast) + lerp(.56, .80, fast) * c, run), el = lerp(.16 + .20 * calm * (.5 + .5 * d), lerp(1.05, 1.38, fast) + .28 * d, run), h = shoulder(p, sg, u.fem), a2 = al + el, i = 10 + s * 3; p[i] = h.x + sg * lerp(.020, .036, run) - sg * run * (.03 + .05 * Math.max(0, d)); p[i + 1] = h.y - UP_ARM * cos(al) - FORE * cos(a2); p[i + 2] = h.z + UP_ARM * sin(al) + FORE * sin(a2); }
-  p[24] = lerp(.18, .14, run); p.live = 1; p.grade = grade; return p;
+  for (const s of [0, 1]) { const sg = s ? 1 : -1, ph = s ? 0 : .5, c = W(1, ph + .03), d = W(1, ph + .075), al = lerp(-.03 + .36 * calm * c, lerp(-.30, -.46, fast) + lerp(.58, .82, fast) * c, run), el = lerp(.18 + .22 * calm * (.5 + .5 * d), lerp(1.08, 1.40, fast) + .26 * d, run), h = shoulder(p, sg, u.fem), a2 = al + el, i = 10 + s * 3;
+    /* Natural biomechanical arm arc: forward swing curves gently inward toward sternum instead of rigid piston plane! */
+    const crossIn = Math.max(0, c) * lerp(.022 * calm, .062, run);
+    p[i] = h.x + sg * (lerp(.022, .036, run) - crossIn); p[i + 1] = h.y - UP_ARM * cos(al) - FORE * cos(a2); p[i + 2] = h.z + UP_ARM * sin(al) + FORE * sin(a2); }
+  p[24] = lerp(.17, .15, run); p.live = 1; p.grade = grade; return p;
 }
 export function scale(at, sway = 0, lean = 0) { const p = P0.slice(); p[0] = sway * .07; p[1] = .9 + .015 * abs(sway); p[2] = -.05; p[3] = .1 + lean; p[4] = -sway * .06; p[6] = -.03; p[7] = sway * .1; p[8] = -.28 - lean * .45; p[9] = sway * .15; at.forEach((q, i) => { const n = [10, 13, 16, 20][i]; p[n] = q[0]; p[n + 1] = q[1]; p[n + 2] = q[2]; }); p[19] = p[23] = .2; p[24] = .85; p.knees = 1.15; p.live = 1; return p; }
 const clamp01 = x => Math.max(0, Math.min(1, x));
 export const grip = (p, b, d, a, c) => { for (const [i, k] of [[13, a], [10, c]]) { p[i] = b.x + d.x * k; p[i + 1] = b.y + d.y * k; p[i + 2] = b.z + d.z * k; } return p; };
 export function beat(o, t, k, feet) {
-  const p = feet || stand(t, o, 0), late = d => k < .52 + d ? smooth((k - d) / .5) : 1 - Math.pow(clamp01((k - .62 - d) / .13), 1.7), hip = late(-.045), up = late(.01), arm = late(.03), q = Math.max(0, k - .78), hit = q > 0 ? Math.exp(-q * 17) * sin(q * 62) * (1 - smooth(q / .22)) : 0, low = 1 - up;
-  const b = V(lerp(.18, .13, up), lerp(1.00, 1.12, up) + hit * .02, lerp(.30, .20, up)), d = V(lerp(-.14, -.04, arm), 1, lerp(.55, .20, arm) - hit * .07).normalize(); grip(p, b, d, .06, .44);
-  p[2] = lerp(.065, -.070, hip); p[1] -= .038 * (1 - hip) + .014 * hit; p[0] = lerp(-.028, .032, hip); p[5] = lerp(.18, -.22, hip); p[3] = lerp(.11, -.08, up); p[6] = lerp(.11, -.12, up) + hit * .03; p[7] = lerp(.10, -.22, up); p[8] = -.34 + .08 * low + hit * .04; p[9] = lerp(-.16, .18, hip); p[24] = .52;
-  if (!feet) { p[16] = -.14; p[18] = .22; p[20] = .17; p[22] = -.24; p[21] = lerp(.16, .095, hip); p[23] = lerp(.55, .05, hip); p[19] = lerp(0, -.12, hip); } return { p, b, d };
+  /* Athletic two-handed overhead olive pole swing: hips coil & drive forward ahead of shoulders, clean forward strike zone! */
+  const p = feet || stand(t, o, 0), late = d => k < .52 + d ? smooth((k - d) / .5) : 1 - Math.pow(clamp01((k - .62 - d) / .13), 1.7), hip = late(-.05), up = late(.005), arm = late(.035), q = Math.max(0, k - .78), hit = q > 0 ? Math.exp(-q * 16) * sin(q * 60) * (1 - smooth(q / .22)) : 0, low = 1 - up;
+  const b = V(lerp(.21, .16, up), lerp(.98, 1.12, up) + hit * .025, lerp(.38, .28, up)), d = V(lerp(-.16, -.05, arm), 1, lerp(.62, .24, arm) - hit * .08).normalize(); grip(p, b, d, .06, .42);
+  p[2] = lerp(.075, -.072, hip); p[1] -= .042 * (1 - hip) + .016 * hit; p[0] = lerp(-.030, .034, hip); p[5] = lerp(.22, -.26, hip); p[3] = lerp(.13, -.09, up); p[6] = lerp(.12, -.13, up) + hit * .035; p[7] = lerp(.12, -.24, up); p[8] = -.32 + .09 * low + hit * .04; p[9] = lerp(-.18, .20, hip); p[24] = .50;
+  if (!feet) { p[16] = -.14; p[18] = .22; p[20] = .17; p[22] = -.24; p[21] = lerp(.15, .095, hip); p[23] = lerp(.55, .05, hip); p[19] = lerp(0, -.12, hip); } return { p, b, d };
 }
 export function chop(o, t, k) { const p = stand(t, o, 0), up = k < .55 ? smooth(k / .5) : 1 - Math.pow(clamp01((k - .58) / .16), 1.8), a = lerp(-.62, 1.85, up), b = V(.05, lerp(.88, 1.30, up), lerp(.34, .30, up)), d = V(0, sin(a), cos(a)); grip(p, b, d, .06, .44); p[10] = -.06; p[13] = .09; p[1] -= .11 * (1 - up); p[2] = lerp(-.09, -.03, up); p[3] = lerp(.48, -.06, up); p[6] = lerp(.28, -.05, up); p[8] = lerp(-.10, .08, up); p[9] = 0; p[16] = -.16; p[18] = -.16; p[20] = .16; p[22] = .24; p[24] = .60; return { p, b, d }; }
 export function shaker(o, t, on, feet) { const p = feet || stand(t, o, 0), j = on ? .012 : 0, b = V(.22 + sin(t * 71) * j, .96 + sin(t * 83) * j, .14), d = V(-.1, 1, .45).normalize(); grip(p, b, d, .08, .50); p[1] -= .045; p[3] = .03; p[6] = -.04 + sin(t * 77) * j * .8; p[8] = -.38; if (!feet) { p[16] = -.18; p[18] = .2; p[20] = .18; p[22] = -.16; } p[24] = .60; return { p, b, d }; }
@@ -1005,10 +1124,21 @@ export function talk(o, t, mine) {
   p[13] = lerp(ax, ax - .02, w) + g2; p[14] = lerp(.90, 1.14, w) + g; p[15] = lerp(.06, .31, w) + g * .5;
   p[10] = lerp(-ax, -ax + .03, w * .55) - g2 * .6; p[11] = lerp(.89, 1.05, w * .55) - g * .4; p[12] = lerp(.06, .22, w * .55); p[24] = .28; return p;
 }
-export function scoop(o, t, f = (t * .8) % 1) { const p = stand(t, o, 0), k = f < .5 ? smooth(f * 2) : 1 - smooth(f * 2 - 1); p[1] = .52; p[2] = -.1; p[3] = .45 - .12 * k; p[6] = .3 - .1 * k; p[8] = .1; p[16] = -.14; p[18] = .3; p[20] = .14; p[21] = .16; p[22] = -.42; p[23] = 1.1; for (const i of [10, 13]) { const s = i === 10 ? -1 : 1; p[i] = s * .10; p[i + 1] = lerp(.14, .52, k); p[i + 2] = lerp(.60, .50, k) + .04 * k; } p[7] = lerp(-.25, .3, k); p[10] += lerp(-.16, .20, k); p[13] += lerp(-.16, .20, k); return p; }
+export function scoop(o, t, f = (t * .8) % 1) {
+  /* Grounded one-knee olive scoop: natural spine curl down to heap, sweeping inward two-hand lift, head tracks olives -> bucket! */
+  const p = stand(t, o, 0), k = f < .5 ? smooth(f * 2) : 1 - smooth(f * 2 - 1), gather = sin(k * 3.1416);
+  p[1] = .52 + .02 * k; p[2] = -.10 + .02 * k; p[3] = .48 - .14 * k; p[6] = .32 - .12 * k; p[8] = .22 - .18 * k;
+  p[16] = -.14; p[18] = .30; p[20] = .14; p[21] = .16; p[22] = -.42; p[23] = 1.1;
+  for (const i of [10, 13]) { const s = i === 10 ? -1 : 1; p[i] = s * (.14 - .055 * gather); p[i + 1] = lerp(.14, .54, k); p[i + 2] = lerp(.60, .48, k) + .04 * gather; }
+  p[7] = lerp(-.22, .28, k); p[10] += lerp(-.14, .18, k); p[13] += lerp(-.14, .18, k); p[24] = .38; return p;
+}
 const laden = (o, v, w) => { const p = walk(o, v); p[1] -= .03 * w; p[0] *= 1 + .5 * w; p[4] *= 1 + .9 * w; p[5] *= 1 - .25 * w; p[7] *= 1 - .7 * w; p[16] -= .02 * w; p[20] += .02 * w; p[3] += .05 * w; return p; };
 export function yoke(o, v) { const p = v > .2 ? laden(o, v, 1) : stand(o.userData.ph, o, 0); p[10] = -.48; p[13] = .48; p[11] = 1.46 + (p[1] - .93) - p[4] * .4; p[14] = 1.46 + (p[1] - .93) + p[4] * .4; p[12] = p[15] = .04; p[6] = .1; p[8] = -.12; p[24] = 1; return p; }
-export function buckets(o, v, n = 2) { const go = v > .2, p = go ? laden(o, v, .8) : stand(o.userData.ph, o, 0), s = go ? sin(o.userData.step * 6.283) : 0, c = go ? cos(o.userData.step * 12.566) : 0, f = n === 1 ? p[10] : 0, g = p[11], h = p[12]; p[10] = -.30 + p[0]; p[13] = .30 + p[0]; p[11] = p[14] = .87 + (p[1] - .92) * .8 - .012 * c; p[12] = .03 + s * .075; p[15] = .03 - s * .075; p[6] = .12; if (n === 1) { p[4] += .1; p[13] = .32; p[10] = f - .14; p[11] = g + .1; p[12] = h * .8; } return p; }
+export function buckets(o, v, n = 2) {
+  const go = v > .2, p = go ? laden(o, v, .8) : stand(o.userData.ph, o, 0), s = go ? sin(o.userData.step * 6.283) : 0, c = go ? cos(o.userData.step * 12.566) : 0, f = n === 1 ? p[10] : 0, g = p[11], h = p[12];
+  p[10] = -.29 + p[0]; p[13] = .29 + p[0]; p[11] = p[14] = .86 + (p[1] - .92) * .8 - .014 * c; p[12] = .035 + s * .075; p[15] = .035 - s * .075; p[6] = .11;
+  if (n === 1) { p[4] += .12; p[7] -= .06; p[13] = .31; p[10] = f - .16; p[11] = g + .12; p[12] = h * .85; } return p;
+}
 export function carryCrate(o, v) { const p = v > .2 ? laden(o, v, .5) : stand(o.userData.ph, o, 0), d = p[1] - .93; p[6] = -.03; p[8] = .1; p[10] = -.295 + p[0]; p[13] = .295 + p[0]; p[11] = p[14] = 1.03 + d; p[12] = p[15] = .35; p[24] = .85; return p; }
 export function bike(o, a) { const p = P0.slice(); p[1] = .93; p[2] = -.22; p[3] = .3; p[6] = .22; p[8] = -.3; p[10] = -.25; p[13] = .25; p[11] = p[14] = 1.02; p[12] = p[15] = .38; for (const s of [0, 1]) { const w = a + s * 3.1416, i = 16 + s * 4; p[i] = s ? .095 : -.095; p[i + 1] = .4 + cos(w) * .15; p[i + 2] = sin(w) * .15; p[i + 3] = .25 + .2 * sin(w); } return p; }
 export function sit(o, t, shake = 0) { const p = P0.slice(), j = sin(t * 31) * .008 * shake; p[1] = .52 + j; p[2] = -.1; p[3] = -.08; p[6] = .15; p[10] = -.17; p[13] = .17; p[11] = p[14] = .90 + j; p[12] = p[15] = .40; p[16] = -.17; p[20] = .17; p[17] = p[21] = .14; p[18] = p[22] = .42; p[9] = .3 * sin(t * .6); p[8] = -.05; return p; }
