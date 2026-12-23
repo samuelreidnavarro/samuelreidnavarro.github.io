@@ -1,16 +1,16 @@
 /* Olival: the clock, the fingers and the panels. The farm is in sim.js, the picture in world.js. */
-import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB, STAMINA, BOT } from "./sim.js?v=57";
-import { World, GFX_PRESETS } from "./world.js?v=57";
-import { TER, PLACE, STOP, VIL, level, slot, height } from "./map.js?v=57";
-import { U } from "./bigtree.js?v=57";
-import * as M from "./people.js?v=57";
-import { donkey } from "./donkey.js?v=57";
-import * as D from "./models.js?v=57";
-import * as T from "./three.min.js?v=57";
-import { walker, moodWord } from "./walk.js?v=57";
-import { chart, NAMES } from "./chart.js?v=57";
-import { phone } from "./phone.js?v=57";
-import { pressing, selling } from "./games.js?v=57";
+import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB, STAMINA, BOT } from "./sim.js?v=58";
+import { World, GFX_PRESETS } from "./world.js?v=58";
+import { TER, PLACE, STOP, VIL, level, slot, height } from "./map.js?v=58";
+import { U } from "./bigtree.js?v=58";
+import * as M from "./people.js?v=58";
+import { donkey } from "./donkey.js?v=58";
+import * as D from "./models.js?v=58";
+import * as T from "./three.min.js?v=58";
+import { walker, moodWord } from "./walk.js?v=58";
+import { chart, NAMES } from "./chart.js?v=58";
+import { phone } from "./phone.js?v=58";
+import { pressing, selling } from "./games.js?v=58";
 
 const $ = id => document.getElementById(id), KEY = "olival:save", eur = (x, d) => { const a = Math.abs(x), n = d === undefined ? (a < 100 ? 2 : 0) : d; return (x < 0 ? "−" : "") + "€" + a.toLocaleString("en", { minimumFractionDigits: n, maximumFractionDigits: n }); }, kg = x => Math.round(x) + " kg", li = x => (x < 10 ? x.toFixed(1) : Math.round(x)) + " L", pc = x => Math.round(x * 100) + "%", esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
 const S = new Sim(); try { const t = localStorage.getItem(KEY); if (t) S.load(t); } catch (e) { /* start again */ }
