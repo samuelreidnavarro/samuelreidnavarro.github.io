@@ -1,11 +1,12 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.min.js?v=48";
-import * as D from "./models.js?v=48";
-import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground } from "./map.js?v=48";
-import { RIDE, HOUSES, KID, KG } from "./sim.js?v=48";
-import * as M from "./people.js?v=48";
-import { Room, ROOMS } from "./rooms.js?v=48";
-import { BigTree, farTree, N, U } from "./bigtree.js?v=48";
+import * as T from "./three.min.js?v=49";
+import * as D from "./models.js?v=49";
+import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground } from "./map.js?v=49";
+import { RIDE, HOUSES, KID, KG } from "./sim.js?v=49";
+import * as M from "./people.js?v=49";
+import { donkey, trot } from "./donkey.js?v=49";
+import { Room, ROOMS } from "./rooms.js?v=49";
+import { BigTree, farTree, N, U } from "./bigtree.js?v=49";
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = 600; /* olives drawn on a full tree: far away, and within the render distance */
 export const SIGHT = [12, 28, 60, 1e4];
@@ -615,24 +616,13 @@ export class World {
   load(g, f) { g.children.forEach((b, i) => { if (!b.userData.fill) return; const h = b.userData.fill, q = clamp(f * 2 - i, 0, 1); h.visible = q > .05; h.position.y = -.3 * (1 - q) * .8; }); }
   wheels(dt, run) {
     const s = this.sim.s, idle = {}, near = p => Math.round(p / 25); for (const r of s.rides) {
-      let o = this.rides.get(r.id); if (!o) { o = r.kind === "donkey" ? D.donkey() : r.kind === "tractor" ? D.tractor() : r.kind === "ape" ? D.ape(r.id) : r.kind === "pickup" ? D.pickup(r.name.length) : D.van(); this.scene.add(o); this.rides.set(r.id, o); } o.userData.seen = this.frame; const u = o.userData, q = road(r.s), f = r.load / RIDE[r.kind].cap; let side = r.dir > 0 ? .75 : -.75, x = q.x - q.dz * side, z = q.z + q.dx * side, y = q.h + .12, a = Math.atan2(q.dx * r.dir, q.dz * r.dir);
+      let o = this.rides.get(r.id); if (!o) { o = r.kind === "donkey" ? donkey() : r.kind === "tractor" ? D.tractor() : r.kind === "ape" ? D.ape(r.id) : r.kind === "pickup" ? D.pickup(r.name.length) : D.van(); this.scene.add(o); this.rides.set(r.id, o); } o.userData.seen = this.frame; const u = o.userData, q = road(r.s), f = r.load / RIDE[r.kind].cap; let side = r.dir > 0 ? .75 : -.75, x = q.x - q.dz * side, z = q.z + q.dx * side, y = q.h + .12, a = Math.atan2(q.dx * r.dir, q.dz * r.dir);
       if (r.st === "tied" && Math.abs(r.s - STOP.stable) < 1) { const n = idle[r.kind] = (idle[r.kind] || 0) + 1; if (r.kind === "pickup") { x = PLACE.shed[0] + 1.4 + n * 3.1; z = PLACE.shed[1] + 6.8; a = Math.PI * .92; } else if (r.kind === "donkey") { x = PLACE.stable[0] - 2.1 + (n - 1) % 4 * 1.4; z = PLACE.stable[1] + .2 + Math.floor((n - 1) / 4) * 3; a = 0; } else { x = PLACE.shed[0] - 1.5 + n * 2.7; z = PLACE.shed[1] + 1.2; a = 0; } y = height(x, z); } else if (r.st === "tied") { const n = idle[near(r.s)] = (idle[near(r.s)] || 0) + 1, sd = 3 + n * 1.5; x = q.x - q.dz * sd; z = q.z + q.dx * sd; y = height(x, z) + .02; }
       /* where you drove it, or where you left it */ if (r.free) { const e = r.free; x = e.x; z = e.z; a = e.a; y = e.y === undefined ? this.lie(x, z) : e.y; u.gl = 1; } else if (u.gl > 0) { u.gl -= dt * .8; const k = 1 - Math.pow(.02, dt); x = o.position.x + (x - o.position.x) * k; z = o.position.z + (z - o.position.z) * k; y = this.lie(x, z) + .08; }
       let da = a - (o.userData.ang === undefined ? a : o.userData.ang); da = Math.atan2(Math.sin(da), Math.cos(da)); u.ang = (u.ang === undefined ? a : u.ang) + da * Math.min(1, dt * 7); o.position.set(x, y, z); o.rotation.set(r.stuck > 0 ? .25 : 0, u.ang, r.stuck > 0 ? .3 : 0); if (r.free) { u.ang = r.free.a; o.rotation.set(r.free.tilt || 0, u.ang, r.free.roll || 0, "YXZ"); } const go = r.by === -7 ? Math.abs(r.speed) > .2 : run && r.speed > 0 && r.by, extra = u.crates || u.bottles ? 0 : r.ob || 0; if (extra > .3 && !u.more) { u.more = D.bottles(4); const at = { donkey: [0, 1.72, -.1, .55], pickup: [0, .82, -1.75, .9], tractor: [0, 1.02, -3.7, 1] }[r.kind]; if (at) { u.more.position.set(at[0], at[1], at[2]); u.more.scale.setScalar(at[3]); u.more.children.forEach((c, i) => c.position.set(i % 2 ? .3 : -.3, 0, Math.floor(i / 2) * .46)); o.add(u.more); } } if (u.more) u.more.children.forEach((c, i) => { c.visible = extra > .3 && extra > i * 12; });
-      if (u.legs) {
-        const sp = r.by === -7 ? Math.abs(r.speed) : (go ? 4.6 : 0), ph = this.t * (r.by === -7 ? 6 + sp : 8);
-        u.legs.forEach((l, i) => l.rotation.x = go ? Math.sin(ph + (i === 0 || i === 3 ? 0 : Math.PI)) * .5 : 0);
-        u.loads.forEach(h => { h.visible = f > .02; h.position.y = -.5 * (1 - f); });
-        if (go) o.position.y += Math.abs(Math.sin(ph)) * .05;
-        /* lively donkey neck, ears & tail */
-        if (u.neck) {
-          const br = r.brayAt !== undefined && this.t - r.brayAt < 2.2 ? Math.sin((this.t - r.brayAt) / 2.2 * Math.PI) : 0;
-          const graze = !go && !br ? Math.max(0, Math.sin(this.t * .32 + r.id * 2.1) - .35) * .65 : 0;
-          u.neck.rotation.x = br ? -.34 * br + Math.sin(this.t * 14) * .04 * br : go ? .06 + Math.sin(ph * 2) * .09 : graze + Math.sin(this.t * 1.4 + r.id) * .025;
-          u.neck.rotation.y = !go && !br ? Math.sin(this.t * .55 + r.id * 3) * .18 : (r.free ? (r.free.steer || 0) * .35 : 0);
-        }
-        if (u.ears) u.ears.forEach((e, i) => { const tw = Math.pow(Math.max(0, Math.sin(this.t * (1.7 + i * .6) + r.id * 4)), 14); e.rotation.x = (go ? -.16 : 0) + tw * .28; e.rotation.z = (i ? -1 : 1) * (.04 + tw * .18); });
-        if (u.tail) u.tail.rotation.z = Math.sin(this.t * (go ? 6 : 2.3) + r.id * 1.7) * (go ? .16 : .34 * Math.pow(Math.max(0, Math.sin(this.t * .7 + r.id)), 4) + .06);
+      if (u.donkey) {
+        const v = go ? Math.abs(r.speed) : 0, near2 = Math.hypot(x - this.cam.position.x, z - this.cam.position.z); u.v = (u.v || 0) + (v - (u.v || 0)) * Math.min(1, dt * 8); u.loads.forEach(h => { h.visible = f > .02; h.position.y = -.5 * (1 - f); });
+        if (near2 < 140) trot(o, { v: u.v < .1 ? 0 : u.v, go: v * dt * (r.by === -7 ? 1 : run), t: this.t, dt, id: r.id, hay: !r.free, bray: r.brayAt !== undefined && this.t - r.brayAt < 2.2 ? Math.sin((this.t - r.brayAt) / 2.2 * Math.PI) : 0, steer: r.free ? r.free.steer || 0 : 0 });
       }
       if (u.wheels && go) for (const [w, k] of u.wheels) w.rotation.x += r.speed * dt / k;
       if (u.steer) { const wantSt = r.free ? (r.free.steer || 0) : clamp(da * 2.2, -.42, .42); u.st = (u.st || 0) + (wantSt - (u.st || 0)) * Math.min(1, dt * 10); for (const piv of u.steer) piv.rotation.y = u.st; }

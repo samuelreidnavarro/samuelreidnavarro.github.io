@@ -1,6 +1,6 @@
 /* Olival: every model, built from simple shapes with a colour on each. Drawn with three flat tones and an ink line. */
-import * as T from "./three.min.js?v=48";
-import { h2, height, bend, TER } from "./map.js?v=48";
+import * as T from "./three.min.js?v=49";
+import { h2, height, bend, TER } from "./map.js?v=49";
 
 const CEL3 = new Uint8Array([92, 92, 92, 255, 178, 178, 178, 255, 255, 255, 255, 255, 255, 255, 255, 255]);
 const CEL4 = new Uint8Array([88, 88, 88, 255, 152, 152, 152, 255, 214, 214, 214, 255, 255, 255, 255, 255]);
@@ -129,7 +129,7 @@ export function tree(v) {
 export const olive = () => { const g = new T.SphereGeometry(.062, 6, 4); g.scale(1, 1.3, 1); return g; };
 
 /* a black picking bucket with its olives */
-const fill = (r, h) => { const p = new Pile(); for (let i = 0; i < 14; i++) p.ball(r * .3, ["#26202a", "#1d191f", "#3a3c26", "#2f2733", "#221d26"][i % 5], Math.cos(i * 2.4) * r * .13 * Math.sqrt(i) * 1.6, h + (i < 5 ? r * .16 : 0), Math.sin(i * 2.4) * r * .13 * Math.sqrt(i) * 1.6, 1, 1.2, 1, 0); return mesh(p, 0, false); };
+export const fill = (r, h) => { const p = new Pile(); for (let i = 0; i < 14; i++) p.ball(r * .3, ["#26202a", "#1d191f", "#3a3c26", "#2f2733", "#221d26"][i % 5], Math.cos(i * 2.4) * r * .13 * Math.sqrt(i) * 1.6, h + (i < 5 ? r * .16 : 0), Math.sin(i * 2.4) * r * .13 * Math.sqrt(i) * 1.6, 1, 1.2, 1, 0); return mesh(p, 0, false); };
 export function bucket(r = .24) { const g = new T.Group(); g.add(mesh(new Pile().cyl(r, r * .8, r * 1.7, 9, "#33343a", 0, r * .85, 0).cyl(r * .9, r * .9, .02, 9, "#1c1c20", 0, r * 1.71, 0).box(r * 2, .04, .04, "#c9c9c9", 0, r * 2.3, 0), .025)); const f = fill(r, r * 1.68); g.add(f); g.userData.fill = f; return g; }
 export const pole = () => mesh(new Pile().cyl(.035, .045, 3.2, 5, "#c49a5e", 0, 1.3, 0), .02);
 /* a hoe, and wild broom: a sheaf of thin green rods full of yellow flowers */
@@ -180,22 +180,6 @@ export function shaker(thin = 1) {
 /* ---- animals and wheels: each has parts that turn or swing, and a load that rises ---- */
 const wheel = (r, w, hub) => { const g = new T.Group(); g.add(mesh(new Pile().cyl(r, r, w, 14, "#2a2a2e", 0, 0, 0, 0, Math.PI / 2).cyl(r * .55, r * .55, w * 1.08, 8, hub, 0, 0, 0, 0, Math.PI / 2).box(w * 1.16, r * .95, r * .16, "#8a8a80", 0, 0, 0), .03)); return g; };
 const heap = (w, d, h) => { const p = new Pile(); for (let i = 0; i < 130; i++) { const x = h2(i, 1) - .5, z = h2(i, 2) - .5; p.ball(.085, ["#29232c", "#1d1920", "#332a35", "#1d1920", "#4a5230"][i % 5], x * w, (1 - (x * x + z * z) * 2.6) * h, z * d, 1, 1.2, 1, 0); } p.box(w, .05, d, "#1d1920", 0, h * .4, 0); return mesh(p, 0, false); };
-export function donkey() {
-  const g = new T.Group(), c = "#8d8379", d = "#6d645c", l = "#d9cfc0", p = new Pile();
-  p.box(.68, .74, 1.6, c, 0, 1.28, 0).box(.5, .3, 1.2, l, 0, .96, 0).box(.76, .08, .8, "#a8432f", 0, 1.68, -.1); g.add(mesh(p, .045));
-  /* articulated neck & head so the donkey nods, grazes and looks around */
-  const neck = new T.Group(); neck.position.set(0, 1.52, .62);
-  const np = new Pile(); np.box(.4, .95, .46, c, 0, .26, .2, 0, .5).box(.42, .46, .5, c, 0, .7, .54, 0, .25).box(.34, .32, .4, l, 0, .56, .86, 0, .25).box(.1, .3, .7, d, 0, .6, .1, 0, .55).box(.05, .08, .05, "#1b1715", -.22, .78, .66).box(.05, .08, .05, "#1b1715", .22, .78, .66).box(.44, .08, .3, "#a8432f", 0, .5, .7, 0, .25); neck.add(mesh(np, .04));
-  const ears = [-1, 1].map(s => { const e = new T.Group(); e.position.set(s * .15, .94, .42); e.add(mesh(new Pile().box(.12, .6, .08, d, 0, .24, 0, 0, -.2, -s * .18), .03)); neck.add(e); return e; }); g.add(neck);
-  /* swishing tail */
-  const tail = new T.Group(); tail.position.set(0, 1.48, -.8); tail.add(mesh(new Pile().box(.08, .7, .08, d, 0, -.28, -.04, 0, .2).box(.13, .2, .13, "#3b3430", 0, -.63, -.12), .03)); g.add(tail);
-  const legs = [[-.22, .58], [.22, .58], [-.22, -.6], [.22, -.6]].map(q => { const o = new T.Group(); o.position.set(q[0], 1.02, q[1]); o.add(mesh(new Pile().box(.2, .84, .22, c, 0, -.42, 0).box(.23, .18, .26, "#3b3430", 0, -.93, .01), .035)); g.add(o); return o; });
-  const loads = [-1, 1].map(s => { const b = new T.Group(); b.position.set(s * .66, .88, -.1); b.add(mesh(new Pile().cyl(.42, .33, .72, 9, "#c39a5a", 0, .36, 0).cyl(.45, .45, .08, 9, "#a67c40", 0, .72, 0).cyl(.38, .38, .02, 9, "#5a4326", 0, .77, 0), .035)); const f = fill(.4, .74); b.add(f); g.add(b); return f; });
-  /* 12 exact olive oil bottles peeking out of both wicker panniers (6 left, 6 right) */
-  const bSlots = []; for (let i = 0; i < 6; i++) for (const s of [-1, 1]) { const a = i * 1.047 + .3, rr = .17; bSlots.push([s * .66 + Math.cos(a) * rr, 1.38, -.1 + Math.sin(a) * rr, .84]); }
-  const bRack = bottleRack(bSlots, []); g.add(bRack.g);
-  g.userData = { legs, loads, neck, ears, tail, bottles: bRack, seat: null }; return g;
-}
 export function tractor() {
   const g = new T.Group(), r = "#c9382b", p = new Pile(); p.box(.86, .7, 1.7, r, 0, 1.16, .75).box(.7, .2, .1, "#e8e2d2", 0, 1.2, 1.62).box(1.1, .5, .9, r, 0, 1, -.5).box(.6, .1, .55, "#33343a", 0, 1.36, -.55).box(.6, .55, .1, "#33343a", 0, 1.62, -.84).cyl(.05, .05, .9, 6, "#4a4a4a", .28, 1.9, .95).cyl(.2, .2, .05, 10, "#26262a", 0, 1.75, .02, .6).box(.1, .1, .8, "#5a5a5a", 0, .7, -1.3); g.add(mesh(p, .05));
   const hl = new Pile().box(.18, .16, .07, "#fff", -.28, 1.4, 1.62).box(.18, .16, .07, "#fff", .28, 1.4, 1.62); g.add(new T.Mesh(hl.geo(), lamp));
@@ -208,7 +192,7 @@ export function tractor() {
 }
 /* individual cel-shaded olive oil bottle with parchment label & golden foil seal */
 const BOT = new Pile().cyl(.085, .085, .38, 8, "#4c6326", 0, .19, 0).cyl(.088, .088, .16, 8, "#f3e7c8", 0, .2, 0).cyl(.032, .058, .18, 6, "#556f2a", 0, .47, 0).cyl(.042, .042, .07, 6, "#e3bc46", 0, .59, 0).geo();
-function bottleRack(slots, boxCoords, bw = .56, bd = .44) {
+export function bottleRack(slots, boxCoords, bw = .56, bd = .44) {
   const g = new T.Group(), im = new T.InstancedMesh(BOT, toon, slots.length), O = new T.Object3D();
   slots.forEach((q, i) => { O.position.set(q[0], q[1], q[2]); O.rotation.set(0, (i * 1.7) % 6.28, 0); O.scale.setScalar(q[3] || .82); O.updateMatrix(); im.setMatrixAt(i, O.matrix); });
   im.count = 0; im.castShadow = true; im.receiveShadow = true; im.instanceMatrix.needsUpdate = true; g.add(im);

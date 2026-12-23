@@ -1,7 +1,7 @@
 /* Olival: the people. One skinned body each, with a face, clothes and shoes. A pose says where hands, feet, hips and head
    should be, and the elbows and knees follow. Poses flow into each other. */
-import * as T from "./three.min.js?v=48";
-import { cloth, ink } from "./models.js?v=48";
+import * as T from "./three.min.js?v=49";
+import { cloth, ink } from "./models.js?v=49";
 const V = (x, y, z) => new T.Vector3(x, y, z), lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, sin = Math.sin, cos = Math.cos;
 
 /* bones: 0 hips 1 chest 2 head, then upper arm, forearm (left 3 4, right 5 6), then thigh, shin, foot (left 7 8 9, right 10 11 12), 13 the eyelids, 14 15 the toes */
@@ -11,9 +11,9 @@ const UP_ARM = .32, FORE = .3, THIGH = .43, SHIN = .42;
 
 /* ---- building a body out of rings ---- */
 /* a smooth line through a list of [place, values...] */
-const along = (tab, y) => { const m = tab.length - 1; let i = 0; while (i < m - 1 && y > tab[i + 1][0]) i++; const a = tab[i], b = tab[i + 1], o = tab[i - 1] || a, e = tab[i + 2] || b, h = b[0] - a[0], t = clamp((y - a[0]) / h, 0, 1), t2 = t * t, t3 = t2 * t; return a.slice(1).map((v, k) => { k++; const s0 = (b[k] - o[k]) / (b[0] - o[0] || 1) * h, s1 = (e[k] - a[k]) / (e[0] - a[0] || 1) * h; return (2 * t3 - 3 * t2 + 1) * v + (t3 - 2 * t2 + t) * s0 + (3 * t2 - 2 * t3) * b[k] + (t3 - t2) * s1; }); };
+export const along = (tab, y) => { const m = tab.length - 1; let i = 0; while (i < m - 1 && y > tab[i + 1][0]) i++; const a = tab[i], b = tab[i + 1], o = tab[i - 1] || a, e = tab[i + 2] || b, h = b[0] - a[0], t = clamp((y - a[0]) / h, 0, 1), t2 = t * t, t3 = t2 * t; return a.slice(1).map((v, k) => { k++; const s0 = (b[k] - o[k]) / (b[0] - o[0] || 1) * h, s1 = (e[k] - a[k]) / (e[0] - a[0] || 1) * h; return (2 * t3 - 3 * t2 + 1) * v + (t3 - 2 * t2 + t) * s0 + (3 * t2 - 2 * t3) * b[k] + (t3 - t2) * s1; }); };
 const bump = (d, s) => Math.exp(-d * d / (s * s)), wrap = a => Math.atan2(sin(a), cos(a));
-class Body {
+export class Body {
   constructor() { this.p = []; this.c = []; this.si = []; this.sw = []; this.k = new T.Color(); this.w = []; this.line = .014; this.map = null; this.cols = new Map(); }
   v(p, col, w, line = this.line) { if (this.map) p = this.map(p); let k = col; if (typeof col === "string") { k = this.cols.get(col); if (!k) this.cols.set(col, k = new T.Color(col)); } this.p.push(p[0], p[1], p[2]); this.c.push(k.r, k.g, k.b); this.w.push(line); for (let i = 0; i < 4; i++) { this.si.push(w[i] ? w[i][0] : 0); this.sw.push(w[i] ? w[i][1] : 0); } }
   /* a sheet of m by n squares. at(i, a) is a place, i counts upwards; W(i, a) the bones, paint(i, a) one colour for a square, or with soft one for each corner. line may differ from row to row */
@@ -189,7 +189,7 @@ export function dress(o, w) {
 const P0 = [0, .94, 0, 0, 0, 0, .04, 0, 0, 0, -.3, .92, .07, .3, .92, .07, -.12, .1, 0, 0, .12, .1, 0, 0, .25];
 const E = new T.Euler(), A = V(0, 0, 0), B = V(0, 0, 0), C = V(0, 0, 0), X = V(0, 0, 0), Y = V(0, 0, 0), Z = V(0, 0, 0), M = new T.Matrix4(), QH = new T.Quaternion(), QC = new T.Quaternion(), QF = new T.Quaternion();
 const aim = (bone, from, to, pole) => { bone.position.copy(from); Y.copy(from).sub(to).normalize(); Z.copy(pole).addScaledVector(Y, -pole.dot(Y)).normalize(); X.copy(Y).cross(Z); M.makeBasis(X, Y, Z); bone.quaternion.setFromRotationMatrix(M); };
-function limb(b1, b2, from, to, l1, l2, pole, face = 1) { const d = C.copy(to).sub(from), l = clamp(d.length(), .05, (l1 + l2) * .999); d.normalize(); const a = (l1 * l1 - l2 * l2 + l * l) / (2 * l), h = Math.sqrt(Math.max(0, l1 * l1 - a * a)), k = A.copy(pole).addScaledVector(d, -pole.dot(d)).normalize(), end = B.copy(from).addScaledVector(d, l), mid = from.clone().addScaledVector(d, a).addScaledVector(k, h), pl = pole.clone().multiplyScalar(face), e2 = end.clone(), f = from.clone(); aim(b1, f, mid, pl); aim(b2, mid, e2, pl); return e2; }
+export function limb(b1, b2, from, to, l1, l2, pole, face = 1) { const d = C.copy(to).sub(from), l = clamp(d.length(), .05, (l1 + l2) * .999); d.normalize(); const a = (l1 * l1 - l2 * l2 + l * l) / (2 * l), h = Math.sqrt(Math.max(0, l1 * l1 - a * a)), k = A.copy(pole).addScaledVector(d, -pole.dot(d)).normalize(), end = B.copy(from).addScaledVector(d, l), mid = from.clone().addScaledVector(d, a).addScaledVector(k, h), pl = pole.clone().multiplyScalar(face), e2 = end.clone(), f = from.clone(); aim(b1, f, mid, pl); aim(b2, mid, e2, pl); return e2; }
 const TB = V(0, 0, 0);
 export function pose(o, p, k = 1) {
   const u = o.userData, q = u.p || (u.p = p.slice()), b = u.bones; /* once a walk is under way the body follows it exactly, so that feet neither lag nor slide */ u.live = p.live ? Math.min(1, (u.live || 0) + k * .35) : 0; k = Math.max(k, u.live * u.live); for (let i = 0; i < q.length; i++) q[i] += (p[i] - q[i]) * k;
@@ -288,7 +288,7 @@ export function doze(o, t, k, h = 0) {
   /* leaning forward on the way down and up again */ const l = sin(Math.min(1, k) * 3.1416); p[3] += .42 * l; p[2] -= .1 * l; return p;
 }
 /* astride a donkey */
-export function mount(o, t, v) { const p = P0.slice(), j = v ? sin(t * 9) * .02 : 0; p[1] = .56 + j; p[2] = 0; p[3] = .06; p[6] = .06; p[10] = -.13; p[13] = .13; p[11] = p[14] = .84 + j; p[12] = p[15] = .4; p[16] = -.46; p[20] = .46; p[17] = p[21] = -.12; p[18] = p[22] = .14; p[8] = -.04; p[9] = .2 * sin(t * .5); p[24] = .5; return p; }
+export function mount(o, t, v) { const p = P0.slice(), g = clamp(v / 9, 0, 1), j = v ? sin(t * 9) : 0; p[1] = .52 - .008 * j; p[3] = .05 + .1 * g + .015 * j; p[6] = .07 - .02 * j; p[10] = -.1; p[13] = .1; p[11] = p[14] = .84; p[12] = p[15] = .42 + .012 * j; p[16] = -.38; p[20] = .38; p[17] = p[21] = -.06; p[18] = p[22] = .5; p[19] = p[23] = -.12; p[8] = -.06 - .08 * g; p[9] = v ? .08 * sin(t * .5) : .3 * sin(t * .5); p[24] = .5; return p; }
 /* calling people over, serving, working at a machine, drinking, cheering on */
 export function sell(o, t) { const p = stand(t, o), f = (t * .16 + o.userData.ph) % 1; if (f < .4) { p[10] = -.18; p[11] = 1.14; p[12] = .36; const w = smooth(f * 10) * (1 - smooth((f - .33) * 14)); p[13] = lerp(.3, .46, w); p[14] = lerp(.92, 1.92 + .05 * sin(t * 9), w); p[15] = lerp(.07, .16 + .1 * sin(t * 9), w); p[8] = -.1 * w; } else { const g = sin(t * 2.2) * .5 + .5; p[10] = lerp(-.26, .02, g); p[13] = lerp(.3, .14, g); p[11] = 1.16 + .1 * sin(t * 4.4); p[14] = 1.16 - .08 * sin(t * 4.4); p[12] = p[15] = .4; p[6] = .14; p[8] = .2; p[9] = .3 * sin(t * .8); } return p; }
 export function toil(o, t) { const p = stand(t, o, 0), a = t * 2.6; p[10] = -.16; p[13] = .16; p[11] = 1.1 + .13 * sin(a); p[14] = 1.1 + .13 * sin(a + 3.14); p[12] = .4 + .1 * cos(a); p[15] = .4 + .1 * cos(a + 3.14); p[3] = .12; p[6] = .12; p[8] = .12; p[7] = .12 * sin(a); return p; }

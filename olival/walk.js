@@ -1,11 +1,11 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.min.js?v=48";
-import * as M from "./people.js?v=48";
-import * as D from "./models.js?v=48";
-import { keepers } from "./npc.js?v=48";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground } from "./map.js?v=48";
-import { JOBS, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=48";
+import * as T from "./three.min.js?v=49";
+import * as M from "./people.js?v=49";
+import * as D from "./models.js?v=49";
+import { keepers } from "./npc.js?v=49";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground } from "./map.js?v=49";
+import { JOBS, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=49";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -150,7 +150,7 @@ export function walker(c) {
     }
     /* what you hear and what you leave behind: hoofprints, tire tracks, and dirt dust */
     if (r.kind === "donkey") {
-      if (f.v && (me.hoof = (me.hoof || 0) - Math.abs(f.v) * dt) < 0) { me.hoof = .62; c.step("hoof", 5); me.hs = -(me.hs || 1); W.stepPrint(f.x - Math.sin(f.a) * .5, f.z - Math.cos(f.a) * .5, f.a, me.hs, "hoof"); }
+      const du = W.rides.get(r.id), hn = du ? du.userData.hoofs : 0; if (f.v && hn !== me.hoof) { me.hoof = hn; c.step("hoof", 5); me.hs = -(me.hs || 1); W.stepPrint(f.x - Math.sin(f.a) * .5, f.z - Math.cos(f.a) * .5, f.a, me.hs, "hoof"); }
     } else {
       const q = Math.abs(f.v) / top; c.motor(r.kind, clamp(q, 0, 1), Math.abs(g));
       if (Math.abs(f.v) > .8 && (me.tr = (me.tr || 0) - Math.abs(f.v) * dt) < 0) {
@@ -199,7 +199,7 @@ export function walker(c) {
       const puffed = me.v < 1.2 && !n ? clamp(1 - S.stamina / 30, 0, 1) : 0; if (puffed) { p[3] += puffed * (.2 + Math.sin(t * 7) * .035); p[6] += puffed * .12; }
       if (!talk && me.v < 1.2 && near && near.x !== undefined) { const da = clamp(angle(Math.atan2(near.x - me.x, near.z - me.z) - me.a), -.65, .65); p[9] = p[9] * .3 + da * .7; }
     }
-    W.hero = r ? null : o.position; S.hero = me; if (W.rooms.house.swing(dt, me.x, me.z)) play("creak"); u.nap = me.busy && me.busy.k === "sleep"; M.pose(o, p, Math.min(1, dt * 11)); o.position.set(me.x, me.y, me.z); if (r) { o.rotation.set(r.free.tilt || 0, me.a, r.free.roll || 0, "YXZ"); } else { o.rotation.x = o.rotation.z = 0; o.rotation.y += angle(me.a - o.rotation.y) * Math.min(1, dt * 14); } if (me.first && !me.v && !talk && !me.busy && !r) me.a += angle(me.yaw + Math.PI - me.a) * Math.min(1, dt * 6);
+    W.hero = r ? null : o.position; S.hero = me; if (W.rooms.house.swing(dt, me.x, me.z)) play("creak"); u.nap = me.busy && me.busy.k === "sleep"; M.pose(o, p, Math.min(1, dt * 11)); o.position.set(me.x, me.y + (r && r.kind === "donkey" && W.rides.get(r.id) ? W.rides.get(r.id).userData.bob : 0), me.z); if (r) { o.rotation.set(r.free.tilt || 0, me.a, r.free.roll || 0, "YXZ"); } else { o.rotation.x = o.rotation.z = 0; o.rotation.y += angle(me.a - o.rotation.y) * Math.min(1, dt * 14); } if (me.first && !me.v && !talk && !me.busy && !r) me.a += angle(me.yaw + Math.PI - me.a) * Math.min(1, dt * 6);
   }
   /* olives run out of the bucket: into the crates, or into a basket */
   function tipping(o, h, k, b) { W.tipped(o, h, clamp(b.kg / FULL * (1 - (k - .3) / .5), 0, 1)); if (k > .32 && k < .82 && (b.n = (b.n || 0) + 1) % 2 === 0) { V.set(h.x, h.y - .1, h.z + .34); o.localToWorld(V); W.spill(V, Math.sin(o.rotation.y) * .8, Math.cos(o.rotation.y) * .8, me.y + (b.up || .35), b.r, 3); } if (k > .3 && !b.snd) { b.snd = 1; play("pick"); } }

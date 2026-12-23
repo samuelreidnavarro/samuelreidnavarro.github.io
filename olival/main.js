@@ -1,14 +1,15 @@
 /* Olival: the clock, the fingers and the panels. The farm is in sim.js, the picture in world.js. */
-import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB, STAMINA } from "./sim.js?v=48";
-import { World, GFX_PRESETS } from "./world.js?v=48";
-import { TER, PLACE, STOP, VIL, level, slot, height } from "./map.js?v=48";
-import { U } from "./bigtree.js?v=48";
-import * as M from "./people.js?v=48";
-import * as D from "./models.js?v=48";
-import * as T from "./three.min.js?v=48";
-import { walker, moodWord } from "./walk.js?v=48";
-import { chart, NAMES } from "./chart.js?v=48";
-import { pressing, selling } from "./games.js?v=48";
+import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB, STAMINA } from "./sim.js?v=49";
+import { World, GFX_PRESETS } from "./world.js?v=49";
+import { TER, PLACE, STOP, VIL, level, slot, height } from "./map.js?v=49";
+import { U } from "./bigtree.js?v=49";
+import * as M from "./people.js?v=49";
+import { donkey } from "./donkey.js?v=49";
+import * as D from "./models.js?v=49";
+import * as T from "./three.min.js?v=49";
+import { walker, moodWord } from "./walk.js?v=49";
+import { chart, NAMES } from "./chart.js?v=49";
+import { pressing, selling } from "./games.js?v=49";
 
 const $ = id => document.getElementById(id), KEY = "olival:save", eur = (x, d) => { const a = Math.abs(x), n = d === undefined ? (a < 100 ? 2 : 0) : d; return (x < 0 ? "−" : "") + "€" + a.toLocaleString("en", { minimumFractionDigits: n, maximumFractionDigits: n }); }, kg = x => Math.round(x) + " kg", li = x => (x < 10 ? x.toFixed(1) : Math.round(x)) + " L", pc = x => Math.round(x * 100) + "%", esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
 const S = new Sim(); try { const t = localStorage.getItem(KEY); if (t) S.load(t); } catch (e) { /* start again */ }
@@ -21,7 +22,7 @@ const shots = {}; let cam2; function photo(key, make, y = 1.2, d = 4.4, turn = .
   if (shots[key]) return shots[key]; if (!cam2) { const c = document.createElement("canvas"); c.width = c.height = 132; cam2 = { r: new T.WebGLRenderer({ canvas: c, alpha: true, antialias: true, preserveDrawingBuffer: true }), c, s: new T.Scene(), k: new T.PerspectiveCamera(28, 1, .1, 200) }; cam2.r.setSize(132, 132, false); const l = new T.DirectionalLight("#fff4e2", 2.4); l.position.set(-3, 5, 5); cam2.s.add(new T.HemisphereLight("#fff6e4", "#9a9478", 1.7), l); }
   const o = make(); o.rotation.y = turn; cam2.s.add(o); cam2.k.position.set(0, y + d * .22, d); cam2.k.lookAt(0, y, 0); cam2.r.render(cam2.s, cam2.k); shots[key] = cam2.c.toDataURL(); cam2.s.remove(o); return shots[key];
 }
-const face = w => photo("p" + w.name, () => M.person(w.name), 1.72, 2.1, .35), ridePic = k => k === "donkey" ? photo(k, D.donkey, 1.3, 8.6, .8) : k === "tractor" ? photo(k, D.tractor, .9, 13, .9) : k === "pickup" ? photo(k, () => D.pickup(0), 1, 9.6, .8) : k === "ape" ? photo(k, () => D.ape(0), 1, 7.4, .7) : photo(k, D.van, 1.1, 9, .7);
+const face = w => photo("p" + w.name, () => M.person(w.name), 1.72, 2.1, .35), ridePic = k => k === "donkey" ? photo(k, donkey, 1.3, 8.6, .8) : k === "tractor" ? photo(k, D.tractor, .9, 13, .9) : k === "pickup" ? photo(k, () => D.pickup(0), 1, 9.6, .8) : k === "ape" ? photo(k, () => D.ape(0), 1, 7.4, .7) : photo(k, D.van, 1.1, 9, .7);
 const img = (src, c = "pic") => `<img class="${c}" src="${src}" alt="">`;
 
 /* ---- news ---- */
