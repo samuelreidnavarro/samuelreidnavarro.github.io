@@ -1,18 +1,18 @@
 /* Olival: the clock, the fingers and the panels. The farm is in sim.js, the picture in world.js. */
-import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB, STAMINA, BOT } from "./sim.js?v=78";
-import { World, GFX_PRESETS } from "./world.js?v=78";
-import { TER, PLACE, STOP, VIL, level, slot, height, riverAt, inCity, inWest, along, onRoad, LANE } from "./map.js?v=78";
-import { U } from "./bigtree.js?v=78";
-import * as M from "./people.js?v=78";
-import { donkey } from "./donkey.js?v=78";
-import * as D from "./models.js?v=78";
-import * as T from "./three.min.js?v=78";
-import { walker, moodWord } from "./walk.js?v=78";
-import { chart, NAMES } from "./chart.js?v=78";
-import { phone } from "./phone.js?v=78";
-import { report } from "./report.js?v=78";
-import { sky } from "./sky.js?v=78";
-import { pressing, selling } from "./games.js?v=78";
+import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB, STAMINA, BOT } from "./sim.js?v=79";
+import { World, GFX_PRESETS } from "./world.js?v=79";
+import { TER, PLACE, STOP, VIL, level, slot, height, riverAt, inCity, inWest, along, onRoad, LANE } from "./map.js?v=79";
+import { U } from "./bigtree.js?v=79";
+import * as M from "./people.js?v=79";
+import { donkey } from "./donkey.js?v=79";
+import * as D from "./models.js?v=79";
+import * as T from "./three.min.js?v=79";
+import { walker, moodWord } from "./walk.js?v=79";
+import { chart, NAMES } from "./chart.js?v=79";
+import { phone } from "./phone.js?v=79";
+import { report } from "./report.js?v=79";
+import { sky } from "./sky.js?v=79";
+import { pressing, selling } from "./games.js?v=79";
 
 const $ = id => document.getElementById(id), KEY = "olival:save", eur = (x, d) => { const a = Math.abs(x), n = d === undefined ? (a < 100 ? 2 : 0) : d; return (x < 0 ? "−" : "") + "€" + a.toLocaleString("en", { minimumFractionDigits: n, maximumFractionDigits: n }); }, kg = x => Math.round(x) + " kg", li = x => (x < 10 ? x.toFixed(1) : Math.round(x)) + " L", pc = x => Math.round(x * 100) + "%", esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
 const S = new Sim(); try { const t = localStorage.getItem(KEY); if (t) S.load(t); } catch (e) { /* start again */ }
@@ -187,8 +187,8 @@ function reach(dt) {
 /* lift the net: the olives run to the middle and into the buckets */
 /* somebody stands uphill of the tree and hauls the net in */
 function gather() {
-  const j = join; if (!j || j.phase !== "beat") return; j.phase = "gather"; j.at = 0; j.hold = false; stick.visible = comb.visible = false; U.gripA.value = 0; U.show.value = -9; U.aim.value.set(9, 9); const b = W.big, n = bigNet, p = n.c, a = n.look, [sx, sz] = n.spot; n.full = 0; j.lost = b.o.filter(o => o.st === 2 && o.out).length * j.unit; j.n = b.o.filter(o => (o.st === 1 || o.st === 2) && !o.out).length; j.got = j.n * j.unit; j.poured = false; j.a = a; W.to.x = p.x * .55 + W.to.x * .45; W.to.lift = 2.6; W.to.pitch = Math.max(.3, W.to.pitch); W.to.yaw = Math.round((W.look.yaw - .5) / 6.283) * 6.283 + .5;
-  j.walk = 1; j.spot = [sx, sz]; n.full = Math.min(1, j.got / KG); if (!j.pails) { j.pails = [-.34, .34].map(x => { const p = D.bucket(.3); p.position.x = x; return p; }); j.set = new T.Group(); j.set.add(...j.pails); W.scene.add(j.set); } const bx = p.x - Math.cos(a) * 1.05, bz = p.z + Math.sin(a) * 1.05; j.set.position.set(bx, height(bx, bz), bz); j.set.rotation.y = a; j.set.visible = true; W.load(j.set, 0); play("drive"); joinUI();
+  const j = join; if (!j || j.phase !== "beat") return; j.phase = "gather"; j.at = 0; j.hold = false; stick.visible = comb.visible = false; U.gripA.value = 0; U.show.value = -9; U.aim.value.set(9, 9); const b = W.big, n = bigNet, p = n.c, a = n.look; n.tip = 0; n.pull = 0; const from = n.body(), sx = from.x, sz = from.z; n.full = 0; j.lost = b.o.filter(o => o.st === 2 && o.out).length * j.unit; j.n = b.o.filter(o => (o.st === 1 || o.st === 2) && !o.out).length; j.got = j.n * j.unit; j.poured = false; j.a = a; /* low, from the open side, so that the leaves do not hide it */ W.to.x = p.x * .4 + W.to.x * .6; W.to.z = p.z * .4 + W.to.z * .6; W.to.lift = W.w < W.h ? 1.7 : 1.35; W.to.d = Math.min(W.to.d, W.w < W.h ? 14.5 : 10.5); W.to.pitch = .3; W.to.yaw = Math.round((W.look.yaw - .25) / 6.283) * 6.283 + .25;
+  j.walk = 1; j.spot = [sx, sz]; n.full = Math.min(1, j.got / KG); if (!j.pails) { j.pails = [-.34, .34].map(x => { const p = D.bucket(.3); p.position.x = x; return p; }); j.set = new T.Group(); j.set.add(...j.pails); W.scene.add(j.set); } const bx = p.x + Math.sin(a) * 1.05, bz = p.z + Math.cos(a) * 1.05; j.heard = 0; j.set.position.set(bx, height(bx, bz), bz); j.set.rotation.y = a; j.set.visible = false; W.load(j.set, 0); play("drive"); joinUI();
 }
 /* write the result of the tree back to the farm */
 function settle() { const j = join, t = j.t; if (!t) return; const b = W.big; if (j.phase === "beat" || j.phase === "lay") j.got = b.o.filter(o => (o.st === 1 || o.st === 2) && !o.out).length * j.unit; t.by = 0; t.kg = b.count(0) * j.unit; if (t.kg < 1.5) { t.kg = 0; t.r = 0; } if (j.got > .3) S.leave(t.i, j.got); j.total = (j.total || 0) + j.got; const f = j.got / KG; if (f > .06) for (const g of ["pick", "carry"]) j.cheer = S.cheer(g, f); j.t = null; }
@@ -199,10 +199,11 @@ function endJoin() {
 function joining(dt) {
   const j = join; S.recover(4, dt); if (j.k !== "tree") { j.step(dt, W.t); fits(); return; }
   j.at += dt; j.wait -= dt; j.swing += dt; if (j.next && j.wait <= 0) hit(...j.next); if (j.phase === "lay") { const k = Math.min(1, j.at / 2.5); bigNet.k = k === 1 ? 1 : .03 + .96 * k; M.pose(me, M.cast(me, W.t, bigNet.clock / .62), Math.min(1, dt * 16)); if (bigNet.clock < .75) bigNet.grab(me); stick.visible = comb.visible = false; if (bigNet.clock < .5 && bigNet.clock + dt >= .5) play("rustle"); bigNet.update(dt); if (k === 1) { j.phase = "beat"; W.to.lift = j.cam.lift; W.to.pitch = j.cam.pitch; joinUI(); } } else if (j.phase === "beat") { bigNet.update(dt); shakeIt(dt); j.see = (j.see || 0) - dt; if (j.see < 0) { j.see = .3; joinUI(); } } else if (j.phase === "gather" || j.phase === "done") {
-    /* haul the net in, then pour the olives into the buckets */
-    const PULL = 5.4; if (j.walk) { /* first walk to where the net comes together */ const dx = j.spot[0] - me.position.x, dz = j.spot[1] - me.position.z, l = Math.hypot(dx, dz), v = Math.max(2.4, Math.min(6.5, l * 5)); j.at = 0; if (l < .1) { j.walk = 0; me.position.x = j.spot[0]; me.position.z = j.spot[1]; } else { const m = Math.min(1, v * dt / l), da = Math.atan2(dx, dz) - me.rotation.y; me.position.x += dx * m; me.position.z += dz * m; me.userData.step += M.paces(v) * dt; me.rotation.y += Math.atan2(Math.sin(da), Math.cos(da)) * Math.min(1, dt * 12); const px = me.position.x, pz = me.position.z, n = bigNet.under(px, pz); let y = height(px, pz); if (n && n.y < y + .5) y = Math.max(y, n.y); me.position.y += (y - me.position.y) * Math.min(1, dt * 14); M.pose(me, M.walk(me, v), Math.min(1, dt * 12)); bigNet.update(dt); return; } }
-    { const da = j.a - me.rotation.y; me.rotation.y += Math.atan2(Math.sin(da), Math.cos(da)) * Math.min(1, dt * 10); me.position.y += (height(me.position.x, me.position.z) - me.position.y) * Math.min(1, dt * 10); }
-    if (j.phase === "gather") { if (j.at < PULL) { bigNet.grab(me); const h = Math.floor(bigNet.heave + .7); if (h !== j.heave && h <= 6) { j.heave = h; play("rustle"); } } bigNet.pull = Math.min(1, Math.max(.001, j.at / PULL)); bigNet.update(dt); if (j.at > PULL && !j.poured) { j.poured = true; W.big.pour(j.set.position.x, j.set.position.y, j.set.position.z); } if (j.poured) { const f = Math.min(1, (j.at - PULL) / 2.6); W.load(j.set, f * Math.min(1, j.got / 20)); } if (j.at > PULL + 3) { bigNet.mesh.visible = false; const lost = j.lost; settle(); S.s.mine.beat = 1; j.phase = "done"; j.set.visible = false; W.beat = 0; j.lost = lost; play("sell"); joinUI(); } } const t = W.t; M.pose(me, j.phase === "done" ? M.cheer(me, t) : j.poured ? M.scoop(me, t) : M.haul(me, t, bigNet.heave), Math.min(1, dt * 14));
+    /* lift one side and walk it to the middle, then the other, then lift the corner and let the olives run into the buckets */
+    const PULL = 9.4; if (j.walk) { /* first walk to where the net comes together */ const dx = j.spot[0] - me.position.x, dz = j.spot[1] - me.position.z, l = Math.hypot(dx, dz), v = Math.max(2.4, Math.min(6.5, l * 5)); j.at = 0; if (l < .1) { j.walk = 0; me.position.x = j.spot[0]; me.position.z = j.spot[1]; } else { const m = Math.min(1, v * dt / l), da = Math.atan2(dx, dz) - me.rotation.y; me.position.x += dx * m; me.position.z += dz * m; me.userData.step += M.paces(v) * dt; me.rotation.y += Math.atan2(Math.sin(da), Math.cos(da)) * Math.min(1, dt * 12); const px = me.position.x, pz = me.position.z, n = bigNet.under(px, pz); let y = height(px, pz); if (n && n.y < y + .5) y = Math.max(y, n.y); me.position.y += (y - me.position.y) * Math.min(1, dt * 14); M.pose(me, M.walk(me, v), Math.min(1, dt * 12)); bigNet.update(dt); return; } }
+const e = bigNet.body(), dx = e.x - me.position.x, dz = e.z - me.position.z, v = j.phase === "gather" ? Math.min(5, Math.hypot(dx, dz) / dt) : 0; me.position.x = e.x; me.position.z = e.z; if (v > .1) me.userData.step += M.paces(v) * dt; j.v = (j.v || 0) + (v - (j.v || 0)) * Math.min(1, dt * 10);
+    { const da = e.look - me.rotation.y, n = e.hold ? null : bigNet.under(e.x, e.z); me.rotation.y += Math.atan2(Math.sin(da), Math.cos(da)) * Math.min(1, dt * 10); me.position.y += (height(e.x, e.z) + (n ? .05 : 0) - me.position.y) * Math.min(1, dt * 10); }
+    if (j.phase === "gather") { if (e.hold) bigNet.grab(me); else bigNet.hand = null; const h = bigNet.pull > .72 ? 2 : bigNet.pull > .07 ? 1 : 0; if (h > j.heard) { j.heard = h; play("rustle"); } bigNet.pull = Math.min(1, Math.max(.001, j.at / PULL)); const w = Math.min(1, Math.max(0, (j.at - PULL) / .9)); bigNet.tip = w * w * (3 - 2 * w); bigNet.update(dt); { const s = Math.min(1, Math.max(0, (j.at - PULL + .35) / .25)); j.set.visible = s > 0; j.set.scale.setScalar(.3 + .7 * s); } if (j.at > PULL + .55) { if (!j.poured) { j.poured = 1; play("rustle"); } const p = j.set.position, want = Math.ceil(j.n * Math.min(1, (j.at - PULL - .55) / 2)); if (want >= j.poured) j.poured += W.big.pour(want + 1 - j.poured, p.x, p.y, p.z, Math.cos(j.a) * .34, -Math.sin(j.a) * .34); } if (j.poured) { const f = Math.min(1, (j.at - PULL - .7) / 2.6); W.load(j.set, f * Math.min(1, j.got / 20)); } if (j.at > PULL + 3.8) { bigNet.mesh.visible = false; const lost = j.lost; settle(); S.s.mine.beat = 1; j.phase = "done"; j.set.visible = false; W.beat = 0; j.lost = lost; play("sell"); joinUI(); } } const t = W.t; M.pose(me, j.phase === "done" ? M.cheer(me, t) : e.hold ? M.lift(me, t, Math.max(e.high, bigNet.tip), j.v, bigNet.tip) : M.walk(me, Math.max(1, j.v)), Math.min(1, dt * 14));
   }
   if (j.phase === "beat") reach(dt);
 }

@@ -1,7 +1,7 @@
 /* Olival: the olive tree. grow() makes the skeleton, BigTree is the tree seen from close by with every shoot, leaf and olive
    (only one exists at a time), farTree is the same tree with fewer, wider leaves for the view over the land. */
-import * as T from "./three.min.js?v=78";
-import { toon, textured, hull, ink } from "./models.js?v=78";
+import * as T from "./three.min.js?v=79";
+import { toon, textured, hull, ink } from "./models.js?v=79";
 
 export const N = 4200;                      /* olives on a full tree */
 export const CROWN = 2.3;                   /* height of the middle of the crown */
@@ -135,6 +135,6 @@ export class BigTree {
       any = true; this.gone[k] = o.st; O.position.copy(o.p); O.rotation.set(o.st ? o.rx : 0, 0, o.st === 2 ? 1.4 : o.rz); O.scale.setScalar(o.st === 3 ? 0 : 1); O.updateMatrix(); this.ol.setMatrixAt(k, O.matrix);
     } if (any) this.ol.instanceMatrix.needsUpdate = true; this.moved = false;
   }
-  /* the net is lifted: what lies on it runs together and into the buckets at (x, z) */
-  pour(x, y, z, share = 1) { const e = this.local(x, y + .5, z); let n = 0; /* the ones on top of the heap go first */ const l = this.o.filter(o => (o.st === 2 || o.st === 1) && !o.out && Math.random() < share).sort((a, b) => b.p.y - a.p.y); for (const o of l) { o.st = 4; o.a = o.p.clone(); o.e = e.clone().add(V((Math.random() - .5) * .15, 0, (Math.random() - .5) * .15)); o.up = .16 + Math.random() * .22; o.t = share < 1 ? 0 : -2.3 * n / l.length - Math.random() * .12; n++; } return n; }
+  /* the net is tipped: the next n olives, those nearest to the buckets first, run over its edge into the pair of buckets around (x, z) */
+  pour(n, x, y, z, dx, dz) { const e = this.local(x, y + .3, z), l = this.o.filter(o => (o.st === 2 || o.st === 1) && !o.out).sort((a, b) => a.p.distanceToSquared(e) - b.p.distanceToSquared(e)).slice(0, n); for (const o of l) { const s = Math.random() < .5 ? 1 : -1; o.st = 4; o.a = o.p.clone(); o.e = this.local(x + dx * s, y + .3, z + dz * s).add(V((Math.random() - .5) * .15, 0, (Math.random() - .5) * .15)); o.up = .1 + Math.random() * .16; o.t = -Math.random() * .04; } return l.length; }
 }

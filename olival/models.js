@@ -1,6 +1,6 @@
 /* Olival: every model, built from simple shapes with a colour on each. Drawn with three flat tones and an ink line. */
-import * as T from "./three.min.js?v=78";
-import { h2, height, bend, TER } from "./map.js?v=78";
+import * as T from "./three.min.js?v=79";
+import { h2, height, bend, TER } from "./map.js?v=79";
 
 const CEL3 = new Uint8Array([92, 92, 92, 255, 178, 178, 178, 255, 255, 255, 255, 255, 255, 255, 255, 255]);
 const CEL4 = new Uint8Array([88, 88, 88, 255, 152, 152, 152, 255, 214, 214, 214, 255, 255, 255, 255, 255]);
@@ -199,8 +199,10 @@ export const yoke = () => { const g = new T.Group(); g.add(mesh(new Pile().box(2
 const wall = (x, z) => { const u = (TER.z - (z - bend(x))) / TER.step, k = Math.floor(u); return u - k > .8 && u - k < .92 && k >= -1 && k < TER.n ? TER.base + (k + 1) * TER.rise + .2 : -99; };
 let weave, ties; const NX = 30, NZ = 46, WIDE = 10.4, UPHILL = 3.3, LONG = 12.6, HALF = NX / 2, NC = NX + 2, NN = NC * (NZ + 1), SLIT = Math.round(UPHILL / LONG * NZ);
 const ease = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
-/* throwing it: how long the arms take, how long it flies; hauling it in: how many heaves */
-const SWING = .62, FLY = 1.25, HEAVES = 6;
+/* throwing it: how long the arms take, how long it flies */
+const SWING = .62, FLY = 1.25;
+/* taking it in: the left side is lifted and walked to the middle, then round to the right side, which is lifted and walked in as well. FOOT: how much cloth slopes from the hands to the ground, over REACH metres */
+const LIFT1 = .06, END1 = .38, DOWN = .43, AT2 = .65, LIFT2 = .71, END2 = .9, FOOT = 1.75, REACH = 1.3;
 export class Net {
   constructor() {
     if (!weave) { const c = document.createElement("canvas"), W = 1024, H = 1240; c.width = W; c.height = H; const x = c.getContext("2d"); x.fillStyle = "rgba(70,138,102,.5)"; x.fillRect(0, 0, W, H); for (let i = 0; i <= 118; i++) { x.strokeStyle = i % 8 ? "rgba(44,106,76,.85)" : "rgba(28,80,56,1)"; x.lineWidth = i % 8 ? 1.9 : 3.2; const q = i * 10.5; x.beginPath(); if (q < W) { x.moveTo(q, 0); x.lineTo(q, H); } x.moveTo(0, q); x.lineTo(W, q); x.stroke(); } x.strokeStyle = "#1d5138"; x.lineWidth = 18; x.strokeRect(6, 6, W - 12, H - 12); weave = new T.MeshLambertMaterial({ map: new T.CanvasTexture(c), transparent: true, side: T.DoubleSide, depthWrite: false }); weave.map.colorSpace = T.SRGBColorSpace; weave.map.anisotropy = 8;
@@ -209,7 +211,7 @@ export class Net {
     const g = new T.BufferGeometry(), F = () => new Float32Array(NN), uv = new Float32Array(NN * 2), ix = []; this.A = F(); this.B = F();
     for (let j = 0; j <= NZ; j++) for (let e = 0; e < NC; e++) { const o = j * NC + e, u = (e > HALF ? e - 1 : e) / NX; uv[o * 2] = u; uv[o * 2 + 1] = 1 - j / NZ; this.A[o] = (u - .5) * WIDE; this.B[o] = j / NZ * LONG - UPHILL; if (j < NZ && e < NC - 1 && e !== HALF) ix.push(o, o + NC, o + 1, o + NC, o + NC + 1, o + 1); }
     g.setAttribute("position", new T.BufferAttribute(new Float32Array(NN * 3), 3)); g.setAttribute("uv", new T.BufferAttribute(uv, 2)); g.setIndex(ix); this.mesh = new T.Mesh(g, weave); this.mesh.receiveShadow = true; this.mesh.frustumCulled = false; this.mesh.visible = false;
-    this.h = F(); this.G = F(); this.P = new Float32Array(NN * 3); this.O = new Float32Array(NN * 3); this.R = new Float32Array(ties.length / 2); this.D = F(); this.W = new Uint8Array(NN); this.t = new Float32Array(4); this.k = 1; this.pull = 0; this.clock = 9; this.i = -1; this.v = new T.Vector3(); this.c = new T.Vector3(); this.hand = null; this.tug = 0; this.full = 1; this.left = 0;
+    this.h = F(); this.G = F(); this.P = new Float32Array(NN * 3); this.O = new Float32Array(NN * 3); this.R = new Float32Array(ties.length / 2); this.D = F(); this.W = new Uint8Array(NN); this.t = new Float32Array(4); this.k = 1; this.pull = 0; this.clock = 9; this.i = -1; this.v = new T.Vector3(); this.c = new T.Vector3(); this.hand = null; this.tug = 0; this.tip = 0; this.full = 1; this.left = 0;
   }
   /* lay it out around the tree at q: along the terrace, and downhill over the edge */
   place(q, i) {
@@ -219,10 +221,10 @@ export class Net {
     /* the ground the cloth slides over is a little lower than the cloth at rest */ for (let o = 0; o < NN; o++) G[o] = h[o] - .035;
     for (let n = 0; n < ties.length; n += 2) { const a = ties[n], b = ties[n + 1]; this.R[n / 2] = Math.hypot(A[a] - A[b], h[a] - h[b], B[a] - B[b]); }
     /* the place on the open side of the tree where somebody stands to throw it out and to haul it in, looking over the whole net */
-    this.ca = .3 * WIDE; this.cb = .36 * LONG - UPHILL; const fa = -this.ca, fb = LONG / 2 - UPHILL - this.cb, fl = Math.hypot(fa, fb); this.fa = fa / fl; this.fb = fb / fl; const [cx, cz] = this.out(this.ca, this.cb); this.c.set(cx, this.floor(this.ca, this.cb), cz); const [sx, sz] = this.out(this.ca - this.fa * .8, this.cb - this.fb * .8); this.spot = [sx, sz]; const [ex, ez] = this.out(this.ca, this.cb + 0), [gx, gz] = this.out(this.ca + this.fa, this.cb + this.fb); this.look = Math.atan2(gx - ex, gz - ez);
+    this.ca = 1.9; this.cb = 2.2; this.fa = -1; this.fb = 0; const [cx, cz] = this.out(this.ca, this.cb); this.c.set(cx, this.floor(this.ca, this.cb), cz); const [sx, sz] = this.out(this.ca - this.fa * .8, this.cb - this.fb * .8); this.spot = [sx, sz]; const [ex, ez] = this.out(this.ca, this.cb + 0), [gx, gz] = this.out(this.ca + this.fa, this.cb + this.fb); this.look = Math.atan2(gx - ex, gz - ez);
     /* how far every knot has to travel to get there. Whatever lies behind the trunk goes round it on the lower side */
     const VA = -.15, VB = .85, vl = Math.hypot(this.ca - VA, this.cb - VB); this.far = 0; for (let o = 0; o < NN; o++) { const a = A[o], b = B[o], left = o % NC <= HALF, cross = a < -.01 ? b + (this.cb - b) * (-a / (this.ca - a)) : b; this.W[o] = left && cross < VB ? 1 : 0; this.D[o] = this.W[o] ? Math.hypot(a - VA, b - VB) + vl : Math.hypot(this.ca - a, this.cb - b); this.far = Math.max(this.far, this.D[o]); }
-    this.VA = VA; this.VB = VB; this.vl = vl; this.hand = null; this.clock = this.k > .5 ? 9 : 0; this.fresh = true; this.old = ""; this.rest(1);
+    this.VA = VA; this.VB = VB; this.vl = vl; this.hand = null; this.tip = 0; this.clock = this.k > .5 ? 9 : 0; this.fresh = true; this.old = ""; this.rest(1);
   }
   out(a, b) { return [this.q.x + a * this.tx - b * this.tz, this.q.z + a * this.tz + b * this.tx]; }
   into(x, z) { const dx = x - this.q.x, dz = z - this.q.z; return [dx * this.tx + dz * this.tz, -dx * this.tz + dz * this.tx]; }
@@ -231,29 +233,43 @@ export class Net {
   at(u, v, out) { const a = (u - .5) * WIDE, b = v * LONG - UPHILL, [x, z] = this.out(a, b); return (out || new T.Vector3()).set(x, this.floor(a, b, this.h), z); }
   /* the same, wherever it is now */
   now(u, v, out) { const a = Math.min(NX - .001, Math.max(0, u * NX)), b = Math.min(NZ - .001, Math.max(0, v * NZ)), i = Math.floor(a), j = Math.floor(b), f = a - i, g = b - j, o = j * NC + i + (i >= HALF ? 1 : 0), P = this.P, L = c => (P[o * 3 + c] * (1 - f) + P[o * 3 + 3 + c] * f) * (1 - g) + (P[(o + NC) * 3 + c] * (1 - f) + P[(o + NC) * 3 + 3 + c] * f) * g, y = L(1), [x, z] = this.out(L(0), L(2)); return (out || new T.Vector3()).set(x, y, z); }
-  /* an olive on the net: it comes along, rolls ahead, and ends in the heap in the middle */
+  /* an olive on the net: the lifted side slopes, so it rolls ahead of it, and ends in the heap in the corner */
   olive(u, v, out) {
-    const p = this.now(u, v, out); if (!this.pull) return p; const e = Math.min(NC - 1, Math.round(u * NX) + (u > .5 ? 1 : 0)), r = this.D[Math.min(NZ, Math.max(0, Math.round(v * NZ))) * NC + e] - this.taken(), t = ease(1.5, .1, r); if (!t) return p;
-    const n = Math.abs(Math.sin(u * 127.1 + v * 311.7) * 43758.5) % 1, m = Math.abs(Math.sin(u * 269.5 + v * 183.3) * 24634.6) % 1, w = Math.abs(Math.sin(u * 91.7 + v * 47.3) * 9631.2) % 1, d = Math.sqrt(n) * (.2 + .26 * Math.sqrt(this.full)), c = this.c, y = c.y + .06 + (.06 + .3 * Math.sqrt(this.full)) * (1 - n) * Math.sqrt(w); p.x += (c.x + Math.cos(m * 6.283) * d - p.x) * t; p.z += (c.z + Math.sin(m * 6.283) * d - p.z) * t; p.y += (y - p.y) * t; return p;
+    const p = this.now(u, v, out); if (!this.pull) return p; const s = this.sides(), a = (u - .5) * WIDE, b = v * LONG - UPHILL, n = Math.abs(Math.sin(u * 127.1 + v * 311.7) * 43758.5) % 1, m = Math.abs(Math.sin(u * 269.5 + v * 183.3) * 24634.6) % 1, w = Math.abs(Math.sin(u * 91.7 + v * 47.3) * 9631.2) % 1;
+    const c = this.c, F1 = this.front(s.m1, b) + FOOT * Math.min(1, s.h1 + s.m1), F2 = this.front(s.m2, b) + FOOT * s.h2, f1 = F1 - (a + WIDE / 2), f2 = F2 - (WIDE / 2 - a), t = ease(-.5, .25, Math.max(f1, f2)); if (t) {
+      const one = f1 > f2, f = one ? f1 : f2, k = ease(0, 4.2, f), z = this.cb + (b - this.cb) * (1 - (one ? .72 : .8) * k) + (m - .5) * .5 * k, g = (one ? F1 : F2) + n * n * (.25 + .9 * k), x = one ? g - WIDE / 2 : WIDE / 2 - g, [X, Z] = this.out(x, z); p.x += (X - p.x) * t; p.z += (Z - p.z) * t; p.y += (this.floor(x, z) + .05 + w * (1 - n) * .13 * k - p.y) * t; }
+    const e = ease(.76, .96, this.pull); if (!e) return p; const d = Math.sqrt(n) * (.2 + .26 * Math.sqrt(this.full)), y = c.y + .06 + (.06 + .3 * Math.sqrt(this.full)) * (1 - n) * Math.sqrt(w); p.x += (c.x + Math.cos(m * 6.283) * d - p.x) * e; p.z += (c.z + Math.sin(m * 6.283) * d - p.z) * e; p.y += (y - p.y) * e + .26 * Math.sin(3.14159 * e); if (this.tip) { p.x -= this.tx * .26 * this.tip; p.z -= this.tz * .26 * this.tip; p.y += .74 * this.tip; } return p;
   }
   /* height and slope of the cloth at a place in the world, or nothing beside it */
   under(x, z) { const dx = x - this.q.x, dz = z - this.q.z, a = (dx * this.tx + dz * this.tz) / WIDE + .5, b = (-dx * this.tz + dz * this.tx + UPHILL) / LONG; if (a < 0 || a > 1 || b < 0 || b > 1) return null; const o = this.r || (this.r = { y: 0, sx: 0, sz: 0 }), v = this.v, e = .02, y = this.at(a, b, v).y, ya = this.at(a + e, b, v).y - this.at(a - e, b, v).y, yb = this.at(a, b + e, v).y - this.at(a, b - e, v).y, sa = Math.max(-1.2, Math.min(1.2, -ya / (2 * e * WIDE))), sb = Math.max(-1.2, Math.min(1.2, -yb / (2 * e * LONG))); o.y = y; o.sx = sa * this.tx - sb * this.tz; o.sz = sa * this.tz + sb * this.tx; return o; }
   /* the hands that hold it: a point between them, in the world */
   grab(o) { const h = o.userData.hands, v = this.v.copy(h[0]).add(h[1]).multiplyScalar(.5); o.updateMatrixWorld(); o.localToWorld(v); const [a, b] = this.into(v.x, v.z); this.hand = [a, v.y, b]; }
-  /* the heave that is going on: reach out during the first third, pull during the rest */
-  get heave() { return this.pull * HEAVES; }
-  taken() { const h = Math.min(HEAVES, this.heave), n = Math.floor(h); return (n + ease(.32, 1, h - n)) / HEAVES * (this.far + 1.2); }
+  /* how much of either side has been taken up (m) and how high it is held (h) */
+  sides() { const p = this.pull, s = this.S || (this.S = {}); s.m1 = ease(LIFT1, END1, p) * 5.35; s.h1 = ease(0, LIFT1, p) * (1 - .74 * ease(END1, DOWN, p)); s.m2 = ease(LIFT2, END2, p) * (WIDE / 2 - this.ca - .8); s.h2 = ease(AT2, LIFT2, p); return s; }
+  /* the ends of a side lag behind the hands */
+  front(m, b) { return m - .3 * Math.pow(Math.abs(b - this.cb), 1.1) * Math.min(1, m / 2.5); }
+  /* where the one who takes it in is: place, direction, whether the hands hold it and how high, or else walking round */
+  body() {
+    const p = this.pull, s = this.sides(), o = this.bo || (this.bo = {}), gap = FOOT - REACH - .5; let a, b = this.cb, da = 1, db = 0; o.hold = true;
+    if (p < DOWN) { a = -WIDE / 2 + s.m1 + gap; o.high = s.h1; } else if (p < AT2) { const q = (p - DOWN) / (AT2 - DOWN), a0 = -WIDE / 2 + 5.35 + gap, a1 = WIDE / 2 - gap; a = a0 + (a1 - a0) * q; b += 1.9 * Math.sin(3.14159 * q); da = a1 - a0; db = 1.9 * 3.14159 * Math.cos(3.14159 * q); o.hold = false; o.high = 0; } else { a = WIDE / 2 - s.m2 - gap; da = -1; o.high = s.h2 * (1 - .45 * ease(END2, 1, p)); }
+    const [x, z] = this.out(a, b); o.x = x; o.z = z; o.look = Math.atan2(da * this.tx - db * this.tz, da * this.tz + db * this.tx); return o;
+  }
   get flying() { return Math.min(1, Math.max(0, (this.clock - SWING) / FLY)); }
   /* where a knot wants to be: t = a, height, b and how much it insists */
   want(o) {
     const t = this.t, a = this.A[o], b = this.B[o], D = this.D[o], H = this.hand || [this.ca - this.fa * .35, this.c.y + 1, this.cb - this.fb * .35];
     /* a crumpled bundle: soft waves, so that neighbours stay neighbours */ const ra = Math.sin(a * 1.9 + b * 1.25), rb = Math.sin(b * 2.05 - a * 1.35 + 1), rh = .5 + .5 * Math.sin(a * 1.55 + b * 1.75 + 2);
     if (this.pull > 0) {
-      const r = D - this.taken(), done = ease(.93, 1, this.pull), n = ease(.7, -.5, r), bulk = Math.min(1, this.taken() / this.far); let x, y, z;
-      if (r > 0) this.way(o, r); else { t[0] = this.ca; t[2] = this.cb; } x = t[0]; z = t[2]; y = this.floor(x, z);
-      /* near the hands it comes up off the ground, and behind them it falls on the heap */ const ha = Math.max(0, 1 - Math.abs(r - .1) / 1.35), up = ha * ha * (3 - 2 * ha) * (1 - done) * Math.max(.15, 1 - Math.pow(((x - H[0]) * -this.fb + (z - H[2]) * this.fa) / 1.1, 2)); 
-      const R = .3 + .26 * bulk, px = this.ca + ra * R, pz = this.cb + rb * R, rr = Math.min(1, Math.hypot(ra, rb)), py = this.c.y + .03 + (.1 + .36 * bulk) * rr * rr * (.5 + .5 * rh); x += (px - x) * n; z += (pz - z) * n; y += (py - y) * n; x += (H[0] - x) * up; z += (H[2] - z) * up; y += (H[1] + .04 - y) * up;
-      t[0] = x; t[1] = y; t[2] = z; t[3] = Math.max(.05 + .3 * n, .75 * up); return;
+      const s = this.sides(), c1 = a + WIDE / 2 - this.front(s.m1, b), c2 = WIDE / 2 - a - this.front(s.m2, b), one = c1 - FOOT < c2 - FOOT + (s.h2 ? 0 : 9), r = one ? c1 : c2, sg = one ? 1 : -1, m = one ? s.m1 : s.m2, high = one ? s.h1 : s.h2;
+      /* held at one place, a side is drawn together towards the hands: along it, too */
+      const near = ease(5, 0, r) * Math.min(1, m / 3.5), z = this.cb + (b - this.cb) * (1 - (one ? .45 : .5) * near), side = Math.abs(z - this.cb), up = high * (.28 + .72 * Math.exp(-side * side / 2.2)) * Math.min(1, Math.max(0, 1 + this.front(m, b) / .8)); let x = a, y, w = .05;
+      if (r < FOOT) {
+        const top = 1.12 * up, hand = (one ? a - r : a + r) + sg * (FOOT - REACH) * up; if (r >= 0) { const q = r / FOOT; x = hand + sg * (FOOT + (REACH - FOOT) * up) * q; y = this.floor(x, z) + top * Math.pow(1 - q, 1.5); }
+        else { /* what is already taken hangs from the hands in folds */ const l = -r, q = .5 + .5 * Math.cos(l * 3.6); x = hand - sg * (.06 + .1 * Math.sin(l * 2.1 + b * 1.7) + .16 * Math.min(1, l)); y = this.floor(x, z) + .03 + (top * .92 + .1 * rh) * (.12 + .88 * q) * (1 - .35 * Math.min(1, l / 5)); }
+        w = .3; const g = Math.max(0, 1 - Math.abs(r - .08) / .5) * Math.exp(-side * side / .16); if (g > .02 && this.hand && high > .3 && (one ? this.pull < DOWN : this.pull > AT2)) { x += (H[0] - x) * g; y += (H[1] - y) * g; w = .3 + .5 * g; t[2] = z + (H[2] - z) * g; } else t[2] = z;
+      } else { y = this.floor(x, z); t[2] = z; }
+      const n = ease(.74, .97, this.pull); if (n) { const rr = Math.min(1, Math.hypot(ra, rb)), k = this.tip; let px = this.ca + ra * .56, pz = this.cb + rb * .56, py = this.c.y + .03 + .46 * rr * rr * (.5 + .5 * rh); /* tipped over: the side of the hands comes up, the other side becomes a spout */ if (k) { const e = Math.min(1, Math.max(0, (px - this.ca) / 1.12 + .5)); px -= k * (.2 + .22 * e); pz += (this.cb - pz) * .3 * k; py += k * (.3 + .75 * e) - k * .3 * (1 - e) * rr; if (this.hand) { const g = ease(.72, 1, e) * k * .7; px += (H[0] - px) * g; pz += (H[2] - pz) * g * .5; py += (H[1] - py) * g; } } x += (px - x) * n; y += (py - y) * n; t[2] += (pz - t[2]) * n; w += (.35 - w) * n; }
+      t[0] = x; t[1] = y; t[3] = w; return;
     }
     const q = this.flying; if (q <= 0) { t[0] = H[0] + ra * .3; t[1] = H[1] - .12 + (rh - .6) * .42; t[2] = H[2] + rb * .3; t[3] = .6; return; }
     if (q >= 1) { t[0] = a; t[1] = this.h[o]; t[2] = b; t[3] = Math.min(1, .06 + Math.max(0, this.clock - SWING - FLY) * .5); if (this.tug) { const e = Math.max(0, 1 - Math.hypot(a - WIDE / 2, b + UPHILL) / 3.2); t[1] += e * e * .5 * this.tug; } return; }
@@ -273,7 +289,7 @@ export class Net {
   /* dt seconds later. near: somebody can see it well */
   update(dt = 0, near = true) {
     if (this.pull > 0 || this.k >= 1) { if (this.clock < SWING + FLY) this.clock = this.pull ? 9 : Math.max(this.clock, SWING + FLY); } this.clock += dt;
-    const still = !this.pull && this.clock > SWING + FLY + 1.6 && !this.tug, key = this.i + "," + (still ? "still" : this.pull === 1 && this.idle > 1.5 ? "heap" : this.pull.toFixed(4) + "," + this.clock.toFixed(3)); this.idle = this.pull === 1 ? (this.idle || 0) + dt : 0; if (key === this.old) return; this.old = key;
+    const still = !this.pull && this.clock > SWING + FLY + 1.6 && !this.tug, key = this.i + "," + (still ? "still" : this.pull === 1 && !this.tip && this.idle > 1.5 ? "heap" : this.pull.toFixed(4) + "," + this.tip.toFixed(3) + "," + this.clock.toFixed(3)); this.idle = this.pull === 1 ? (this.idle || 0) + dt : 0; if (key === this.old) return; this.old = key;
     if (still || !near) this.rest(1); else { if (this.fresh) this.rest(0); this.left = Math.min(.09, this.left + dt); let n = 0; while (this.left >= 1 / 60 && n++ < 5) { this.step(); this.left -= 1 / 60; } } this.fresh = false;
     const g = this.mesh.geometry, p = g.attributes.position.array, P = this.P; this.mesh.castShadow = !still && near; for (let o = 0; o < NN; o++) { const i = o * 3, a = P[i], b = P[i + 2]; p[i] = this.q.x + a * this.tx - b * this.tz; p[i + 1] = P[i + 1]; p[i + 2] = this.q.z + a * this.tz + b * this.tx; } g.attributes.position.needsUpdate = true; g.computeVertexNormals();
   }

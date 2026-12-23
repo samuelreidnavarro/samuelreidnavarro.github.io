@@ -1,7 +1,7 @@
 /* Olival: the people. One skinned body each, with a face, clothes and shoes. A pose says where hands, feet, hips and head
    should be, and the elbows and knees follow. Poses flow into each other. */
-import * as T from "./three.min.js?v=78";
-import { cloth, inkMen as ink } from "./models.js?v=78";
+import * as T from "./three.min.js?v=79";
+import { cloth, inkMen as ink } from "./models.js?v=79";
 const V = (x, y, z) => new T.Vector3(x, y, z), lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, sin = Math.sin, cos = Math.cos;
 
 /* bones: 0 hips 1 chest 2 head, then upper arm, forearm (left 3 4, right 5 6), then thigh, shin, foot (left 7 8 9, right 10 11 12), 13 the eyelids, 14 15 the toes, 16 the jaw, 17 the irises */
@@ -282,8 +282,8 @@ export function chop(o, t, k) { const p = stand(t, o, 0), up = k < .55 ? smooth(
 export function shaker(o, t, on, feet) { const p = feet || stand(t, o, 0), j = on ? .012 : 0, b = V(.24 + sin(t * 71) * j, .98 + sin(t * 83) * j, .05), d = V(-.1, 1, .5).normalize(); grip(p, b, d, .1, .62); p[1] -= .05; p[3] = .03; p[6] = -.05 + sin(t * 77) * j * .8; p[8] = -.6; if (!feet) { p[16] = -.2; p[18] = .2; p[20] = .2; p[22] = -.16; } p[24] = .8; return { p, b, d }; }
 /* bent over, pushing the rolled net along */
 export function push(o, v) { const p = walk(o, v); p[1] = .83; p[3] = .72; p[6] = .35; p[8] = -.35; p[2] = -.12; for (const i of [10, 13]) { p[i] = i === 10 ? -.24 : .24; p[i + 1] = .38; p[i + 2] = .66; } return p; }
-/* hauling the net in, one heave after the other: f counts them. Lean out and take hold, then sit back into it with the whole body */
-export function haul(o, t, f) { const p = stand(t, o, 0), k = f - Math.floor(f), r = k < .3 ? smooth(k / .3) : 1 - smooth((k - .32) / .6); /* 1 is reached out */ p[1] = lerp(.8, .84, r); p[2] = lerp(-.2, .08, r); p[3] = lerp(-.2, .42, r); p[6] = lerp(-.02, .24, r); p[7] = .1 * sin(f * 3.1416); p[8] = lerp(.3, -.12, r); for (const i of [10, 13]) { const s = i === 10 ? -1 : 1; p[i] = s * lerp(.13, .1, r); p[i + 1] = lerp(1.02, .72, r) + (s > 0 ? .05 : 0); p[i + 2] = lerp(.16, .74, r) + (s > 0 ? .05 : -.03); } p[16] = -.17; p[18] = .34; p[20] = .19; p[21] = .13; p[22] = -.24; p[23] = .16; p[24] = .55; return p; }
+/* holding up the side of a net, k: 0 down at the ground, 1 at the chest; v: walking it along. tip: raising it further, so that everything runs out */
+export function lift(o, t, k, v = 0, tip = 0) { const go = v > .3, p = go ? walk(o, v) : stand(t, o, 0), y = p[1]; if (go) { p[1] = y - .05; p[3] += .1; } else { p[1] = lerp(.66, .88, k); p[2] = lerp(-.16, -.05, k); p[3] = lerp(.78, .16, k); p[16] = -.17; p[18] = .26; p[20] = .18; p[22] = -.24; p[21] = .12; p[24] = .5; } p[6] = lerp(.3, .12, k) - .12 * tip; p[8] = lerp(-.1, .16, k) + .1 * tip; for (const i of [10, 13]) { const s = i === 10 ? -1 : 1; p[i] = s * .19; p[i + 1] = lerp(.2, 1.12 + (go ? (y - .92) * .8 : 0), k) + .16 * tip; p[i + 2] = lerp(.58, .46, k) + .1 * tip; } return p; }
 /* throwing the net out: k from 0 to 1 is the swing (down and back with the bundle, then up and forward), after that the arms follow and come down */
 export function cast(o, t, k) { const p = stand(t, o, 0), w = smooth(k / .55) * (1 - smooth((k - .6) / .4)), up = smooth((k - .62) / .42) * (1 - smooth((k - 1.35) / .9)), end = smooth((k - 1.35) / .9); p[1] = .92 - .12 * w + .02 * up; p[2] = -.1 * w + .1 * up; p[3] = .22 * w + .06 * up; p[5] = -.35 * w; p[6] = .16 * w - .12 * up; p[7] = -.45 * w; p[8] = -.12 * up + .1 * end; p[16] = -.17; p[18] = .26; p[20] = .18; p[22] = -.24; p[23] = .5 * up; p[21] = .1 + .06 * up; p[24] = .5; for (const i of [10, 13]) { const s = i === 10 ? -1 : 1, x = s * .15, y = 1.02, z = .34; p[i] = lerp(lerp(x, x + .24, w), s * .5, up); p[i + 1] = lerp(lerp(y, .72, w), 1.6, up); p[i + 2] = lerp(lerp(z, .12, w), .62, up); if (end) { p[i] = lerp(p[i], s * .3, end); p[i + 1] = lerp(p[i + 1], .92, end); p[i + 2] = lerp(p[i + 2], .07, end); } } return p; }
 /* stooping to pull a corner straight, k is the tug from 0 to 1 */

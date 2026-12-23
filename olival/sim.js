@@ -1,6 +1,6 @@
 /* Olival: the farm itself, with nothing drawn. Every tree, picker, donkey and litre is followed one by one. */
-import { bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along, pad } from "./map.js?v=78";
-import { FOLK, PEOPLE, SPOTS, HOURS, AROUND, TOWN, ONLINE, WEB, YOUTH, newYouth, inTown } from "./folk.js?v=78";
+import { bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along, pad } from "./map.js?v=79";
+import { FOLK, PEOPLE, SPOTS, HOURS, AROUND, TOWN, ONLINE, WEB, YOUTH, newYouth, inTown } from "./folk.js?v=79";
 
 export const DAY = 640;                /* seconds in a day at normal speed */
 export const KG = 36, CYCLE = 5, GROWN = 5;  /* a grown tree carries 36 kg, ripe after five days; a sapling needs five days to grow up */
@@ -347,7 +347,7 @@ export class Sim {
         if ((w.t -= dt * v * (this.combed(w) ? 1.8 : 1)) > 0) return; w.t = 1;
         if (w.kind === "drunk" && Math.random() < .006) { w.st = "nap"; w.t = DAY * .14; this.on("nap", w); return; }
         const x = Math.min(t.kg, .95); t.kg -= x; t.net += x; this.on("beat", { w, t, x });
-        if (t.kg < .3 || this.hour > this.stop + .3) { w.st = "gather"; w.t = this.owns("nets") ? 2.5 : 5; } break;
+        if (t.kg < .3 || this.hour > this.stop + .3) { w.st = "gather"; w.t = this.owns("nets") ? 5.8 : 9; } break;
       }
       case "gather": { /* lift the net, then fill two buckets at a time and stand them beside the tree */
         const t = s.trees[w.tree]; if (!t) { w.st = "seek"; return; } if ((w.t -= dt * v) > 0) return; const x = Math.min(t.net, dt * 2.6 * v, BUCKETS - w.load); t.net -= x; w.load += x; w.ripe = t.r;
