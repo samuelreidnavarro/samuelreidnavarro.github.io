@@ -1,13 +1,13 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.min.js?v=74";
-import * as M from "./people.js?v=74";
-import * as D from "./models.js?v=74";
-import { keepers } from "./npc.js?v=74";
-import { tapper } from "./tap.js?v=74";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, HOLD, holdAt, wallAt, wallFoot } from "./map.js?v=74";
-import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=74";
-import { WEB } from "./folk.js?v=74";
+import * as T from "./three.min.js?v=75";
+import * as M from "./people.js?v=75";
+import * as D from "./models.js?v=75";
+import { keepers } from "./npc.js?v=75";
+import { tapper } from "./tap.js?v=75";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, HOLD, holdAt, wallAt, wallFoot } from "./map.js?v=75";
+import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=75";
+import { WEB } from "./folk.js?v=75";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -169,7 +169,7 @@ export function walker(c) {
   /* ---- riding and driving ---- */
   function mount(r) {
     if (hands() || box()) return say(`Put the ${box() ? "bottles" : "buckets"} down first, or load them.`); const o = W.rides.get(r.id); if (!o) return; if (!r.free) r.free = { x: o.position.x, z: o.position.z, a: o.rotation.y, v: 0 }; S.takeRide(r.id); Object.assign(r.free, { v: 0, y: o.position.y }); me.ride = r.id; me.v = 0; me.still = 9; me.room = ""; play("drive"); shown = "";
-    letGo(); me.wheel = 0; me.halt = 0; if (!me.toldDrive) { me.toldDrive = 1; say(touch ? "Arrows on the left to steer, Gas and Brake on the right. Stand still and Brake becomes Reverse." : "W to go, S to brake, A and D to turn, Space for handbrake."); }
+    letGo(); me.wheel = 0; me.halt = 0; if (!me.toldDrive) { me.toldDrive = 1; say(touch ? "Left and right on the left side, forward and backward on the right side." : "W to go, S to brake, A and D to turn, Space for handbrake."); }
   }
   const horn = () => { const r = ridden(); if (!r) return; play(r.kind === "donkey" ? "bray" : "horn"); if (r.kind === "donkey") r.brayAt = W.t; for (const w of S.s.workers) if (w.st === "nap" && Math.hypot(w.x - me.x, w.z - me.z) < 18) { S.wake(w.id); say(`${w.name} is awake again.`); } };
   function getOff() {
@@ -181,9 +181,8 @@ export function walker(c) {
     const r = ridden(); if (!r) return getOff(); const f = r.free, [top, acc, turn, rough] = DRIVE[r.kind]; let [g, s] = me.busy ? [0, 0] : input(); if (Math.abs(g) < .15) g = 0; if (Math.abs(s) < .12) s = 0;
     /* a button is pressed or not, but a wheel turns: it goes over quickly, gently at high speed, and comes back faster */
     me.wheel = me.wheel || 0; { const to = s * (r.kind === "donkey" ? 1 : 1 - .4 * clamp(Math.abs(f.v) / 30, 0, 1)), go = (Math.abs(to) < Math.abs(me.wheel) || to * me.wheel < 0 ? 7 : 3.6) * dt; me.wheel += clamp(to - me.wheel, -go, go); s = me.wheel; }
-    /* brake: it stops first and stands for a moment. Who keeps pressing, or presses again, goes backwards */
-    if (g < 0) { if (f.v > .3) me.halt = .45; else if (me.halt > 0) { me.halt -= dt; f.v = 0; g = 0; } } else me.halt = 0;
-    { const back = f.v < .3 && !(me.halt > 0) ? "Reverse" : "Brake"; if (me.pedalSays !== back) { me.pedalSays = back; $("pedals").firstElementChild.textContent = back; } }
+    /* backward: a moving car stops first, stands for a blink and then goes backwards */
+    if (g < 0) { if (f.v > .3) me.halt = .15; else if (me.halt > 0) { me.halt -= dt; f.v = 0; g = 0; } } else me.halt = 0;
     if (key[" "] && Math.abs(f.v) > .1) { f.v *= Math.pow(.04, dt); g = 0; }
     const road = onRoad(f.x, f.z).d < 3.4, fx = Math.sin(f.a), fz = Math.cos(f.a), y0 = ground(f.x, f.z), hill = (ground(f.x + fx * 1.2, f.z + fz * 1.2) - y0) / 1.2, load = r.load / RIDE[r.kind].cap, max = top * (road ? 1 : rough) * (1 - .14 * load) * clamp(1 - hill * .55, .35, 1.12);
     const prevV = f.v;
@@ -421,7 +420,7 @@ export function walker(c) {
   function letGo() { stickId = null; stick = null; pad.classList.remove("sprint", "held"); knob.style.transform = pad.style.transform = ""; }
   const grab = e => { if (stickId !== null) return; e.preventDefault(); const r = pad.getBoundingClientRect(), R = r.width / 2, cx = r.left + R, cy = r.top + R; mid = [cx, cy, R]; if (Math.hypot(e.clientX - cx, e.clientY - cy) > R * 1.1) { mid[0] = Math.max(R + 6, e.clientX); mid[1] = Math.min(innerHeight - R - 6, e.clientY); pad.style.transform = `translate(${mid[0] - cx}px,${mid[1] - cy}px)`; } stickId = e.pointerId; pad.classList.add("held"); try { e.currentTarget.setPointerCapture(e.pointerId); } catch (x) { /* fine */ } lever(e); };
   for (const n of [pad, zone]) { n.addEventListener("pointerdown", grab); n.addEventListener("pointermove", e => { if (stickId === e.pointerId) lever(e); }); for (const q of ["pointerup", "pointercancel", "lostpointercapture"]) n.addEventListener(q, e => { if (stickId === e.pointerId) letGo(); }); }
-  /* driving: left and right under the left thumb, brake and gas under the right one. A thumb may slide from one button to its neighbour */
+  /* driving: left and right under the left thumb, backward and forward under the right one. A thumb may slide from one button to its neighbour */
   for (const box of [$("wheel"), $("pedals")]) {
     const on = new Map(), set = () => { const l = [...on.values()]; for (const b of box.children) { const d = l.includes(b); b.classList.toggle("on", d); pedal[b.dataset.p] = d ? 1 : 0; } };
     const at = e => { let best = null, bd = 1e9; for (const b of box.children) { const r = b.getBoundingClientRect(), d = Math.abs(e.clientX - r.left - r.width / 2); if (d < bd) { bd = d; best = b; } } return best; };

@@ -188,13 +188,13 @@ select[data-j] { display: block; margin-left: auto; margin-bottom: 4px; } select
 .aim.out.known b { display: none; }
 @media (max-width: 899px) { #tasks { left: 10px; top: calc(max(10px, env(safe-area-inset-top)) + 108px); max-width: calc(100vw - 150px); } #news, .driving #news { bottom: auto; top: calc(max(10px, env(safe-area-inset-top)) + 184px); } .tasked #news { top: calc(max(10px, env(safe-area-inset-top)) + 236px); } }
 @media (pointer: coarse) and (max-height: 520px) { #tasks { left: calc(14px + var(--sl)); top: 68px; max-width: min(300px, 40vw); } #news, .driving #news { top: 112px; } .tasked #news { left: calc(22px + var(--sl) + min(300px, 40vw)); top: 124px; } }
-/* ---- driving with thumbs: two arrows on the left, brake and gas on the right ---- */
+/* ---- driving with thumbs: two arrows on the left, backward and forward on the right ---- */
 #wheel { display: none; }
 @media (pointer: coarse) {
   .driving #wheel { display: flex; } .driving #stick, .driving #thumb, .sheeted #wheel { display: none !important; }
   #wheel, #pedals { position: absolute; bottom: max(26px, calc(var(--sb) + 12px)); gap: 10px; touch-action: none; pointer-events: auto; } #wheel { left: calc(16px + var(--sl)); }
   #wheel button, #pedals button { box-sizing: border-box; min-width: 0; width: clamp(68px, 19.5vw, 92px); height: 84px; padding: 0; border-radius: 18px; border: 2px solid var(--ink); background: rgb(251 245 230 / .9); font-weight: 800; font-size: 17px; box-shadow: 0 3px 0 rgba(43, 36, 32, .18); touch-action: none; } #wheel svg { width: 42px; height: 42px; display: block; margin: auto; pointer-events: none; }
-  #pedals button[data-p="gas"] { background: var(--olive); } #wheel button.on { background: var(--ink); color: var(--paper); transform: translateY(2px); }
+  #pedals svg { width: 38px; height: 38px; display: block; margin: -4px auto -3px; pointer-events: none; } #pedals small { display: block; font-size: 14px; font-weight: 700; line-height: 1; pointer-events: none; } #pedals button[data-p="gas"] { background: var(--olive); } #wheel button.on, #pedals button.on { background: var(--ink); color: var(--paper); transform: translateY(2px); }
   .driving #wdo { bottom: calc(max(26px, calc(var(--sb) + 12px)) + 96px); }
 }
 @media (pointer: coarse) and (max-height: 520px) { #wheel, #pedals { bottom: max(16px, var(--sb)); } #wheel button, #pedals button { width: 88px; height: 78px; } .driving #wdo { bottom: calc(max(16px, var(--sb)) + 88px); } }
