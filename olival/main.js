@@ -1,16 +1,16 @@
 /* Olival: the clock, the fingers and the panels. The farm is in sim.js, the picture in world.js. */
-import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB, STAMINA, BOT } from "./sim.js?v=69";
-import { World, GFX_PRESETS } from "./world.js?v=69";
-import { TER, PLACE, STOP, VIL, level, slot, height, riverAt, inCity, inWest, along, onRoad, LANE } from "./map.js?v=69";
-import { U } from "./bigtree.js?v=69";
-import * as M from "./people.js?v=69";
-import { donkey } from "./donkey.js?v=69";
-import * as D from "./models.js?v=69";
-import * as T from "./three.min.js?v=69";
-import { walker, moodWord } from "./walk.js?v=69";
-import { chart, NAMES } from "./chart.js?v=69";
-import { phone } from "./phone.js?v=69";
-import { pressing, selling } from "./games.js?v=69";
+import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, COMB, STAMINA, BOT } from "./sim.js?v=70";
+import { World, GFX_PRESETS } from "./world.js?v=70";
+import { TER, PLACE, STOP, VIL, level, slot, height, riverAt, inCity, inWest, along, onRoad, LANE } from "./map.js?v=70";
+import { U } from "./bigtree.js?v=70";
+import * as M from "./people.js?v=70";
+import { donkey } from "./donkey.js?v=70";
+import * as D from "./models.js?v=70";
+import * as T from "./three.min.js?v=70";
+import { walker, moodWord } from "./walk.js?v=70";
+import { chart, NAMES } from "./chart.js?v=70";
+import { phone } from "./phone.js?v=70";
+import { pressing, selling } from "./games.js?v=70";
 
 const $ = id => document.getElementById(id), KEY = "olival:save", eur = (x, d) => { const a = Math.abs(x), n = d === undefined ? (a < 100 ? 2 : 0) : d; return (x < 0 ? "−" : "") + "€" + a.toLocaleString("en", { minimumFractionDigits: n, maximumFractionDigits: n }); }, kg = x => Math.round(x) + " kg", li = x => (x < 10 ? x.toFixed(1) : Math.round(x)) + " L", pc = x => Math.round(x * 100) + "%", esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
 const S = new Sim(); try { const t = localStorage.getItem(KEY); if (t) S.load(t); } catch (e) { /* start again */ }
@@ -33,7 +33,7 @@ const near = (x, z) => W.look.d < 75 && Math.hypot(W.look.x - x, W.look.z - z) <
 S.on = (k, x) => {
   if (k === "beat") { W.drop(x.t.i, Math.round(x.x * 3)); if (sound) hear("branch", x.w.x, x.w.z, 34, .8); if (sound && near(x.w.x, x.w.z)) setTimeout(() => hear("olive", x.w.x, x.w.z, 14, .7), 240); } else if (k === "buy") { float(x.say, x.x, height(x.x, x.z) + 2.6, x.z, "in"); if (near(x.x, x.z)) play("sell"); } else if (k === "dear") float(x.say, x.x, height(x.x, x.z) + 2.6, x.z, "no");
   else if (k === "sold") { say(`${x.r.name} sold oil ${x.o === "super" ? "to the supermarket" : "in the city"}: ${eur(x.x, 0)}`); play("sell"); } else if (k === "quit") { say(`${x.name} has had enough and left in the night. You pushed too hard.`); play("no"); } else if (k === "nap") say(S.s.phone ? `${x.name} fell asleep under a tree. Tap here to call them.` : `${x.name} fell asleep under a tree. Go and wake them.`, () => S.s.phone ? cell.call(x.id) : mark([x.x, x.z]));
-  else if (k === "order") { say(`${x.name} needs ${x.n} bottles before ${hhmm((S.hour + (x.end - S.s.t) / DAY * 24) % 24)} and pays ${eur(x.price)} each.`, () => map.show(true)); play("award"); } else if (k === "late") say(`${x.name} could not wait and bought oil somewhere else.`); else if (k === "ditch") say(`${x.name} drove into the ditch and is pushing.`); else if (k === "grown") { say(`${x.name} is sixteen now and wants to help.`, () => pickOut({ t: "person", id: x.id }, true)); play("award"); } else if (k === "bye") say(`${x.name}'s time is up. ${x.name} went on to the next farm.`); else if (k === "cheer") say(`${x.w.name} worked along: everybody who ${JOBS[x.job].name.toLowerCase()} is faster for a while.`);
+  else if (k === "order") play("award"); /* the orange sign says it */ else if (k === "late") say(`${x.name} could not wait and bought oil somewhere else.`); else if (k === "ditch") say(`${x.name} drove into the ditch and is pushing.`); else if (k === "grown") { say(`${x.name} is sixteen now and wants to help.`, () => pickOut({ t: "person", id: x.id }, true)); play("award"); } else if (k === "bye") say(`${x.name}'s time is up. ${x.name} went on to the next farm.`); else if (k === "cheer") say(`${x.w.name} worked along: everybody who ${JOBS[x.job].name.toLowerCase()} is faster for a while.`);
   else if (k === "label") say(x ? "Six days without spray: you have the organic certificate back, and bottles sell for 15% more." : "You sprayed, so the organic certificate is gone."); else if (k === "day") { const s = o => Object.entries(o).filter(e => e[0] !== "invest").reduce((a, e) => a + e[1], 0), n = s(x.in) - s(x.out); say(`Day ${S.day}: ${Math.round(x.kg)} kg picked, ${Math.round(x.sold)} bottles sold, ${n < 0 ? "a loss of " + eur(-n, 0) : eur(n, 0) + " left over"}.`, () => tab("money")); save(); }
 };
 
@@ -135,7 +135,7 @@ let sure = 0; function done(ok, s = "buy") { play(ok ? s : "no"); W.dirty = true
 const ACT = {
   call: id => cell.call(+id), tab: k => tab(k), sight: k => { S.s.set.sight = +k; W.dirty = true; ui(true); }, gfx: (k, v) => { W.applyGfx({ [k]: +v }); drawn.sheet = ""; ui(true); play("up"); }, preset: id => { const p = GFX_PRESETS[id]; if (!p) return; W.applyGfx(p); S.s.set.sight = { low: 0, med: 1, high: 2, ultra: 3 }[id]; drawn.sheet = ""; ui(true); play("up"); }, shut: () => tab(""), close: () => pickOut(null), book: k => { bookDay = k; ui(true); }, buypress: () => { if (done(S.buyPress())) { say("Your press stands. You can press there yourself, or let somebody do it."); pickOut(null); map.shoot(); } }, kid: () => done(!!S.haveKid(), "award"),
   plantat: i => { if (done(S.plant(+i))) { W.shake[i] = 1; play("up"); } }, askfell: () => { if (sel) { sel.ask = 1; pickOut(sel); } }, spare: () => { if (sel) { sel.ask = 0; pickOut(sel); } }, fell: i => { done(S.fell(+i), "branch"); pickOut(null); }, terrace: k => { if (done(S.buyTerrace(+k))) { W.paint(); map.shoot(); pickOut(null); } }, house: k => done(S.buyHouse(k)), extra: k => done(S.extra(k)), see: (t, id) => pickOut({ t, id: +id }), join: (k, i) => { pickOut(null); walk.play(k, i); },
-  find: (t, id) => { tab(""); pickOut(null); way = null; find = { t, id: t === "place" ? id : +id }; map.show(true); }, comb: () => { if (done(S.buyComb()) && join) joinUI(); }, speed: n => { speed = +n; ui(true); }, order: () => map.show(true), goal: () => map.show(true), hag: (a, v) => join && join.act && join.act(a, v),
+  find: (t, id) => { tab(""); pickOut(null); way = null; find = { t, id: t === "place" ? id : +id }; map.show(true); }, comb: () => { if (done(S.buyComb()) && join) joinUI(); }, speed: n => { speed = +n; ui(true); }, order: () => unfold("order"), goal: () => unfold("goal"), hag: (a, v) => join && join.act && join.act(a, v),
   reset: b => { if (Date.now() - sure > 4000) { sure = Date.now(); say("Press it once more to lose this farm and start again."); return; } localStorage.removeItem(KEY); gone = true; location.reload(); }
 }; let gone = false;
 $("game").addEventListener("click", e => { const b = e.target.closest("[data-a]"); if (!b || b.disabled) return; if (sound) snd.wake(); const [k, ...a] = b.dataset.a.split(":"); ACT[k](...a); });
@@ -229,7 +229,7 @@ const GREEN = "#2f9a3f", ORANGE = "#e87b0c", PINK = "#d6318a"; let aims = [], ai
 /* a sign over the place itself; when it is out of sight the sign waits at the edge of the picture and points the way */
 const flags = {}, busyAt = { t: -1, l: [] };
 /* the parts of the screen that belong to buttons and words. A sign that would lie on one of them is pushed off it the short way */
-function busyRects() { const now = performance.now(); if (busyAt.t < 0 || now - busyAt.t > 350) { busyAt.t = now; const c = cv.getBoundingClientRect(); busyAt.l = [...document.querySelectorAll("#wdo .btn, #jump, #pedals button, #stick, #map, #goal, #order, #side button, .topbar, .drivehud")].map(e => e.getBoundingClientRect()).filter(r => r.width > 4 && r.height > 4).map(r => [r.left - c.left, r.top - c.top, r.right - c.left, r.bottom - c.top]); } return busyAt.l; }
+function busyRects() { const now = performance.now(); if (busyAt.t < 0 || now - busyAt.t > 350) { busyAt.t = now; const c = cv.getBoundingClientRect(); busyAt.l = [...document.querySelectorAll("#wdo .btn, #jump, #pedals button, #wheel button, #stick, #map, #goal, #order, #side button, .topbar, .drivehud")].map(e => e.getBoundingClientRect()).filter(r => r.width > 4 && r.height > 4).map(r => [r.left - c.left, r.top - c.top, r.right - c.left, r.bottom - c.top]); } return busyAt.l; }
 function clear(x, y, hw, hh) { for (let turn = 0; turn < 4; turn++) { const r = busyRects().find(r => x + hw > r[0] && x - hw < r[2] && y + hh > r[1] && y - hh < r[3]); if (!r) break; const go = [[r[0] - hw - 1, y], [r[2] + hw + 1, y], [x, r[1] - hh - 1], [x, r[3] + hh + 1]].filter(([a, b]) => a > hw && a < W.w - hw && b > hh && b < W.h - hh).sort((a, b) => Math.hypot(a[0] - x, a[1] - y) - Math.hypot(b[0] - x, b[1] - y))[0]; if (!go) break; [x, y] = go; } return [x, y]; }
 function pointers() {
   const on = !join && !open && !cell.open && !map.open && W.eye, l = on ? targets() : []; for (const id of ["goal", "order", "way"]) {
@@ -238,9 +238,9 @@ function pointers() {
     if (!out) { x = p[0]; yy = p[1]; n.style.setProperty("--r", "0deg"); } else { const dx = o.x - walk.me.x, dz = o.z - walk.me.z, a = Math.atan2(-dx, -dz) - W.eye.yaw, s = -Math.sin(a), c = Math.cos(a), k = Math.min((W.w / 2 - x0) / Math.max(.001, Math.abs(s)), ((low - top) / 2) / Math.max(.001, Math.abs(c))); x = W.w / 2 + s * k; yy = (low + top) / 2 - c * k; if (c < .15) { x = s < 0 ? x0 : W.w - x0; yy = (low + top) / 2; } n.style.setProperty("--r", (Math.atan2(s, c) * 180 / Math.PI + 180) + "deg"); }
     const h = `${id === "goal" ? "" : esc(o.name) + " "}${Math.round(o.d)} m`; if (n.h !== h) { n.h = h; n.firstChild.textContent = h; n.bw = n.firstChild.offsetWidth; }
     { const [a, b] = clear(Math.max(n.bw / 2 + 6, Math.min(W.w - n.bw / 2 - 6, x)), yy, Math.max(40, n.bw / 2), 32), e = Math.hypot(a - x, b - yy); n.q = n.q && e + Math.hypot(...n.q) > .5 ? [n.q[0] + (a - x - n.q[0]) * .25, n.q[1] + (b - yy - n.q[1]) * .25] : [a - x, b - yy]; x += n.q[0]; yy += n.q[1]; }
-    n.classList.toggle("out", out); n.style.transform = `translate(${x.toFixed(1)}px,${yy.toFixed(1)}px) translate(-50%,-50%)`; 
+    n.classList.toggle("out", out); n.classList.toggle("known", id !== "way"); n.style.transform = `translate(${x.toFixed(1)}px,${yy.toFixed(1)}px) translate(-50%,-50%)`; 
   }
-  for (const id of ["goal", "order"]) { const o = l.find(o => o.id === id), e = document.querySelector(`#${id} em`); if (e) { const h = o ? `${Math.round(o.d)} m` : ""; if (e.textContent !== h) e.textContent = h; } }
+  for (const id of ["goal", "order"]) { const o = l.find(o => o.id === id), h = o ? `${Math.round(o.d)} m` : ""; for (const e of $(id).querySelectorAll("em")) if (e.textContent !== h) e.textContent = h; }
 }
 $("vb").onclick = () => { walk.view(!walk.me.first); $("vb").blur(); }; $("nb").onclick = () => tab(open ? "" : "run");
 const cv = $("view"), pt = new Map(); let pinch = 0, drag = null; const mouse = e => e.pointerType === "mouse";
@@ -302,11 +302,18 @@ let tick = 0; function signs() {
 const SND = on => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/>${on ? '<path d="M16.5 9c1.5 1.5 1.5 4.5 0 6M19 6.500c3 3 3 8 0 11"/>' : '<path d="M17 9.500l5 5M22 9.500l-5 5"/>'}</svg>`;
 $("snd").innerHTML = SND(sound); $("snd").onclick = () => { sound = !sound; localStorage.setItem("olival:sound", sound ? "1" : "0"); airAt = 9; $("snd").innerHTML = SND(sound); if (sound) { snd.wake(); play("up"); } };
 $("speed").innerHTML = [[0, "❚❚", "Pause"], [1, "1×", "Normal"], [2, "2×", "Fast"], [4, "4×", "Very fast"]].map(q => `<button data-a="speed:${q[0]}" title="${q[2]}" aria-label="${q[2]}">${q[1]}</button>`).join(""); $("goal").dataset.a = "goal"; $("order").dataset.a = "order";
+/* a mission shows itself in full once, then it folds into a small sign. A tap opens it again for a while, another tap closes it. Behind a wheel nothing opens by itself */
+/* time with the game on the screen, so that loading does not count */
+let played = 0; const task = {}; function fold(id, key, full, short) {
+  const e = $(id), k = task[id] || (task[id] = { key: null, until: 0 }), now = played; if (k.key !== key) { k.key = key; k.until = walk.ride ? 0 : now + 7; e.classList.remove("fresh"); void e.offsetWidth; e.classList.add("fresh"); }
+  const small = now > k.until, h = small ? `<span class="mini">${short}<em></em></span>` : full; if (e.h !== h) { e.innerHTML = h; e.h = h; aimsAt = 0; } e.classList.toggle("small", small); e.setAttribute("aria-expanded", String(!small)); document.body.classList.toggle("tasked", Object.keys(task).some(q => !$(q).hidden && !$(q).classList.contains("small")));
+}
+function unfold(id) { const k = task[id]; if (k) { k.until = played > k.until ? played + 10 : 0; ui(true); } }
 let sheetAt = 0; function ui(now) {
   const s = S.s, o = S.sums(6), t = q => Object.entries(q).reduce((a, e) => a + (e[0] === "invest" || e[0] === "loan" || e[0] === "repay" ? 0 : e[1]), 0); $("money").textContent = eur(s.money, 0); $("money").classList.toggle("bad", s.money < 0); $("net").textContent = s.books.length > 1 ? `${eur((t(o.in) - t(o.out)) / o.n, 0)} a day` : ""; $("clock").textContent = hhmm(S.hour - S.hour % (1 / 6)); $("date").textContent = `${SEASONS[S.season][0]}, day ${S.day % SEASON + 1}`; for (const b of $("speed").children) b.classList.toggle("on", b.dataset.a === "speed:" + speed);
   /* the order of the day, with the person who waits for it */
-  const q = s.order; W.npc = W.npc.filter(n => n.room !== "order" || (q && n.id === "q" + q.id)); if (q && !W.npc.some(n => n.room === "order")) W.npc.push({ id: "q" + q.id, room: "order", name: q.name, x: q.x, z: q.z, a: Math.atan2(PLACE.mill[0] - q.x, PLACE.mill[1] - q.z) }); const qo = !!q && !q.done && !join && !open; $("order").hidden = !qo; if (qo) { const left = (q.end - s.t) / DAY * 24, h = `<small>${left > 1 ? Math.floor(left) + " h" : Math.max(1, Math.round(left * 60)) + " min"} left${S.tip(q) > 1 ? ", 20% more if you hurry" : ""}<em></em></small>${Math.floor(q.n)} bottles for ${esc(q.name)}, ${eur(q.price)} each`; if ($("order").h !== h) { $("order").innerHTML = h; $("order").h = h; } const G = $("goal"); $("order").style.top = (G.hidden ? 62 : G.offsetTop + G.offsetHeight + 6) + "px"; }
-  const g = S.goal(); $("goal").hidden = !g || !!join || !!open; if (g) { const h = `<small>${g.n} of ${g.of}<em></em></small>${g.text}`; if ($("goal").h !== h) { $("goal").innerHTML = h; $("goal").h = h; } } if (sel) { const h = card(); if (h) put($("card"), h); else pickOut(null); } if (open && (now || performance.now() > sheetAt)) { sheetAt = performance.now() + 1500; put($("sheet"), book()); }
+  const q = s.order; W.npc = W.npc.filter(n => n.room !== "order" || (q && n.id === "q" + q.id)); if (q && !W.npc.some(n => n.room === "order")) W.npc.push({ id: "q" + q.id, room: "order", name: q.name, x: q.x, z: q.z, a: Math.atan2(PLACE.mill[0] - q.x, PLACE.mill[1] - q.z) }); const qo = !!q && !q.done && !join && !open; $("order").hidden = !qo; if (qo) { const left = (q.end - s.t) / DAY * 24, h = `<small>${left > 1 ? Math.floor(left) + " h" : Math.max(1, Math.round(left * 60)) + " min"} left${S.tip(q) > 1 ? ", 20% more if you hurry" : ""}<em></em></small>${Math.floor(q.n)} bottles for ${esc(q.name)}, ${eur(q.price)} each`, short = left > 1 ? Math.floor(left) + " h" : Math.max(1, Math.round(left * 60)) + " min"; fold("order", q.id, h, short); }
+  const g = S.goal(); $("goal").hidden = !g || !!join || !!open; if (g) { const h = `<small>${g.n} of ${g.of}<em></em></small>${g.text}`; fold("goal", g.text, h, `${g.n}/${g.of}`); } if (sel) { const h = card(); if (h) put($("card"), h); else pickOut(null); } if (open && (now || performance.now() > sheetAt)) { sheetAt = performance.now() + 1500; put($("sheet"), book()); }
 }
 /* your stamina: a circle beside your shoulder. It appears when you use some and goes away once it is full. A thin grey line is what a bad night took away */
 const stam = $("stam"); let stamH = "", stamFull = 9; function stamina(dt) {
@@ -336,5 +343,5 @@ const CHURCH = [VIL[0] + 73, VIL[1] - 23]; let airAt = 0, milling = 0; function 
     if (best) { const [k, v, p] = best, g = (1 - bd / 48) / (1 + bd * bd / 150) * .8 * (r ? .35 : 1); snd.traffic({ truck: "tractor", jeep: "pickup", sport: "pickup", banger: "ape" }[k] || k, Math.min(.9, v), v > .02 ? .35 : 0, g, (( p.x - x) * Math.cos(m.yaw) - (p.z - z) * Math.sin(m.yaw)) / Math.max(1, bd) * .8); } else snd.traffic();
   } catch (e) { /* silent */ }
 }
-function step(dt) { air(dt); if (join) joining(dt); walk.step(dt); keys(dt); const night = join || walk.ride || walk.talk ? 1 : S.hour > 21.5 || S.hour < 5.8 ? 4 : 1; if (speed && !resting) S.step(dt * speed * night); W.frameAt(dt, speed); signs(); stamina(dt); if (!join) map.step(dt); uiAt -= dt; if (uiAt < 0) { uiAt = .25; ui(); cell.step(); } saveAt += dt; if (saveAt > 15) { saveAt = 0; save(); } }
+function step(dt) { played += dt; air(dt); if (join) joining(dt); walk.step(dt); keys(dt); const night = join || walk.ride || walk.talk ? 1 : S.hour > 21.5 || S.hour < 5.8 ? 4 : 1; if (speed && !resting) S.step(dt * speed * night); W.frameAt(dt, speed); signs(); stamina(dt); if (!join) map.step(dt); uiAt -= dt; if (uiAt < 0) { uiAt = .25; ui(); cell.step(); } saveAt += dt; if (saveAt > 15) { saveAt = 0; save(); } }
 walk.start(); if (location.hostname === "localhost") window.OLT = { walk, S, W, TABS, cell, step, ACT, tab, pickOut, hit, point, map, rest, goalAt, get join() { return join; }, get resting() { return resting; }, photo }; ui(true); if (!(location.hostname === "localhost" && location.hash === "#still")) requestAnimationFrame(frame); document.body.classList.add("ready");

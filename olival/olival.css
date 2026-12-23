@@ -175,3 +175,24 @@ select[data-j] { display: block; margin-left: auto; margin-bottom: 4px; } select
 @media (max-height: 520px) { #phone { top: 8px; bottom: 8px; right: calc(12px + env(safe-area-inset-right)); height: auto; width: min(430px, 60vw); border-width: 6px; border-radius: 24px; } #phone nav button { min-height: 44px; } #phone p { min-height: 0; } }
 /* narrow phones on their side have no room for a third button next to the bar: it lies under the map */
 @media (pointer: coarse) and (max-height: 520px) and (max-width: 740px) { #side #pb { position: fixed; right: calc(42px + var(--sr)); top: 130px; } }
+
+/* ---- missions: a small sign with the distance; it opens for a few seconds when it is new and when you tap it ---- */
+#tasks { position: absolute; top: calc(max(10px, env(safe-area-inset-top)) + 62px); left: 74px; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px; max-width: 336px; pointer-events: none; }
+.olival #tasks > button { position: relative; left: auto !important; right: auto; top: auto !important; pointer-events: auto; max-width: 100% !important; margin: 0; }
+#tasks > .small { padding: 0 11px; min-height: 34px; border-radius: 17px; font-size: 15px !important; } #tasks > .small::after { content: ""; position: absolute; inset: -6px -3px; } .mini { display: flex; gap: 9px; align-items: center; white-space: nowrap; font-weight: 500; font-variant-numeric: tabular-nums; }
+#tasks > .fresh { animation: fresh .5s 3 alternate; } @keyframes fresh { from { filter: brightness(1.35); } to { filter: none; } }
+/* a mission that is out of sight: only the arrow, the sign already tells how far */
+.aim.out.known b { display: none; }
+@media (max-width: 899px) { #tasks { left: 10px; top: calc(max(10px, env(safe-area-inset-top)) + 108px); max-width: calc(100vw - 150px); } #news, .driving #news { bottom: auto; top: calc(max(10px, env(safe-area-inset-top)) + 184px); } .tasked #news { top: calc(max(10px, env(safe-area-inset-top)) + 236px); } }
+@media (pointer: coarse) and (max-height: 520px) { #tasks { left: calc(14px + var(--sl)); top: 68px; max-width: min(300px, 40vw); } #news, .driving #news { top: 112px; } .tasked #news { left: calc(22px + var(--sl) + min(300px, 40vw)); top: 124px; } }
+/* ---- driving with thumbs: two arrows on the left, brake and gas on the right ---- */
+#wheel { display: none; }
+@media (pointer: coarse) {
+  .driving #wheel { display: flex; } .driving #stick, .driving #thumb, .sheeted #wheel { display: none !important; }
+  #wheel, #pedals { position: absolute; bottom: max(26px, calc(var(--sb) + 12px)); gap: 10px; touch-action: none; pointer-events: auto; } #wheel { left: calc(16px + var(--sl)); }
+  #wheel button, #pedals button { box-sizing: border-box; min-width: 0; width: clamp(68px, 19.5vw, 92px); height: 84px; padding: 0; border-radius: 18px; border: 2px solid var(--ink); background: rgb(251 245 230 / .9); font-weight: 800; font-size: 17px; box-shadow: 0 3px 0 rgba(43, 36, 32, .18); touch-action: none; } #wheel svg { width: 42px; height: 42px; display: block; margin: auto; pointer-events: none; }
+  #pedals button[data-p="gas"] { background: var(--olive); } #wheel button.on { background: var(--ink); color: var(--paper); transform: translateY(2px); }
+  .driving #wdo { bottom: calc(max(26px, calc(var(--sb) + 12px)) + 96px); }
+}
+@media (pointer: coarse) and (max-height: 520px) { #wheel, #pedals { bottom: max(16px, var(--sb)); } #wheel button, #pedals button { width: 88px; height: 78px; } .driving #wdo { bottom: calc(max(16px, var(--sb)) + 88px); } }
+@media (pointer: coarse) and (max-width: 520px) { .drivehud { bottom: calc(max(26px, calc(var(--sb) + 12px)) + 94px); } }

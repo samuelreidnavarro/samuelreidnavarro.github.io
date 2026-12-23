@@ -1,11 +1,11 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.min.js?v=69";
-import * as M from "./people.js?v=69";
-import * as D from "./models.js?v=69";
-import { keepers } from "./npc.js?v=69";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, HOLD, holdAt, wallAt, wallFoot } from "./map.js?v=69";
-import { JOBS, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=69";
+import * as T from "./three.min.js?v=70";
+import * as M from "./people.js?v=70";
+import * as D from "./models.js?v=70";
+import { keepers } from "./npc.js?v=70";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, HOLD, holdAt, wallAt, wallFoot } from "./map.js?v=70";
+import { JOBS, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=70";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -40,7 +40,7 @@ export function walker(c) {
   const { S, W, $, say, play, begin, pickOut, face, doing, eur, esc, ACT } = c, V = new T.Vector3(), A = new T.Vector3(), B = new T.Vector3();
   const me = { on: 0, first: false, x: 0, z: 0, y: 0, vy: 0, a: 0, yaw: 0, pitch: .2, v: 0, d: 6.2, ride: 0, busy: null, paused: false, room: "", still: 9 }; let body = null, talk = null, near = null, more = null, nearAt = 0, shown = "", stick = null, stickId = null, looking = null, locked = false;
   const you = () => S.s.workers.find(w => w.name === "You"), hands = () => S.s.hands || null, box = () => S.s.box || null, count = () => { const l = hands(); return l ? Math.min(4, Math.ceil(l.kg / 10 - .02)) : box() ? 1 : 0; }, the = r => r.kind === "donkey" || !/^The /.test(r.name) ? r.name : "the" + r.name.slice(3), ridden = () => me.ride ? S.s.rides.find(r => r.id === me.ride) : null;
-  const key = {}, pedal = { gas: 0, brake: 0 }, touch = matchMedia("(pointer: coarse)").matches;
+  const key = {}, pedal = { gas: 0, brake: 0, left: 0, right: 0 }, handsOff = [], touch = matchMedia("(pointer: coarse)").matches;
   const K = keepers({ S, W, ACT, eur, say, hands, the, CRATES, sound: play, bye: () => bye(), empty: () => { S.s.hands = null; }, box, crate: from => { bye(); crate(from); }, rest: c.rest, see: o => { free(); pickOut(o); }, begin: (k, x) => { bye(); play_(k, x); }, take: r => lift(() => { const l = hands(), x = Math.min(10, r.load, 40 - (l ? l.kg : 0)); r.load -= x; S.s.hands = { kg: x + (l ? l.kg : 0), r: r.ripe }; }), shift: (a, b) => { bye(); shift(a, b); } });
 
   /* ---- where you are ---- */
@@ -70,7 +70,7 @@ export function walker(c) {
   }
   /* a terrace wall is too high to walk up: it keeps you at arm's length, so that you never stand inside the stones */
   function wall(x, z) { for (let pass = 0; pass < 2; pass++) { const g = floor(x, z); for (let i = 0; i < 8; i++) { const a = i * .7854, dx = Math.sin(a), dz = Math.cos(a); for (const l of [.38, .76, 1.1]) if (floor(x + dx * l, z + dz * l) - g > 1.05 + l * .38) { x -= dx * (1.18 - l) * .48; z -= dz * (1.18 - l) * .48; break; } } } return [x, z]; }
-  const input = () => { let f = 0, s = 0; if (key.w || key.arrowup) f++; if (key.s || key.arrowdown) f--; if (key.d || key.arrowright) s++; if (key.a || key.arrowleft) s--; if (stick) { f = -stick.y; s = stick.x; } if (me.ride) { if (pedal.gas) f = Math.max(f, 1); if (pedal.brake) f = -1; } return [f, s]; };
+  const input = () => { let f = 0, s = 0; if (key.w || key.arrowup) f++; if (key.s || key.arrowdown) f--; if (key.d || key.arrowright) s++; if (key.a || key.arrowleft) s--; if (stick) { f = -stick.y; s = stick.x; } if (me.ride) { if (pedal.gas) f = Math.max(f, 1); if (pedal.brake) f = -1; s += pedal.right - pedal.left; } return [f, s]; };
   /* a night in your bed makes you quick, a night outside less so, and no sleep at all makes you slow */
   const fit = () => { const q = S.lastNight; return q === "none" ? .82 : (q === "bed" ? 1.15 : 1) * (S.s.ate === S.day ? 1.06 : 1); };
   const late = () => S.hour > 19.5 || S.hour < 5.5;
@@ -162,15 +162,21 @@ export function walker(c) {
   /* ---- riding and driving ---- */
   function mount(r) {
     if (hands() || box()) return say(`Put the ${box() ? "bottles" : "buckets"} down first, or load them.`); const o = W.rides.get(r.id); if (!o) return; if (!r.free) r.free = { x: o.position.x, z: o.position.z, a: o.rotation.y, v: 0 }; S.takeRide(r.id); Object.assign(r.free, { v: 0, y: o.position.y }); me.ride = r.id; me.v = 0; me.still = 9; me.room = ""; play("drive"); shown = "";
-    if (!me.toldDrive) { me.toldDrive = 1; say(touch ? "Steer with the left thumb, press Gas and Brake with the right." : "W to go, S to brake, A and D to turn, Space for handbrake."); }
+    letGo(); me.wheel = 0; me.halt = 0; if (!me.toldDrive) { me.toldDrive = 1; say(touch ? "Arrows on the left to steer, Gas and Brake on the right. Stand still and Brake becomes Reverse." : "W to go, S to brake, A and D to turn, Space for handbrake."); }
   }
   const horn = () => { const r = ridden(); if (!r) return; play(r.kind === "donkey" ? "bray" : "horn"); if (r.kind === "donkey") r.brayAt = W.t; for (const w of S.s.workers) if (w.st === "nap" && Math.hypot(w.x - me.x, w.z - me.z) < 18) { S.wake(w.id); say(`${w.name} is awake again.`); } };
   function getOff() {
+    for (const f of handsOff) f(); me.wheel = 0;
     const r = ridden(); me.ride = 0; shown = ""; c.motor(); if (!r || !r.free) return; const f = r.free, w = r.kind === "donkey" ? 1.15 : 1.7; let best = null; for (const s of [1, -1]) { const x = f.x + Math.cos(f.a) * w * s, z = f.z - Math.sin(f.a) * w * s, [sx, sz] = solid(x, z), d = Math.hypot(sx - x, sz - z) + Math.abs(ground(x, z) - ground(f.x, f.z)); if (!best || d < best[2] - .3) best = [sx, sz, d]; } me.x = best[0]; me.z = best[1]; me.y = ground(me.x, me.z); me.a = f.a; me.v = 0; f.v = 0; S.parkRide(r); r.speed = 0;
   }
   function drive(dt) {
     S.recover(6, dt);
-    const r = ridden(); if (!r) return getOff(); const f = r.free, [top, acc, turn, rough] = DRIVE[r.kind]; let [g, s] = me.busy ? [0, 0] : input(); if (Math.abs(g) < .15) g = 0; if (Math.abs(s) < .12) s = 0; if (stick && !g && s && !pedal.brake) g = .35;
+    const r = ridden(); if (!r) return getOff(); const f = r.free, [top, acc, turn, rough] = DRIVE[r.kind]; let [g, s] = me.busy ? [0, 0] : input(); if (Math.abs(g) < .15) g = 0; if (Math.abs(s) < .12) s = 0;
+    /* a button is pressed or not, but a wheel turns: it goes over quickly, gently at high speed, and comes back faster */
+    me.wheel = me.wheel || 0; { const to = s * (r.kind === "donkey" ? 1 : 1 - .4 * clamp(Math.abs(f.v) / 30, 0, 1)), go = (Math.abs(to) < Math.abs(me.wheel) || to * me.wheel < 0 ? 7 : 3.6) * dt; me.wheel += clamp(to - me.wheel, -go, go); s = me.wheel; }
+    /* brake: it stops first and stands for a moment. Who keeps pressing, or presses again, goes backwards */
+    if (g < 0) { if (f.v > .3) me.halt = .45; else if (me.halt > 0) { me.halt -= dt; f.v = 0; g = 0; } } else me.halt = 0;
+    { const back = f.v < .3 && !(me.halt > 0) ? "Reverse" : "Brake"; if (me.pedalSays !== back) { me.pedalSays = back; $("pedals").firstElementChild.textContent = back; } }
     if (key[" "] && Math.abs(f.v) > .1) { f.v *= Math.pow(.04, dt); g = 0; }
     const road = onRoad(f.x, f.z).d < 3.4, fx = Math.sin(f.a), fz = Math.cos(f.a), y0 = ground(f.x, f.z), hill = (ground(f.x + fx * 1.2, f.z + fz * 1.2) - y0) / 1.2, load = r.load / RIDE[r.kind].cap, max = top * (road ? 1 : rough) * (1 - .14 * load) * clamp(1 - hill * .55, .35, 1.12);
     const prevV = f.v;
@@ -401,10 +407,14 @@ export function walker(c) {
   function letGo() { stickId = null; stick = null; pad.classList.remove("sprint", "held"); knob.style.transform = pad.style.transform = ""; }
   const grab = e => { if (stickId !== null) return; e.preventDefault(); const r = pad.getBoundingClientRect(), R = r.width / 2, cx = r.left + R, cy = r.top + R; mid = [cx, cy, R]; if (Math.hypot(e.clientX - cx, e.clientY - cy) > R * 1.1) { mid[0] = Math.max(R + 6, e.clientX); mid[1] = Math.min(innerHeight - R - 6, e.clientY); pad.style.transform = `translate(${mid[0] - cx}px,${mid[1] - cy}px)`; } stickId = e.pointerId; pad.classList.add("held"); try { e.currentTarget.setPointerCapture(e.pointerId); } catch (x) { /* fine */ } lever(e); };
   for (const n of [pad, zone]) { n.addEventListener("pointerdown", grab); n.addEventListener("pointermove", e => { if (stickId === e.pointerId) lever(e); }); for (const q of ["pointerup", "pointercancel", "lostpointercapture"]) n.addEventListener(q, e => { if (stickId === e.pointerId) letGo(); }); }
-  const ped = $("pedals"); if (ped) {
-    const pIds = new Map();
-    ped.addEventListener("pointerdown", e => { const b = e.target.closest("[data-p]"); if (!b) return; e.preventDefault(); const k = b.dataset.p; pIds.set(e.pointerId, [k, b]); pedal[k] = 1; b.classList.add("on"); try { b.setPointerCapture(e.pointerId); } catch (x) { /* fine */ } });
-    for (const n of ["pointerup", "pointercancel", "lostpointercapture"]) ped.addEventListener(n, e => { const p = pIds.get(e.pointerId); if (!p) return; pIds.delete(e.pointerId); pedal[p[0]] = 0; p[1].classList.remove("on"); });
+  /* driving: left and right under the left thumb, brake and gas under the right one. A thumb may slide from one button to its neighbour */
+  for (const box of [$("wheel"), $("pedals")]) {
+    const on = new Map(), set = () => { const l = [...on.values()]; for (const b of box.children) { const d = l.includes(b); b.classList.toggle("on", d); pedal[b.dataset.p] = d ? 1 : 0; } };
+    const at = e => { let best = null, bd = 1e9; for (const b of box.children) { const r = b.getBoundingClientRect(), d = Math.abs(e.clientX - r.left - r.width / 2); if (d < bd) { bd = d; best = b; } } return best; };
+    box.addEventListener("pointerdown", e => { e.preventDefault(); on.set(e.pointerId, at(e)); set(); try { box.setPointerCapture(e.pointerId); } catch (x) { /* fine */ } });
+    box.addEventListener("pointermove", e => { if (!on.has(e.pointerId)) return; const b = at(e); if (on.get(e.pointerId) !== b) { on.set(e.pointerId, b); set(); } });
+    for (const n of ["pointerup", "pointercancel", "lostpointercapture"]) box.addEventListener(n, e => { if (on.delete(e.pointerId)) set(); });
+    handsOff.push(() => { on.clear(); set(); });
   }
   const turn = (dx, dy) => { me.yaw -= dx * .0045; me.still = 0; me.pitch = clamp(me.pitch + dy * .0038, me.first ? -1.25 : -.35, me.first ? 1.3 : 1.25); };
   document.addEventListener("pointerlockchange", () => { locked = !!document.pointerLockElement; }); document.addEventListener("mousemove", e => { if (locked && me.on && !talk) turn(e.movementX, e.movementY); });
@@ -417,7 +427,7 @@ export function walker(c) {
     move(e) { if (fingers.has(e.pointerId)) fingers.set(e.pointerId, [e.offsetX, e.offsetY]); if (fingers.size > 1) { const [a, b] = [...fingers.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (gap) zoom(gap / d); gap = d; return; } if (!looking || looking.id !== e.pointerId || locked) return; const dx = e.offsetX - looking.x, dy = e.offsetY - looking.y; looking.m += Math.hypot(dx, dy); looking.x = e.offsetX; looking.y = e.offsetY; turn(dx * (touch ? 1.5 : 1.2), dy * (touch ? 1.4 : 1.2)); },
     up(e) { fingers.delete(e.pointerId); const l = looking; looking = null; /* after a pinch the finger that stays goes on looking around */ if (fingers.size === 1) { const [id, p] = [...fingers][0]; looking = { id, x: p[0], y: p[1], m: 99 }; return; } if (!l || l.id !== e.pointerId || l.m > 8 || e.type !== "pointerup" || e.pointerType !== "mouse" && e.timeStamp - l.t > 350) return; if (!$("card").hidden) return pickOut(null); if (e.pointerType === "mouse" && !locked && !talk) { try { const p = $("view").requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (x) { /* dragging works too */ } if (!me.told) { me.told = 1; shown = ""; } return; } if (!talk && !me.ride) use(); },
     wheel(e) { if (!me.first) { zoom(Math.exp(e.deltaY * .0012)); if (me.d < 2.7 && e.deltaY < 0) { view(true); me.d = 3.4; } } else if (e.deltaY > 0) view(false); },
-    key(e, down) { const k = e.key.toLowerCase(); if (!down) { delete key[k]; return false; } if (talk) { if (k === "escape") { bye(); return true; } if (/^[0-9]$/.test(k)) { choose((+k + 9) % 10); return true; } if (k === "e" || k === "enter") return true; return false; } if (k === "e") { if (!e.repeat) use(); return true; } if (k === "f") { if (!e.repeat) use(true); return true; } if (k === "q") { if ((hands() || box()) && !me.busy) putDown(); return true; } if (k === " ") { if (me.ride) { key[" "] = 1; return true; } if (!e.repeat) jump(); return true; } if (k === "h" && me.ride) { if (!e.repeat) horn(); return true; } if (k === "v") { view(!me.first); return true; } if (k === "escape" && !$("card").hidden) { pickOut(null); return true; } if (/^(arrow|[wasd]$|shift)/.test(k)) { key[k] = 1; if (!me.told) { me.told = 1; shown = ""; } return true; } return false; }, clear() { for (const k in key) delete key[k]; pedal.gas = pedal.brake = 0; letGo(); fingers.clear(); looking = null; },
+    key(e, down) { const k = e.key.toLowerCase(); if (!down) { delete key[k]; return false; } if (talk) { if (k === "escape") { bye(); return true; } if (/^[0-9]$/.test(k)) { choose((+k + 9) % 10); return true; } if (k === "e" || k === "enter") return true; return false; } if (k === "e") { if (!e.repeat) use(); return true; } if (k === "f") { if (!e.repeat) use(true); return true; } if (k === "q") { if ((hands() || box()) && !me.busy) putDown(); return true; } if (k === " ") { if (me.ride) { key[" "] = 1; return true; } if (!e.repeat) jump(); return true; } if (k === "h" && me.ride) { if (!e.repeat) horn(); return true; } if (k === "v") { view(!me.first); return true; } if (k === "escape" && !$("card").hidden) { pickOut(null); return true; } if (/^(arrow|[wasd]$|shift)/.test(k)) { key[k] = 1; if (!me.told) { me.told = 1; shown = ""; } return true; } return false; }, clear() { for (const k in key) delete key[k]; for (const f of handsOff) f(); letGo(); fingers.clear(); looking = null; },
     play: (k, x) => play_(k, x), drop(e) { fingers.delete(e.pointerId); looking = null; },
     lie, wake() { if (me.busy && me.busy.k === "sleep") me.busy.up = 0; },
     keep() { if (me.on && !me.paused) S.s.me = { x: me.x, z: me.z, a: me.a, first: me.first ? 1 : 0 }; },
