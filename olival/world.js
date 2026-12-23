@@ -1,12 +1,12 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.min.js?v=60";
-import * as D from "./models.js?v=60";
-import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad } from "./map.js?v=60";
-import { RIDE, HOUSES, KID, KG } from "./sim.js?v=60";
-import * as M from "./people.js?v=60";
-import { donkey, trot } from "./donkey.js?v=60";
-import { Room, ROOMS } from "./rooms.js?v=60";
-import { BigTree, farTree, N, U } from "./bigtree.js?v=60";
+import * as T from "./three.min.js?v=61";
+import * as D from "./models.js?v=61";
+import { X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad } from "./map.js?v=61";
+import { RIDE, HOUSES, KID, KG } from "./sim.js?v=61";
+import * as M from "./people.js?v=61";
+import { donkey, trot } from "./donkey.js?v=61";
+import { Room, ROOMS } from "./rooms.js?v=61";
+import { BigTree, farTree, N, U } from "./bigtree.js?v=61";
 const PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = 600; /* olives drawn on a full tree: far away, and within the render distance */
 export const SIGHT = [12, 28, 60, 1e4];
@@ -316,11 +316,7 @@ export class World {
     vp.at(0, 0, 0); vl.at(0, 0, 0); this.scene.add(D.mesh(vp, .025), new T.Mesh(vl.geo(), D.lamp));
     /* painted shop & landmark signs */
     for (const [txt, p, dy, ry, w, h, bg, fg] of [
-      ["TABERNA", [L.tavern[0], L.tavern[1] + 2.48], 2.95, 0, 2.4, .52, "#7a2c24", "#f7ecd4"],
-      ["OFICINA", [L.garage[0], L.garage[1] - 2.6], 3.2, Math.PI, 2.5, .52, "#2f5278", "#f7ecd4"],
-      ["LAGAR DO VALE", [L.mill[0], L.mill[1] - 2.65], 3.4, Math.PI, 3.2, .56, "#466842", "#f7ecd4"],
-      ["COOPERATIVA", [L.coop[0], L.coop[1] + 3.15], 3.2, 0, 4.4, .65, "#466842", "#f7ecd4"],
-      ["SUPERMERCADO", [L.super[0], L.super[1] + 3.7], 3.6, 0, 4.8, .68, "#b23228", "#fff6e2"]
+      ["TABERNA", [L.tavern[0], L.tavern[1] + 2.48], 2.95, 0, 2.4, .52, "#7a2c24", "#f7ecd4"] /* the shops you can walk into carry their own sign, see rooms.js: it goes away with the front wall */
     ]) { const sg = D.sign(txt, w, h, bg, fg); sg.position.set(p[0], height(...p) + dy, p[1]); sg.rotation.y = ry; this.scene.add(sg); }
     /* rustic stone water well beside the quinta & wooden crossroads signposts + kilometer stones along the valley road */
     const wp = [L.house[0] + 7.2, L.house[1] + 5.8]; this.put(D.well(), ...wp); this.solid.push([wp[0], wp[1], 0, .95, .95, 2.8]);
@@ -583,6 +579,7 @@ export class World {
   heaps() {
     const s = this.sim.s, lay = (l, n, x, z, w, dx, dz, dy, m = 0) => l.forEach((o, i) => { o.visible = i < Math.max(n, m); if (m) o.children[1].visible = i < n; if (o.visible) { const c = i % w, r = Math.floor(i / w) % 2, y = Math.floor(i / (w * 2)); o.position.set(x + c * dx, height(x, z) + y * dy, z + r * dz); } }); lay(this.pile, Math.ceil(s.pile / 20), PLACE.load[0] + 1.4, PLACE.load[1] - 3.6, 4, 1.25, .95, .55, 8);
     for (const k in this.yard) { const m = s.press[k], [x, z, cx, cz] = this.yardAt(k), R = this.rooms[k === "miller" ? "mill" : k], [kg, oil] = R.stock(m.kg, m.oil); R.st.visible = Math.hypot(R.x - this.cam.position.x, R.z - this.cam.position.z) < 50; lay(this.yard[k].box, Math.ceil(kg / 20), x, z, 4, 1.25, .95, .55); lay(this.yard[k].can, Math.ceil(oil / 6), cx, cz, 6, .72, .8, 0); }
+    /* the bottles you brought to the shops */ for (const k of ["super", "city"]) { const R = this.rooms[k]; R.stock(0, s.sent[k]); R.st.visible = Math.hypot(R.x - this.cam.position.x, R.z - this.cam.position.z) < 50; }
     this.crates12.forEach((o, i) => { const b = s.boxes[i]; o.visible = !!b; if (b) { o.position.set(b.x, this.lie(b.x, b.z), b.z); o.userData.set(b.ob); } });
     this.pairs.forEach((o, i) => { const b = s.buckets[i]; o.visible = !!b; if (b) { o.position.set(b.x, height(b.x, b.z), b.z); this.load(o, b.kg / 20); o.children[1].visible = b.kg > 10.2; } }); this.stalls.forEach((o, i) => { o.visible = i < s.market.stalls; const n = Math.max(0, Math.min(45, s.market.stock - i * 45)); if (o.userData.bottles && o.userData.bottles.set) o.userData.bottles.set(n, 45); }); this.scrub.forEach((m, k) => m.visible = !s.terr.includes(k)); this.broom(); this.own.visible = !!s.ownPress; this.site.visible = !s.ownPress;
     /* update seasonal ground, grass & wildflower visuals automatically when the season turns */

@@ -1,8 +1,8 @@
 /* Olival: buildings you can walk into. Every wall is a separate piece, so that the ones between you and the camera can
    step aside, like in a doll's house. Each room has somebody behind the counter. */
-import * as T from "./three.min.js?v=60";
-import * as D from "./models.js?v=60";
-import { h2, height, PLACE } from "./map.js?v=60";
+import * as T from "./three.min.js?v=61";
+import * as D from "./models.js?v=61";
+import { h2, height, PLACE } from "./map.js?v=61";
 
 const PI = Math.PI, WOOD = "#a5753f", DARK = "#7a5634", STEEL = "#cfd3d2";
 
@@ -23,7 +23,10 @@ export function presser() {
 }
 
 /* ---- furniture ---- */
-const shelf = (p, x, z, w, ry = 0, n = 3) => { p.at(p.gx + x, p.gy, p.gz + z, ry); p.box(w, .06, .42, WOOD, 0, .1, 0).box(.06, .5 * n + .5, .42, DARK, -w / 2, (.5 * n + .5) / 2, 0).box(.06, .5 * n + .5, .42, DARK, w / 2, (.5 * n + .5) / 2, 0); for (let k = 0; k < n; k++) { const y = .45 + k * .52; p.box(w, .05, .42, WOOD, 0, y, 0); for (let i = 0; i < w / .2 - 1; i++) { const a = -w / 2 + .15 + i * .2, c = ["#6d7f2e", "#55702f", "#a8432f", "#e2b344", "#3f6d9a", "#8a5a86"][Math.floor(h2(i + k * 7, Math.round(x * 3 + z * 5)) * (p.mixed ? 6 : 2))]; p.cyl(.06, .06, .24, 6, c, a, y + .15, 0).cyl(.02, .035, .1, 5, "#e2c35a", a, y + .31, 0); } } p.at(p.gx, p.gy, p.gz); };
+const shelf = (p, x, z, w, ry = 0, n = 3) => { p.at(p.gx + x, p.gy, p.gz + z, ry); p.box(w, .06, .42, WOOD, 0, .1, 0).box(.06, .5 * n + .5, .42, DARK, -w / 2, (.5 * n + .5) / 2, 0).box(.06, .5 * n + .5, .42, DARK, w / 2, (.5 * n + .5) / 2, 0); for (let k = 0; k < n; k++) { const y = .45 + k * .52; p.box(w, .05, .42, WOOD, 0, y, 0); const kind = p.mixed ? Math.floor(h2(k, Math.round(x * 5 + z * 7)) * 4) : 0;
+  if (kind === 1) { /* boxes */ for (let i = 0; i < w / .27 - 1; i++) { const q = h2(i + k * 9, Math.round(x * 4 + z)); p.box(.2, .26 + .1 * (Math.floor(i / 3) % 2), .24, ["#c96a3a", "#e2c35a", "#3f7d8a", "#efe3cf", "#8c3f52"][Math.floor(i / 3 + k * 2) % 5], -w / 2 + .2 + i * .27, y + .155 + .05 * (Math.floor(i / 3) % 2), (q - .5) * .05); } continue; }
+  if (kind === 2) { /* tins, two high */ for (let i = 0; i < w / .19 - 1; i++) for (let j = 0; j < 2; j++) p.cyl(.075, .075, .15, 8, ["#b23a2c", "#5e8a5a", "#d8b44c", "#d8d2c2"][Math.floor(i / 4 + k) % 4], -w / 2 + .14 + i * .19, y + .1 + j * .155, 0); continue; }
+  for (let i = 0; i < w / .2 - 1; i++) { const a = -w / 2 + .15 + i * .2, c = ["#6d7f2e", "#55702f", "#a8432f", "#e2b344", "#3f6d9a", "#8a5a86"][Math.floor(h2(i + k * 7, Math.round(x * 3 + z * 5)) * (p.mixed ? 6 : 2))]; p.cyl(.06, .06, .24, 6, c, a, y + .15, 0).cyl(.02, .035, .1, 5, "#e2c35a", a, y + .31, 0); } } p.at(p.gx, p.gy, p.gz); };
 const counter = (p, x, z, w, c = WOOD) => p.box(w, .95, .62, c, x, .48, z).box(w + .12, .07, .74, "#e9dfca", x, .98, z);
 const tank = (p, x, z, r = .62, h = 2.4) => p.cyl(r, r, h, 14, STEEL, x, h / 2 + .15, z).add(new T.ConeGeometry(r * 1.03, .35, 14), "#aab2b2", x, h + .32, z).cyl(.05, .05, .16, 6, "#5a5a5a", x, .5, z + r, PI / 2).box(.24, .24, .03, "#f3ebdc", x, h * .62, z + r);
 
@@ -68,7 +71,8 @@ const INSIDE = {
 };
 
 /* where your own things stand in a press: the middle of the crates with olives, and the middle of the table with your bottles */
-const STOCK = { mill: [[-2.75, 2.05], [3.95, 1.55]], coop: [[-4.5, 1.9], [5.6, 2.55]], own: [[-2.65, 1.95], [3.65, 1.45]] };
+const STOCK = { mill: [[-2.75, 2.05], [3.95, 1.55]], coop: [[-4.5, 1.9], [5.6, 2.55]], own: [[-2.65, 1.95], [3.65, 1.45]],
+  /* in the shops only a table with the bottles you brought; 1: it stands along the front */ super: [null, [5.2, 2.1]], city: [null, [-1.75, 2.4], 1] };
 const ROOMY = 240, TABLE = 72; /* kg of olives and bottles that fit inside; what is more stands outside */
 /* one crate: a wooden box, and the olives in it as a heap of their own that rises */
 function crate20() {
@@ -119,10 +123,10 @@ export class Room {
   }
   /* your olives in crates and your bottles on a table, exactly as many as there are */
   stocking(hard) {
-    const [[ox, oz], [bx, bz]] = STOCK[this.id], s = this.st = new T.Group(), [wood, heap] = crate20(); this.g.add(s); this.boxes = []; for (let i = 0; i < 12; i++) { const a = new T.Group(), o = heap.clone(), f = i % 6; a.add(wood.clone(), o); a.position.set(ox + (f % 3 - 1) * 1.02, .05 + Math.floor(i / 6) * .5, oz + (Math.floor(f / 3) - .5) * -.74); a.rotation.y = (h2(i, 9) - .5) * .06; s.add(a); this.boxes.push([a, o]); }
-    const t = new D.Pile(); t.box(.86, .07, 2.3, WOOD, bx, .84, bz).box(.8, .05, 2.2, WOOD, bx, .2, bz); for (const a of [-1, 1]) for (const b of [-1, 1]) t.box(.08, .84, .08, DARK, bx + a * .37, .42, bz + b * 1.08); s.add(D.mesh(t, .022));
-    const slots = [], box = []; for (const y of [.88, .23]) for (let k = 0; k < 3; k++) { const z = bz + (k - 1) * .74; box.push([bx, y, z, slots.length]); for (let i = 0; i < 12; i++) slots.push([bx + (i % 3 - 1) * .19, y + .05, z + (Math.floor(i / 3) - 1.5) * .165, .8]); } this.rack = D.bottleRack(slots, box, .62, .7); s.add(this.rack.g);
-    hard.push([ox, oz, 1.55, .74], [bx, bz, .45, 1.15]); this.spots = { olives: [ox, oz], oil: [bx, bz] };
+    const [crates, [bx, bz], flat] = STOCK[this.id], [ox, oz] = crates || [0, 0], s = this.st = new T.Group(), [wood, heap] = crate20(); this.g.add(s); this.boxes = []; if (crates) for (let i = 0; i < 12; i++) { const a = new T.Group(), o = heap.clone(), f = i % 6; a.add(wood.clone(), o); a.position.set(ox + (f % 3 - 1) * 1.02, .05 + Math.floor(i / 6) * .5, oz + (Math.floor(f / 3) - .5) * -.74); a.rotation.y = (h2(i, 9) - .5) * .06; s.add(a); this.boxes.push([a, o]); }
+    const t = new D.Pile(), L = flat ? 2.3 : .86, B = flat ? .86 : 2.3; t.box(L, .07, B, WOOD, bx, .84, bz).box(L - .08, .05, B - .08, WOOD, bx, .2, bz); for (const a of [-1, 1]) for (const b of [-1, 1]) t.box(.08, .84, .08, DARK, bx + a * (L / 2 - .06), .42, bz + b * (B / 2 - .07)); s.add(D.mesh(t, .022));
+    const slots = [], box = []; for (const y of [.88, .23]) for (let k = 0; k < 3; k++) { const q = (k - 1) * .74, put = (a, b) => flat ? [bx + b, bz + a] : [bx + a, bz + b], [x, z] = put(0, q); box.push([x, y, z, slots.length]); for (let i = 0; i < 12; i++) { const [u, v] = put((i % 3 - 1) * .19, q + (Math.floor(i / 3) - 1.5) * .165); slots.push([u, y + .05, v, .8]); } } this.rack = D.bottleRack(slots, box, flat ? .7 : .62, flat ? .62 : .7); s.add(this.rack.g);
+    if (crates) hard.push([ox, oz, 1.55, .74]); hard.push([bx, bz, L / 2 + .02, B / 2]); this.spots = { olives: [ox, oz], oil: [bx, bz] };
   }
   stock(kg, oil) { const n = Math.ceil(Math.min(kg, ROOMY) / 20 - .01); this.boxes.forEach(([a, o], i) => { a.visible = i < 6 || i < n; const f = Math.max(0, Math.min(1, (kg - i * 20) / 20)); o.visible = f > .02; o.position.y = .1 + .36 * f; }); this.rack.set(Math.min(TABLE, Math.floor(oil + .01)), TABLE); return [Math.max(0, kg - ROOMY), Math.max(0, oil - TABLE)]; }
   /* the door opens for whoever comes near and falls shut behind them; tells when it starts to open */
