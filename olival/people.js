@@ -1,7 +1,7 @@
 /* Olival: the people. Realistic procedural 3D characters with true human proportions (~7.4 heads tall),
    sculpted anatomical torsos/shoulders/glutes/limbs/hands, tailored layered PBR clothing, sculpted faces,
    and smooth soft-IK posing. 100% pure JS code — zero external model or texture files. */
-import * as T from "./three.full.js?v=138";
+import * as T from "./three.full.js?v=137";
 const V = (x, y, z) => new T.Vector3(x, y, z), lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, sin = Math.sin, cos = Math.cos, abs = Math.abs;
 
 /* bones: 0 hips 1 chest 2 head, then upper arm, forearm (left 3 4, right 5 6), then thigh, shin, foot (left 7 8 9, right 10 11 12), 13 eyelids, 14 15 toes, 16 jaw, 17 irises */
@@ -413,11 +413,20 @@ function makeFaceMat(L, skinHex, hairHex, wide, big, fem, seed) {
     rad(ax(s * .85), hy(1.668), 4, 38, "rgba(110,64,46,0.11)", "rgba(110,64,46,0)"); /* subtle cheek hollow contour */
   }
   rad(256, hy(1.698), 2, 24, `rgba(198,74,52,${L.nose ? .40 : .17})`, "rgba(198,74,52,0)");
-  /* Subtle warm-golden nasal dorsum & cheekbone highlights */
-  rad(256, hy(1.718), 1, 16, "rgba(255,240,218,0.15)", "rgba(255,240,218,0)");
-  rad(256, hy(1.696), 1, 11, "rgba(255,242,222,0.18)", "rgba(255,242,222,0)");
-  for (const s of [-1, 1]) rad(ax(s * .56), hy(1.716), 2, 24, "rgba(255,238,215,0.14)", "rgba(255,238,215,0)");
-  rad(256, hy(1.626), 2, 20, "rgba(255,236,214,0.12)", "rgba(255,236,214,0)"); /* chin tip highlight */
+  /* Subtle warm-golden nasal dorsum, brow-bone, cheekbone & jawline highlights + soft nasal-side depth shading */
+  g.save();
+  g.filter = "blur(4px)";
+  for (const s of [-1, 1]) {
+    g.strokeStyle = "rgba(88,46,30,0.20)"; g.lineWidth = 6.5; g.lineCap = "round";
+    g.beginPath(); g.moveTo(ax(s * .105 * (big / wide)), hy(1.740)); g.quadraticCurveTo(ax(s * .115 * (big / wide)), hy(1.718), ax(s * .142 * (big / wide)), hy(1.696)); g.stroke();
+    /* Subtle supraorbital brow-bone light catch above eyebrow arch */
+    rad(ax(s * .38), hy(1.766), 2, 18, "rgba(255,242,222,0.14)", "rgba(255,242,222,0)");
+  }
+  g.restore();
+  rad(256, hy(1.718), 1, 14, "rgba(255,242,220,0.18)", "rgba(255,242,220,0)");
+  rad(256, hy(1.696), 1, 10, "rgba(255,244,224,0.22)", "rgba(255,244,224,0)");
+  for (const s of [-1, 1]) rad(ax(s * .56), hy(1.716), 2, 24, "rgba(255,238,215,0.16)", "rgba(255,238,215,0)");
+  rad(256, hy(1.626), 2, 20, "rgba(255,238,216,0.14)", "rgba(255,238,216,0)"); /* chin tip highlight */
 
   /* 3. Organic skin pores, subtle sun-tan mottling & natural Mediterranean freckles */
   for (let i = 0; i < 1600; i++) {
@@ -1155,7 +1164,12 @@ function build(L, crowd, seed = 1) {
 
   b.mat = M_HAIR;
   if (L.beard) {
-    lay(() => 1.598, A => along([[0, 1.652], [.2, 1.652], [.34, 1.672], [.52, 1.686], [.85, 1.694], [1.14, 1.714], [1.32, 1.732]], A)[0], (a, t) => .0105 * (1 - .52 * t) * (1 + .16 * sin(a * 17)), (i, a) => Math.floor((a + 9) * 5) % 3 ? hair : shade(hair, .88), { a0: -1.32, a1: 1.32, n: crowd ? 9 : 28, rows: 6, W: (i, a) => JW(i < 4 ? 1.61 : 1.670, a), uvU: 3, uvV: 1.5 });
+    /* Tapered sculpted full beard: fuller rounded chin mass, softly feathered cheek line & natural hair-strand depth */
+    lay(() => 1.592, A => along([[0, 1.652], [.22, 1.652], [.36, 1.672], [.54, 1.686], [.86, 1.696], [1.14, 1.716], [1.32, 1.734]], A)[0], (a, t, A) => {
+      const chinFull = 1 + .42 * bump(A, .42) * (1 - t);
+      const edgeTaper = smooth((1.32 - A) / .24) * (1 - .68 * Math.pow(t, 1.3));
+      return (.0095 * chinFull * edgeTaper + .0022) * (1 + .16 * sin(a * 17 + t * 2) + .08 * sin(a * 9));
+    }, (i, a) => shade(hair, .88 + .08 * sin(a * 15 + i * .7) + .04 * cos(a * 7)), { soft: 1, a0: -1.32, a1: 1.32, n: crowd ? 9 : 30, rows: 7, W: (i, a) => JW(i < 5 ? 1.61 : 1.670, a), uvU: 3.2, uvV: 1.6 });
   }
   if (L.beard || L.tache) {
     /* Continuous contoured 3D moustache hugging the upper lip (replaces floating oval blobs!) */
@@ -1240,9 +1254,14 @@ function build(L, crowd, seed = 1) {
     }
   } else if (hat === "bun") {
     b.mat = M_HAIR;
-    lay(edge("up"), top, (a, t) => .010 + .009 * smooth(t * 2) + .0025 * sin(a * 14) * (1 - t), streak, { soft: 1, rows: 8, uvU: 4.5, uvV: 2.0 });
-    b.ball(.040, hair, 0, 1.766, -.124, 2, 1.06, .95, .86, 0, 0, 0, crowd ? 7 : 14);
-    if (!crowd) { b.mat = M_CLOTH; b.shape(new T.TorusGeometry(.032, .0065, 6, 16), L.cloth || shade(hair, .7), 0, 1.760, -.104, 2, 1, 1, 1, -.32, 0, 0); }
+    lay(edge("up"), top, (a, t) => .011 + .010 * smooth(t * 2) + .003 * sin(a * 12) * (1 - t), streak, { soft: 1, rows: 9, uvU: 4.5, uvV: 2.0 });
+    /* Sculpted coiled chignon bun + braided twist ring + fabric hair tie */
+    b.ball(.041, hair, 0, 1.764, -.124, 2, 1.08, .96, .88, 0, 0, 0, crowd ? 7 : 16);
+    if (!crowd) {
+      b.shape(new T.TorusGeometry(.034, .011, 8, 18), shade(hair, .94), 0, 1.762, -.116, 2, 1.04, .96, .85, -.28, 0, 0);
+      b.mat = M_CLOTH;
+      b.shape(new T.TorusGeometry(.032, .0062, 6, 16), L.cloth || shade(hair, .68), 0, 1.760, -.103, 2, 1, 1, 1, -.32, 0, 0);
+    }
   } else if (hat === "scarf") {
     const c = L.cloth || "#8a3b3b";
     b.mat = M_HAIR;
@@ -1262,14 +1281,31 @@ function build(L, crowd, seed = 1) {
     b.tube([[[0, 1.458, -.112], .012, .012, one(1)], [[0, 1.536, -.112], .072, .018, one(1)], [[0, 1.614, -.100], .088, .034, H]], 12, () => shade(c, .86), true);
   } else if (hat === "beanie") {
     const c = L.cloth || "#c0503c"; short(1.790); b.mat = M_CLOTH;
-    lay(A => 1.780 - .022 * smooth((A - .8) / 1), top, (a, t) => t < .18 ? .020 : .015 + .013 * smooth(t * 1.3), (i, a) => i < 2 ? (Math.floor(a * 7) % 2 ? shade(c, .82) : shade(c, .92)) : c, { rows: 8, uvU: 3, uvV: 1.8 });
-    if (!crowd) b.ball(.021, shade(c, 1.1), 0, 1.892, -.014, 2, 1, .9, 1, 0, 0, 0, 8);
+    /* Knit rib-cuff beanie with textured vertical knit ribs & soft crown slouch */
+    lay(A => 1.778 - .022 * smooth((A - .8) / 1), top, (a, t) => (t < .24 ? .022 + .0025 * sin(a * 24) : .014 + .012 * smooth(t * 1.3) + .0016 * sin(a * 24)), (i, a) => i < 3 ? shade(c, .86 + .08 * sin(a * 24)) : shade(c, .95 + .05 * sin(a * 24)), { soft: 1, rows: 9, uvU: 3.4, uvV: 1.8 });
+    if (!crowd) b.ball(.020, shade(c, 1.08), 0, 1.890, -.016, 2, 1, .88, 1, 0, 0, 0, 10);
   } else if (hat === "cap") {
-    short(1.796); b.mat = M_CLOTH; const c = L.capc || (L.old ? "#5f574c" : "#55504a"), d = shade(c, .88);
-    /* Tailored Portuguese tweed flat cap (boina): sleek tapered crown leaning slightly forward over curved visor */
-    b.tube([[[0, 1.784, -.008], .088, .104, H], [[0, 1.804, -.004], .094, .112, H], [[0, 1.826, .006], .102, .124, H], [[0, 1.848, .010], .098, .122, H], [[0, 1.864, .006], .080, .102, H], [[0, 1.874, -.002], .048, .064, H], [[0, 1.878, -.004], .014, .020, H]], crowd ? 10 : 24, (i, a) => i === 0 ? shade(c, .76) : Math.floor(a / 6.2832 * 8) % 2 ? c : d, true, { uvU: 2.5, uvV: 1.5 });
-    b.grid(2, 14, (i, a) => { const k = [0, .62, 1][i]; return [sin(a) * (.084 + .008 * k), 1.792 - .014 * k - .015 * k * (1 - cos(a)), .004 + cos(a) * (.098 + .052 * k)]; }, () => H, () => shade(c, .74), { a0: -1.02, a1: 1.02 });
-    b.grid(2, 14, (i, a) => { const k = [0, .62, 1][i]; return [sin(a) * (.084 + .008 * k), 1.788 - .014 * k - .015 * k * (1 - cos(a)), .004 + cos(a) * (.098 + .052 * k)]; }, () => H, () => shade(c, .48), { a0: -1.02, a1: 1.02, back: 1 });
+    short(1.796); b.mat = M_CLOTH; const c = L.capc || (L.old ? "#635a4e" : "#55504a");
+    /* Tailored Portuguese tweed flat cap (boina): sleek forward-draped crown, curved sewn brim & top covered button */
+    b.tube([
+      [[0, 1.786, -.008], .088, .104, H],
+      [[0, 1.805, -.002], .095, .114, H],
+      [[0, 1.825, .009], .101, .125, H],
+      [[0, 1.845, .014], .096, .123, H],
+      [[0, 1.860, .007], .078, .102, H],
+      [[0, 1.870, -.002], .046, .064, H],
+      [[0, 1.874, -.006], .012, .018, H]
+    ], crowd ? 10 : 28, (i, a) => i === 0 ? shade(c, .76) : shade(c, .93 + .06 * sin(a * 16 + i * .9)), true, { soft: 1, uvU: 2.8, uvV: 1.6 });
+    if (!crowd) b.ball(.0095, shade(c, .78), 0, 1.876, -.006, 2, 1, .45, 1, 0, 0, 0, 8); /* top cap button */
+    /* Naturally arched tweed visor tucked smoothly into the crown front */
+    b.grid(3, 16, (i, a) => {
+      const k = [0, .35, .72, 1][i], arch = cos(a * 1.15);
+      return [sin(a) * (.084 + .009 * k), 1.796 - .011 * k - .014 * k * (1 - arch) + .003 * sin(k * 3.1416), .006 + cos(a) * (.096 + .052 * k)];
+    }, () => H, (i) => shade(c, lerp(.80, .68, i / 3)), { soft: 1, a0: -1.04, a1: 1.04 });
+    b.grid(3, 16, (i, a) => {
+      const k = [0, .35, .72, 1][i], arch = cos(a * 1.15);
+      return [sin(a) * (.084 + .009 * k), 1.791 - .011 * k - .014 * k * (1 - arch) + .003 * sin(k * 3.1416), .006 + cos(a) * (.096 + .052 * k)];
+    }, () => H, () => shade(c, .44), { a0: -1.04, a1: 1.04, back: 1 });
   } else if (hat === "straw") {
     short(1.796); const s1 = "#e2c993", s2 = "#d4b77d", N = crowd ? 12 : 28;
     const wob = (a, k) => 1 + k * (.028 * sin(a * 2 + .6) + .016 * sin(a * 5 + 1)), RIM = [.096, .126, .162, .196, .220];
@@ -1364,14 +1400,17 @@ export function pose(o, p, k = 1) {
 
 /* ---- poses ---- */
 export function stand(t, o, look = 1) {
-  const p = P0.slice(), i = o.userData.ph, w = sin(t * .42 + i) * .7 + sin(t * .21 + i * 1.7) * .3, br = sin(t * 1.65 + i);
+  const p = P0.slice(), i = o.userData.ph, side = (i % 2) > 1 ? 1 : -1;
+  const w = sin(t * .38 + i) * .68 + sin(t * .19 + i * 1.7) * .32, br = sin(t * 1.55 + i);
   const ax = o.userData.fem ? .184 : .212;
-  p[0] = .012 + w * .018; p[1] = .934 + br * .004; p[4] = .014 + w * .018; p[5] = -.04 + w * .03;
-  p[6] = .024 + br * .010 + (o.userData.old ? .12 : 0); p[7] = .03 - w * .025;
-  p[9] = look * .52 * smooth(sin(t * .31 + i * 2) * 1.5) - look * .24; p[8] = .04 * sin(t * .47 + i);
-  /* Natural relaxed arm hang with gentle elbow softness (wrists slightly forward of hips, never stiff tin-soldier arms!) */
-  p[10] = -ax + p[0] * .6; p[13] = ax + p[0] * .6; p[11] = .892 + br * .006; p[14] = .896 + br * .006; p[12] = .068 - w * .012; p[15] = .074 + w * .012;
-  p[16] = -.098; p[18] = .032; p[20] = .098; p[22] = -.032; p[24] = .16; return p;
+  /* Natural contrapposto weight shift (varies subtly per villager so crowds never stand like clones!) */
+  p[0] = side * .014 + w * .018; p[1] = .934 + br * .0045; p[4] = side * .016 + w * .018; p[5] = -side * .045 + w * .03;
+  p[6] = .022 + br * .012 + (o.userData.old ? .12 : 0); p[7] = side * .032 - w * .025;
+  p[9] = look * .54 * smooth(sin(t * .29 + i * 2) * 1.5) - look * .24; p[8] = .042 * sin(t * .45 + i) - .008 * br;
+  /* Relaxed arm hang with breathing shoulder rise and gentle elbow curve */
+  p[10] = -ax + p[0] * .62; p[13] = ax + p[0] * .62; p[11] = .892 + br * .007; p[14] = .896 + br * .007;
+  p[12] = .066 - w * .012; p[15] = .074 + w * .012;
+  p[16] = -.098; p[18] = side * .030; p[20] = .098; p[22] = -side * .030; p[24] = .16; return p;
 }
 export function jump(o, vy = 0) {
   const p = P0.slice(), up = clamp(vy / 5.5, -1, 1), rise = smooth((up + .2) / 1.2);
@@ -1402,7 +1441,9 @@ export function walk(o, v = 2, grade = o.userData.grade || 0) {
   for (const s of [0, 1]) { const a = (f + s * .5) % 1, i = 16 + s * 4, [z, y, r] = a < D ? planted(a / D, S, front, strike, off, run) : swung((a - D) / (1 - D), D, S, front, strike, off, run, fast); p[i] = (s ? 1 : -1) * lerp(.082, .058, run); p[i + 2] = z * (0.2 + 0.8 * calm); p[i + 1] = lerp(.095, y + grade * z, 0.25 + 0.75 * calm); p[i + 3] = r * calm - Math.atan(grade) * (a < D ? 1 : .5); sides.push([a, p[i + 2], p[i + 1]]); }
   const mid = D * .5; p[1] = lerp(lerp(.928, .916, calm) + lerp(.004, .022, calm) * W(2, mid + .005), lerp(.908, .898, fast) - lerp(.032, .042, fast) * W(2, mid + .01), run) - old * .012;
   p[0] = -lerp(.024 * calm, .014, run) * W(1, mid); p[4] = lerp(.045 * calm, .042, run) * W(1, mid - .06); p[5] = lerp(.11 * calm, .18, run) * W(1, .02); p[7] = -p[5] - lerp(.11 * calm, .22, run) * W(1, .04);
-  p[3] = lerp(.02 + .025 * calm, lerp(.11, .21, fast), run) + clamp(grade, -.5, .5) * .22; p[6] = .025 + .014 * W(2, .06) + run * .035 + old * .15; p[2] = 0; p[8] = -(p[3] + p[6]) * .42 - .008 * W(2, .1); p[9] = -(p[5] + p[7] * .62);
+  p[3] = lerp(.02 + .025 * calm, lerp(.11, .21, fast), run) + clamp(grade, -.5, .5) * .22; p[6] = .025 + .016 * W(2, .06) + run * .035 + old * .15; p[2] = 0;
+  /* Vestibulo-ocular head stabilization: keeps gaze smoothly level while torso pitches & twists underneath */
+  p[8] = -(p[3] + p[6]) * .48 - .010 * W(2, .10); p[9] = -(p[5] + p[7] * .66);
   let roof = 9; for (const [a, z, y] of sides) if (a < D || a > .93) { const d = z - p[2]; roof = Math.min(roof, y + Math.sqrt(Math.max(.2, .705 - d * d))); } if (p[1] > roof - .010) { const e = p[1] - roof + .010; p[1] -= (e > .024 ? e - .012 : e * e / .048) * (1 - run * .78); }
   for (const s of [0, 1]) { const sg = s ? 1 : -1, ph = s ? 0 : .5, c = W(1, ph + .03), d = W(1, ph + .075), al = lerp(-.03 + .36 * calm * c, lerp(-.30, -.46, fast) + lerp(.58, .82, fast) * c, run), el = lerp(.18 + .22 * calm * (.5 + .5 * d), lerp(1.08, 1.40, fast) + .26 * d, run), h = shoulder(p, sg, u.fem), a2 = al + el, i = 10 + s * 3;
     /* Natural biomechanical arm arc: forward swing curves gently inward toward sternum instead of rigid piston plane! */
@@ -1481,10 +1522,13 @@ export function tip(o, k) {
   p[16] = -.14; p[18] = .18; p[20] = .14; p[22] = -.14; p[24] = .62; return { p, x, y, z, tilt: t * 2.05 };
 }
 export function talk(o, t, mine) {
-  const p = stand(t, o, 0), i = o.userData.ph, ax = o.userData.fem ? .194 : .222, say = o.userData.say || (mine ? .35 : .8), w = smooth(sin(t * .85 + i) * 1.4 + .15) * (.45 + .55 * say), g = sin(t * 4.2 + i) * .042 * w, g2 = cos(t * 2.9 + i) * .032 * w;
-  p[4] = .042; p[0] = .026; p[5] = -.08; p[7] = .09 + .04 * sin(t * 1.3 + i); p[6] += .02; p[8] = .055 * sin(t * 2.3 + i) - (mine ? .02 : 0); p[9] = .08 * sin(t * 1.05 + i);
-  p[13] = lerp(ax, ax - .02, w) + g2; p[14] = lerp(.90, 1.14, w) + g; p[15] = lerp(.06, .31, w) + g * .5;
-  p[10] = lerp(-ax, -ax + .03, w * .55) - g2 * .6; p[11] = lerp(.89, 1.05, w * .55) - g * .4; p[12] = lerp(.06, .22, w * .55); p[24] = .28; return p;
+  /* Expressive conversation: lively open-hand emphasis & nods while speaking, warm attentive tilt when listening */
+  const p = stand(t, o, 0), i = o.userData.ph, ax = o.userData.fem ? .194 : .222, speaking = o.userData.say > .1, say = o.userData.say || (mine ? .32 : .78);
+  const w = smooth(sin(t * .85 + i) * 1.4 + .15) * (.35 + .65 * say), g = sin(t * 4.2 + i) * .045 * w, g2 = cos(t * 2.9 + i) * .034 * w;
+  p[4] = .040; p[0] = .024; p[5] = -.07; p[7] = .08 + .05 * sin(t * 1.3 + i); p[6] += speaking ? .035 : .015;
+  p[8] = (speaking ? .068 * sin(t * 2.8 + i) : .028 * sin(t * 1.4 + i)) - (mine ? .02 : 0); p[9] = .085 * sin(t * 1.05 + i);
+  p[13] = lerp(ax, ax - .02, w) + g2; p[14] = lerp(.90, 1.15, w) + g; p[15] = lerp(.07, .32, w) + g * .5;
+  p[10] = lerp(-ax, -ax + .03, w * .58) - g2 * .6; p[11] = lerp(.89, 1.06, w * .58) - g * .4; p[12] = lerp(.07, .23, w * .58); p[24] = .28; return p;
 }
 export function scoop(o, t, f = (t * .8) % 1) {
   /* Grounded one-knee olive scoop: natural spine curl down to heap, sweeping inward two-hand lift, head tracks olives -> bucket! */
