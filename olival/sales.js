@@ -1,8 +1,8 @@
 /* Olival: the page where you see where the oil goes. By itself it runs alone: your people set the prices and share the bottles out (sim.js, autoSell).
    Whoever wants to decide presses "I decide" and gets a price and a slider for every place (Samuel, 24 and 25 December 2026:
    "I think having the sliders is gonna work", but "very simple"). The notebook, the board on the farm and the smartphone show the same page. */
-import { OUT, DAY, KEEP, SLIDERS } from "./sim.js?v=214";
-import { DEAL } from "./goods.js?v=214";
+import { OUT, DAY, KEEP, SLIDERS } from "./sim.js?v=215";
+import { DEAL } from "./goods.js?v=215";
 
 export const SELLS = { market: "Market stall", super: "Supermarket", city: "Specialty shop", health: "Pharmacy" };
 export const WHERE = { market: "On the village square", super: "By the river, before the bridge", city: "In the city, over the bridge", health: "In the city. Makes creams and capsules of your oil" };
@@ -25,7 +25,7 @@ export function sales({ S, eur, esc }) {
     const s = S.s, auto = !!s.set.auto, by = S.page.by || {}, miss = S.page.miss || {}, o = s.order, btn = (k, t, c = "", no) => `<button class="btn ${c}" data-a="sale:${k}" ${no ? "disabled" : ""}>${t}</button>`, range = k => `<label class="sl"><span>${k === "keep" ? "Kept back" : "Share of your oil"}<b data-share-v="${k}">${part(k)}</b></span><input type="range" data-share="${k}" min="0" max="100" step="5" value="${Math.round(S.shares()[k] * 100)}"></label>`;
     let h = "";
     if (o && !o.done) h += `<div class="sale order"><div class="sh"><b>${bottles(Math.ceil(o.n - .01))} for ${esc(o.name)}</b><em>${left(o)} left</em></div><p>${eur(o.price)} each${S.tip(o) > 1 ? ", a fifth more if they come soon" : ""}. ${esc(news())}</p>${o.send ? btn("send:0", "Do not send anybody", "quiet") : btn("send:1", "Send a driver", "", !["ready", "short"].includes(S.orderNews()[0]))}</div>`;
-    h += `<div class="seg two">${[[1, "My people decide"], [0, "I decide"]].map(([v, t]) => `<button data-a="sale:auto:${v}" class="${auto === !!v ? "on" : ""}" aria-pressed="${auto === !!v}">${t}</button>`).join("")}</div><p class="q">${auto ? "They set the prices and share out the bottles so that you earn the most." : "You set the price and the share of every place."}</p>`;
+    h += `<div class="seg two">${[[1, "My people decide"], [0, "I decide"]].map(([v, t]) => `<button data-a="sale:auto:${v}" class="${auto === !!v ? "on" : ""}" aria-pressed="${auto === !!v}">${t}</button>`).join("")}</div><p class="q">${auto ? "They set the prices and share out the bottles so that you earn the most." : "You set the price and the share of every place."}${S.known() > 1.1 ? ` Your oil has a name now: the shops want ${Math.round(S.known() * 100 - 100)}% more than at the beginning.` : ""}</p>`;
     for (const k of OUT) {
       const m = S.shelf(k), on = S.isOpen(k), met = k === "market" || (s.met || {})[k] || k === "health" && s.lab, where = `<small class="where">${WHERE[k]}<button data-a="find:place:${k}">Map</button></small>`;
       if (!on && !met) { const soon = k === "city" ? !s.st.sold : k === "health" && s.st.sold <= 400; h += `<div class="sale off"><div class="sh"><b>${SELLS[k]}</b>${soon ? `<em class="q">${k === "health" ? `after 400 bottles, ${Math.floor(s.st.sold)} so far` : "after your first sale"}</em>` : `<button class="btn buy" data-a="buy:${k}:1" ${s.money < DEAL[k] || k === "health" && !s.label ? "disabled" : ""}>Open for ${eur(DEAL[k], 0)}</button>`}</div>${where}${k === "health" && !s.label ? `<p class="bad">Only for oil without spray.</p>` : ""}</div>`; continue; }

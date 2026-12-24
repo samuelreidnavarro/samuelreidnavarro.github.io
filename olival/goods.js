@@ -2,9 +2,9 @@
    "scaling your business up should be pretty painless", "it's a 3D cookie clicker"). The Farm page of the notebook and of the phone shows it,
    Tia Albertina picks her advice from it. The shops, the tavern and the garage sell the same things face to face.
    Every line belongs to a step from the tree to the customer. gain: what it brings a day, wages and upkeep already taken off. */
-import { TER } from "./map.js?v=214";
-import { SAPLING, TERRACE, STALL, SHAKERS, GEAR, BOT, RIDE, PRESS, HOUSES, FOLK, JOBS, LAB, SHOP } from "./sim.js?v=214";
-import { flow, makes } from "./advice.js?v=214";
+import { TER } from "./map.js?v=215";
+import { SAPLING, TERRACE, STALL, SHAKERS, GEAR, BOT, RIDE, PRESS, HOUSES, FOLK, JOBS, LAB, SHOP } from "./sim.js?v=215";
+import { flow, makes, income } from "./advice.js?v=215";
 
 const here = w => w.name !== "You", SHED = 550, STABLE = 320;
 /* what the first contract with a shop costs. Whoever brings the first bottles there in person gets it for nothing */
@@ -48,8 +48,11 @@ export function goods(S) {
   if (!s.house.shop && st >= 2) add("shop", "sell", HOUSES.shop.name, 0, HOUSES.shop.price, { shop: 1 }, HOUSES.shop.keep * e, "Buy the corner shop on the square. It has its own shopkeeper and draws more people.");
   return l;
 }
-/* the best thing to buy now: the one that pays for itself soonest. What is out of reach for a long time is left out */
-export function best(S, l = goods(S)) { const v = q => q.gain > .5 && !q.no && q.price !== null ? (q.price + (q.also || 0) + 12) / q.gain : 1e9, q = l.slice().sort((a, b) => v(a) - v(b))[0]; return q && v(q) < 1e9 ? q : null; }
+/* the best thing to buy now: the one that pays for itself soonest. A better shaker for your own hands comes first as soon as it costs less than
+   the farm makes in a day: hitting faster is the fun, and no sum of bottles says that */
+export function best(S, l = goods(S)) {
+  const h = l.find(q => q.id === "shaker" && q.kind > S.shaker(0)); if (h && S.s.mine.beat && h.price < 24 * income(S)) return h;
+  const v = q => q.gain > .5 && !q.no && q.price !== null ? (q.price + (q.also || 0) + 12) / q.gain : 1e9, q = l.slice().sort((a, b) => v(a) - v(b))[0]; return q && v(q) < 1e9 ? q : null; }
 
 /* buys it, and does everything that belongs to it: the ground is cleared, the new person starts at once in the right job.
    Returns "" when it worked, otherwise why not */

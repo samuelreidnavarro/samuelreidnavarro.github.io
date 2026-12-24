@@ -1,13 +1,29 @@
 /* Olival: the Farm page, the first page of the notebook and of the smartphone. What you earn an hour, the steps from the tree to the customer,
    and under every step what makes it bigger, to buy with one press from wherever you are (Samuel, 25 December 2026: "a 3D cookie clicker").
    What can be bought and what it brings stands in goods.js, how the farm runs in advice.js. */
-import { flow, waiting, why, income } from "./advice.js?v=214";
-import { goods, best } from "./goods.js?v=214";
-import { SHAKERS, FOLK } from "./sim.js?v=214";
+import { flow, waiting, why, income } from "./advice.js?v=215";
+import { goods, best } from "./goods.js?v=215";
+import { SHAKERS, FOLK } from "./sim.js?v=215";
 
 /* money an hour: small sums with ten cents, so that every new tree shows */
 export const hourly = x => `${x < -.05 ? "−" : "+"}€${Math.abs(x) < 9.95 ? Math.abs(x).toFixed(1) : Math.round(Math.abs(x)).toLocaleString("en")}`;
 const NOTE = { sensors: "All trees ripen an eighth faster", nets: "Your pickers finish a tree sooner", robot: "Shakes trees from five to eleven at night", drone: "Flies full buckets to the crates", coop: "Takes all you bring, keeps 28% of the oil", press: "Never full, and you keep all the oil", shop: "More people come to the square" };
+/* after buying: the income runs up to its new value with what was added beside it, and the row that was bought lights up. The pages are written anew
+   all the time, so it looks up its places in every frame instead of holding on to them */
+let run = 0;
+export function cheer(id, from, to) {
+  const t0 = performance.now(), me = ++run, gain = to - from;
+  const frame = () => {
+    const t = performance.now() - t0, k = Math.min(1, t / 700), over = t > 1700; if (me !== run) return;
+    for (const p of document.querySelectorAll(".inc")) {
+      const b = p.querySelector("b"), old = p.querySelector("em"); b.textContent = hourly(from + gain * (1 - (1 - k) ** 3)); p.classList.toggle("bad", from + gain * k < 0);
+      if (over) { if (old) old.remove(); } else if (!old && Math.abs(gain) >= .05) { const e = document.createElement("em"); e.textContent = hourly(gain); e.style.animationDelay = `-${t.toFixed(0)}ms`; b.after(e); }
+    }
+    for (const b of document.querySelectorAll(`[data-a^="buy:${id}:"]`)) { const r = b.closest(".buyrow"); if (over) r.classList.remove("got"); else if (!r.classList.contains("got")) { r.style.setProperty("--at", `-${t.toFixed(0)}ms`); r.classList.add("got"); } }
+    if (!over) requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+}
 export function farm({ S, eur, esc }) {
   const n0 = x => x < .6 ? "0" : String(Math.max(1, Math.round(x)));
   /* one thing to buy: how many you have, what it is, what it brings, and the button with the price */

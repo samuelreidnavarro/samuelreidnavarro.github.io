@@ -1,6 +1,6 @@
 /* Olival: the farm itself, with nothing drawn. Every tree, picker, donkey and litre is followed one by one. */
-import { FOLK, PEOPLE, SPOTS, HOURS, AROUND, TOWN, ONLINE, WEB, YOUTH, newYouth, inTown } from "./folk.js?v=214";
-import { height, bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along, pad, MOVE, LAND, broad, keep } from "./map.js?v=214";
+import { FOLK, PEOPLE, SPOTS, HOURS, AROUND, TOWN, ONLINE, WEB, YOUTH, newYouth, inTown } from "./folk.js?v=215";
+import { height, bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along, pad, MOVE, LAND, broad, keep } from "./map.js?v=215";
 
 export const DAY = 1280;               /* seconds in a day at normal speed. Twice as long since 24 December 2026 (Samuel: "I found the days to be too short"), load() doubles the times of older farms */
 export const KG = 36, CYCLE = 2, GROWN = 1, CARE = 1.5;  /* a grown tree carries 36 kg, ripe after two days; a sapling needs one day to grow up. Until 25 December 2026 it was 3.5 and 3: far too slow, the hitting is the fun. A tree you picked yourself grows back CARE times as fast, until somebody else picks it: so it always pays to hit one */
@@ -591,11 +591,13 @@ export class Sim {
   /* what people there find normal for oil like yours. Haggling raises it for good */
   usual(o, q) { const m = this.shelf(o); if (q === undefined) q = m.stock >= 1 ? m.q : this.s.press[this.s.set.press].q; return BASE[o] * (1 + (this.s.deal[o] || 0)) * (o !== "market" && this.office() ? 1.08 : 1) * this.mult(q); }
   busy(o) { return this.s.story && this.s.story.on ? 1 : BUSY[(this.day * 5 + OUT.indexOf(o) * 3) % 7]; }
+  /* the shops order more the more people have tasted your oil: a fifth more after 2,500 bottles, half as much again after 9,000. So a full hill still earns more every day */
+  known() { return 1 + .25 * Math.log2(1 + this.s.st.sold / 3000); }
   /* how many bottles a day the customers there want at this price */
-  demand(o, p = this.price(o)) { if (o === "health" && !this.s.label) return 0; return this.busy(o) * (o === "market" ? this.visitors() * this.odds(p) * 1.3 : SHOP[o] * clamp(1 + 2.5 * (1 - p / this.usual(o)), 0, 1.6)); }
+  demand(o, p = this.price(o)) { if (o === "health" && !this.s.label) return 0; return this.busy(o) * (o === "market" ? this.visitors() * this.odds(p) * 1.3 : SHOP[o] * this.known() * clamp(1 + 2.5 * (1 - p / this.usual(o)), 0, 1.6)); }
   /* the same on an ordinary day, and with what you might add: more stalls, more sellers */
   wanted(o, p, m = {}) {
-    const s = this.s; if (o !== "market") return o === "health" && !s.label ? 0 : SHOP[o] * clamp(1 + 2.5 * (1 - p / this.usual(o)), 0, 1.6);
+    const s = this.s; if (o !== "market") return o === "health" && !s.label ? 0 : SHOP[o] * this.known() * clamp(1 + 2.5 * (1 - p / this.usual(o)), 0, 1.6);
     const n = Math.min(4, s.market.stalls + (m.stall || 0)), at = s.workers.filter(w => w.name !== "You" && (this.first(w) === "sell" || w.also === "sell")).length + (m.sell || 0), shop = s.house.shop || m.shop; return (36 * [1, 1.65, 2.15, 2.5][n - 1] + (shop ? 14 : 0)) * (shop ? 1 : Math.min(1, at / n)) * this.odds(p) * 1.3;
   }
   /* who would do this job best of all the people who look for work, for the least money. A drunkard only when nobody else is there */

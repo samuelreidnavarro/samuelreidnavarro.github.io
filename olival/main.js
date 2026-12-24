@@ -1,30 +1,30 @@
 /* Olival: the clock, the fingers and the panels. The farm is in sim.js, the picture in world.js. */
-import { World } from "./world.js?v=214"; import { seedOf } from "./grove.js?v=214";
-import { TER, PLACE, STOP, VIL, level, slot, height, riverAt, inCity, inWest, along, onRoad, LANE, LAND, newLand } from "./map.js?v=214";
-import { U } from "./bigtree.js?v=214";
-import * as M from "./people.js?v=214";
-import { donkey } from "./donkey.js?v=214";
-import * as D from "./models.js?v=214";
-import * as T from "./three.full.js?v=214";
-import { walker, moodWord } from "./walk.js?v=214";
-import { chart, NAMES } from "./chart.js?v=214";
-import { music } from "./music.js?v=214";
-import { by, both, kb, legend } from "./input.js?v=214";
-import { pad } from "./pad.js?v=214";
-import { padset, setting } from "./padset.js?v=214";
-import { phone } from "./phone.js?v=214";
-import { report } from "./report.js?v=214";
-import { sky } from "./sky.js?v=214";
-import { selling } from "./games.js?v=214";
-import { pressing } from "./lagar.js?v=214";
-import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, SHAKERS, STAMINA, BOT, OUT } from "./sim.js?v=214";
+import { World } from "./world.js?v=215"; import { seedOf } from "./grove.js?v=215";
+import { TER, PLACE, STOP, VIL, level, slot, height, riverAt, inCity, inWest, along, onRoad, LANE, LAND, newLand } from "./map.js?v=215";
+import { U } from "./bigtree.js?v=215";
+import * as M from "./people.js?v=215";
+import { donkey } from "./donkey.js?v=215";
+import * as D from "./models.js?v=215";
+import * as T from "./three.full.js?v=215";
+import { walker, moodWord } from "./walk.js?v=215";
+import { chart, NAMES } from "./chart.js?v=215";
+import { music } from "./music.js?v=215";
+import { by, both, kb, legend } from "./input.js?v=215";
+import { pad } from "./pad.js?v=215";
+import { padset, setting } from "./padset.js?v=215";
+import { phone } from "./phone.js?v=215";
+import { report } from "./report.js?v=215";
+import { sky } from "./sky.js?v=215";
+import { selling } from "./games.js?v=215";
+import { pressing } from "./lagar.js?v=215";
+import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, SHAKERS, STAMINA, BOT, OUT } from "./sim.js?v=215";
 
-import { flow, advice, income, kilos, STAGES, total } from "./advice.js?v=214";
-import { farm, hourly } from "./farm.js?v=214"; import { buy } from "./goods.js?v=214"; import { sales, SELLS } from "./sales.js?v=214";
+import { flow, advice, income, kilos, STAGES, total } from "./advice.js?v=215";
+import { farm, hourly, cheer } from "./farm.js?v=215"; import { buy } from "./goods.js?v=215"; import { sales, SELLS } from "./sales.js?v=215";
 
-import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=214";
+import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=215";
 
-import * as cloud from "./cloud.js?v=214";
+import * as cloud from "./cloud.js?v=215";
 /* two farms: the free one, and the story of João Ribeiro */ const FARM = slotNow();
 const $ = id => document.getElementById(id), KEY = holdOf(FARM), eur = (x, d) => { const a = Math.abs(x), n = d === undefined ? (a < 100 ? 2 : 0) : d; return (x < 0 ? "−" : "") + "€" + a.toLocaleString("en", { minimumFractionDigits: n, maximumFractionDigits: n }); }, kg = x => Math.round(x) + " kg", li = x => (x < 10 ? x.toFixed(1) : Math.round(x)) + " L", pc = x => Math.round(x * 100) + "%", esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
 await cloud.begin(); /* with a code the farm may come from another device */
@@ -160,7 +160,7 @@ let way = null, find = null; const mark = p => { way = p; find = null; };
 let sure = 0, sureV = ""; function done(ok, s = "buy") { play(ok ? s : "no"); W.dirty = true; W.beat = 0; ui(true); return ok; }
 const ACT = {
   /* buying on the Farm page: what comes stands there at once, and whoever is hired walks over from the village */
-  buy: (id, n) => { const was = S.s.workers.length, e = buy(S, id, +n || 1); if (e) say(e); done(!e, id === "tree" ? "up" : "buy"); if (e) return; const w = S.s.workers.length > was && S.s.workers[S.s.workers.length - 1]; if (w) say(`${w.name} starts now: ${JOBS[w.job].name.toLowerCase()}.`); if (id === "terrace" || id === "press") { W.paint(); map.shoot(); } calm(); drawn.sheet = ""; ui(true); },
+  buy: (id, n) => { const was = S.s.workers.length, inc = income(S), old = { ...S.s.trees }, e = buy(S, id, +n || 1); if (e) say(e); done(!e, id === "tree" ? "up" : "buy"); if (e) return; const w = S.s.workers.length > was && S.s.workers[S.s.workers.length - 1]; if (w) say(`${w.name} starts now: ${JOBS[w.job].name.toLowerCase()}.`); if (id === "terrace" || id === "press") { W.paint(); map.shoot(); } calm(); drawn.sheet = ""; ui(true); for (const i in S.s.trees) if (!old[i]) W.shake[i] = 1; cheer(id, inc, income(S)); },
   sale: (k, o) => { const ok = shops.act(k, o); play(ok ? "up" : "no"); calm(); drawn.sheet = ""; ui(true); },
   /* the land is worked out when the page opens, so moving means: note the new valley, save, and open the page again */
   valley: k => { if (story && story.on || join) return; if (sureV !== k || Date.now() - sure > 4000) { sure = Date.now(); sureV = k; say("Press it once more to move. Everybody starts again from home."); return; } save(); S.moveTo(k === "new" ? newLand() : 0); gone = true; try { localStorage.setItem(KEY, S.save()); } catch (e) { /* no room */ } location.reload(); },

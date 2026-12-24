@@ -196,6 +196,9 @@ On localhost `?land=N` opens valley N; with `#still` and no number it is the fir
 - `S.goal()`: tasks with a fourth entry are done on the Farm page, and a press on the task opens it.
 - Whoever leaves is replaced in the same job (`follow()`). Avô António carries when there is nothing to drive.
 - Balance is measured with `economy/grow.mjs seed new kgAMinute days`: a player who hits trees and buys the best thing at once. Aim: about 15 purchases in the first quarter of an hour, income doubling about every hour of play, no step that stops everything for more than half an hour. A tree is ripe after 2 days, grown after 1.
+- A tree the player picked grows back `CARE` times as fast until a worker picks it (`t.care`), and `kilos(S, kg)` says what olives in the hand are worth in euros: hitting by hand always pays. `best()` names a better shaker as soon as it costs less than a day's income.
+- `S.known()`: the shops want more with every bottle ever sold, so that a full hill (120 trees, after about five hours) still grows its income. The stall does not, because its customers are people you see.
+- After a purchase `cheer()` in `farm.js` runs the income up to its new value and lights up the row. It finds its places anew in every frame, because the pages are redrawn all the time.
 - `need()` ranks vehicles by load times speed. Before, a lone driver only ever took the donkey.
 
 ## Selling (Samuel, 24 December 2026: "please COMPLETELY revamp the selling mechanics", "more fun and clear")
