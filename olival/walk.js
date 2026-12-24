@@ -1,19 +1,19 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.full.js?v=162";
-import * as M from "./people.js?v=162";
-import * as D from "./models.js?v=162";
-import { keepers } from "./npc.js?v=162";
-import { tapper } from "./tap.js?v=162";
-import { by, both, kb, legend } from "./input.js?v=162";
-import { pad as GP } from "./pad.js?v=162";
-import { hints } from "./hints.js?v=162";
-import { menus } from "./menu.js?v=162";
-import { carried } from "./carry.js?v=162";
-import { pair } from "./harvest/fingers.js?h=29";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, wallAt, wallFoot } from "./map.js?v=162";
-import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=162";
-import { WEB } from "./folk.js?v=162";
+import * as T from "./three.full.js?v=163";
+import * as M from "./people.js?v=163";
+import * as D from "./models.js?v=163";
+import { keepers } from "./npc.js?v=163";
+import { tapper } from "./tap.js?v=163";
+import { by, both, kb, legend } from "./input.js?v=163";
+import { pad as GP } from "./pad.js?v=163";
+import { hints } from "./hints.js?v=163";
+import { menus } from "./menu.js?v=163";
+import { carried } from "./carry.js?v=163";
+import { pair } from "./harvest/fingers.js?h=30";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, wallAt, wallFoot } from "./map.js?v=163";
+import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=163";
+import { WEB } from "./folk.js?v=163";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -47,7 +47,7 @@ export const moodWord = m => m > .85 ? "very happy" : m > .62 ? "content" : m > 
 
 export function walker(c) {
   const { S, W, $, say, play, begin, pickOut, face, doing, eur, esc, ACT } = c, V = new T.Vector3(), A = new T.Vector3(), B = new T.Vector3();
-  const me = { on: 0, first: false, x: 0, z: 0, y: 0, vy: 0, a: 0, yaw: 0, pitch: .2, v: 0, d: 6.2, ride: 0, busy: null, paused: false, room: "", still: 9 }; let body = null, talk = null, near = null, more = null, nearAt = 0, shown = "", stick = null, stickId = null, looking = null, locked = false;
+  const me = { on: 0, first: false, x: 0, z: 0, y: 0, vy: 0, a: 0, yaw: 0, pitch: .2, v: 0, d: 6.2, ride: 0, busy: null, paused: false, room: "", still: 9 }; let body = null, talk = null, near = null, more = null, nearAt = 0, nearGone = 0, shown = "", stick = null, stickId = null, looking = null, locked = false;
   const you = () => S.s.workers.find(w => w.name === "You"), hands = () => S.s.hands || null, box = () => S.s.box || null, count = () => { const l = hands(); return l ? Math.min(4, Math.ceil(l.kg / 10 - .02)) : box() ? 1 : 0; }, the = r => r.kind === "donkey" || !/^The /.test(r.name) ? r.name : "the" + r.name.slice(3), ridden = () => me.ride ? S.s.rides.find(r => r.id === me.ride) : null;
   const key = {}, pedal = { gas: 0, brake: 0, left: 0, right: 0 }, handsOff = [];
   const K = keepers({ S, W, ACT, eur, say, hands, the, CRATES, sound: play, bye: () => bye(), empty: () => { S.s.hands = null; }, box, crate: from => { bye(); crate(from); }, rest: c.rest, see: o => pickOut(o), begin: (k, x) => { bye(); play_(k, x); }, take: r => lift(() => { const l = hands(), x = Math.min(10, r.load, 40 - (l ? l.kg : 0)); r.load -= x; S.s.hands = { kg: x + (l ? l.kg : 0), r: r.ripe }; }), shift: (a, b) => { bye(); shift(a, b); } });
@@ -423,11 +423,13 @@ export function walker(c) {
 
   /* ---- buttons, keys and fingers ---- */
   function ui() {
-    if (!me.on || me.paused) return; const l = hands(), r = ridden(), quiet = talk || me.busy, txt = quiet ? "" : near ? near.txt : "", two = quiet ? "" : more ? more.txt : "", h = [way(), txt, two, l ? Math.round(l.kg) : box() ? -1 : 0, talk ? 1 : 0, me.told, me.ride, me.tap, by.touch, by.pad, GP.style].join("|"); if (h === shown) return; shown = h;
+    if (!me.on || me.paused) return; /* while your hands are busy for a moment the buttons stay where they are, only paler (Samuel, 24 Dec: buttons disappear) */ const wait = !!me.busy && !talk && me.busy.k !== "sleep" && !!$("wdo").firstChild; $("wdo").classList.toggle("wait", wait); if (wait) return; const l = hands(), r = ridden(), quiet = talk || me.busy, txt = quiet ? "" : near ? near.txt : "", two = quiet ? "" : more ? more.txt : "", h = [way(), txt, two, l ? Math.round(l.kg) : box() ? -1 : 0, talk ? 1 : 0, me.told, me.ride, me.tap, by.touch, by.pad, GP.style].join("|"); if (h === shown) return; shown = h;
     document.body.classList.toggle("driving", !!r);
     $("vw").textContent = MODES[way()];
     const kHorn = by.pad ? GP.label("lb") : "H", kUse = by.pad ? GP.label("x") : "E", kMore = by.pad ? GP.label("y") : "F", kDown = by.pad ? GP.label("b") : "Q";
-    $("wdo").innerHTML = `${me.ride && !quiet ? `<button class="btn quiet" data-w="horn">${kb(kHorn)}${ridden() && ridden().kind === "donkey" ? "Hee-haw" : "Horn"}</button>` : ""}${txt ? `<button class="btn" data-w="use">${kb(kUse)}${esc(txt)}</button>` : ""}${two ? `<button class="btn quiet" data-w="more">${kb(kMore)}${esc(two)}</button>` : ""}${(l || box()) && !quiet ? `<button class="btn quiet" data-w="down">${kb(kDown)}Put down ${!l ? "the bottles" : count() === 1 ? "the bucket" : count() + " buckets"}</button>` : ""}`; $("whelp").hidden = !!talk;
+    const list = [me.ride && !quiet && ["horn", kb(kHorn) + (ridden() && ridden().kind === "donkey" ? "Hee-haw" : "Horn")], txt && ["use", kb(kUse) + esc(txt)], two && ["more", kb(kMore) + esc(two)], (l || box()) && !quiet && ["down", `${kb(kDown)}Put down ${!l ? "the bottles" : count() === 1 ? "the bucket" : count() + " buckets"}`]].filter(Boolean);
+    /* a button that stays is the same button: a finger on it is never lost because a number in it changed */
+    const D = $("wdo"); for (const b of [...D.children]) if (!list.some(q => q[0] === b.dataset.w)) b.remove(); list.forEach(([w, t], i) => { let b = D.querySelector(`[data-w="${w}"]`); if (!b) { b = document.createElement("button"); b.className = w === "use" ? "btn" : "btn quiet"; b.dataset.w = w; } if (D.children[i] !== b) D.insertBefore(b, D.children[i] || null); if (b.said !== t) { b.said = t; b.innerHTML = t; } }); $("whelp").hidden = !!talk;
     $("whelp").innerHTML = legend(by.pad
       ? (r ? [[GP.label("rt"), r.kind === "donkey" ? "go" : "gas"], [GP.label("lt"), "brake"], [GP.label("ls"), "steer"], [GP.label("a"), "handbrake"], [GP.label("rb"), "view"]]
         : me.tap ? [[GP.label("ls"), "walk"], [GP.label("rt"), "run"], [GP.label("rs"), "turn & tilt"], [`${GP.label("lt")} ${GP.label("lb")}`, "zoom"], [GP.label("rb"), "view"]]
@@ -514,7 +516,7 @@ export function walker(c) {
       if (me.tap && !talk && (key.z || key.x)) { lean(tilt + ((key.x ? 1 : 0) - (key.z ? 1 : 0)) * dt * .7); H_.did("tilt", dt * 2); }
       if (me.tap && !talk && (!me.ride || me.hold) && !me.busy) { const k = Math.min(1, dt * 4); me.yaw = angle(me.yaw + angle((me.turn || 0) - me.yaw) * k); me.pitch += (tilt - me.pitch) * k; } else if (me.tap && me.ride) me.pitch += (.26 - me.pitch) * Math.min(1, dt * 4);
       if (me.ride) drive(dt); else { me.ra = undefined; move(dt); me.room = inRoom(); }
-      const rd = ridden(); W.beam(rd ? rd.free.x : me.x, rd ? rd.free.z : me.z, me.a, rd && rd.kind !== "donkey" ? "car" : ""); show(dt); if (me.sky) return ui(); eye(); nearAt -= dt; if (nearAt < 0) { nearAt = .12; near = look(); W.keep = near && near.k === "tree" ? near.id : -1; ui(); }
+      const rd = ridden(); W.beam(rd ? rd.free.x : me.x, rd ? rd.free.z : me.z, me.a, rd && rd.kind !== "donkey" ? "car" : ""); show(dt); if (me.sky) return ui(); eye(); nearAt -= dt; if (nearAt < 0) { nearAt = .12; { const was = near, two = more; near = look(); /* at the edge of its reach a button does not flicker */ if (near) nearGone = 0; else if (was && !me.busy && !me.climb && (nearGone += .12) < .4) { near = was; more = two; } } W.keep = near && near.k === "tree" ? near.id : -1; ui(); }
     }
   };
   function zoom(f) { if (f > 0) H_.did("zoom", Math.abs(Math.log(f)) * 4); if (me.tap && (!me.ride || me.hold)) { me.td = clamp(far() * f, 11, 55); return; } me.d = clamp(me.d * f, 2.6, 16); }
