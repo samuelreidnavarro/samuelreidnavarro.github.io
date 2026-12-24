@@ -1,9 +1,9 @@
 /* Olival: every model, built from simple shapes with a colour on each. What it is made of (plaster, tiles, wood, stone, leaves) comes from real.js. */
-import * as T from "./three.full.js?v=175";
-import { hull as shell, tyre, chrome } from "./cars.js?v=175";
-import { TX, ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=175";
+import * as T from "./three.full.js?v=176";
+import { hull as shell, tyre, chrome } from "./cars.js?v=176";
+import { TX, ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=176";
 import { PR, PH, zincMat, pailShape, heapShape, bedShape } from "./harvest/tools.js?h=37"; import { oliveMat } from "./harvest/mats.js?h=37";
-import { h2, height, bend, TER, wallTop } from "./map.js?v=175";
+import { h2, height, bend, TER, wallTop } from "./map.js?v=176";
 
 /* ---- a surface for everything. The graphics card finds out from the place on the object, its colour and its slope what it is made of, and lays the pictures of real.js over it.
    kind 0: things (plaster, tiles, wood, metal, leaves), 1: the ground, 2: rock, 3: clothes and skin, 4: roads (asphalt of the yards), 5: bark, 6: the valley road and the farm track, 7: slabs of schist, 8: painted metal ---- */
@@ -43,7 +43,7 @@ vec3 surface(vec3 c){
     float old=smoothstep(.52,.74,s2(q*1.1)*.6+s2(q*4.7)*.4); clay=mix(clay,vec3(.155,.15,.115),old*.6); clay=mix(clay,vec3(.36,.35,.25),smoothstep(.72,.80,s2(q*7.)*.7+pl.a*.3)*.45);
     float lap=smoothstep(.0,.10,t), groove=up>.5?1.:.42; c=mix(vec3(.26,.125,.075)*(.85+.3*s2(q*.8)),clay*mix(1.,groove*mix(.5,1.,lap),1.),g*.92+.08); k=1.; rR=.88; rA=mix(1.,mix(.45,1.,smoothstep(-.5,.5,dome))*mix(.6,1.,lap),g);
     vec2 side=vec2(up>.5?e:-e*.7,0.)*.95*g; /* across the tiles, laid into the plane that is used here */ vec2 ax=fy?d:(fx?vec2(d.y,0.):vec2(d.x,0.)); rN=normalize(vec3(ax*side.x,1.)); }
-  else if(sat>.30&&s.r>s.b*1.3&&s.r<.75&&s.g<s.r*.93&&s.g>s.r*.5){ /* wood, the grain runs along the longer way */ if(!fy){ gQ=gQ.yx; gX=gX.yx; gY=gY.yx; } vec4 t=tx(tWood,.8); c*=t.rgb/vec3(.33,.265,.19)*1.05; rN=bump(tWoodN,.8,.9); if(!fy) rN.xy=rN.yx; rR=.78; k=1.; }
+  else if(sat>.30&&s.r>s.b*1.3&&s.r<.75&&s.g<s.r*.93&&s.g>s.r*.5){ /* wood, the grain runs along the longer way */ bool up=!fy&&(vLeaf.z>-.2||vLeaf.z<-.4); /* -.3: a board on its side */ if(up){ gQ=gQ.yx; gX=gX.yx; gY=gY.yx; } vec4 t=tx(tWood,.8); c*=t.rgb/vec3(.33,.265,.19)*1.05; rN=bump(tWoodN,.8,.9); if(up) rN.xy=rN.yx; rR=.78; k=1.; }
   else if(hi>.50&&w<4.){ /* lime plaster and dressed stone: brush marks, stains, places where it has come off */ vec4 t=tx(tPlaster,.33); float big=s2(q*.33+7.)*.6+s2(q*1.3)*.4; c*=t.rgb*2.*(.86+.26*big); c=mix(c,c*vec3(.72,.68,.60),smoothstep(.55,.8,s2(vec2(q.x*2.3,q.y*.35)+3.))*.35*step(a.y,.5)); rN=bump(tPlasterN,.33,.9); rR=.93; }
   else if(s.g>s.r*1.02&&s.g>s.b*1.12){ c*=.55+.9*s2(q*5.)*far(4.,w)+.25*(1.-far(4.,w)); rR=.8; }
   else { vec4 t=tx(tPlaster,.7); c*=mix(1.,t.r*2.,.45); rN=bump(tPlasterN,.7,.35); rR=.62; }
@@ -522,6 +522,14 @@ function trim(g, o) {
   if (o.exhaust) d.cyl(.028, .028, .22, 8, "#6a6762", o.exhaust, o.low || .24, o.b - .02, H);
   g.add(mesh(d, 0, true, paint), new T.Mesh(c.geo(), chrome), new T.Mesh(l.geo(), lamp), new T.Mesh(t.geo(), tail)); return g;
 }
+/* an open crate of boards, w wide, h high, d deep: a floor, two boards on each side with a finger of air between them, posts in the corners. Never fill it with a block that ends level with the rim: two faces in one plane fight over every pixel */
+export function boards(w, h, d, col = "#b98f55", x = 0, y = 0, z = 0, p = new Pile()) {
+  const at = p.p.length / 3, t = .011, dark = "#" + new T.Color(col).multiplyScalar(.62).getHexString(), gap = Math.min(.03, h * .08), b = (h - gap - .02) / 2; p.box(w - t * 4, .02, d - t * 4, dark, x, y + .02, z);
+  for (const lo of [.02, .02 + b + gap]) for (const s of [-1, 1]) { const m = y + lo + b / 2; p.box(w, b, t, col, x, m, z + s * (d - t) / 2).box(w - t * 4, b - .002, t, dark, x, m - .001, z + s * (d - t * 3) / 2).box(t, b, d - t * 2, col, x + s * (w - t) / 2, m, z).box(t, b - .002, d - t * 4, dark, x + s * (w - t * 3) / 2, m - .001, z); }
+  for (const i of [-1, 1]) for (const k of [-1, 1]) p.box(.04, h - .012, .04, dark, x + i * (w / 2 - t * 2 - .02), y + (h - .012) / 2, z + k * (d / 2 - t * 2 - .02)); if (!p.l) { p.l = []; p.n = []; } p.even(); for (let i = at * 3 + 2; i < p.l.length - 432; i += 3) p.l[i] = -.3; return p;
+}
+/* the same as a thing of its own, always of wood */
+export function chest(w, h, d, col) { const m = mesh(boards(w, h, d, col), 0, true, toon); m.customDepthMaterial = undefined; return m; }
 const heap = (w, d, h) => { const g = new T.Group(); g.add(bed(w * .97, d * .97, h * .75), mesh(new Pile().box(w, .05, d, "#1d1920", 0, -.03, 0), 0, false)); return g; };
 export function tractor() {
   const g = new T.Group(), r = "#c9382b", p = new Pile(); g.add(shell({ top: [[-.10, 1.50], [0, 1.54], [1.2, 1.48], [1.62, 1.40]], belt: [[-.10, 1.40], [1.62, 1.30]], half: [[-.10, .36], [1.62, .33]], roof: .30, sill: .98, col: r, round: .10, nose: .92, dip: .02, bulge: .01 }, paint));
@@ -542,7 +550,7 @@ export function bottleRack(slots, boxCoords, bw = .56, bd = .44) {
   const g = new T.Group(), im = new T.InstancedMesh(BOT, toon, slots.length), O = new T.Object3D();
   slots.forEach((q, i) => { O.position.set(q[0], q[1], q[2]); O.rotation.set(0, (i * 1.7) % 6.28, 0); O.scale.setScalar(q[3] || .82); O.updateMatrix(); im.setMatrixAt(i, O.matrix); });
   im.count = 0; im.castShadow = true; im.receiveShadow = true; im.instanceMatrix.needsUpdate = true; g.add(im);
-  const crates = boxCoords.map(([x, y, z, start]) => { const m = mesh(new Pile().box(bw, .24, bd, "#c49a5e", 0, .12, 0).box(bw - .06, .04, bd - .06, "#8a6638", 0, .22, 0), .018, true); m.position.set(x, y, z); m.visible = false; m.userData.start = start; g.add(m); return m; });
+  const crates = boxCoords.map(([x, y, z, start]) => { const m = chest(bw, .24, bd, "#c49a5e"); m.position.set(x, y, z); m.visible = false; m.userData.start = start; g.add(m); return m; });
   return { g, im, crates, max: slots.length, set(count, cap) { const exact = Math.max(0, Math.round(count || 0)), n = cap > slots.length ? (exact > 0 ? Math.max(1, Math.min(slots.length, Math.round(exact / cap * slots.length))) : 0) : Math.min(slots.length, exact); im.count = n; im.visible = n > 0; for (const c of crates) c.visible = n > c.userData.start; } };
 }
 function gridRack(cx, cz, bx, bz, cw, cd, y, zMid, bScale = .78) {
@@ -562,7 +570,7 @@ function gridRack(cx, cz, bx, bz, cw, cd, y, zMid, bScale = .78) {
 }
 /* a crate of twelve bottles to carry. set(n): how many are in it */
 export function twelve() { const r = gridRack(1, 1, 4, 3, .66, .5, 0, 0, .78); r.g.userData.set = n => r.set(n, 12); r.set(12, 12); return r.g; }
-const crate = (n) => { const g = new T.Group(); for (let i = 0; i < n; i++) { const p = new Pile().box(.52, .3, .4, "#c49a5e", 0, .15, 0); for (let k = 0; k < 6; k++) p.cyl(.06, .06, .34, 6, "#55702f", -.16 + (k % 3) * .16, .36, k < 3 ? -.09 : .09).cyl(.025, .03, .16, 5, "#e2c35a", -.16 + (k % 3) * .16, .6, k < 3 ? -.09 : .09); const m = mesh(p, .02); g.add(m); } return g; };
+const crate = (n) => { const g = new T.Group(); for (let i = 0; i < n; i++) { const p = boards(.52, .3, .4, "#c49a5e"); for (let k = 0; k < 6; k++) p.cyl(.06, .06, .34, 6, "#55702f", -.16 + (k % 3) * .16, .36, k < 3 ? -.09 : .09).cyl(.025, .03, .16, 5, "#e2c35a", -.16 + (k % 3) * .16, .6, k < 3 ? -.09 : .09); const m = mesh(p, .02); g.add(m); } return g; };
 export function ape(v = 0) {
   const g = new T.Group(), c = ["#5f9fb5", "#7fae7a", "#e0a63f"][v % 3], p = new Pile(); p.box(1.4, .1, 1.7, "#d8d2c2", 0, .72, -.45).box(.08, .34, 1.7, c, -.68, .92, -.45).box(.08, .34, 1.7, c, .68, .92, -.45).box(1.4, .34, .08, c, 0, .92, -1.28); g.add(mesh(p, .045));
   g.add(shell({ top: [[.40, 1.72], [.46, 1.80], [.62, 1.84], [.98, 1.80], [1.08, 1.74], [1.30, 1.20], [1.40, .92]], belt: [[.40, 1.24], [1.24, 1.20], [1.40, .90]], half: [[.40, .60], [.9, .60], [1.2, .53], [1.40, .40]], roof: .47, sill: .42, col: c, glass: [[.52, 1.10]], screen: [[1.10, 1.27]], gap: [.48, 1.16], round: .16, nose: .8, dip: .06 }, paint));

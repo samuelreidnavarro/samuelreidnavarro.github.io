@@ -1,20 +1,20 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.full.js?v=175";
-import * as M from "./people.js?v=175";
-import * as D from "./models.js?v=175";
-import { hold as holdReins } from "./donkey.js?v=175";
-import { keepers } from "./npc.js?v=175";
-import { tapper } from "./tap.js?v=175";
-import { by, both, kb, legend } from "./input.js?v=175";
-import { pad as GP } from "./pad.js?v=175";
-import { hints } from "./hints.js?v=175";
-import { menus } from "./menu.js?v=175";
-import { carried } from "./carry.js?v=175";
+import * as T from "./three.full.js?v=176";
+import * as M from "./people.js?v=176";
+import * as D from "./models.js?v=176";
+import { hold as holdReins } from "./donkey.js?v=176";
+import { keepers } from "./npc.js?v=176";
+import { tapper } from "./tap.js?v=176";
+import { by, both, kb, legend } from "./input.js?v=176";
+import { pad as GP } from "./pad.js?v=176";
+import { hints } from "./hints.js?v=176";
+import { menus } from "./menu.js?v=176";
+import { carried } from "./carry.js?v=176";
 import { pair } from "./harvest/fingers.js?h=37";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, wallAt, wallFoot } from "./map.js?v=175";
-import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=175";
-import { WEB } from "./folk.js?v=175";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, wallAt, wallFoot } from "./map.js?v=176";
+import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=176";
+import { WEB } from "./folk.js?v=176";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;

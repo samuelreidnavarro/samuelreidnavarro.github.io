@@ -1,16 +1,16 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.full.js?v=175";
-import * as D from "./models.js?v=175";
-import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=175";
-import * as M from "./people.js?v=175";
-import { donkey, trot, hold as holdRope } from "./donkey.js?v=175";
-import { Room, ROOMS } from "./rooms.js?v=175";
-import { lagarLight } from "./lagar.js?v=175";
-import { BigTree, N, U } from "./bigtree.js?v=175";
-import { LAMPS, HEADS, horizon } from "./real.js?v=175"; /* the light of the street lamps and the haze */
-import * as Q from "./props.js?v=175";
-import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=175";
-import { prepare, SKYV, SKYF, SKY, WIND, TX, LEAF, RINGS, inParts, leafDepth, lightsThrough } from "./real.js?v=175"; import { Grove, seedOf } from "./grove.js?v=175"; import { expo, U as HU, rockMat } from "./harvest/mats.js?h=37"; import { Crew } from "./harvest/crew.js?h=37"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=37"; import { stone as pebble, blade } from "./harvest/land.js?h=37"; import { rng } from "./harvest/util.js?h=37";
+import * as T from "./three.full.js?v=176";
+import * as D from "./models.js?v=176";
+import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=176";
+import * as M from "./people.js?v=176";
+import { donkey, trot, hold as holdRope } from "./donkey.js?v=176";
+import { Room, ROOMS } from "./rooms.js?v=176";
+import { lagarLight } from "./lagar.js?v=176";
+import { BigTree, N, U } from "./bigtree.js?v=176";
+import { LAMPS, HEADS, horizon } from "./real.js?v=176"; /* the light of the street lamps and the haze */
+import * as Q from "./props.js?v=176";
+import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=176";
+import { prepare, SKYV, SKYF, SKY, WIND, TX, LEAF, RINGS, inParts, leafDepth, lightsThrough } from "./real.js?v=176"; import { Grove, seedOf } from "./grove.js?v=176"; import { expo, U as HU, rockMat } from "./harvest/mats.js?h=37"; import { Crew } from "./harvest/crew.js?h=37"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=37"; import { stone as pebble, blade } from "./harvest/land.js?h=37"; import { rng } from "./harvest/util.js?h=37";
 const groundAt = height, PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = 600; /* olives drawn on a full tree: far away, and within the render distance */
 /* There are no settings for the picture (Samuel, 2026-12-23): it has every pixel of the screen and should run at 60 a second. Sun shadows everywhere */
@@ -146,13 +146,28 @@ export class World {
     /* no crack where the two lands meet: along the seam the heights are the same, and the outer land has a hem */
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const k = (j * nx + i) * 3; if (xs[i] >= X0 && xs[i] <= X1 && zs[j] >= Z0 && zs[j] <= Z1) pos[k + 1] = height(xs[i], zs[j]) - .05; }
     const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); g.setAttribute("uv", new T.Float32BufferAttribute(uv, 2)); g.setIndex(id); g.computeVertexNormals();
-    const m = new T.MeshStandardMaterial({ roughness: 1 }); m.onBeforeCompile = s => { s.uniforms.tB = TX.bush; s.uniforms.tBN = TX.bushN; s.uniforms.dice = D.DICE; s.vertexShader = "varying vec3 vP, vG;\n" + s.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vP=position; vG=normal;"); s.fragmentShader = "varying vec3 vP, vG; uniform sampler2D tB, tBN, dice; float s2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return textureLod(dice,(i+f+.5)/256.,0.).r; } vec3 hn;\n" + s.fragmentShader.replace("#include <color_fragment>", `
+    const m = new T.MeshStandardMaterial({ roughness: 1 }); m.onBeforeCompile = s => { s.uniforms.tB = TX.bush; s.uniforms.tBN = TX.bushN; s.uniforms.dice = D.DICE; s.uniforms.uSun = { value: this.sunDir }; s.vertexShader = "varying vec3 vP, vG;\n" + s.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vP=position; vG=normal;"); s.fragmentShader = "varying vec3 vP, vG; uniform sampler2D tB, tBN, dice; float s2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return textureLod(dice,(i+f+.5)/256.,0.).r; } vec3 hn; uniform vec3 uSun; float one(vec2 i){ return textureLod(dice,(floor(i)+.5)/256.,0.).r; }\n      /* one tree in every square of S metres, or none: which way its side looks (xy), its shadow (z) and whether it is here (w). A tree stands up, so it is looked for at two heights along the line of sight: eye = metres sideways for every metre above the slope */\n      vec4 trees(vec2 p,float S,float many,float R,vec2 sun,vec2 eye){ if(many<=.01) return vec4(0.); vec4 o=vec4(0.); for(int k=0;k<3;k++){ vec2 u=(k==0?p+sun*S*.5:p+eye*S*R*(k==1?.5:1.25))/S,i=floor(u); float r=one(i+3.),z=R*(.62+.38*one(i+19.)); if(one(i+41.)>many) continue; vec2 e=(fract(u)-.5-(vec2(r,one(i+71.))-.5)*(1.-2.*R)*.9)/z; float l=length(e); if(k==0) o.z=1.-smoothstep(.6,1.1,l); else { float h=1.-smoothstep(.72,1.02,l); if(h>=o.w){ o.xy=e*.55; o.w=h; } } } return o; }\n" + s.fragmentShader.replace("#include <color_fragment>", `
       vec2 p=vP.xz; float d=length(vViewPosition); vec4 a=texture2D(tB,p/23.), b=texture2D(tB,mat2(.8,.6,-.6,.8)*p/67.); float nr=1.-smoothstep(200.,900.,d), up=normalize(vG).y, m1=s2(p/170.)*.6+s2(p/57.)*.4, m2=s2(p/19.)*.6+s2(p/8.)*.4, m3=s2(p/330.+11.);
       /* dry grass and scrub, woods of oak and pine, bare rock where it is steep */
-      vec3 c=mix(vec3(.225,.185,.105),vec3(.125,.125,.060),smoothstep(.3,.7,m1*.6+m2*.4)); c*=mix(1.,.45+(a.g+b.g)*4.2,.35+.45*nr); float wd=smoothstep(.50,.56,m3*.55+m1*.30+m2*.22); vec3 tr=mix(vec3(.030,.042,.018),vec3(.070,.082,.032),smoothstep(.3,.75,s2(p/4.6)*.6+m2*.4));
-      /* old terraces of vines and olives on some of the slopes */ float t=smoothstep(.50,.58,s2(p/210.+7.)*.8+m2*.2)*smoothstep(.995,.97,up)*(1.-wd), wy=fwidth(vP.y/4.6), l=fract((vP.y+1.6*(s2(p/16.)-.5))/4.6); vec3 tc=mix(vec3(.24,.20,.115),vec3(.075,.085,.040),smoothstep(.42,.6,l)*smoothstep(1.,.86,l)); tc=mix(tc,vec3(.155,.14,.075),smoothstep(.12,.45,wy)); c=mix(c,tc,t*.8);
-      c=mix(c,tr,wd*.92); float ro=smoothstep(.80,.68,up+.12*(m2-.5)); c=mix(c,vec3(.20,.175,.14)*(.55+.9*s2(vec2(p.x+p.y,vP.y*3.)/9.)),ro*.85);
-      diffuseColor.rgb=c; hn=(texture2D(tBN,p/23.).xyz*2.-1.)*nr*.7; { vec2 e=vec2(.35,0.); float h0=s2(p/9.)*.7+s2(p/4.6)*.5*wd; hn.xy+=vec2(h0-s2(p/9.+e)*.7-s2(p/4.6+e)*.5*wd,h0-s2(p/9.+e.yx)*.7-s2(p/4.6+e.yx)*.5*wd)*(.35+1.1*wd)*(1.-smoothstep(150.,700.,d)); }`).replace("#include <normal_fragment_maps>", "normal=normalize(normal+(viewMatrix*vec4(hn.x,0.,hn.y,0.)).xyz*.6);"); }; m.customProgramCacheKey = () => "farland";
+      vec3 c=mix(vec3(.215,.180,.105),vec3(.120,.124,.058),smoothstep(.3,.7,m1*.6+m2*.4)); c*=mix(1.,.45+(a.g+b.g)*4.2,.35+.45*nr); float wd=smoothstep(.50,.56,m3*.55+m1*.30+m2*.22); vec2 bump=vec2(0.);
+      /* the slopes are cut up into fields: groves of olive trees, terraces of vines, fallow land. Walls and hedges run between them */
+      vec2 q=p+vec2(s2(p/38.),s2(p/38.+9.))*46., fi=floor(q/105.), ff=fract(q/105.), nb=vec2(0.); float f1=9., f2=9.; for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 g_=vec2(x,y), o=g_+vec2(one(fi+g_),one(fi+g_+31.))*.8+.1-ff; float l=dot(o,o); if(l<f1){ f2=f1; f1=l; nb=fi+g_; } else if(l<f2) f2=l; }
+      float kind=one(nb+57.), tint=one(nb+83.), w_=max(length(dFdx(p)),length(dFdy(p))), edge=sqrt(f2)-sqrt(f1), free=(1.-wd)*smoothstep(.70,.80,up), flat_=smoothstep(.992,.97,up);
+      vec3 straw=mix(vec3(.275,.225,.125),vec3(.165,.165,.075),tint)*(.75+.5*m2);
+      /* terraces: a pale wall in every one of them, its shadow above, rows of vines or grass on the step */
+      float st=mix(3.6,5.4,tint), hy=(vP.y+1.8*(s2(p/22.)-.5))/st, wy=fwidth(hy), l=fract(hy), fine=1.-smoothstep(.16,.45,wy); float wall=smoothstep(.0,.08,l)*(1.-smoothstep(.20,.28,l)), row=.5+.5*sin((l-.3)*6.283*3.)*(1.-smoothstep(.05,.16,wy));
+      vec3 vine=mix(vec3(.200,.095,.035),mix(vec3(.225,.155,.050),vec3(.110,.115,.045),step(.55,tint)),smoothstep(.2,.8,one(nb+11.)))*(.65+.7*s2(p/3.1)); vec3 step_=mix(straw*.9,vine,row*.8); step_=mix(step_,vec3(.255,.225,.170),wall*.75); step_*=1.-.45*smoothstep(.86,1.,l); vec3 vines=mix(mix(straw,vine,.45)*.92,step_,fine);
+      vec3 grove=mix(straw,mix(straw,vec3(.215,.19,.13),wall*.6)*(1.-.3*smoothstep(.88,1.,l)),fine*flat_);
+      float isV=step(kind,.36)*flat_, isO=step(.36,kind)*step(kind,.72); c=mix(c,vines,isV*free); c=mix(c,grove,isO*free); c=mix(c,straw*(.6+(a.g+b.g)*2.2),step(.86,kind)*free);
+      /* trees: olives in rows, single oaks and bushes anywhere, woods where they stand close. Every one has a lit side and lies in front of its shadow */
+      vec3 toE=normalize(cameraPosition-vP); vec2 eye=toE.xz/max(.16,dot(toE,normalize(vG))); mat2 M1=mat2(.8,.6,-.6,.8), M2=mat2(.6,-.8,.8,.6); vec2 sun=uSun.xz/max(.22,uSun.y)*.62; vec4 T1=trees(p,7.6,.93*isO*free,.33,sun,eye), T2=trees(p*M1,13.,(.16+.5*smoothstep(.10,.02,edge))*free+.9*smoothstep(.1,.6,wd),.36,sun*M1,eye*M1), T3=trees(p*M2+5.,8.3,.95*wd,.44,sun*M2,eye*M2);
+      float s7=1.-smoothstep(1.6,4.6,w_), s13=1.-smoothstep(2.8,8.,w_); vec3 gO=vec3(.088,.098,.058), gT=vec3(.052,.064,.026)*(.7+.7*m2);
+      c=mix(c,vec3(.040,.046,.020),wd*.85); c*=1.-.62*T1.z*s7; c*=1.-.62*T2.z*s13; c=mix(c,gO*.85+c*.3,isO*free*.36*(1.-s7)); c=mix(c,gT,wd*.85*(1.-s7));
+      c=mix(c,gT*1.15,T3.w*s7); bump+=T3.xy*T3.w*s7; c=mix(c,gO*(.75+.5*T1.w),T1.w*s7); bump+=T1.xy*T1.w*s7; c=mix(c,gT,T2.w*s13); bump+=T2.xy*mat2(.8,-.6,.6,.8)*T2.w*s13;
+      float ro=smoothstep(.80,.68,up+.12*(m2-.5)); c=mix(c,vec3(.20,.175,.14)*(.55+.9*s2(vec2(p.x+p.y,vP.y*3.)/9.)),ro*.85);
+      /* gullies that the mesh is too coarse for */
+      { float e=5., g0=s2(p/41.)+.45*s2(p/17.); vec2 gu=vec2(g0-s2((p+vec2(e,0.))/41.)-.45*s2((p+vec2(e,0.))/17.),g0-s2((p+vec2(0.,e))/41.)-.45*s2((p+vec2(0.,e))/17.)); bump+=gu*1.5*(1.-smoothstep(7.,26.,w_)); }
+      diffuseColor.rgb=c; hn=vec3(bump*1.5,0.)+(texture2D(tBN,p/23.).xyz*2.-1.)*nr*.45;`).replace("#include <normal_fragment_maps>", "normal=normalize(normal+(viewMatrix*vec4(hn.x,0.,hn.y,0.)).xyz*.6);"); }; m.customProgramCacheKey = () => "farland";
     const o = new T.Mesh(g, m); o.receiveShadow = true; o.userData.whole = 1; this.scene.add(o); this.hills = [o];
   }
   paint() {
@@ -487,6 +502,7 @@ export class World {
       if (Math.hypot(x - 8 - YARD[0], z + 11 - YARD[1]) < 15) return false;
       if (Math.hypot((x - 76 - VIL[0]) / 26, (z + 3 - VIL[1]) / 16) < 1) return false;
       if (Math.hypot(x - PLACE.mill[0], z - PLACE.mill[1]) < 11 || Math.hypot(x - PLACE.coop[0], z - PLACE.coop[1]) < 14 || Math.hypot(x - PLACE.super[0], z - PLACE.super[1]) < 14 || Math.hypot(x - PLACE.city[0], z - PLACE.city[1] - 4) < 25 || inCity(x, z) || (inWest(x, z, .9) && z < -108 + MOVE.village[1])) return false;
+      /* the crates of olives stand here */ if (Math.abs(x - PLACE.load[0] - 3.28) < 2.7 && Math.abs(z - PLACE.load[1] + 4.32) < 1.15 || Math.abs(x - PLACE.own[0] - 7.5) < 2.7 && Math.abs(z - PLACE.own[1] - .6) < 2.8) return false;
       if (Math.abs(x - PLACE.shed[0]) < 3 && Math.abs(z - PLACE.shed[1]) < 2 || Math.abs(x - PLACE.stable[0]) < 3.2 && Math.abs(z - PLACE.stable[1]) < 1.9) return false;
       const u = (TER.z - (z - bend(x))) / TER.step, f = u - Math.floor(u);
       if (x > TER.x0 - 3 && x < LANE && u > -1 && u < TER.n && f > .855 - .62 / TER.step && f < .855 + .34 / TER.step) return false;
@@ -628,7 +644,7 @@ export class World {
   /* ---- things that come and go ---- */
   pool(make, n) { return Array.from({ length: n }, () => { const o = make(); o.visible = false; this.scene.add(o); return o; }); }
   things() {
-    this.nets = Array.from({ length: this.small ? 8 : 14 }, () => { const n = new D.Net(); this.scene.add(n.mesh); return n; }); this.pairs = this.pool(() => { const g = new T.Group(); for (const x of [-.32, .32]) { const b = D.bucket(.27); b.position.x = x; g.add(b); } return g; }, 24); const box = () => { const g = new T.Group(); g.add(D.mesh(new D.Pile().box(1.1, .5, .75, "#b98f55", 0, .25, 0).box(1, .06, .65, "#5d4a31", 0, .47, 0), .03)); const o = D.bed(.98, .63, .06, 480); o.position.y = .515; g.add(o); return g; };
+    this.nets = Array.from({ length: this.small ? 8 : 14 }, () => { const n = new D.Net(); this.scene.add(n.mesh); return n; }); this.pairs = this.pool(() => { const g = new T.Group(); for (const x of [-.32, .32]) { const b = D.bucket(.27); b.position.x = x; g.add(b); } return g; }, 24); const box = () => { const g = new T.Group(); g.add(D.chest(1.1, .5, .75, "#b98f55")); const o = new T.Group(), q = D.bed(.99, .64, .06, 480); q.position.y = .455; o.add(q, D.mesh(new D.Pile().box(1.04, .02, .69, "#1d1920", 0, .43, 0), 0, false)); g.add(o); return g; };
     this.pile = this.pool(box, 24); this.solid.push([PLACE.load[0] + 3.28, PLACE.load[1] - 4.32, 0, 2.43, .86, 1.2, "crates"]); this.crates12 = this.pool(D.twelve, 10); const can = () => D.mesh(new D.Pile().cyl(.32, .32, .85, 10, "#cfd3d2", 0, .42, 0).cyl(.12, .3, .18, 8, "#aab2b2", 0, .94, 0).box(.34, .3, .04, "#e2c35a", 0, .45, .31), .03); this.yard = {}; for (const k of ["miller", "coop", "own"]) this.yard[k] = { box: this.pool(box, 14), can: this.pool(can, 12) };
     this.kids = [0, 1, 2, 3, 4].map(i => { const o = M.person("kid" + i, .62); o.visible = false; this.scene.add(o); return o; }); this.seekers = new Map(); this.ring = new T.Mesh(new T.RingGeometry(1.15, 1.35, 32), new T.MeshBasicMaterial({ color: 0xfff3c4, side: T.DoubleSide, depthTest: false, transparent: true })); this.ring.rotation.x = -Math.PI / 2; this.ring.visible = false; this.ring.renderOrder = 9; this.scene.add(this.ring);
   }
