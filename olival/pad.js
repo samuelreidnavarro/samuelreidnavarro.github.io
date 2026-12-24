@@ -1,7 +1,7 @@
 /* Olival: Bluetooth and USB controller support via the standard Gamepad API.
    Works natively with Xbox Wireless, PlayStation DualSense/DualShock, Nintendo Switch Pro, 8BitDo and Apple MFi
    Bluetooth controllers across macOS, iOS/iPadOS, Windows and Android. */
-import { by, setPad } from "./input.js?v=179";
+import { by, setPad } from "./input.js?v=180";
 
 const DZ = .16, N = 18;
 const LABELS = {
@@ -31,12 +31,27 @@ function trig(b) {
   return v < .08 ? 0 : Math.min(1, (v - .08) / .92);
 }
 
-const cur = new Uint8Array(N), prev = new Uint8Array(N);
-let idx = -1, navDir = "", navT = 0, lastAt = 0, hooks = [];
+const cur = new Uint8Array(N), prev = new Uint8Array(N), spent = new Uint8Array(N);
+let idx = -1, navDir = "", navT = 0, lastAt = 0, hooks = [], push = 0;
+/* what the player chose in the notebook: how fast the right stick looks around, up and down swapped, vibration */
+const KEEP = "olival:pad", prefs = { speed: 1, flip: false, buzz: true };
+try { Object.assign(prefs, JSON.parse(localStorage.getItem(KEEP) || "{}")); } catch (e) { /* not kept */ }
+/* the names of the buttons that the style sheet draws */
+const names = () => { for (const k of ["b", "lb", "rb"]) document.documentElement.style.setProperty("--pad-" + k, `"${pad.label(k)}"`); };
 
 export const pad = {
   on: false, style: "xbox", name: "",
   lx: 0, ly: 0, rx: 0, ry: 0, lt: 0, rt: 0,
+  /* running: a click on the left stick keeps you running until you let the stick go */
+  sprint: false, prefs,
+  set(k, v) { prefs[k] = v; try { localStorage.setItem(KEEP, JSON.stringify(prefs)); } catch (e) { /* no room */ } },
+  /* another menu, game or view has just opened or closed: a button that is still down belongs to the one before, until it is let go. The same for the stick in a menu */
+  cut() { for (let i = 0; i < N; i++) if (cur[i]) spent[i] = 1; cur.fill(0); prev.fill(0); navDir = "wait"; },
+  /* how far the right stick turns you in this moment, in radians: exact near the middle, and faster after a moment at the edge */
+  look(dt, k = 1) {
+    const m = Math.hypot(this.rx, this.ry); push = m > .9 ? Math.min(1, push + dt * 3.2) : Math.max(0, push - dt * 8);
+    const v = k * prefs.speed * dt * (1 + push * .5); return [this.rx * 2.5 * v, this.ry * 1.75 * v * (prefs.flip ? -1 : 1)];
+  },
   label(k) { return (LABELS[this.style] || LABELS.xbox)[k] || k.toUpperCase(); },
   held(i) { return !!cur[i]; },
   down(i) { return !!cur[i] && !prev[i]; },
@@ -69,13 +84,13 @@ export const pad = {
     }
     if (!gp) {
       this.on = false; this.lx = this.ly = this.rx = this.ry = this.lt = this.rt = 0;
-      cur.fill(0); navDir = ""; navT = 0; return false;
+      cur.fill(0); spent.fill(0); this.sprint = false; navDir = ""; navT = 0; return false;
     }
     this.on = true;
     const st = family(gp.id);
     if (st !== this.style) {
       this.style = st;
-      document.documentElement.style.setProperty("--pad-b", `"${this.label("b")}"`);
+      names();
       if (by.pad) dispatchEvent(new Event("byinput"));
     }
     this.name = cleanName(gp.id);
@@ -87,13 +102,15 @@ export const pad = {
     for (let i = 0; i < N; i++) {
       const b = bt[i];
       const on = !!(b && (b.pressed || (i === 6 || i === 7 ? b.value > .35 : b.value > .5)));
-      cur[i] = on ? 1 : 0;
+      if (!on) spent[i] = 0;
+      cur[i] = on && !spent[i] ? 1 : 0;
       if (on) active = true;
     }
+    if (Math.hypot(this.lx, this.ly) < .2) this.sprint = false; else if (this.down(10)) this.sprint = !this.sprint;
     if (active) {
       lastAt = performance.now();
       if (!by.pad) {
-        document.documentElement.style.setProperty("--pad-b", `"${this.label("b")}"`);
+        names();
         setPad(true);
         if (window.OlvSound && window.OlvSound.wake) try { window.OlvSound.wake(); } catch (e) { /* silent */ }
       }
@@ -112,13 +129,14 @@ export const pad = {
     }
     const key = dx || dy ? `${dx},${dy}` : "";
     if (!key) { navDir = ""; navT = 0; return null; }
+    if (navDir === "wait") return null;
     if (key !== navDir) { navDir = key; navT = .34; return [dx, dy]; }
     if ((navT -= dt) <= 0) { navT = .12; return [dx, dy]; }
     return null;
   },
   /* gentle haptic feedback when supported by the Bluetooth controller & browser */
   rumble(ms = 40, weak = .32, strong = .22) {
-    if (!by.pad || !this.on) return;
+    if (!by.pad || !this.on || !prefs.buzz) return;
     const gp = this.raw();
     if (!gp) return;
     try {
@@ -140,7 +158,7 @@ addEventListener("gamepadconnected", e => {
   pad.on = true;
   pad.style = family(gp.id);
   pad.name = cleanName(gp.id);
-  document.documentElement.style.setProperty("--pad-b", `"${pad.label("b")}"`);
+  names();
   setPad(true);
   for (const fn of hooks) fn(true, pad.name);
 });

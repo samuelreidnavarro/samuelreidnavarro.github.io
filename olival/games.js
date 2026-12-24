@@ -1,8 +1,8 @@
 /* Olival: a piece of work you can do yourself, selling (pressing is in lagar.js): people come to your stall, make an offer, and you decide how far you go. */
-import * as M from "./people.js?v=179";
-import { VIL, height } from "./map.js?v=179";
-import { by, both, kb } from "./input.js?v=179";
-import { pad } from "./pad.js?v=179";
+import * as M from "./people.js?v=180";
+import { VIL, height } from "./map.js?v=180";
+import { by, both, kb } from "./input.js?v=180";
+import { pad } from "./pad.js?v=180";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], half = x => Math.round(x * 2) / 2;
 
@@ -37,7 +37,7 @@ export function selling(c, stall, body) {
     const el = c.el, q = g.cur, k = (g.phase === "done" ? "done" : (q ? q.id + "|" + q.offer + "|" + q.txt : "w" + (g.word || "")) + (g.pause > 0 ? "p" : "")) + (by.pad ? pad.style : ""); if (g.ui !== k) {
       g.ui = k; if (g.phase === "done") el.innerHTML = `<div><b>${g.sold} bottles for ${eur(g.got, 0)}</b></div><p>${g.sold ? `${eur(g.got / g.sold)} each. ` : ""}${s.market.stock < 1 ? "The stall is empty. " : ""}${g.sold ? "Your sellers watched you and do better for a while." : ""}</p><div class="row2">${s.market.stock >= 1 && S.hour < 18.5 && S.hour > 8 ? btn("again", `${by.pad ? kb(pad.label("a")) : ""}Go on selling`) : ""}${btn("stopjoin", "Done", "quiet")}</div>`;
       else if (q) { const a = half(q.offer * 1.16 + .25), b = half(q.offer * 1.42 + .5), off = g.pause > 0 ? " disabled" : "", b1 = by.pad ? kb(pad.label("a")) : kb(1), b2 = by.pad ? kb(pad.label("x")) : kb(2), b3 = by.pad ? kb(pad.label("y")) : kb(3), b4 = by.pad ? kb(pad.label("lb")) : kb(4); el.innerHTML = `<div><b>${q.t.n}, ${q.want} ${q.want === 1 ? "bottle" : "bottles"}</b><span>${"●".repeat(q.pat)}${"○".repeat(3 - q.pat)}</span></div><p>“${q.txt}” ${/€/.test(q.txt) ? "" : `Offers <strong>${eur(q.offer)}</strong> each.`}</p><div class="hag"><button class="btn" data-a="hag:deal:${q.offer}"${off}>${b1}Deal<small>${eur(q.offer)}</small></button><button class="btn quiet" data-a="hag:ask:${a}"${off}>${b2}Ask<small>${eur(a)}</small></button><button class="btn quiet" data-a="hag:ask:${b}"${off}>${b3}Ask<small>${eur(b)}</small></button><button class="btn quiet" data-a="hag:taste"${q.taste ? " disabled" : off}>${b4}Taste<small>${S.grade(s.market.q)}</small></button></div><div class="mmeta"><span>${Math.floor(s.market.stock)} left on stall</span><span>${g.sold} sold · ${eur(g.got, 0)}</span></div><i class="bar"><u id="jb"></u></i>`; }
-      else el.innerHTML = `<div><b>${g.word ? "“" + g.word + "”" : g.line.length ? "Somebody is coming" : both("Tap people to call them over", by.pad ? `Press ${kb(pad.label("a"))} to call people over` : "Click people to call them over")}</b><span id="jn"></span></div><div class="mmeta"><span>${Math.floor(s.market.stock)} left · ${S.grade(s.market.q)}</span><span></span></div><i class="bar"><u id="jb"></u></i><div class="row2">${btn("stopjoin", "Stop", "quiet")}</div>`;
+      else el.innerHTML = `<div><b>${g.word ? "“" + g.word + "”" : g.line.length ? "Somebody is coming" : both("Tap people to call them over", by.pad ? `${kb(pad.label("a"))} calls people over` : "Click people to call them over")}</b><span id="jn"></span></div><div class="mmeta"><span>${Math.floor(s.market.stock)} left · ${S.grade(s.market.q)}</span><span></span></div><i class="bar"><u id="jb"></u></i><div class="row2">${btn("stopjoin", "Stop", "quiet")}</div>`;
     } if (g.phase === "done") return; c.$("jb").style.width = g.left / 80 * 100 + "%"; if (c.$("jn")) c.$("jn").textContent = `${g.sold} sold, ${eur(g.got, 0)}`;
   };
   g.end = () => { if (g.phase !== "done") { if (g.sold) S.cheer("sell", clamp(g.sold / 20, .1, .6)); clear(); } W.shot = null; }; return g;

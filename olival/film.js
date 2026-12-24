@@ -3,9 +3,11 @@
    happens in every picture (`run`, with k from 0 to 1). Nothing cruel is shown: dark at the blow, then the hat in the air.
    All places come from the road in front of the house, so it works in every valley. P(a, h, b): a metres along the road away from
    the coming truck, h above the road, b away from the house; 0, 0, 0 is where he stands. */
-import * as T from "./three.full.js?v=179";
-import * as M from "./people.js?v=179";
-import { along, road, ground } from "./map.js?v=179";
+import * as T from "./three.full.js?v=180";
+import { by } from "./input.js?v=180";
+import { pad } from "./pad.js?v=180";
+import * as M from "./people.js?v=180";
+import { along, road, ground } from "./map.js?v=180";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, ease = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); }, angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const LANE = 1.1 /* metres from the middle of the road */, NOSE = 3.3 /* from the middle of the truck to its front */;
@@ -79,7 +81,7 @@ export function lastMorning(c) {
   function rest() { if (!late) return; const u = late.userData; u.nap = 1; u.say = 0; late.position.set(...lies); late.rotation.y = head([0, 0, 0], [ux, 0, uz]) + 2.6; const p = M.doze(late, 0, 2); p[13] = .52; p[14] = .1; p[15] = -.12; p[10] = -.3; p[11] = .12; p[12] = .3; p[3] = -1.54; p[6] = -.06; p[8] = -.12; p[9] = .5; for (const i of [16, 20]) { p[i] = i === 16 ? -.16 : .2; p[i + 1] = .09; p[i + 2] = i === 16 ? .86 : .8; p[i + 3] = -1.2; } M.pose(late, p, 1); }
 
   Object.assign(W.look, { x: f[0], z: f[1] }); Object.assign(W.to, { x: f[0], z: f[1] }); W.dirty = true; hat.visible = false; hat.userData.down = 0; pai.off = 0;
-  const lift = e => { e.preventDefault(); finish(); }, skip = document.createElement("button"); skip.className = "btn quiet"; skip.id = "skipfilm"; skip.innerHTML = "<kbd>Enter</kbd>Skip"; skip.onclick = lift; const key = e => { if (e.key === "Enter") lift(e); }; addEventListener("keydown", key); $("tale").after(skip);
+  const lift = e => { e.preventDefault(); finish(); }, skip = document.createElement("button"); skip.className = "btn quiet"; skip.id = "skipfilm"; const word = () => { skip.innerHTML = `<kbd>${by.pad ? pad.label("b") : "Enter"}</kbd>Skip`; }; word(); addEventListener("byinput", word); skip.onclick = lift; const key = e => { if (e.key === "Enter") lift(e); }; addEventListener("keydown", key); $("tale").after(skip);
   function finish() { if (over) return; over = true; skip.remove(); removeEventListener("keydown", key); hush(); shake = 0; fx("lorry", 0); fx("calm", .4); fx("mood", "mourn"); W.size(); c.end(); }
   return {
     get shot() { return n; }, SHOTS,

@@ -1,20 +1,20 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.full.js?v=179";
-import * as M from "./people.js?v=179";
-import * as D from "./models.js?v=179";
-import { hold as holdReins } from "./donkey.js?v=179";
-import { keepers } from "./npc.js?v=179";
-import { tapper } from "./tap.js?v=179";
-import { by, both, kb, legend } from "./input.js?v=179";
-import { pad as GP } from "./pad.js?v=179";
-import { hints } from "./hints.js?v=179";
-import { menus } from "./menu.js?v=179";
-import { carried } from "./carry.js?v=179";
-import { pair } from "./harvest/fingers.js?h=39";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, wallAt, wallFoot } from "./map.js?v=179";
-import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=179";
-import { WEB } from "./folk.js?v=179";
+import * as T from "./three.full.js?v=180";
+import * as M from "./people.js?v=180";
+import * as D from "./models.js?v=180";
+import { hold as holdReins } from "./donkey.js?v=180";
+import { keepers } from "./npc.js?v=180";
+import { tapper } from "./tap.js?v=180";
+import { by, both, kb, legend } from "./input.js?v=180";
+import { pad as GP } from "./pad.js?v=180";
+import { hints } from "./hints.js?v=180";
+import { menus } from "./menu.js?v=180";
+import { carried } from "./carry.js?v=180";
+import { pair } from "./harvest/fingers.js?h=40";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, wallAt, wallFoot } from "./map.js?v=180";
+import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=180";
+import { WEB } from "./folk.js?v=180";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -57,14 +57,14 @@ export function walker(c) {
   const T_ = tapper({ S, W, me, floor: (x, z) => floor(x, z), solid: (...a) => solid(...a), list: how => look(how), fire: n => { near = n; use(); }, hands: () => !!(hands() || box()), say, tags: $("tags") }), H_ = hints({ W, me, box: $("walk") }), PITCH = .88, LOW = .5, STEEP = 1.45; let tilt = PITCH; try { tilt = clamp(+localStorage.getItem("olival:tilt") || PITCH, LOW, STEEP); } catch (e) { /* not kept */ }
   /* how steeply you look down in the view from above, the same next time */
   const lean = v => { tilt = clamp(v, LOW, STEEP); try { localStorage.setItem("olival:tilt", tilt.toFixed(3)); } catch (e) { /* no room */ } };
-  const dress = () => { document.body.classList.toggle("taps", !!me.tap); document.body.classList.toggle("holds", !!me.hold); document.querySelector("#mapbox header b").textContent = by.pad ? `${GP.label("ls")} move · ${GP.label("a")} ${me.tap ? "walk there" : "mark"} · ${GP.label("lt")}/${GP.label("rt")} zoom` : `${by.touch ? "Tap" : "Click"} a place to ${me.tap ? "walk there" : "mark it"}`; };
+  const dress = () => { document.body.classList.toggle("taps", !!me.tap); document.body.classList.toggle("holds", !!me.hold); document.querySelector("#mapbox header b").textContent = by.pad ? `${GP.label("ls")} move · ${GP.label("a")} ${me.tap ? "walk there" : "mark"} · D-Pad zoom` : `${by.touch ? "Tap" : "Click"} a place to ${me.tap ? "walk there" : "mark it"}`; };
   /* three ways to play. From above (me.tap, and me.hold with it) you keep the finger down to go that way, also in a vehicle, or tap a place to go there */
   const MODES = { hold: "From above", third: "Third person", first: "First person" }, way = () => me.tap ? "hold" : me.first ? "first" : "third", TOLD = {}, far = () => me.td || (W.w < W.h ? 38 : 28);
   /* from above north is up, but you can turn the view: two fingers, or the right mouse button. The button that appears then (or R) puts it back */
   const north = () => { if (!me.tap || !me.turn) return; me.turn = 0; play("up"); };
   function mode(m) {
     me.hold = me.tap = m === "hold"; me.turn = 0; T_.stop(); T_.hold(null); try { localStorage.setItem("olival:control", me.tap ? "hold" : "stick"); } catch (e) { /* no room */ } dress(); if (me.tap) { free(); letGo(); for (const f of handsOff) f(); }
-    say(TOLD[m] ? MODES[m] : { third: "Third person: you see yourself from behind.", first: "First person: you see through your own eyes.", hold: `From above: hold ${by.touch ? "" : "the mouse button "}where you want to go, or ${by.touch ? "tap" : "click"} a place to go there.` }[m]); TOLD[m] = 1; view(m === "first"); if (m === "third") me.pitch = .2;
+    say(TOLD[m] ? MODES[m] : { third: "Third person: you see yourself from behind.", first: "First person: you see through your own eyes.", hold: by.pad ? "From above: you see the farm around you." : `From above: hold ${by.touch ? "" : "the mouse button "}where you want to go, or ${by.touch ? "tap" : "click"} a place to go there.` }[m]); TOLD[m] = 1; view(m === "first"); if (m === "third") me.pitch = .2;
   }
   /* ---- where you are ---- */
   function start() {
@@ -117,7 +117,7 @@ export function walker(c) {
       if (GP.on) {
         const trig = GP.rt - GP.lt;
         if (Math.abs(trig) > .01) f = trig;
-        else if (!f && Math.abs(GP.ly) > .12) f = -GP.ly;
+        else if (!f && Math.abs(GP.ly) > .35 && Math.abs(GP.ly) > Math.abs(GP.lx) * .8) f = -GP.ly; /* steering a little crookedly is neither gas nor brake */
         if (!s && Math.abs(GP.lx) > .01) s = GP.lx;
       }
     } else {
@@ -153,7 +153,8 @@ export function walker(c) {
   }
   function move(dt) {
     if (me.climb) return climbing(dt);
-    const [f, s] = input(), l = Math.hypot(f, s), ask = key.shift || GP.held(7) || GP.held(10) || (stick && stick.run) || (T_.on && T_.go.run && !T_.go.wall) || (T_.held && T_.held.run), n = count(), run = ask && !S.winded, want = talk || me.busy || l < .12 ? 0 : (run ? RUN : PACE)[n] * fit() * Math.min(1, l), v0 = me.v; let turn = 0;
+    const [f, s] = input(), l = Math.hypot(f, s), ask = key.shift || GP.held(7) || GP.sprint || (stick && stick.run) || (T_.on && T_.go.run && !T_.go.wall) || (T_.held && T_.held.run), n = count(), run = ask && !S.winded, want = talk || me.busy || l < .12 ? 0 : (run ? RUN : PACE)[n] * fit() * Math.min(1, l), v0 = me.v; let turn = 0;
+    if (want && by.pad) H_.did(run ? "run" : "walk", dt * 1.6);
     pad.classList.toggle("sprint", !!stick && run && !!want); const x0 = me.x, z0 = me.z, y0 = floor(me.x, me.z);
     if (l > .12 && want) { const fx = -Math.sin(me.yaw), fz = -Math.cos(me.yaw), dir = Math.atan2(fx * f - fz * s, fz * f + fx * s), da = angle(dir - me.a); me.a += da * Math.min(1, dt * 11); me.bank = (me.bank || 0) + (clamp(da, -1, 1) * clamp((me.v - 3) / 5, 0, 1) - (me.bank || 0)) * Math.min(1, dt * 8);
       /* whoever runs cannot turn on the spot: brakes first, and goes round in a small arc */ const fast = clamp((me.v - 2.6) / 4, 0, 1), dg = me.v < .3 ? 0 : angle(dir - me.go); turn = fast * clamp((Math.abs(dg) - .8) / 1.6, 0, 1); me.go = me.v < .3 ? dir : me.go + dg * Math.min(1, dt * (30 - 18 * fast)); }
@@ -194,7 +195,7 @@ export function walker(c) {
   /* ---- riding and driving ---- */
   function mount(r) {
     if (hands() || box()) return say(`Put the ${box() ? "bottles" : "buckets"} down first, or load them.`); const o = W.rides.get(r.id); if (!o) return; if (!r.free) r.free = { x: o.position.x, z: o.position.z, a: o.rotation.y, v: 0 }; S.takeRide(r.id); Object.assign(r.free, { v: 0, y: o.position.y }); me.ride = r.id; me.v = 0; me.still = 9; me.room = ""; play("drive"); shown = "";
-    letGo(); me.wheel = 0; me.halt = 0; if (!me.toldDrive) { me.toldDrive = 1; say(by.pad ? `${GP.label("rt")} to go, ${GP.label("lt")} to brake, ${GP.label("ls")} to steer, ${GP.label("a")} for the handbrake, ${GP.label("x")} to get off.` : !by.touch ? "W to go, S to brake, A and D to turn, Space for the handbrake, E to get off." : me.hold ? "Hold your finger where you want to go. Further away is faster, just behind you is backward." : "Left and right on the left side, forward and backward on the right side."); }
+    letGo(); me.wheel = 0; me.halt = 0; if (!me.toldDrive) { me.toldDrive = 1; say(by.pad ? `${GP.label("rt")} to go, ${GP.label("lt")} to brake, ${GP.label("ls")} to steer, ${GP.label("b")} to get off.` : !by.touch ? "W to go, S to brake, A and D to turn, Space for the handbrake, E to get off." : me.hold ? "Hold your finger where you want to go. Further away is faster, just behind you is backward." : "Left and right on the left side, forward and backward on the right side."); }
   }
   const horn = () => { const r = ridden(); if (!r) return; play(r.kind === "donkey" ? "bray" : "horn"); GP.rumble(r.kind === "donkey" ? 65 : 40, .25, .2); if (r.kind === "donkey") r.brayAt = W.t; for (const w of S.s.workers) if (w.st === "nap" && Math.hypot(w.x - me.x, w.z - me.z) < 18) { S.wake(w.id); say(`${w.name} is awake again.`); } };
   function getOff() {
@@ -351,7 +352,7 @@ export function walker(c) {
     if (n.k === "person") { const w = s.workers.find(w => w.id === n.id); if (!w) return; if (w.st === "nap") { S.wake(w.id); S.feel(w, -.03); play("knock"); return open(w, "worker", "What? Where? I was only looking for a net."); } return open(w, "worker"); }
     if (n.k === "seek") { const q = s.seek.find(q => q.id === n.id); return q && open(q, "seek"); } if (n.k === "folk") { const f = s.folk.find(f => f.id === n.id); return f && open(f, "folk"); } if (n.k === "kid") { const k = s.kids.find(k => k.id === n.id); return k && open(k, "kid"); }
     if (n.k === "npc") { const h = W.npc.find(h => h.id === n.id) || (n.id === "pc" ? { id: "pc", room: "pc", name: "Farm stays worldwide", x: n.x, z: W.rooms.cafe.world(-4, -3.1)[1] } : { id: "own", room: "own", name: "Your own press", x: n.x, z: n.z }); if (n.id === "pc" && !S.surf()) return say("You need two euros for the computer."); return open(h, "npc", h.hello ? h.hello() : K.hello(h.room)); }
-    if (n.k === "sleep") { c.rest((S.hour > 7 ? 31 : 7) - S.hour); return; } if (n.k === "table") { if (s.ate === S.day) return say("You have already eaten today."); s.ate = S.day; S.refresh(); play("sell"); return say(pick(["Bread, soup and your own oil. You have more stamina today, and everybody at the table is happier."])), s.workers.forEach(w => { if (w.kind === "family") S.feel(w, .08); }); } if (n.k === "mirror") { me.a = angle(me.yaw + .15); return open({ id: "mirror", name: "The mirror", x: me.x, z: me.z }, "mirror", `${by.touch ? "Tap" : "Click"} to try things on.`); } if (n.k === "chest") return ACT.tab("money"); if (n.k === "home") return late() ? c.rest((S.hour > 7 ? 31 : 7) - S.hour, 1) : open({ id: "home", name: "Your house", x: PLACE.house[0], z: PLACE.house[1] - 1 }, "home", "Your bed is where it always was."); if (n.k === "ridemenu") { const r = s.rides.find(r => r.id === n.id), o = r && W.rides.get(r.id); return o && open({ id: "ride" + r.id, r, name: r.name, x: o.position.x, z: o.position.z }, "ride", K.rideText(r)); }
+    if (n.k === "sleep") { c.rest((S.hour > 7 ? 31 : 7) - S.hour); return; } if (n.k === "table") { if (s.ate === S.day) return say("You have already eaten today."); s.ate = S.day; S.refresh(); play("sell"); return say(pick(["Bread, soup and your own oil. You have more stamina today, and everybody at the table is happier."])), s.workers.forEach(w => { if (w.kind === "family") S.feel(w, .08); }); } if (n.k === "mirror") { me.a = angle(me.yaw + .15); return open({ id: "mirror", name: "The mirror", x: me.x, z: me.z }, "mirror", `${by.pad ? "Choose" : by.touch ? "Tap" : "Click"} what you want to change.`); } if (n.k === "chest") return ACT.tab("money"); if (n.k === "home") return late() ? c.rest((S.hour > 7 ? 31 : 7) - S.hour, 1) : open({ id: "home", name: "Your house", x: PLACE.house[0], z: PLACE.house[1] - 1 }, "home", "Your bed is where it always was."); if (n.k === "ridemenu") { const r = s.rides.find(r => r.id === n.id), o = r && W.rides.get(r.id); return o && open({ id: "ride" + r.id, r, name: r.name, x: o.position.x, z: o.position.z }, "ride", K.rideText(r)); }
     if (n.k === "crate") return crate(s.press[n.id]); if (n.k === "crateback") return lift(() => S.crateBack(n.id), "clink"); if (n.k === "pressit") return play_("press", n.id);
     if (n.k === "cratebox") return lift(() => { const q = s.boxes.find(q => q.id === n.id); if (!q) return; s.boxes = s.boxes.filter(o => o !== q); s.box = { ob: q.ob, q: q.q }; }, "clink");
     if (n.k === "loadall") { const r = s.rides.find(r => r.id === n.id); return lift(() => { const x = S.fetchOil(n.press, r); say(`${Math.floor(x + .01)} bottles are on ${the(r)}.`); }, "clink"); }
@@ -433,7 +434,7 @@ export function walker(c) {
     const el = $("talk"); if (!talk) { el.hidden = true; return; } const { w, k, step } = talk; if (talk.txt !== talk.told) { talk.told = talk.txt; if (speaks()) { const q = talk.pic || talk.w; c.voice(q.name || "v" + q.id, talk.txt, { fem: k === "npc" && !q.name ? undefined : !!M.looks(q.name || "v" + q.id).fem, kid: k === "kid", age: q.age, phone: !!talk.call }); } S.saying = performance.now() + clamp(talk.txt.length * 62, 700, 4500); } talk.o = options(); const known = k === "worker" || k === "seek" || (k === "npc" && w.id !== "own" && w.id !== "pc") || !!talk.pic, P = talk.pic || w, mine = k === "worker" && step !== "gone", m = mine ? S.mood(w) : 0;
     /* the last option is always the way out and always lies at the bottom; everything is measured from the bottom, so a long answer never moves a button */
     const low = {}, last = talk.o.length - 1; talk.o.forEach((o, i) => { if (i < last) (low[o[3] || ""] = low[o[3] || ""] || []).push(i); });
-    const btn = (i, cls = "") => { const o = talk.o[i]; return `<button data-t="${i}" class="${cls} ${o[4] || ""}" ${o[4] === "on" ? 'aria-pressed="true"' : ""} ${o[2] ? "disabled" : ""}>${i > 9 ? "" : `<kbd>${(i + 1) % 10}</kbd>`}<span>${o[0]}</span></button>`; }, row = (g, cls) => low[g] ? `<div class="${cls}">${low[g].map(i => btn(i)).join("")}</div>` : "";
+    const btn = (i, cls = "") => { const o = talk.o[i]; return `<button data-t="${i}" class="${cls} ${o[4] || ""}" ${o[4] === "on" ? 'aria-pressed="true"' : ""} ${o[2] ? "disabled" : ""}>${i > 9 || by.pad ? "" : `<kbd>${(i + 1) % 10}</kbd>`}<span>${o[0]}</span></button>`; }, row = (g, cls) => low[g] ? `<div class="${cls}">${low[g].map(i => btn(i)).join("")}</div>` : "";
     el.classList.toggle("work", !!low.a); el.innerHTML = `<div class="top"><header>${known ? `<img class="pic" src="${face(P)}" alt="">` : ""}<div><b>${esc(k === "folk" ? "Somebody from the village" : P.name)}</b><span>${mine ? `${talk.call ? "On the phone. " : ""}<u id="tdo">${doing(w)}</u> ${w.kid ? "Your child" : `${eur(S.wage(w))} a day`}, ${moodWord(m)}${w.push > S.s.t ? ", hurrying" : ""}.` : k === "seek" ? `${FOLK[w.kind].name}, ${w.age}` : k === "kid" ? S.kidAge(w) + " years old" : talk.pic ? `WWOOFer, ${P.age}, from ${P.from}` : k === "npc" ? w.sub || K.sub(w.room) : k === "ride" ? RIDE[w.r.kind].name : ""}</span>${mine ? `<i class="bar ${m < .42 ? "out" : ""}"><u style="width:${m * 100}%"></u></i>` : ""}</div><button class="x" data-t="x" aria-label="Close">×</button></header><p>${esc(talk.txt)}</p>${low.a ? `${row("x", "opts")}</div><div class="fix">${row("c", "opts say")}<div class="jobs"><div class="jh"><h4>${k === "seek" ? S.why(w) || `Hire them. First job${FOLK[w.kind].fee ? ` <i>${eur(FOLK[w.kind].fee, 0)} to start</i>` : ""}` : "First job"}</h4>${low.h ? btn(low.h[0], "auto") : ""}</div>${row("a", "five")}<h4>Second job <i>${k === "seek" ? "once they work for you" : w.auto ? "not needed with Auto" : w.also ? `${by.touch ? "tap" : "press"} again for none` : "when the first is done"}</i></h4>${row("b", "five")}</div>` : `${row("", "opts")}</div><div class="fix">`}${btn(talk.o.length - 1, "leave").replace(/<kbd>.*?<.kbd>|(?=<span>)/, `<kbd>${by.pad ? GP.label("b") : "Q"}</kbd>`)}</div>`; el.hidden = false; document.body.classList.add("talking"); talk.top = el.offsetTop; talk.left = getComputedStyle(el).transform === "none" ? el.offsetLeft : 0; if (seen !== talk.w) { seen = talk.w; el.firstChild.scrollTop = 0; }
   }
   let seen = null; $("talk").addEventListener("click", e => { const b = e.target.closest("[data-t]"); if (!b) return; if (b.dataset.t === "x") bye(true); else choose(+b.dataset.t); });
@@ -443,14 +444,14 @@ export function walker(c) {
     if (!me.on || me.paused) return; /* while your hands are busy for a moment the buttons stay where they are, only paler (Samuel, 24 Dec: buttons disappear) */ const wait = !!me.busy && !talk && me.busy.k !== "sleep" && !!$("wdo").firstChild; $("wdo").classList.toggle("wait", wait); if (wait) return; const l = hands(), r = ridden(), quiet = talk || me.busy, txt = quiet ? "" : near ? near.txt : "", two = quiet ? "" : more ? more.txt : "", h = [way(), txt, two, l ? Math.round(l.kg) : box() ? -1 : 0, talk ? 1 : 0, me.told, me.ride, me.tap, by.touch, by.pad, GP.style].join("|"); if (h === shown) return; shown = h;
     document.body.classList.toggle("driving", !!r);
     $("vw").textContent = MODES[way()];
-    const kHorn = by.pad ? GP.label("lb") : "H", kUse = by.pad ? GP.label("x") : "E", kMore = by.pad ? GP.label("y") : "F", kDown = by.pad ? GP.label("b") : "Q";
-    const list = [me.ride && !quiet && ["horn", kb(kHorn) + (ridden() && ridden().kind === "donkey" ? "Hee-haw" : "Horn")], txt && ["use", kb(kUse) + esc(txt)], two && ["more", kb(kMore) + esc(two)], (l || box()) && !quiet && ["down", `${kb(kDown)}Put down ${!l ? "the bottles" : count() === 1 ? "the bucket" : count() + " buckets"}`]].filter(Boolean);
+    const kHorn = by.pad ? GP.label("y") : "H", kUse = by.pad ? GP.label("a") : "E", kMore = by.pad ? GP.label("x") : "F", kOff = by.pad ? GP.label("b") : "E", kDown = by.pad ? GP.label("b") : "Q";
+    const list = [me.ride && !quiet && ["horn", kb(kHorn) + (ridden() && ridden().kind === "donkey" ? "Hee-haw" : "Horn")], txt && ["use", kb(near.k === "off" ? kOff : kUse) + esc(txt)], two && ["more", kb(kMore) + esc(two)], (l || box()) && !quiet && ["down", `${kb(kDown)}Put down ${!l ? "the bottles" : count() === 1 ? "the bucket" : count() + " buckets"}`]].filter(Boolean);
     /* a button that stays is the same button: a finger on it is never lost because a number in it changed */
     const D = $("wdo"); for (const b of [...D.children]) if (!list.some(q => q[0] === b.dataset.w)) b.remove(); list.forEach(([w, t], i) => { let b = D.querySelector(`[data-w="${w}"]`); if (!b) { b = document.createElement("button"); b.className = w === "use" ? "btn" : "btn quiet"; b.dataset.w = w; } if (D.children[i] !== b) D.insertBefore(b, D.children[i] || null); if (b.said !== t) { b.said = t; b.innerHTML = t; } }); $("whelp").hidden = !!talk;
     $("whelp").innerHTML = legend(by.pad
-      ? (r ? [[GP.label("rt"), r.kind === "donkey" ? "go" : "gas"], [GP.label("lt"), "brake"], [GP.label("ls"), "steer"], [GP.label("a"), "handbrake"], [GP.label("rb"), "view"]]
-        : me.tap ? [[GP.label("ls"), "walk"], [GP.label("rt"), "run"], [GP.label("rs"), "turn & tilt"], [`${GP.label("lt")} ${GP.label("lb")}`, "zoom"], [GP.label("rb"), "view"]]
-        : [[GP.label("ls"), "walk"], [GP.label("rt"), "run"], [GP.label("a"), "jump"], [GP.label("rs"), "look"], [GP.label("rb"), "view"]])
+      ? (r ? [[GP.label("rt"), r.kind === "donkey" ? "go" : "gas"], [GP.label("lt"), "brake"], [GP.label("ls"), "steer"], [GP.label("rb"), "view"]]
+        : me.tap ? [[GP.label("ls"), "walk"], [GP.label("rt"), "run"], [GP.label("rs"), "turn & tilt"], ["D-Pad", "zoom"], [GP.label("rb"), "view"]]
+        : [[GP.label("ls"), "walk"], [GP.label("rt"), "run"], [GP.label("y"), "jump"], [GP.label("rs"), "look"], [GP.label("rb"), "view"]])
       : (r ? [["W S", r.kind === "donkey" ? "go, back" : "drive, brake"], ["A D", "steer"], ["Space", "handbrake"], ["V", "view"]]
         : me.tap ? [["W A S D", "walk"], ["Shift", "run"], ["Right-drag", "turn"], ["Z X", "tilt"], ["Scroll", "zoom"], ["V", "view"]]
         : [["W A S D", "walk"], ["Shift", "run"], ["Space", "jump"], [locked ? "Mouse" : "Click", "look around"], ["V", "view"]]));
@@ -512,22 +513,24 @@ export function walker(c) {
       if (freePlay) {
         if (talk || !$("card").hidden) { X_.pad(dt, GP); }
         else {
-          if (!me.tap) { if (Math.hypot(GP.rx, GP.ry) > .01) turn(GP.rx * 640 * dt, GP.ry * 480 * dt); }
+          if (!me.tap) { const [a, b] = GP.look(dt); if (a || b) { me.yaw -= a; me.still = 0; me.pitch = clamp(me.pitch + b, me.first ? -1.25 : -.35, me.first ? 1.3 : 1.25); } }
           else {
-            if (Math.abs(GP.rx) > .01) { me.turn = angle((me.turn || 0) - GP.rx * 2.2 * dt); me.yaw = angle(me.yaw - GP.rx * 2.2 * dt); H_.did("turn", Math.abs(GP.rx) * dt * 2); }
+            if (Math.abs(GP.rx) > .01) { const a = GP.rx * 2.2 * GP.prefs.speed * dt; me.turn = angle((me.turn || 0) - a); me.yaw = angle(me.yaw - a); H_.did("turn", Math.abs(GP.rx) * dt * 2); }
             if (Math.abs(GP.ry) > .01) { lean(tilt + GP.ry * 1.15 * dt); me.pitch = tilt; H_.did("tilt", Math.abs(GP.ry) * dt * 2); }
             if (GP.down(11)) north();
           }
-          if (!me.ride) {
-            const z = GP.lt - (GP.held(4) ? .85 : 0);
-            if (Math.abs(z) > .08) zoom(Math.exp(z * 1.35 * dt));
+          /* up and down on the cross come closer and go further away, as far as through your own eyes */
+          if (GP.held(12) || GP.held(13)) {
+            if (me.first) { if (GP.down(13)) mode("third"); }
+            else if (!me.tap && GP.down(12) && me.d < 2.75) { mode("first"); me.d = 3.4; }
+            else zoom(Math.exp((GP.held(13) ? 1.35 : -1.35) * dt));
           }
-          if (GP.down(2)) use();
-          else if (GP.down(3)) use(true);
-          else if (GP.down(0) && !me.ride) jump();
-          else if (GP.down(1)) { if (me.ride) horn(); else if ((hands() || box()) && !me.busy) putDown(); }
-          else if (GP.down(4) && me.ride) horn();
-          else if (GP.down(5) || GP.down(12)) { const l = Object.keys(MODES); mode(l[(l.indexOf(way()) + 1) % l.length]); }
+          /* the same on foot, in a talk, at a tree and in every game: A does it, B goes back, X is the second choice */
+          if (GP.down(0) && !me.ride) use();
+          else if (GP.down(2)) use(true);
+          else if (GP.down(3)) { if (me.ride) horn(); else jump(); }
+          else if (GP.down(1)) { if (me.ride) use(); else if ((hands() || box()) && !me.busy) putDown(); }
+          else if (GP.down(5) || GP.down(4)) { const l = Object.keys(MODES); mode(l[(l.indexOf(way()) + (GP.down(5) ? 1 : 2)) % l.length]); }
         }
       }
       if (me.tap && !talk && (key.z || key.x)) { lean(tilt + ((key.x ? 1 : 0) - (key.z ? 1 : 0)) * dt * .7); H_.did("tilt", dt * 2); }

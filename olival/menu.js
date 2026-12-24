@@ -3,7 +3,7 @@
    E/Enter/A takes it, Q/B goes back, and moving the mouse shows a pointer of our own. The notebook and the phone let the mouse go and take it back when they close. */
 const MOVE = { arrowup: [0, -1], w: [0, -1], arrowdown: [0, 1], s: [0, 1], arrowleft: [-1, 0], a: [-1, 0], arrowright: [1, 0], d: [1, 0] };
 export function menus({ $, view, wants, close }) {
-  let box = null, at = 0, since = 0, sel = null, own = false, had = false, was = true, tried = 0, x = 0, y = 0, dot = null; const down = new Set();
+  let box = null, at = 0, since = 0, sel = null, own = false, padBox = null, had = false, was = true, tried = 0, x = 0, y = 0, dot = null; const down = new Set();
   const seen = e => e.offsetWidth > 0 && getComputedStyle(e).visibility !== "hidden";
   const list = () => [...box.querySelectorAll("button, input, select")].filter(e => !e.disabled && !e.classList.contains("x") && seen(e));
   const mark = (l, i) => { at = Math.max(0, Math.min(l.length - 1, i)); if (sel !== l[at]) { if (sel) sel.classList.remove("sel"); sel = l[at] || null; if (sel) sel.classList.add("sel"); } };
@@ -51,7 +51,8 @@ export function menus({ $, view, wants, close }) {
     },
     /* controller navigation for any open menu, talk, phone, notebook, card, story page or modal */
     pad(dt, P) {
-      if (!P || !P.on || !look()) return false;
+      if (!P || !P.on || !look()) { padBox = null; return false; }
+      /* the press that opened this menu does not choose anything in it */ if (box !== padBox) { padBox = box; P.cut(); return true; }
       const mv = P.nav(dt);
       if (mv) {
         if (mv[0] && sel && (sel.type === "range" || sel.tagName === "SELECT")) change(sel, mv[0]);
@@ -63,12 +64,12 @@ export function menus({ $, view, wants, close }) {
       }
       if (P.down(4)) stepTab(-1);
       if (P.down(5)) stepTab(1);
-      if (P.down(0) || P.down(2)) {
+      if (P.down(0)) {
         if (box.id === "card" && !sel) close("card");
         else take();
         return true;
       }
-      if (P.down(1) || (P.down(9) && (box.id === "sheet" || box.id === "phone"))) {
+      if (P.down(1) || (P.down(9) && box.id === "sheet") || (P.down(14) && !mv && box.id === "phone")) {
         if (box.id === "cloudbox") { const q = box.querySelector(".quiet"); if (q) q.click(); }
         else if (box.id !== "scene") close(box.id);
         return true;
@@ -77,6 +78,6 @@ export function menus({ $, view, wants, close }) {
     },
     grab, get had() { return had; },
     free() { if (document.pointerLockElement) { own = true; document.exitPointerLock(); } },
-    step() { look(); const w = wants(); if (w && !was && had) grab(); was = w; }
+    step() { if (!look()) padBox = null; const w = wants(); if (w && !was && had) grab(); was = w; }
   };
 }

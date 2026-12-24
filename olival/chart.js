@@ -1,7 +1,7 @@
 /* Olival: the map. A clean illustrated photograph of the valley from straight above, with full 2D pan & zoom and uncluttered landmarks. */
-import * as T from "./three.full.js?v=179";
-import { height, X0, X1, Z0, Z1, PLACE, VIL, ROAD, STREET, VLANE } from "./map.js?v=179";
-import { by } from "./input.js?v=179";
+import * as T from "./three.full.js?v=180";
+import { height, X0, X1, Z0, Z1, PLACE, VIL, ROAD, STREET, VLANE } from "./map.js?v=180";
+import { by } from "./input.js?v=180";
 
 const W0 = X1 - X0, H0 = Z1 - Z0, SCALE = 2.6;
 export const NAMES = { house: "Your house", mill: "Mill", coop: "Cooperative", super: "Supermarket", city: "Oil merchant", garage: "Garage", tools: "Tool shop", stand: "Car dealer", tech: "Robots and drones", cafe: "Internet café", market: "Market", tavern: "Tavern", bank: "Bank", hall: "Mayor" };
@@ -119,15 +119,15 @@ export function chart(c) {
       let moved = false;
       const sp = 210 / Math.max(1, view.z);
       if (Math.hypot(P.lx, P.ly) > .01) { view.cx = Math.max(X0, Math.min(X1, view.cx + P.lx * sp * dt)); view.cz = Math.max(Z0, Math.min(Z1, view.cz + P.ly * sp * dt)); moved = true; }
-      const z = (P.rt - P.lt) + (P.held(5) ? .7 : 0) - (P.held(4) ? .7 : 0);
+      const z = (P.held(12) ? .9 : 0) - (P.held(13) ? .9 : 0) - (Math.abs(P.ry) > .25 ? P.ry : 0);
       if (Math.abs(z) > .02) { view.z = Math.max(1, Math.min(3.4, view.z * Math.exp(z * 1.35 * dt))); moved = true; }
-      if (P.down(0) || P.down(2)) {
+      if (P.down(0)) {
         let b = [view.cx, view.cz], bd = 16;
         for (const [a, q] of things(true)) { const l = Math.hypot(a - view.cx, q - view.cz); if (l < bd) { bd = l; b = [a, q]; } }
         c.mark(b); moved = true;
       }
-      if (P.down(3)) { c.mark(null); moved = true; }
-      if (P.down(1) || P.down(8) || P.down(9) || P.down(13)) { show(false); return; }
+      if (P.down(2)) { c.mark(null); moved = true; }
+      if (P.down(1) || P.down(8) || P.down(9)) { show(false); return; }
       if (moved) whole();
     },
     step(dt) { at -= dt; if (at > 0) return; at = open ? .3 : .05; if (!photo) shoot(); if (open) whole(); else mini(); }

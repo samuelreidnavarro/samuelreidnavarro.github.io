@@ -1,5 +1,6 @@
 /* Olival: the camera drone. Late in the game you see the farm from above and can stay there: you stand still, the picture flies.
    One finger moves over the land, two fingers come closer and turn, a tap shows what is there. The camera is the free one in world.js (W.look and W.to), used when W.eye is empty. */
+import { by } from "./input.js?v=180";
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), LOW = 16, HIGH = 170;
 export function sky(c) {
   const { S, W, $, walk, tap, say, play, blocked } = c, btn = $("sb"), box = $("fly"), pts = new Map(), keys = {}; let on = false, m = 0, t0 = 0, last = null;
@@ -8,7 +9,7 @@ export function sky(c) {
   function show(want) {
     if (want === on) return; if (want) { if (!S.s.sky || blocked()) return; if (walk.me.ride) return say("Get out first, then the drone can fly."); if (walk.me.room) return say("Go outside first. The drone needs the open sky."); c.opened(); }
     on = want; pts.clear(); for (const k in keys) delete keys[k]; walk.aloft(on); btn.classList.toggle("on", on); btn.setAttribute("aria-pressed", String(on)); document.body.classList.toggle("flying", on); box.hidden = !on;
-    if (on) { const e = W.look; Object.assign(W.to, { x: walk.me.x, z: walk.me.z, yaw: e.yaw, lift: 1, d: W.w < W.h ? 105 : 70 }); W.to.pitch = tilt(); play("up"); if (!S.s.flew) { S.s.flew = 1; say("One finger moves the drone, two fingers come closer and turn it. Tap somebody or something to see more."); } } else play("knock");
+    if (on) { const e = W.look; Object.assign(W.to, { x: walk.me.x, z: walk.me.z, yaw: e.yaw, lift: 1, d: W.w < W.h ? 105 : 70 }); W.to.pitch = tilt(); play("up"); if (!S.s.flew) { S.s.flew = 1; say(by.pad ? "The left stick moves the drone, the right one turns it and comes closer. Hold the circle over somebody or something to see more." : "One finger moves the drone, two fingers come closer and turn it. Tap somebody or something to see more."); } } else play("knock");
   }
   btn.onclick = () => { show(!on); btn.blur(); }; box.querySelector("button").onclick = () => show(false);
   const pair = () => { const [a, b] = [...pts.values()]; return [Math.hypot(a[0] - b[0], a[1] - b[1]), Math.atan2(b[1] - a[1], b[0] - a[0]), (a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; };
@@ -34,10 +35,10 @@ export function sky(c) {
       if (!on || !P || !P.on) return;
       if (Math.hypot(P.lx, P.ly) > .01) W.pan(-P.lx * W.h * 1.05 * dt, -P.ly * W.h * 1.05 * dt);
       if (Math.abs(P.rx) > .01) W.to.yaw -= P.rx * 2.1 * dt;
-      const z = (P.lt - P.rt) + (Math.abs(P.ry) > .25 ? P.ry * .75 : 0);
+      const z = (P.held(13) ? .8 : 0) - (P.held(12) ? .8 : 0) + (Math.abs(P.ry) > .25 ? P.ry : 0);
       if (Math.abs(z) > .02) zoom(Math.exp(z * 1.35 * dt));
-      if (P.down(0) || P.down(2)) tap(W.hit(W.w / 2, W.h / 2));
-      if (P.down(1) || P.down(9)) show(false);
+      if (P.down(0)) tap(W.hit(W.w / 2, W.h / 2));
+      if (P.down(1) || P.down(15)) show(false);
     }
   };
 }
