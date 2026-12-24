@@ -21,7 +21,7 @@
       /* many sounds at once must never go over the top: a limiter catches the peaks, the gain after it undoes its own boost */
       var lim = ac.createDynamicsCompressor(), end = ac.createGain(); lim.threshold.value = -12; lim.knee.value = 6; lim.ratio.value = 16; lim.attack.value = .002; lim.release.value = .12; end.gain.value = .48; out.connect(lim); lim.connect(end); end.connect(ac.destination); bus = ac.createGain(); bus.gain.value = .55; bus.connect(out);
       var d = ac.createDelay(1), f = ac.createGain(), lp = ac.createBiquadFilter(); d.delayTime.value = .29; f.gain.value = .28; lp.type = "lowpass"; lp.frequency.value = 1800; bus.connect(d); d.connect(lp); lp.connect(f); f.connect(d); f.connect(out); }
-    if (ac.state !== "running" && !document.hidden) start(); return true;
+    if (ac.state !== "running" && !document.hidden) start(); if (!soles.grass) ahead(); return true;
   }
   /* Karplus-Strong string, one buffer per note */
   function string(m) {
@@ -56,7 +56,7 @@
   var cups = {}, turn = 0, cupsOn = [];
   function cup(n, len, key) { var d = tumble(ac.sampleRate, n, len, S.mat), b = ac.createBuffer(1, d.length, ac.sampleRate); b.getChannelData(0).set(d); (cups[key] = cups[key] || []).push(b); }
   function olives(n, len, vol) {
-    var key = n + "/" + S.mat, L = cups[key]; if (!L) { cup(n, len, key); L = cups[key]; for (var i = 0; i < 7; i++) setTimeout(function () { if (key === n + "/" + S.mat) cup(n, len, key); }, 60 + i * 70); }
+    var key = n + "/" + S.mat, L = cups[key]; if (!L) { cup(n, len, key); L = cups[key]; for (var i = 0; i < 7; i++) later("tumble", [ac.sampleRate, n, len, S.mat], function (d) { cups[key].push(buf(d, ac.sampleRate)); }); }
     turn = (turn + 1 + Math.floor(Math.random() * 4)) % L.length;
     var s = ac.createBufferSource(), g = ac.createGain(); s.buffer = L[turn]; s.playbackRate.value = .93 + Math.random() * .14; s.connect(g); g.connect(out);
     /* fast tapping: at most three cupfuls sound together; the oldest fades out, and each new one is a little softer */
@@ -75,11 +75,27 @@
     for (k = 0; k < w.grit; k++) { var a = Math.floor(sr * (.004 + Math.pow(Math.random(), 1.25) * .17)), len = Math.floor(sr * (.0025 + Math.random() * .006)), v = w.high * (.12 + Math.random() * .4) * (1 - a / sr / .22), h = 0, l = .25 + Math.random() * .45; for (i = 0; i < len && a + i < N; i++) { h += (Math.random() * 2 - 1 - h) * l; d[a + i] += h * v * Math.exp(-i / len * 3.5) * Math.min(1, i / 8); } }
     var top = .001; for (i = 0; i < N; i++) top = Math.max(top, Math.abs(d[i])); for (i = 0; i < N; i++) d[i] *= .8 / top * Math.min(1, (N - i) / (sr * .05)); return d;
   }
+  /* painting a sound takes so long that pictures would be late. So a second thread does it, with this very file, and hands the samples over. Where there is none it happens here */
+  var HERE = typeof document !== "undefined" && document.currentScript ? document.currentScript.src : "", hand, asked = {}, nr = 0, JOB = {
+    tumble: tumble, sole: function (sr, k) { return sole(sr, WALK[k]); }, paint: function (sr, k) { return paint(sr, k); }, strokes: function (sr, k) { return strokes(sr, HUM[k]); }, bed: function (k) { return bed(BED[k][0], BED[k][1]); }, song: function (k) { return song(k); }, hall: function (sr) { return hall(sr); }, babble: function (sr, txt, who, o) { return babble(sr, txt, person(who, o)); }
+  };
+  function here(q) { q.f(JOB[q.job].apply(null, q.args)); }
+  function later(job, args, f) {
+    if (hand === undefined) { try { hand = HERE && root.Worker && !S._force ? new Worker(HERE) : null; } catch (e) { hand = null; }
+      if (hand) { hand.onmessage = function (e) { var q = asked[e.data.i]; delete asked[e.data.i]; if (q) q.f(e.data.d); }; hand.onerror = function () { var l = asked; asked = {}; hand = null; Object.keys(l).forEach(function (k, i) { setTimeout(function () { here(l[k]); }, i * 60); }); }; } }
+    var q = { job: job, args: args, f: f }; if (!hand) return here(q); asked[++nr] = q; hand.postMessage({ i: nr, job: job, args: args });
+  }
+  function buf(d, sr) { var b = ac.createBuffer(1, d.length, sr); b.getChannelData(0).set(d); return b; }
+  /* a few versions of one sound: asked for once, before anybody needs them */
+  function stock(all, k, n, job, args, sr) { var L = all[k]; if (!L) { L = all[k] = []; L.n = 0; for (var i = 0; i < n; i++) later(job, args, function (d) { L.push(buf(d, sr)); if (L.wait) { var f = L.wait; L.wait = null; if (ac.currentTime - L.at < .4) f(); } }); } return L; }
+  function feet(k) { return stock(soles, k, 7, "sole", [ac.sampleRate, k], ac.sampleRate); }
+  function made(k) { return stock(done, k, k === "bray" ? 2 : 5, "paint", [ac.sampleRate, k], ac.sampleRate); }
+  function ahead() { ["grass", "road", "land", "stone", "wood"].forEach(feet); ["branch", "rustle", "patter", "shake", "knock"].forEach(made); }
   S._sole = function (sr, k) { return sole(sr, WALK[k]); };
   /* gain and pan: how loud it still is from here, and on which side. Without them it is you who walks */
   function spot(gain, pan) { if (gain === undefined) return out; var g = ac.createGain(); g.gain.value = gain; if (pan && ac.createStereoPanner) { var p = ac.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); g.connect(p); p.connect(out); } else g.connect(out); return g; }
   S.step = function (kind, v, gain, pan) {
-    if (!S.on || !ready()) return; var w = WALK[kind] || WALK.grass, L = soles[kind]; if (!L) { L = soles[kind] = []; for (var i = 0; i < 7; i++) { var d = sole(ac.sampleRate, w), b = ac.createBuffer(1, d.length, ac.sampleRate); b.getChannelData(0).set(d); L.push(b); } L.n = 0; }
+    if (!S.on || !ready()) return; var w = WALK[kind] || WALK.grass, L = feet(WALK[kind] ? kind : "grass"); if (!L.length) return;
     L.n = (L.n + 1 + Math.floor(Math.random() * 3)) % L.length; var s = ac.createBufferSource(), g = ac.createGain(), hard = Math.min(1, Math.max(0, (v - 1.5) / 7)); s.buffer = L[L.n]; s.playbackRate.value = .94 + Math.random() * .1 + hard * .08; g.gain.value = (kind === "land" ? .75 : kind === "hoof" ? .5 : .3 + .3 * hard) * (.85 + Math.random() * .3); s.connect(g); g.connect(spot(gain, pan)); s.start();
   };
   /* sounds that are painted once, in a few versions, and then played back */
@@ -108,7 +124,7 @@
   }, done = {};
   function paint(sr, k) { var w = PAINT[k], N = Math.floor(sr * w[0]), d = new Float32Array(N), m = { sr: sr }, i, top = .001; for (i = 0; i < N; i++) { d[i] = w[1](i / sr, m, i); top = Math.max(top, Math.abs(d[i])); } for (i = 0; i < N; i++) d[i] *= .85 / top * Math.min(1, (N - i) / (sr * .02)); return d; }
   S._paint = paint;
-  function painted(k, vol, to) { var L = done[k] || (done[k] = []); if (L.length < (k === "bray" ? 2 : 5)) { var d = paint(ac.sampleRate, k), b = ac.createBuffer(1, d.length, ac.sampleRate); b.getChannelData(0).set(d); L.push(b); } var s = ac.createBufferSource(), g = ac.createGain(); s.buffer = L[Math.floor(Math.random() * L.length)]; s.playbackRate.value = .93 + Math.random() * .14; g.gain.value = vol; s.connect(g); g.connect(to || out); s.start(); }
+  function painted(k, vol, to) { var L = made(k); if (!L.length) { L.at = ac.currentTime; L.wait = function () { painted(k, vol, to); }; return; } var s = ac.createBufferSource(), g = ac.createGain(); s.buffer = L[Math.floor(Math.random() * L.length)]; s.playbackRate.value = .93 + Math.random() * .14; g.gain.value = vol; s.connect(g); g.connect(to || out); s.start(); }
   /* something that happens a little way off: a blow with the pole, the mill, a hoof */
   S.near = function (k, gain, pan) { if (!S.on || !ready() || gain < .02) return; if (k === "olive") { olives(4, .36, gain * .8); return; } painted(k, .5, spot(gain, pan)); };
   /* people talking: no real words, only the rhythm of what is written, said with another set of vowels. Everybody keeps the same voice, made from the name */
@@ -134,7 +150,8 @@
   /* who: the name; txt: the line; o: fem, kid, age, phone, gain, pan */
   S.voice = function (who, txt, o) {
     if (!S.on || !txt || !ready()) return; o = o || {}; var t = ac.currentTime; if (saying && saying.n === born) try { saying.g.gain.setTargetAtTime(0, t, .015); saying.s.stop(t + .08); } catch (e) { /* done talking */ }
-    var d = babble(RATE, String(txt), person(String(who), o)), b = ac.createBuffer(1, d.length, RATE), s = ac.createBufferSource(), g = ac.createGain(), to = spot(o.gain === undefined ? 1 : o.gain, o.pan); b.getChannelData(0).set(d); s.buffer = b; g.gain.value = /!\W*$/.test(txt) ? .46 : .3; if (o.phone) { var bp = ac.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 1300; bp.Q.value = .8; s.connect(bp); bp.connect(g); } else s.connect(g); g.connect(to); s.start(); saying = { s: s, g: g, n: born };
+    var me = S.said = (S.said || 0) + 1, n0 = born; later("babble", [RATE, String(txt), String(who), { fem: o.fem, kid: o.kid, age: o.age }], function (d) { if (me !== S.said || n0 !== born || !S.on) return;
+    var b = ac.createBuffer(1, d.length, RATE), s = ac.createBufferSource(), g = ac.createGain(), to = spot(o.gain === undefined ? 1 : o.gain, o.pan); b.getChannelData(0).set(d); s.buffer = b; g.gain.value = /!\W*$/.test(txt) ? .46 : .3; if (o.phone) { var bp = ac.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 1300; bp.Q.value = .8; s.connect(bp); bp.connect(g); } else s.connect(g); g.connect(to); s.start(); saying = { s: s, g: g, n: born }; });
   };
   /* an engine: a second of single strokes, a little uneven, that goes round and round and faster or slower. idle and top: strokes a second; f: how deep; two: a two-stroke rattles */
   var HUM = { tractor: { idle: 12, top: 27, f: 47, len: .052, v: .62, cut: 900 }, pickup: { idle: 24, top: 92, f: 62, len: .026, v: .5, cut: 1300 }, van: { idle: 23, top: 84, f: 58, len: .028, v: .48, cut: 1100 }, ape: { idle: 34, top: 118, f: 118, len: .011, v: .36, cut: 2600, two: 1 } }, loops = {};
@@ -147,7 +164,7 @@
   function engine() { var eng = null; return function (kind, turn, work, vol, pan) {
     if (vol === undefined) vol = 1;
     if (eng && eng.n0 !== born) eng = null; if (!ac || (!eng && !kind)) return; var t = ac.currentTime, w = HUM[kind]; if (!w || !S.on || (eng && eng.k !== kind)) { if (eng) { eng.g.gain.setTargetAtTime(0, t, .12); eng.r.gain.setTargetAtTime(0, t, .12); var e = eng; eng = null; setTimeout(function () { e.s.stop(); e.n.stop(); e.g.disconnect(); e.r.disconnect(); }, 900); } return; }
-    if (!eng) { var L = loops[kind]; if (!L) { var d = strokes(ac.sampleRate, w); L = loops[kind] = ac.createBuffer(1, d.length, ac.sampleRate); L.getChannelData(0).set(d); } var H = loops.wind; if (!H) { H = loops.wind = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); var z = H.getChannelData(0), l = 0; for (var i = 0; i < z.length; i++) { l += (rnd() - l) * .06; z[i] = l * 2.4; } }
+    if (!eng) { var L = loops[kind]; if (!L) { loops[kind] = 1; later("strokes", [ac.sampleRate, kind], function (d) { loops[kind] = buf(d, ac.sampleRate); }); return; } if (L === 1) return; var H = loops.wind; if (!H) { H = loops.wind = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); var z = H.getChannelData(0), l = 0; for (var i = 0; i < z.length; i++) { l += (rnd() - l) * .06; z[i] = l * 2.4; } }
       var s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), n = ac.createBufferSource(), r = ac.createGain(), side = ac.createStereoPanner ? ac.createStereoPanner() : null; s.buffer = L; s.loop = true; n.buffer = H; n.loop = true; f.type = "lowpass"; g.gain.value = 0; r.gain.value = 0; s.connect(f); f.connect(g); n.connect(r); if (side) { g.connect(side); r.connect(side); side.connect(out); } else { g.connect(out); r.connect(out); } s.start(); n.start(); eng = { side: side, k: kind, s: s, f: f, g: g, n: n, r: r, gear: 0, n0: born }; }
     var N = kind === "tractor" ? 2 : 4, x = Math.min(.999, turn) * N; if (x > eng.gear + 1.02) eng.gear++; else if (x < eng.gear - .12) eng.gear--; eng.gear = Math.max(0, Math.min(N - 1, eng.gear)); var part = x - eng.gear, rev = eng.gear ? .42 + .58 * Math.max(0, part) : .08 + .92 * Math.max(0, part); if (turn < .02) rev = work * .12;
     eng.s.playbackRate.setTargetAtTime(1 + (w.top / w.idle - 1) * rev, t, .09); eng.f.frequency.setTargetAtTime(w.cut * (.45 + .5 * rev + .6 * work), t, .1); eng.g.gain.setTargetAtTime(vol * w.v * (.42 + .2 * rev + .38 * work), t, .1); eng.r.gain.setTargetAtTime(vol * .5 * turn * turn, t, .2); if (eng.side) eng.side.pan.setTargetAtTime(pan || 0, t, .1);
@@ -178,7 +195,7 @@
     bell: function () { var P = [[.5, .55, 3.4], [1, 1, 2.2], [1.19, .7, 1.7], [1.5, .32, 1.1], [2, .75, 1.3], [2.52, .3, .7], [3.01, .26, .5], [4.1, .16, .28]], f = 466; return [6, function (q) { var o = 0; for (var i = 0; i < P.length; i++) o += P[i][1] * Math.exp(-q / P[i][2]) * (Math.sin(PI2 * f * P[i][0] * q) + .4 * Math.sin(PI2 * f * P[i][0] * 1.0022 * q)); return o * Math.min(1, q / .003); }]; }
   };
   /* one second of the start is folded over the end, so that a bed goes round without a seam */
-  function bed(sec, f) { var N = Math.floor(RATE * sec), F = Math.floor(RATE * .8), raw = new Float32Array(N + F), m = { sr: RATE }, i, top = .001; for (i = 0; i < N + F; i++) raw[i] = f(i / RATE, m, i); var b = ac.createBuffer(1, N, RATE), d = b.getChannelData(0); for (i = 0; i < N; i++) { var k = i < F ? i / F : 1; d[i] = k < 1 ? raw[i] * Math.sqrt(k) + raw[N + i] * Math.sqrt(1 - k) : raw[i]; top = Math.max(top, Math.abs(d[i])); } for (i = 0; i < N; i++) d[i] *= .8 / top; return b; }
+  function bed(sec, f) { var N = Math.floor(RATE * sec), F = Math.floor(RATE * .8), raw = new Float32Array(N + F), m = { sr: RATE }, i, top = .001; for (i = 0; i < N + F; i++) raw[i] = f(i / RATE, m, i); var d = new Float32Array(N); for (i = 0; i < N; i++) { var k = i < F ? i / F : 1; d[i] = k < 1 ? raw[i] * Math.sqrt(k) + raw[N + i] * Math.sqrt(1 - k) : raw[i]; top = Math.max(top, Math.abs(d[i])); } for (i = 0; i < N; i++) d[i] *= .8 / top; return d; }
   var beds = {}, BED = {
     wind: [7, function (q, m) { m.a = (m.a || 0) + (rnd() - (m.a || 0)) * .11; m.b = (m.b || 0) + (m.a - (m.b || 0)) * .11; m.c = (m.c || 0) + (m.b - (m.c || 0)) * .012; return m.b - m.c; }],
     leaves: [6, function (q, m, i) { if (i % 400 === 0) m.t = .35 + .65 * Math.random(); m.e = (m.e || 0) + ((m.t || .5) - (m.e || 0)) * .002; m.a = (m.a || 0) + (rnd() - (m.a || 0)) * .7; m.b = (m.b || 0) + (m.a - (m.b || 0)) * .3; return (m.a - m.b) * m.e; }],
@@ -189,19 +206,22 @@
     /* cicadas in the heat: a rasp that swells */
     cicadas: [7, function (q, m) { m.a = (m.a || 0) * .55 + rnd() * .45; var h = rnd() - m.a, o = Math.sin(PI2 * 4700 * q) * .5 + Math.sin(PI2 * 5350 * q) * .4 + h * .5; return o * Math.pow(.5 + .5 * Math.sin(PI2 * 41 * q), 2) * (.6 + .4 * Math.sin(PI2 * q / 3.5)); }]
   };
+  /* the valley answers: a long soft tail, left and right behind one another */
+  function hall(sr) { var N = Math.floor(sr * 1.7), d = new Float32Array(N * 2); for (var c = 0; c < 2; c++) for (var i = 0, l = 0; i < N; i++) { var q = i / sr; l += (rnd() - l) * (.3 - .25 * i / N); d[c * N + i] = q < .03 ? 0 : l * Math.exp(-q / .42); } return d; }
   function open() {
-    var g = ac.createGain(), lp = ac.createBiquadFilter(), far = ac.createConvolver(), wet = ac.createGain(), rate = ac.sampleRate, N = Math.floor(rate * 1.7), ir = ac.createBuffer(2, N, rate), i, c; lp.type = "lowpass"; lp.frequency.value = 12000; g.gain.value = 1; g.connect(lp); lp.connect(out);
-    /* the valley answers: a long soft tail */ for (c = 0; c < 2; c++) { var d = ir.getChannelData(c), l = 0; for (i = 0; i < N; i++) { var q = i / rate; l += (rnd() - l) * (.3 - .25 * i / N); d[i] = q < .03 ? 0 : l * Math.exp(-q / .42); } } far.buffer = ir; wet.gain.value = .5; far.connect(wet); wet.connect(g);
-    air = { g: g, lp: lp, far: far, beds: {}, todo: ["wind", "leaves", "river", "crickets", "cicadas"], gust: .5, want: .5, next: 1, hour: -1, bell: 0, ding: 0 };
+    var g = ac.createGain(), lp = ac.createBiquadFilter(), far = ac.createConvolver(), wet = ac.createGain(), rate = ac.sampleRate; lp.type = "lowpass"; lp.frequency.value = 12000; g.gain.value = 1; g.connect(lp); lp.connect(out);
+    later("hall", [rate], function (d) { var N = d.length / 2, ir = ac.createBuffer(2, N, rate); ir.getChannelData(0).set(d.subarray(0, N)); ir.getChannelData(1).set(d.subarray(N)); try { far.buffer = ir; } catch (e) { /* a new sound system since */ } });  wet.gain.value = .5; far.connect(wet); wet.connect(g);
+    air = { g: g, lp: lp, far: far, beds: {}, gust: .5, want: .5, next: 1, hour: -1, bell: 0, ding: 0 }; var a = air, lay = function (n) { if (air !== a) return; var b = ac.createBufferSource(), g = ac.createGain(); b.buffer = beds[n]; b.loop = true; g.gain.value = 0; b.connect(g); g.connect(a.g); b.start(0, Math.random() * 3); a.beds[n] = g; };
+    ["wind", "leaves", "river", "crickets", "cicadas"].forEach(function (n) { if (beds[n]) lay(n); else later("bed", [n], function (d) { beds[n] = buf(d, RATE); lay(n); }); });
   }
-  function call(k, vol, pan, wet, to) { var L = sing[k] || (sing[k] = []); if (L.length < (k === "bell" ? 1 : 4)) { var w = SONG[k](), N = Math.floor(RATE * w[0]), b = ac.createBuffer(1, N, RATE), d = b.getChannelData(0), m = { sr: RATE }, i, top = .001; for (i = 0; i < N; i++) { d[i] = w[1](i / RATE, m, i); top = Math.max(top, Math.abs(d[i])); } for (i = 0; i < N; i++) d[i] *= .8 / top * Math.min(1, (N - i) / (RATE * .03)); L.push(b); }
+  function song(k) { var w = SONG[k](), N = Math.floor(RATE * w[0]), d = new Float32Array(N), m = { sr: RATE }, i, top = .001; for (i = 0; i < N; i++) { d[i] = w[1](i / RATE, m, i); top = Math.max(top, Math.abs(d[i])); } for (i = 0; i < N; i++) d[i] *= .8 / top * Math.min(1, (N - i) / (RATE * .03)); return d; }
+  function call(k, vol, pan, wet, to) { var L = stock(sing, k, k === "bell" ? 1 : 4, "song", [k], RATE); if (!L.length) { L.at = ac.currentTime + 1; L.wait = function () { if (air) call(k, vol, pan, wet, to); }; return; }
     var s = ac.createBufferSource(), g = ac.createGain(), e = ac.createGain(); s.buffer = L[Math.floor(Math.random() * L.length)]; if (k !== "bell") s.playbackRate.value = R(.95, 1.06); g.gain.value = vol; e.gain.value = vol * wet; s.connect(g); s.connect(e); e.connect(air.far); if (ac.createStereoPanner) { var p = ac.createStereoPanner(); p.pan.value = pan; g.connect(p); p.connect(air.g); } else g.connect(air.g); s.start(); }
   S._song = function (k) { return SONG[k](); }; S._bed = function (k) { return BED[k]; };
   /* where you are and what time it is, a few times a second: hour, river, trees, village, farm and inside from 0 to 1, season 0 to 3. Nothing: silence */
   S.air = function (o, dt) {
     if (!o || !S.on) { if (air) air.g.gain.setTargetAtTime(0, ac.currentTime, .15); return; } if (!ac || ac.state !== "running" && !S._force) return; if (!air) { open(); return; }
     var t = ac.currentTime, h = o.hour, day = Math.max(0, Math.min(1, (h - 5.6) / 1.2)) * Math.max(0, Math.min(1, (20.4 - h) / 1.2)), night = 1 - day, a = air;
-    /* one bed is painted at a time, so that the game does not stop */ if (a.todo.length) { var n = a.todo.shift(), b = ac.createBufferSource(), g = ac.createGain(); b.buffer = beds[n] || (beds[n] = bed(BED[n][0], BED[n][1])); b.loop = true; g.gain.value = 0; b.connect(g); g.connect(a.g); b.start(0, Math.random() * 3); a.beds[n] = g; }
     a.g.gain.setTargetAtTime((1 - .72 * o.inside) * calm, t, .12); a.lp.frequency.setTargetAtTime(o.inside > .5 ? 850 : 12000, t, .12);
     if (Math.random() < dt * .35) a.want = Math.pow(Math.random(), 1.4); a.gust += (a.want - a.gust) * Math.min(1, dt * .8);
     var level = { wind: (.03 + .12 * a.gust) * (1 + .5 * o.high), leaves: o.trees * (.012 + .085 * a.gust * a.gust), river: .3 * o.river * o.river, crickets: .05 * night * (1 - .75 * o.town) * (o.season === 1 ? .25 : 1), cicadas: o.season === 3 ? .035 * day * (h > 10 && h < 18 ? 1 : 0) * (.4 + .6 * o.trees) : 0 }; for (var k in a.beds) a.beds[k].gain.setTargetAtTime(level[k], t, .5);
@@ -256,6 +276,7 @@
   S.wake = function () { if (S.on || S.music) ready(); };
   S.play = function (n) { if (!S.on || !ready()) return; var t = ac.currentTime; if (last[n] && t - last[n] < (n === "pick" ? .07 : .06)) return; last[n] = t; try { FX[n](); } catch (e) {} };
   S.setMusic = function (b) { S.music = b; if (b && ready() && !timer) timer = setInterval(play, 140); if (!b && timer) { clearInterval(timer); timer = 0; } };
+  if (typeof document === "undefined") { root.onmessage = function (e) { var d = JOB[e.data.job].apply(null, e.data.args); root.postMessage({ i: e.data.i, d: d }, [d.buffer]); }; return; }
   document.addEventListener("visibilitychange", function () { if (!ac) return; if (document.hidden) { away = away || APPLE; try { var p = ac.suspend(); if (p && p.catch) p.catch(function () { }); } catch (e) { /* asleep already */ } } else back(); });
   root.OlvSound = S;
-})(window);
+})(typeof window === "undefined" ? self : window);

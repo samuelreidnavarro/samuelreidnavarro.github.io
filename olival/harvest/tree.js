@@ -1,5 +1,5 @@
 // an olive tree grown from a number: limbs reach for free places in the crown, every leaf and every olive is a thing of its own
-import * as T from "./three.js?v=3"; import { rng, noise, clamp, mix, smooth } from "./util.js?h=27";
+import * as T from "./three.js?v=3"; import { rng, noise, clamp, mix, smooth } from "./util.js?h=28";
 const V = (x, y, z) => new T.Vector3(x, y, z);
 export function grow(seed, o = {}) {
   const r = rng(seed * 7919 + 13), S = o.size || 1, nodes = [], add = (p, par) => { nodes.push({ p, par, kids: [], n: 0 }); if (par >= 0) nodes[par].kids.push(nodes.length - 1); return nodes.length - 1; };
@@ -33,13 +33,13 @@ export function wood(t, o = {}) {
   const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(P, 3)); g.setAttribute("normal", new T.Float32BufferAttribute(N, 3)); g.setAttribute("uv", new T.Float32BufferAttribute(U, 2)); g.setAttribute("flex", new T.Float32BufferAttribute(F, 1)); g.setIndex(I); return g;
 }
 // one sprig, 1 long, along +y: a thin twig with pairs of narrow leaves. kind: 0 twig, 1 leaf
-export function sprig(seed, leaves = 14, big = 1, coarse = false) {
+export function sprig(seed, leaves = 14, big = 1, coarse = false, round = true) {
   const r = rng(seed), P = [], N = [], K = [], Q = [], I = [], add = (v, n, k, x = 0, z = 0) => { P.push(v.x, v.y, v.z); N.push(n.x, n.y, n.z); K.push(k); Q.push(x, z); return P.length / 3 - 1; }, axis = f => V(.10 * f * f, f * .94, 0);
   if (!coarse) for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) { const p = axis(i / 2), a = j * 2.094, w = .009 * (1.2 - i * .4), n = V(Math.cos(a), 0, Math.sin(a)); add(p.addScaledVector(n, w), n, 0); if (i) { const e = i * 3 + j, f = i * 3 + (j + 1) % 3; I.push(e, e - 3, f, f, e - 3, f - 3); } }
   for (let i = 0; i < leaves; i++) { const f = i >= leaves - 1 ? 1 : .1 + .88 * Math.floor(i / 2) / (leaves / 2), side = i % 2 ? 1 : -1, tw = Math.floor(i / 2) * 1.57 + r() * .8, spread = f === 1 ? .25 : .65 + r() * .45, L = (.2 + r() * .09) * big * (1 - .25 * Math.max(0, f - .6)), W = L * (.088 + r() * .03) * (coarse ? 1.5 : 1); const d = V(Math.cos(tw) * side * Math.sin(spread), Math.cos(spread), Math.sin(tw) * side * Math.sin(spread)), s = V(0, 1, 0).cross(d).normalize().applyAxisAngle(d, (r() - .5) * 1.6), n = s.clone().cross(d).normalize(); if (n.y < 0) { n.negate(); } const p = axis(f), at = (l, w, up) => p.clone().addScaledVector(d, l * L).addScaledVector(s, w * W).addScaledVector(n, up * L), e = (w, l) => n.clone().addScaledVector(s, w * .35).addScaledVector(d, l).normalize(), cu = (r() - .35) * .22;
     if (coarse) { const a = add(at(0, 0, 0), n, 1), b = add(at(.5, -1, cu * .3), n, 1), c = add(at(.5, 1, cu * .3), n, 1), t = add(at(1, 0, -cu), n, 1); I.push(a, b, c, c, b, t); }
     /* a narrow lancet, rounder than wide in the middle, folded a little along its rib. across: where on the leaf, for the rib; the second number tells the leaves apart */
-    else { const z = .02 + .97 * ((i * .618 + seed * .37) % 1), a = add(at(0, 0, 0), e(0, .1), 1, 0, z); let l = a, m = a; for (const [f, w] of [[.14, .55], [.38, 1], [.66, .86], [.87, .42]]) { const y = cu * .35 * Math.sin(f * 3.1) - cu * f * f * .8, g = add(at(f, -w, y), e(-1, .1 - f * .3), 1, -w, z), h = add(at(f, w, y), e(1, .1 - f * .3), 1, w, z); if (l === a) I.push(a, g, h); else I.push(m, l, g, m, g, h); l = g; m = h; } I.push(m, l, add(at(1, 0, -cu), e(0, -.2), 1, 0, z)); } }
+    else { const z = .02 + .97 * ((i * .618 + seed * .37) % 1), a = add(at(0, 0, 0), e(0, .1), 1, 0, z); let l = a, m = a; for (const [f, w] of round ? [[.14, .55], [.38, 1], [.66, .86], [.87, .42]] : /* a phone */ [[.27, .92], [.70, .82]]) { const y = cu * .35 * Math.sin(f * 3.1) - cu * f * f * .8, g = add(at(f, -w, y), e(-1, .1 - f * .3), 1, -w, z), h = add(at(f, w, y), e(1, .1 - f * .3), 1, w, z); if (l === a) I.push(a, g, h); else I.push(m, l, g, m, g, h); l = g; m = h; } I.push(m, l, add(at(1, 0, -cu), e(0, -.2), 1, 0, z)); } }
   const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(P, 3)); g.setAttribute("normal", new T.Float32BufferAttribute(N, 3)); g.setAttribute("kind", new T.Float32BufferAttribute(K, 1)); if (!coarse) g.setAttribute("across", new T.Float32BufferAttribute(Q, 2)); g.setIndex(I); return g;
 }
 // where the sprigs sit, and olives in small groups under them

@@ -1,8 +1,8 @@
 /* Olival: all olive trees of the valley. They grow by the same rules as the tree you pick (harvest/tree.js), a few kinds of them.
    Close by every leaf is a leaf, further away twigs are little pictures, far away a tree is some forty of them. */
-import * as T from "./three.full.js?v=160";
-import { made, wood, sprig } from "./harvest/tree.js?h=27"; import { leafMat, swaying } from "./harvest/mats.js?h=27";
-import { TX, LEAF, WIND, lightsThrough, leafDepth } from "./real.js?v=160"; import { Pile, toon } from "./models.js?v=160";
+import * as T from "./three.full.js?v=161";
+import { made, wood, sprig } from "./harvest/tree.js?h=28"; import { leafMat, swaying } from "./harvest/mats.js?h=28";
+import { TX, LEAF, WIND, lightsThrough, leafDepth } from "./real.js?v=161"; import { Pile, toon } from "./models.js?v=161";
 
 export const ALL = 16, NEAR = 36, MID = 85;
 export const seedOf = v => v * 13 + 7;
@@ -27,7 +27,7 @@ export class Grove {
       return { near: [make(k.wood[0], bark, 40, true)], cast: [make(k.mid, none, 40, true, leafDepth)], leaf: [make(k.leaf, lm, 40, false)], mid: [make(k.wood[1], bark, 400, true), make(k.mid, toon, 400, true, leafDepth)], far: [make(k.far, toon, 1600, true, leafDepth)] }; });
     /* seen from everywhere, but the rings of shadows close by may leave them out (world.js) */ for (const q of this.parts) for (const o of q.far) { o.userData.far = 1; o.frustumCulled = true; o.boundingSphere = new T.Sphere(new T.Vector3(), 1e5); }
     /* the trees right next to you have every leaf, the same ones as when you pick */
-    const G = [0, 1, 2, 3].map(k => sprig(k + 1, 12)); this.heroes = Array.from({ length: small ? 1 : 2 }, () => { /* own: the blows this very tree feels (harvest/crew.js) */ const own = { uHit: { value: [0, 1, 2, 3].map(() => new T.Vector4(0, -99, 0, 0)) }, uDir: { value: [0, 1, 2, 3].map(() => new T.Vector4(0, 0, 0, 99)) }, uShake: { value: new T.Vector4(0, -99, 0, 0) } }, fine = swaying(leafMat(), { fixed: "1.", key: "leaf", own }), g = new T.Group(), w = new T.Mesh(new T.BufferGeometry(), swaying(bark.clone(), { key: "bark", own })); w.userData.whole = 1; w.castShadow = w.receiveShadow = true; w.frustumCulled = false; g.add(w); const l = G.map(q => { const o = new T.InstancedMesh(q.clone(), fine, 1850); o.geometry.setAttribute("ao", new T.InstancedBufferAttribute(new Float32Array(1850), 1)); o.receiveShadow = true; o.frustumCulled = false; g.add(o); return o; }); g.visible = false; g.matrixAutoUpdate = false; scene.add(g); return { g, w, l, own, v: -1 }; });
+    const G = [0, 1, 2, 3].map(k => sprig(k + 1, 12, 1, false, !small)); this.heroes = Array.from({ length: small ? 1 : 2 }, () => { /* own: the blows this very tree feels (harvest/crew.js) */ const own = { uHit: { value: [0, 1, 2, 3].map(() => new T.Vector4(0, -99, 0, 0)) }, uDir: { value: [0, 1, 2, 3].map(() => new T.Vector4(0, 0, 0, 99)) }, uShake: { value: new T.Vector4(0, -99, 0, 0) } }, fine = swaying(leafMat(), { fixed: "1.", key: "leaf", own }), g = new T.Group(), w = new T.Mesh(new T.BufferGeometry(), swaying(bark.clone(), { key: "bark", own })); w.userData.whole = 1; w.castShadow = w.receiveShadow = true; w.frustumCulled = false; g.add(w); const l = G.map(q => { const o = new T.InstancedMesh(q.clone(), fine, 1850); o.geometry.setAttribute("ao", new T.InstancedBufferAttribute(new Float32Array(1850), 1)); o.receiveShadow = true; o.frustumCulled = false; g.add(o); return o; }); g.visible = false; g.matrixAutoUpdate = false; scene.add(g); return { g, w, l, own, v: -1 }; });
     this.bark = bark; this.f = new T.Vector3(); this.O = new T.Object3D(); this.c = new T.Color();
   }
   /* trees that never change: [x, y, z, size, turn] */

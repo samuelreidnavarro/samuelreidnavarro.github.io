@@ -1,11 +1,21 @@
 /* Olival: what makes the valley look real. Surfaces worked out once at the start, leaves, the sky, and the light with its three rings of shadows.
    models.js makes the materials from this, world.js the light and the plants. The surfaces of the harvest (harvest/tex.js) are used here too. */
-import * as T from "./three.full.js?v=160";
-import { surface as made, litter, pass } from "./harvest/tex.js?h=27";
+import * as T from "./three.full.js?v=161";
+import { surface as made, litter, pass } from "./harvest/tex.js?h=28";
 
 /* ---- light. Three directional lights stand in the scene: the first one shines, the other two only bring their shadow map, one ring around the other.
    A dot asks the innermost ring it lies in. Scenes with fewer lights (the harvest, the small pictures) are not touched by this ---- */
 export const RINGS = 3;
+/* a big shadow map, drawn a little at a time: every picture adds some of the things that throw shadows to a second map, and once all of them are on it the two change places.
+   three.js draws all of a map at once, so this steps in where it begins (getFrameExtents) and where it says that it is done (needsUpdate = false). Which part a thing belongs to is a layer of its own that only the shadow camera looks at */
+export function inParts(r, scene, sh, parts, small) {
+  const FIRST = 2, own = Math.min(parts, 29), clear = r.clear, front = { map: null, m: new T.Matrix4() }; let part = -1, back = null, wants = true, keep = false, inside = false;
+  r.clear = function (...a) { if (keep) { keep = false; return; } return clear.apply(this, a); };
+  const deal = () => { const l = []; let sum = 0; scene.traverseVisible(o => { o.layers.mask &= 3; if (!o.castShadow || !o.geometry || o.frustumCulled && small(o)) return; const g = o.geometry, c = 6e3 + (g.index || g.attributes.position).count / 3 * (o.isInstancedMesh ? o.count : 1); sum += c; l.push(o, c); }); let at = 0; for (let i = 0; i < l.length; i += 2) { l[i].layers.enable(FIRST + Math.min(own - 1, Math.floor((at + l[i + 1] / 2) / sum * own))); at += l[i + 1]; } };
+  const extents = sh.getFrameExtents; sh.getFrameExtents = function () { if (part >= 0 && !inside) { inside = true; front.map = sh.map; front.m.copy(sh.matrix); sh.map = back; keep = part > 0; sh.camera.layers.set(FIRST + part); } return extents.call(this); };
+  Object.defineProperty(sh, "needsUpdate", { get: () => wants, set(v) { wants = v; if (v || !inside) return; inside = keep = false; sh.camera.layers.set(0); if (++part >= own) { back = front.map; part = -1; } else { back = sh.map; sh.map = front.map; sh.matrix.copy(front.m); } } });
+  return { get busy() { return part >= 0; }, begin(whole) { part = whole || !sh.map ? -1 : 0; if (part === 0) deal(); }, drop() { if (back) { back.dispose(); back = null; } part = -1; } };
+}
 { const C = T.ShaderChunk, put = (k, a, b) => { if (C[k].includes(b)) return; if (!C[k].includes(a)) throw new Error("three.js piece missing: " + k); C[k] = C[k].replace(a, b); };
   put("shadowmap_pars_fragment", "#if NUM_SUN_LIGHT_SHADOWS > 0\n\t\tfloat getSunShadow(", `#if NUM_DIR_LIGHT_SHADOWS > 2 && defined( SHADOWMAP_TYPE_PCF )
 	/* nine looks laid out evenly make a soft edge without grain; turned differently on every dot of the screen it would shimmer */
