@@ -1,8 +1,8 @@
 /* Olival: all olive trees of the valley. They grow by the same rules as the tree you pick (harvest/tree.js), a few kinds of them.
    Close by every leaf is a leaf, further away twigs are little pictures, far away a tree is some forty of them. */
-import * as T from "./three.full.js?v=155";
-import { made, wood, sprig } from "./harvest/tree.js?h=24"; import { leafMat, swaying } from "./harvest/mats.js?h=24";
-import { TX, LEAF, WIND, lightsThrough, leafDepth } from "./real.js?v=155"; import { Pile, toon } from "./models.js?v=155";
+import * as T from "./three.full.js?v=156";
+import { made, wood, sprig } from "./harvest/tree.js?h=25"; import { leafMat, swaying } from "./harvest/mats.js?h=25";
+import { TX, LEAF, WIND, lightsThrough, leafDepth } from "./real.js?v=156"; import { Pile, toon } from "./models.js?v=156";
 
 export const ALL = 16, NEAR = 36, MID = 85;
 export const seedOf = v => v * 13 + 7;
@@ -22,7 +22,7 @@ function leaves() {
 }
 export class Grove {
   constructor(scene, small) {
-    this.scene = scene; this.small = small; this.kinds = Array.from({ length: small ? 3 : 5 }, (_, v) => kind(v, small)); this.still = []; this.at = null; const bark = new T.MeshStandardMaterial({ map: TX.bark.value, normalMap: TX.barkN.value, normalScale: new T.Vector2(1.5, 1.5), color: 0xe8ddca, roughness: .95 }), lm = leaves(), none = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+    this.scene = scene; this.small = small; this.kinds = Array.from({ length: small ? 3 : 5 }, (_, v) => kind(v, small)); this.still = []; this.at = null; const bark = new T.MeshStandardMaterial({ map: TX.bark.value, normalMap: TX.barkN.value, normalScale: new T.Vector2(1.5, 1.5), color: 0xd3d2ca, roughness: .95 }), lm = leaves(), none = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
     this.parts = this.kinds.map(k => { const make = (g, m, n, cast, depth) => { const o = new T.InstancedMesh(g, m, n); o.count = 0; o.frustumCulled = false; o.castShadow = cast; o.receiveShadow = m !== none; if (depth) o.customDepthMaterial = depth; scene.add(o); return o; };
       return { near: [make(k.wood[0], bark, 40, true)], cast: [make(k.mid, none, 40, true, leafDepth)], leaf: [make(k.leaf, lm, 40, false)], mid: [make(k.wood[1], bark, 400, true), make(k.mid, toon, 400, true, leafDepth)], far: [make(k.far, toon, 1600, true, leafDepth)] }; });
     /* seen from everywhere, but the rings of shadows close by may leave them out (world.js) */ for (const q of this.parts) for (const o of q.far) { o.userData.far = 1; o.frustumCulled = true; o.boundingSphere = new T.Sphere(new T.Vector3(), 1e5); }
