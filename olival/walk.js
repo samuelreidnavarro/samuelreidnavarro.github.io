@@ -1,20 +1,20 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.full.js?v=202";
-import * as M from "./people.js?v=202";
-import * as D from "./models.js?v=202";
-import { hold as holdReins } from "./donkey.js?v=202";
-import { keepers } from "./npc.js?v=202";
-import { tapper } from "./tap.js?v=202";
-import { by, both, kb, legend } from "./input.js?v=202";
-import { pad as GP } from "./pad.js?v=202";
-import { hints } from "./hints.js?v=202";
-import { menus } from "./menu.js?v=202";
-import { carried } from "./carry.js?v=202";
+import * as T from "./three.full.js?v=203";
+import * as M from "./people.js?v=203";
+import * as D from "./models.js?v=203";
+import { hold as holdReins } from "./donkey.js?v=203";
+import { keepers } from "./npc.js?v=203";
+import { tapper } from "./tap.js?v=203";
+import { by, both, kb, legend } from "./input.js?v=203";
+import { pad as GP } from "./pad.js?v=203";
+import { hints } from "./hints.js?v=203";
+import { menus } from "./menu.js?v=203";
+import { carried } from "./carry.js?v=203";
 import { pair } from "./harvest/fingers.js?h=52";
-import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=202";
-import { WEB } from "./folk.js?v=202";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, wallAt, wallFoot, along, broad, BROAD } from "./map.js?v=202";
+import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=203";
+import { WEB } from "./folk.js?v=203";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, wallAt, wallFoot, along, broad, BROAD } from "./map.js?v=203";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -85,7 +85,7 @@ export function walker(c) {
     /* whoever walks on is followed */ s.at = face.slice(); s.from[0] = face[0] + s.dx; s.from[2] = face[2] + s.dz;
   }
   function eye(now) {
-    const o = talk && !me.first && who(), at = o ? o.position : talk && !me.first && !me.ride ? me : null; /* at the mirror or on the phone you look at yourself */
+    const o = talk && who(), at = o ? o.position : talk && !me.first && !me.ride ? me : null; /* at the mirror or on the phone you look at yourself */
     const e = W.eye || (W.eye = {}), was = e.first, r = ridden(), q = r && EYES[r.kind]; Object.assign(e, { x: me.x, y: me.y - (me.low || 0), z: me.z, yaw: me.yaw, pitch: me.pitch, d: talk ? Math.min(me.d, o && o.userData && o.userData.face ? 2.5 : (talk.top < W.h * .45 || talk.left) && !me.ride ? 3.3 : 5) : r && me.hold ? far() * (r.kind === "donkey" ? 1 : 1.12) + Math.abs(me.v) * .5 : r && r.kind !== "donkey" ? me.d * 1.45 + Math.abs(me.v) * .09 : me.tap ? far() : me.d, talk: !!talk, ahead: r && me.hold ? me.v * .3 : 0, dir: me.a, tap: !!me.tap && !talk && (!r || me.hold) && (!me.busy || me.busy.k !== "sleep"), face: at ? [at.x, (at.y === undefined ? ground(at.x, at.z) : at.y) + (o && o.userData && o.userData.face || 1.75), at.z] : null, top: talk ? talk.top : 0, left: talk ? talk.left : 0, first: me.first, room: me.room, drive: r ? 1.9 : 0, fovBoost: r && r.kind !== "donkey" ? clamp(Math.abs(me.v) / 26, 0, 1) * 5.5 : 0, h: r ? q[0] : (1.83 + (body.userData.p[1] - .935)) * body.userData.size });
     nearby(o, e.face);
     if (r && me.first) { e.x += Math.sin(r.free.a) * q[1]; e.z += Math.cos(r.free.a) * q[1]; e.y = r.free.y; } if (now || was !== me.first) { W.size(); W.dirty = true; } body.userData.bones[2].scale.setScalar(me.first && !(W.mix && W.mix.t < W.mix.s * .7) ? .001 : body.userData.head || 1); body.visible = r && !SEAT[r.kind] ? false : me.first ? !r : (e.now || 9) > 1.25;
@@ -452,8 +452,10 @@ export function walker(c) {
     /* the last option is always the way out and always lies at the bottom; everything is measured from the bottom, so a long answer never moves a button */
     const low = {}, last = talk.o.length - 1; talk.o.forEach((o, i) => { if (i < last) (low[o[3] || ""] = low[o[3] || ""] || []).push(i); });
     const btn = (i, cls = "") => { const o = talk.o[i]; return `<button data-t="${i}" class="${cls} ${o[4] || ""}" ${o[4] === "on" ? 'aria-pressed="true"' : ""} ${o[2] ? "disabled" : ""}>${i > 9 || by.pad ? "" : `<kbd>${(i + 1) % 10}</kbd>`}<span>${o[0]}</span></button>`; }, row = (g, cls) => low[g] ? `<div class="${cls}">${low[g].map(i => btn(i)).join("")}</div>` : "";
-    el.classList.toggle("work", !!low.a); el.innerHTML = `<div class="top"><header>${known ? `<img class="pic" src="${face(P)}" alt="">` : ""}<div><b>${esc(k === "folk" ? "Somebody from the village" : P.name)}</b><span>${mine ? `${talk.call ? "On the phone. " : ""}<u id="tdo">${doing(w)}</u> ${w.kid ? "Your child" : `${eur(S.wage(w))} a day`}, ${moodWord(m)}${w.push > S.s.t ? ", hurrying" : ""}.` : k === "seek" ? `${FOLK[w.kind].name}, ${w.age}` : k === "kid" ? S.kidAge(w) + " years old" : talk.pic ? `WWOOFer, ${P.age}, from ${P.from}` : k === "npc" ? w.sub || K.sub(w.room) : k === "ride" ? RIDE[w.r.kind].name : ""}</span>${mine ? `<i class="bar ${m < .42 ? "out" : ""}"><u style="width:${m * 100}%"></u></i>` : ""}</div><button class="x" data-t="x" aria-label="Close">×</button></header><p>${esc(talk.txt)}</p>${low.a ? `${row("x", "opts")}</div><div class="fix">${row("c", "opts say")}<div class="jobs"><div class="jh"><h4>${k === "seek" ? S.why(w) || `Hire them. First job${FOLK[w.kind].fee ? ` <i>${eur(FOLK[w.kind].fee, 0)} to start</i>` : ""}` : "First job"}</h4>${low.h ? btn(low.h[0], "auto") : ""}</div>${row("a", "five")}<h4>Second job <i>${k === "seek" ? "once they work for you" : w.auto ? "not needed with Auto" : w.also ? `${by.touch ? "tap" : "press"} again for none` : "when the first is done"}</i></h4>${row("b", "five")}</div>` : `${row("", "opts")}</div><div class="fix">`}${btn(talk.o.length - 1, "leave").replace(/<kbd>.*?<.kbd>|(?=<span>)/, `<kbd>${by.pad ? GP.label("b") : "Q"}</kbd>`)}</div>`; el.hidden = false; document.body.classList.add("talking"); talk.top = el.offsetTop; talk.left = getComputedStyle(el).transform === "none" ? el.offsetLeft : 0; if (seen !== talk.w) { seen = talk.w; el.firstChild.scrollTop = 0; }
+    el.classList.toggle("work", !!low.a); el.innerHTML = `<div class="top"><header>${known ? `<img class="pic" src="${face(P)}" alt="">` : ""}<div><b>${esc(k === "folk" ? "Somebody from the village" : P.name)}</b><span>${mine ? `${talk.call ? "On the phone. " : ""}<u id="tdo">${doing(w)}</u> ${w.kid ? "Your child" : `${eur(S.wage(w))} a day`}, ${moodWord(m)}${w.push > S.s.t ? ", hurrying" : ""}.` : k === "seek" ? `${FOLK[w.kind].name}, ${w.age}` : k === "kid" ? S.kidAge(w) + " years old" : talk.pic ? `WWOOFer, ${P.age}, from ${P.from}` : k === "npc" ? w.sub || K.sub(w.room) : k === "ride" ? RIDE[w.r.kind].name : ""}</span>${mine ? `<i class="bar ${m < .42 ? "out" : ""}"><u style="width:${m * 100}%"></u></i>` : ""}</div><button class="x" data-t="x" aria-label="Close">×</button></header><p>${esc(talk.txt)}</p>${low.a ? `${row("x", "opts")}</div><div class="fix">${row("c", "opts say")}<div class="jobs"><div class="jh"><h4>${k === "seek" ? S.why(w) || `Hire them. First job${FOLK[w.kind].fee ? ` <i>${eur(FOLK[w.kind].fee, 0)} to start</i>` : ""}` : "First job"}</h4>${low.h ? btn(low.h[0], "auto") : ""}</div>${row("a", "five")}<h4>Second job <i>${k === "seek" ? "once they work for you" : w.auto ? "not needed with Auto" : w.also ? `${by.touch ? "tap" : "press"} again for none` : "when the first is done"}</i></h4>${row("b", "five")}</div>` : `${row("", "opts")}</div><div class="fix">`}${btn(talk.o.length - 1, "leave").replace(/<kbd>.*?<.kbd>|(?=<span>)/, `<kbd>${by.pad ? GP.label("b") : "Q"}</kbd>`)}</div>`; el.hidden = false; document.body.classList.add("talking"); room(); if (seen !== talk.w) { seen = talk.w; el.firstChild.scrollTop = 0; }
   }
+  /* the part of the picture that stays open beside the words: talk.top is its lower edge, talk.left its right edge (0: the whole width) */
+  function room() { const el = $("talk"), side = getComputedStyle(el).transform === "none", o = el.offsetParent.getBoundingClientRect(), [r, a, b] = [el, ...el.children].map(n => n.getBoundingClientRect()), two = b.left > a.left + 40; talk.top = two ? a.top - o.top : side ? W.h : r.top - o.top; talk.left = two ? b.left - o.left : side ? r.left - o.left : 0; }
   let seen = null; $("talk").addEventListener("click", e => { const b = e.target.closest("[data-t]"); if (!b) return; if (b.dataset.t === "x") bye(true); else choose(+b.dataset.t); });
 
   /* ---- buttons, keys and fingers ---- */

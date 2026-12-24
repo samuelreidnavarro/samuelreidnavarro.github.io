@@ -1,15 +1,15 @@
 /* Olival: the story. João Ribeiro is a boy, and his father Francisco teaches him the whole line of the farm in about five
    minutes: pick, carry, drive, press, sell, hire, plant. Then a truck of a Spanish oil company kills the father, and the
    real game begins ten years later. The childhood is a small farm of its own in the same simulation; STEPS is the list. */
-import * as T from "./three.full.js?v=202";
-import { by } from "./input.js?v=202";
-import { pad } from "./pad.js?v=202";
-import * as D from "./models.js?v=202";
-import * as M from "./people.js?v=202";
-import { lastMorning } from "./film.js?v=202";
-import { slotNow, holdOf } from "./land.js?v=202";
-import { Sim, DAY } from "./sim.js?v=202";
-import { PLACE, STOP, SLOTS, LANE, TER, slot, road, along, ground } from "./map.js?v=202";
+import * as T from "./three.full.js?v=203";
+import { by } from "./input.js?v=203";
+import { pad } from "./pad.js?v=203";
+import * as D from "./models.js?v=203";
+import * as M from "./people.js?v=203";
+import { lastMorning } from "./film.js?v=203";
+import { slotNow, holdOf } from "./land.js?v=203";
+import { Sim, DAY } from "./sim.js?v=203";
+import { PLACE, STOP, SLOTS, LANE, TER, slot, road, along, ground } from "./map.js?v=203";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* no room */ } };
@@ -84,7 +84,7 @@ export function tale(c) {
   function sick(o, t, E, tk, y) {
     if (!ill) { ill = [M.person("Francisco Ribeiro in bed"), M.strawHat()]; for (const q of ill) W.scene.add(q); } const h = W.rooms.house, [q, hat] = ill, u = q.userData, [hx, hz] = h.world(3.38, -2.6); q.visible = hat.visible = true; o.visible = false; o.position.set(pai.x, y, pai.z); o.userData.face = 1.42;
     hat.position.set(hx, h.y + 1.06, hz); hat.rotation.set(.32, .5, .12); u.say = o.userData.say; u.nap = o.userData.nap; const [bx, bz] = h.world(2.7, -1.8); q.position.set(bx, y, bz); q.rotation.y = pai.a; M.pose(q, M.abed(q, t, u.say), E);
-    /* while you talk you see him with João's eyes */ if (S.talking === "pai" && walk.talk) { const me = walk.me, [fx, fz] = h.world(2.7, -2.2), dx = me.x - fx, dz = me.z - fz, l = Math.hypot(dx, dz) || 1, d = clamp(l - .4, 1.2, 1.9), low = W.h > W.w; if (!W.shot) { W.ease(.8); W.shot = { room: "house", bed: 1, p: new T.Vector3(fx + dx / l * d, h.y + 1.62, fz + dz / l * d), l: new T.Vector3(fx, h.y + 1, fz) }; } W.shot.from = [fx + dx / l * d, h.y + 1.62, fz + dz / l * d]; W.shot.at = [fx, h.y + (low ? 1.0 : 1.22), fz]; } else if (W.shot && W.shot.bed) { W.shot = null; W.ease(.7); }
+    /* while you talk you see him with João's eyes */ if (S.talking === "pai" && walk.talk) { const me = walk.me, [fx, fz] = h.world(2.7, -2.2), dx = me.x - fx, dz = me.z - fz, l = Math.hypot(dx, dz) || 1, d = clamp(l - .4, 1.2, 1.9), low = W.h > W.w; if (!W.shot) { W.ease(.8); W.shot = { room: "house", bed: 1, p: new T.Vector3(fx + dx / l * d, h.y + 1.62, fz + dz / l * d), l: new T.Vector3(fx, h.y + 1, fz) }; } W.shot.from = [fx + dx / l * d, h.y + 1.62, fz + dz / l * d]; W.shot.at = [fx, h.y + (low ? 1.0 : 1.22), fz]; u.bones[2].updateWorldMatrix(true, false); const b = u.bones[2].matrixWorld.elements; W.shot.face = [b[12], b[13] + .12, b[14]]; } else if (W.shot && W.shot.bed) { W.shot = null; W.ease(.7); }
   }
   pai.play = (o, dt, E) => { if (pai.how !== "bed") { well(); o.userData.face = 0; if (W.shot && W.shot.bed) W.shot = null; }
     const t = W.t, u = o.userData, tk = S.talking === "pai", h = W.rooms.house; u.say = pai.says || (tk && performance.now() < S.saying) ? 1 : 0; u.nap = pai.pose ? 0 : pai.how === "bed" && !tk && !pai.says && walk.me.room !== "house"; W.prop(o, ""); let p, y = pai.y === undefined ? ground(pai.x, pai.z) : pai.y, a = pai.a;
