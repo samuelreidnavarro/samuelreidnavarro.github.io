@@ -1,9 +1,9 @@
 /* Olival: every model, built from simple shapes with a colour on each. What it is made of (plaster, tiles, wood, stone, leaves) comes from real.js. */
-import * as T from "./three.full.js?v=184";
-import { hull as shell, tyre, chrome } from "./cars.js?v=184";
-import { TX, ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=184";
+import * as T from "./three.full.js?v=185";
+import { hull as shell, tyre, chrome } from "./cars.js?v=185";
+import { TX, ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=185";
 import { PR, PH, zincMat, pailShape, heapShape, bedShape } from "./harvest/tools.js?h=43"; import { oliveMat } from "./harvest/mats.js?h=43";
-import { h2, height, bend, TER, wallTop } from "./map.js?v=184";
+import { h2, height, bend, TER, wallTop } from "./map.js?v=185";
 
 /* ---- a surface for everything. The graphics card finds out from the place on the object, its colour and its slope what it is made of, and lays the pictures of real.js over it.
    kind 0: things (plaster, tiles, wood, metal, leaves), 1: the ground, 2: rock, 3: clothes and skin, 4: roads (asphalt of the yards), 5: bark, 6: the valley road and the farm track, 7: slabs of schist, 8: painted metal ---- */
@@ -350,7 +350,12 @@ export const hoe = () => mesh(new Pile().cyl(.024, .028, 1.25, 6, "#b98a50", 0, 
 /* lite: for further away, a third of the twigs and those thicker */
 export function giesta(lite) { const p = new Pile(), n = lite ? 16 : 54; for (let i = 0; i < n; i++) { const a = i * 2.4, q = h2(i, 302), t = .12 + .62 * q, r = .05 + .22 * h2(i, 301), x = Math.cos(a), z = Math.sin(a); p.leaf(LEAF.broom, C.setScalar(.75 + .4 * h2(i, 303)).getHex(), x * r, -.04, z * r, [x * Math.sin(t), Math.cos(t), z * Math.sin(t)], (1.05 + .55 * h2(i, 304)) * (lite ? 1.15 : 1), [x, .7, z], h2(i, 305) * 3.14, lite ? .95 : .62); } return p.geo(); }
 /* a wild shrub of the hillside: rock rose, heather, young holm oak */
-export function shrub(p, x, y, z, s, col, n = 60) { const id = lot(x, z), k = [LEAF.shrub, LEAF.cypress, LEAF.shrub, LEAF.broad][id % 4]; return p.crown(k, new T.Color(col).lerp(C.set("#6e7a48"), .25).multiplyScalar(1.05), x, y + s * .30, z, .62 * s, .52 * s, .62 * s, Math.min(n, 56), .52 * s, -.35, id); }
+/* cistus and rosemary: many slender shoots that rise from the foot and lean outwards, lighter towards their ends */
+export function shrub(p, x, y, z, s, col, n = 84) {
+  const id = lot(x, z), k = id % 3 === 1 ? LEAF.shrub : LEAF.olive, base = new T.Color(col).lerp(C.set("#6e7a48"), .25).multiplyScalar(k ? 1.05 : 1.5), c = new T.Color(), r = (i, j) => h2(i * 5 + j, id + 401);
+  for (let i = 0; i < n; i++) { const a = i * 2.39996 + r(i, 0) * .8, t = .15 + 1.1 * Math.sqrt(r(i, 1)), f = r(i, 2) * .62, X = Math.cos(a), Z = Math.sin(a), d = f * s * .85, lean = .85 + .3 * r(i, 3); c.copy(base).multiplyScalar((.55 + .75 * f) * (.8 + .4 * r(i, 4))); p.leaf(k, c, x + X * Math.sin(t) * d, y + Math.cos(t) * d * lean - .02, z + Z * Math.sin(t) * d, [X * Math.sin(t) * 1.1, Math.cos(t) + .15, Z * Math.sin(t) * 1.1], s * (.34 + .2 * r(i, 3)), [X * .8, .75, Z * .8], r(i, 4) * 3.14, .58); }
+  return p;
+}
 /* a stake with a ribbon: here is room for a tree */
 export const stake = () => new Pile().cyl(.035, .045, 1.25, 5, "#d9b77c", 0, .6, 0).box(.13, .13, .13, "#fffaf0", 0, 1.12, 0).box(.32, .11, .02, "#e0452f", .2, 1.12, 0, .3).geo();
 export const yoke = () => { const g = new T.Group(); g.add(mesh(new Pile().box(2.1, .08, .1, "#a5753f", 0, 0, 0), .02)); g.userData.b = [-.95, -.62, .62, .95].map(x => { const b = bucket(.21); b.add(mesh(new Pile().cyl(.012, .012, .5, 4, "#cdbb94", 0, .72, 0), 0, false)); b.position.set(x, -.95, 0); g.add(b); return b; }); return g; };
@@ -832,11 +837,15 @@ export function pine(p, x, y, z, s) {
   /* a stone pine: bare leaning trunk, a few limbs, a wide flat crown */
   const id = lot(x, z), r = i => h2(i, id + 11), lean = (r(1) - .5) * .5 * s, le2 = (r(2) - .5) * .5 * s, H = (3.4 + 1.3 * r(3)) * s, B = "#6f5845", seg = (a, b, r0, r1) => { const d = V1.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]), l = d.length(), g = new T.CylinderGeometry(r1, r0, l * 1.03, 6, 1, true); g.applyQuaternion(new T.Quaternion().setFromUnitVectors(V2.set(0, 1, 0), d.normalize())); p.add(g, B, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); };
   const at = f => [x + lean * f * f, y - .2 + H * f, z + le2 * f * f]; for (let i = 0; i < 4; i++) seg(at(i / 4), at((i + 1) / 4), (.21 - .03 * i) * s, (.18 - .03 * i) * s); const t = at(.86), n = 5; const top = at(1);
-  for (let i = 0; i < n; i++) { const a = i / n * 6.283 + r(4) * 6, d = (1.15 + .5 * r(i + 20)) * s, e = [t[0] + Math.cos(a) * d, top[1] + (.25 + .3 * r(i + 30)) * s, t[2] + Math.sin(a) * d]; seg(t, e, .075 * s, .04 * s); p.crown(LEAF.pine, ["#5f6a48", "#576244", "#687250"][i % 3], e[0], e[1] + .1 * s, e[2], 1.05 * s, .55 * s, 1.05 * s, 34, .95 * s, -.3, id + i); }
-  p.crown(LEAF.pine, "#67714e", top[0], top[1] + .5 * s, top[2], 1.25 * s, .6 * s, 1.25 * s, 44, 1 * s, -.2, id + 9);
+  for (let i = 0; i < n; i++) { const a = i / n * 6.283 + r(4) * 6, d = (1.15 + .5 * r(i + 20)) * s, e = [t[0] + Math.cos(a) * d, top[1] + (.25 + .3 * r(i + 30)) * s, t[2] + Math.sin(a) * d]; seg(t, e, .075 * s, .04 * s); p.crown(LEAF.pine, ["#4f5645", "#495041", "#575d4b"][i % 3], e[0], e[1] + .1 * s, e[2], 1.05 * s, .52 * s, 1.05 * s, 42, .80 * s, -.25, id + i); }
+  p.crown(LEAF.pine, "#555c49", top[0], top[1] + .5 * s, top[2], 1.3 * s, .62 * s, 1.3 * s, 56, .84 * s, -.2, id + 9);
 }
 /* a bush, or the crown of a small tree when it hangs higher */
-export function bush(p, x, y, z, s, c) { const id = lot(x, z); p.crown(id % 3 ? LEAF.shrub : LEAF.broad, c, x, y + .42 * s, z, .72 * s, .55 * s, .72 * s, 46, .62 * s, -.45, id); }
+export function bush(p, x, y, z, s, c) {
+  const id = lot(x, z), k = id % 3 ? LEAF.shrub : LEAF.broad, r = i => h2(i, id + 21); /* one big dome and two smaller ones that lean on it, of many small twigs */
+  p.crown(k, c, x, y + .40 * s, z, .66 * s, .56 * s, .66 * s, 58, .40 * s, -.5, id);
+  for (const i of [0, 1]) { const a = r(i) * 6.28, d = (.42 + .2 * r(i + 2)) * s, q = (.40 + .22 * r(i + 4)) * s; p.crown(k, c, x + Math.cos(a) * d, y + q * .5, z + Math.sin(a) * d, q, q * .9, q, 24, .36 * s, -.5, id + i + 1); }
+}
 export function boulder(p, x, y, z, s) {
   const cols = ["#a89878", "#8d7c5e", "#b8a683"];
   p.add(new T.IcosahedronGeometry(.75 * s, 1), cols[Math.abs(Math.round(x + z)) % 3], x, y + .28 * s, z, .2, h2(x, z) * 6, .15, .24);

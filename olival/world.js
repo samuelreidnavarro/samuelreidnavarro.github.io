@@ -1,16 +1,16 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.full.js?v=184";
-import * as D from "./models.js?v=184";
-import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=184";
-import * as M from "./people.js?v=184";
-import { donkey, trot, hold as holdRope } from "./donkey.js?v=184";
-import { Birds, Yard } from "./animals.js?v=184"; import { Room, ROOMS } from "./rooms.js?v=184";
-import { lagarLight } from "./lagar.js?v=184";
-import { BigTree, N, U } from "./bigtree.js?v=184";
-import { LAMPS, HEADS, horizon } from "./real.js?v=184"; /* the light of the street lamps and the haze */
-import * as Q from "./props.js?v=184";
-import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=184";
-import { prepare, SKYV, SKYF, SKY, WIND, TX, LEAF, RINGS, inParts, leafDepth, lightsThrough } from "./real.js?v=184"; import { Grove, seedOf } from "./grove.js?v=184"; import { expo, U as HU, rockMat } from "./harvest/mats.js?h=43"; import { Crew } from "./harvest/crew.js?h=43"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=43"; import { stone as pebble, blade } from "./harvest/land.js?h=43"; import { rng } from "./harvest/util.js?h=43";
+import * as T from "./three.full.js?v=185";
+import * as D from "./models.js?v=185";
+import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=185";
+import * as M from "./people.js?v=185";
+import { donkey, trot, hold as holdRope } from "./donkey.js?v=185";
+import { Birds, Yard } from "./animals.js?v=185"; import { Room, ROOMS } from "./rooms.js?v=185";
+import { lagarLight } from "./lagar.js?v=185";
+import { BigTree, N, U } from "./bigtree.js?v=185";
+import { LAMPS, HEADS, horizon } from "./real.js?v=185"; /* the light of the street lamps and the haze */
+import * as Q from "./props.js?v=185";
+import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=185";
+import { prepare, SKYV, SKYF, SKY, WIND, TX, LEAF, RINGS, inParts, leafDepth, lightsThrough } from "./real.js?v=185"; import { Grove, seedOf } from "./grove.js?v=185"; import { expo, U as HU, rockMat } from "./harvest/mats.js?h=43"; import { Crew } from "./harvest/crew.js?h=43"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=43"; import { stone as pebble, blade } from "./harvest/land.js?h=43"; import { rng } from "./harvest/util.js?h=43";
 const groundAt = height, PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = 600; /* olives drawn on a full tree: far away, and within the render distance */
 /* There are no settings for the picture (Samuel, 2026-12-23): it has every pixel of the screen and should run at 60 a second. Sun shadows everywhere */
@@ -343,7 +343,7 @@ export class World {
       const R = rng(5), turf = blade(R, 9, .095, .085, .0031), n = turf.attributes.tip.count, C = new Float32Array(n * 3); for (let i = 0; i < n; i++) C.fill(.42 + .85 * turf.attributes.tip.getX(i), i * 3, i * 3 + 3); turf.setAttribute("color", new T.BufferAttribute(C, 3)); const gm = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }); gm.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace("#include <normal_fragment_begin>", "vec3 normal = normalize(vNormal), nonPerturbedNormal = normal; float faceDirection = 1.;").replace("#include <lights_fragment_begin>", lightsThrough("true").replace("vec3(1.1,1.15,.5)", "vec3(1.05,1.,.6)")); };
       const rock = () => rockMat({ map: TX.rock.value, normalMap: TX.rockN.value }); for (const [g, m, most, sh] of [[turf, lit(gm, "17."), FINGERS ? 12000 : 42000, 0], [pebble(41, 0), lit(rock(), "15."), FINGERS ? 2500 : 6000, 0], [pebble(3, 1), lit(rock(), "24."), 700, 1], [pebble(6, 1), lit(rock(), "24.01"), 700, 1]]) { const o = new T.InstancedMesh(g, m, most); o.frustumCulled = false; o.count = 0; o.receiveShadow = true; o.castShadow = !!sh; o.setColorAt(0, new T.Color("#fff")); this.scene.add(o); mesh.push(o); } }
     const O = new T.Object3D(), c = new T.Color(), h = (x, z, n) => h2(Math.round(x * 10) + n * 17, Math.round(z * 10) - n * 31);
-    const GRASS = [["#5f6b2c", "#7d7a3c", "#a08d55", "#4c5a24", "#b39f66"], ["#5a6a2a", "#74763a", "#978652", "#4a5b24", "#a89662"], ["#527226", "#6d7d32", "#8f8a48", "#446420", "#a0965a"], ["#857a42", "#9c8850", "#b09c62", "#6c6a36", "#bda86e"]], ROCK = ["#9c8d6e", "#8a7a5c", "#7a6f58", "#ab9670", "#80694f"], BUSH = ["#59683c", "#6f7c4a", "#4b5a38", "#7d7f56", "#8a7f62"];
+    const GRASS = [["#5f6b2c", "#7d7a3c", "#a08d55", "#4c5a24", "#b39f66"], ["#5a6a2a", "#74763a", "#978652", "#4a5b24", "#a89662"], ["#527226", "#6d7d32", "#8f8a48", "#446420", "#a0965a"], ["#857a42", "#9c8850", "#b09c62", "#6c6a36", "#bda86e"]], ROCK = ["#9c8d6e", "#8a7a5c", "#7a6f58", "#ab9670", "#80694f"], BUSH = ["#95a474", "#a3ae82", "#8a9a6e", "#adae86", "#b3a78a"];
     const REST = 24, plant = function* (i, j, E) { const L = mesh.map(() => ({ m: [], c: [], n: 0 })), put = (n, col, x, z, s, sy, lift) => { O.position.set(x, this.lie(x, z) + lift, z); O.rotation.set(0, h(x, z, 5) * 6.28, 0); O.scale.set(s, sy, s); O.updateMatrix(); L[n].m.push(...O.matrix.elements); c.set(col).multiplyScalar(.9 + .2 * h(x, z, 6)); L[n].c.push(c.r, c.g, c.b); L[n].n++; }, G = GRASS[this.sim.season || 0];
       const paved = (x, z) => Math.hypot((x - 74 - VIL[0]) / 38, (z + 6 - VIL[1]) / 26) < .95;
       const farm = x => x > TER.x0 - 3 && x < LANE, bare = (x, z, R = 3.4) => farm(x) && this.slots.some(q => (this.sim.s.trees[q.i === undefined ? this.slots.indexOf(q) : q.i]) && Math.abs(q.x - x) < R && Math.abs(q.z - z) < R);
@@ -480,7 +480,7 @@ export class World {
         if (!clear(x, z) || at.some(q => Math.abs(q[0] - x) < 3 && Math.abs(q[2] - z) < 3)) continue; at.push([x, y, z, i]); }
       this.wildOlives = at.map(q => [q[0], q[1] - .08, q[2], .62 + h2(q[3], 614) * .55, h2(q[3], 613) * 6.28]); }
     /* vineyards on the other bank, in rows that follow the hill */
-    const vg = new D.Pile().cyl(.03, .05, 1.1, 4, "#6b5a45", 0, 0, 0).crown(LEAF.vine, "#ffffff", 0, .22, 0, .95, .42, .38, 12, .66, -.7, 3).geo(), at = []; for (let r = 0; r < 28; r++) for (let x = X0 + 8; x < EAST - 8; x += 2.6) { const z = riverZ(x) + 30 + r * 3.4; if (z > Z1 - 4 || !this.vines(x, z) || SOUTH.some(f => Math.hypot(x - f[0], z - f[1]) < f[2])) continue; at.push([x, z, r]); } const O = new T.Object3D(), vc = new T.Color(), vm = D.scatter(vg, D.toon, at, (m, i, j) => { const q = at[i]; O.position.set(q[0], height(q[0], q[1]) + .55, q[1]); O.scale.set(1.15, 1, 1); O.rotation.y = (h2(i, 6) - .5) * .3; O.updateMatrix(); m.setMatrixAt(j, O.matrix); m.setColorAt(j, vc.set(["#a5a274", "#b09a68", "#b8875a", "#a4704e"][Math.floor(noise(q[0] * .05, q[1] * .05) * 3.99)]).multiplyScalar(.92 + .16 * h2(i, 9))); }); for (const c of vm.children) { c.castShadow = c.receiveShadow = true; c.customDepthMaterial = leafDepth; } this.scene.add(vm);
+    const vg = new D.Pile().cyl(.03, .05, 1.1, 4, "#6b5a45", 0, 0, 0).crown(LEAF.vine, "#ffffff", 0, .22, 0, .95, .42, .38, 12, .66, -.7, 3).geo(), at = []; for (let r = 0; r < 28; r++) for (let x = X0 + 8; x < EAST - 8; x += 2.6) { const z = riverZ(x) + 30 + r * 3.4; if (z > Z1 - 4 || !this.vines(x, z) || SOUTH.some(f => Math.hypot(x - f[0], z - f[1]) < f[2])) continue; at.push([x, z, r]); } const O = new T.Object3D(), vc = new T.Color(), vm = D.scatter(vg, D.toon, at, (m, i, j) => { const q = at[i]; O.position.set(q[0], height(q[0], q[1]) + .55, q[1]); O.scale.set(1.15, 1, 1); O.rotation.y = (h2(i, 6) - .5) * .3; O.updateMatrix(); m.setMatrixAt(j, O.matrix); m.setColorAt(j, vc.set(["#86836a", "#8c7d5e", "#8d7056", "#7f5c49"][Math.floor(noise(q[0] * .05, q[1] * .05) * 3.99)]).multiplyScalar(.92 + .16 * h2(i, 9))); }); for (const c of vm.children) { c.castShadow = c.receiveShadow = true; c.customDepthMaterial = leafDepth; } this.scene.add(vm);
     /* granite Douro boulders along hillsides & riverbanks */
     const rk = new D.Pile();
     for (let i = 0, rn = 0; i < 1200 && rn < (this.small ? 65 : 130); i++) {
