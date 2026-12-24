@@ -1,5 +1,5 @@
 // the grove: a hillside above the Douro, terraces with dry walls of schist, grass, earth, stones, the river and the mountains behind it
-import * as T from "./three.js?v=3"; import { rng, noise, fbm, clamp, mix, smooth } from "./util.js?h=25"; import { surface, litter, pass } from "./tex.js?h=25"; import { SUN, U, groundMat, rockMat, grassMat, barkMat, leafMat, swaying } from "./mats.js?h=25"; import { grow, wood, sprig, dress } from "./tree.js?h=25";
+import * as T from "./three.js?v=3"; import { rng, noise, fbm, clamp, mix, smooth } from "./util.js?h=26"; import { surface, litter, pass } from "./tex.js?h=26"; import { SUN, U, groundMat, rockMat, grassMat, barkMat, leafMat, swaying } from "./mats.js?h=26"; import { grow, wood, sprig, dress } from "./tree.js?h=26";
 export const EDGE = 4.4, STEP = 10, RISE = 1.05, SIZE = 44, NET = 16;
 let sd = 0; const wig = x => .9 * Math.sin(x * .13 + sd) + .5 * Math.sin(x * .31 + sd * 2) + .12 * Math.sin(x * 1.3);
 const ramp = x => smooth(4.6, 7, x) * (1 - smooth(11, 14, x));

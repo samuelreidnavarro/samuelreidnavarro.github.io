@@ -1,6 +1,6 @@
 // the net: one piece of cloth with a hole in the middle for the trunk and a slit from there to one side. It is not simulated: every knot follows a prepared movement (aim()), a little late, so that it looks soft and costs almost nothing.
 // Folded in a pile round the trunk, walked out by its four corners; then four steps, a corner each: lift it, walk along the edge to the next one, and that side of the net is drawn in and drives the olives ahead of it. After the fourth everything lies in one heap
-import * as T from "./three.js?v=3"; import { noise, clamp, smooth } from "./util.js?h=25"; import { top, base } from "./land.js?h=25"; import { netMat } from "./mats.js?h=25";
+import * as T from "./three.js?v=3"; import { noise, clamp, smooth } from "./util.js?h=26"; import { top, base } from "./land.js?h=26"; import { netMat } from "./mats.js?h=26";
 export const NU = 62, NV = 62, CELL = .1, LEN = (NU - 1) * CELL, WID = (NV - 1) * CELL;
 /* the missing cells: the hole in the middle for the trunk, and the slit from there to the edge on the left (-x) */
 const H0 = 28, H1 = 32, SL = 30; export const hole = (i, j) => i >= H0 && i <= H1 && j >= H0 && j <= H1, open = (i, j) => hole(i, j) || j === SL && i < H0;
@@ -10,7 +10,7 @@ const CX = [-1, 1, -1, 1], CZ = [-1, -1, 1, 1], LO = .78, R = LEN / 2, FOLD = .4
 const F0 = .12, BACK = .5, LAST = .42, HEAP = 1.35, back = L => BACK * (1 - Math.exp(-L / BACK)), front = f => R - f * (R - F0);
 const tv = new T.Vector3(); export class Net {
   constructor(scene, trunk) {
-    const n = NU * NV; this.trunk = trunk; this.p = new Float32Array(n * 3); this.n = new Float32Array(n * 3); this.goals = new Float32Array(n * 3); this.outs = [0, 0, 0, 0]; this.fx = [0, 0, 0, 0]; this.fz = [0, 0, 0, 0]; this.did = []; this.part = null; this.high = 0; this.heaped = false; this.grip = null; this.awake = 1;
+    const n = NU * NV; this.trunk = trunk; this.p = new Float32Array(n * 3); this.n = new Float32Array(n * 3); this.goals = new Float32Array(n * 3); /* how much a knot is held by a hand */ this.near = new Float32Array(n); this.outs = [0, 0, 0, 0]; this.fx = [0, 0, 0, 0]; this.fz = [0, 0, 0, 0]; this.did = []; this.part = null; this.high = 0; this.heaped = false; this.grip = null; this.awake = 1;
     const id = (i, j) => j * NU + i, cell = (i, j) => i >= 0 && j >= 0 && i < NU - 1 && j < NV - 1 && !open(i, j), sx = (i, j) => cell(i, j) || cell(i, j - 1), sz = (i, j) => cell(i, j) || cell(i - 1, j); this.dead = new Uint8Array(n); this.bl = new Float32Array(n * 4); this.nb = new Uint16Array(n * 4); this.bump = new Float32Array(n);
     for (let j = 0, k = 0; j < NV; j++) for (let i = 0; i < NU; i++, k++) { const a = i / (NU - 1), b = j / (NV - 1), h = noise(i * .26 + 31, j * .26), h2 = noise(i * .7 + 3, j * .7); /* it lies on the ground (Samuel), only the flattened grass keeps it off by a finger */ this.bump[k] = .006 + .035 * h * h2 + .012 * h2; this.bl.set([(1 - a) * (1 - b), a * (1 - b), (1 - a) * b, a * b], k * 4); if (!cell(i, j) && !cell(i - 1, j) && !cell(i, j - 1) && !cell(i - 1, j - 1)) this.dead[k] = 1; this.nb.set([sx(i - 1, j) && i ? k - 1 : k, sx(i, j) && i < NU - 1 ? k + 1 : k, sz(i, j - 1) && j ? k - NU : k, sz(i, j) && j < NV - 1 ? k + NU : k], k * 4); }
     const g = this.g = new T.BufferGeometry(), I = [], cu = [], he = []; for (let j = 0; j < NV; j++) for (let i = 0; i < NU; i++) { cu.push(i * CELL, j * CELL); he.push(cell(i, j) && cell(i - 1, j) && cell(i, j - 1) && cell(i - 1, j - 1) ? 0 : 1); if (cell(i - 1, j - 1)) { const k = id(i, j); I.push(k, k - 1, k - NU, k - 1, k - NU - 1, k - NU); } } this.tri = Uint16Array.from(I); this.at = new T.BufferAttribute(this.p, 3); this.an = new T.BufferAttribute(this.n, 3); this.at.usage = this.an.usage = T.DynamicDrawUsage; g.setAttribute("position", this.at); g.setAttribute("normal", this.an); g.setAttribute("cu", new T.Float32BufferAttribute(cu, 2)); g.setAttribute("hem", new T.Float32BufferAttribute(he, 1)); g.setIndex(I);
@@ -26,8 +26,8 @@ const tv = new T.Vector3(); export class Net {
   begin(k) { if (!this.part) { const to = this.next(k); this.part = { k, to, u: 0, ax: to < 0 ? 2 : to === (k ^ 1) ? 0 : 1 }; } this.lifted = true; return this.part; }
   /* corner k's folds for a step that has come as far as u. What was drawn in before on that side comes along */
   fold(q, u) { const { k, ax } = q; if (ax === 2) { this.fx[k] = this.fz[k] = u * LAST; return; } const f = ax ? this.fz : this.fx, m = k ^ (ax ? 1 : 2); f[k] = u; if (this.did.includes(m)) f[m] = Math.max(f[m], u); }
-  finish() { const q = this.part; this.fold(q, 1); this.did.push(q.k); this.part = null; this.done = q; this.lifted = false; this.grip = null; this.awake = 40; if (this.did.length === 4) this.heaped = true; return q; }
-  release() { this.lifted = false; this.grip = null; this.awake = 40; }
+  finish() { const q = this.part; this.fold(q, 1); this.did.push(q.k); this.part = null; this.done = q; this.lifted = false; this.grip = null; this.near.fill(0); this.awake = 40; if (this.did.length === 4) this.heaped = true; return q; }
+  release() { this.near.fill(0); this.lifted = false; this.grip = null; this.awake = 40; }
   /* the net lies open again */
   spread() { this.did = []; this.part = this.done = null; this.heaped = false; this.lifted = false; this.opening = true; this.awake = 40; }
   /* as it was left: which corners were done, one after the other */
@@ -42,7 +42,7 @@ const tv = new T.Vector3(); export class Net {
   static mixed(f, a, b, c) { return f[a] === f[b] ? f[a] : f[a] + (f[b] - f[a]) * smooth(-.42, .42, c); }
   /* where every knot belongs at this moment */
   aim() {
-    const g = this.goals, { outs, fx, fz, bl, trunk, bump } = this, ox = trunk.x, oz = trunk.z, G = this.grip, flat = outs.every(o => o >= 1), q = this.part || this.done, up = this.high, tr = trunk.r + .03;
+    const g = this.goals, { outs, fx, fz, bl, trunk, bump, near } = this, ox = trunk.x, oz = trunk.z, G = this.grip, flat = outs.every(o => o >= 1), q = this.part || this.done, up = this.high, tr = trunk.r + .03;
     for (let j = 0, k = 0, e = 0; j < NV; j++) for (let i = 0; i < NU; i++, k++, e += 3) {
       const X = i * CELL - R, Z = j * CELL - R, b = k * 4, sx = X < 0 ? 0 : 1, sz = Z < 0 ? 0 : 2; let ax = Math.abs(X), az = Math.abs(Z), m = 0, y = bump[k], hx = 0, hz = 0;
       if (!flat) { const E = LO + (outs[0] * bl[b] + outs[1] * bl[b + 1] + outs[2] * bl[b + 2] + outs[3] * bl[b + 3]) * (R - LO); if (ax > E) { const f = (ax - E) / FOLD, n = Math.floor(f); ax = E - (n % 2 ? 1 - f + n : f - n) * FOLD * .92; m += n + 1; } if (az > E) { const f = (az - E) / FOLD, n = Math.floor(f); az = E - (n % 2 ? 1 - f + n : f - n) * FOLD * .92; m += n + 1; } y += m * .011; if (m) y += .02 * Math.sin(X * 9 + Z * 7) * Math.min(1, m); }
@@ -56,7 +56,7 @@ const tv = new T.Vector3(); export class Net {
       { const d = Math.hypot(x, z); if (d < tr) { const s = tr / (d + 1e-4); x *= s; z *= s; } } x += ox; z += oz; y += top(x, z) + .01;
       /* a collar round the trunk, so that nothing rolls into the hole */ if (far < .6) y += .04 * (1 - Math.max(0, far - .25) / .35);
       /* the lifted side rises from the front to the hand */ if (up > 0 && q) { const h = q.ax === 2 ? Math.max(hx, hz) : q.ax ? hz : hx, mine = q.ax === 2 ? sx + sz === q.k : q.ax ? sz === (q.k & 2) : sx === (q.k & 1); if (h > 0 && mine) { const t = q.ax === 2 ? 1 : clamp((q.ax ? X * CX[q.k] : Z * CZ[q.k]) / R); y += up * .95 * Math.pow(h, 1.25) * (.2 + .8 * smooth(-.1, 1, t)); } }
-      if (G) { const c = G.k, dx = X - CX[c] * R, dz = Z - CZ[c] * R, r2 = dx * dx + dz * dz; if (r2 < 1.6) { const f = G.s * Math.exp(-r2 / .3); x += (G.x + dx * .7 - x) * f; z += (G.z + dz * .7 - z) * f; y += (Math.max(G.y - .3 * Math.sqrt(r2), y) - y) * f; } }
+      if (G) { const c = G.k, dx = X - CX[c] * R, dz = Z - CZ[c] * R, r2 = dx * dx + dz * dz; if (r2 < 1.6) { const f = G.s * Math.exp(-r2 / .3); near[k] = f; x += (G.x + dx * .7 - x) * f; z += (G.z + dz * .7 - z) * f; y += (Math.max(G.y - .3 * Math.sqrt(r2), y) - y) * f; } }
       g[e] = x; g[e + 1] = y; g[e + 2] = z;
     }
   }
@@ -70,11 +70,21 @@ const tv = new T.Vector3(); export class Net {
   along(k, x, z) { return (((x - this.trunk.x) * CX[k] + (z - this.trunk.z) * CZ[k]) / 2 - LO) / (R - LO); }
   /* corner k in the hand at x, z: it stays near its way (rx, rz), whatever you do */
   hold(k, x, z, y, rx, rz, dt, lim = .5) { let dx = x - rx, dz = z - rz; const m = Math.hypot(dx, dz); if (m > lim) { dx *= lim / m; dz *= lim / m; } let G = this.grip; if (!G || G.k !== k) { this.edge(tv, k); G = this.grip = { k, s: 0, x: tv.x, z: tv.z, y: tv.y }; } const f = 1 - Math.exp(-dt * (lim > .5 ? 14 : 9)); G.s = Math.min(1, G.s + dt * 4); G.x += (rx + dx - G.x) * f; G.z += (rz + dz - G.z) * f; G.y += (y - G.y) * f; }
+  /* you at a corner: the way is fixed, you only walk. Where you stand (x, z), where the corner is (hx, hz), which way it goes (dx, dz). k: the corner you walk out, or undefined while you draw in; reach: how far in front of you your hands are */
+  rail(o, k, reach) {
+    const S = Math.SQRT1_2; if (k !== undefined) { const d = LO + this.outs[k] * (R - LO); o.hx = this.trunk.x + CX[k] * d; o.hz = this.trunk.z + CZ[k] * d; o.dx = CX[k] * S; o.dz = CZ[k] * S; /* backwards, with the net in front of you */ o.x = o.hx + o.dx * reach; o.z = o.hz + o.dz * reach; }
+    else { const q = this.part; this.hand(tv, q.u); o.hx = tv.x; o.hz = tv.z; o.dx = q.ax === 1 ? 0 : -CX[q.k]; o.dz = q.ax === 0 ? 0 : -CZ[q.k]; if (q.ax === 2) { o.dx *= S; o.dz *= S; } /* a little outside the edge, so that you see what the net does */ const a = q.ax === 1 ? CX[q.k] : 0, b = q.ax === 0 ? CZ[q.k] : 0; o.x = o.hx - o.dx * reach * .86 + a * reach * .5; o.z = o.hz - o.dz * reach * .86 + b * reach * .5; }
+    o.yaw = Math.atan2(o.x - o.hx, o.z - o.hz); return o;
+  }
+  /* how much of the way (0 to 1) you do when you walk s metres */
+  stride(s, k) { if (k !== undefined) return s / (R - LO) * Math.SQRT1_2; const q = this.part, l = q.ax === 2 ? LAST : 1, L = q.u * l * (R - F0); return s / (R - F0) / l / Math.max(.6, 1 - Math.exp(-L / BACK)) * (q.ax === 2 ? Math.SQRT1_2 : 1); }
+  /* the corner is in your hands, exactly there */
+  carry(k, x, z, y, dt) { let G = this.grip; if (!G || G.k !== k) { this.edge(tv, k); G = this.grip = { k, s: 0, x: tv.x, z: tv.z, y: tv.y }; } const f = 1 - Math.exp(-dt * 26); G.s = Math.min(1, G.s + dt * 3.5); G.x += (x - G.x) * f; G.z += (z - G.z) * f; G.y += (y - G.y) * (1 - Math.exp(-dt * 8)); }
   pull(k, x, z, y, dt, lim) { const d = LO + this.outs[k] * (R - LO); this.hold(k, x, z, y, this.trunk.x + CX[k] * d, this.trunk.z + CZ[k] * d, dt, lim); }
   step(dt) {
     const want = this.lifted ? 1 : 0; if (this.high !== want) { this.high = clamp(this.high + clamp(want - this.high, -dt * 1.7, dt * 2.2)); this.awake = 40; } if (!this.high && !this.part) this.done = null;
     if (this.opening) { let on = 0; for (const f of [this.fx, this.fz]) for (let k = 0; k < 4; k++) { f[k] = Math.max(0, f[k] - dt * .9); if (f[k]) on = 1; } this.awake = 40; if (!on) this.opening = false; }
-    if (this.grip) this.awake = 40; if (this.awake <= 0) return false; this.awake--; this.aim(); const p = this.p, g = this.goals, f = 1 - Math.exp(-dt * 13); for (let e = 0; e < p.length; e++) p[e] += (g[e] - p[e]) * f; if (!this.awake) p.set(g); return this.moved = true;
+    if (this.grip) this.awake = 40; if (this.awake <= 0) return false; this.awake--; this.aim(); const p = this.p, g = this.goals, w = this.near, f = 1 - Math.exp(-dt * 13), f1 = 1 - Math.exp(-dt * 45) - f; for (let e = 0, k = 0; e < p.length; e += 3, k++) { const a = f + f1 * w[k]; p[e] += (g[e] - p[e]) * a; p[e + 1] += (g[e + 1] - p[e + 1]) * a; p[e + 2] += (g[e + 2] - p[e + 2]) * a; } if (!this.awake) p.set(g); return this.moved = true;
   }
   normals() { const p = this.p, n = this.n, nb = this.nb; for (let e = 0, k = 0; e < NU * NV * 4; e += 4, k += 3) { const l = nb[e] * 3, r = nb[e + 1] * 3, u = nb[e + 2] * 3, d = nb[e + 3] * 3, ax = p[r] - p[l], ay = p[r + 1] - p[l + 1], az = p[r + 2] - p[l + 2], bx = p[d] - p[u], by = p[d + 1] - p[u + 1], bz = p[d + 2] - p[u + 2]; let x = by * az - bz * ay, y = bz * ax - bx * az, z = bx * ay - by * ax; const m = Math.sqrt(x * x + y * y + z * z) + 1e-9; n[k] = x / m; n[k + 1] = y / m; n[k + 2] = z / m; } }
   draw() { if (!this.moved) return; this.moved = false; this.normals(); this.at.needsUpdate = this.an.needsUpdate = true; }

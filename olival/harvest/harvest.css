@@ -1,4 +1,4 @@
-#hv { position: fixed; inset: 0; z-index: 9000; background: #14150f; color: #fff; font: 500 17px/1.35 "Alegreya Sans", system-ui, sans-serif; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; overflow: hidden; }
+#hv { position: fixed; inset: 0; z-index: 9000; background: #14150f; color: #fff; font: 500 17px/1.35 "Alegreya Sans", system-ui, sans-serif; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; overflow: hidden; }
 #hv * { box-sizing: border-box; } #hv [hidden] { display: none !important; }
 #hv canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
 #hv .dot { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: #fff; opacity: .85; box-shadow: 0 0 3px #000a; pointer-events: none; }
@@ -32,3 +32,5 @@
 @media (pointer: coarse) and (max-height: 520px) { #hv.in .prog { left: calc(16px + env(safe-area-inset-left)); top: 66px; } #hv.in .view { left: calc(14px + env(safe-area-inset-left)); top: 106px; } #hv.in .x { right: calc(12px + env(safe-area-inset-right)); top: 130px; } #hv.in .hint { top: 66px; max-width: 40vw; } }
 /* olives that come down */
 #hv .cnt { position: absolute; transform: translate(-50%, -50%); font-weight: 650; font-size: 21px; font-variant-numeric: tabular-nums; color: #fff; text-shadow: 0 0 5px #000a, 0 1px 2px #0009; pointer-events: none; } #hv .cnt.pop { animation: hvpop .16s ease-out; } @keyframes hvpop { from { transform: translate(-50%, -50%) scale(1.22); } }
+/* the way to a circle that is outside the picture */
+#hv .ring.edge::after { content: ""; position: absolute; left: 50%; top: 50%; width: 9px; height: 9px; margin: -5px; border: solid #fff; border-width: 3px 3px 0 0; transform: rotate(var(--a)) translateX(24px) rotate(45deg); }

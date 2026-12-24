@@ -1,7 +1,7 @@
 /* through your own eyes: one or two buckets in your fists, in front of you to the left and right, and the full bucket while you empty it. Everybody else sees the figure from people.js; this only shows while you look out of it */
-import * as T from "./three.full.js?v=156";
-import * as D from "./models.js?v=156";
-import { Hands } from "./harvest/hands.js?h=25";
+import * as T from "./three.full.js?v=157";
+import * as D from "./models.js?v=157";
+import { Hands } from "./harvest/hands.js?h=26";
 const V = () => new T.Vector3(), UP = new T.Vector3(0, 1, 0), F = V(), R = V(), E = V(), P = V(), Q = V(), L = V();
 export function carried(W) {
   let g = null, hands = null, pails = null, sway = [0, 0], fall = 1;
