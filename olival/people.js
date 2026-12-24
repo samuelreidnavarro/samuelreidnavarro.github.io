@@ -1,6 +1,6 @@
 /* Olival: the people. Their shapes are sculpted (shapes.js) and put together in figure.js; here are who looks like what, the skeleton and every movement. */
-import * as T from "./three.full.js?v=205";
-import * as F from "./figure.js?v=205";
+import * as T from "./three.full.js?v=206";
+import * as F from "./figure.js?v=206";
 const V = (x, y, z) => new T.Vector3(x, y, z), lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, sin = Math.sin, cos = Math.cos, abs = Math.abs;
 
 /* bones: 0 hips 1 chest 2 head, then upper arm, forearm (left 3 4, right 5 6), then thigh, shin, foot (left 7 8 9, right 10 11 12), 13 eyelids, 14 15 toes, 16 jaw, 17 20 irises, 18 19 fingers, 21 22 hands, 23 24 finger ends */
@@ -10,10 +10,11 @@ const BIND = [[0, .96, 0], [0, 1.22, 0], [0, 1.59, 0], ...[-1, 1].flatMap(s => {
   ...[-1, 1].flatMap(s => { const at = l => [s * (.094 + l * Math.sin(F.TL)), .935 - l * Math.cos(F.TL), 0]; return [at(0), at(F.KNEE / 100), at(F.ANKLE / 100)]; }), [0, EYE[1], EYE[2]]];
 for (const i of [9, 12]) BIND.push([BIND[i][0], BIND[i][1] - .07, TOE]); BIND.push(JAW, [-EYE[0], EYE[1], EYE[2]]);
 BIND[20] = [...EYE];
+/* the face: bones 25 and 26 are the brows, 27 and 28 the corners of the mouth. userData.mood (-1 sad to 1 glad) moves them */ const BROW = [.036, 1.762, .08], LIP = [.026, 1.667, .083];
 /* the hands: how far down the arm the wrist, the knuckles and the middle of the fingers are; h: how big this person's hands are. The palm closes around things at PALM */
 const down = (k, h) => F.WRIST / 100 + (k ? F.JOINTS[k - 1] * h / 100 : 0), HANDS = [[21, 22, 0], [18, 19, 1], [23, 24, 2]], REACH = (F.WRIST - F.ELBOW) / 100, PALM = [.030, .066], JOINT = F.JOINTS.map(x => x / 100);
 const place = h => { for (const [l, r, k] of HANDS) for (const [i, s] of [[l, -1], [r, 1]]) BIND[i] = [s * (.198 + down(k, h) * Math.sin(F.TA)), 1.455 - down(k, h) * Math.cos(F.TA), k ? .001 : -.008]; };
-const LEAN = i => i > 20 ? (i % 2 ? -1 : 1) * F.TA : i > 2 && i < 7 ? (i < 5 ? -1 : 1) * F.TA : i === 7 || i === 8 ? -F.TL : i === 10 || i === 11 ? F.TL : i === 18 ? -F.TA : i === 19 ? F.TA : 0;
+const LEAN = i => i > 24 ? 0 : i > 20 ? (i % 2 ? -1 : 1) * F.TA : i > 2 && i < 7 ? (i < 5 ? -1 : 1) * F.TA : i === 7 || i === 8 ? -F.TL : i === 10 || i === 11 ? F.TL : i === 18 ? -F.TA : i === 19 ? F.TA : 0;
 const UP_ARM = .290, FORE = .272, THIGH = .428, SHIN = .414;
 
 /* ---- shared lightweight procedural PBR materials (built once, <15 ms total) ---- */
@@ -69,8 +70,8 @@ function getMaterials() {
   const nLeather = mkNorm((x, y, u, v) => .5 + (valN(u * 26, v * 26) - .5) * .45 + (valN(u * 68, v * 68) - .5) * .28 + .08 * sin(v * 38 + valN(u * 8, v * 8) * 3), 2.1);
   const nStraw = mkNorm((x, y, u, v) => .5 + .30 * sin(v * 6.2832 * 26) + .24 * sin(u * 6.2832 * 22 + (Math.floor(v * 26) % 2) * 3.1416), 2.3);
 
-  const mCloth = new T.MeshStandardMaterial({ vertexColors: true, roughness: .87, metalness: 0, normalMap: nCloth, normalScale: new T.Vector2(.60, .60), side: T.DoubleSide });
-  const mSkin = applySkinSSS(new T.MeshStandardMaterial({ vertexColors: true, roughness: .52, metalness: 0, normalMap: nSkin, normalScale: new T.Vector2(.20, .20) }));
+  const mCloth = new T.MeshStandardMaterial({ vertexColors: true, roughness: .87, metalness: 0, normalMap: nCloth, normalScale: new T.Vector2(.22, .22), side: T.DoubleSide });
+  const mSkin = applySkinSSS(new T.MeshStandardMaterial({ vertexColors: true, roughness: .52, metalness: 0, normalMap: nSkin, normalScale: new T.Vector2(.04, .04) }));
 
   const mEye = new T.MeshPhysicalMaterial({ vertexColors: true, roughness: .22, metalness: 0, clearcoat: .5, clearcoatRoughness: .08, envMapIntensity: .3 });
   /* Shared 256x256 procedural eye texture: left half = warm sclera with soft upper-lid shadow,
@@ -90,8 +91,8 @@ function getMaterials() {
     g.fillStyle = "#1c1612"; g.fillRect(256, 0, 256, 256);
     const ig = g.createRadialGradient(cx, cy, R * .20, cx, cy, R);
     ig.addColorStop(0.0, "#080605");
-    ig.addColorStop(0.38, "#d4c8b8");
-    ig.addColorStop(0.76, "#968c82");
+    ig.addColorStop(0.36, "#fff4e2");
+    ig.addColorStop(0.8, "#d9cdbd");
     ig.addColorStop(0.90, "#2c241e");
     ig.addColorStop(1.0, "#14100d");
     g.fillStyle = ig; g.beginPath(); g.arc(cx, cy, R, 0, 6.2832); g.fill();
@@ -99,21 +100,21 @@ function getMaterials() {
     for (let i = 0; i < 150; i++) {
       const a = i / 150 * 6.2832, f0 = R * (.34 + h2(i, 1) * .08), f1 = R * (.84 + h2(i, 2) * .10);
       const br = h2(i, 3) > .45;
-      g.strokeStyle = br ? `rgba(245,235,215,${.18 + h2(i, 4) * .22})` : `rgba(12,8,6,${.28 + h2(i, 5) * .28})`;
+      g.strokeStyle = br ? `rgba(245,235,215,${.18 + h2(i, 4) * .22})` : `rgba(12,8,6,${.1 + h2(i, 5) * .12})`;
       g.lineWidth = 1.2 + h2(i, 6) * 1.4;
       g.beginPath(); g.moveTo(cx + cos(a) * f0, cy + sin(a) * f0); g.lineTo(cx + cos(a + (h2(i, 7) - .5) * .05) * f1, cy + sin(a + (h2(i, 7) - .5) * .05) * f1); g.stroke();
     }
     /* Deep black pupil + natural upper-eyelid shadow over top of iris */
-    const pg = g.createRadialGradient(cx, cy, R * .22, cx, cy, R * .40);
+    const pg = g.createRadialGradient(cx, cy, R * .2, cx, cy, R * .36);
     pg.addColorStop(0, "#040303"); pg.addColorStop(0.84, "#0a0807"); pg.addColorStop(1, "rgba(10,8,7,0)");
-    g.fillStyle = pg; g.beginPath(); g.arc(cx, cy, R * .40, 0, 6.2832); g.fill();
+    g.fillStyle = pg; g.beginPath(); g.arc(cx, cy, R * .36, 0, 6.2832); g.fill();
     const sh = g.createLinearGradient(0, 10, 0, 145);
-    sh.addColorStop(0, "rgba(18,10,8,0.58)"); sh.addColorStop(0.60, "rgba(18,10,8,0.16)"); sh.addColorStop(1, "rgba(18,10,8,0)");
+    sh.addColorStop(0, "rgba(18,10,8,0.4)"); sh.addColorStop(0.60, "rgba(18,10,8,0.16)"); sh.addColorStop(1, "rgba(18,10,8,0)");
     g.fillStyle = sh; g.fillRect(256, 0, 256, 148);
     const et = new T.CanvasTexture(ec); et.colorSpace = T.SRGBColorSpace; et.anisotropy = 4; et.needsUpdate = true;
     mEye.map = et;
   }
-  const mHair = new T.MeshStandardMaterial({ vertexColors: true, roughness: .46, metalness: .02, normalMap: nHair, normalScale: new T.Vector2(.72, .25), side: T.DoubleSide });
+  const mHair = new T.MeshStandardMaterial({ vertexColors: true, roughness: .46, metalness: .02, normalMap: nHair, normalScale: new T.Vector2(.3, .1), side: T.DoubleSide });
   mHair.onBeforeCompile = s => {
     s.fragmentShader = s.fragmentShader.replace("#include <lights_fragment_begin>", `#include <lights_fragment_begin>
       #if ( NUM_DIR_LIGHTS > 0 )
@@ -127,9 +128,9 @@ function getMaterials() {
   };
   mHair.customProgramCacheKey = () => "olival_valley_hair_aniso";
 
-  const mLeather = new T.MeshStandardMaterial({ vertexColors: true, roughness: .42, metalness: .06, normalMap: nLeather, normalScale: new T.Vector2(.54, .54) });
+  const mLeather = new T.MeshStandardMaterial({ vertexColors: true, roughness: .42, metalness: .06, normalMap: nLeather, normalScale: new T.Vector2(.2, .2) });
   const mMetal = new T.MeshStandardMaterial({ vertexColors: true, roughness: .24, metalness: .86 });
-  const mStraw = new T.MeshStandardMaterial({ vertexColors: true, roughness: .78, metalness: 0, normalMap: nStraw, normalScale: new T.Vector2(.72, .72), side: T.DoubleSide });
+  const mStraw = new T.MeshStandardMaterial({ vertexColors: true, roughness: .78, metalness: 0, normalMap: nStraw, normalScale: new T.Vector2(.4, .4), side: T.DoubleSide });
 
   /* Crisp woven flannel plaid CanvasTexture (multiplied cleanly by shirt vertex color — kills blocky checker triangles!) */
   const pc = document.createElement("canvas"); pc.width = pc.height = 256;
@@ -145,7 +146,7 @@ function getMaterials() {
   for (let i = -256; i < 512; i += 4) { pg.beginPath(); pg.moveTo(i, 0); pg.lineTo(i + 256, 256); pg.stroke(); }
   const plaidTex = new T.CanvasTexture(pc);
   plaidTex.wrapS = plaidTex.wrapT = T.RepeatWrapping; plaidTex.colorSpace = T.SRGBColorSpace; plaidTex.anisotropy = 4; plaidTex.needsUpdate = true;
-  const mPlaid = new T.MeshStandardMaterial({ vertexColors: true, map: plaidTex, roughness: .89, metalness: 0, normalMap: nCloth, normalScale: new T.Vector2(.65, .65), side: T.DoubleSide });
+  const mPlaid = new T.MeshStandardMaterial({ vertexColors: true, map: plaidTex, roughness: .89, metalness: 0, normalMap: nCloth, normalScale: new T.Vector2(.22, .22), side: T.DoubleSide });
 
   /* Plush curly Douro sheepskin shearling fleece texture & bumpy curl normal map */
   const nWool = mkNorm((x, y, u, v) => {
@@ -166,7 +167,7 @@ function getMaterials() {
   wg.putImageData(wi, 0, 0);
   const woolTex = new T.CanvasTexture(wc);
   woolTex.wrapS = woolTex.wrapT = T.RepeatWrapping; woolTex.colorSpace = T.SRGBColorSpace; woolTex.anisotropy = 4; woolTex.needsUpdate = true;
-  const mWool = new T.MeshStandardMaterial({ vertexColors: true, map: woolTex, roughness: .96, metalness: 0, normalMap: nWool, normalScale: new T.Vector2(.95, .95), side: T.DoubleSide });
+  const mWool = new T.MeshStandardMaterial({ vertexColors: true, map: woolTex, roughness: .96, metalness: 0, normalMap: nWool, normalScale: new T.Vector2(.55, .55), side: T.DoubleSide });
 
   MATS = [mCloth, mSkin, mEye, mHair, mLeather, mMetal, mStraw, mPlaid, mWool];
   return MATS;
@@ -335,7 +336,7 @@ export function looks(name) {
 const shade = (c, k) => "#" + new T.Color(c).multiplyScalar(k).getHexString();
 const mix = (a, b, t) => new T.Color(a).lerp(new T.Color(b), clamp(t, 0, 1));
 
-const made = new Map(), lin = c => december(new T.Color(c)), IRIS = ["#784620", "#8c572a", "#5c3618", "#5582a2", "#422714"];
+const made = new Map(), lin = c => december(new T.Color(c)), IRIS = ["#9a5a24", "#a9692c", "#7d4a20", "#5b8cab", "#6d4322"];
 const tan = c => { const k = new T.Color(c), g = k.r * .3 + k.g * .59 + k.b * .11; return k.setRGB(g + (k.r - g) * .84, g + (k.g - g) * .86, g + (k.b - g) * .88); };
 const nameSeed = name => { let s = 17; for (const c of name) s = (s * 31 + c.charCodeAt(0)) % 9973; return s; };
 const build = (L, crowd, seed, how = F.build) => {
@@ -358,15 +359,15 @@ const choose = (o, body) => (r, scene, cam) => {
 /* a straw hat on its own, its brim at the height 0 */
 export function strawHat() { const [g, m] = build({ skin: 0, shirt: "#888888", pant: 0, hair: 0, hat: "straw", only: ["straw", "band"] }, 0, 1), o = new T.Mesh(g, m); g.translate(0, -1.794, .01); g.scale(1.15, 1.15, 1.15); o.castShadow = o.receiveShadow = true; return o; }
 export function person(name, small = 1, crowd = false) {
-  const L = looks(name), near = !crowd && name === "You" || /Ribeiro/.test(name), [g, mats] = shaped(name, !near), o = new T.Group(), fem = L.fem ? 1 : 0, sh = fem ? .168 : L.kid ? .186 : .198;
-  const hs = F.HAND[fem ? 1 : L.kid ? 2 : 0]; place(hs); const bones = BIND.map((q, i) => { const x = new T.Bone(), arm = i > 2 && i < 7 || i === 18 || i === 19 || i > 20; x.position.set(arm ? q[0] - Math.sign(q[0]) * (.198 - sh) : q[0], q[1], q[2]); x.rotation.z = LEAN(i); return x; });
+  const L = looks(name), near = !crowd && name === "You" || /Ribeiro/.test(name), [g, mats] = shaped(name, !near), o = new T.Group(), fem = L.fem ? 1 : 0, sh = fem ? .160 : L.kid ? .158 : .188;
+  const hs = F.HAND[fem ? 1 : L.kid ? 2 : 0]; place(hs); if (!BIND[25]) for (const q of [BROW, LIP]) for (const s of [-1, 1]) BIND.push([s * q[0], q[1], q[2]]); const bones = BIND.map((q, i) => { const x = new T.Bone(), arm = i > 2 && i < 7 || i === 18 || i === 19 || i > 20 && i < 25; x.position.set(arm ? q[0] - Math.sign(q[0]) * (.198 - sh) : q[0], q[1], q[2]); x.rotation.z = LEAN(i); return x; });
   const sk = new T.Skeleton(bones), body = new T.SkinnedMesh(g, mats);
   o.add(...bones); for (const x of bones) x.updateMatrixWorld(); sk.calculateInverses();
   body.bind(sk, new T.Matrix4()); body.boundingSphere = new T.Sphere(V(0, 1.05, 0), 1.85); o.add(body); body.castShadow = body.receiveShadow = true; if (!crowd) body.onAfterRender = choose(o, body);
-  o.scale.setScalar(small); o.userData = { bones, props: {}, ph: Math.random() * 9, p: null, old: L.old ? 1 : 0, fem, sh, name, low: !near, fist: .3, grip: 0, axis: V(0, 0, 1), hs, size: small, step: 0, hands: [V(0, 0, 0), V(0, 0, 0)] }; head(o, L); pose(o, stand(0, o)); return o;
+  o.scale.setScalar(small); o.userData = { bones, props: {}, ph: Math.random() * 9, p: null, old: L.old ? 1 : 0, kid: L.kid ? 1 : 0, fem, sh, name, sad: L.sad ? 1 : 0, low: !near, fist: .3, grip: 0, axis: V(0, 0, 1), hs, size: small, step: 0, hands: [V(0, 0, 0), V(0, 0, 0)] }; head(o, L); pose(o, stand(0, o)); return o;
 }
 
-const head = (o, L) => { const k = o.userData.head = L.tot ? 1.5 : L.kid ? 1.3 : L.fem ? 1.14 : 1.15; o.userData.bones[2].scale.setScalar(k); };
+const head = (o, L) => { const k = o.userData.head = L.tot ? 1.5 : L.kid ? 1.36 : L.fem ? 1.28 : 1.28; o.userData.bones[2].scale.setScalar(k); };
 
 export const WEAR = { hat: ["straw", "cap", "beanie", "scarf", "hair", "long", "bun", "bald"], shirt: ["#ae462c", "#476a8c", "#66804f", "#cfa147", "#e0d6c0", "#7f5a74", "#2e2d31", "#bd7443"], cut: 5, pant: PANT.length, hair: HAIR.length, skin: SKIN.length, face: 3 };
 /* what you wear, for the hands you see through your own eyes: how much lighter or darker than João's skin and red shirt */
@@ -374,7 +375,7 @@ export const wearing = { tell: null };
 const times = (a, b) => [a.r / b.r, a.g / b.g, a.b / b.b];
 export function dress(o, w) {
   const L = LOOKS.You = { sad: w.sad || 0, kid: w.kid || 0, skin: w.skin || 0, shirt: WEAR.shirt[w.shirt || 0], pant: [1, 0, 2, 3, 4][w.pant || 0], hat: WEAR.hat[w.hat || 0], hair: w.hair || 0, plaid: (w.cut || 0) % 4 === 0 ? 1 : 0, roll: 1, tall: 1, vest: !w.cut ? "#3f5c7c" : w.cut === 2 ? "#4b443c" : 0, wool: w.cut ? 0 : "#e6dabb", bib: w.cut === 3 ? "#3f5f86" : 0, beard: w.face === 1 ? 1 : 0, tache: w.face === 2 ? 1 : 0, cloth: WEAR.shirt[((w.shirt || 0) + 3) % 8] }; if (w.hat < 2 || w.hat > 3) L.cloth = 0;
-  if (job && /^You~?$/.test(job.id)) job = null; for (const id of ["You", "You~"]) if (made.has(id)) { made.get(id)[0].dispose(); made.delete(id); } if (o) { const m = o.children.find(m => m.isSkinnedMesh); [m.geometry, m.material] = shaped("You", o.userData.low);  o.userData.sh = L.kid ? .186 : .198; head(o, L); }
+  if (job && /^You~?$/.test(job.id)) job = null; for (const id of ["You", "You~"]) if (made.has(id)) { made.get(id)[0].dispose(); made.delete(id); } if (o) { const m = o.children.find(m => m.isSkinnedMesh); [m.geometry, m.material] = shaped("You", o.userData.low);  o.userData.sh = L.kid ? .158 : .188; o.userData.kid = L.kid ? 1 : 0; o.userData.sad = L.sad ? 1 : 0; head(o, L); }
   if (wearing.tell) wearing.tell({ skin: times(tan(SKIN[L.skin]), tan(SKIN[0])), shirt: times(lin(L.shirt), lin(WEAR.shirt[0])), plaid: L.plaid });
 }
 
@@ -410,14 +411,18 @@ export function pose(o, p, k = 1) {
   QH.setFromEuler(E.set(q[3], q[5], q[4], "YXZ")); b[0].position.set(q[0], q[1] + .03, q[2]); b[0].quaternion.copy(QH);
   const base = V(q[0], q[1] + .03, q[2]), chest = V(0, .26, 0).applyQuaternion(QH).add(base);
   QC.setFromEuler(E.set(q[3] + q[6], q[5] + q[7], q[4] * .28, "YXZ")); b[1].position.copy(chest); b[1].quaternion.copy(QC);
-  b[2].position.copy(V(0, o.userData.fem ? .345 : .352, 0).applyQuaternion(QC).add(chest));
+  b[2].position.copy(V(0, u.kid ? .318 : u.fem ? .333 : .342, 0).applyQuaternion(QC).add(chest));
   b[2].quaternion.setFromEuler(E.set((q[3] + q[6]) * .45 + q[8], q[5] + q[7] * .6 + q[9], 0, "YXZ"));
   const now = typeof performance === "undefined" ? 0 : performance.now() / 1000, per = 3.1 + u.ph * .3, bl = (now + u.ph * 3.1) % per;
   /* Natural blinks with occasional human double-blink */
   const shut = u.nap ? 1 : bl < .15 ? sin(bl / .15 * 3.1416) : (u.ph > 4.5 && bl > .24 && bl < .38) ? sin((bl - .24) / .14 * 3.1416) * .85 : 0;
   const on = (i, x, y, z) => { b[i].position.set(x, y - 1.59, z).applyQuaternion(b[2].quaternion).multiplyScalar(b[2].scale.x).add(b[2].position); b[i].scale.copy(b[2].scale); b[i].quaternion.copy(b[2].quaternion); };
-  on(13, 0, EYE[1], EYE[2]); b[13].quaternion.multiply(QH.setFromEuler(E.set(shut * 1.06, 0, 0)));
   const say = u.say || 0, syl = say && Math.max(0, sin(now * 17 + u.ph) * .6 + sin(now * 11.3 + u.ph * 2) * .55) * (sin(now * 2.1 + u.ph) > -.75 ? 1 : 0), open = u.nap ? .04 : say * (.016 + .095 * syl); u.jaw = (u.jaw || 0) + (open - (u.jaw || 0)) * .45; on(16, ...JAW); b[16].quaternion.multiply(QH.setFromEuler(E.set(u.jaw, 0, 0)));
+  { const want = u.nap ? 0 : u.sad ? -1 : u.mood === undefined ? .35 + .3 * sin(u.ph * 3) : clamp(u.mood, -1, 1), m = u.feel = u.feel === undefined ? want : u.feel + (want - u.feel) * Math.min(1, k * .35), low = Math.max(0, -m), up = Math.max(0, m), fear = u.fear || 0;
+    /* brows go up on the words that matter, and now and then by themselves */ const lift = u.nap ? -.001 : fear * .007 + (say ? .0025 + .005 * smooth(sin(now * 2.7 + u.ph) * 1.4) : .003 * smooth(sin(now * .37 + u.ph * 5) * 3 - 1.6)) - low * .001, tilt = low * .3 + fear * .22;
+    for (const s of [-1, 1]) { const i = s < 0 ? 25 : 26, c = s < 0 ? 27 : 28; on(i, s * BROW[0], BROW[1] + lift * (s < 0 && !say && !fear ? .5 : 1), BROW[2]); b[i].quaternion.multiply(QH.setFromEuler(E.set(0, 0, -s * tilt)));
+      on(c, s * (LIP[0] + .0022 * up - .0015 * fear), LIP[1] - .0012 + .0036 * up - .0085 * low - .085 * .42 * sin(u.jaw), LIP[2] - .001 * up); b[c].quaternion.multiply(QH.setFromEuler(E.set(0, 0, s * (.12 * up - .75 * low)))); }
+    on(13, 0, EYE[1], EYE[2]); b[13].quaternion.multiply(QH.setFromEuler(E.set(Math.max(shut, low * .2 - fear * .1) * 1.06, 0, 0))); }
   const g = Math.floor(now * .8 + u.ph), rest = say || g % 3 === 0 ? 0 : 1, ex = rest * sin(g * 7.3) * .2, ey = rest * sin(g * 4.1) * .09; u.ex = (u.ex || 0) + (ex - (u.ex || 0)) * .4; u.ey = (u.ey || 0) + (ey - (u.ey || 0)) * .4; for (const i of [17, 20]) { on(i, i < 18 ? -EYE[0] : EYE[0], EYE[1], EYE[2]); b[i].quaternion.multiply(QH.setFromEuler(E.set(-u.ey, u.ex, 0))); }
   QH.copy(b[0].quaternion); u.grip += ((p.axis ? 1 : 0) - u.grip) * Math.min(1, k * 1.5); if (p.axis) u.axis.copy(p.axis).normalize(); u.fist += ((p.fist === undefined ? .3 : p.fist) - u.fist) * Math.min(1, k * 1.5);
   for (const s of [0, 1]) {
@@ -437,17 +442,18 @@ export function pose(o, p, k = 1) {
 /* ---- poses ---- (p.fist: 0 open hand, 1.2 closed; p.axis: how the thing lies that both hands hold) */
 const ACROSS = V(1, 0, 0), AHEAD = V(0, 0, 1);
 export function stand(t, o, look = 1) {
-  const p = P0.slice(), i = o.userData.ph, side = (i % 2) > 1 ? 1 : -1;
+  const p = P0.slice(), i = o.userData.ph, side = ((i % 2) > 1 ? 1 : -1) * (look ? 1 : .35);
   const w = sin(t * .38 + i) * .68 + sin(t * .19 + i * 1.7) * .32, br = sin(t * 1.55 + i);
   const ax = o.userData.fem ? .184 : .212;
   /* Natural contrapposto weight shift (varies subtly per villager so crowds never stand like clones!) */
-  p[0] = side * .014 + w * .018; p[1] = .934 + br * .0045; p[4] = side * .016 + w * .018; p[5] = -side * .045 + w * .03;
-  p[6] = .022 + br * .012 + (o.userData.old ? .12 : 0); p[7] = side * .032 - w * .025;
+  /* the weight on one leg: hips to that side and a little higher there, shoulders the other way, the free foot forward and turned out */
+  p[0] = side * .034 + w * .016; p[1] = .926 + br * .0045; p[4] = side * .045 + w * .014; p[5] = -side * .1 + w * .03;
+  p[6] = .02 + br * .012 + (o.userData.old ? .12 : 0); p[7] = side * .13 - w * .03;
   p[9] = look * .54 * smooth(sin(t * .29 + i * 2) * 1.5) - look * .24; p[8] = .042 * sin(t * .45 + i) - .008 * br;
-  /* Relaxed arm hang with breathing shoulder rise and gentle elbow curve */
-  p[10] = -ax + p[0] * .62; p[13] = ax + p[0] * .62; p[11] = .892 + br * .007; p[14] = .896 + br * .007;
-  p[12] = .066 - w * .012; p[15] = .074 + w * .012;
-  p[16] = -.098; p[18] = side * .030; p[20] = .098; p[22] = -side * .030; p[24] = .16; return p;
+  /* arms hang loosely, elbows bent, a hand's breadth from the body */
+  p[10] = -ax - .012 + p[0] * .5; p[13] = ax + .012 + p[0] * .5; p[11] = .915 + br * .007 + side * .012; p[14] = .915 + br * .007 - side * .012;
+  p[12] = .092 - w * .012 - side * .02; p[15] = .092 + w * .012 + side * .02;
+  p[16] = -.1 - (side < 0 ? 0 : .025); p[18] = side > 0 ? .1 : -.03; p[20] = .1 + (side > 0 ? 0 : .025); p[22] = side > 0 ? -.03 : .1; p[24] = side > 0 ? .3 : .3; return p;
 }
 export function jump(o, vy = 0) {
   const p = P0.slice(), up = clamp(vy / 5.5, -1, 1), rise = smooth((up + .2) / 1.2);
@@ -471,7 +477,7 @@ function swung(k, D, S, front, strike, off, run, fast) {
   const up = lerp(.075, lerp(.22, .34, fast), run), arc = sin(3.14159 * Math.pow(k, lerp(.52, .76, run))), y = herm(a[1], c[1], Math.min(.35, m(1)), Math.max(-.3, w(1)), k) + up * arc * arc, z = herm(a[0], c[0], clamp(m(0), -.6, .4), clamp(w(0), -.9, 0) * lerp(.5, 1, run), k) - run * .06 * arc;
   const mk = .5, mid = lerp(-.03, .32, run), f = k < mk ? herm(a[2], mid, Math.min(.5, m(2) * mk), -.35 * run - .25, k / mk) : herm(mid, c[2], -.35 * run - .25, 0, (k - mk) / (1 - mk)); return [z, y, f];
 }
-const shoulder = (p, sg, fem) => { QH.setFromEuler(E.set(p[3], p[5], p[4], "YXZ")); QC.setFromEuler(E.set(p[3] + p[6], p[5] + p[7], p[4] * .28, "YXZ")); const c = V(0, .26, 0).applyQuaternion(QH); return V(sg * (fem ? .168 : .198), .235, -.008).applyQuaternion(QC).add(c).add(V(p[0], p[1] + .03, p[2])); };
+const shoulder = (p, sg, fem) => { QH.setFromEuler(E.set(p[3], p[5], p[4], "YXZ")); QC.setFromEuler(E.set(p[3] + p[6], p[5] + p[7], p[4] * .28, "YXZ")); const c = V(0, .26, 0).applyQuaternion(QH); return V(sg * (fem ? .160 : .188), .235, -.008).applyQuaternion(QC).add(c).add(V(p[0], p[1] + .03, p[2])); };
 export function walk(o, v = 2, grade = o.userData.grade || 0) {
   const u = o.userData, p = P0.slice(), f = u.step % 1, [run, D, L, fast] = gait(v), S = 2 * L * D, calm = smooth(v / 1.7), W = (n, b) => cos(n * 6.28319 * (f - b)), old = u.old;
   const front = S * lerp(.42, .38, run), strike = lerp(.34 * calm, .12, run), off = lerp(.96 * calm, 1.08, run), sides = [];

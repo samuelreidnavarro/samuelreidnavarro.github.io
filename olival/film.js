@@ -3,11 +3,11 @@
    happens in every picture (`run`, with k from 0 to 1). Nothing cruel is shown: dark at the blow, then the hat in the air.
    All places come from the road in front of the house, so it works in every valley. P(a, h, b): a metres along the road away from
    the coming truck, h above the road, b away from the house; 0, 0, 0 is where he stands. */
-import * as T from "./three.full.js?v=205";
-import { by } from "./input.js?v=205";
-import { pad } from "./pad.js?v=205";
-import * as M from "./people.js?v=205";
-import { along, road, ground } from "./map.js?v=205";
+import * as T from "./three.full.js?v=206";
+import { by } from "./input.js?v=206";
+import { pad } from "./pad.js?v=206";
+import * as M from "./people.js?v=206";
+import { along, road, ground } from "./map.js?v=206";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, ease = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); }, angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const LANE = 1.1 /* metres from the middle of the road */, NOSE = 3.3 /* from the middle of the truck to its front */;
@@ -39,7 +39,7 @@ export function lastMorning(c) {
   /* on his knees, with the hat in both hands before his chest */
   const kneel = low => (o, w) => { const p = M.stand(w, o, 0), b = Math.sin(w * 9) * .008; p[1] = .47 + b; p[2] = -.06; p[3] = .16 + .3 * low; p[6] = .12 + .2 * low; p[8] = .15 + .5 * low; for (const i of [10, 13]) { p[i] = i === 10 ? -.265 : .265; p[i + 1] = .74 - .12 * low + b; p[i + 2] = .37 + .06 * low; } p.fist = 1; p.axis = BRIM; p[16] = -.13; p[17] = .1; p[18] = -.34; p[19] = .9; p[20] = .13; p[21] = .1; p[22] = -.34; p[23] = .9; return p; };
   function boyAt(dt, E) {
-    const o = body, u = o.userData, z = u.size || 1; o.visible = true; o.position.set(...boy.at); o.rotation.y += angle(boy.a - o.rotation.y) * (boy.snap ? 1 : E); boy.snap = 0; let p; if (boy.pose) p = boy.pose(o, W.t); else if (boy.v) { u.step += M.paces(boy.v) / z * dt; p = M.walk(o, boy.v); } else p = M.stand(W.t, o, 0); if (boy.look) p[9] = (p[9] || 0) + boy.look; if (boy.nod) p[8] = (p[8] || 0) + boy.nod; u.say = c.who() === "João" ? 1 : 0; if (boy.cry) u.jaw = .4; M.pose(o, p, E);
+    const o = body, u = o.userData, z = u.size || 1; o.visible = true; o.position.set(...boy.at); o.rotation.y += angle(boy.a - o.rotation.y) * (boy.snap ? 1 : E); boy.snap = 0; let p; if (boy.pose) p = boy.pose(o, W.t); else if (boy.v) { u.step += M.paces(boy.v) / z * dt; p = M.walk(o, boy.v); } else p = M.stand(W.t, o, 0); if (boy.look) p[9] = (p[9] || 0) + boy.look; if (boy.nod) p[8] = (p[8] || 0) + boy.nod; u.say = c.who() === "João" ? 1 : 0; u.fear = boy.cry ? 1 : 0; if (boy.cry) u.jaw = .4; M.pose(o, p, E);
   }
   const BRIM = new T.Vector3(0, -.87, .5);
   const wave = (o, w) => { const p = M.stand(w, o, 0); p[13] = .34 + .12 * Math.sin(w * 11); p[14] = 1.86; p[15] = .1; p[8] = -.12; return p; };
@@ -78,7 +78,7 @@ export function lastMorning(c) {
     { len: 6, go() { hush(); fx("calm", .25); s = s1 - 34; truck.visible = true; boy.snap = 1; boy.pose = kneel(0); boy.a = head(boy.at, P(20, 0, .5)); looks(0, .06); tell("João|It did not brake. It did not even stop.", "João|Cuervo Negro."); }, run(k, dt) { drive(8, dt); holds(.37, .74); late.visible = k >= .42; if (k < .42) { const a = P(-1.4, 0, 3.2); cam([a[0], y0 + .95, a[2]], [truck.position.x, truck.position.y + 1.6, truck.position.z], lerp(21, 17, k / .42)); } else { const e = [boy.at[0], boy.at[1] + .92, boy.at[2]], r = lerp(2.3, 1.35, ease((k - .42) / .58)); cam([e[0] + ux * r * .95 + wx * r * .3, e[1] - .02, e[2] + uz * r * .95 + wz * r * .3], [e[0], e[1] - .06, e[2]], 34); } } }
   ];
   /* he lies on his side of the road as if asleep, turned away */
-  function rest() { if (!late) return; const u = late.userData; u.nap = 1; u.say = 0; late.position.set(...lies); late.rotation.y = head([0, 0, 0], [ux, 0, uz]) + 2.6; const p = M.doze(late, 0, 2); p[13] = .52; p[14] = .1; p[15] = -.12; p[10] = -.3; p[11] = .12; p[12] = .3; p[3] = -1.54; p[6] = -.06; p[8] = -.12; p[9] = .5; for (const i of [16, 20]) { p[i] = i === 16 ? -.16 : .2; p[i + 1] = .09; p[i + 2] = i === 16 ? .86 : .8; p[i + 3] = -1.2; } M.pose(late, p, 1); }
+  function rest() { if (!late) return; const u = late.userData; u.nap = 1; u.say = 0; u.sad = 0; late.position.set(...lies); late.rotation.y = head([0, 0, 0], [ux, 0, uz]) + 2.6; const p = M.doze(late, 0, 2); p[13] = .52; p[14] = .1; p[15] = -.12; p[10] = -.3; p[11] = .12; p[12] = .3; p[3] = -1.54; p[6] = -.06; p[8] = -.12; p[9] = .5; for (const i of [16, 20]) { p[i] = i === 16 ? -.16 : .2; p[i + 1] = .09; p[i + 2] = i === 16 ? .86 : .8; p[i + 3] = -1.2; } M.pose(late, p, 1); }
 
   Object.assign(W.look, { x: f[0], z: f[1] }); Object.assign(W.to, { x: f[0], z: f[1] }); W.dirty = true; hat.visible = false; hat.userData.down = 0; pai.off = 0;
   const lift = e => { e.preventDefault(); finish(); }, skip = document.createElement("button"); skip.className = "btn quiet"; skip.id = "skipfilm"; const word = () => { skip.innerHTML = `<kbd>${by.pad ? pad.label("b") : "Q"}</kbd>Skip`; }; word(); addEventListener("byinput", word); skip.onclick = lift; const key = e => { if (/^(q|enter)$/i.test(e.key) && !e.repeat) lift(e); }; addEventListener("keydown", key); $("tale").after(skip);
