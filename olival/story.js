@@ -1,14 +1,14 @@
 /* Olival: the story. João Ribeiro is a boy, and his father Francisco teaches him the whole line of the farm in about five
    minutes: pick, carry, drive, press, sell, hire, plant. Then a truck of a Spanish oil company kills the father, and the
    real game begins ten years later. The childhood is a small farm of its own in the same simulation; STEPS is the list. */
-import * as T from "./three.full.js?v=170";
-import { by } from "./input.js?v=170";
-import * as D from "./models.js?v=170";
-import * as M from "./people.js?v=170";
-import { lastMorning } from "./film.js?v=170";
-import { slotNow, holdOf } from "./land.js?v=170";
-import { Sim, DAY } from "./sim.js?v=170";
-import { PLACE, STOP, SLOTS, LANE, TER, slot, road, along, ground } from "./map.js?v=170";
+import * as T from "./three.full.js?v=171";
+import { by } from "./input.js?v=171";
+import * as D from "./models.js?v=171";
+import * as M from "./people.js?v=171";
+import { lastMorning } from "./film.js?v=171";
+import { slotNow, holdOf } from "./land.js?v=171";
+import { Sim, DAY } from "./sim.js?v=171";
+import { PLACE, STOP, SLOTS, LANE, TER, slot, road, along, ground } from "./map.js?v=171";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* no room */ } };
@@ -35,7 +35,7 @@ function grown(S) {
 function cartModel() {
   const g = new T.Group(), p = new D.Pile(), W = "#a5753f", K = "#7a5634"; p.box(1.36, .08, 1.9, W, 0, .78, 0).box(.07, .42, 1.9, W, -.67, 1, 0).box(.07, .42, 1.9, W, .67, 1, 0).box(1.36, .42, .07, W, 0, 1, -.94).box(1.36, .3, .07, W, 0, .94, .94).box(1.5, .08, .34, K, 0, 1.24, .74).box(1.62, .1, .1, K, 0, .62, 0);
   for (const s of [-1, 1]) p.box(.08, .08, 2.3, K, s * .5, .78, 1.9); g.add(D.mesh(p, .03)); const wheels = [-1, 1].map(s => { const w = new T.Group(), q = new D.Pile(); q.cyl(.12, .12, .2, 8, K, 0, 0, 0, 0, Math.PI / 2); for (let i = 0; i < 14; i++) { const a = i / 14 * 6.2832; q.box(.09, .1, .28, K, 0, Math.cos(a) * .56, Math.sin(a) * .56, 0, a); } for (let i = 0; i < 4; i++) q.box(.06, 1.08, .07, W, 0, 0, 0, 0, i * .7854); w.add(D.mesh(q, .02)); w.position.set(s * .82, .6, 0); g.add(w); return w; });
-  const o = new D.Pile(); for (let i = 0; i < 90; i++) o.ball(.07, ["#26202a", "#1d191f", "#3d2a3c", "#56632f"][i % 4], -.54 + (i % 10) * .12, .02 + .1 * Math.sin((i % 10) / 9 * 3.14), -.8 + Math.floor(i / 10) * .17, 1.2, 1, 1, 0); const heap = D.mesh(o, 0, false); heap.position.y = .82; g.add(heap);
+  const heap = new T.Group(); heap.add(D.bed(1.26, 1.8, .09), D.mesh(new D.Pile().box(1.27, .06, 1.82, "#1d1920", 0, -.035, 0), 0, false)); heap.position.y = .86; g.add(heap);
   const b = D.twelve(); b.position.set(0, .82, -.35); g.add(b); g.userData = { wheels, heap, b }; return g;
 }
 /* the truck of the company, with a black raven on its sides */
@@ -86,7 +86,7 @@ export function tale(c) {
 
   /* ---- the steps: text of the mission, where it is, when it is done, and what happens on the way ---- */
   const seat = dt => { const r = donkey(), m = beast(); if (!cart || !m) return; if (walk.me.ride === r.id) { const u = cart.g.rotation, a = u.y; put(cart.g.position.x + Math.sin(a) * .62, cart.g.position.z + Math.cos(a) * .62, a, "sit", cart.g.position.y + .74); } else { const b = r.free ? r.free.a : 0, x = cart.x + Math.cos(b) * 1.9, z = cart.z - Math.sin(b) * 1.9; if (pai.how === "sit") put(x, z, facing()); goTo(x, z, dt); } };
-  const cartAt = () => cart ? [cart.x, cart.z] : PLACE.load, stop = () => [PLACE.market[0], PLACE.market[1]], bedside = () => { const h = W.rooms.house, [x, z] = h.world(2.7, -1.32); put(x, z, 0, "bed", h.y + .05); h.cover.visible = true; };
+  const cartAt = () => cart ? [cart.x, cart.z] : PLACE.load, stop = () => [PLACE.market[0] - 6.5, PLACE.market[1] - .3], bedside = () => { const h = W.rooms.house, [x, z] = h.world(2.7, -1.32); put(x, z, 0, "bed", h.y + .05); h.cover.visible = true; };
   const freeSlot = () => { let b = 11, bd = 1e9; for (let i = 0; i < SLOTS; i++) { const q = slot(i); if (S.s.trees[i] || !S.s.terr.includes(q.k)) continue; const d = Math.hypot(q.x - walk.me.x, q.z - walk.me.z) + (i === 11 ? -40 : 0); if (d < bd) { bd = d; b = i; } } const q = slot(b); return [q.x, q.z]; };
   const STEPS = [
     { id: "pick", text: "Go to your father and harvest the olive tree with him", at: () => { const q = slot(TREE); return [q.x, q.z]; }, done: () => S.s.mine.beat && !join(),
@@ -144,7 +144,7 @@ export function tale(c) {
     const r = donkey(), o = beast(); if (!o) { cart = drop(cart); return; } const a = o.rotation.y, hx = o.position.x - Math.sin(a) * .1, hz = o.position.z - Math.cos(a) * .1, L = 2.75;
     if (!cart) { cart = { g: cartModel(), x: hx - Math.sin(a) * L, z: hz - Math.cos(a) * L }; W.scene.add(cart.g); } let dx = hx - cart.x, dz = hz - cart.z, l = Math.hypot(dx, dz) || 1; const m = l - L; cart.x += dx / l * m; cart.z += dz / l * m;
     const g = cart.g, b = Math.atan2(dx, dz), y = ground(cart.x, cart.z), c2 = Math.cos(b) * .8, s2 = Math.sin(b) * .8; g.visible = o.visible; g.position.set(cart.x, y, cart.z); g.rotation.set(-Math.atan2(o.position.y - y, L), b, Math.atan2(ground(cart.x + c2, cart.z - s2) - ground(cart.x - c2, cart.z + s2), 1.6), "YXZ"); for (const w of g.userData.wheels) w.rotation.x += m / .6;
-    const f = clamp(r.load / 40, 0, 1); g.userData.heap.visible = f > .02; g.userData.heap.scale.y = .6 + 1.6 * f; g.userData.heap.position.y = .8 + .16 * f; g.userData.b.visible = r.ob >= 1; if (r.ob >= 1) g.userData.b.userData.set(Math.min(12, r.ob));
+    const f = clamp(r.load / 40, 0, 1); g.userData.heap.visible = f > .02; g.userData.heap.position.y = .85 + .2 * f; g.userData.b.visible = r.ob >= 1; if (r.ob >= 1) g.userData.b.userData.set(Math.min(12, r.ob));
     /* you walk around it, not through it */ const me = walk.me; if (!me.ride && !me.paused) { const x = me.x - cart.x, z = me.z - cart.z, d = Math.hypot(x, z); if (d < 1.25 && d > .01) { me.x = cart.x + x / d * 1.25; me.z = cart.z + z / d * 1.25; } }
   }
 
