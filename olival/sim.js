@@ -1,6 +1,6 @@
 /* Olival: the farm itself, with nothing drawn. Every tree, picker, donkey and litre is followed one by one. */
-import { height, bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along, pad, MOVE, LAND } from "./map.js?v=199";
-import { FOLK, PEOPLE, SPOTS, HOURS, AROUND, TOWN, ONLINE, WEB, YOUTH, newYouth, inTown } from "./folk.js?v=199";
+import { FOLK, PEOPLE, SPOTS, HOURS, AROUND, TOWN, ONLINE, WEB, YOUTH, newYouth, inTown } from "./folk.js?v=200";
+import { height, bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along, pad, MOVE, LAND, broad, keep } from "./map.js?v=200";
 
 export const DAY = 1280;               /* seconds in a day at normal speed. Twice as long since 24 December 2026 (Samuel: "I found the days to be too short"), load() doubles the times of older farms */
 export const KG = 36, CYCLE = 3.5, GROWN = 3;  /* a grown tree carries 36 kg, ripe after three and a half days; a sapling needs three days to grow up */
@@ -90,7 +90,7 @@ const bank = (t, x, z) => { if (!LAND) return [x, z]; const q = road(STOP.own + 
 /* people who order oil and wait for it by the road: name, what for, x, z, the way they talk */
 export const ORDERS = [
   ["Padre Anselmo", "for the church lamps and the kitchen", ...spotBy("village", -104, -118), "The Lord provides, but today it is you."], ["Dona Olímpia", "for her daughter's wedding", ...spotBy("village", -66, -117), "Two hundred guests, and my sister forgot the oil!"], ["Vasco Fontes", "for his picnic for forty cyclists", ...bank(.36, 72, -48), "They eat like horses, these cyclists."], ["Irmã Benedita", "for the pilgrims on the road", ...bank(.86, 42, -8), "Hungry feet, hungry people."],
-  ["Mateus Rolo", "for the grill by the river", ...spotBy("super", 110, 8), "The sardines are already on the fire."], ["Dona Clotilde", "for her guest house", ...spotBy("super", 148, 16), "The Germans want bread with oil for breakfast."], ["Capitão Brito", "for the river boat", ...spotBy("bridge", 155, 8), "We leave with the tide. Well, there is no tide, but we leave."], ["Yara Lemos", "for her restaurant in the city", ...spotBy("city", 204, 9), "The critic comes tonight. I need the good one."]
+  ["Mateus Rolo", "for the grill by the river", ...spotBy("super", 110, 8), "The sardines are already on the fire."], ["Dona Clotilde", "for her guest house", ...spotBy("super", 148, 16), "The Germans want bread with oil for breakfast."], ["Capitão Brito", "for the river boat", ...spotBy("bridge", 155, 6), "We leave with the tide. Well, there is no tide, but we leave."], ["Yara Lemos", "for her restaurant in the city", ...spotBy("city", 204, 9), "The critic comes tonight. I need the good one."]
 ];
 export class Sim {
   constructor() {
@@ -310,7 +310,7 @@ export class Sim {
   places0() { return this.s.terr.length * TER.per - Object.keys(this.s.trees).length; }
   /* is there money for a sapling, with the costs of the day and a little more left over? */
   spare() { return this.s.money >= SAPLING + 50 + this.dailyCosts().reduce((a, c) => a + c.x, 0); }
-  place(w) { const q = road(w.s), o = 1.5; w.x = q.x - q.dz * o; w.z = q.z + q.dx * o; w.k = -1; }
+  place(w) { const q = road(w.s), o = keep(w.s, 1.5) + .5 * broad(w.s); w.x = q.x - q.dz * o; w.z = q.z + q.dx * o; w.k = -1; }
   /* longer ways go along the road by bicycle */
   cycle(w, to, dt) { const l = to - w.s, x = Math.min(Math.abs(l), 8.5 * dt); w.s += Math.sign(l) * x; this.place(w); const q = road(w.s); w.a = Math.atan2(q.dx * Math.sign(l || 1), q.dz * Math.sign(l || 1)); return Math.abs(to - w.s) < .05; }
   get base() { return { quinta: STOP.load, village: STOP.market + 3 }; }
@@ -516,7 +516,7 @@ export class Sim {
   bay(w, id) {
     const s = this.s, P = PLACE.load, near = r => r.free && Math.hypot(r.free.x - P[0], r.free.z - P[1]) < 16 && !(Math.abs(r.free.v || 0) > .4) && !r.out;
     const l = s.rides.filter(r => (!id || r.id === id) && this.kgFree(r) > .1 && (r.by > 0 ? r.st === "load" : near(r))).sort((a, b) => (b.by > 0) - (a.by > 0) || (a.since || 0) - (b.since || 0)), r = l[0]; if (!r) return null;
-    let x, z, a; if (r.by > 0) { const q = road(r.s), o = r.dir > 0 ? .75 : -.75; x = q.x - q.dz * o; z = q.z + q.dx * o; a = Math.atan2(q.dx * r.dir, q.dz * r.dir); } else { x = r.free.x; z = r.free.z; a = r.free.a; }
+    let x, z, a; if (r.by > 0) { const q = road(r.s), o = r.dir > 0 ? keep(r.s) : -keep(r.s); x = q.x - q.dz * o; z = q.z + q.dx * o; a = Math.atan2(q.dx * r.dir, q.dz * r.dir); } else { x = r.free.x; z = r.free.z; a = r.free.a; }
     return { r, ...this.beside(w, r, x, z, a, P) };
   }
   /* where somebody stands to reach into a vehicle at x, z that looks towards a; on the side of P */

@@ -1,6 +1,6 @@
 /* Olival: the shape of the land, with no drawing in it. One unit is about a metre and a half.
    x runs east, z runs south (towards the river and the viewer), heights go up. The simulation and the pictures both use this file. */
-import { plan, flow, slotNow, holdOf } from "./land.js?v=199";
+import { plan, flow, slotNow, holdOf } from "./land.js?v=200";
 export const X0 = -245, X1 = 430, Z0 = -195, Z1 = 185;
 
 export function h2(i, j) { const n = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return n - Math.floor(n); }
@@ -133,9 +133,13 @@ const streetD = (x, z) => { const [cx, cz] = MOVE.city, [vx, vz] = MOVE.village,
 export const onRoad = (x, z) => { const q = nearRoad(x, z), d = streetD(x, z); return d < q.d ? { ...q, d, street: 1 } : q; };
 /* the mountain road is wider: this much more on each side, s metres along */
 const M0 = along(...by("village", -60, -114)), M1 = along(...by("mill", 43, 20));
-export const wide = s => .85 * ramp(M0, M0 + 14, s) * (1 - ramp(M1, M1 + 9, s));
+/* the iron bridge and the last metres before it are broad enough for two lorries side by side: BROAD more on each side, broad(s) says how much of that there is (0 to 1) */
+export const BROAD = 1.6; const MB = along(...BRIDGE); export const broad = s => 1 - ramp(17, 29, Math.abs(s - MB));
+export const wide = s => .85 * ramp(M0, M0 + 14, s) * (1 - ramp(M1, M1 + 9, s)) + BROAD * broad(s);
+/* how far from the middle whoever drives keeps to the right: d on the valley road, further out on the bridge, so that two can pass */
+export const keep = (s, d = .75) => d + .95 * broad(s);
 /* what you stand on: the ground, or the road where there is one */
-export function ground(x, z) { const q = nearRoad(x, z), h = height(x, z); if (q.d > 3.2) return streetD(x, z) < 2.4 ? h + .08 : h; if (q.d > 2.4 + wide(LEN[q.k])) return h; const a = ROAD[q.k], b = ROAD[q.k + 1]; return Math.max(h, a[2] + (b[2] - a[2]) * q.t + .1); }
+export function ground(x, z) { const q = nearRoad(x, z), h = height(x, z); const w = q.d > 4.1 ? 0 : wide(LEN[q.k] + (LEN[q.k + 1] - LEN[q.k]) * q.t); if (q.d > 2.4 + w) return q.d > 3.2 && streetD(x, z) < 2.4 ? h + .08 : h; const a = ROAD[q.k], b = ROAD[q.k + 1]; return Math.max(h, a[2] + (b[2] - a[2]) * q.t + .1); }
 
 /* ---- flat places: centre, size, height. The second one is where the mill used to stand, now a meadow by the river; the last one is the mill's yard, cut into the foot of the hill.
    It only shapes the ground on the spot and is left out of the grid of a grown valley, so that valleys people already play in stay as they are ---- */

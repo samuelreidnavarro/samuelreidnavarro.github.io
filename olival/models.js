@@ -1,9 +1,9 @@
 /* Olival: every model, built from simple shapes with a colour on each. What it is made of (plaster, tiles, wood, stone, leaves) comes from real.js. */
-import * as T from "./three.full.js?v=199";
-import { hull as shell, tyre, chrome } from "./cars.js?v=199";
-import { TX, ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=199";
+import * as T from "./three.full.js?v=200";
+import { hull as shell, tyre, chrome } from "./cars.js?v=200";
+import { TX, ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=200";
 import { PR, PH, zincMat, pailShape, heapShape, bedShape } from "./harvest/tools.js?h=51"; import { oliveMat } from "./harvest/mats.js?h=51";
-import { h2, height, bend, TER, wallTop } from "./map.js?v=199";
+import { h2, height, bend, TER, wallTop } from "./map.js?v=200";
 
 /* ---- a surface for everything. The graphics card finds out from the place on the object, its colour and its slope what it is made of, and lays the pictures of real.js over it.
    kind 0: things (plaster, tiles, wood, metal, leaves), 1: the ground, 2: rock, 3: clothes and skin, 4: roads (asphalt of the yards), 5: bark, 6: the valley road and the farm track, 7: slabs of schist, 8: painted metal ---- */
@@ -99,19 +99,19 @@ vec3 surface(vec3 c){
   float edge=1.86+sR.w+wob; vec3 o=dirt;
   if(sR.z>.01){
     /* granite setts, laid in gentle bows from kerb to kerb; where the paving ends they thin out one by one */
-    vec2 g=vec2(x*3.55,(l+.075*x*x)*3.9); float row=floor(g.y); g.x+=mod(row,2.)*.5+(s1(vec2(row,2.))-.5)*.2; vec2 id=floor(g),f=fract(g)-.5; bool kerb=e>1.7; float half_=.42;
-    if(kerb){ g=vec2((e-1.85)/.3,l*1.15+side*.37); id=vec2(side+40.,floor(g.y)); f=vec2(g.x,fract(g.y)-.5); }
+    vec2 g=vec2(x*3.55,(l+.075*x*x)*3.9); float row=floor(g.y); g.x+=mod(row,2.)*.5+(s1(vec2(row,2.))-.5)*.2; vec2 id=floor(g),f=fract(g)-.5; bool kerb=e>1.7+sR.w; float half_=.42;
+    if(kerb){ g=vec2((e-1.85-sR.w)/.3,l*1.15+side*.37); id=vec2(side+40.,floor(g.y)); f=vec2(g.x,fract(g.y)-.5); }
     float r1=s1(id+.5),r2=s1(id+17.3); vec2 b=abs(f)-(kerb?vec2(.36,.44):vec2(.43-r2*.05,.41-r1*.05))+.12; float d=length(max(b,0.))+min(max(b.x,b.y),0.)-.12;  float near_=far(4.,w);
     float top=1.-smoothstep(-.03,.035,d), have=step(r2*.98,sR.z);
     vec3 st=r1<.33?vec3(.36,.345,.32):r1<.7?vec3(.46,.435,.39):r1<.9?vec3(.55,.5,.42):vec3(.42,.36,.29); if(kerb) st=mix(st,vec3(.62,.58,.5),.65);
     float worn=1.-smoothstep(.15,.5,abs(e-.72)); st*=1.12+.1*worn+(s2(q*.6)-.5)*.16; st*=1.+near_*(.15*smoothstep(-.02,.3,f.y)*smoothstep(-.2,-.06,d)-.15*smoothstep(.02,.32,-f.y)*smoothstep(-.2,-.06,d));
     float moss=smoothstep(.5,.66,s2(q*.9+31.)*.7+.3*smoothstep(.7,1.8,e))*uGrass; vec3 joint=mix(vec3(.2,.165,.12),uVerge*.6,moss*.8);
-    vec3 pave=mix(joint,st,mix(.8,top,near_)); if(e<2.01) o=mix(dirt,pave,have);
-    edge=mix(edge,sR.z>1.4?2.:2.12+wob*.4,have);
+    vec3 pave=mix(joint,st,mix(.8,top,near_)); if(e<2.01+sR.w) o=mix(dirt,pave,have);
+    edge=mix(edge,sR.w+(sR.z>1.4?2.:2.12+wob*.4),have);
   }
   if(e>edge) discard;
-  gQ=q; gX=dX.xz; gY=dY.xz; { vec4 dd=tx(tDirt,.55), d2=turned(tDirt,.19); float paved=smoothstep(.02,.4,sR.z)*step(e,2.02); { vec3 dm=vec3(.115,.075,.047); dd.rgb*=dm/max(textureLod(tDirt,q*.55,log2(float(textureSize(tDirt,0).x))-3.5).rgb,vec3(.01)); d2.rgb=mix(d2.rgb,dm*1.4,.6); } vec3 de=dd.rgb*vec3(2.,2.3,2.6)*(.6+.9*d2.rgb/vec3(.19,.13,.085)*.45); de*=mix(.92,1.18,rut)*(1.-.18*lip)*mix(vec3(1.),vec3(1.14,.98,.76),smoothstep(1.1,edge+.1,e)*(1.-paved)); /* the colour of the land creeps in from the side */ vec4 tf=tx(tTurf,.95); de=mix(de,mix(tf.rgb*vec3(1.1,1.15,.85),vec3(.13,.13,.06),.35),smoothstep(-.10,.22,gr*1.15-.85+(tf.a-.42)*1.3)*.9); float over=smoothstep(-.12,.25,.62-(edge-e)*.85+(tf.a-.5)*1.1-.35*s2(q*1.7+5.)); de=mix(de,tf.rgb*.95,over*.75*(1.-paved)); rN=mix(bump(tDirtN,.55,1.),bump(tTurfN,.95,1.),max(gr,over)); rA=.62+.38*dd.a;
-    if(sR.z>.01){ vec2 uv=vec2(x*.52,(l+.06*x*x)*.52); vec4 st=textureGrad(tSett,uv,dFdx(uv),dFdy(uv)); float have=smoothstep(.15,.45,sR.z*.55+st.a*.5-.18); vec3 sc=st.rgb*1.2*(.82+.36*s2(q*.5)); sc=mix(sc,sc*vec3(.62,.58,.5),smoothstep(1.55,1.9,e)*.5); sc*=.94+.14*(1.-smoothstep(.15,.5,abs(e-.72))); vec3 sn=textureGrad(tSettN,uv,dFdx(uv),dFdy(uv)).xyz*2.-1.; o=mix(de,sc,have*step(e,2.02+.06*wob)); rN=mix(rN,sn,have); rA=mix(rA,.5+.5*smoothstep(.1,.5,st.a),have); rR=mix(.97,.72,have); } else o=de; }
+  gQ=q; gX=dX.xz; gY=dY.xz; { vec4 dd=tx(tDirt,.55), d2=turned(tDirt,.19); float paved=smoothstep(.02,.4,sR.z)*step(e,2.02+sR.w); { vec3 dm=vec3(.115,.075,.047); dd.rgb*=dm/max(textureLod(tDirt,q*.55,log2(float(textureSize(tDirt,0).x))-3.5).rgb,vec3(.01)); d2.rgb=mix(d2.rgb,dm*1.4,.6); } vec3 de=dd.rgb*vec3(2.,2.3,2.6)*(.6+.9*d2.rgb/vec3(.19,.13,.085)*.45); de*=mix(.92,1.18,rut)*(1.-.18*lip)*mix(vec3(1.),vec3(1.14,.98,.76),smoothstep(1.1,edge+.1,e)*(1.-paved)); /* the colour of the land creeps in from the side */ vec4 tf=tx(tTurf,.95); de=mix(de,mix(tf.rgb*vec3(1.1,1.15,.85),vec3(.13,.13,.06),.35),smoothstep(-.10,.22,gr*1.15-.85+(tf.a-.42)*1.3)*.9); float over=smoothstep(-.12,.25,.62-(edge-e)*.85+(tf.a-.5)*1.1-.35*s2(q*1.7+5.)); de=mix(de,tf.rgb*.95,over*.75*(1.-paved)); rN=mix(bump(tDirtN,.55,1.),bump(tTurfN,.95,1.),max(gr,over)); rA=.62+.38*dd.a;
+    if(sR.z>.01){ vec2 uv=vec2(x*.52,(l+.06*x*x)*.52); vec4 st=textureGrad(tSett,uv,dFdx(uv),dFdy(uv)); float have=smoothstep(.15,.45,sR.z*.55+st.a*.5-.18); vec3 sc=st.rgb*1.2*(.82+.36*s2(q*.5)); sc=mix(sc,sc*vec3(.62,.58,.5),smoothstep(1.55,1.9,e-sR.w)*.5); sc*=.94+.14*(1.-smoothstep(.15,.5,abs(e-.72))); vec3 sn=textureGrad(tSettN,uv,dFdx(uv),dFdy(uv)).xyz*2.-1.; o=mix(de,sc,have*step(e,2.02+sR.w+.06*wob)); rN=mix(rN,sn,have); rA=mix(rA,.5+.5*smoothstep(.1,.5,st.a),have); rR=mix(.97,.72,have); } else o=de; }
   return o;`,
   /* slabs of schist: thin layers on the broken sides, rust and pale lichen on top */ `
   if(a.y<.6){ gQ.y*=2.2; gX.y*=2.2; gY.y*=2.2; } gQ+=floor(vec2(c.r,c.g)*97.)*.37; vec4 r1=tx(tRock,1.35), r2=turned(tRock,3.3); float l0=max(.05,dot(c,vec3(.3,.59,.11))), l1=dot(r1.rgb,vec3(.3,.59,.11)), l2=dot(r2.rgb,vec3(.3,.59,.11)), near_=far(18.,w);

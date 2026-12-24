@@ -1,20 +1,20 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.full.js?v=199";
-import * as M from "./people.js?v=199";
-import * as D from "./models.js?v=199";
-import { hold as holdReins } from "./donkey.js?v=199";
-import { keepers } from "./npc.js?v=199";
-import { tapper } from "./tap.js?v=199";
-import { by, both, kb, legend } from "./input.js?v=199";
-import { pad as GP } from "./pad.js?v=199";
-import { hints } from "./hints.js?v=199";
-import { menus } from "./menu.js?v=199";
-import { carried } from "./carry.js?v=199";
+import * as T from "./three.full.js?v=200";
+import * as M from "./people.js?v=200";
+import * as D from "./models.js?v=200";
+import { hold as holdReins } from "./donkey.js?v=200";
+import { keepers } from "./npc.js?v=200";
+import { tapper } from "./tap.js?v=200";
+import { by, both, kb, legend } from "./input.js?v=200";
+import { pad as GP } from "./pad.js?v=200";
+import { hints } from "./hints.js?v=200";
+import { menus } from "./menu.js?v=200";
+import { carried } from "./carry.js?v=200";
 import { pair } from "./harvest/fingers.js?h=51";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, wallAt, wallFoot } from "./map.js?v=199";
-import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=199";
-import { WEB } from "./folk.js?v=199";
+import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=200";
+import { WEB } from "./folk.js?v=200";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, wallAt, wallFoot, along, broad, BROAD } from "./map.js?v=200";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -176,7 +176,7 @@ export function walker(c) {
       /* every time a foot comes down: sound, visible footprint on earth/grass, and sprint dust puff */
       const st1 = Math.floor(u.step * 2);
       if (me.y < floor(me.x, me.z) + .12 && st1 !== st0 && me.v > .5) {
-        c.step(me.room ? me.room === "coop" || me.room === "garage" || me.room === "stand" ? "stone" : "wood" : W.paved(me.x, me.z) ? "stone" : onRoad(me.x, me.z).d < 2.7 ? "road" : "grass", me.v);
+        c.step(me.room ? me.room === "coop" || me.room === "garage" || me.room === "stand" ? "stone" : "wood" : W.paved(me.x, me.z) ? "stone" : onRoad(me.x, me.z).d < 2.7 + broad(along(me.x, me.z)) * BROAD ? "road" : "grass", me.v);
         if (!me.room) {
           W.stepPrint(me.x, me.z, me.go, st1 % 2 ? 1 : -1, "boot", M.landing(me.v));
           if (me.v > 5.2) W.puff(me.x - Math.sin(me.a) * .25, me.y + .1, me.z - Math.cos(me.a) * .25, .16);
@@ -211,7 +211,7 @@ export function walker(c) {
     /* backward: a moving car stops first, stands for a blink and then goes backwards */
     if (g < 0) { if (f.v > .3) me.halt = .15; else if (me.halt > 0) { me.halt -= dt; f.v = 0; g = 0; } } else me.halt = 0;
     if ((key[" "] || GP.held(0)) && Math.abs(f.v) > .1) { f.v *= Math.pow(.04, dt); g = 0; }
-    const road = onRoad(f.x, f.z).d < 3.4, fx = Math.sin(f.a), fz = Math.cos(f.a), y0 = ground(f.x, f.z), hill = (ground(f.x + fx * 1.2, f.z + fz * 1.2) - y0) / 1.2, load = r.load / RIDE[r.kind].cap, max = top * (road ? 1 : rough) * (1 - .14 * load) * clamp(1 - hill * .55, .35, 1.12);
+    const road = onRoad(f.x, f.z).d < 3.4 + broad(along(f.x, f.z)) * BROAD, fx = Math.sin(f.a), fz = Math.cos(f.a), y0 = ground(f.x, f.z), hill = (ground(f.x + fx * 1.2, f.z + fz * 1.2) - y0) / 1.2, load = r.load / RIDE[r.kind].cap, max = top * (road ? 1 : rough) * (1 - .14 * load) * clamp(1 - hill * .55, .35, 1.12);
     const prevV = f.v;
     /* the old hatchback coughs and stops for a moment, then it starts again */
     if (r.kind === "banger") { if (f.dead > 0) { f.dead -= dt; g = 0; if ((me.fume = (me.fume || 0) - dt) < 0) { me.fume = .16; W.smoke(f.x + Math.sin(f.a) * 1.5, f.y + 1, f.z + Math.cos(f.a) * 1.5, .3); } if (f.dead <= 0) play("drive"); } else if (f.v > 5 && (f.cough = (f.cough === undefined ? 14 : f.cough) - dt) < 0) { f.cough = 18 + Math.random() * 30; f.dead = 1.5; play("whack"); if (!me.toldCough) { me.toldCough = 1; say("It coughed and stopped. Give it a moment, it starts again."); } } }
