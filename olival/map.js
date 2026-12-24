@@ -1,6 +1,6 @@
 /* Olival: the shape of the land, with no drawing in it. One unit is about a metre and a half.
    x runs east, z runs south (towards the river and the viewer), heights go up. The simulation and the pictures both use this file. */
-import { plan, flow, slotNow, holdOf } from "./land.js?v=207";
+import { plan, flow, slotNow, holdOf } from "./land.js?v=208";
 export const X0 = -245, X1 = 430, Z0 = -195, Z1 = 185;
 
 export function h2(i, j) { const n = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return n - Math.floor(n); }
@@ -118,7 +118,7 @@ function nearRoad(x, z) {
   let best = 1e9, at = 0, k = 0; for (let i = 0; i < l.length; i++) { const c = l[i], d = off(ROAD[c], ROAD[c + 1], x, z); if (d < best) { best = d; at = offT; k = c; } } return { d: best, k, t: at };
 }
 export const along = (x, z) => { const q = nearRoad(x, z); return LEN[q.k] + (LEN[q.k + 1] - LEN[q.k]) * q.t; };
-export const STOP = { market: along(...by("village", -88, -116)), load: along(-2, -80.5), stable: along(18, -78.5), own: along(34, -76), mill: along(...by("mill", 58, 26.2)), coop: along(...by("coop", 88, 13.5)), super: along(...by("super", 136, 11.5)), city: along(...by("city", 206, 12.5)) };
+export const STOP = { market: along(...by("village", -88, -116)), load: along(-2, -80.5), stable: along(18, -78.5), own: along(34, -76), mill: along(...by("mill", 58, 26.2)), coop: along(...by("coop", 88, 13.5)), super: along(...by("super", 136, 11.5)), city: along(...by("city", 206, 12.5)), health: along(...by("city", 243, 13)) };
 /* the city on the far bank: a wide flat place [middle x, z, half width, half depth, height], the avenue runs through it and one street goes round the middle blocks */
 export const CITY = by("city", 300, 10, 100, 62, 6.8), END = LEN[LEN.length - 1];
 /* where robots and drones stand and charge, behind the shed */
@@ -152,7 +152,7 @@ export const PLACE = {
   mill: by("mill", 57, 15.5), coop: by("coop", 88, 3), super: by("super", 138, 1), city: by("city", 208, 4),
   blue: inV(88, -15), school: inV(103, -15), shop: inV(62, -1.5), family: inV(110, -2), manor: inV(86, -33),
   tavern: inV(60, -13), market: inV(76, 0), garage: inV(40.2, -1.3), hall: inV(81, -8), bank: inV(49, -1.5),
-  stand: by("city", 283, .4), tools: by("village", -168, -128), tech: by("city", 322, .6), cafe: by("city", 307, .6)
+  stand: by("city", 283, .4), tools: by("village", -168, -128), tech: by("city", 322, .6), cafe: by("city", 307, .6), health: by("city", 243, 6.4)
 };
 
 /* the other bank: sweeping terraced vineyards, white hamlets and the riverside railway */

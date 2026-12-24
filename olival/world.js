@@ -1,16 +1,16 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.full.js?v=207";
-import * as D from "./models.js?v=207";
-import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=207";
-import * as M from "./people.js?v=207";
-import { donkey, trot, hold as holdRope } from "./donkey.js?v=207";
-import { Play } from "./kids.js?v=207"; import { Birds, Yard } from "./animals.js?v=207"; import { Room, ROOMS } from "./rooms.js?v=207";
-import { lagarLight } from "./lagar.js?v=207";
-import { BigTree, N, U } from "./bigtree.js?v=207";
-import { LAMPS, HEADS, horizon } from "./real.js?v=207"; /* the light of the street lamps and the haze */
-import * as Q from "./props.js?v=207";
-import { prepare, SKYV, SKYF, SKY, WIND, TX, LEAF, RINGS, inParts, leafDepth, lightsThrough } from "./real.js?v=207"; import { Grove, seedOf } from "./grove.js?v=207"; import { expo, U as HU, rockMat } from "./harvest/mats.js?h=54"; import { Crew } from "./harvest/crew.js?h=54"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=54"; import { stone as pebble, blade } from "./harvest/land.js?h=54"; import { rng } from "./harvest/util.js?h=54";
-import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, broad, BROAD, keep, ground, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=207";
+import * as T from "./three.full.js?v=208";
+import * as D from "./models.js?v=208";
+import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=208";
+import * as M from "./people.js?v=208";
+import { donkey, trot, hold as holdRope } from "./donkey.js?v=208";
+import { Play } from "./kids.js?v=208"; import { Birds, Yard } from "./animals.js?v=208"; import { Room, ROOMS } from "./rooms.js?v=208";
+import { lagarLight } from "./lagar.js?v=208";
+import { BigTree, N, U } from "./bigtree.js?v=208";
+import { LAMPS, HEADS, horizon } from "./real.js?v=208"; /* the light of the street lamps and the haze */
+import * as Q from "./props.js?v=208";
+import { prepare, SKYV, SKYF, SKY, WIND, TX, LEAF, RINGS, inParts, leafDepth, lightsThrough } from "./real.js?v=208"; import { Grove, seedOf } from "./grove.js?v=208"; import { expo, U as HU, rockMat } from "./harvest/mats.js?h=54"; import { Crew } from "./harvest/crew.js?h=54"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=54"; import { stone as pebble, blade } from "./harvest/land.js?h=54"; import { rng } from "./harvest/util.js?h=54";
+import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, broad, BROAD, keep, ground, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=208";
 const groundAt = height, PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = 600; /* olives drawn on a full tree: far away, and within the render distance */
 /* There are no settings for the picture (Samuel, 2026-12-23): it has every pixel of the screen and should run at 60 a second. Sun shadows everywhere */
@@ -447,6 +447,8 @@ export class World {
     const t = new D.Town(), a = t.a, F = CITY[4]; let i = 0; const H = (x, z, ry, big = 0) => { const w = 4.7 + h2(i, 21) * .7, d = 4.4, h = 4.4 + Math.floor(h2(i, 22) * 3 + big) * 2.1; this.solid.push([x, z, ry, w / 2, d / 2, h]); t.house(x, F, z, ry, w, h, d, { wall: cc[(i * 3 + 1) % 7], trim: trim[(i * 2) % 5], chimney: i % 2, awning: i % 3 === 0 ? 1 : 0, balcony: i % 2 }); i++; };
     /* along the avenue, before and behind the middle blocks */
     for (let x = 237; x < 256; x += 6) { H(x, 3.6, 0, 1); H(x, 24.4, PI, 1); } for (let x = 347; x < 368; x += 6) { H(x, 3.6, 0, 1); H(x, 24.4, PI, 1); }
+    /* the pharmacy behind the first houses of the avenue: a sign and a green cross */
+    { const s = D.sign("FARMÁCIA", 3.4, .6, "#f7f0e0", "#2c7a4b"); s.position.set(243, F + 3.05, 5.98); const c = new D.Pile(); c.box(.95, .3, .1, "#2c9a55", 245, F + 4.3, 6).box(.3, .95, .1, "#2c9a55", 245, F + 4.3, 6); this.scene.add(s, c.mesh ? c.mesh() : D.spread(c, .02)); }
     /* round the street */
     for (let z = -30; z < -4; z += 6) { H(254.6, z, PI / 2); H(345.4, z, -PI / 2); } for (let z = 32; z < 48; z += 6) { H(254.6, z, PI / 2); H(345.4, z, -PI / 2); }
     for (let x = 270; x < 332; x += 6) { H(x, -41.6, 0, 1); H(x, 57.6, PI, 1); }

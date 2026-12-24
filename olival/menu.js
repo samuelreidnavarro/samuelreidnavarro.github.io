@@ -10,13 +10,13 @@ export function menus({ $, view, wants, close }) {
   /* the menu that is open now. What is drawn again keeps its place in the list */
   function look() {
     const b = ["cloudbox", "scene", "talk", "phone", "sheet", "fold", "card"].map($).find(e => e && !e.hidden) || null;
-    if (b !== box) { if (sel) sel.classList.remove("sel"); sel = null; box = b; since = performance.now(); down.clear(); point(false); if (b) { const l = list(), on = l.findIndex(e => e.classList.contains("on")); mark(l, (b.id === "talk" || b.id === "fold") && on > 0 ? on : 0); } }
-    else if (b && (!sel || !sel.isConnected || sel.disabled)) mark(list(), at);
+    if (b !== box) { if (sel) sel.classList.remove("sel"); sel = null; box = b; since = performance.now(); down.clear(); point(false); if (b) { const l = list(), on = l.findIndex(e => e.classList.contains("on")); mark(l, (b.id === "talk" || b.id === "fold") && on > 0 ? on : Math.max(0, l.indexOf(b.querySelector(".top button")))); } }
+    else if (b && (!sel || !sel.isConnected)) { /* the same button again, even if it is too dear now: a second press must never buy something else */ const k = sel && (sel.dataset.a || sel.dataset.p), top = sel && k && /^buy:/.test(k) && sel.closest(".top"), e = top ? b.querySelector(".top button") : k && [...b.querySelectorAll("button")].find(n => (n.dataset.a || n.dataset.p) === k && !n.closest(".top")), l = list(), i = e ? l.indexOf(e) : -1; if (e && i < 0) { sel = e; e.classList.add("sel"); } else mark(l, i >= 0 ? i : at); }
     return b;
   }
   /* the nearest one in that direction, what lies straight ahead first */
   function go([dx, dy]) {
-    const l = list(); if (!sel || !l.includes(sel)) return mark(l, at); const r = sel.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2; let best = -1, bd = 1e9;
+    const l = list(); if (!sel || !sel.isConnected) return mark(l, at); const r = sel.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2; let best = -1, bd = 1e9;
     l.forEach((e, i) => { if (e === sel) return; const q = e.getBoundingClientRect(), along = dx ? (q.left + q.width / 2 - cx) * dx : (q.top + q.height / 2 - cy) * dy; if (along < 4) return; const gap = dx ? Math.max(0, q.top - r.bottom + 4, r.top - q.bottom + 4) : Math.max(0, q.left - r.right + 4, r.left - q.right + 4), mid = dx ? Math.abs(q.top + q.height / 2 - cy) : Math.abs(q.left + q.width / 2 - cx), d = along + gap * 4 + mid * .3; if (d < bd) { bd = d; best = i; } });
     if (best >= 0) { mark(l, best); sel.scrollIntoView({ block: "nearest" }); }
   }
