@@ -1,6 +1,6 @@
 /* Olival: the people. Their shapes are sculpted (shapes.js) and put together in figure.js; here are who looks like what, the skeleton and every movement. */
-import * as T from "./three.full.js?v=216";
-import * as F from "./figure.js?v=216";
+import * as T from "./three.full.js?v=217";
+import * as F from "./figure.js?v=217";
 const V = (x, y, z) => new T.Vector3(x, y, z), lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, sin = Math.sin, cos = Math.cos, abs = Math.abs;
 
 /* bones: 0 hips 1 chest 2 head, then upper arm, forearm (left 3 4, right 5 6), then thigh, shin, foot (left 7 8 9, right 10 11 12), 13 eyelids, 14 15 toes, 16 jaw, 17 20 irises, 18 19 fingers, 21 22 hands, 23 24 finger ends */
@@ -418,8 +418,8 @@ export function pose(o, p, k = 1) {
   const shut = u.nap ? 1 : bl < .15 ? sin(bl / .15 * 3.1416) : (u.ph > 4.5 && bl > .24 && bl < .38) ? sin((bl - .24) / .14 * 3.1416) * .85 : 0;
   const on = (i, x, y, z) => { b[i].position.set(x, y - 1.59, z).applyQuaternion(b[2].quaternion).multiplyScalar(b[2].scale.x).add(b[2].position); b[i].scale.copy(b[2].scale); b[i].quaternion.copy(b[2].quaternion); };
   const say = u.say || 0, syl = say && Math.max(0, sin(now * 17 + u.ph) * .6 + sin(now * 11.3 + u.ph * 2) * .55) * (sin(now * 2.1 + u.ph) > -.75 ? 1 : 0), open = u.nap ? .04 : say * (.016 + .095 * syl); u.jaw = (u.jaw || 0) + (open - (u.jaw || 0)) * .45; on(16, ...JAW); b[16].quaternion.multiply(QH.setFromEuler(E.set(u.jaw, 0, 0)));
-  { const want = u.nap ? 0 : u.sad ? -1 : u.mood === undefined ? .35 + .3 * sin(u.ph * 3) : clamp(u.mood, -1, 1), m = u.feel = u.feel === undefined ? want : u.feel + (want - u.feel) * Math.min(1, k * .35), low = Math.max(0, -m), up = Math.max(0, m), fear = u.fear || 0;
-    /* brows go up on the words that matter, and now and then by themselves */ const lift = u.nap ? -.001 : fear * .007 + (say ? .0025 + .005 * smooth(sin(now * 2.7 + u.ph) * 1.4) : .003 * smooth(sin(now * .37 + u.ph * 5) * 3 - 1.6)) - low * .001, tilt = low * .3 + fear * .22;
+  { const want = u.nap ? 0 : u.sad ? -1 : u.mood === undefined ? .35 + .3 * sin(u.ph * 3) : clamp(u.mood, -1, 1), /* working with both hands: a face that looks at the work */ keen = say || u.nap || u.sad ? 0 : u.grip, m = u.feel = u.feel === undefined ? want : u.feel + (want * (1 - .7 * keen) - u.feel) * Math.min(1, k * .35), low = Math.max(0, -m), up = Math.max(0, m), fear = u.fear || 0;
+    /* brows go up on the words that matter, and now and then by themselves */ const lift = u.nap ? -.001 : fear * .007 + (say ? .0025 + .005 * smooth(sin(now * 2.7 + u.ph) * 1.4) : .003 * smooth(sin(now * .37 + u.ph * 5) * 3 - 1.6)) - low * .001 - keen * .003, tilt = low * .3 + fear * .22 - keen * .13;
     for (const s of [-1, 1]) { const i = s < 0 ? 25 : 26, c = s < 0 ? 27 : 28; on(i, s * BROW[0], BROW[1] + lift * (s < 0 && !say && !fear ? .5 : 1), BROW[2]); b[i].quaternion.multiply(QH.setFromEuler(E.set(0, 0, -s * tilt)));
       on(c, s * (LIP[0] + .0022 * up - .0015 * fear), LIP[1] - .0012 + .0036 * up - .0085 * low - .085 * .42 * sin(u.jaw), LIP[2] - .001 * up); b[c].quaternion.multiply(QH.setFromEuler(E.set(0, 0, s * (.12 * up - .75 * low)))); }
     on(13, 0, EYE[1], EYE[2]); b[13].quaternion.multiply(QH.setFromEuler(E.set(Math.max(shut, low * .2 - fear * .1) * 1.06, 0, 0))); }
@@ -515,7 +515,7 @@ export function beat(o, t, k, feet) {
 export function chop(o, t, k) {
   /* Full-body hoe swing: staggered athletic stance, torso coil up, forceful downward drive & elastic soil rebound! */
   const p = stand(t, o, 0), up = k < .54 ? smooth(k / .48) : 1 - Math.pow(clamp01((k - .57) / .16), 1.85), q = Math.max(0, k - .73), jar = q > 0 ? Math.exp(-q * 15) * sin(q * 48) : 0;
-  const a = lerp(-.68, 1.92, up) + jar * .08, b = V(.05, lerp(.86, 1.32, up) + jar * .02, lerp(.36, .30, up)), d = V(0, sin(a), cos(a));
+  const a = lerp(-.68, 1.92, up) + jar * .08, b = V(lerp(.05, .14, up), lerp(.86, 1.16, up) + jar * .02, lerp(.36, .37, up)), d = V(.05 * up, sin(a), cos(a)).normalize();
   grip(p, b, d, .06, .44); p[1] -= .12 * (1 - up) + jar * .015; p[2] = lerp(-.10, -.03, up);
   p[3] = lerp(.50, -.08, up); p[5] = lerp(.12, -.16, up); p[6] = lerp(.30, -.06, up); p[7] = lerp(.08, -.14, up); p[8] = lerp(-.08, .10, up); p[9] = 0;
   p[16] = -.16; p[18] = -.18; p[20] = .16; p[22] = .25; p[24] = .58; return { p, b, d };
@@ -634,11 +634,11 @@ export function sell(o, t) {
     const w = smooth(f * 10) * (1 - smooth((f - .33) * 14)), sw = sin(t * 7.5);
     p[10] = -.19; p[11] = 1.06; p[12] = .28;
     p[13] = lerp(.23, .36 + .05 * sw, w); p[14] = lerp(.90, 1.56 + .04 * cos(t * 7.5), w); p[15] = lerp(.07, .24 + .04 * sw, w);
-    p[4] -= .02 * w; p[7] = -.08 * w; p[8] = -.07 * w; p[24] = .34;
+    p[4] -= .02 * w; p[7] = -.08 * w; p[8] = -.07 * w; p[24] = .34; p.palm = [.5, -1.25 * w];
   } else {
     const g = sin(t * 2.2) * .5 + .5;
-    p[10] = lerp(-.23, -.04, g); p[13] = lerp(.24, .12, g); p[11] = 1.10 + .07 * sin(t * 4.2); p[14] = 1.10 - .06 * sin(t * 4.2);
-    p[12] = p[15] = .34; p[6] = .11; p[8] = .14; p[9] = .28 * sin(t * .8); p[24] = .30;
+    p[10] = lerp(-.25, -.1, g); p[13] = lerp(.27, .14, g); p[11] = 1.10 + .07 * sin(t * 4.2); p[14] = 1.10 - .06 * sin(t * 4.2);
+    p[12] = p[15] = .34; p[6] = .11; p[8] = .14; p[9] = .28 * sin(t * .8); p[24] = .30; p.palm = [1.05, .5 + .5 * g];
   }
   p.fist = .15;
   return p;
