@@ -1,6 +1,6 @@
 // the net: one piece of cloth with a hole in the middle for the trunk and a slit from there to one side. It is not simulated: every knot follows a prepared movement (aim()), a little late, so that it looks soft and costs almost nothing.
 // Folded in a pile round the trunk, walked out by its four corners; then four steps, a corner each: lift it, walk along the edge to the next one, and that side of the net is drawn in and drives the olives ahead of it. After the fourth everything lies in one heap
-import * as T from "./three.js?v=3"; import { noise, clamp, smooth } from "./util.js?h=56"; import { top, base } from "./land.js?h=56"; import { netMat } from "./mats.js?h=56";
+import * as T from "./three.js?v=3"; import { noise, clamp, smooth } from "./util.js?h=57"; import { top, base } from "./land.js?h=57"; import { netMat } from "./mats.js?h=57";
 export const NU = 62, NV = 62, CELL = .1, LEN = (NU - 1) * CELL, WID = (NV - 1) * CELL;
 /* the missing cells: the hole in the middle for the trunk, and the slit from there to the edge on the left (-x) */
 const H0 = 28, H1 = 32, SL = 30; export const hole = (i, j) => i >= H0 && i <= H1 && j >= H0 && j <= H1, open = (i, j) => hole(i, j) || j === SL && i < H0;
@@ -46,7 +46,7 @@ const tv = new T.Vector3(); export class Net {
   static mixed(f, a, b, c) { return f[a] === f[b] ? f[a] : f[a] + (f[b] - f[a]) * smooth(-.42, .42, c); }
   /* where every knot belongs at this moment */
   aim() {
-    const g = this.goals, { outs, fx, fz, bl, trunk, bump, near } = this, ox = trunk.x, oz = trunk.z, G = this.grip, flat = outs.every(o => o >= 1), q = this.part || this.done, up = this.high, tr = trunk.r + .03;
+    const g = this.goals, { outs, fx, fz, bl, trunk, bump, near } = this, ox = trunk.x, oz = trunk.z, G = this.grip, flat = outs.every(o => o >= 1), q = this.part || this.done, up = this.high, tr = trunk.r + .03, hurry = this.hurry || 0;
     for (let j = 0, k = 0, e = 0; j < NV; j++) for (let i = 0; i < NU; i++, k++, e += 3) {
       const X = i * CELL - R, Z = j * CELL - R, b = k * 4, sx = X < 0 ? 0 : 1, sz = Z < 0 ? 0 : 2; let ax = Math.abs(X), az = Math.abs(Z), m = 0, y = bump[k], hx = 0, hz = 0;
       if (!flat) { const E = LO + (outs[0] * bl[b] + outs[1] * bl[b + 1] + outs[2] * bl[b + 2] + outs[3] * bl[b + 3]) * (R - LO); if (ax > E) { const f = (ax - E) / FOLD, n = Math.floor(f); ax = E - (n % 2 ? 1 - f + n : f - n) * FOLD * .92; m += n + 1; } if (az > E) { const f = (az - E) / FOLD, n = Math.floor(f); az = E - (n % 2 ? 1 - f + n : f - n) * FOLD * .92; m += n + 1; } y += m * .011; if (m) y += .02 * Math.sin(X * 9 + Z * 7) * Math.min(1, m); }
@@ -59,7 +59,8 @@ const tv = new T.Vector3(); export class Net {
       /* the two sides of the slit lie one over the other */ if (!m && X < -.25 && Math.abs(Z) < .7) { z -= Math.sign(Z) * .085 * (1 - (Math.abs(Z) - .05) / .65) * Math.min(1, (-X - .25) / .4); if (Z > 0 && Z < .2) y += .012; }
       { const d = Math.hypot(x, z); if (d < tr) { const s = tr / (d + 1e-4); x *= s; z *= s; } } x += ox; z += oz; y += top(x, z) + .01;
       /* a collar round the trunk, so that nothing rolls into the hole */ if (far < .6) y += .04 * (1 - Math.max(0, far - .25) / .35);
-      /* the lifted side rises from the front to the hand */ if (up > 0 && q) { const h = q.ax === 2 ? Math.max(hx, hz) : q.ax ? hz : hx, mine = q.ax === 2 ? sx + sz === q.k : q.ax ? sz === (q.k & 2) : sx === (q.k & 1); if (h > 0 && mine) { const t = q.ax === 2 ? 1 : clamp((q.ax ? X * CX[q.k] : Z * CZ[q.k]) / R); y += up * .95 * Math.pow(h, 1.25) * (.2 + .8 * smooth(-.1, 1, t)); } }
+      /* the lifted side rises from the front to the hand */ if (up > 0 && q) { const h = q.ax === 2 ? Math.max(hx, hz) : q.ax ? hz : hx, mine = q.ax === 2 ? sx + sz === q.k : q.ax ? sz === (q.k & 2) : sx === (q.k & 1); if (h > 0 && mine) { const t = q.ax === 2 ? 1 : clamp((q.ax ? X * CX[q.k] : Z * CZ[q.k]) / R); y += up * .95 * Math.pow(h, 1.45) * (.2 + .8 * smooth(-.1, 1, t));
+        /* it hangs in soft folds that fan out from the hand, and a wave runs through it while you walk */ const ex = R - X * CX[q.k], ez = R - Z * CZ[q.k], r = Math.hypot(ex, ez), a = Math.min(1, h * 3) * Math.min(1, r * 1.6) * up; y += a * (.045 * Math.exp(-r * .55) * Math.sin(Math.atan2(ex, ez + .001) * 13 + r * .8) + .05 * hurry * Math.exp(-r * .35) * Math.sin(r * 4.2 - this.clock * 7)); } }
       if (G) { const c = G.k, dx = X - CX[c] * R, dz = Z - CZ[c] * R, r2 = dx * dx + dz * dz; if (r2 < 1.6) { const f = G.s * Math.exp(-r2 / .3); near[k] = f; x += (G.x + dx * .7 - x) * f; z += (G.z + dz * .7 - z) * f; y += (Math.max(G.y - .3 * Math.sqrt(r2), y) - y) * f; } }
       g[e] = x; g[e + 1] = y; g[e + 2] = z;
     }
@@ -80,12 +81,15 @@ const tv = new T.Vector3(); export class Net {
     else { const q = this.part; this.hand(tv, q.u); o.hx = tv.x; o.hz = tv.z; o.dx = q.ax === 1 ? 0 : -CX[q.k]; o.dz = q.ax === 0 ? 0 : -CZ[q.k]; if (q.ax === 2) { o.dx *= S; o.dz *= S; } /* a little outside the edge, so that you see what the net does */ const a = q.ax === 1 ? CX[q.k] : 0, b = q.ax === 0 ? CZ[q.k] : 0; o.x = o.hx - o.dx * reach * .86 + a * reach * .5; o.z = o.hz - o.dz * reach * .86 + b * reach * .5; }
     o.yaw = Math.atan2(o.x - o.hx, o.z - o.hz); return o;
   }
+  /* which way you will look with corner k in your hands: known before you get there, so that you arrive facing the right way */
+  facing(k, out) { if (out) return Math.atan2(CX[k], CZ[k]); const to = this.next(k), ax = to < 0 ? 2 : to === (k ^ 1) ? 0 : 1, x = ax === 1 ? 0 : CX[k], z = ax === 0 ? 0 : CZ[k]; return Math.atan2(x * .86 + (ax === 1 ? CX[k] * .5 : 0), z * .86 + (ax === 0 ? CZ[k] * .5 : 0)); }
   /* how much of the way (0 to 1) you do when you walk s metres */
   stride(s, k) { if (k !== undefined) return s / (R - LO) * Math.SQRT1_2; const q = this.part, l = q.ax === 2 ? LAST : 1, L = q.u * l * (R - F0); return s / (R - F0) / l / Math.max(.6, 1 - Math.exp(-L / BACK)) * (q.ax === 2 ? Math.SQRT1_2 : 1); }
   /* the corner is in your hands, exactly there */
   carry(k, x, z, y, dt) { let G = this.grip; if (!G || G.k !== k) { this.edge(tv, k); G = this.grip = { k, s: 0, x: tv.x, z: tv.z, y: tv.y }; } const f = 1 - Math.exp(-dt * 26); G.s = Math.min(1, G.s + dt * 3.5); G.x += (x - G.x) * f; G.z += (z - G.z) * f; G.y += (y - G.y) * (1 - Math.exp(-dt * 8)); }
   pull(k, x, z, y, dt, lim) { const d = LO + this.outs[k] * (R - LO); this.hold(k, x, z, y, this.trunk.x + CX[k] * d, this.trunk.z + CZ[k] * d, dt, lim); }
   step(dt) {
+    { const u = this.part ? this.part.u : 0, v = this.lifted ? Math.min(1, Math.abs(u - (this.u0 || 0)) / dt * 3) : 0; this.u0 = u; this.hurry = (this.hurry || 0) + (v - (this.hurry || 0)) * Math.min(1, dt * 4); this.clock = (this.clock || 0) + dt; }
     const want = this.lifted ? 1 : 0; if (this.high !== want) { this.high = clamp(this.high + clamp(want - this.high, -dt * 1.7, dt * 2.2)); this.awake = 40; } if (!this.high && !this.part) this.done = null;
     if (this.opening) { let on = 0; for (const f of [this.fx, this.fz]) for (let k = 0; k < 4; k++) { f[k] = Math.max(0, f[k] - dt * .9); if (f[k]) on = 1; } this.awake = 40; if (!on) this.opening = false; }
     if (this.grip) this.awake = 40; if (this.awake <= 0) return false; this.awake--; this.aim(); const p = this.p, g = this.goals, w = this.near, f = 1 - Math.exp(-dt * 13), f1 = 1 - Math.exp(-dt * 45) - f; for (let e = 0, k = 0; e < p.length; e += 3, k++) { const a = f + f1 * w[k]; p[e] += (g[e] - p[e]) * a; p[e + 1] += (g[e + 1] - p[e + 1]) * a; p[e + 2] += (g[e + 2] - p[e + 2]) * a; } if (!this.awake) p.set(g); return this.moved = true;

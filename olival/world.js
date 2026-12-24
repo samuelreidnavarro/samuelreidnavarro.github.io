@@ -1,16 +1,16 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.full.js?v=213";
-import * as D from "./models.js?v=213";
-import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=213";
-import * as M from "./people.js?v=213";
-import { donkey, trot, hold as holdRope } from "./donkey.js?v=213";
-import { Play } from "./kids.js?v=213"; import { Birds, Yard } from "./animals.js?v=213"; import { Room, ROOMS } from "./rooms.js?v=213";
-import { lagarLight } from "./lagar.js?v=213";
-import { BigTree, N, U } from "./bigtree.js?v=213";
-import { LAMPS, HEADS, horizon } from "./real.js?v=213"; /* the light of the street lamps and the haze */
-import * as Q from "./props.js?v=213";
-import { prepare, SKYV, SKYF, SKY, WIND, TX, LEAF, RINGS, inParts, leafDepth, lightsThrough } from "./real.js?v=213"; import { Grove, seedOf } from "./grove.js?v=213"; import { expo, U as HU, rockMat } from "./harvest/mats.js?h=56"; import { Crew } from "./harvest/crew.js?h=56"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=56"; import { stone as pebble, blade } from "./harvest/land.js?h=56"; import { rng } from "./harvest/util.js?h=56";
-import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, broad, BROAD, keep, ground, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=213";
+import * as T from "./three.full.js?v=214";
+import * as D from "./models.js?v=214";
+import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=214";
+import * as M from "./people.js?v=214";
+import { donkey, trot, hold as holdRope } from "./donkey.js?v=214";
+import { Play } from "./kids.js?v=214"; import { Birds, Yard } from "./animals.js?v=214"; import { Room, ROOMS } from "./rooms.js?v=214";
+import { lagarLight } from "./lagar.js?v=214";
+import { BigTree, N, U } from "./bigtree.js?v=214";
+import { LAMPS, HEADS, horizon } from "./real.js?v=214"; /* the light of the street lamps and the haze */
+import * as Q from "./props.js?v=214";
+import { prepare, SKYV, SKYF, SKY, WIND, TX, LEAF, RINGS, inParts, leafDepth, lightsThrough } from "./real.js?v=214"; import { Grove, seedOf } from "./grove.js?v=214"; import { expo, U as HU, rockMat } from "./harvest/mats.js?h=57"; import { Crew } from "./harvest/crew.js?h=57"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=57"; import { stone as pebble, blade } from "./harvest/land.js?h=57"; import { rng } from "./harvest/util.js?h=57";
+import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, broad, BROAD, keep, ground, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=214";
 const groundAt = height, PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = 600; /* olives drawn on a full tree: far away, and within the render distance */
 /* There are no settings for the picture (Samuel, 2026-12-23): it has every pixel of the screen and should run at 60 a second. Sun shadows everywhere */
@@ -568,7 +568,7 @@ export class World {
   }
   spot(i, k, out) { const q = this.slots[i], t = this.sim.s.trees[i], s = this.scale(t), p = this.kinds[q.v % this.kinds.length].t.spots[k % this.kinds[q.v % this.kinds.length].t.spots.length], c = Math.cos(q.ry), n = Math.sin(q.ry); out = out || new T.Vector3(); return out.set(q.x + (p[0] * c + p[2] * n) * s, q.y + p[1] * s, q.z + (-p[0] * n + p[2] * c) * s); }
   scale(t) { return .26 + .74 * Math.pow(t.age, .8); }
-  tint(r, i) { /* the colours of the harvest: most are black, some still red or violet */ const a = h2(i, 6), b = h2(i, 7), C = this.col2; a < .58 ? C.setRGB(.020 + b * .012, .009, .016) : a < .84 ? C.setRGB(.055 + b * .055, .012, .022) : a < .92 ? C.setRGB(.17 + b * .09, .045, .045) : C.setRGB(.33, .17, .08); return this.col.set("#7c9440").lerp(C, clamp((r - .42) / .12 + (h2(i, 3) - .5) * 1.8, 0, 1)); }
+  tint(r, i) { /* the colours of the harvest: most are black, some still red or violet */ const a = h2(i, 6), b = h2(i, 7), C = this.col2; a < .58 ? C.setRGB(.036 + b * .02, .013, .038) : a < .84 ? C.setRGB(.10 + b * .06, .018, .045) : a < .92 ? C.setRGB(.30 + b * .10, .055, .045) : C.setRGB(.50, .22, .07); return this.col.set("#7c9440").lerp(C, clamp((r - .42) / .12 + (h2(i, 3) - .5) * 1.8, 0, 1)); }
   trees(dt) {
     const s = this.sim.s, O = this.O; let any = false; for (let i = 0; i < SLOTS; i++) if (this.shake[i] > 0) { this.shake[i] = Math.max(0, this.shake[i] - dt * 1.7); any = true; }
     this.olives.busy = !!this.guest; this.tick = (this.tick || 0) - dt; if (!any && !this.dirty && this.tick > 0) { this.olives.draw(this.cam, this.live || [], false); return; } const full = this.dirty || this.tick <= 0; if (this.tick <= 0) this.tick = .6; this.dirty = false; const live = []; let k = 0, moved = full || any;
