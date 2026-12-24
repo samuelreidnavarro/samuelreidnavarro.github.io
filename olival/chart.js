@@ -1,9 +1,9 @@
 /* Olival: the map. A clean illustrated photograph of the valley from straight above, with full 2D pan & zoom and uncluttered landmarks. */
-import * as T from "./three.full.js?v=180";
-import { height, X0, X1, Z0, Z1, PLACE, VIL, ROAD, STREET, VLANE } from "./map.js?v=180";
-import { by } from "./input.js?v=180";
+import * as T from "./three.full.js?v=181";
+import { by } from "./input.js?v=181";
+import { height, riverAt, X0, X1, Z0, Z1, PLACE, VIL, ROAD, STREET, VLANE } from "./map.js?v=181";
 
-const W0 = X1 - X0, H0 = Z1 - Z0, SCALE = 2.6;
+const W0 = X1 - X0, H0 = Z1 - Z0, SCALE = matchMedia("(pointer: coarse)").matches ? 2 : 2.6;
 export const NAMES = { house: "Your house", mill: "Mill", coop: "Cooperative", super: "Supermarket", city: "Oil merchant", garage: "Garage", tools: "Tool shop", stand: "Car dealer", tech: "Robots and drones", cafe: "Internet café", market: "Market", tavern: "Tavern", bank: "Bank", hall: "Mayor" };
 const COLOUR = { worker: "#8a6fb0", seek: "#f4e3a0", npc: "#3f7fc0", ride: "#5b626c", mine: "#fff6df", order: "#e87b0c", place: "#fbf5e6", way: "#d6318a" };
 
@@ -18,7 +18,7 @@ export function chart(c) {
     /* no haze and no shadows on the map, but by numbers only: without the haze or the shadows every material would be made a second time, which took most of the start */ const near = fog.near, sh = W.rings.map(l => [l.shadow.matrix.clone(), l.shadow.needsUpdate]); fog.near = 1e7; for (const l of W.rings) { l.shadow.matrix.makeScale(0, 0, 0).setPosition(9, 9, 9); l.shadow.needsUpdate = false; } const sun = W.sun.intensity, amb = W.sky.intensity, sc = W.sun.color.clone(), kc = W.sky.color.clone(); W.sun.intensity = 2.2; W.sky.intensity = 1.5; W.sun.color.set("#fff4e2"); W.sky.color.set("#fff6e4"); const day = W.wm.uniforms.day.value; W.wm.uniforms.day.value = 1;
     const cv = photo || document.createElement("canvas"); cv.width = w; cv.height = h; const g = cv.getContext("2d"), pr = W.r.getPixelRatio(); W.r.setPixelRatio(1); W.r.setSize(w, h, false); W.r.render(W.scene, cam); g.drawImage(W.r.domElement, 0, 0, w, h); W.r.setPixelRatio(pr); W.size(); W.sun.intensity = sun; W.sky.intensity = amb; W.sun.color.copy(sc); W.sky.color.copy(kc); W.rings.forEach((l, i) => { l.shadow.matrix.copy(sh[i][0]); l.shadow.needsUpdate = sh[i][1]; }); fog.near = near; W.scene.background = sky; W.wm.uniforms.day.value = day; for (const o of hide) o.visible = true;
     /* crisp Douro river & warm illustrated road */
-    g.fillStyle = "#69a0b4"; for (let i = 0; i < w; i += 3) for (let j = 0; j < h; j += 3) { const X = X0 + i / SCALE, Z = Z0 + j / SCALE; if (height(X, Z) < .15) g.fillRect(i, j, 3, 3); }
+    g.fillStyle = "#69a0b4"; for (let i = 0; i < w; i += 3) for (let j = 0; j < h; j += 3) { const X = X0 + i / SCALE, Z = Z0 + j / SCALE; if (riverAt(X, Z) < 20 && height(X, Z) < .15) g.fillRect(i, j, 3, 3); }
     g.lineJoin = g.lineCap = "round"; for (const [col, lw] of [["rgba(70,52,34,.55)", 5.6], ["#f3e2bb", 3.6]]) { g.strokeStyle = col; g.lineWidth = lw * SCALE; g.beginPath(); for (const l of [STREET, VLANE, ROAD]) l.forEach((q, i) => g[i ? "lineTo" : "moveTo"]((q[0] - X0) * SCALE, (q[1] - Z0) * SCALE)); g.stroke(); }
     photo = cv; W.dirty = true;
   }

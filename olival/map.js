@@ -1,12 +1,15 @@
 /* Olival: the shape of the land, with no drawing in it. One unit is about a metre and a half.
    x runs east, z runs south (towards the river and the viewer), heights go up. The simulation and the pictures both use this file. */
-import { plan, flow, slotNow, holdOf } from "./land.js?v=180";
+import { plan, flow, slotNow, holdOf } from "./land.js?v=181";
 export const X0 = -245, X1 = 430, Z0 = -195, Z1 = 185;
 
 export function h2(i, j) { const n = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return n - Math.floor(n); }
+/* the corners of the noise are asked for again and again (millions of times at the start), so the last ones are remembered. Same numbers as h2 */
+const KI = new Int32Array(16384).fill(-2147483648), KJ = new Int32Array(16384), KV = new Float64Array(16384);
+function knot(i, j) { const k = (i * 97 + j * 1571) & 16383; if (KI[k] === i && KJ[k] === j) return KV[k]; KI[k] = i; KJ[k] = j; return KV[k] = h2(i, j); }
 export function noise(x, y) {
   const i = Math.floor(x), j = Math.floor(y); let u = x - i, v = y - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v);
-  return (h2(i, j) * (1 - u) + h2(i + 1, j) * u) * (1 - v) + (h2(i, j + 1) * (1 - u) + h2(i + 1, j + 1) * u) * v;
+  return (knot(i, j) * (1 - u) + knot(i + 1, j) * u) * (1 - v) + (knot(i, j + 1) * (1 - u) + knot(i + 1, j + 1) * u) * v;
 }
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 export function ramp(a, b, x) { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }
@@ -35,12 +38,14 @@ function near(path, x, z) {
   }
   return { d: best, k, t: at };
 }
+/* how far (x, z) is from the piece a to b; offT says where on it. Asked a million times at the start, so it makes no lists */
+let offT = 0; function off(a, b, x, z) { const dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz), 0, 1), u = x - a[0] - dx * t, v = z - a[1] - dz * t; offT = t; return Math.sqrt(u * u + v * v); }
 /* the nearest place on a long path. A grid of cells remembers which pieces can be the nearest there */
 function finder(path) {
   const C = 10, cells = new Map(); return (x, z) => {
     const i = Math.floor(x / C), j = Math.floor(z / C), key = i * 4096 + j; let l = cells.get(key);
-    if (!l) { const cx = (i + .5) * C, cz = (j + .5) * C, ds = []; let m = 1e9; for (let k = 0; k < path.length - 1; k++) { const d = seg(path[k], path[k + 1], cx, cz)[0]; ds.push(d); m = Math.min(m, d); } l = []; ds.forEach((d, k) => { if (d <= m + C * 1.42) l.push(k); }); cells.set(key, l); }
-    let best = 1e9, at = 0, k = 0; for (const c of l) { const q = seg(path[c], path[c + 1], x, z); if (q[0] < best) { best = q[0]; at = q[1]; k = c; } } return { d: best, k, t: at };
+    if (!l) { const cx = (i + .5) * C, cz = (j + .5) * C, ds = []; let m = 1e9; for (let k = 0; k < path.length - 1; k++) { const d = off(path[k], path[k + 1], cx, cz); ds.push(d); m = Math.min(m, d); } l = []; ds.forEach((d, k) => { if (d <= m + C * 1.42) l.push(k); }); cells.set(key, l); }
+    let best = 1e9, at = 0, k = 0; for (let i = 0; i < l.length; i++) { const c = l[i], d = off(path[c], path[c + 1], x, z); if (d < best) { best = d; at = offT; k = c; } } return { d: best, k, t: at };
   };
 }
 const river = L ? finder(RIVER) : (x, z) => near(RIVER, x, z);
@@ -112,9 +117,6 @@ function nearRoad(x, z) {
   if (!l) { const cx = (i + .5) * CELL, cz = (j + .5) * CELL, ds = []; let m = 1e9; for (let k = 0; k < ROAD.length - 1; k++) { const d = off(ROAD[k], ROAD[k + 1], cx, cz); ds.push(d); m = Math.min(m, d); } l = []; ds.forEach((d, k) => { if (d <= m + CELL * 1.42) l.push(k); }); cells.set(key, l); }
   let best = 1e9, at = 0, k = 0; for (let i = 0; i < l.length; i++) { const c = l[i], d = off(ROAD[c], ROAD[c + 1], x, z); if (d < best) { best = d; at = offT; k = c; } } return { d: best, k, t: at };
 }
-/* the same as seg() without making a list each time: this is asked a million times at the start */
-let offT = 0; function off(a, b, x, z) { const dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz), 0, 1), u = x - a[0] - dx * t, v = z - a[1] - dz * t; offT = t; return Math.sqrt(u * u + v * v); }
-function seg(a, b, x, z) { const dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz), 0, 1); return [Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t), t]; }
 export const along = (x, z) => { const q = nearRoad(x, z); return LEN[q.k] + (LEN[q.k + 1] - LEN[q.k]) * q.t; };
 export const STOP = { market: along(...by("village", -88, -116)), load: along(-2, -80.5), stable: along(18, -78.5), own: along(34, -76), mill: along(...by("mill", 58, 26.2)), coop: along(...by("coop", 88, 13.5)), super: along(...by("super", 136, 11.5)), city: along(...by("city", 206, 12.5)) };
 /* the city on the far bank: a wide flat place [middle x, z, half width, half depth, height], the avenue runs through it and one street goes round the middle blocks */

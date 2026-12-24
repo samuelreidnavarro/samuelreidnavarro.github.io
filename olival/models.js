@@ -1,9 +1,9 @@
 /* Olival: every model, built from simple shapes with a colour on each. What it is made of (plaster, tiles, wood, stone, leaves) comes from real.js. */
-import * as T from "./three.full.js?v=180";
-import { hull as shell, tyre, chrome } from "./cars.js?v=180";
-import { TX, ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=180";
-import { PR, PH, zincMat, pailShape, heapShape, bedShape } from "./harvest/tools.js?h=40"; import { oliveMat } from "./harvest/mats.js?h=40";
-import { h2, height, bend, TER, wallTop } from "./map.js?v=180";
+import * as T from "./three.full.js?v=181";
+import { hull as shell, tyre, chrome } from "./cars.js?v=181";
+import { TX, ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=181";
+import { PR, PH, zincMat, pailShape, heapShape, bedShape } from "./harvest/tools.js?h=41"; import { oliveMat } from "./harvest/mats.js?h=41";
+import { h2, height, bend, TER, wallTop } from "./map.js?v=181";
 
 /* ---- a surface for everything. The graphics card finds out from the place on the object, its colour and its slope what it is made of, and lays the pictures of real.js over it.
    kind 0: things (plaster, tiles, wood, metal, leaves), 1: the ground, 2: rock, 3: clothes and skin, 4: roads (asphalt of the yards), 5: bark, 6: the valley road and the farm track, 7: slabs of schist, 8: painted metal ---- */
@@ -145,7 +145,7 @@ function stones() {
   const W = 1024, H = 512, [ax, ay] = STONES, rows = [], wide = []; for (let i = 0; i < 14; i++) wide.push(.17 + .2 * h2(i, 700)); const all = wide.reduce((a, b) => a + b);
   let n = 0, y0 = 0; for (const w of wide) { const j = rows.length, h = w / all * ay, lots = []; let x = 0; while (x < ax - .3) { const l = lots.length, e = x + .28 + .75 * h2(l, j + 710), x1 = ax - e < .3 ? ax : e, m = Math.max(1, Math.min(4, Math.round(h / (.06 + .13 * h2(l, j + 720))))), cut = [0], slabs = []; for (let k = 1; k < m; k++) cut.push((k + (h2(l * 5 + k, j + 730) - .5) * .55) / m * h); cut.push(h);
       for (let k = 0; k < m; k++) slabs.push({ y0: cut[k], y1: cut[k + 1], t0: k ? (h2(l * 5 + k, j + 740) - .5) * .09 : 0, t1: k < m - 1 ? (h2(l * 5 + k + 1, j + 740) - .5) * .09 : 0, at: x1 - x > .5 && h2(l * 5 + k, j + 750) < .55 ? x + (x1 - x) * (.25 + .5 * h2(l * 5 + k, j + 760)) : 0, n: (n += 2) }); lots.push({ x0: x, x1, slabs, lean: (h2(l, j + 770) - .5) * .5 }); x = x1; } rows.push({ y0, h, lots, off: h2(j, 780) * ax }); y0 += h; }
-  const hi = new Float32Array(W * H), id = new Uint8Array(W * H), wrap = (v, m) => (v % m + m) % m, grain = (x, y, n) => { /* noise that repeats after n cells */ const i = Math.floor(x), j = Math.floor(y); let u = x - i, v = y - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); const q = (a, b) => h2(wrap(a, n), wrap(b, n / 2) + 800); return (q(i, j) * (1 - u) + q(i + 1, j) * u) * (1 - v) + (q(i, j + 1) * (1 - u) + q(i + 1, j + 1) * u) * v; };
+  const hi = new Float32Array(W * H), id = new Uint8Array(W * H), wrap = (v, m) => (v % m + m) % m, nets = [8, 32, 128].map(n => Float64Array.from({ length: n * n / 2 }, (_, k) => h2(k % n, Math.floor(k / n) + 800))), grain = (x, y, n) => { /* noise that repeats after n cells */ const net = nets[n === 8 ? 0 : n === 32 ? 1 : 2], m = n / 2; const i = Math.floor(x), j = Math.floor(y); let u = x - i, v = y - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); const q = (a, b) => net[b % m * n + a % n]; return (q(i, j) * (1 - u) + q(i + 1, j) * u) * (1 - v) + (q(i, j + 1) * (1 - u) + q(i + 1, j + 1) * u) * v; };
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const g0 = grain(x / 128, y / 128, 8), g1 = grain(x / 32, y / 32, 32), g2 = grain(x / 8, y / 8, 128), Y = wrap((y + .5) / H * ay + (g0 - .5) * .34 + (g1 - .5) * .05 + (g2 - .5) * .014, ay), R = rows.find(r => Y < r.y0 + r.h) || rows[0], X = wrap((x + .5) / W * ax + R.off + (g2 - .5) * .05, ax), v = Y - R.y0, lean = (v - R.h / 2);
     let l = R.lots.findIndex(q => X < q.x1 + q.lean * lean); if (l < 0) l = 0; const L = R.lots[l], N = R.lots[(l + R.lots.length - 1) % R.lots.length], mid = (L.x0 + L.x1) / 2, u = X - mid;
@@ -232,6 +232,7 @@ export const tail = new T.MeshBasicMaterial({ color: 0xa82e24 });   /* taillight
 const C = new T.Color(), C1 = new T.Color(), H1 = {}, M = new T.Matrix4(), N = new T.Matrix4(), V = new T.Vector3(), V1 = new T.Vector3(), V2 = new T.Vector3(), V3 = new T.Vector3(), E = new T.Euler();
 
 /* a pile of coloured shapes that becomes one mesh */
+const BOX = new T.BoxGeometry(1, 1, 1).toNonIndexed().attributes.position.array, CYL = new Map();
 export class Pile {
   constructor() { this.p = []; this.c = []; this.l = null; this.off = [0, 0, 0]; this.ry = 0; }
   at(x, y, z, ry = 0) { this.off = [x, y, z]; this.ry = ry; return this; }
@@ -239,8 +240,11 @@ export class Pile {
     const q = g.index ? g.toNonIndexed() : g, a = q.attributes.position; M.makeRotationFromEuler(E.set(rx, ry, rz)); M.setPosition(x, y, z); N.makeRotationY(this.ry); N.setPosition(...this.off); M.premultiply(N); C.set(col); const j = jit ? 1 + (h2(this.p.length % 977, 5) - .5) * jit * .7 : 1;
     for (let i = 0; i < a.count; i++) { V.set(a.getX(i), a.getY(i), a.getZ(i)).applyMatrix4(M); this.p.push(V.x, V.y, V.z); this.c.push(C.r * j, C.g * j, C.b * j); } if (this.l) this.even(); return this;
   }
-  box(w, h, d, col, x, y, z, ry = 0, rx = 0, rz = 0) { return this.add(new T.BoxGeometry(w, h, d), col, x, y, z, rx, ry, rz); }
-  cyl(a, b, h, n, col, x, y, z, rx = 0, rz = 0) { return this.add(new T.CylinderGeometry(a, b, h, n), col, x, y, z, rx, 0, rz); }
+  /* thousands of boxes at the start: they all come from one, only stretched */
+  box(w, h, d, col, x, y, z, ry = 0, rx = 0, rz = 0) {
+    M.makeRotationFromEuler(E.set(rx, ry, rz)); M.setPosition(x, y, z); N.makeRotationY(this.ry); N.setPosition(...this.off); M.premultiply(N); C.set(col); const e = M.elements, p = this.p, c = this.c;
+    for (let i = 0; i < 108; i += 3) { const a = BOX[i] * w, b = BOX[i + 1] * h, q = BOX[i + 2] * d; p.push(e[0] * a + e[4] * b + e[8] * q + e[12], e[1] * a + e[5] * b + e[9] * q + e[13], e[2] * a + e[6] * b + e[10] * q + e[14]); c.push(C.r, C.g, C.b); } if (this.l) this.even(); return this; }
+  cyl(a, b, h, n, col, x, y, z, rx = 0, rz = 0) { const k = a + "," + b + "," + h + "," + n; let g = CYL.get(k); if (!g) CYL.set(k, g = new T.CylinderGeometry(a, b, h, n).toNonIndexed()); return this.add(g, col, x, y, z, rx, 0, rz); }
   ball(r, col, x, y, z, sx = 1, sy = 1, sz = 1, d = 1) { /* a green ball is meant to be leaves */ const q = C1.set(col).getHSL(H1); if (r > .09 && q.h > .16 && q.h < .42 && q.s > .12 && q.l > .1 && q.l < .75) return this.crown(r > .8 ? LEAF.broad : LEAF.shrub, col, x, y, z, r * sx, r * sy, r * sz, r > .5 ? 105 : r > .2 ? 34 : 14, r * (r > .5 ? .62 : .95), -.8, Math.round(x * 9 + z * 7));
     const g = new T.IcosahedronGeometry(r, d); g.scale(sx, sy, sz); return this.add(g, col, x, y, z); }
   tri(pts, col) { C.set(col); N.makeRotationY(this.ry); N.setPosition(...this.off); for (const p of pts) { V.set(...p).applyMatrix4(N); this.p.push(V.x, V.y, V.z); this.c.push(C.r, C.g, C.b); } if (this.l) this.even(); return this; }
@@ -277,9 +281,10 @@ export class Pile {
 }
 /* round things look round: where two faces of the same shape meet at less than about 48 degrees, the light runs smoothly over the edge */
 function round(g) {
-  const a = g.attributes.position.array, n = g.attributes.normal.array, L = n.length / 3, m = new Map(), next = new Int32Array(L).fill(-1), o = new Float32Array(n);
-  for (let i = 0; i < L; i++) { const k = Math.round(a[i * 3] * 200) * 73856093 ^ Math.round(a[i * 3 + 1] * 200) * 19349663 ^ Math.round(a[i * 3 + 2] * 200) * 83492791; const l = m.get(k); if (l !== undefined) next[i] = l; m.set(k, i); }
-  for (const h of m.values()) for (let i = h; i >= 0; i = next[i]) { let x = 0, y = 0, z = 0; const p = i * 3; for (let j = h; j >= 0; j = next[j]) { const q = j * 3; if (o[p] * o[q] + o[p + 1] * o[q + 1] + o[p + 2] * o[q + 2] > .67 && Math.abs(a[p] - a[q]) + Math.abs(a[p + 1] - a[q + 1]) + Math.abs(a[p + 2] - a[q + 2]) < .02) { x += o[q]; y += o[q + 1]; z += o[q + 2]; } } const l = Math.hypot(x, y, z) || 1; n[p] = x / l; n[p + 1] = y / l; n[p + 2] = z / l; }
+  const a = g.attributes.position.array, n = g.attributes.normal.array, L = n.length / 3, next = new Int32Array(L).fill(-1), o = new Float32Array(n);
+  /* corners at the same place, found by a table of numbers */ let S = 64; while (S < L * 2) S *= 2; const head = new Int32Array(S).fill(-1), key = new Int32Array(S), all = [];
+  for (let i = 0; i < L; i++) { const k = Math.round(a[i * 3] * 200) * 73856093 ^ Math.round(a[i * 3 + 1] * 200) * 19349663 ^ Math.round(a[i * 3 + 2] * 200) * 83492791; let q = (k ^ k >>> 15) & S - 1; while (head[q] >= 0 && key[q] !== k) q = q + 1 & S - 1; if (head[q] >= 0) next[i] = head[q]; else { key[q] = k; all.push(q); } head[q] = i; }
+  for (const s of all) for (let h = head[s], i = h; i >= 0; i = next[i]) { let x = 0, y = 0, z = 0; const p = i * 3; for (let j = h; j >= 0; j = next[j]) { const q = j * 3; if (o[p] * o[q] + o[p + 1] * o[q + 1] + o[p + 2] * o[q + 2] > .67 && Math.abs(a[p] - a[q]) + Math.abs(a[p + 1] - a[q + 1]) + Math.abs(a[p + 2] - a[q + 2]) < .02) { x += o[q]; y += o[q + 1]; z += o[q + 2]; } } const l = Math.hypot(x, y, z) || 1; n[p] = x / l; n[p + 1] = y / l; n[p + 2] = z / l; }
 }
 /* the ink line: the same shape a little fatter, seen from inside. Switched off at present */
 export function hull(g, w = .06) {
@@ -294,7 +299,8 @@ export function mesh(pile, line = .05, shadow = true, mat = stuff || toon) { con
 
 /* the same, but cut into squares of the map, so that only the squares in front of you are drawn */
 export function spread(pile, line = .05, shadow = true, mat = toon, cell = 36) {
-  const g = new T.Group(), m = new Map(), p = pile.p, c = pile.c; g.userData.lots = 1; for (let i = 0; i < p.length; i += 9) { const k = Math.round((p[i] + p[i + 3] + p[i + 6]) / 3 / cell) * 999 + Math.round((p[i + 2] + p[i + 5] + p[i + 8]) / 3 / cell); let q = m.get(k); if (!q) { m.set(k, q = new Pile()); if (pile.l) { q.l = []; q.n = []; } } for (let j = i; j < i + 9; j++) { q.p.push(p[j]); q.c.push(c[j]); if (pile.l) { q.l.push(pile.l[j] || 0); q.n.push(pile.n[j] || 0); } } }
+  const g = new T.Group(), m = new Map(), p = pile.p, c = pile.c, l = pile.l; g.userData.lots = 1; if (l) pile.even(); for (let i = 0; i < p.length; i += 9) { const k = Math.round((p[i] + p[i + 3] + p[i + 6]) / 3 / cell) * 999 + Math.round((p[i + 2] + p[i + 5] + p[i + 8]) / 3 / cell), q = m.get(k); q ? q.push(i) : m.set(k, [i]); }
+  const part = (from, at) => { const o = new Float32Array(at.length * 9); for (let i = 0, k = 0; i < at.length; i++) for (let j = at[i], e = j + 9; j < e; j++) o[k++] = from[j]; return o; }; for (const [k, at] of m) { const q = new Pile(); q.p = part(p, at); q.c = part(c, at); if (l) { q.l = part(l, at); q.n = part(pile.n, at); } m.set(k, q); }
   for (const q of m.values()) g.add(mesh(q, line, shadow, mat)); return g;
 }
 /* cuts a big finished mesh into such squares. The first one stays in o, the others hang on it, so showing, hiding and moving o works as before */
@@ -537,7 +543,7 @@ export function tractor() {
   for (const s of [-1, 1]) { for (let i = 0; i < 9; i++) { const a = -.15 + i / 8 * 2.7; p.box(.40, .035, .35, r, s * .70, .78 + Math.sin(a) * .90, -.5 + Math.cos(a) * .90, 0, Math.PI / 2 - a); } p.box(.03, .5, .7, r, s * .50, 1.2, -.45); }
   p.cyl(.05, .05, .9, 6, "#4a4a4a", .28, 1.9, .95).add(new T.TorusGeometry(.19, .016, 8, 28), "#1c1d1f", 0, 1.72, -.16, .9).box(.36, .02, .03, "#1c1d1f", 0, 1.72, -.16, 0, -.67).cyl(.02, .02, .34, 6, "#4a4a4a", 0, 1.60, -.06, -.7).box(.1, .1, .8, "#5a5a5a", 0, .7, -1.3); g.add(mesh(p, .05));
   const hl = new Pile().cyl(.085, .08, .06, 16, "#fff", -.42, 1.24, 1.52, Math.PI / 2).cyl(.085, .08, .06, 16, "#fff", .42, 1.24, 1.52, Math.PI / 2); g.add(new T.Mesh(hl.geo(), lamp));
-  const tl = new Pile().box(.16, .12, .06, "#fff", -.62, 1.15, -4.24).box(.16, .12, .06, "#fff", .62, 1.15, -4.24); g.add(new T.Mesh(tl.geo(), tail));
+  const tl = new Pile().box(.16, .12, .06, "#fff", -.62, 1.15, -4.26).box(.16, .12, .06, "#fff", .62, 1.15, -4.26); g.add(new T.Mesh(tl.geo(), tail));
   const wh = [], st = []; const W = (rr, w, x, z, front) => { const piv = new T.Group(); piv.position.set(x, rr, z); const o = wheel(rr, w, "#e3b93c"); piv.add(o); g.add(piv); wh.push([o, rr]); if (front) st.push(piv); }; W(.78, .36, -.72, -.5); W(.78, .36, .72, -.5); W(.44, .24, -.52, 1.15, 1); W(.44, .24, .52, 1.15, 1);
   const t = new T.Group(); t.position.set(0, 0, -3); t.add(mesh(new Pile().box(1.7, .12, 2.5, "#8a6a42", 0, .86, 0).box(.1, .62, 2.5, "#3f6d9a", -.84, 1.2, 0).box(.1, .62, 2.5, "#3f6d9a", .84, 1.2, 0).box(1.7, .62, .1, "#3f6d9a", 0, 1.2, 1.22).box(1.7, .62, .1, "#3f6d9a", 0, 1.2, -1.22), .05)); const h = heap(1.5, 2.2, .3); h.position.y = .95; t.add(h); g.add(t); W(.46, .24, -.86, -3.1); W(.46, .24, .86, -3.1);
   /* 80 exact individual olive oil bottles in 8 wooden crates inside the tractor trailer */
