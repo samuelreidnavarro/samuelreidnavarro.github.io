@@ -1,7 +1,7 @@
 /* Puts a person together from the sculpted shapes in shapes.js: which parts, whose measures, which colours, and which bone moves what.
    All measures here are centimetres in the pose of the sculptor: arms held out by TA, legs by TL, so that armpits and crotch are one clean surface. BIND in people.js is that pose. */
-import * as T from "./three.full.js?v=169";
-import { LIST, DATA } from "./shapes.js?v=169";
+import * as T from "./three.full.js?v=170";
+import { LIST, DATA } from "./shapes.js?v=170";
 const { sin, cos, abs, max, min, hypot, atan2, exp, floor } = Math, PI2 = Math.PI * 2, clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, lerp = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); }, bell = (d, s) => exp(-d * d / (s * s));
 export const TA = 40 * Math.PI / 180, TL = 8 * Math.PI / 180, SH = [19.8, 145.5, -.8], HI = [9.4, 93.5, 0], ELBOW = 29, WRIST = 56.2, KNEE = 42.8, ANKLE = 84.2, JOINTS = [8.3, 12.4], HAND = [1.04, .88, .98];
 export const EYE = [3.45, 173.4, 6.85], JAW = [0, 168.6, -.6];
@@ -9,7 +9,7 @@ const sA = sin(TA), cA = cos(TA), sL = sin(TL), cL = cos(TL);
 
 /* ---- unpacking ---- */
 let RAW = null; const parts = new Map();
-function shape(name, low) {
+export function shape(name, low) {
   const id = name + (low ? 1 : 0); let m = parts.get(id); if (m) return m; if (!RAW) { const s = atob(DATA); RAW = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) RAW[i] = s.charCodeAt(i); }
   const L = LIST[name], q = L[0]; let at = L[low && L[3] !== undefined ? 3 : 2]; const vi = () => { let n = 0, s = 0, b; do { b = RAW[at++]; n |= (b & 127) << s; s += 7; } while (b > 127); return n; }, zz = () => { const n = vi(); return n & 1 ? -(n + 1) / 2 : n / 2; };
   const N = vi(), M = vi(), p = new Float32Array(N * 3), n = new Float32Array(N * 3), a = new Float32Array(N), ix = new Uint16Array(M); for (let k = 0; k < 3; k++) { let l = 0; for (let i = 0; i < N; i++) { l += zz(); p[i * 3 + k] = l * q; } }

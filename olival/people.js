@@ -1,6 +1,6 @@
 /* Olival: the people. Their shapes are sculpted (shapes.js) and put together in figure.js; here are who looks like what, the skeleton and every movement. */
-import * as T from "./three.full.js?v=169";
-import * as F from "./figure.js?v=169";
+import * as T from "./three.full.js?v=170";
+import * as F from "./figure.js?v=170";
 const V = (x, y, z) => new T.Vector3(x, y, z), lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, sin = Math.sin, cos = Math.cos, abs = Math.abs;
 
 /* bones: 0 hips 1 chest 2 head, then upper arm, forearm (left 3 4, right 5 6), then thigh, shin, foot (left 7 8 9, right 10 11 12), 13 eyelids, 14 15 toes, 16 jaw, 17 20 irises, 18 19 fingers, 21 22 hands, 23 24 finger ends */
@@ -26,10 +26,10 @@ const applySkinSSS = mat => {
       {
         float ndl = dot(geometryNormal, directLight.direction);
         vec3 wrapNdl = clamp((vec3(ndl) + vec3(0.45, 0.18, 0.07)) / vec3(1.45, 1.18, 1.07), 0.0, 1.0);
-        vec3 sss = max(wrapNdl - vec3(max(ndl, 0.0)), 0.0) * vec3(1.08, 0.44, 0.24);
+        vec3 sss = max(wrapNdl - vec3(max(ndl, 0.0)), 0.0) * vec3(1.02, 0.56, 0.38);
         float back = pow(clamp(dot(-geometryNormal, directLight.direction), 0.0, 1.0), 2.0);
         float rim = pow(1.0 - max(dot(geometryNormal, geometryViewDir), 0.0), 2.5);
-        reflectedLight.directDiffuse += directLight.color * diffuseColor.rgb * (sss * 0.46 + vec3(0.95, 0.34, 0.18) * back * rim * 0.26) * RECIPROCAL_PI;
+        reflectedLight.directDiffuse += directLight.color * diffuseColor.rgb * (sss * 0.46 + vec3(0.95, 0.44, 0.28) * back * rim * 0.14) * RECIPROCAL_PI;
       }
       #endif`);
   };
@@ -403,7 +403,7 @@ const clasp = (hand, arm, ax, g) => { hand.quaternion.copy(arm.quaternion); Z.se
 export function pose(o, p, k = 1) {
   const u = o.userData, q = u.p || (u.p = p.slice()), b = u.bones, shX = u.sh;
   u.live = (u.live || 0) + ((p.live ? 1 : 0) - (u.live || 0)) * Math.min(1, k * 1.6);
-  const kBody = Math.min(1, k * 1.15), kFoot = Math.max(kBody, u.live * u.live * .92);
+  const kBody = Math.min(1, k * lerp(1.15, 3.6, u.live * u.live)) /* while walking, hips and arms must not trail behind the feet */, kFoot = Math.max(kBody, u.live * u.live * .92);
   for (let i = 0; i < q.length; i++) q[i] += (p[i] - q[i]) * (i >= 16 && i <= 23 ? kFoot : kBody);
   QH.setFromEuler(E.set(q[3], q[5], q[4], "YXZ")); b[0].position.set(q[0], q[1] + .03, q[2]); b[0].quaternion.copy(QH);
   const base = V(q[0], q[1] + .03, q[2]), chest = V(0, .26, 0).applyQuaternion(QH).add(base);
@@ -644,4 +644,4 @@ export function ring(o, t, ear) {
   else { p[13] = .09; p[14] = 1.18 + .005 * br; p[15] = .32; p[10] = -.16; p[11] = 1.04; p[12] = .22; p[6] += .05; p[8] = .30; p[9] = 0; p[24] = .26; }
   p.fist = 0.9; return p;
 }
-export function hold(o, t, v) { const p = v > .2 ? walk(o, v) : stand(t, o); p[13] = .32; p[14] = 1.16; p[15] = .15; p.fist = 1.15; return p; }
+export function hold(o, t, v, left) { const p = v > .2 ? walk(o, v) : stand(t, o), i = left ? 10 : 13; p[i] = left ? -.32 : .32; p[i + 1] = left ? 1.06 : 1.16; p[i + 2] = .15; p.fist = 1.15; return p; }
