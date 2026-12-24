@@ -1,7 +1,7 @@
 /* the first minutes in the view from above: a ring shows where to put your finger and what happens.
    Each hint goes away for good once you did it, and none is shown over a talk, a panel or a piece of the story. */
-import { pad } from "./pad.js?v=204";
-import { by } from "./input.js?v=204";
+import { pad } from "./pad.js?v=205";
+import { by } from "./input.js?v=205";
 const KEY = "olival:hints";
 export function hints({ W, me, box }) {
   const put = () => by.touch ? "Hold" : "Hold the mouse button", LIST = [
@@ -9,7 +9,7 @@ export function hints({ W, me, box }) {
     ["zoom", () => by.touch ? "Pinch to zoom" : "Scroll to zoom", 15], ["turn", () => by.touch ? "Turn two fingers to turn the camera" : "Drag with the right mouse button to turn the camera", 15],
     ["tilt", () => by.touch ? "Move two fingers up or down to tilt the camera" : "Hold Z or X to tilt the camera", 15]];
   /* the same with a controller, which has no place to tap */
-  const PAD = { walk: () => `Move ${pad.label("ls")} to walk`, run: () => `Hold ${pad.label("rt")} to run`, zoom: () => "D-Pad up and down to zoom", turn: () => `Move ${pad.label("rs")} sideways to turn the camera`, tilt: () => `Move ${pad.label("rs")} up and down to tilt the camera` };
+  const PAD = { walk: () => `Move ${pad.label("ls")} to walk`, run: () => `Press ${pad.label("ls")} in like a button to run`, zoom: () => "D-Pad up and down: closer and further away", turn: () => `Move ${pad.label("rs")} sideways to turn the camera`, tilt: () => `Move ${pad.label("rs")} up and down to tilt the camera` };
   let n = 0, did = 0, seen = 0, wait = .8, shown = -1, el = null; try { n = Math.min(LIST.length, +localStorage.getItem(KEY) || 0); } catch (e) { /* not kept */ }
   const next = () => { n++; did = seen = 0; wait = .9; try { localStorage.setItem(KEY, n); } catch (e) { /* not kept */ } };
   return {

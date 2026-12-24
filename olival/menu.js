@@ -9,8 +9,8 @@ export function menus({ $, view, wants, close }) {
   const mark = (l, i) => { at = Math.max(0, Math.min(l.length - 1, i)); if (sel !== l[at]) { if (sel) sel.classList.remove("sel"); sel = l[at] || null; if (sel) sel.classList.add("sel"); } };
   /* the menu that is open now. What is drawn again keeps its place in the list */
   function look() {
-    const b = ["cloudbox", "scene", "talk", "phone", "sheet", "card"].map($).find(e => e && !e.hidden) || null;
-    if (b !== box) { if (sel) sel.classList.remove("sel"); sel = null; box = b; since = performance.now(); down.clear(); point(false); if (b) { const l = list(), on = l.findIndex(e => e.classList.contains("on")); mark(l, b.id === "talk" && on > 0 ? on : 0); } }
+    const b = ["cloudbox", "scene", "talk", "phone", "sheet", "fold", "card"].map($).find(e => e && !e.hidden) || null;
+    if (b !== box) { if (sel) sel.classList.remove("sel"); sel = null; box = b; since = performance.now(); down.clear(); point(false); if (b) { const l = list(), on = l.findIndex(e => e.classList.contains("on")); mark(l, (b.id === "talk" || b.id === "fold") && on > 0 ? on : 0); } }
     else if (b && (!sel || !sel.isConnected || sel.disabled)) mark(list(), at);
     return b;
   }
@@ -44,7 +44,7 @@ export function menus({ $, view, wants, close }) {
   return {
     /* true: this key was for the menu */
     key(e) {
-      if (!look() || box.id === "scene" || box.id === "cloudbox") return false; const k = e.key.toLowerCase(), card = box.id === "card"; if (e.repeat && !down.has(k)) return !card && !!MOVE[k];
+      if (!look() || box.id === "scene" || box.id === "cloudbox") return false; const k = e.key.toLowerCase(), card = box.id === "card"; if (k === "escape" && box.id === "fold") { close("fold"); return true; } if (e.repeat && !down.has(k)) return !card && !!MOVE[k];
       if (MOVE[k] && !(card && k.length === 1)) { down.add(k); if (MOVE[k][0] && sel && (sel.type === "range" || sel.tagName === "SELECT")) change(sel, MOVE[k][0]); else go(MOVE[k]); return true; }
       if (e.repeat) return false; /* V turns the page, as it changes the view outside */ if (k === "v" && stepTab(e.shiftKey ? -1 : 1)) return true; if (k === "enter" || k === "e" || k === " " && !card) { if (card && !sel) close("card"); else take(); return true; }
       if (k === "q" || k === "backspace") { close(box.id); return true; } return false;
@@ -69,7 +69,7 @@ export function menus({ $, view, wants, close }) {
         else take();
         return true;
       }
-      if (P.down(1) || (P.down(9) && box.id === "sheet") || (P.down(14) && !mv && box.id === "phone")) {
+      if (P.down(1) || (P.down(9) && box.id === "sheet") || (P.down(4) && box.id === "fold") || (P.down(14) && !mv && box.id === "phone")) {
         if (box.id === "cloudbox") { const q = box.querySelector(".quiet"); if (q) q.click(); }
         else if (box.id !== "scene") close(box.id);
         return true;

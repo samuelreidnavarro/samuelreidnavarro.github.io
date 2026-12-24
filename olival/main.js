@@ -1,29 +1,29 @@
 /* Olival: the clock, the fingers and the panels. The farm is in sim.js, the picture in world.js. */
-import { World } from "./world.js?v=204"; import { seedOf } from "./grove.js?v=204";
-import { TER, PLACE, STOP, VIL, level, slot, height, riverAt, inCity, inWest, along, onRoad, LANE, LAND, newLand } from "./map.js?v=204";
-import { U } from "./bigtree.js?v=204";
-import * as M from "./people.js?v=204";
-import { donkey } from "./donkey.js?v=204";
-import * as D from "./models.js?v=204";
-import * as T from "./three.full.js?v=204";
-import { walker, moodWord } from "./walk.js?v=204";
-import { chart, NAMES } from "./chart.js?v=204";
-import { music } from "./music.js?v=204";
-import { by, both, kb, legend } from "./input.js?v=204";
-import { pad } from "./pad.js?v=204";
-import { padset, setting } from "./padset.js?v=204";
-import { phone } from "./phone.js?v=204";
-import { report } from "./report.js?v=204";
-import { flow, advice, STAGES, total } from "./advice.js?v=204";
-import { sky } from "./sky.js?v=204";
-import { selling } from "./games.js?v=204";
-import { pressing } from "./lagar.js?v=204";
-import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, SHAKERS, STAMINA, BOT, OUT } from "./sim.js?v=204";
-import { sales, SELLS } from "./sales.js?v=204";
+import { World } from "./world.js?v=205"; import { seedOf } from "./grove.js?v=205";
+import { TER, PLACE, STOP, VIL, level, slot, height, riverAt, inCity, inWest, along, onRoad, LANE, LAND, newLand } from "./map.js?v=205";
+import { U } from "./bigtree.js?v=205";
+import * as M from "./people.js?v=205";
+import { donkey } from "./donkey.js?v=205";
+import * as D from "./models.js?v=205";
+import * as T from "./three.full.js?v=205";
+import { walker, moodWord } from "./walk.js?v=205";
+import { chart, NAMES } from "./chart.js?v=205";
+import { music } from "./music.js?v=205";
+import { by, both, kb, legend } from "./input.js?v=205";
+import { pad } from "./pad.js?v=205";
+import { padset, setting } from "./padset.js?v=205";
+import { phone } from "./phone.js?v=205";
+import { report } from "./report.js?v=205";
+import { flow, advice, STAGES, total } from "./advice.js?v=205";
+import { sky } from "./sky.js?v=205";
+import { selling } from "./games.js?v=205";
+import { pressing } from "./lagar.js?v=205";
+import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, SHAKERS, STAMINA, BOT, OUT } from "./sim.js?v=205";
+import { sales, SELLS } from "./sales.js?v=205";
 
-import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=204";
+import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=205";
 
-import * as cloud from "./cloud.js?v=204";
+import * as cloud from "./cloud.js?v=205";
 /* two farms: the free one, and the story of João Ribeiro */ const FARM = slotNow();
 const $ = id => document.getElementById(id), KEY = holdOf(FARM), eur = (x, d) => { const a = Math.abs(x), n = d === undefined ? (a < 100 ? 2 : 0) : d; return (x < 0 ? "−" : "") + "€" + a.toLocaleString("en", { minimumFractionDigits: n, maximumFractionDigits: n }); }, kg = x => Math.round(x) + " kg", li = x => (x < 10 ? x.toFixed(1) : Math.round(x)) + " L", pc = x => Math.round(x * 100) + "%", esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
 await cloud.begin(); /* with a code the farm may come from another device */
@@ -71,12 +71,19 @@ function slInfo(k) {
   } return ["", ""];
 }
 const deg = () => `${Math.round(walk.tilt * 180 / Math.PI)}°`; const sl = (k, n) => { const i = slInfo(k); return slide(k, n, i[0], i[1]); }, act = (a, txt, dis = false, c = "") => `<button class="btn ${c}" data-a="${a}" ${dis ? "disabled" : ""}>${a === "stopjoin" ? kb(by.pad ? pad.label("b") : "Q") : ""}${txt}</button>`;
+/* what arrives from the controller right now, so that you can see whether every stick and button works */
+const PADS = ["a", "b", "x", "y", "lb", "rb", "lt", "rt", "back", "start", "l3", "r3"], CROSS = ["↑", "↓", "←", "→"], padLive = () => pad.on ? `<div class="padlive"><div><i></i><i></i>${PADS.map(k => `<kbd>${pad.label(k)}</kbd>`).join("")}${CROSS.map(k => `<kbd>${k}</kbd>`).join("")}</div><small></small></div>` : "";
+const BROWSER = (u => /Firefox/.test(u) ? "Firefox" : /Edg/.test(u) ? "Edge" : /Chrome/.test(u) ? "Chrome" : /Safari/.test(u) ? "Safari" : "Browser")(navigator.userAgent);
+function padSee() {
+  const e = $("sheet").querySelector(".padlive"); if (!e) return; const q = pad.live(), [l, r] = e.querySelectorAll("i"); l.style.setProperty("--x", q.A[0].toFixed(2)); l.style.setProperty("--y", q.A[1].toFixed(2)); r.style.setProperty("--x", q.A[2].toFixed(2)); r.style.setProperty("--y", q.A[3].toFixed(2));
+  e.querySelectorAll("kbd").forEach((k, i) => k.classList.toggle("on", q.V[i] > .3)); const t = `${BROWSER}. ` + q.list.map(g => `${g.name}, ${g.mapping}, axes ${g.axes.map(v => v.toFixed(1)).join(" ")}, buttons ${g.down.join(" ") || "none"}`).join(". "), s = e.querySelector("small"); if (s.textContent !== t) s.textContent = t;
+}
 /* the page for the controller: what every button does, and how it feels */
 const LOOKS = { min: .4, max: 2, step: .1 };
 /* the same list for keyboard and mouse: every key has one meaning everywhere */
-const keyPage = () => `<h3>Keyboard and mouse</h3><ul class="padkeys">${[["E", "do it: use, talk, pick up"], ["F", "the second choice"], ["Q", "back, put down, get off"], ["Click", "hit the tree"], ["W A S D", "walk, steer"], ["Shift", "run"], ["Space", "jump, hit the tree, handbrake"], ["Mouse", "look around"], ["Scroll", "closer, further"], ["V", "next view, next page"], ["C", "focus at a tree"], ["H", "horn"], ["N", "notebook"], ["M", "map"], ["T", "phone"], ["G", "drone"]].map(([k, t]) => `<li><span>${k.split(" ").map(kb).join("")}</span>${t}</li>`).join("")}</ul><h3>Controller</h3><p class="q">${pad.on ? `${esc(pad.name)} is connected. Press a button on it to play with it.` : "None found. Connect it by Bluetooth or cable, keep this window in front and press any button on it."}</p>`;
+const keyPage = () => `<h3>Keyboard and mouse</h3><ul class="padkeys">${[["E", "do it: use, talk, pick up"], ["F", "the second choice"], ["Q", "back, put down, get off"], ["Click", "hit the tree"], ["W A S D", "walk, steer"], ["Shift", "run"], ["Space", "jump, hit the tree, handbrake"], ["Mouse", "look around"], ["Scroll", "closer, further"], ["V", "next view, next page"], ["B", "money and time: speed, sound"], ["J", "the mission"], ["O", "settings"], ["C", "focus at a tree"], ["H", "horn"], ["N", "notebook"], ["M", "map"], ["T", "phone"], ["G", "drone"]].map(([k, t]) => `<li><span>${k.split(" ").map(kb).join("")}</span>${t}</li>`).join("")}</ul><h3>Controller</h3>${padLive()}<p class="q">${pad.on ? `${esc(pad.name)} is connected. Press a button on it to play with it.` : "None found. Connect it by Bluetooth or cable, keep this window in front and press any button on it."}</p>`;
 const padPage = () => { const L = k => pad.label(k), p = pad.prefs, row = l => `<ul class="padkeys">${l.map(([k, t]) => `<li><span>${k.map(kb).join("")}</span>${t}</li>`).join("")}</ul>`, yes = (k, on) => `<div class="seg">${[[1, "On"], [0, "Off"]].map(([v, n]) => `<button data-a="padset:${k}:${v}" class="${!!v === on ? "on" : ""}">${n}</button>`).join("")}</div>`;
-  return `<h3>Controller</h3>${row([[[L("a")], "do it: use, talk, pick, choose"], [[L("b")], "back, put down, get off"], [[L("x")], "the second choice"], [[L("y")], "jump, horn"], [[L("ls")], "walk, steer"], [[L("rs")], "look around"], [[L("rt")], "run, gas"], [[L("lt")], "brake, backward, focus"], [[L("rb")], "next view, next page"], [[L("lb")], "the one before"], [["D-Pad ↑↓"], "closer, further"], [["D-Pad ←"], "phone"], [["D-Pad →"], "drone"], [[L("start")], "notebook"], [[L("back")], "map"]])}<label class="sl"><span>Look around<b id="padis">${Math.round(p.speed * 100)}%</b></span><input type="range" id="padlook" min="${LOOKS.min}" max="${LOOKS.max}" step="${LOOKS.step}" value="${p.speed}"></label><p class="q">Swap up and down</p>${yes("flip", p.flip)}<p class="q">Vibration</p>${yes("buzz", p.buzz)}<p class="q">If a button does the wrong thing, show the game your buttons one by one.</p>${act("padlearn", "Set up the buttons", false, "quiet")}${pad.shown ? act("padforget", "Use the usual buttons again", false, "quiet") : ""}`; };
+  return `<h3>Controller</h3>${padLive()}${row([[[L("a")], "do it: use, talk, pick, choose"], [[L("b")], "back, put down, get off"], [[L("x")], "the second choice"], [[L("y")], "jump, horn"], [[L("ls")], "walk, steer"], [[L("l3")], "run: press the left stick in"], [[L("rs")], "look around"], [["D-Pad ↑↓"], "closer, further: all the views"], [[L("rt")], "hit the tree, gas"], [[L("lt")], "focus, brake, backward"], [[L("lb")], "money and time: speed, sound"], [[L("rb")], "the mission"], [[L("lb"), L("rb")], "in a menu: the pages"], [["D-Pad ←"], "phone"], [["D-Pad →"], "drone"], [[L("start")], "notebook"], [[L("back")], "map"]])}<label class="sl"><span>Look around<b id="padis">${Math.round(p.speed * 100)}%</b></span><input type="range" id="padlook" min="${LOOKS.min}" max="${LOOKS.max}" step="${LOOKS.step}" value="${p.speed}"></label><p class="q">Swap up and down</p>${yes("flip", p.flip)}<p class="q">Vibration</p>${yes("buzz", p.buzz)}<p class="q">If a button does the wrong thing, show the game your buttons one by one.</p>${act("padlearn", "Set up the buttons", false, "quiet")}${pad.shown ? act("padforget", "Use the usual buttons again", false, "quiet") : ""}`; };
 const PANEL = {
   sales: () => shops.page("data-a"),
   farm: () => view.overview(bookDay),
@@ -144,7 +151,7 @@ let drawn = {}; const put = (el, h) => { if (drawn[el.id] === h) return; const a
 function pickOut(o) { sel = o; if (o && open) tab(""); const h = o ? card() : ""; $("card").hidden = !h; if (h) put($("card"), h); else sel = null; }
 function where(o) { const s = S.s; if (o.t === "person") { const w = s.workers.find(w => w.id === o.id); return w && [w.x, w.z]; } if (o.t === "ride") { const m = W.rides.get(o.id); return m && [m.position.x, m.position.z]; } if (o.t === "tree" || o.t === "slot") { const q = slot(o.id); return [q.x, q.z]; } if (o.t === "place") return PLACE[o.id]; return null; }
 const shops = sales({ S, eur, esc }); const book = () => `<header>${open === "sales" ? "<b class=\"bt0\">Sales board</b>" : `<div class="seg">${Object.keys(TABS).map(k => `<button data-a="tab:${k}" class="${open === k ? "on" : ""}">${TABS[k]}</button>`).join("")}</div>`}<button class="x" data-a="shut" aria-label="Close">×</button></header>` + PANEL[open]();
-function tab(k) { calm(); open = k; if (k) cell.show(false); $("sheet").hidden = !open; document.body.classList.toggle("sheeted", !!open); if (open) { walk.free(); walk.clear(); pickOut(null); drawn.sheet = ""; put($("sheet"), book()); $("sheet").scrollTop = 0; view.live($("sheet")); } }
+function tab(k) { calm(); open = k; if (k) { cell.show(false); folded(true); } $("sheet").hidden = !open; document.body.classList.toggle("sheeted", !!open); if (open) { walk.free(); walk.clear(); pickOut(null); drawn.sheet = ""; put($("sheet"), book()); $("sheet").scrollTop = 0; view.live($("sheet")); } }
 /* a place you marked on the map: the arrow in the corner points there until you arrive */
 let way = null, find = null; const mark = p => { way = p; find = null; };
 
@@ -177,15 +184,15 @@ const stick = D.longpole(), comb = D.shaker(); stick.visible = comb.visible = fa
 const game = body => ({ S, W, $, el: $("join"), play, eur, say, float, body, btn: (a, txt, c = "") => act(a, txt, false, c) });
 const best = () => { const e = me ? me.position : { x: 0, z: 0 }; return Object.values(S.s.trees).filter(t => !t.by && (t.kg > 6 && t.r > .3 || t.spread) && t.age > .35).sort((a, b) => { const d = t => { const q = slot(t.i); return Math.hypot(q.x - e.x, q.z - e.z) - t.kg * t.r * .2; }; return d(a) - d(b); })[0]; };
 /* picking (harvest/): it happens at the tree itself, in the middle of the valley, and everything else goes on meanwhile */
-const css = new Promise(ok => { const l = document.createElement("link"); l.id = "hvcss"; l.rel = "stylesheet"; l.href = "olival/harvest/harvest.css?h=53"; l.onload = l.onerror = ok; document.head.append(l); });
+const css = new Promise(ok => { const l = document.createElement("link"); l.id = "hvcss"; l.rel = "stylesheet"; l.href = "olival/harvest/harvest.css?h=54"; l.onload = l.onerror = ok; document.head.append(l); });
 let inside = null, owed = false; /* the signs of the farm stay while you pick. Whoever uses one of them simply stops picking */ document.getElementById("game").addEventListener("pointerdown", e => { if (inside && e.target.closest(".topbar, #side, #map")) inside.leave(); }, true); document.querySelector(".site-icon").addEventListener("pointerdown", () => { if (inside) inside.leave(); }, true);
  const STILL = location.hostname === "localhost" && location.hash === "#still";
 let seen = null; async function pick1(t) {
   t.by = -1; join = { k: "own", phase: "own", speed, step(dt) { if (inside) inside.tick(dt); }, draw() { }, end() { }, down() { }, move() { }, up() { } }; pickOut(null); if (open) tab(""); const s = S.s, tale = !!(story && story.on);
   const finish = r => { inside = null; document.body.classList.remove("picking"); W.ease(.35); t.by = 0; t.kg = r.left; t.net = r.net; t.spread = r.spread ? 1 : 0; if (t.kg + t.net < 1.5) { t.kg = t.net = t.r = t.spread = 0; } if (t.spread) { t.lie = r.lie; t.lay = ++s.uid; /* only the last few keep every olive in its place, the farm must stay small enough to save */ Object.values(s.trees).filter(q => q.lie).sort((a, b) => b.lay - a.lay).slice(4).forEach(q => delete q.lie); } else delete t.lie; if (r.kg > .3) { S.leave(t.i, r.kg, [[r.at[0] + W.slots[t.i].x, r.at[1] + W.slots[t.i].z]]); s.tidy = (s.tidy === undefined ? .6 : s.tidy) + (r.clean - (s.tidy === undefined ? .6 : s.tidy)) * Math.min(.7, r.kg / 45); for (const g of ["pick", "carry"]) S.cheer(g, r.kg / KG); } if (r.kg > .5) { s.mine.beat = 1; say(`${Math.round(r.kg)} kg stand in buckets under the tree. Now they have to go up to the farmyard.`); } speed = join.speed || 1; join = null; W.dirty = true; W.beat = 0; last = performance.now(); ui(true); save(); if (owed) { owed = false; snd.onback(); } };
   let G = null, l = null; try {
-    await css; const { harvest } = await import("./harvest/harvest.js?h=53"), view_ = { tilt: walk.tilt, turn: walk.me.turn || 0, d: walk.far() }; seen = null; G = W.invite(t.i, walk.me, me); G.host.pace = walk.pace; G.host.buckets = () => { const q = W.slots[t.i]; return S.s.buckets.filter(b => Math.hypot(b.x - q.x, b.z - q.z) < 5).map(b => ({ x: b.x - q.x, z: b.z - q.z })); };
-    G.api = await harvest({ host: G.host, pad, seed: seedOf(W.slots[t.i].v), kg: t.kg, net: t.net || 0, lie: t.lie, olives: t.lie ? t.lie.n : Math.max(400, Math.round((tale ? 1500 : 3200) * Math.min(1, (t.kg + (t.net || 0)) / KG))), tale, body: me, pose: M.pose, poses: M, view: walk.way, look: view_, shaker: S.shaker(), price: s.combs || tale ? "" : eur(SHAKERS[0].price, 0), acid: c => S.acid(S.quality(t.r, .4, c)), onView: v => { seen = v; }, onLeave: q => { l = q; if (q.kg > .3) q.stay = []; me.userData.left = [q.x + W.slots[t.i].x, q.z + W.slots[t.i].z]; me.userData.look = q.view === "hold" ? [view_.turn, view_.tilt] : [q.yaw, -q.pitch]; }, still: STILL,
+    await css; const { harvest } = await import("./harvest/harvest.js?h=54"), view_ = { tilt: walk.tilt, turn: walk.me.turn || 0, d: walk.far() }; seen = null; G = W.invite(t.i, walk.me, me); G.host.pace = walk.pace; G.host.buckets = () => { const q = W.slots[t.i]; return S.s.buckets.filter(b => Math.hypot(b.x - q.x, b.z - q.z) < 5).map(b => ({ x: b.x - q.x, z: b.z - q.z })); };
+    G.host.over = () => !$("fold").hidden; G.api = await harvest({ host: G.host, pad, seed: seedOf(W.slots[t.i].v), kg: t.kg, net: t.net || 0, lie: t.lie, olives: t.lie ? t.lie.n : Math.max(400, Math.round((tale ? 1500 : 3200) * Math.min(1, (t.kg + (t.net || 0)) / KG))), tale, body: me, pose: M.pose, poses: M, view: walk.way, look: view_, shaker: S.shaker(), price: s.combs || tale ? "" : eur(SHAKERS[0].price, 0), acid: c => S.acid(S.quality(t.r, .4, c)), onView: v => { seen = v; }, onLeave: q => { l = q; if (q.kg > .3) q.stay = []; me.userData.left = [q.x + W.slots[t.i].x, q.z + W.slots[t.i].z]; me.userData.look = q.view === "hold" ? [view_.turn, view_.tilt] : [q.yaw, -q.pitch]; }, still: STILL,
       onDone: r => { W.farewell(G, l, me, r.spread); finish(r); if (seen && seen !== walk.way) walk.mode(seen); if (walk.me.tap) { walk.lean(view_.tilt); walk.me.turn = Math.abs(Math.sin(view_.turn / 2)) < .1 ? 0 : view_.turn; } else if (l) walk.adopt(l.fingers || []); if (r.take) walk.grab(); } });
     me.userData.bones[2].scale.setScalar(me.userData.head || 1); inside = G.api; { const f = walk.fingers; walk.clear(); document.body.classList.add("picking"); inside.adopt(f); } W.ease(.35);
   }
@@ -316,7 +323,7 @@ function morning(ok) {
   let done = false; const end = () => { if (done) return; done = true; document.body.classList.remove("dawn"); clearTimeout(t); removeEventListener("pointerdown", end, true); removeEventListener("keydown", end, true); e.setAttribute("aria-hidden", "true"); setTimeout(() => { e.innerHTML = ""; }, 700); ok(); }, t = setTimeout(end, STILL ? 4000 : 6000); setTimeout(() => { if (done) return; addEventListener("pointerdown", end, true); addEventListener("keydown", end, true); }, 500);
 }
 let resting = false; function rest(h, bed, nap) { const day0 = S.day; if (resting || join) return; resting = true; walk.keep(); walk.lie(bed, () => { $("dark").classList.add("on"); setTimeout(() => { let n = h / 24 * DAY; const go = () => { S.step(Math.min(n, 40)); n -= 40; if (n > 0) setTimeout(go, 0); else { if (!nap) S.s.slept = { t: S.s.t, bed: bed ? 1 : 0 }; S.refresh(); say(nap ? "You rested. Your stamina is back." : bed ? "You slept in your own bed. You have full stamina and walk faster today." : "You slept on the ground. Your back hurts, and you have less stamina today."); W.beat = 0; W.dirty = true; save(); ui(true); const up = () => { $("dark").classList.remove("on"); resting = false; walk.wake(); }; if (S.day !== day0) morning(up); else up(); } }; go(); }, 700); }); }
-const walk = walker({ goal: () => goalAt(), voice: (...a) => { try { if (sound) snd.voice(...a); } catch (e) { /* silent */ } }, step: (k, v) => { try { if (sound) snd.step(k, v); } catch (e) { /* silent */ } }, motor: (...a) => { try { if (sound && a.length) a[0] = { truck: "tractor", jeep: "pickup", sport: "pickup", banger: "ape" }[a[0]] || a[0]; snd.motor(...(sound ? a : [])); } catch (e) { /* silent */ } },  S, W, $, say, play, begin, pickOut, shut: id => { if (id === "card") pickOut(null); else if (id === "phone") cell.show(false); else tab(""); }, face, doing, eur, esc, ACT, rest, inside: () => !STILL || !!window.FP, looks: () => !!inside && inside.view !== "hold" && inside.mode === "walk", joined: () => !!join || !!story && story.scene > 1, reading: () => cell.open || above.on, hungUp: () => { if (!above.on) cell.show(true); } });
+const walk = walker({ goal: () => goalAt(), voice: (...a) => { try { if (sound) snd.voice(...a); } catch (e) { /* silent */ } }, step: (k, v) => { try { if (sound) snd.step(k, v); } catch (e) { /* silent */ } }, motor: (...a) => { try { if (sound && a.length) a[0] = { truck: "tractor", jeep: "pickup", sport: "pickup", banger: "ape" }[a[0]] || a[0]; snd.motor(...(sound ? a : [])); } catch (e) { /* silent */ } },  S, W, $, say, play, begin, pickOut, shut: id => { if (id === "card") pickOut(null); else if (id === "fold") folded(true); else if (id === "phone") cell.show(false); else tab(""); }, face, doing, eur, esc, ACT, rest, inside: () => !STILL || !!window.FP, looks: () => !!inside && inside.view !== "hold" && inside.mode === "walk", joined: () => !!join || !!story && story.scene > 1, reading: () => cell.open || above.on, hungUp: () => { if (!above.on) cell.show(true); } });
 W.sales = shops.board; const view = report({ S, W, face, doing, esc, eur });
 const cell = phone({ view, shops, day: () => bookDay, S, $, play, face, ridePic, doing, riding, esc, hhmm, call: id => { if (open) tab(""); pickOut(null); walk.call(id); }, blocked: () => !!join || !!walk.talk || resting || !!walk.me.busy || map.open, opened: () => { if (open) tab(""); pickOut(null); walk.free(); walk.clear(); walk.me.v = 0; } });
 const above = sky({ S, W, $, walk, say, play, tap: o => { pickOut(o); if (o) play("up"); }, blocked: () => !!join || !!walk.talk || resting || !!walk.me.busy || !!walk.me.climb, opened: () => { if (open) tab(""); cell.show(false); map.show(false); pickOut(null); } });
@@ -327,7 +334,7 @@ const goalAt = () => { const g = S.goal(), p = PLACE, s = S.s; if (!g) return nu
   return { board: () => PLACE.board, advice: () => { const n = W.npc.find(n => n.room === "advice"), d = inside("house"); return n ? [n.x, n.z] : d; }, beat: () => { if (!t) return null; const q = slot(t.i); return [q.x, q.z]; }, up: () => s.hands || !s.buckets.length ? [p.load[0] + 3.2, p.load[1] - 2.2] : [s.buckets[0].x, s.buckets[0].z], mill: () => { const kg = pick ? pick.load : 0; if (kg > 20 || kg > .5 && s.pile < 5) return by !== "own" ? inside(by, "door") : ride(pick); if (s.pile >= 5) return pick && walk.me.ride === pick.id ? p.load : ride(pick); /* nothing to load yet: buckets, or a tree */ if (s.hands) return p.load; if (s.buckets.length) return [s.buckets[0].x, s.buckets[0].z]; const q = t && slot(t.i); return q ? [q.x, q.z] : p.load; }, pressed: () => inside("mill"), stall: () => s.box || s.rides.some(r => S.bottles(r) >= 1) ? stall : oil ? inside(oil === "miller" ? "mill" : oil, "oil") : inside("mill"), sell: () => stall, hire: looking, plant: freeSlot, carry: () => { const w = s.workers.find(w => w.name !== "You"); return w && w.st !== "home" ? [w.x, w.z] : p.tavern; }, terr: () => p.hall, donkey: () => inside("garage"), phone: () => inside("tools"), shaker: () => inside("tools"), super: () => inside("super"), house: () => p.hall, city: () => inside("city"), woof: () => inside("cafe"), tractor: () => inside("garage"), forty: freeSlot, kid: () => p.hall, press: () => p.own, all: freeSlot, rival: () => stall }[g.id]?.() || null; };
 const map = chart({ S, W, $, me: () => above.on ? { x: W.look.x, z: W.look.z, a: W.look.yaw + Math.PI, yaw: W.look.yaw, ride: W.look.d > 60 } : ({ x: walk.me.x, z: walk.me.z, a: walk.me.a, yaw: W.look.yaw, ride: walk.me.ride }), mark: p => { if (above.on) { if (p) { map.show(false); above.to(p[0], p[1]); } return; } mark(p); /* point and click: a tap on the map walks there */ if (p && walk.me.tap && !walk.ride && !walk.talk) { map.show(false); walk.tapper.to(p[0], p[1]); } else if (!p) walk.tapper.stop(); }, free: () => { walk.free(); walk.clear(); }, targets: () => targets() });
 /* where to go. Each one has a colour, and it is the same on its card, on the map and in the valley */
-const GREEN = "#2f9a3f", ORANGE = "#e87b0c", PINK = "#d6318a"; let aims = [], aimsAt = 0; function targets() {
+const GREEN = "#5d6b2f", ORANGE = "#e87b0c", PINK = "#d6318a"; let aims = [], aimsAt = 0; function targets() {
   if (performance.now() < aimsAt) return aims; aimsAt = performance.now() + 120; const l = [], q = S.s.order, g = goalAt(); if (g) l.push({ id: "goal", c: GREEN, x: g[0], z: g[1], name: S.goal().short || "Next step" }); if (q && !q.done) l.push({ id: "order", c: ORANGE, x: q.x, z: q.z, name: q.name });
   if (find) { const p = where(find); if (p) l.push({ id: "way", c: PINK, x: p[0], z: p[1], name: "Here" }); else find = null; } if (way) { if (Math.hypot(way[0] - walk.me.x, way[1] - walk.me.z) < 6) way = null; else if (!l.some(o => Math.hypot(o.x - way[0], o.z - way[1]) < 4)) l.push({ id: "way", c: PINK, x: way[0], z: way[1], name: "Your mark" }); }
   for (const o of l) o.d = Math.hypot(o.x - walk.me.x, o.z - walk.me.z); return aims = l;
@@ -377,7 +384,7 @@ cv.addEventListener("touchstart", e => { const x = e.changedTouches[0].clientX; 
 const up = e => { if (onTag && onTag.id === e.pointerId) { const t = onTag; onTag = null; if (e.type === "pointerup" && Math.hypot(e.clientX - t.x, e.clientY - t.y) < 9) { walk.drop(e); return t.n.click(); } } if (grips.has(e.pointerId)) return letGo(e.pointerId); if (!join) return (above.on ? above : walk).up(e); pt.delete(e.pointerId); pinch = 0; const g = drag; drag = null; if (join.k === "tree") { if (g && e.type === "pointerup" && !pt.size) { if (g.m > LOOK.slip) join.glide = [g.vx || 0, g.vy || 0]; else if (!g.turn && g.t < LOOK.hold) hit(g.x, g.y); } } else join.up(); if (e.type === "pointerup") walk.drop(e); }; cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
 cv.addEventListener("wheel", e => { e.preventDefault(); if (!join) return (above.on ? above : walk).wheel(e); if (join.k === "tree") zoom(Math.exp(e.deltaY * (e.ctrlKey ? .01 : .0012)), e.offsetX, e.offsetY); }, { passive: false }); cv.addEventListener("contextmenu", e => e.preventDefault());
 const held = {}; addEventListener("keydown", e => {
-  if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || e.ctrlKey || e.metaKey || e.altKey || resting || story.scene) return; const k = e.key.toLowerCase(); if (k === "m" && !join && !walk.talk) return map.show(!map.open); if (k === "escape") { if (map.open) return map.show(false); if (join) return endJoin(); if (cell.open) return cell.show(false); if (open) return tab(""); if (above.on && !walk.talk) return above.show(false); } /* Q goes back, like B on the controller */ if (k === "q" && !e.repeat) { if (map.open) return map.show(false); if (join) return endJoin(); if (above.on && !walk.talk && $("card").hidden) return above.show(false); } if (map.open) return; if (k === "t" && !join && !walk.talk && S.s.phone) return cell.show(!cell.open); if (k === "g" && !join && !walk.talk && S.s.sky) return above.show(!above.on); if (!join && (open || cell.open) && walk.menu.key(e)) return e.preventDefault(); if (above.on && !walk.talk && !join) { if (above.key(e, true)) return e.preventDefault(); } else if (!join && !open && !cell.open && walk.key(e, true)) { e.preventDefault(); return; }
+  if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || e.ctrlKey || e.metaKey || e.altKey || resting || story.scene) return; const k = e.key.toLowerCase(); if (!$("fold").hidden && walk.menu.key(e)) return e.preventDefault(); /* what stands at the top of the screen, without the mouse */ if (!e.repeat && !walk.talk && !map.open && (!join || join.k === "own")) { if (k === "b") return folded(!$("fold").hidden); if (k === "j" && !join && !above.on) return missions(); if (k === "o" && !join) return $("ob").click(); } if (k === "m" && !join && !walk.talk) return map.show(!map.open); if (k === "escape") { if (map.open) return map.show(false); if (join) return endJoin(); if (cell.open) return cell.show(false); if (open) return tab(""); if (above.on && !walk.talk) return above.show(false); } /* Q goes back, like B on the controller */ if (k === "q" && !e.repeat) { if (map.open) return map.show(false); if (join) return endJoin(); if (above.on && !walk.talk && $("card").hidden) return above.show(false); } if (map.open) return; if (k === "t" && !join && !walk.talk && S.s.phone) return cell.show(!cell.open); if (k === "g" && !join && !walk.talk && S.s.sky) return above.show(!above.on); if (!join && (open || cell.open) && walk.menu.key(e)) return e.preventDefault(); if (above.on && !walk.talk && !join) { if (above.key(e, true)) return e.preventDefault(); } else if (!join && !open && !cell.open && walk.key(e, true)) { e.preventDefault(); return; }
   held[k] = 1; if (k === "e" && join && !e.repeat && (join.k === "market" || join.phase === "done")) { e.preventDefault(); if (join.phase === "done") { const b = $("join").querySelector('[data-a="again"], [data-a="pressmore"], [data-a="stopjoin"]'); if (b) b.click(); } else if (join.cur) { const b = $("join").querySelector(".hag button"); if (b && !b.disabled) b.click(); } else if (join.callAny) join.callAny(); return; } if (k === " " && join && join.k === "tree" && !e.repeat && e.target.tagName !== "BUTTON") hit(...(join.xy || [W.w / 2, W.h / 2])); if ((k === " " && join || k === "e" && join && join.k === "press" || k === "p") && e.target.tagName !== "BUTTON") { e.preventDefault(); if (join && join.k === "press") { if (!e.repeat) join.down(); } else if (!join) { speed = speed ? 0 : 1; ui(true); } } else if ((k === "tab" || k === "n") && !join && !walk.talk) { e.preventDefault(); tab(open ? "" : "farm"); } else if (join && join.k === "market" && /^[1-4]$/.test(k)) { const b = $("join").querySelectorAll(".hag button")[+k - 1]; if (b && !b.disabled) b.click(); } });
 addEventListener("keyup", e => { above.key(e, false); walk.key(e, false); if (/^[ e]$/i.test(e.key) && join && join.up) join.up(); delete held[e.key.toLowerCase()]; }); addEventListener("blur", () => { for (const k in held) delete held[k]; if (join && join.k === "press") join.up(); walk.clear(); above.clear(); });
 function keys(dt) { if (!join || join.k !== "tree") return; const x = (held.arrowleft || held.a ? 1 : 0) - (held.arrowright || held.d ? 1 : 0), y = (held.arrowup || held.w ? 1 : 0) - (held.arrowdown || held.s ? 1 : 0); if (x || y) spin(x * 420 * dt, y * 300 * dt); }
@@ -386,7 +393,7 @@ function keys(dt) { if (!join || join.k !== "tree") return; const x = (held.arro
 function padBadges() {
   const k = (id, key, pkey) => { const e = $(id); const q = e && e.querySelector("kbd"); if (q) q.textContent = by.pad ? pkey : key; };
   if ($("mk")) $("mk").textContent = by.pad ? pad.label("back") : "M"; if ($("mapoff")) $("mapoff").innerHTML = (by.pad ? kb(pad.label("x")) : "") + "Remove mark";
-  k("rb", "R", pad.label("r3")); k("sb", "G", "→"); k("pb", "T", "←"); k("nb", "N", pad.label("start")); k("vb", "V", pad.label("rb"));
+  k("rb", "R", pad.label("r3")); k("sb", "G", "→"); k("pb", "T", "←"); k("nb", "N", pad.label("start")); k("vb", "V", "↑↓"); k("bar", "B", pad.label("lb"));
   const fl = $("fly");
   if (fl) {
     const lg = fl.querySelector(".legend"), bk = fl.querySelector(".btn kbd");
@@ -398,17 +405,16 @@ addEventListener("byinput", padBadges);
 /* a browser only gives sound after a click or a key, and a controller does not count as one */
 let hushed = false; addEventListener("byinput", () => { const u = navigator.userActivation; if (!by.pad || hushed || !sound || !u || u.hasBeenActive) return; hushed = true; setTimeout(() => { if (!u.hasBeenActive) say("Click once with the mouse or press a key to hear the sound."); }, 2500); });
 pad.onChange((ok, name) => { padBadges(); say(ok ? `Controller connected: ${name}` : `Controller disconnected`); if (open) { drawn.sheet = ""; ui(true); } });
-/* the browser numbers the buttons its own way: ask once, as soon as somebody presses one */ let asked = false;
 let padPress = false, padAt = "", padNext = 0, padWait = 0;
 /* what the controller works on now. When that changes, the button that changed it is used up: the A that closes a menu is not a jump as well */
-const padWhere = () => [open, cell.open, map.open, above.on, join && join.k, join && join.phase, !!walk.talk, $("card").hidden, $("scene").hidden, $("again").hidden, !!$("cloudbox")].join();
+const padWhere = () => [open, cell.open, map.open, above.on, join && join.k, join && join.phase, !!walk.talk, $("card").hidden, $("scene").hidden, $("again").hidden, $("fold").hidden, !!$("cloudbox")].join();
 function padTurn() { const q = padWhere(); if (q !== padAt) { padAt = q; pad.cut(); } }
 function padStep(dt) {
   pad.poll(dt); padTurn();
   if (!pad.on) { if (padPress && join && join.up) join.up(); padPress = false; return; }
   if (!$("again").hidden) { if (pad.anyDown()) $("again").click(); return; }
   if (resting) return;
-  if (setting()) return; if (!pad.standard && !asked && pad.anyDown() && !join) { asked = true; return padset(ok => say(ok ? "The controller is set up." : "You can set the controller up later: Notebook, Settings.")); }
+  if (setting()) return;
   if (story && story.scene) {
     const sk = $("skipfilm");
     if (sk && !sk.hidden && (pad.down(9) || pad.down(1))) { sk.click(); return; }
@@ -417,8 +423,9 @@ function padStep(dt) {
   }
   if ($("cloudbox")) { walk.menu.pad(dt, pad); return; }
   if (map.open) { map.pad(dt, pad); return; }
+  if (!$("fold").hidden) { walk.menu.pad(dt, pad); return; }
   if (join) {
-    if (join.k === "own") { /* handled inside harvest.js, but the notebook and the map open from here too: you stop picking first */ if (pad.down(9) || pad.down(8)) { padNext = pad.down(9) ? 9 : 8; padWait = 2; if (inside) inside.leave(); } return; }
+    if (join.k === "own") { if (pad.down(4) && inside && inside.mode === "walk") return folded(false); /* handled inside harvest.js, but the notebook and the map open from here too: you stop picking first */ if (pad.down(9) || pad.down(8)) { padNext = pad.down(9) ? 9 : 8; padWait = 2; if (inside) inside.leave(); } return; }
     if (join.k === "press") {
       if (join.phase === "done") {
         if (pad.down(0) || pad.down(2)) { const b = $("join").querySelector('[data-a="pressmore"], [data-a="stopjoin"]'); if (b) b.click(); }
@@ -459,12 +466,15 @@ function padStep(dt) {
     return;
   }
   if (padNext && (padWait -= dt) < 0) padNext = 0;
+  /* the two shoulders are the two things at the top of the screen: money and time on the left, the mission on the right */
   if (!walk.talk && $("card").hidden) {
     if (padNext) { const k = padNext; padNext = 0; if (k === 9) tab("farm"); else map.show(true); }
     else if (pad.down(9)) tab("farm");
     else if (pad.down(8)) map.show(true);
+    else if (pad.down(4)) folded(false);
+    else if (pad.down(5)) missions();
     else if (pad.down(14) && S.s.phone) cell.show(true);
-    else if (pad.down(15)) { if (S.s.sky) above.show(true); else tab("farm"); }
+    else if (pad.down(15)) { if (S.s.sky) above.show(true); }
   }
 }
 
@@ -514,11 +524,13 @@ $("speed").innerHTML = [[0, "❚❚", "Pause"], [1, "1×", "Normal"], [2, "2×",
 /* time with the game on the screen, so that loading does not count */
 let played = 0; const task = {}; function fold(id, key, full, short) {
   const e = $(id), k = task[id] || (task[id] = { key: null, until: 0 }), now = played; if (k.key !== key) { k.key = key; k.until = walk.ride ? 0 : now + 7; e.classList.remove("fresh"); void e.offsetWidth; e.classList.add("fresh"); }
-  const small = now > k.until, h = small ? `<span class="mini">${short}<em></em></span>` : full; if (e.h !== h) { e.innerHTML = h; e.h = h; aimsAt = 0; } e.classList.toggle("small", small); e.setAttribute("aria-expanded", String(!small)); document.body.classList.toggle("tasked", Object.keys(task).some(q => !$(q).hidden && !$(q).classList.contains("small")));
+  const small = now > k.until, h = small ? `<span class="mini">${id === "goal" || $("goal").hidden ? kb(by.pad ? pad.label("rb") : "J") : ""}${short}<em></em></span>` : full; if (e.h !== h) { e.innerHTML = h; e.h = h; aimsAt = 0; } e.classList.toggle("small", small); e.setAttribute("aria-expanded", String(!small)); document.body.classList.toggle("tasked", Object.keys(task).some(q => !$(q).hidden && !$(q).classList.contains("small")));
 }
 function unfold(id) { const k = task[id]; if (k) { k.until = played > k.until ? played + 10 : 0; ui(true); } }
+/* RB or J: everything you have to do at the moment, in full. Once more and it is small again */
+function missions() { if (open) tab(""); const l = ["goal", "order"].filter(id => task[id] && !$(id).hidden), up = l.some(id => played <= task[id].until); for (const id of l) task[id].until = up ? 0 : played + 14; play("up"); ui(true); }
 /* money and time are always there; date, speed, view and sound lie behind them */
-const folded = v => { $("fold").hidden = v; $("bar").setAttribute("aria-expanded", String(!v)); };
+const folded = v => { if (!v) { pickOut(null); cell.show(false); walk.free(); walk.clear(); } $("fold").hidden = v; document.body.classList.toggle("unfolded", !v); $("bar").setAttribute("aria-expanded", String(!v)); };
 $("bar").onclick = () => { folded(!$("fold").hidden); $("bar").blur(); play("up"); }; addEventListener("pointerdown", e => { if (!$("fold").hidden && !e.target.closest(".topbar")) folded(true); }, true);
 /* a finger on the notebook: the page waits until it is gone, so that no button changes under it */
 let pressing_ = false; $("sheet").addEventListener("pointerdown", () => { pressing_ = true; }); for (const n of ["pointerup", "pointercancel"]) addEventListener(n, () => setTimeout(() => { pressing_ = false; }, 60));
@@ -566,6 +578,6 @@ const CHURCH = [VIL[0] + 73, VIL[1] - 23]; let airAt = 0, milling = 0; function 
     if (best && !(story && story.scene > 1)) { const [k, v, p] = best, g = (1 - bd / 48) / (1 + bd * bd / 150) * .8 * (r ? .35 : 1); snd.traffic({ truck: "tractor", jeep: "pickup", sport: "pickup", banger: "ape" }[k] || k, Math.min(.9, v), v > .02 ? .35 : 0, g, (( p.x - x) * Math.cos(m.yaw) - (p.z - z) * Math.sin(m.yaw)) / Math.max(1, bd) * .8); } else snd.traffic();
   } catch (e) { /* silent */ }
 }
-function step(dt) { played += dt; padStep(dt); padTurn(); cloud.played(dt); air(dt); if (join) { joining(dt); padTurn(); } walk.step(dt); above.step(dt); story.step(dt); keys(dt); const night = join || walk.ride || walk.talk ? 1 : S.hour > 21.5 || S.hour < 5.8 ? 4 : 1; if (speed && !resting) S.step(dt * speed * night); W.frameAt(dt, speed); signs(); stamina(dt); if (!join || inside) map.step(dt); W.most = story.on ? 1500 : 3200; uiAt -= dt; if (uiAt < 0) { uiAt = .25; ui(); cell.step(); $("sb").hidden = !S.s.sky; } saveAt += dt; if (saveAt > 15) { saveAt = 0; save(); } }
+function step(dt) { played += dt; padStep(dt); padTurn(); if (open === "look") padSee(); cloud.played(dt); air(dt); if (join) { joining(dt); padTurn(); } walk.step(dt); above.step(dt); story.step(dt); keys(dt); const night = join || walk.ride || walk.talk ? 1 : S.hour > 21.5 || S.hour < 5.8 ? 4 : 1; if (speed && !resting) S.step(dt * speed * night); W.frameAt(dt, speed); signs(); stamina(dt); if (!join || inside) map.step(dt); W.most = story.on ? 1500 : 3200; uiAt -= dt; if (uiAt < 0) { uiAt = .25; ui(); cell.step(); $("sb").hidden = !S.s.sky; } saveAt += dt; if (saveAt > 15) { saveAt = 0; save(); } }
 if (S.s.helped) { const h = S.s.helped; delete S.s.helped; setTimeout(() => say(`${[h.trees ? `A neighbour gave you ${h.trees} grown olive ${h.trees === 1 ? "tree" : "trees"}` : "", h.money ? `${h.trees ? "the" : "The"} village collected ${eur(h.money, 0)} for you` : ""].filter(Boolean).join(", and ")}. Days are twice as long now.`), 2500); }
 walk.start(); await W.ready(); await loaded(.92); step(1 / 60); await loaded(1); if (location.hostname === "localhost") window.OLT = { story, walk, S, W, TABS, cell, above, step, ACT, tab, pickOut, hit, point, map, rest, goalAt, pad, get join() { return join; }, get resting() { return resting; }, photo }; ui(true); if (!(location.hostname === "localhost" && location.hash === "#still")) requestAnimationFrame(frame); document.body.classList.add("ready"); last = performance.now(); { const l = $("loading"); if (l) { l.classList.add("gone"); setTimeout(() => l.remove(), 600); } } story.hello(had && !localStorage.getItem("olival:slot"));
