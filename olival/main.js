@@ -1,27 +1,27 @@
 /* Olival: the clock, the fingers and the panels. The farm is in sim.js, the picture in world.js. */
-import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, SHAKERS, STAMINA, BOT, SHOP } from "./sim.js?v=194";
-import { World } from "./world.js?v=194"; import { seedOf } from "./grove.js?v=194";
-import { TER, PLACE, STOP, VIL, level, slot, height, riverAt, inCity, inWest, along, onRoad, LANE, LAND, newLand } from "./map.js?v=194";
-import { U } from "./bigtree.js?v=194";
-import * as M from "./people.js?v=194";
-import { donkey } from "./donkey.js?v=194";
-import * as D from "./models.js?v=194";
-import * as T from "./three.full.js?v=194";
-import { walker, moodWord } from "./walk.js?v=194";
-import { chart, NAMES } from "./chart.js?v=194";
-import { music } from "./music.js?v=194";
-import { by, both, kb, legend } from "./input.js?v=194";
-import { pad } from "./pad.js?v=194";
-import { phone } from "./phone.js?v=194";
-import { report } from "./report.js?v=194";
-import { flow, advice, STAGES, total } from "./advice.js?v=194";
-import { sky } from "./sky.js?v=194";
-import { selling } from "./games.js?v=194";
-import { pressing } from "./lagar.js?v=194";
+import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, SHAKERS, STAMINA, BOT, SHOP } from "./sim.js?v=195";
+import { World } from "./world.js?v=195"; import { seedOf } from "./grove.js?v=195";
+import { TER, PLACE, STOP, VIL, level, slot, height, riverAt, inCity, inWest, along, onRoad, LANE, LAND, newLand } from "./map.js?v=195";
+import { U } from "./bigtree.js?v=195";
+import * as M from "./people.js?v=195";
+import { donkey } from "./donkey.js?v=195";
+import * as D from "./models.js?v=195";
+import * as T from "./three.full.js?v=195";
+import { walker, moodWord } from "./walk.js?v=195";
+import { chart, NAMES } from "./chart.js?v=195";
+import { music } from "./music.js?v=195";
+import { by, both, kb, legend } from "./input.js?v=195";
+import { pad } from "./pad.js?v=195";
+import { phone } from "./phone.js?v=195";
+import { report } from "./report.js?v=195";
+import { flow, advice, STAGES, total } from "./advice.js?v=195";
+import { sky } from "./sky.js?v=195";
+import { selling } from "./games.js?v=195";
+import { pressing } from "./lagar.js?v=195";
 
-import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=194";
+import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=195";
 
-import * as cloud from "./cloud.js?v=194";
+import * as cloud from "./cloud.js?v=195";
 /* two farms: the free one, and the story of João Ribeiro */ const FARM = slotNow();
 const $ = id => document.getElementById(id), KEY = holdOf(FARM), eur = (x, d) => { const a = Math.abs(x), n = d === undefined ? (a < 100 ? 2 : 0) : d; return (x < 0 ? "−" : "") + "€" + a.toLocaleString("en", { minimumFractionDigits: n, maximumFractionDigits: n }); }, kg = x => Math.round(x) + " kg", li = x => (x < 10 ? x.toFixed(1) : Math.round(x)) + " L", pc = x => Math.round(x * 100) + "%", esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
 await cloud.begin(); /* with a code the farm may come from another device */
@@ -167,14 +167,14 @@ const stick = D.longpole(), comb = D.shaker(); stick.visible = comb.visible = fa
 const game = body => ({ S, W, $, el: $("join"), play, eur, say, float, body, btn: (a, txt, c = "") => act(a, txt, false, c) });
 const best = () => { const e = me ? me.position : { x: 0, z: 0 }; return Object.values(S.s.trees).filter(t => !t.by && (t.kg > 6 && t.r > .3 || t.spread) && t.age > .35).sort((a, b) => { const d = t => { const q = slot(t.i); return Math.hypot(q.x - e.x, q.z - e.z) - t.kg * t.r * .2; }; return d(a) - d(b); })[0]; };
 /* picking (harvest/): it happens at the tree itself, in the middle of the valley, and everything else goes on meanwhile */
-const css = new Promise(ok => { const l = document.createElement("link"); l.id = "hvcss"; l.rel = "stylesheet"; l.href = "olival/harvest/harvest.css?h=48"; l.onload = l.onerror = ok; document.head.append(l); });
+const css = new Promise(ok => { const l = document.createElement("link"); l.id = "hvcss"; l.rel = "stylesheet"; l.href = "olival/harvest/harvest.css?h=49"; l.onload = l.onerror = ok; document.head.append(l); });
 let inside = null, owed = false; /* the signs of the farm stay while you pick. Whoever uses one of them simply stops picking */ document.getElementById("game").addEventListener("pointerdown", e => { if (inside && e.target.closest(".topbar, #side, #map")) inside.leave(); }, true); document.querySelector(".site-icon").addEventListener("pointerdown", () => { if (inside) inside.leave(); }, true);
  const STILL = location.hostname === "localhost" && location.hash === "#still";
 let seen = null; async function pick1(t) {
   t.by = -1; join = { k: "own", phase: "own", speed, step(dt) { if (inside) inside.tick(dt); }, draw() { }, end() { }, down() { }, move() { }, up() { } }; pickOut(null); if (open) tab(""); const s = S.s, tale = !!(story && story.on);
   const finish = r => { inside = null; document.body.classList.remove("picking"); W.ease(.35); t.by = 0; t.kg = r.left; t.net = r.net; t.spread = r.spread ? 1 : 0; if (t.kg + t.net < 1.5) { t.kg = t.net = t.r = t.spread = 0; } if (t.spread) { t.lie = r.lie; t.lay = ++s.uid; /* only the last few keep every olive in its place, the farm must stay small enough to save */ Object.values(s.trees).filter(q => q.lie).sort((a, b) => b.lay - a.lay).slice(4).forEach(q => delete q.lie); } else delete t.lie; if (r.kg > .3) { S.leave(t.i, r.kg, [[r.at[0] + W.slots[t.i].x, r.at[1] + W.slots[t.i].z]]); s.tidy = (s.tidy === undefined ? .6 : s.tidy) + (r.clean - (s.tidy === undefined ? .6 : s.tidy)) * Math.min(.7, r.kg / 45); for (const g of ["pick", "carry"]) S.cheer(g, r.kg / KG); } if (r.kg > .5) { s.mine.beat = 1; say(`${Math.round(r.kg)} kg stand in buckets under the tree. Now they have to go up to the farmyard.`); } speed = join.speed || 1; join = null; W.dirty = true; W.beat = 0; last = performance.now(); ui(true); save(); if (owed) { owed = false; snd.onback(); } };
   let G = null, l = null; try {
-    await css; const { harvest } = await import("./harvest/harvest.js?h=48"), view_ = { tilt: walk.tilt, turn: walk.me.turn || 0, d: walk.far() }; seen = null; G = W.invite(t.i, walk.me, me); G.host.pace = walk.pace; G.host.buckets = () => { const q = W.slots[t.i]; return S.s.buckets.filter(b => Math.hypot(b.x - q.x, b.z - q.z) < 5).map(b => ({ x: b.x - q.x, z: b.z - q.z })); };
+    await css; const { harvest } = await import("./harvest/harvest.js?h=49"), view_ = { tilt: walk.tilt, turn: walk.me.turn || 0, d: walk.far() }; seen = null; G = W.invite(t.i, walk.me, me); G.host.pace = walk.pace; G.host.buckets = () => { const q = W.slots[t.i]; return S.s.buckets.filter(b => Math.hypot(b.x - q.x, b.z - q.z) < 5).map(b => ({ x: b.x - q.x, z: b.z - q.z })); };
     G.api = await harvest({ host: G.host, pad, seed: seedOf(W.slots[t.i].v), kg: t.kg, net: t.net || 0, lie: t.lie, olives: t.lie ? t.lie.n : Math.max(400, Math.round((tale ? 1500 : 3200) * Math.min(1, (t.kg + (t.net || 0)) / KG))), tale, body: me, pose: M.pose, poses: M, view: walk.way, look: view_, shaker: S.shaker(), price: s.combs || tale ? "" : eur(SHAKERS[0].price, 0), acid: c => S.acid(S.quality(t.r, .4, c)), onView: v => { seen = v; }, onLeave: q => { l = q; if (q.kg > .3) q.stay = []; me.userData.left = [q.x + W.slots[t.i].x, q.z + W.slots[t.i].z]; me.userData.look = q.view === "hold" ? [view_.turn, view_.tilt] : [q.yaw, -q.pitch]; }, still: STILL,
       onDone: r => { W.farewell(G, l, me, r.spread); finish(r); if (seen && seen !== walk.way) walk.mode(seen); if (walk.me.tap) { walk.lean(view_.tilt); walk.me.turn = Math.abs(Math.sin(view_.turn / 2)) < .1 ? 0 : view_.turn; } else if (l) walk.adopt(l.fingers || []); if (r.take) walk.grab(); } });
     me.userData.bones[2].scale.setScalar(me.userData.head || 1); inside = G.api; { const f = walk.fingers; walk.clear(); document.body.classList.add("picking"); inside.adopt(f); } W.ease(.35);
