@@ -1,6 +1,6 @@
 /* Olival: the people. Their shapes are sculpted (shapes.js) and put together in figure.js; here are who looks like what, the skeleton and every movement. */
-import * as T from "./three.full.js?v=159";
-import * as F from "./figure.js?v=159";
+import * as T from "./three.full.js?v=160";
+import * as F from "./figure.js?v=160";
 const V = (x, y, z) => new T.Vector3(x, y, z), lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, sin = Math.sin, cos = Math.cos, abs = Math.abs;
 
 /* bones: 0 hips 1 chest 2 head, then upper arm, forearm (left 3 4, right 5 6), then thigh, shin, foot (left 7 8 9, right 10 11 12), 13 eyelids, 14 15 toes, 16 jaw, 17 20 irises, 18 19 fingers, 21 22 hands, 23 24 finger ends */
@@ -353,6 +353,8 @@ const choose = (o, body) => (r, scene, cam) => {
   const id = u.name + (low ? "~" : ""); if (!made.has(id)) { if (!job) job = { id, g: build(looks(u.name), low, nameSeed(u.name), F.steps) }; return; }
   u.low = low; [body.geometry, body.material] = shaped(u.name, low); keep(o, u.name);
 };
+/* a straw hat on its own, its brim at the height 0 */
+export function strawHat() { const [g, m] = build({ skin: 0, shirt: "#888888", pant: 0, hair: 0, hat: "straw", only: ["straw", "band"] }, 0, 1), o = new T.Mesh(g, m); g.translate(0, -1.794, .01); g.scale(1.15, 1.15, 1.15); o.castShadow = o.receiveShadow = true; return o; }
 export function person(name, small = 1, crowd = false) {
   const L = looks(name), near = !crowd && name === "You" || /Ribeiro/.test(name), [g, mats] = shaped(name, !near), o = new T.Group(), fem = L.fem ? 1 : 0, sh = fem ? .168 : L.kid ? .186 : .198;
   const hs = F.HAND[fem ? 1 : L.kid ? 2 : 0]; place(hs); const bones = BIND.map((q, i) => { const x = new T.Bone(), arm = i > 2 && i < 7 || i === 18 || i === 19 || i > 20; x.position.set(arm ? q[0] - Math.sign(q[0]) * (.198 - sh) : q[0], q[1], q[2]); x.rotation.z = LEAN(i); return x; });

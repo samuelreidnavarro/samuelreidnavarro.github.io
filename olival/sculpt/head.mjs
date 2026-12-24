@@ -30,7 +30,7 @@ export function head(q = {}) {
     d = smin(d, ell(x, y, z, 0, 166.6, 6.2, 3.1, 2.9, 3.05), 2.6);
     d = smin(d, lipU(x, y, z), .8); d = smin(d, lipL(x, y, z), .8); d = smax(d, -cap(x, y, z, 0, 168.4, 10.2, 0, 167.5, 10.35, .3), .7);
     d = smax(d, -ell(x, y, z, 0, 164.4, 9.75, 1.8, .5, .7), 1.2);
-    const my = 166.27 + .045 * x * x; d = smax(d, -max(abs(y - my) - .05 * ss(2.3, 1.7, x), x - 2.4, 6 - z), .1 );
+    const my = 166.27 + .045 * x * x; d = smax(d, -max(abs(y - my) - .13 * ss(2.42, 2.0, x), x - 2.4, 6 - z), .1 );
     d = smax(d, -ball(x, y, z, 2.85, 166.5, 9.0, .42), 1);
     /* lids: a thin shell around the eye with an almond cut out */
     const u = x - ex, v = y - ey, w = z - ez, r = len(u, v, w), a = clamp((u + er) / (2 * er + .06)), up = (.8 + f * .13 + K * .3 - o * .16) * Math.pow(sin(Math.PI * Math.pow(a, .82)), .8) + .2 * a - .06, dn = -(.62 + K * .16) * Math.pow(sin(Math.PI * Math.pow(a, 1.15)), .85) + .2 * a - .06, open = min(up - v, v - dn), inside = min(open * .8, u + er, er + .06 - u);

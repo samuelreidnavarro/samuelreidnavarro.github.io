@@ -1,14 +1,14 @@
 /* Olival: the story. João Ribeiro is a boy, and his father Francisco teaches him the whole line of the farm in about five
    minutes: pick, carry, drive, press, sell, hire, plant. Then a truck of a Spanish oil company kills the father, and the
    real game begins ten years later. The childhood is a small farm of its own in the same simulation; STEPS is the list. */
-import * as T from "./three.full.js?v=159";
-import { by } from "./input.js?v=159";
-import * as D from "./models.js?v=159";
-import * as M from "./people.js?v=159";
-import { lastMorning } from "./film.js?v=159";
-import { slotNow, holdOf } from "./land.js?v=159";
-import { Sim, DAY } from "./sim.js?v=159";
-import { PLACE, STOP, SLOTS, LANE, TER, slot, road, along, ground } from "./map.js?v=159";
+import * as T from "./three.full.js?v=160";
+import { by } from "./input.js?v=160";
+import * as D from "./models.js?v=160";
+import * as M from "./people.js?v=160";
+import { lastMorning } from "./film.js?v=160";
+import { slotNow, holdOf } from "./land.js?v=160";
+import { Sim, DAY } from "./sim.js?v=160";
+import { PLACE, STOP, SLOTS, LANE, TER, slot, road, along, ground } from "./map.js?v=160";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* no room */ } };
@@ -49,7 +49,6 @@ function ravenTruck() {
   const g = new T.Group(), v = D.truck(1); g.add(v, D.mesh(new D.Pile().box(2.24, 2.5, 4.5, "#f2ead6", 0, 2.4, -1.25).box(2.3, .12, 4.56, "#aa151b", 0, 3.68, -1.25), .05));
   for (const s of [-1, 1]) { const m = side(4.3, 2.3); m.position.set(s * 1.17, 2.42, -1.25); m.rotation.y = s * Math.PI / 2; g.add(m); } const b = side(2.1, 2.3); b.position.set(0, 2.42, -3.56); b.rotation.y = Math.PI; g.add(b); g.userData.wheels = v.userData.wheels; return g;
 }
-const hatModel = () => D.mesh(new D.Pile().cyl(.33, .35, .025, 18, "#d9c08c", 0, .02, 0).cyl(.14, .18, .13, 14, "#d9c08c", 0, .09, 0).cyl(.183, .186, .045, 14, "#5a3d24", 0, .055, 0), .012);
 
 /* ---- the story itself ---- */
 export function tale(c) {
@@ -126,7 +125,7 @@ export function tale(c) {
 
   /* ---- the last morning: film.js shows it, here is only what comes before and after ---- */
   function finale() {
-    hush(); walk.hold(); document.body.classList.add("film"); G.scene = 2; if (!truck) { truck = ravenTruck(); W.scene.add(truck); } if (!hat) { hat = hatModel(); W.scene.add(hat); } hat.visible = truck.visible = false;
+    hush(); walk.hold(); document.body.classList.add("film"); G.scene = 2; if (!truck) { truck = ravenTruck(); W.scene.add(truck); } if (!hat) { hat = M.strawHat(); W.scene.add(hat); } hat.visible = truck.visible = false;
     const r = donkey(); r.free = { x: PLACE.load[0] - 3, z: PLACE.load[1] - 5, a: 1.5, v: 0 }; cart = drop(cart);
     cut = lastMorning({ W, $, play, fx: c.fx, tell, hush, who: () => G.says, sad: () => M.dress(walk.body, { ...S.s.look, sad: 1 }), body: walk.body, pai, truck, hat, end: () => { cut.done = 1; ending(); } });
   }
@@ -159,7 +158,7 @@ export function tale(c) {
       if (!G.on && fresh) page("Olival has a story now", ["You are João, a boy who learns the farm from his father. It begins with about five minutes that show you everything.", "It is a new farm of its own. The farm you have now stays as it is, and you can change between the two in the notebook, under Settings."], [["Play the story", () => c.change("story")], ["Go on with my farm", () => { swapTo("free"); clear(); }], ...(c.code ? [["I have a code", c.code]] : [])]);
     },
     step(dt) {
-      speak(dt); if (!st()) return; if (!G.on) { /* his hat hangs on a stake beside the tree */ if (st().done && !G.stake) { const q = slot(st().tree), g = G.stake = new T.Group(), x = q.x + 1.5, z = q.z + 1.1; g.add(D.mesh(new D.Pile().cyl(.045, .055, 1.25, 7, "#7a5634", 0, .62, 0), .015)); if (hat) W.scene.remove(hat); hat = hatModel(); hat.position.set(0, 1.2, 0); hat.rotation.set(.16, .4, .1); g.add(hat); g.position.set(x, ground(x, z), z); W.scene.add(g); }
+      speak(dt); if (!st()) return; if (!G.on) { /* his hat hangs on a stake beside the tree */ if (st().done && !G.stake) { const q = slot(st().tree), g = G.stake = new T.Group(), x = q.x + 1.5, z = q.z + 1.1; g.add(D.mesh(new D.Pile().cyl(.045, .055, 1.25, 7, "#7a5634", 0, .62, 0), .015)); if (hat) W.scene.remove(hat); hat = M.strawHat(); hat.position.set(0, 1.2, 0); hat.rotation.set(.16, .4, .1); g.add(hat); g.position.set(x, ground(x, z), z); W.scene.add(g); }
         if (st().done && !st().won && S.s.books.some(b => b.sold >= 200)) { st().won = 1; c.save(); page("More than Cuervo Negro", ["More than 200 bottles in one day. In this valley people buy the oil of João Ribeiro now, and the truck with the raven drives home full.", "They will not like that."], [["Good", clear]]); } return; }
       if (!W.npc.includes(pai)) W.npc.push(pai); roll(dt); if (cut) { if (!cut.done) cut.step(dt); return; } if (G.scene) return; const q = now(); if (!q || !cart) return; if (stepAt !== st().i) { stepAt = st().i; pai.say = null; q.begin && q.begin(); return; }
       q.run && q.run(dt); pai.open = 1; if (!walk.me.busy && q.done()) { play("award"); if (q.end) q.end(); else next(); }
