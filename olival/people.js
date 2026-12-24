@@ -1,6 +1,6 @@
 /* Olival: the people. Their shapes are sculpted (shapes.js) and put together in figure.js; here are who looks like what, the skeleton and every movement. */
-import * as T from "./three.full.js?v=161";
-import * as F from "./figure.js?v=161";
+import * as T from "./three.full.js?v=162";
+import * as F from "./figure.js?v=162";
 const V = (x, y, z) => new T.Vector3(x, y, z), lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, sin = Math.sin, cos = Math.cos, abs = Math.abs;
 
 /* bones: 0 hips 1 chest 2 head, then upper arm, forearm (left 3 4, right 5 6), then thigh, shin, foot (left 7 8 9, right 10 11 12), 13 eyelids, 14 15 toes, 16 jaw, 17 20 irises, 18 19 fingers, 21 22 hands, 23 24 finger ends */
@@ -367,9 +367,13 @@ export function person(name, small = 1, crowd = false) {
 const head = (o, L) => { const k = o.userData.head = L.kid ? 1.3 : L.fem ? 1.14 : 1.15; o.userData.bones[2].scale.setScalar(k); };
 
 export const WEAR = { hat: ["straw", "cap", "beanie", "scarf", "hair", "long", "bun", "bald"], shirt: ["#ae462c", "#476a8c", "#66804f", "#cfa147", "#e0d6c0", "#7f5a74", "#2e2d31", "#bd7443"], cut: 5, pant: PANT.length, hair: HAIR.length, skin: SKIN.length, face: 3 };
+/* what you wear, for the hands you see through your own eyes: how much lighter or darker than João's skin and red shirt */
+export const wearing = { tell: null };
+const times = (a, b) => [a.r / b.r, a.g / b.g, a.b / b.b];
 export function dress(o, w) {
   const L = LOOKS.You = { sad: w.sad || 0, kid: w.kid || 0, skin: w.skin || 0, shirt: WEAR.shirt[w.shirt || 0], pant: [1, 0, 2, 3, 4][w.pant || 0], hat: WEAR.hat[w.hat || 0], hair: w.hair || 0, plaid: (w.cut || 0) % 4 === 0 ? 1 : 0, roll: 1, tall: 1, vest: !w.cut ? "#3f5c7c" : w.cut === 2 ? "#4b443c" : 0, wool: w.cut ? 0 : "#e6dabb", bib: w.cut === 3 ? "#3f5f86" : 0, beard: w.face === 1 ? 1 : 0, tache: w.face === 2 ? 1 : 0, cloth: WEAR.shirt[((w.shirt || 0) + 3) % 8] }; if (w.hat < 2 || w.hat > 3) L.cloth = 0;
-  if (job && /^You~?$/.test(job.id)) job = null; for (const id of ["You", "You~"]) if (made.has(id)) { made.get(id)[0].dispose(); made.delete(id); } if (o) { const m = o.children.find(m => m.isSkinnedMesh); [m.geometry, m.material] = shaped("You", o.userData.low); o.userData.sh = L.kid ? .186 : .198; head(o, L); }
+  if (job && /^You~?$/.test(job.id)) job = null; for (const id of ["You", "You~"]) if (made.has(id)) { made.get(id)[0].dispose(); made.delete(id); } if (o) { const m = o.children.find(m => m.isSkinnedMesh); [m.geometry, m.material] = shaped("You", o.userData.low);  o.userData.sh = L.kid ? .186 : .198; head(o, L); }
+  if (wearing.tell) wearing.tell({ skin: times(tan(SKIN[L.skin]), tan(SKIN[0])), shirt: times(lin(L.shirt), lin(WEAR.shirt[0])), plaid: L.plaid });
 }
 
 /* ---- from a pose to the bones ---- */
@@ -476,11 +480,11 @@ export function walk(o, v = 2, grade = o.userData.grade || 0) {
   /* Vestibulo-ocular head stabilization: keeps gaze smoothly level while torso pitches & twists underneath */
   p[8] = -(p[3] + p[6]) * .48 - .010 * W(2, .10); p[9] = -(p[5] + p[7] * .66);
   let roof = 9; for (const [a, z, y] of sides) if (a < D || a > .93) { const d = z - p[2]; roof = Math.min(roof, y + Math.sqrt(Math.max(.2, .705 - d * d))); } if (p[1] > roof - .010) { const e = p[1] - roof + .010; p[1] -= (e > .024 ? e - .012 : e * e / .048) * (1 - run * .78); }
-  for (const s of [0, 1]) { const sg = s ? 1 : -1, ph = s ? 0 : .5, c = W(1, ph + .03), d = W(1, ph + .075), al = lerp(-.03 + .36 * calm * c, lerp(-.30, -.46, fast) + lerp(.58, .82, fast) * c, run), el = lerp(.18 + .22 * calm * (.5 + .5 * d), lerp(1.08, 1.40, fast) + .26 * d, run), h = shoulder(p, sg, u.fem), a2 = al + el, i = 10 + s * 3;
+  for (const s of [0, 1]) { const sg = s ? 1 : -1, ph = s ? 0 : .5, c = W(1, ph + .03), d = W(1, ph + .075), al = lerp(-.03 + .36 * calm * c, lerp(-.30, -.46, fast) + lerp(.58, .82, fast) * c, run), el = lerp(.18 + .22 * calm * (.5 + .5 * d), lerp(1.42, 1.62, fast) + .34 * d, run), h = shoulder(p, sg, u.fem), a2 = al + el, i = 10 + s * 3;
     /* Natural biomechanical arm arc: forward swing curves gently inward toward sternum instead of rigid piston plane! */
     const crossIn = Math.max(0, c) * lerp(.022 * calm, .062, run);
     p[i] = h.x + sg * (lerp(.022, .036, run) - crossIn); p[i + 1] = h.y - UP_ARM * cos(al) - FORE * cos(a2); p[i + 2] = h.z + UP_ARM * sin(al) + FORE * sin(a2); }
-  p[24] = lerp(.17, .15, run); p.live = 1; p.grade = grade; return p;
+  p[24] = lerp(.17, .15, run); p.fist = lerp(.32, .95, run); p.live = 1; p.grade = grade; return p;
 }
 export function scale(at, sway = 0, lean = 0) {
   /* Dynamic schist terrace wall climb: engaged core, active chest pull over slab, head looking up at coping stones */
@@ -613,6 +617,7 @@ export function sell(o, t) {
     p[10] = lerp(-.23, -.04, g); p[13] = lerp(.24, .12, g); p[11] = 1.10 + .07 * sin(t * 4.2); p[14] = 1.10 - .06 * sin(t * 4.2);
     p[12] = p[15] = .34; p[6] = .11; p[8] = .14; p[9] = .28 * sin(t * .8); p[24] = .30;
   }
+  p.fist = .15;
   return p;
 }
 export function toil(o, t) {
