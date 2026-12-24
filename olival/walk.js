@@ -1,20 +1,20 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.full.js?v=181";
-import * as M from "./people.js?v=181";
-import * as D from "./models.js?v=181";
-import { hold as holdReins } from "./donkey.js?v=181";
-import { keepers } from "./npc.js?v=181";
-import { tapper } from "./tap.js?v=181";
-import { by, both, kb, legend } from "./input.js?v=181";
-import { pad as GP } from "./pad.js?v=181";
-import { hints } from "./hints.js?v=181";
-import { menus } from "./menu.js?v=181";
-import { carried } from "./carry.js?v=181";
-import { pair } from "./harvest/fingers.js?h=41";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, wallAt, wallFoot } from "./map.js?v=181";
-import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=181";
-import { WEB } from "./folk.js?v=181";
+import * as T from "./three.full.js?v=182";
+import * as M from "./people.js?v=182";
+import * as D from "./models.js?v=182";
+import { hold as holdReins } from "./donkey.js?v=182";
+import { keepers } from "./npc.js?v=182";
+import { tapper } from "./tap.js?v=182";
+import { by, both, kb, legend } from "./input.js?v=182";
+import { pad as GP } from "./pad.js?v=182";
+import { hints } from "./hints.js?v=182";
+import { menus } from "./menu.js?v=182";
+import { carried } from "./carry.js?v=182";
+import { pair } from "./harvest/fingers.js?h=42";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, wallAt, wallFoot } from "./map.js?v=182";
+import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=182";
+import { WEB } from "./folk.js?v=182";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -343,7 +343,7 @@ export function walker(c) {
       const row = rowAt(me.x, me.z); if (!l && row >= 0 && !s.terr.includes(row)) out.push({ k: "see", o: { t: "terrace", id: row }, txt: "Look at this terrace", s: 9 });
     }
     if (how) { more = keep; return out.concat(two); }
-    more = best(two); if (!more && !me.room && late() && !held) more = { k: "sleep", txt: "Sleep outside until morning" };
+    more = best(two); if (!more && !me.room && late() && !held) { const d = W.rooms.house.doorAt; more = Math.hypot(d[0] - me.x, d[1] - me.z) < 3.6 ? { k: "home", txt: "Go to bed until morning" } : { k: "sleep", txt: "Sleep outside until morning" }; }
     /* what the car came for is the big button, driving off again the small one */ const top = best(out); if (top && more && top.k === "ride" && /^(loadup|tostall|bringin)$/.test(more.k)) { const q = more; more = top; return q; } return top;
   }
   function use(second) {
