@@ -123,6 +123,9 @@ Several AIs work on this game, one at a time. Before editing: `git pull`, then `
 
 - People to hire: `folk.js` holds who they are (`PEOPLE`), their kinds (`FOLK`), where they stand (`SPOTS`) and when (`HOURS`). `s.seek` is everybody you can meet; `town: 1` means in the city, and those can only be hired there in person. `S.offers()` fills up, `S.turnover()` changes some every night, `S.spot(p)` gives the place, `idle()` in `world.js` draws them.
 - Drunkards miss days (`w.skip`, then `S.fetch()` at the tavern brings them to work) and may leave with money (`s.owes`). Young people get a year older every four days (`YOUTH`), at twenty they move to the city (`s.movers`, kind `mover`) with their skills and can be met there. WWOOFers are only invited at the computer in the internet café (`cafe` room, `web()` in `npc.js`), travel one or two days (`s.coming`) and need a bed (`w.bed`: `quinta` or a house in the village). City people need no bed.
+- At a net corner A only goes on, B lets go. From above, pressing A on and on works a whole tree: hit until it is empty, then the net.
+- Work beside a person (selling, loading, tipping, putting bottles on the stall) is the first button and talking the second, except while the goal is to talk to Tia Albertina (`walk.js`, end of `find`).
+
 ## The story (`story.js`)
 - Samuel's plot (2026-12-23): João Ribeiro is a boy, his father Francisco teaches him everything in about five minutes, falls ill, and is killed by a truck of the Spanish oil company Cuervo Negro. Ten years later the normal game begins, and the goal is to beat the company (more than 200 bottles sold in one day).
 - Two farms side by side, each with its own save: `olival:save` (free farm) and `olival:story`. `olival:slot` says which one runs ("free" or "story"). Settings changes between them and reloads. All progress of the story is in `s.story` (`on` during childhood, `i` the step, `done` afterwards, `tree` his own tree, `won`).

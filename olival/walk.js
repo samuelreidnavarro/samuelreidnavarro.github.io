@@ -1,20 +1,20 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.full.js?v=193";
-import * as M from "./people.js?v=193";
-import * as D from "./models.js?v=193";
-import { hold as holdReins } from "./donkey.js?v=193";
-import { keepers } from "./npc.js?v=193";
-import { tapper } from "./tap.js?v=193";
-import { by, both, kb, legend } from "./input.js?v=193";
-import { pad as GP } from "./pad.js?v=193";
-import { hints } from "./hints.js?v=193";
-import { menus } from "./menu.js?v=193";
-import { carried } from "./carry.js?v=193";
-import { pair } from "./harvest/fingers.js?h=47";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, wallAt, wallFoot } from "./map.js?v=193";
-import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=193";
-import { WEB } from "./folk.js?v=193";
+import * as T from "./three.full.js?v=194";
+import * as M from "./people.js?v=194";
+import * as D from "./models.js?v=194";
+import { hold as holdReins } from "./donkey.js?v=194";
+import { keepers } from "./npc.js?v=194";
+import { tapper } from "./tap.js?v=194";
+import { by, both, kb, legend } from "./input.js?v=194";
+import { pad as GP } from "./pad.js?v=194";
+import { hints } from "./hints.js?v=194";
+import { menus } from "./menu.js?v=194";
+import { carried } from "./carry.js?v=194";
+import { pair } from "./harvest/fingers.js?h=48";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, wallAt, wallFoot } from "./map.js?v=194";
+import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=194";
+import { WEB } from "./folk.js?v=194";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -353,7 +353,9 @@ export function walker(c) {
     }
     if (how) { more = keep; return out.concat(two); }
     more = best(two); if (!more && !me.room && late() && !held) { const d = W.rooms.house.doorAt; more = Math.hypot(d[0] - me.x, d[1] - me.z) < 3.6 ? { k: "home", txt: "Go to bed until morning" } : { k: "sleep", txt: "Sleep outside until morning" }; }
-    /* what the car came for is the big button, driving off again the small one */ const top = best(out); if (top && more && top.k === "ride" && /^(loadup|tostall|bringin)$/.test(more.k)) { const q = more; more = top; return q; } return top;
+    /* what the car came for is the big button, driving off again the small one */ const top = best(out); if (top && more && top.k === "ride" && /^(loadup|tostall|bringin)$/.test(more.k)) { const q = more; more = top; return q; }
+    /* work beside somebody comes first and talking is the second button, unless you were sent to talk */ if (top && /^(person|npc|seek|folk|kid)$/.test(top.k) && !me.room && (S.goal() || {}).id !== "advice") { const q = more && /^(loadup|tostall|bringin)$/.test(more.k) ? more : out.find(o => /^(market|cratestall|fill|bucket)$/.test(o.k)); if (q) { more = top; return q; } }
+    return top;
   }
   function use(second) {
     if (!me.on || me.busy || me.paused) return; if (talk) return; const n = second ? more : near; if (!n) return; const s = S.s; if (n.x !== undefined && n.k !== "see") { me.a = Math.atan2(n.x - me.x, n.z - me.z); me.v = 0; } nearAt = 0;
