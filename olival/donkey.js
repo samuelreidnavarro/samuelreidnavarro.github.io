@@ -1,8 +1,8 @@
 /* Olival: the donkey. One skinned body with real joints: knees that bend forwards, hocks that bend backwards, hoofs that stay where they stand. */
-import * as T from "./three.full.js?v=185";
-import { along, limb } from "./people.js?v=185";
-import { fill, bottleRack } from "./models.js?v=185";
-import { shape } from "./figure.js?v=185";
+import * as T from "./three.full.js?v=186";
+import { along, limb } from "./people.js?v=186";
+import { fill, bottleRack } from "./models.js?v=186";
+import { shape } from "./figure.js?v=186";
 const V = (x, y, z) => new T.Vector3(x, y, z), lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, sin = Math.sin, cos = Math.cos, wrap = a => Math.atan2(sin(a), cos(a));
 
 /* Shared procedural PBR materials for the Douro donkey (no cartoon ink outline!) */
@@ -123,7 +123,7 @@ export function trot(o, q) {
   if (u.held && !--u.held) for (const m of u.reins) m.visible = false;
   const f0 = u.ph; u.ph += (q.go || 0) / L; const beats = tr > .5 ? 2 : 4; if (Math.floor(f0 * beats) !== Math.floor(u.ph * beats)) u.hoofs++; const f = u.ph % 1, fast = clamp((v - 3) / 6, 0, 1), W = (n, k) => cos(6.28319 * n * (f - k));
   /* idle: it breathes, shifts its weight, looks round and now and then puts its head down to graze */
-  const br = q.bray || 0, calm = 1 - on, eat = u.eat = (u.eat || 0) + ((!br && calm > .8 && !q.rest && sin(t * .17 + id * 2.1) > .35 ? 1 : 0) - (u.eat || 0)) * Math.min(1, (q.dt || 0) * 1.6), chew = eat * sin(t * 5.5);
+  const br = q.bray || 0, calm = 1 - on, eat = u.eat = (u.eat || 0) + ((!br && !q.up && calm > .8 && !q.rest && sin(t * .17 + id * 2.1) > .35 ? 1 : 0) - (u.eat || 0)) * Math.min(1, (q.dt || 0) * (q.up ? 5 : 1.6)), chew = eat * sin(t * 5.5);
   const bob = on * lerp(.012 * W(2, .1), (.03 + .035 * fast) * W(2, .42), tr) + calm * .005 * sin(t * 1.5), pitch = on * lerp(.012 * W(2, .35), .018 * W(2, .2) - .03 * fast, tr), roll = on * lerp(.03, .012, tr) * W(1, .3) + calm * .015 * sin(t * .4 + id), y = q.rest ? 0 : bob - on * tr * .03;
   u.bob = y; QB.setFromEuler(E.set(pitch, 0, roll)); const C = [0, 1.28, 0], place = p => from(p, C).applyQuaternion(QB).add(V(C[0], C[1] + y, C[2])); b[0].position.copy(place([0, 0, 0])); b[0].quaternion.copy(QB); u.pack.position.copy(b[0].position); u.pack.quaternion.copy(QB);
   /* neck and head answer each other, so that the eyes stay level */

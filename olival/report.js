@@ -1,9 +1,9 @@
 /* Olival: the overview of the farm, the first page of the notebook and of the smartphone: what you sell, what the people cost, and where everybody is.
    It only shows. Nothing here changes what somebody does. */
-import { JOBS, FOLK, LINE } from "./sim.js?v=185";
-import { PLACE, VIL, inCity } from "./map.js?v=185";
-import { NAMES } from "./chart.js?v=185";
-import { flow, waiting, why, advice } from "./advice.js?v=185";
+import { JOBS, FOLK, LINE } from "./sim.js?v=186";
+import { PLACE, VIL, inCity } from "./map.js?v=186";
+import { NAMES } from "./chart.js?v=186";
+import { flow, waiting, why, advice } from "./advice.js?v=186";
 
 const NEAR = { ...NAMES, house: "Your house", load: "The crates", stable: "The stable", shed: "The shed", own: "Your press", family: "The village", blue: "The village", school: "The village", manor: "The village" };
 const SOLD = { market: "The square", super: "Supermarket", city: "City", orders: "Special orders" };

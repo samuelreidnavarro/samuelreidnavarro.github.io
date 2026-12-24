@@ -1,16 +1,16 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.full.js?v=185";
-import * as D from "./models.js?v=185";
-import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=185";
-import * as M from "./people.js?v=185";
-import { donkey, trot, hold as holdRope } from "./donkey.js?v=185";
-import { Birds, Yard } from "./animals.js?v=185"; import { Room, ROOMS } from "./rooms.js?v=185";
-import { lagarLight } from "./lagar.js?v=185";
-import { BigTree, N, U } from "./bigtree.js?v=185";
-import { LAMPS, HEADS, horizon } from "./real.js?v=185"; /* the light of the street lamps and the haze */
-import * as Q from "./props.js?v=185";
-import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=185";
-import { prepare, SKYV, SKYF, SKY, WIND, TX, LEAF, RINGS, inParts, leafDepth, lightsThrough } from "./real.js?v=185"; import { Grove, seedOf } from "./grove.js?v=185"; import { expo, U as HU, rockMat } from "./harvest/mats.js?h=43"; import { Crew } from "./harvest/crew.js?h=43"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=43"; import { stone as pebble, blade } from "./harvest/land.js?h=43"; import { rng } from "./harvest/util.js?h=43";
+import * as T from "./three.full.js?v=186";
+import * as D from "./models.js?v=186";
+import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=186";
+import * as M from "./people.js?v=186";
+import { donkey, trot, hold as holdRope } from "./donkey.js?v=186";
+import { Birds, Yard } from "./animals.js?v=186"; import { Room, ROOMS } from "./rooms.js?v=186";
+import { lagarLight } from "./lagar.js?v=186";
+import { BigTree, N, U } from "./bigtree.js?v=186";
+import { LAMPS, HEADS, horizon } from "./real.js?v=186"; /* the light of the street lamps and the haze */
+import * as Q from "./props.js?v=186";
+import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=186";
+import { prepare, SKYV, SKYF, SKY, WIND, TX, LEAF, RINGS, inParts, leafDepth, lightsThrough } from "./real.js?v=186"; import { Grove, seedOf } from "./grove.js?v=186"; import { expo, U as HU, rockMat } from "./harvest/mats.js?h=43"; import { Crew } from "./harvest/crew.js?h=43"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=43"; import { stone as pebble, blade } from "./harvest/land.js?h=43"; import { rng } from "./harvest/util.js?h=43";
 const groundAt = height, PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = 600; /* olives drawn on a full tree: far away, and within the render distance */
 /* There are no settings for the picture (Samuel, 2026-12-23): it has every pixel of the screen and should run at 60 a second. Sun shadows everywhere */
@@ -784,7 +784,7 @@ export class World {
       let da = a - (o.userData.ang === undefined ? a : o.userData.ang); da = Math.atan2(Math.sin(da), Math.cos(da)); u.ang = (u.ang === undefined ? a : u.ang) + da * Math.min(1, dt * 7); o.position.set(x, y, z); o.rotation.set(r.stuck > 0 ? .25 : 0, u.ang, r.stuck > 0 ? .3 : 0); if (r.free) { u.ang = r.free.a; o.rotation.set(r.free.tilt || 0, u.ang, r.free.roll || 0, "YXZ"); } u.lit = r.kind !== "donkey" && (r.by === -7 || r.by > 0 && r.st !== "tied"); const go = r.by === -7 ? Math.abs(r.speed) > .2 : run && r.speed > 0 && r.by, extra = u.crates || u.bottles ? 0 : r.ob || 0; if (extra > .3 && !u.more) { u.more = D.bottles(4); const at = { donkey: [0, 1.72, -.1, .55], pickup: [0, .82, -1.75, .9], tractor: [0, 1.02, -3.7, 1] }[r.kind]; if (at) { u.more.position.set(at[0], at[1], at[2]); u.more.scale.setScalar(at[3]); u.more.children.forEach((c, i) => c.position.set(i % 2 ? .3 : -.3, 0, Math.floor(i / 2) * .46)); o.add(u.more); } } if (u.more) u.more.children.forEach((c, i) => { c.visible = extra > .3 && extra > i * 12; });
       if (u.donkey) {
         const v = go ? Math.abs(r.speed) : 0, near2 = Math.hypot(x - this.cam.position.x, z - this.cam.position.z); u.v = (u.v || 0) + (v - (u.v || 0)) * Math.min(1, dt * 8); u.loads.forEach(h => { h.visible = f > .02; h.position.y = -.5 * (1 - f); if (r.kind === "donkey") h.scale.x = h.scale.z = 1 - .27 * (1 - f); /* the baskets are narrower further down */ });
-        if (near2 < 140) trot(o, { v: u.v < .1 ? 0 : u.v, go: v * dt * (r.by === -7 ? 1 : run), t: this.t, dt, id: r.id, hay: !r.free, bray: r.brayAt !== undefined && this.t - r.brayAt < 2.2 ? Math.sin((this.t - r.brayAt) / 2.2 * Math.PI) : 0, steer: r.free ? r.free.steer || 0 : 0 }); if (r.by !== -7 && u.hoofs !== u.heardHoof) { u.heardHoof = u.hoofs; if (this.heard && near2 < 34 && go) this.heard("hoof", x, z, 5); }
+        if (near2 < 140) trot(o, { v: u.v < .1 ? 0 : u.v, go: v * dt * (r.by === -7 ? 1 : run), t: this.t, dt, id: r.id, hay: !r.free, up: this.mate && this.mate.ride === r.id, bray: r.brayAt !== undefined && this.t - r.brayAt < 2.2 ? Math.sin((this.t - r.brayAt) / 2.2 * Math.PI) : 0, steer: r.free ? r.free.steer || 0 : 0 }); if (r.by !== -7 && u.hoofs !== u.heardHoof) { u.heardHoof = u.hoofs; if (this.heard && near2 < 34 && go) this.heard("hoof", x, z, 5); }
       }
       if (u.wheels && go) for (const [w, k] of u.wheels) w.rotation.x += r.speed * dt / k;
       if (u.steer) { const wantSt = r.free ? (r.free.steer || 0) : clamp(da * 2.2, -.42, .42); u.st = (u.st || 0) + (wantSt - (u.st || 0)) * Math.min(1, dt * 10); for (const piv of u.steer) piv.rotation.y = u.st; }

@@ -1,20 +1,20 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.full.js?v=185";
-import * as M from "./people.js?v=185";
-import * as D from "./models.js?v=185";
-import { hold as holdReins } from "./donkey.js?v=185";
-import { keepers } from "./npc.js?v=185";
-import { tapper } from "./tap.js?v=185";
-import { by, both, kb, legend } from "./input.js?v=185";
-import { pad as GP } from "./pad.js?v=185";
-import { hints } from "./hints.js?v=185";
-import { menus } from "./menu.js?v=185";
-import { carried } from "./carry.js?v=185";
+import * as T from "./three.full.js?v=186";
+import * as M from "./people.js?v=186";
+import * as D from "./models.js?v=186";
+import { hold as holdReins } from "./donkey.js?v=186";
+import { keepers } from "./npc.js?v=186";
+import { tapper } from "./tap.js?v=186";
+import { by, both, kb, legend } from "./input.js?v=186";
+import { pad as GP } from "./pad.js?v=186";
+import { hints } from "./hints.js?v=186";
+import { menus } from "./menu.js?v=186";
+import { carried } from "./carry.js?v=186";
 import { pair } from "./harvest/fingers.js?h=43";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, wallAt, wallFoot } from "./map.js?v=185";
-import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=185";
-import { WEB } from "./folk.js?v=185";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, wallAt, wallFoot } from "./map.js?v=186";
+import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=186";
+import { WEB } from "./folk.js?v=186";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -195,13 +195,13 @@ export function walker(c) {
 
   /* ---- riding and driving ---- */
   function mount(r) {
-    if (hands() || box()) return say(`Put the ${box() ? "bottles" : "buckets"} down first, or load them.`); const o = W.rides.get(r.id); if (!o) return; if (!r.free) r.free = { x: o.position.x, z: o.position.z, a: o.rotation.y, v: 0 }; S.takeRide(r.id); Object.assign(r.free, { v: 0, y: o.position.y }); me.ride = r.id; me.v = 0; me.still = 9; me.room = ""; play("drive"); shown = "";
+    if (hands() || box()) return say(`Put the ${box() ? "bottles" : "buckets"} down first, or load them.`); const o = W.rides.get(r.id); if (!o) return; if (!r.free) r.free = { x: o.position.x, z: o.position.z, a: o.rotation.y, v: 0 }; S.takeRide(r.id); Object.assign(r.free, { v: 0, y: o.position.y }); me.hop = { t: 0, len: r.kind === "donkey" ? .85 : .7, on: 1, x: me.x, y: me.y, z: me.z, a: body.rotation.y }; W.ease(.6); me.ride = r.id; me.v = 0; me.still = 9; me.room = ""; play("drive"); shown = "";
     letGo(); me.wheel = 0; me.halt = 0; if (!me.toldDrive) { me.toldDrive = 1; say(by.pad ? `${GP.label("rt")} to go, ${GP.label("lt")} to brake, ${GP.label("ls")} to steer, ${GP.label("b")} to get off.` : !by.touch ? "W to go, S to brake, A and D to turn, Space for the handbrake, E to get off." : me.hold ? "Hold your finger where you want to go. Further away is faster, just behind you is backward." : "Left and right on the left side, forward and backward on the right side."); }
   }
   const horn = () => { const r = ridden(); if (!r) return; play(r.kind === "donkey" ? "bray" : "horn"); GP.rumble(r.kind === "donkey" ? 65 : 40, .25, .2); if (r.kind === "donkey") r.brayAt = W.t; for (const w of S.s.workers) if (w.st === "nap" && Math.hypot(w.x - me.x, w.z - me.z) < 18) { S.wake(w.id); say(`${w.name} is awake again.`); } };
   function getOff() {
     for (const f of handsOff) f(); me.wheel = 0;
-    const r = ridden(); me.ride = 0; shown = ""; c.motor(); if (!r || !r.free) return; const f = r.free, w = r.kind === "donkey" ? 1.15 : 1.7; /* out of the door on the left or right; if a wall is there, wherever you can walk on from */ const back = r.kind === "donkey" ? 1.4 : 3.1, C = Math.cos(f.a), D = Math.sin(f.a), y0 = ground(f.x, f.z), to = c.goal && c.goal(), far = to ? Math.hypot(to[0] - f.x, to[1] - f.z) : 99; /* and rather on the side of where you are going */ let best = null; for (const [s, l, cost] of [[1, 0, 0], [-1, 0, .1], [1, -1, .7], [-1, -1, .7], [0, -1.2, .8], [1, 1, .9], [-1, 1, .9], [0, 1.2, 1]]) { const x = f.x + C * w * s + D * back * l, z = f.z - D * w * s + C * back * l, [sx, sz] = solid(x, z); let d = cost + (z < f.z ? .3 : 0) + (far < 40 ? .4 * (Math.hypot(to[0] - x, to[1] - z) - far) : 0) + Math.hypot(sx - x, sz - z) * 2 + Math.abs(ground(x, z) - y0); for (let k = 0; k < 8; k++) { const px = sx + Math.cos(k * .785) * 1.1, pz = sz + Math.sin(k * .785) * 1.1, [qx, qz] = solid(px, pz); if (Math.hypot(qx - px, qz - pz) > .15 || Math.abs(ground(px, pz) - ground(sx, sz)) > 1) d += .28; } if (!best || d < best[2]) best = [sx, sz, d]; } me.x = best[0]; me.z = best[1]; me.y = ground(me.x, me.z); me.a = f.a; me.v = 0; f.v = 0; S.parkRide(r); r.speed = 0;
+    const r = ridden(); me.ride = 0; shown = ""; c.motor(); if (!r || !r.free) return; me.hop = { t: 0, len: r.kind === "donkey" ? .7 : .6, x: me.x, y: me.y, z: me.z, a: me.a, kind: r.kind }; W.ease(.5); const f = r.free, w = r.kind === "donkey" ? 1.15 : 1.7; /* out of the door on the left or right; if a wall is there, wherever you can walk on from */ const back = r.kind === "donkey" ? 1.4 : 3.1, C = Math.cos(f.a), D = Math.sin(f.a), y0 = ground(f.x, f.z), to = c.goal && c.goal(), far = to ? Math.hypot(to[0] - f.x, to[1] - f.z) : 99; /* and rather on the side of where you are going */ let best = null; for (const [s, l, cost] of [[1, 0, 0], [-1, 0, .1], [1, -1, .7], [-1, -1, .7], [0, -1.2, .8], [1, 1, .9], [-1, 1, .9], [0, 1.2, 1]]) { const x = f.x + C * w * s + D * back * l, z = f.z - D * w * s + C * back * l, [sx, sz] = solid(x, z); let d = cost + (z < f.z ? .3 : 0) + (far < 40 ? .4 * (Math.hypot(to[0] - x, to[1] - z) - far) : 0) + Math.hypot(sx - x, sz - z) * 2 + Math.abs(ground(x, z) - y0); for (let k = 0; k < 8; k++) { const px = sx + Math.cos(k * .785) * 1.1, pz = sz + Math.sin(k * .785) * 1.1, [qx, qz] = solid(px, pz); if (Math.hypot(qx - px, qz - pz) > .15 || Math.abs(ground(px, pz) - ground(sx, sz)) > 1) d += .28; } if (!best || d < best[2]) best = [sx, sz, d]; } me.x = best[0]; me.z = best[1]; me.y = ground(me.x, me.z); me.a = f.a; me.v = 0; f.v = 0; S.parkRide(r); r.speed = 0;
   }
   function drive(dt) {
     S.recover(6, dt);
@@ -275,6 +275,14 @@ export function walker(c) {
     return M.doze(o, t, clamp(q / .75, 0, 1) + clamp((q - 1.25) / 1, 0, 1), b.bed ? HIGH : 0);
   }
 
+  /* getting on and off: only the picture takes its time, you can already ride or walk. On: a step to its side, then up and over; off: down beside it, with a soft landing */
+  function hopping(dt, o, r) {
+    const h = me.hop; if (!h) return null; h.t += dt; const k = h.t / h.len; if (k >= 1 || me.busy || me.climb || h.on && !r || !h.on && r) { if (!h.on && k >= 1) me.land = Math.max(me.land || 0, .7); me.hop = null; return null; }
+    const ss = (a, b) => { const q = clamp((k - a) / (b - a), 0, 1); return q * q * (3 - 2 * q); }, mix = (a, b, q) => a + (b - a) * q, u = o.userData;
+    if (h.on) { const ride = W.rides.get(r.id), ty = me.y + (r.kind === "donkey" && ride ? ride.userData.bob : 0), C = Math.cos(me.a), D = Math.sin(me.a), w = r.kind === "donkey" ? .62 : 1.2; h.s = h.s || Math.sign((h.x - me.x) * C - (h.z - me.z) * D) || 1; const sx = me.x + C * w * h.s, sz = me.z - D * w * h.s, a = ss(0, .42), b = ss(.36, 1), gy = ground(sx, sz), go = Math.hypot(sx - h.x, sz - h.z); if (k < .4) u.step += dt * 1.6 * Math.min(1, go);
+      return { k, x: mix(mix(h.x, sx, a), me.x, b), z: mix(mix(h.z, sz, a), me.z, b), y: mix(mix(h.y, gy, a), ty, b) + Math.sin(b * Math.PI) * .2, a: h.a + angle(me.a - h.a) * ss(.1, .7), p: k < .3 ? (go > .3 ? M.walk(o, 1.6) : M.stand(W.t, o)) : k < .46 ? M.jump(o, 2) : null }; }
+    const b = ss(.08, .86); return { k, x: mix(h.x, me.x, b), z: mix(h.z, me.z, b), y: mix(h.y, me.y, ss(.2, .95)) + Math.sin(Math.min(1, k * 1.3) * Math.PI) * .14, a: h.a + angle(me.a - h.a) * b, p: k < .22 ? (h.kind === "donkey" ? M.mount(o, W.t, 0) : M.steer(o, W.t, 1, 0)) : k < .8 ? M.jump(o, -1.5) : null };
+  }
   /* ---- your body ---- */
   const C_ = carried(W);
   function show(dt) {
@@ -291,7 +299,7 @@ export function walker(c) {
       const puffed = me.v < 1.2 && !n ? clamp(1 - S.stamina / 30, 0, 1) : 0; if (puffed) { p[3] += puffed * (.2 + Math.sin(t * 7) * .035); p[6] += puffed * .12; }
       if (!talk && me.v < 1.2 && near && near.x !== undefined) { const da = clamp(angle(Math.atan2(near.x - me.x, near.z - me.z) - me.a), -.65, .65); p[9] = p[9] * .3 + da * .7; }
     }
-    W.hero = r ? null : o.position; S.hero = me; if (W.rooms.house.swing(dt, me.x, me.z)) play("creak"); u.nap = me.busy && me.busy.k === "sleep"; M.pose(o, p, Math.min(1, dt * 11)); o.position.set(me.x, me.y + (r && r.kind === "donkey" && W.rides.get(r.id) ? W.rides.get(r.id).userData.bob : 0), me.z); if (r) { o.rotation.set(r.free.tilt || 0, me.a, r.free.roll || 0, "YXZ"); } else { o.rotation.x = o.rotation.z = 0; o.rotation.y += angle(me.a - o.rotation.y) * Math.min(1, dt * 14); } if (r && r.kind === "donkey" && W.rides.get(r.id)) { o.updateMatrixWorld(); holdReins(W.rides.get(r.id), [0, 1].map(i => o.localToWorld(REIN[i].copy(u.hands[i])))); } if (me.first && !me.v && !talk && !me.busy && !r) me.a += angle(me.yaw + Math.PI - me.a) * Math.min(1, dt * 6);
+    const hop = hopping(dt, o, r); if (hop && hop.p) p = hop.p; W.hero = r ? null : o.position; S.hero = me; if (W.rooms.house.swing(dt, me.x, me.z)) play("creak"); u.nap = me.busy && me.busy.k === "sleep"; M.pose(o, p, Math.min(1, dt * 11)); o.position.set(me.x, me.y + (r && r.kind === "donkey" && W.rides.get(r.id) ? W.rides.get(r.id).userData.bob : 0), me.z); if (r) { o.rotation.set(r.free.tilt || 0, me.a, r.free.roll || 0, "YXZ"); } else { o.rotation.x = o.rotation.z = 0; o.rotation.y += angle(me.a - o.rotation.y) * Math.min(1, dt * 14); } if (hop) { o.position.set(hop.x, hop.y, hop.z); if (hop.a !== undefined) o.rotation.set(0, hop.a, 0); } if (r && r.kind === "donkey" && (!hop || hop.k > .75) && W.rides.get(r.id)) { o.updateMatrixWorld(); holdReins(W.rides.get(r.id), [0, 1].map(i => o.localToWorld(REIN[i].copy(u.hands[i])))); } if (me.first && !me.v && !talk && !me.busy && !r) me.a += angle(me.yaw + Math.PI - me.a) * Math.min(1, dt * 6);
     /* the same buckets, as your own eyes see them */ if (me.first && !r && !talk && !me.climb && prop === "twelve") { C_.ghost(u.props.twelve, true); C_.crate(box().ob, { v: me.v, step: u.step }, dt); } else if (me.first && !r && !talk && !me.climb && (prop === "hands" && n || prop === "tip" && me.busy)) { const b = me.busy, tip = prop === "tip" ? clamp(b.t / b.len, 0, 1) : undefined; C_.ghost(u.props[n > 2 && prop === "hands" ? "yoke" : prop], true); C_.show(n, tip === undefined ? load.kg / 20 : clamp(b.kg / FULL * (1 - (tip - .3) / .5), 0, 1), { v: me.v, step: u.step, yaw: me.a + Math.PI }, dt, tip); } else { C_.hide(); for (const k of ["hands", "tip", "yoke", "twelve"]) C_.ghost(u.props[k], false); }
   }
   /* olives run out of the bucket: into the crates, or into a basket */
