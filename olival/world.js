@@ -1,16 +1,16 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.full.js?v=201";
-import * as D from "./models.js?v=201";
-import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=201";
-import * as M from "./people.js?v=201";
-import { donkey, trot, hold as holdRope } from "./donkey.js?v=201";
-import { Play } from "./kids.js?v=201"; import { Birds, Yard } from "./animals.js?v=201"; import { Room, ROOMS } from "./rooms.js?v=201";
-import { lagarLight } from "./lagar.js?v=201";
-import { BigTree, N, U } from "./bigtree.js?v=201";
-import { LAMPS, HEADS, horizon } from "./real.js?v=201"; /* the light of the street lamps and the haze */
-import * as Q from "./props.js?v=201";
-import { prepare, SKYV, SKYF, SKY, WIND, TX, LEAF, RINGS, inParts, leafDepth, lightsThrough } from "./real.js?v=201"; import { Grove, seedOf } from "./grove.js?v=201"; import { expo, U as HU, rockMat } from "./harvest/mats.js?h=52"; import { Crew } from "./harvest/crew.js?h=52"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=52"; import { stone as pebble, blade } from "./harvest/land.js?h=52"; import { rng } from "./harvest/util.js?h=52";
-import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, broad, BROAD, keep, ground, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=201";
+import * as T from "./three.full.js?v=202";
+import * as D from "./models.js?v=202";
+import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=202";
+import * as M from "./people.js?v=202";
+import { donkey, trot, hold as holdRope } from "./donkey.js?v=202";
+import { Play } from "./kids.js?v=202"; import { Birds, Yard } from "./animals.js?v=202"; import { Room, ROOMS } from "./rooms.js?v=202";
+import { lagarLight } from "./lagar.js?v=202";
+import { BigTree, N, U } from "./bigtree.js?v=202";
+import { LAMPS, HEADS, horizon } from "./real.js?v=202"; /* the light of the street lamps and the haze */
+import * as Q from "./props.js?v=202";
+import { prepare, SKYV, SKYF, SKY, WIND, TX, LEAF, RINGS, inParts, leafDepth, lightsThrough } from "./real.js?v=202"; import { Grove, seedOf } from "./grove.js?v=202"; import { expo, U as HU, rockMat } from "./harvest/mats.js?h=52"; import { Crew } from "./harvest/crew.js?h=52"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=52"; import { stone as pebble, blade } from "./harvest/land.js?h=52"; import { rng } from "./harvest/util.js?h=52";
+import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, broad, BROAD, keep, ground, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=202";
 const groundAt = height, PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = 600; /* olives drawn on a full tree: far away, and within the render distance */
 /* There are no settings for the picture (Samuel, 2026-12-23): it has every pixel of the screen and should run at 60 a second. Sun shadows everywhere */
@@ -641,6 +641,7 @@ export class World {
   pool(make, n) { return Array.from({ length: n }, () => { const o = make(); o.visible = false; this.scene.add(o); return o; }); }
   things() {
     this.nets = Array.from({ length: this.small ? 8 : 14 }, () => { const n = new D.Net(); this.scene.add(n.mesh); return n; }); this.pairs = this.pool(() => { const g = new T.Group(); for (const x of [-.32, .32]) { const b = D.bucket(.27); b.position.x = x; g.add(b); } return g; }, 24); const box = () => { const g = new T.Group(); g.add(D.chest(1.1, .5, .75, "#b98f55")); const o = new T.Group(), q = D.bed(.99, .64, .06, 480); q.position.y = .455; o.add(q, D.mesh(new D.Pile().box(1.04, .02, .69, "#1d1920", 0, .43, 0), 0, false)); g.add(o); return g; };
+    this.board = this.put(D.salesBoard(), ...PLACE.board); this.solid.push([...PLACE.board, 0, 1.35, .16, 7]);
     this.pile = this.pool(box, 24); this.solid.push([PLACE.load[0] + 3.28, PLACE.load[1] - 4.32, 0, 2.43, .86, 1.2, "crates"]); this.crates12 = this.pool(D.twelve, 10); const can = () => D.mesh(new D.Pile().cyl(.32, .32, .85, 10, "#cfd3d2", 0, .42, 0).cyl(.12, .3, .18, 8, "#aab2b2", 0, .94, 0).box(.34, .3, .04, "#e2c35a", 0, .45, .31), .03); this.yard = {}; for (const k of ["miller", "coop", "own"]) this.yard[k] = { box: this.pool(box, 14), can: this.pool(can, 12) };
     this.kids = [0, 1, 2, 3, 4].map(i => { const o = M.person("kid" + i, .62); o.visible = false; this.scene.add(o); return o; }); this.seekers = new Map(); this.ring = new T.Mesh(new T.RingGeometry(1.15, 1.35, 32), new T.MeshBasicMaterial({ color: 0xfff3c4, side: T.DoubleSide, depthTest: false, transparent: true })); this.ring.rotation.x = -Math.PI / 2; this.ring.visible = false; this.ring.renderOrder = 9; this.scene.add(this.ring);
   }
@@ -648,9 +649,10 @@ export class World {
   /* crates and cans outside are as solid as walls, as far as they reach */
   inYard(k, a, b) { const y = this.yard[k], [x, z, cx, cz] = this.yardAt(k), set = (o, x, z, n, w, dx, dz, hw, hd) => { const c = Math.min(n, w) - 1, r = n > w ? 1 : 0; o[0] = x + c * dx / 2; o[1] = z + r * dz / 2; o[3] = n ? hw + c * dx / 2 : -9; o[4] = hd + r * dz / 2; }; if (!y.solid) { y.solid = [0, 1].map(() => [0, 0, 0, -9, 0, 1, "crates"]); this.solid.push(...y.solid); } set(y.solid[0], x, z, Math.min(a, 14), 4, 1.25, .95, .55, .38); set(y.solid[1], cx, cz, Math.min(b, 12), 6, .72, .8, .32, .32); }
   heaps() {
+    this.board.visible = !(this.sim.s.story && this.sim.s.story.on); if (this.sales) this.board.userData.set(this.sales());
     const s = this.sim.s, lay = (l, n, x, z, w, dx, dz, dy, m = 0) => l.forEach((o, i) => { o.visible = i < Math.max(n, m); /* a crate with another one on it has no olives above its rim */ if (o.children[1]) o.children[1].visible = i < n && i + w * 2 >= Math.max(n, m); if (o.visible) { const c = i % w, r = Math.floor(i / w) % 2, y = Math.floor(i / (w * 2)); o.position.set(x + c * dx, height(x, z) + y * dy, z + r * dz); } }); lay(this.pile, Math.ceil(s.pile / 20), PLACE.load[0] + 1.4, PLACE.load[1] - 4.8, 4, 1.25, .95, .5, 8);
     for (const k in this.yard) { const m = s.press[k], [x, z, cx, cz] = this.yardAt(k), R = this.rooms[k === "miller" ? "mill" : k], [kg, oil] = R.stock(m.kg, m.oil); R.st.visible = Math.hypot(R.x - this.cam.position.x, R.z - this.cam.position.z) < 50; lay(this.yard[k].box, Math.ceil(kg / 20), x, z, 4, 1.25, .95, .5); this.inYard(k, Math.ceil(kg / 20), Math.ceil(oil / 6)); lay(this.yard[k].can, Math.ceil(oil / 6), cx, cz, 6, .72, .8, 0); }
-    /* the bottles you brought to the shops */ for (const k of ["super", "city"]) { const R = this.rooms[k]; R.stock(0, s.sent[k]); R.st.visible = Math.hypot(R.x - this.cam.position.x, R.z - this.cam.position.z) < 50; }
+    /* the bottles you brought to the shops */ for (const k of ["super", "city"]) { const R = this.rooms[k]; R.stock(0, s.shelf[k].stock); R.st.visible = Math.hypot(R.x - this.cam.position.x, R.z - this.cam.position.z) < 50; }
     this.crates12.forEach((o, i) => { const b = s.boxes[i]; o.visible = !!b; if (b) { o.position.set(b.x, this.lie(b.x, b.z), b.z); o.userData.set(b.ob); } });
     this.pairs.forEach((o, i) => { const b = s.buckets[i]; o.visible = !!b; if (b) { o.position.set(b.x, height(b.x, b.z), b.z); this.load(o, b.kg / 20); o.children[1].visible = b.kg > 10.2; } }); this.stalls.forEach((o, i) => { o.visible = i < s.market.stalls; const n = Math.max(0, Math.min(45, s.market.stock - i * 45)); if (o.userData.bottles && o.userData.bottles.set) o.userData.bottles.set(n, 45); }); this.scrub.forEach((m, k) => m.visible = !s.terr.includes(k)); this.broom(); this.own.visible = !!s.ownPress; this.site.visible = !s.ownPress;
     /* update seasonal ground, grass & wildflower visuals automatically when the season turns */

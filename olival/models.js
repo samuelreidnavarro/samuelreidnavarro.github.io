@@ -1,9 +1,9 @@
 /* Olival: every model, built from simple shapes with a colour on each. What it is made of (plaster, tiles, wood, stone, leaves) comes from real.js. */
-import * as T from "./three.full.js?v=201";
-import { hull as shell, tyre, chrome } from "./cars.js?v=201";
-import { TX, ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=201";
+import * as T from "./three.full.js?v=202";
+import { hull as shell, tyre, chrome } from "./cars.js?v=202";
+import { TX, ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=202";
 import { PR, PH, zincMat, pailShape, heapShape, bedShape } from "./harvest/tools.js?h=52"; import { oliveMat } from "./harvest/mats.js?h=52";
-import { h2, height, bend, TER, wallTop } from "./map.js?v=201";
+import { h2, height, bend, TER, wallTop } from "./map.js?v=202";
 
 /* ---- a surface for everything. The graphics card finds out from the place on the object, its colour and its slope what it is made of, and lays the pictures of real.js over it.
    kind 0: things (plaster, tiles, wood, metal, leaves), 1: the ground, 2: rock, 3: clothes and skin, 4: roads (asphalt of the yards), 5: bark, 6: the valley road and the farm track, 7: slabs of schist, 8: painted metal ---- */
@@ -808,6 +808,13 @@ export function stall(g) {
   const slots = []; for (let row = 0; row < 3; row++) for (let col = 0; col < 15; col++) slots.push([-1.54 + col * .22, 1.15, .12 + row * .26, .82]);
   const bRack = bottleRack(slots, []); g.add(bRack.g); g.userData.bottles = bRack; return g; }
 export function market() { const t = new Town(), a = t.a; a.box(12, 4.4, 7, "#efeae0", 0, 1.2, 0).box(12.4, .5, 7.4, "#c9382b", 0, 3.6, 0).box(5, 2.2, .1, "#2d3e4a", 1, 1.1, 3.53).box(6, .14, 1.8, "#c9382b", 1, 2.6, 4.3); for (let i = 0; i < 4; i++) t.win(-.6 + i * 1.1, 1.15, 3.56, .9, 1.7); a.at(0, 0, 0).box(.14, 7, .14, "#7c8a90", -7, 3.5, 4).box(.14, 7, .14, "#7c8a90", -5.2, 3.5, 4); return t.meshes(); }
+/* the sales board by the crates: slate in a wooden frame, written with chalk. set(rows) writes it again, only when something changed */
+export function salesBoard() {
+  const p = new Pile(), W = 2.5, H = 1.5, y = 1.55; for (const x of [-1, 1]) p.box(.11, 2.45, .11, "#7a5a38", x * (W / 2 + .05), 1.22, 0); p.box(W + .3, .1, .13, "#8a6842", 0, y + H / 2 + .05, 0).box(W + .1, .1, .13, "#8a6842", 0, y - H / 2 - .05, 0).box(W, H, .04, "#2c3431", 0, y, -.02).box(W + .4, .05, .2, "#8a6842", 0, 2.5, 0);
+  const g = new T.Group(), c = document.createElement("canvas"); c.width = 1000; c.height = 600; const x = c.getContext("2d"), t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; const m = new T.Mesh(new T.PlaneGeometry(W, H), new T.MeshStandardMaterial({ map: t, roughness: .95 })); m.position.set(0, y, .012); m.receiveShadow = true; g.add(mesh(p), m); let was = "";
+  g.userData.set = rows => { const k = JSON.stringify(rows); if (k === was) return; was = k; x.fillStyle = "#2c3431"; x.fillRect(0, 0, 1000, 600); x.textBaseline = "middle"; const at = [40, 520, 730, 960], put = (r, y, f, col) => { x.fillStyle = col; x.font = f; r.forEach((q, i) => { x.textAlign = i ? "right" : "left"; x.fillText(q, at[i], y); }); }; put(["Azeite", "shelf", "wanted", "price"], 62, "italic 40px Georgia, serif", "#d9c98f"); x.strokeStyle = "#cfd2c6"; x.lineWidth = 3; x.beginPath(); x.moveTo(36, 104); x.lineTo(964, 101); x.stroke(); rows.forEach((r, i) => put(r, 168 + i * 118, `700 ${r[0].length > 9 ? 56 : 62}px Georgia, serif`, "#f1efe4")); t.needsUpdate = true; };
+  return g;
+}
 export function sign(txt, w, h, bg, fg) { const c = document.createElement("canvas"); c.width = 512; c.height = Math.round(512 * h / w); const x = c.getContext("2d"); x.fillStyle = bg; x.fillRect(0, 0, c.width, c.height); x.fillStyle = fg; x.textAlign = "center"; x.textBaseline = "middle"; let s = c.height * .62; x.font = `700 ${s}px Georgia, serif`; const m = x.measureText(txt).width; if (m > 460) { s *= 460 / m; x.font = `700 ${s}px Georgia, serif`; } x.fillText(txt, 256, c.height * .53); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: t })); }
 export function boat() {
   const p = new Pile(), n = 8; for (let i = 0; i < n; i++) { const a = -3.4 + i * 6.8 / n, b = a + 6.8 / n, w = u => .95 * Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs(u) / 3.8, 2.4))), k = u => .1 + Math.pow(Math.abs(u) / 3.4, 3) * .9; for (const s of [-1, 1]) p.tri([[a, k(a) - .5, s * w(a) * .5], [b, k(b) - .5, s * w(b) * .5], [b, k(b) + .4, s * w(b)]], "#6b4a2c").tri([[a, k(a) - .5, s * w(a) * .5], [b, k(b) + .4, s * w(b)], [a, k(a) + .4, s * w(a)]], "#7a5634"); p.tri([[a, .25, -w(a)], [b, .25, -w(b)], [b, .25, w(b)]], "#a5753f").tri([[a, .25, -w(a)], [b, .25, w(b)], [a, .25, w(a)]], "#a5753f"); } p.cyl(.07, .09, 4.6, 6, "#8a6a42", .3, 2.4, 0).box(.05, 2.4, 2.6, "#f3ead6", .42, 3.1, 0).box(.1, .1, 2.9, "#8a6a42", .36, 4.35, 0); for (let i = 0; i < 4; i++) p.cyl(.28, .28, .8, 8, "#a5753f", -1.9 + i * .62, .55, 0, Math.PI / 2);

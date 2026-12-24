@@ -7,6 +7,7 @@ Several AIs work on this game, one at a time. Before editing: `git pull`, then `
 - `models.js` things, materials (`textured()` = surfaces). `people.js` bodies and poses: one function per movement, each returns a pose array. `bigtree.js` the detailed tree.
 - `world.js` scene, drawing of people, trees, giestas. `rooms.js` interiors. `chart.js` maps.
 - `walk.js` the player: moving, driving, actions, sleeping, hoeing. `npc.js` shop talk. `tap.js` point and click. `games.js` the market game. `lagar.js` the oil press and working it. `main.js` panels and missions.
+- `sales.js` the page about selling (board, phone, notebook).
 - `../oliveiro/sound.js` all sounds, made in code, shared with the clicker Oliveiro.
 - `three.full.js` only passes on `harvest/three.js?v=3`, so the valley and the harvest share one three.js. Keep it at `?v=3` everywhere; a second copy breaks sharing of materials. `three.min.js` is no longer used.
 
@@ -182,3 +183,11 @@ On localhost `?land=N` opens valley N; with `#still` and no number it is the fir
 - Where you see it: first page of the notebook and phone (`line()` in `report.js`), Tia Albertina in front of your house (`counsel()` in `npc.js`, room `advice`), and in the dark after sleeping (`morning()` in `main.js`). Money that comes and goes stands beside the purse for two seconds (`purse()`), nothing new stays on the picture.
 - `S.pay(k, x, what)`: give things you buy a name, the Money page lists them. `S.own(k, x)` counts what you did with your own hands.
 - Since v164 `olival/carry.js` also shows the yoke (3 or 4 buckets, hands on the ropes) and the crate of twelve bottles (`crate()`) through your own eyes. The buttons at the bottom of the farm (`ui()` in walk.js) are kept as the same elements while their text changes, stay pale while `me.busy`, and wait .4 s before they go.
+
+## Selling (Samuel, 24 December 2026: "please COMPLETELY revamp the selling mechanics", "more fun and clear")
+- One rule for every place (`OUT`: stall, supermarket, city): bottles stand on a shelf (`shelf()`), customers want so many a day (`demand()`), you set the price (`setPrice()`) and the share of the oil (`setShare()`), and you can open and close it (`setOpen()`). The only difference: the stall needs somebody of yours behind it, the shops only a driver. A dearer bottle means fewer customers; `usual()` is the price people find normal, haggling raises it. Some days are busy or quiet (`busy()`).
+- The money comes when a bottle leaves the shelf (`sale()`), not when it is delivered. The stall sells to the people you see, the shops in `trade()`.
+- Drivers: `lack()` is what a place still needs for a day of customers. `outlet()` sends the next trip to the place that is behind on its share, sooner the emptier its shelf; a place with enough is left out. What is left on board goes on to the next place. "Bring some now" is `s.rush`: the next trip goes there without waiting for a full load.
+- Reserve: `s.keep` bottles stay at the presses for special orders (`free4()` is what the shops may have), `set.keep` per cent of all new oil goes there. A driver takes an order when you said so (`sendOrder()`: board, phone, talking to a driver or to the customer) or always (`set.always`). `orderNews()` tells what became of it.
+- `sales.js` draws the page for the board by the crates (`PLACE.board`, `D.salesBoard()`) and the phone, both can change everything; the notebook only shows it. `s.sales` marks saves that know all this, older ones are turned over in `load()`. `s.room` is no longer used.
+- Tests: `economy/cons.mjs` (no bottle gets lost, shares, closing, rush), `economy/mig.mjs` (old farms), `economy/long.mjs`, `sale.mjs w h tag` (every button, pictures).

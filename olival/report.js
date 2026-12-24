@@ -1,9 +1,9 @@
 /* Olival: the overview of the farm, the first page of the notebook and of the smartphone: what you sell, what the people cost, and where everybody is.
    It only shows. Nothing here changes what somebody does. */
-import { JOBS, FOLK, LINE } from "./sim.js?v=201";
-import { PLACE, VIL, inCity } from "./map.js?v=201";
-import { NAMES } from "./chart.js?v=201";
-import { flow, waiting, why, advice } from "./advice.js?v=201";
+import { PLACE, VIL, inCity } from "./map.js?v=202";
+import { NAMES } from "./chart.js?v=202";
+import { flow, waiting, why, advice } from "./advice.js?v=202";
+import { JOBS, FOLK, LINE, OUT } from "./sim.js?v=202";
 
 const NEAR = { ...NAMES, house: "Your house", load: "The crates", stable: "The stable", shed: "The shed", own: "Your press", family: "The village", blue: "The village", school: "The village", manor: "The village" };
 const SOLD = { market: "The square", super: "Supermarket", city: "City", orders: "Special orders" };
@@ -28,7 +28,7 @@ export function report({ S, W, face, doing, esc, eur }) {
     const by = LINE.concat(Object.keys(JOBS).filter(j => JOBS[j].kid)).map(j => [j, l.filter(w => w.job === j)]).filter(q => q[1].length);
     let h = (s.story && s.story.on ? "" : line()) + `<div class="seg">${[["0", "Today"], ["1", "Yesterday"], ["6", "Average day"]].map(q => `<button data-a="book:${q[0]}" class="${day === q[0] ? "on" : ""}" ${young && q[0] !== "0" ? "disabled" : ""}>${q[1]}</button>`).join("")}</div>`;
     h += `<div class="tiles">${tile("bottles sold" + per, Math.round(sold))}${tile("earned with oil" + per, eur(made, 0))}${tile("for wages" + (n ? per : " tonight"), eur(wages, 0))}${tile("oil less wages", eur(made - wages, 0), made < wages ? "bad" : "")}</div>`;
-    h += `<h3>Sales</h3>` + (Object.keys(SOLD).filter(k => o.in[k]).map(k => ln(SOLD[k], eur(o.in[k] / d))).join("") || `<p class="none">Nothing sold ${n ? "" : "yet "}${n ? "that day" : "today"}.</p>`) + ln("Ready to sell", `${Math.floor(s.market.stock + .01)} bottles`, "on your stall") + ln("Ready to fetch", `${Math.floor(oil + .01)} bottles`, "at the press") + ln("In the crates", `${Math.round(s.pile)} kg`, "olives for the press");
+    h += `<h3>Sales</h3>` + (Object.keys(SOLD).filter(k => o.in[k]).map(k => ln(SOLD[k], eur(o.in[k] / d))).join("") || `<p class="none">Nothing sold ${n ? "" : "yet "}${n ? "that day" : "today"}.</p>`) + OUT.filter(k => S.isOpen(k)).map(k => ln({ market: "On your stall", super: "In the supermarket", city: "In the city" }[k], `${Math.floor(S.shelf(k).stock + .01)} bottles`, `${Math.round(S.demand(k))} wanted a day`)).join("") + ln("Ready to fetch", `${Math.floor(oil + .01)} bottles`, "at the press") + ln("In the crates", `${Math.round(s.pile)} kg`, "olives for the press");
     h += `<h3>What people cost<b>${eur(pay)} a day</b></h3>` + by.map(([j, q]) => ln(JOBS[j].name, eur(q.reduce((a, w) => a + S.wage(w), 0)), `${q.length} ${q.length === 1 ? "person" : "people"} now`)).join("");
     if (sold >= 1 && wages) h += `<p class="q">Wages are ${eur(wages / sold)} of every bottle ${n ? "you sold" : "sold so far"}.</p>`;
     h += `<h3>Where everybody is<b>${l.length}</b></h3><p class="q">Tap somebody to see them on the map.</p>` + l.map(w => `<button class="pr" data-a="find:person:${w.id}"><img src="${face(w)}" alt=""><span><b>${esc(w.name)}</b><small class="at" data-at="${w.id}"></small><small data-now="${w.id}"></small></span><em>${S.wage(w) ? eur(S.wage(w)) : "free"}<small>${w.kid ? "your child" : FOLK[w.kind].name.toLowerCase()}</small></em></button>`).join("");

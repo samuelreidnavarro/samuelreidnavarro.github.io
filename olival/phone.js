@@ -1,9 +1,9 @@
 /* Olival: the smartphone. With it you call people, share out the work and see your vehicles from wherever you are.
    Calling somebody opens the same talk as standing in front of them (walk.js), so every button lies in its usual place. */
-import { JOBS, LINE, RIDE } from "./sim.js?v=201";
-import { by } from "./input.js?v=201";
+import { JOBS, LINE, RIDE } from "./sim.js?v=202";
+import { by } from "./input.js?v=202";
 
-const TABS = { all: "Farm", crew: "People", jobs: "Jobs", farm: "Vehicles" };
+const TABS = { all: "Farm", crew: "People", jobs: "Jobs", sales: "Sales", farm: "Vehicles" };
 export function phone(c) {
   const { S, $, play, face, ridePic, doing, riding, esc, call, hhmm, blocked } = c, el = $("phone"), btn = $("pb"), badge = btn.querySelector("b");
   let open = false, tab = "crew", job = "pick", second = 0, shown = "", down = false;
@@ -11,6 +11,7 @@ export function phone(c) {
   const dots = (w, j) => { const n = Math.round(w.skill[JOBS[j].skill]); return `<i class="dots">${"●".repeat(n)}${"○".repeat(5 - n)}</i>`; };
   const does = w => w.auto ? `Auto<small>now ${JOBS[w.job].name.toLowerCase()}</small>` : `${JOBS[S.first(w)].name}${w.also ? `<small>then ${JOBS[w.also].name.toLowerCase()}</small>` : ""}`;
   const PAGE = {
+    sales: () => c.shops.page("data-p"),
     all: () => c.view.overview(c.day()),
     crew() {
       const l = crew(), n = l.filter(waits).length, idle = l.filter(w => waits(w) && !w.auto && w.st !== "nap").length;
@@ -49,18 +50,18 @@ export function phone(c) {
     if (on && (!S.s.phone || blocked())) return; if (on === open) return; open = on; down = false; shown = ""; el.hidden = !on; document.body.classList.toggle("phoning", on); if (on) { c.opened(); draw(true); }
   }
   const DO = {
-    off: () => show(false), tab: k => { tab = k; draw(true); }, job: j => { job = j; if (j === "auto") second = 0; draw(); }, kind: k => { second = +k; draw(); },
+    sale: (k, o) => { play(c.shops.act(k, o) ? "up" : "no"); draw(); }, off: () => show(false), tab: k => { tab = k; draw(true); }, job: j => { job = j; if (j === "auto") second = 0; draw(); }, kind: k => { second = +k; draw(); },
     call: id => { show(false); play("ring"); call(+id); },
     give: id => { const w = S.s.workers.find(w => w.id === +id); if (!w) return; if (job === "auto") S.setJob(w.id, w.auto ? w.job : "auto"); else if (second) S.setAlso(w.id, w.also === job ? "" : job); else if (w.auto || S.first(w) !== job) S.setJob(w.id, job); else return; play("up"); draw(); },
     find: () => { for (const w of crew()) if (waits(w) && w.st !== "nap") S.setAuto(w.id); play("up"); draw(); },
     keep: id => { const r = S.s.rides.find(r => r.id === +id); if (r && r.by <= 0 && r.by !== -7) { r.lock = 1; r.mine = 1; play("up"); draw(); } },
     share: id => { const r = S.s.rides.find(r => r.id === +id); if (r && r.by <= 0 && S.shareRide(r)) { play("up"); draw(); } }
   };
-  el.addEventListener("click", e => { down = false; const b = e.target.closest("[data-p]"); if (!b || b.disabled) return; const [k, a] = b.dataset.p.split(":"); DO[k](a); });
+  el.addEventListener("click", e => { down = false; const b = e.target.closest("[data-p]"); if (!b || b.disabled) return; const [k, a, o] = b.dataset.p.split(":"); DO[k](a, o); });
   el.addEventListener("pointerdown", () => { down = true; }); for (const n of ["pointerup", "pointercancel"]) addEventListener(n, () => { setTimeout(() => { down = false; }, 60); });
   btn.onclick = () => { show(!open); btn.blur(); };
   return {
-    get open() { return open; }, show, call: id => { if (S.s.phone && !blocked()) DO.call(id); },
+    get open() { return open; }, show, page: k => { tab = k; }, call: id => { if (S.s.phone && !blocked()) DO.call(id); },
     /* a few times a second: the button with the number of people who stand around, and the page that is open */
     step() { const n = S.s.phone ? crew().filter(waits).length : 0, t = n ? String(n) : ""; btn.hidden = !S.s.phone; if (badge.textContent !== t) { badge.textContent = t; badge.hidden = !n; btn.setAttribute("aria-label", n ? `Phone, ${n} with nothing to do` : "Phone"); } draw(); }
   };

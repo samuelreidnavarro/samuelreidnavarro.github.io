@@ -1,6 +1,6 @@
 /* Olival: the shape of the land, with no drawing in it. One unit is about a metre and a half.
    x runs east, z runs south (towards the river and the viewer), heights go up. The simulation and the pictures both use this file. */
-import { plan, flow, slotNow, holdOf } from "./land.js?v=201";
+import { plan, flow, slotNow, holdOf } from "./land.js?v=202";
 export const X0 = -245, X1 = 430, Z0 = -195, Z1 = 185;
 
 export function h2(i, j) { const n = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return n - Math.floor(n); }
@@ -147,6 +147,7 @@ export const TOP = [VIL[0] + 74, VIL[1] - 6, 48, HIGH];
 export const FLAT = [[...inY(8, -11), 29, 38.0], by("mill", 48, 36, 15, 6.0), by("coop", 88, 3, 18, 7.3, 2.0), by("super", 136, 1, 19, 7.5), by("city", 210, 9, 25, 6.8), by("mill", 57, 17, 12.5, 6.5, 1.65)];
 /* every place you use stands on the north side of its road with its door to the south, onto the road, so that it looks at you in the view from above, where north is always up (Samuel, 2026-12-23) */
 export const PLACE = {
+  board: inY(-4.6, -5.4),
   load: inY(-14, -1), house: inY(6, -13), stable: inY(21, -8), shed: inY(-7, -17), own: inY(25, -19),
   mill: by("mill", 57, 15.5), coop: by("coop", 88, 3), super: by("super", 138, 1), city: by("city", 208, 4),
   blue: inV(88, -15), school: inV(103, -15), shop: inV(62, -1.5), family: inV(110, -2), manor: inV(86, -33),

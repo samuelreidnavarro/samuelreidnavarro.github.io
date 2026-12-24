@@ -1,20 +1,20 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.full.js?v=201";
-import * as M from "./people.js?v=201";
-import * as D from "./models.js?v=201";
-import { hold as holdReins } from "./donkey.js?v=201";
-import { keepers } from "./npc.js?v=201";
-import { tapper } from "./tap.js?v=201";
-import { by, both, kb, legend } from "./input.js?v=201";
-import { pad as GP } from "./pad.js?v=201";
-import { hints } from "./hints.js?v=201";
-import { menus } from "./menu.js?v=201";
-import { carried } from "./carry.js?v=201";
+import * as T from "./three.full.js?v=202";
+import * as M from "./people.js?v=202";
+import * as D from "./models.js?v=202";
+import { hold as holdReins } from "./donkey.js?v=202";
+import { keepers } from "./npc.js?v=202";
+import { tapper } from "./tap.js?v=202";
+import { by, both, kb, legend } from "./input.js?v=202";
+import { pad as GP } from "./pad.js?v=202";
+import { hints } from "./hints.js?v=202";
+import { menus } from "./menu.js?v=202";
+import { carried } from "./carry.js?v=202";
 import { pair } from "./harvest/fingers.js?h=52";
-import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=201";
-import { WEB } from "./folk.js?v=201";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, wallAt, wallFoot, along, broad, BROAD } from "./map.js?v=201";
+import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=202";
+import { WEB } from "./folk.js?v=202";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, wallAt, wallFoot, along, broad, BROAD } from "./map.js?v=202";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -334,13 +334,14 @@ export function walker(c) {
     }
     /* the table for your oil in the shops: put the bottles down there, no need to ask */
     if (s.sent[me.room] !== undefined && W.rooms[me.room].spots && !l) {
-      const R = W.rooms[me.room], o = R.world(...R.spots.oil), r = b || waiting(R.doorAt).filter(r => S.bottles(r) >= 1).sort((a, b) => S.bottles(b) - S.bottles(a))[0], n = r ? Math.floor(Math.min(S.bottles(r), s.room[me.room])) : 0;
-      if (n >= 1) add(o[0], o[1], 2.6, -1.4, { k: "shopin", id: me.room, from: r, txt: `${b ? "Put" : "Bring in"} ${n} bottle${n > 1 ? "s" : ""}${b ? " on the table" : " from " + the(r)}, ${eur(S.bulk(me.room, r.q))} each` });
+      const R = W.rooms[me.room], o = R.world(...R.spots.oil), r = b || waiting(R.doorAt).filter(r => S.bottles(r) >= 1).sort((a, b) => S.bottles(b) - S.bottles(a))[0], n = r ? Math.floor(Math.min(S.bottles(r), S.room(me.room))) : 0;
+      if (n >= 1) add(o[0], o[1], 2.6, -1.4, { k: "shopin", id: me.room, from: r, txt: `${b ? "Put" : "Bring in"} ${n} bottle${n > 1 ? "s" : ""}${b ? " on the shelf" : " from " + the(r)}` });
     }
     if (b && !me.room) { /* with bottles in your hands: where they can go */
       for (const r of s.rides) { const o = W.rides.get(r.id); if (o && r.by <= 0 && S.roomB(r) >= 1) add(o.position.x, o.position.z, { tractor: 5.4, truck: 5.2 }[r.kind] || 4.2, -.6, { k: "cratein", id: r.id, txt: `Load the bottles onto ${the(r)}` }); }
       if (S.room("market") >= 1) for (let i = 0; i < s.market.stalls; i++) add(PLACE.market[0] - 6.5 + i * 4.4, PLACE.market[1] - .3, 3.4, -.8, { k: "cratestall", txt: "Put the bottles on your stall" });
     } else if (!l) for (const q of s.boxes) if (Math.abs(floor(q.x, q.z) - me.y) < 1.5) add(q.x, q.z, 2.3, -.5, { k: "cratebox", id: q.id, txt: `Take the ${Math.round(q.ob)} bottles` });
+    if (!me.room && !(s.story && s.story.on)) add(PLACE.board[0], PLACE.board[1] + .4, 3, -.4, { k: "board", txt: "Sales board" });
     if (!me.room && !b) {
       if (l) add(CRATES[0], CRATES[1], 4.2, -1.5, { k: "crates", txt: "Empty into the crates" }); else if (s.pile > 1) add(CRATES[0], CRATES[1], 3.4, 1.2, { k: "scoop", txt: "Fill a bucket from the crates" }, two); /* never the first button: it would lie under the finger that has just emptied one */ if (count() < 4) for (const b of s.buckets) add(b.x, b.z, 2.5, -.4, { k: "bucket", txt: beside() > 1 ? "Take the buckets" : l ? "Take another bucket" : `Take a bucket, ${Math.round(Math.min(10, b.kg))} kg` });
       for (const r of s.rides) { const o = W.rides.get(r.id); if (!o || r.by > 0) continue; const p = r.cart ? { x: o.position.x - Math.sin(o.rotation.y) * 1.7, z: o.position.z - Math.cos(o.rotation.y) * 1.7 } : o.position, R = r.cart ? 4.4 : { tractor: 5.4, pickup: 4.2, van: 4.1, jeep: 4.2, truck: 5.2 }[r.kind] || 3.6; if (l && S.kgFree(r) > 1) add(p.x, p.z, R, -1, { k: "fill", id: r.id, txt: r.cart ? "Tip into the cart" : r.kind === "donkey" ? `Fill ${r.name}'s baskets` : `Tip into ${the(r)}` }); else if (!l) add(p.x, p.z, R, .4, { k: "ride", id: r.id, txt: r.cart ? "Drive the cart" : `${r.kind === "donkey" ? "Ride" : "Drive"} ${the(r)}` }); add(p.x, p.z, R, 0, { k: "ridemenu", id: r.id, txt: "Load and unload" }, two); { const kg = Math.min(s.pile, S.kgFree(r)); if (!l && kg >= 5 && Math.hypot(p.x - CRATES[0], p.z - CRATES[1]) < 14) add(p.x, p.z, R, -.6, { k: "loadup", id: r.id, txt: `Load ${Math.round(kg)} kg of olives` }, two); } const door = !l && (r.load > .5 ? byDoor(p.x, p.z, 26) : ""); if (door) add(p.x, p.z, R, -1, { k: "bringin", id: r.id, press: door, txt: `Bring in ${Math.round(r.load)} kg of olives` }, two); /* also at the door itself, where the arrow leads */ if (door) { const q = W.rooms[door].doorAt; add(q[0], q[1], 2.4, -1, { k: "bringin", id: r.id, press: door, txt: `Bring in ${Math.round(r.load)} kg of olives` }); } }
@@ -362,13 +363,14 @@ export function walker(c) {
     
     if (n.k === "person") { const w = s.workers.find(w => w.id === n.id); if (!w) return; if (w.st === "nap") { S.wake(w.id); S.feel(w, -.03); play("knock"); return open(w, "worker", "What? Where? I was only looking for a net."); } return open(w, "worker"); }
     if (n.k === "seek") { const q = s.seek.find(q => q.id === n.id); return q && open(q, "seek"); } if (n.k === "folk") { const f = s.folk.find(f => f.id === n.id); return f && open(f, "folk"); } if (n.k === "kid") { const k = s.kids.find(k => k.id === n.id); return k && open(k, "kid"); }
+    if (n.k === "board") { s.mine.board = 1; play("up"); return ACT.tab("sales"); }
     if (n.k === "npc") { const h = W.npc.find(h => h.id === n.id) || (n.id === "pc" ? { id: "pc", room: "pc", name: "Farm stays worldwide", x: n.x, z: W.rooms.cafe.world(-4, -3.1)[1] } : { id: "own", room: "own", name: "Your own press", x: n.x, z: n.z }); if (n.id === "pc" && !S.surf()) return say("You need two euros for the computer."); return open(h, "npc", h.hello ? h.hello() : K.hello(h.room)); }
     if (n.k === "sleep") { c.rest((S.hour > 7 ? 31 : 7) - S.hour); return; } if (n.k === "table") { if (s.ate === S.day) return say("You have already eaten today."); s.ate = S.day; S.refresh(); play("sell"); return say(pick(["Bread, soup and your own oil. You have more stamina today, and everybody at the table is happier."])), s.workers.forEach(w => { if (w.kind === "family") S.feel(w, .08); }); } if (n.k === "mirror") { me.a = angle(me.yaw + .15); return open({ id: "mirror", name: "The mirror", x: me.x, z: me.z }, "mirror", `${by.pad ? "Choose" : by.touch ? "Tap" : "Click"} what you want to change.`); } if (n.k === "chest") return ACT.tab("money"); if (n.k === "home") return late() ? c.rest((S.hour > 7 ? 31 : 7) - S.hour, 1) : open({ id: "home", name: "Your house", x: PLACE.house[0], z: PLACE.house[1] - 1 }, "home", "Your bed is where it always was."); if (n.k === "ridemenu") { const r = s.rides.find(r => r.id === n.id), o = r && W.rides.get(r.id); return o && open({ id: "ride" + r.id, r, name: r.name, x: o.position.x, z: o.position.z }, "ride", K.rideText(r)); }
     if (n.k === "crate") return crate(s.press[n.id]); if (n.k === "crateback") return lift(() => S.crateBack(n.id), "clink"); if (n.k === "pressit") return play_("press", n.id);
     if (n.k === "cratebox") return lift(() => { const q = s.boxes.find(q => q.id === n.id); if (!q) return; s.boxes = s.boxes.filter(o => o !== q); s.box = { ob: q.ob, q: q.q }; }, "clink");
     if (n.k === "loadall") { const r = s.rides.find(r => r.id === n.id); return lift(() => { const x = S.fetchOil(n.press, r); say(`${Math.floor(x + .01)} bottles are on ${the(r)}.`); }, "clink"); }
     if (n.k === "cratein") { const r = s.rides.find(r => r.id === n.id); return lift(() => { const x = S.crateIn(r); r.mine = 1; say(`${Math.round(S.bottles(r))} of ${RIDE[r.kind].oil} bottles are on ${the(r)}.`); if (!x) play("no"); }, "clink"); }
-    if (n.k === "shopin") return lift(() => { const e = S.sellTo(n.id, n.from); S.crateGone(); s.mine[n.id] = 1; if (e > 0) { play("sell"); say(`Sold for ${eur(e)}.`); } }, "clink");
+    if (n.k === "shopin") return lift(() => { const x = S.toShop(n.id, n.from); S.crateGone(); W.beat = 0; if (x > 0) say(`${Math.floor(x + .01)} on the shelf at ${eur(S.price(n.id))} each. The money comes when they are sold.`); }, "clink");
     if (n.k === "tostall") return lift(() => { const r = s.rides.find(r => r.id === n.id), x = r ? S.toStall(r) : 0; if (x) say(`${Math.round(x)} bottles stand on your stall.`); }, "clink");
     if (n.k === "cratestall") return lift(() => { const x = S.toStall(box()); S.crateGone(); say(`${Math.round(x)} bottles more on your stall.`); }, "clink");
     if (n.k === "bringin") { const r = s.rides.find(r => r.id === n.id); return r && shift(r, { press: PRESS[n.press], door: W.rooms[n.press].doorAt }); }
@@ -431,6 +433,7 @@ export function walker(c) {
         ...(!talk.call && w.job === "press" && ["work", "tocar", "tohop"].includes(w.st) ? K.helper(talk) : []),
         ...(rd ? [[`I will take ${the(rd)} from here.`, () => { bye(); mount(rd); }]] : []),
         ...(!talk.call && w.job === "sell" && w.st === "work" ? [["Let me stand here for a while.", () => { bye(); if (S.s.market.stock < 1) say("There is no oil on the stall."); else play_("market", w.stall || 0); }]] : []),
+        ...(S.s.order && !S.s.order.done && !S.s.order.send && (S.first(w) === "drive" || w.also === "drive") ? [[`Bring ${S.s.order.name} the ${Math.round(S.s.order.n)} bottles.`, () => { S.sendOrder(); say2(S.orderNews()[0] === "short" ? "As soon as there are enough at the press." : w.ride ? "I finish this trip, then I go." : "I am on my way."); }]] : []),
         ...(w.job === "pick" && w.any !== S.day ? [["Pick olives now, ripe or not.", () => { w.any = S.day; if (w.st === "idle") w.t = 0; const t = S.find(w); say2(t ? "If you say so. I am on my way." : S.hour > S.stop - .3 || S.hour < S.start ? "Now? The working day is over, boss. You can make it longer in the notebook." : "There is nothing on the trees, boss."); }]] : [])].map(o => [o[0], o[1], o[2], "x"])),
       ["Well done.", () => { const r = S.thank(w.id); say2(pick(r === "again" ? ENOUGH : THANKS)); play("award"); }, false, "c"],
       ["Work harder!", () => { const r = S.harder(w.id); say2(pick(r === "again" ? AGAIN : r === "angry" ? ANGRY : PUSHED)); play("knock"); }, false, "c"],
