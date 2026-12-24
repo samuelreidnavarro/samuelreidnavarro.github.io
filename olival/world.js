@@ -1,16 +1,16 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.full.js?v=192";
-import * as D from "./models.js?v=192";
-import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=192";
-import * as M from "./people.js?v=192";
-import { donkey, trot, hold as holdRope } from "./donkey.js?v=192";
-import { Birds, Yard } from "./animals.js?v=192"; import { Room, ROOMS } from "./rooms.js?v=192";
-import { lagarLight } from "./lagar.js?v=192";
-import { BigTree, N, U } from "./bigtree.js?v=192";
-import { LAMPS, HEADS, horizon } from "./real.js?v=192"; /* the light of the street lamps and the haze */
-import * as Q from "./props.js?v=192";
-import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=192";
-import { prepare, SKYV, SKYF, SKY, WIND, TX, LEAF, RINGS, inParts, leafDepth, lightsThrough } from "./real.js?v=192"; import { Grove, seedOf } from "./grove.js?v=192"; import { expo, U as HU, rockMat } from "./harvest/mats.js?h=47"; import { Crew } from "./harvest/crew.js?h=47"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=47"; import { stone as pebble, blade } from "./harvest/land.js?h=47"; import { rng } from "./harvest/util.js?h=47";
+import * as T from "./three.full.js?v=193";
+import * as D from "./models.js?v=193";
+import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=193";
+import * as M from "./people.js?v=193";
+import { donkey, trot, hold as holdRope } from "./donkey.js?v=193";
+import { Play } from "./kids.js?v=193"; import { Birds, Yard } from "./animals.js?v=193"; import { Room, ROOMS } from "./rooms.js?v=193";
+import { lagarLight } from "./lagar.js?v=193";
+import { BigTree, N, U } from "./bigtree.js?v=193";
+import { LAMPS, HEADS, horizon } from "./real.js?v=193"; /* the light of the street lamps and the haze */
+import * as Q from "./props.js?v=193";
+import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=193";
+import { prepare, SKYV, SKYF, SKY, WIND, TX, LEAF, RINGS, inParts, leafDepth, lightsThrough } from "./real.js?v=193"; import { Grove, seedOf } from "./grove.js?v=193"; import { expo, U as HU, rockMat } from "./harvest/mats.js?h=47"; import { Crew } from "./harvest/crew.js?h=47"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=47"; import { stone as pebble, blade } from "./harvest/land.js?h=47"; import { rng } from "./harvest/util.js?h=47";
 const groundAt = height, PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = 600; /* olives drawn on a full tree: far away, and within the render distance */
 /* There are no settings for the picture (Samuel, 2026-12-23): it has every pixel of the screen and should run at 60 a second. Sun shadows everywhere */
@@ -665,6 +665,12 @@ export class World {
     if (hr && hr.cert) hr.cert.visible = !!s.label;
   }
 
+  /* a free piece of the square for a game of ball, away from the road, the walls, the fountain and the stalls */
+  pitch() {
+    if (!this.clear) return null; const ok = (x, z) => { for (let q = 0; q < 16; q++) for (const r of [1.8, 3.6]) { const X = x + Math.cos(q * .3927) * r, Z = z + Math.sin(q * .3927) * r, [a, b] = this.clear(X, Z); if (Math.hypot(a - X, b - Z) > .01 || onRoad(X, Z).d < 4.4 || Math.abs(height(X, Z) - height(x, z)) > .7) return false; } return Math.hypot(x - PLACE.market[0], z - PLACE.market[1]) > 6; };
+    let c = null; for (let k = 0; k < 700 && !c; k++) { const x = VIL[0] + 76 + (h2(k, 881) * 2 - 1) * (8 + k * .05), z = VIL[1] - 9 + (h2(k, 882) * 2 - 1) * (6 + k * .03); if (ok(x, z)) c = [x, z]; } if (!c) return { l: [], c: [1e6, 1e6], p: { hide() {} } };
+    const l = (this.small ? [2, 3] : [2, 3, 8]).map((n, i) => { const o = M.person("kid" + n, [.66, .6, .71][i], true); o.visible = false; this.scene.add(o); return o; }); return { l, c, p: new Play(this.scene, c, height, (x, z) => this.clear(x, z)) };
+  }
   /* ---- people ---- */
   away(q) { const e = this.eye || this.look; return Math.hypot(e.x - q[0], e.z - q[1]) > 95; }
   /* somebody who has time: at a table with a glass, looking at a phone, at a computer. q comes from spot() or leisure() in sim.js */
@@ -745,7 +751,9 @@ export class World {
     /* whom you can meet, in the village and in the city */
     for (const c of s.seek) { const q = this.sim.spot(c); if (q && !this.away(q)) this.idle(this.someone(this.seekers, c.id, c.name, c.kind === "young" ? .97 : 1), c, q, E); }
     for (const c of this.npc) { const e = this.eye; if (e && Math.hypot(e.x - c.x, e.z - c.z) > 80) continue; const o = this.someone(this.hosts || (this.hosts = new Map()), c.id, c.name, 1), tk = this.sim.talking === c.id, d = (tk && c.look !== undefined ? c.look : c.a) - o.rotation.y; o.position.set(c.x, c.y === undefined ? height(c.x, c.z) : c.y, c.z); if (c.play) { c.play(o, dt, E); continue; } o.rotation.y += Math.atan2(Math.sin(d), Math.cos(d)) * E; M.pose(o, tk ? M.talk(o, t) : M.stand(t, o), E); }
-    this.kids.forEach((o, i) => { const k = s.kids[i]; o.visible = !!k && k.day >= KID.born && this.sim.hour > 8 && this.sim.hour < 20; if (!o.visible) return; const a = t * .55 + i * 2, x = PLACE.family[0] - 4 + Math.cos(a) * 2.4, z = PLACE.family[1] + 6 + Math.sin(a) * 1.8, z0 = .4 + .035 * this.sim.kidAge(k); o.scale.setScalar(z0); const kv = 1.15 / z0; if (run) o.userData.step += M.paces(kv) * dt; o.position.set(x, height(x, z), z); o.rotation.y = -a; k.x = x; k.z = z; M.pose(o, M.walk(o, kv), E); });
+    { const day = this.sim.hour > 8 && this.sim.hour < 20, out = []; this.kids.forEach((o, i) => { const k = s.kids[i]; o.visible = !!k && k.day >= KID.born && day; if (!o.visible) return; o.userData.seen = this.frame; o.scale.setScalar(.4 + .035 * this.sim.kidAge(k)); out.push(o); }); if (out.length || this.mine) { this.mine = this.mine || new Play(this.scene, [PLACE.family[0] - 4, PLACE.family[1] + 6], height, (x, z) => this.clear ? this.clear(x, z) : [x, z]); if (out.length) { this.mine.tick(run ? dt : 0, this.t, out, this.mate); out.forEach(o => { const k = s.kids[this.kids.indexOf(o)]; k.x = o.position.x; k.z = o.position.z; }); } else this.mine.hide(); }
+      /* three children of the village on the square, whenever you are near */
+      const G = this.game = this.game || this.pitch(); if (G) { const on = day && !this.shot?.lens && Math.hypot(G.c[0] - this.cam.position.x, G.c[1] - this.cam.position.z) < 95; for (const o of G.l) { o.visible = on; o.userData.seen = this.frame; } if (on) G.p.tick(run ? dt : 0, this.t, G.l, this.mate); else G.p.hide(); } }
     this.apart(dt);
     for (const m of [this.people, this.crowd, this.seekers, this.hosts || new Map()]) for (const [id, o] of m) if (o.userData.seen !== this.frame) { this.scene.remove(o); m.delete(id); }
   }
