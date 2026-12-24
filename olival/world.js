@@ -1,16 +1,16 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.full.js?v=188";
-import * as D from "./models.js?v=188";
-import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=188";
-import * as M from "./people.js?v=188";
-import { donkey, trot, hold as holdRope } from "./donkey.js?v=188";
-import { Birds, Yard } from "./animals.js?v=188"; import { Room, ROOMS } from "./rooms.js?v=188";
-import { lagarLight } from "./lagar.js?v=188";
-import { BigTree, N, U } from "./bigtree.js?v=188";
-import { LAMPS, HEADS, horizon } from "./real.js?v=188"; /* the light of the street lamps and the haze */
-import * as Q from "./props.js?v=188";
-import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=188";
-import { prepare, SKYV, SKYF, SKY, WIND, TX, LEAF, RINGS, inParts, leafDepth, lightsThrough } from "./real.js?v=188"; import { Grove, seedOf } from "./grove.js?v=188"; import { expo, U as HU, rockMat } from "./harvest/mats.js?h=45"; import { Crew } from "./harvest/crew.js?h=45"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=45"; import { stone as pebble, blade } from "./harvest/land.js?h=45"; import { rng } from "./harvest/util.js?h=45";
+import * as T from "./three.full.js?v=189";
+import * as D from "./models.js?v=189";
+import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=189";
+import * as M from "./people.js?v=189";
+import { donkey, trot, hold as holdRope } from "./donkey.js?v=189";
+import { Birds, Yard } from "./animals.js?v=189"; import { Room, ROOMS } from "./rooms.js?v=189";
+import { lagarLight } from "./lagar.js?v=189";
+import { BigTree, N, U } from "./bigtree.js?v=189";
+import { LAMPS, HEADS, horizon } from "./real.js?v=189"; /* the light of the street lamps and the haze */
+import * as Q from "./props.js?v=189";
+import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=189";
+import { prepare, SKYV, SKYF, SKY, WIND, TX, LEAF, RINGS, inParts, leafDepth, lightsThrough } from "./real.js?v=189"; import { Grove, seedOf } from "./grove.js?v=189"; import { expo, U as HU, rockMat } from "./harvest/mats.js?h=45"; import { Crew } from "./harvest/crew.js?h=45"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=45"; import { stone as pebble, blade } from "./harvest/land.js?h=45"; import { rng } from "./harvest/util.js?h=45";
 const groundAt = height, PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = 600; /* olives drawn on a full tree: far away, and within the render distance */
 /* There are no settings for the picture (Samuel, 2026-12-23): it has every pixel of the screen and should run at 60 a second. Sun shadows everywhere */
@@ -161,7 +161,7 @@ export class World {
       float isV=step(kind,.36)*flat_, isO=step(.36,kind)*step(kind,.72); c=mix(c,vines,isV*free); c=mix(c,grove,isO*free); c=mix(c,straw*(.6+(a.g+b.g)*2.2),step(.86,kind)*free);
       /* trees: olives in rows, single oaks and bushes anywhere, woods where they stand close. Every one has a lit side and lies in front of its shadow */
       vec3 toE=normalize(cameraPosition-vP); vec2 eye=toE.xz/max(.16,dot(toE,normalize(vG))); mat2 M1=mat2(.8,.6,-.6,.8), M2=mat2(.6,-.8,.8,.6); vec2 sun=uSun.xz/max(.22,uSun.y)*.62; vec4 T1=trees(p,7.6,.93*isO*free,.33,sun,eye), T2=trees(p*M1,13.,(.16+.5*smoothstep(.10,.02,edge))*free+.9*smoothstep(.1,.6,wd),.36,sun*M1,eye*M1), T3=trees(p*M2+5.,8.3,.95*wd,.44,sun*M2,eye*M2);
-      float s7=1.-smoothstep(1.6,4.6,w_), s13=1.-smoothstep(2.8,8.,w_); vec3 gO=vec3(.088,.098,.058), gT=vec3(.052,.064,.026)*(.7+.7*m2);
+      /* on a slope that looks away from the sun the crowns catch hardly any of it */ float lee=.12+.88*smoothstep(-.02,.30,dot(normalize(vG),uSun)); T1.xy*=lee; T2.xy*=lee; T3.xy*=lee; float s7=1.-smoothstep(1.6,4.6,w_), s13=1.-smoothstep(2.8,8.,w_); vec3 gO=vec3(.088,.098,.058), gT=vec3(.052,.064,.026)*(.7+.7*m2);
       c=mix(c,vec3(.040,.046,.020),wd*.85); c*=1.-.62*T1.z*s7; c*=1.-.62*T2.z*s13; c=mix(c,gO*.85+c*.3,isO*free*.36*(1.-s7)); c=mix(c,gT,wd*.85*(1.-s7));
       c=mix(c,gT*1.15,T3.w*s7); bump+=T3.xy*T3.w*s7; c=mix(c,gO*(.75+.5*T1.w),T1.w*s7); bump+=T1.xy*T1.w*s7; c=mix(c,gT,T2.w*s13); bump+=T2.xy*mat2(.8,-.6,.6,.8)*T2.w*s13;
       float ro=smoothstep(.80,.68,up+.12*(m2-.5)); c=mix(c,vec3(.20,.175,.14)*(.55+.9*s2(vec2(p.x+p.y,vP.y*3.)/9.)),ro*.85);
@@ -820,10 +820,10 @@ export class World {
     const w = this.wm.uniforms; w.fogc.value.copy(this.scene.fog.color).convertLinearToSRGB(); w.fogs.value.set(60, this.scene.fog.far); w.day.value = .16 + .84 * day; w.low.value = low * day; w.t.value = WIND.value = this.t; w.sun.value.copy(S); w.shine.value.copy(active);
     const moonLit = clamp(this.moonDir.y * 3.5, 0, 1);
     /* the lower the sun, the longer its way through the air: weaker and redder */
-    if (useMoon) { this.sun.color.setRGB(.55, .70, 1); this.sun.intensity = .30 * moonLit * ramp(.04, .12, active.y); } else { this.sun.color.setRGB(1, .36, .12).lerp(b.setRGB(1, .60, .30), ramp(.03, .16, up)).lerp(b.setRGB(1, .775, .50), ramp(.12, .45, up)).lerp(b.setRGB(1, .84, .62), ramp(.4, .62, up)); this.sun.intensity = 5.2 * ramp(-.01, .30, up); }
+    if (useMoon) { this.sun.color.setRGB(.55, .70, 1); this.sun.intensity = .30 * moonLit * ramp(.04, .12, active.y); } else { this.sun.color.setRGB(1, .45, .20).lerp(b.setRGB(1, .62, .33), ramp(.03, .16, up)).lerp(b.setRGB(1, .775, .50), ramp(.12, .45, up)).lerp(b.setRGB(1, .84, .62), ramp(.4, .62, up)); this.sun.intensity = 5.2 * ramp(-.01, .30, up); }
     w.glow.value.copy(this.sun.color).multiplyScalar(this.sun.intensity);
     this.scene.environmentIntensity = lerp(1.5, .66, ramp(-.12, .25, up)); this.sky.intensity = lerp(.10, 0, day); this.sky.color.set("#6a86c2"); this.sky.groundColor.set("#222b3e"); this.fill.intensity = 0; this.fill.color.set("#9ec4ee"); this.fill.position.set(-active.x * 60, 32, -active.z * 60);
-    /* the eye opens when it gets dark */ this.r.toneMappingExposure = lerp(3.6, 1, ramp(-.14, .10, up));
+    /* the eye opens when it gets dark */ this.r.toneMappingExposure = lerp(3.6, 1, ramp(-.14, .18, up));
 lagarLight(day);
     D.glow.emissive.set("#ffa24a"); D.glow.emissiveIntensity = .85 * night; D.lamp.color.set("#fff6cc").multiplyScalar(1 + 3 * night); this.lampOn = night; D.tail.color.set("#ff3b28").multiplyScalar(.35 + 1.4 * night);
     const hr = this.rooms && this.rooms.house;
