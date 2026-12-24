@@ -1,10 +1,10 @@
 /* Olival: the machine that makes the oil, and working it yourself. Everything you need to know is on the machine: two dials
    with a green part, a crank, a valve, the mats, the oil. Nothing of it is drawn over the picture (Samuel, 2026-12-23).
    presser() is what stands in the mill and in your own press; pressing() is the work, seen with your own eyes. */
-import * as T from "./three.full.js?v=198";
-import * as D from "./models.js?v=198";
-import { by, both, kb } from "./input.js?v=198";
-import { pad } from "./pad.js?v=198";
+import * as T from "./three.full.js?v=199";
+import * as D from "./models.js?v=199";
+import { by, both, kb } from "./input.js?v=199";
+import { pad } from "./pad.js?v=199";
 
 const PI = Math.PI, TAU = PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, k) => a + (b - a) * k, rnd = (a, b) => a + Math.random() * (b - a);
 
@@ -143,8 +143,8 @@ export function pressing(c, k, body) {
   g.draw = () => {
     const o = g.phase === "grind" ? P.crank : P.valve, p = g.phase !== "done" && (o.getWorldPosition(v3), W.screen(v3.x, v3.y, v3.z)); ring.hidden = !p; if (p) { ring.style.transform = `translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px)`; ring.classList.toggle("on", g.hold); }
     const el = c.el, m = S.s.press[k], q = g.phase + (tall() ? 1 : 0) + (by.pad ? pad.style : ""); if (g.ui === q) return; const turned = g.ui && g.ui !== q && g.ui.replace(/1$|xbox$|ps$|nintendo$/, "") === g.phase; g.ui = q; /* the phone was turned: look at it anew */ if (turned) (g.phase === "grind" ? atMill : g.phase === "press" ? atPress : atSlate)();
-    const pk = by.pad ? kb(pad.label("a")) : kb("Space"), pk2 = by.pad ? kb(pad.label("rt")) : "the mouse button";
-    el.innerHTML = g.phase === "done" ? `<div class="row2">${m.kg >= 4 ? btn("pressmore", `${by.pad ? kb(pad.label("a")) : ""}Press ${Math.round(Math.min(60, m.kg))} kg more`) : ""}${btn("stopjoin", "Done", m.kg >= 4 ? "quiet" : "")}</div>` : `<p>${g.phase === "grind" ? both("Tap again and again to turn the crank", `Press ${pk} or ${by.pad ? pk2 : "click"} again and again to turn the crank`) : both("Hold your finger down to open the valve, let go to ease it", `Hold ${pk} or ${pk2} to open the valve, let go to ease it`)}<br>Keep the needle in the green</p>${btn("stopjoin", "Stop", "quiet")}`;
+    const pk = by.pad ? kb(pad.label("a")) : kb("E"), pk2 = by.pad ? kb(pad.label("rt")) : "the mouse button";
+    el.innerHTML = g.phase === "done" ? `<div class="row2">${m.kg >= 4 ? btn("pressmore", `${kb(by.pad ? pad.label("a") : "E")}Press ${Math.round(Math.min(60, m.kg))} kg more`) : ""}${btn("stopjoin", "Done", m.kg >= 4 ? "quiet" : "")}</div>` : `<p>${g.phase === "grind" ? both("Tap again and again to turn the crank", `Press ${pk} or ${by.pad ? pk2 : "click"} again and again to turn the crank`) : both("Hold your finger down to open the valve, let go to ease it", `Hold ${pk} or ${pk2} to open the valve, let go to ease it`)}<br>Keep the needle in the green</p>${btn("stopjoin", "Stop", "quiet")}`;
   };
   g.more = begin; g.end = () => { if (g.phase !== "done") S.s.press[k].mine = { p: g.phase, t: g.t, g: [...g.good] }; room.busy = false; W.shot = null; W.alone = null; body.visible = true; ring.remove(); document.body.classList.remove("lagar"); }; begin(); return g;
 }

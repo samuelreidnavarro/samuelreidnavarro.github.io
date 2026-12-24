@@ -1,6 +1,6 @@
 /* Olival: the camera drone. Late in the game you see the farm from above and can stay there: you stand still, the picture flies.
    One finger moves over the land, two fingers come closer and turn, a tap shows what is there. The camera is the free one in world.js (W.look and W.to), used when W.eye is empty. */
-import { by } from "./input.js?v=198";
+import { by } from "./input.js?v=199";
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), LOW = 16, HIGH = 170;
 export function sky(c) {
   const { S, W, $, walk, tap, say, play, blocked } = c, btn = $("sb"), box = $("fly"), pts = new Map(), keys = {}; let on = false, m = 0, t0 = 0, last = null;
@@ -25,10 +25,10 @@ export function sky(c) {
     },
     up(e) { const had = pts.delete(e.pointerId); last = null; if (had && !pts.size && m <= 9 && e.type === "pointerup" && e.button !== 2 && e.timeStamp - t0 < 450) tap(W.hit(e.offsetX, e.offsetY)); },
     wheel(e) { zoom(Math.exp(e.deltaY * (e.ctrlKey ? .01 : .0012))); },
-    key(e, down) { const k = e.key.toLowerCase(); if (!/^(arrow(up|down|left|right)|[wasdqe])$/.test(k)) return false; if (down) keys[k] = 1; else delete keys[k]; return true; },
+    key(e, down) { const k = e.key.toLowerCase(); if (!/^(arrow(up|down|left|right)|[wasdzx])$/.test(k)) return false; if (down) keys[k] = 1; else delete keys[k]; return true; },
     clear() { pts.clear(); for (const k in keys) delete keys[k]; },
     step(dt) {
-      if (!on) return; const k = q => keys[q] ? 1 : 0, x = k("d") + k("arrowright") - k("a") - k("arrowleft"), y = k("s") + k("arrowdown") - k("w") - k("arrowup"), r = k("q") - k("e");
+      if (!on) return; const k = q => keys[q] ? 1 : 0, x = k("d") + k("arrowright") - k("a") - k("arrowleft"), y = k("s") + k("arrowdown") - k("w") - k("arrowup"), r = k("z") - k("x");
       if (x || y) W.pan(-x * W.h * .9 * dt, -y * W.h * .9 * dt); if (r) W.to.yaw += r * 1.5 * dt;
     },
     pad(dt, P) {

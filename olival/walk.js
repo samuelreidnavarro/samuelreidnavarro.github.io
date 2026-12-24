@@ -1,20 +1,20 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.full.js?v=198";
-import * as M from "./people.js?v=198";
-import * as D from "./models.js?v=198";
-import { hold as holdReins } from "./donkey.js?v=198";
-import { keepers } from "./npc.js?v=198";
-import { tapper } from "./tap.js?v=198";
-import { by, both, kb, legend } from "./input.js?v=198";
-import { pad as GP } from "./pad.js?v=198";
-import { hints } from "./hints.js?v=198";
-import { menus } from "./menu.js?v=198";
-import { carried } from "./carry.js?v=198";
-import { pair } from "./harvest/fingers.js?h=50";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, wallAt, wallFoot } from "./map.js?v=198";
-import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=198";
-import { WEB } from "./folk.js?v=198";
+import * as T from "./three.full.js?v=199";
+import * as M from "./people.js?v=199";
+import * as D from "./models.js?v=199";
+import { hold as holdReins } from "./donkey.js?v=199";
+import { keepers } from "./npc.js?v=199";
+import { tapper } from "./tap.js?v=199";
+import { by, both, kb, legend } from "./input.js?v=199";
+import { pad as GP } from "./pad.js?v=199";
+import { hints } from "./hints.js?v=199";
+import { menus } from "./menu.js?v=199";
+import { carried } from "./carry.js?v=199";
+import { pair } from "./harvest/fingers.js?h=51";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, wallAt, wallFoot } from "./map.js?v=199";
+import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=199";
+import { WEB } from "./folk.js?v=199";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -196,7 +196,7 @@ export function walker(c) {
   /* ---- riding and driving ---- */
   function mount(r) {
     if (hands() || box()) return say(`Put the ${box() ? "bottles" : "buckets"} down first, or load them.`); const o = W.rides.get(r.id); if (!o) return; if (!r.free) r.free = { x: o.position.x, z: o.position.z, a: o.rotation.y, v: 0 }; S.takeRide(r.id); Object.assign(r.free, { v: 0, y: o.position.y }); me.hop = { t: 0, len: r.kind === "donkey" ? .85 : .7, on: 1, x: me.x, y: me.y, z: me.z, a: body.rotation.y }; W.ease(.6); me.ride = r.id; me.v = 0; me.still = 9; me.room = ""; play("drive"); shown = "";
-    letGo(); me.wheel = 0; me.halt = 0; if (!me.toldDrive) { me.toldDrive = 1; say(by.pad ? `${GP.label("rt")} to go, ${GP.label("lt")} to brake, ${GP.label("ls")} to steer, ${GP.label("b")} to get off.` : !by.touch ? "W to go, S to brake, A and D to turn, Space for the handbrake, E to get off." : me.hold ? "Hold your finger where you want to go. Further away is faster, just behind you is backward." : "Left and right on the left side, forward and backward on the right side."); }
+    letGo(); me.wheel = 0; me.halt = 0; if (!me.toldDrive) { me.toldDrive = 1; say(by.pad ? `${GP.label("rt")} to go, ${GP.label("lt")} to brake, ${GP.label("ls")} to steer, ${GP.label("b")} to get off.` : !by.touch ? "W to go, S to brake, A and D to turn, Space for the handbrake, Q to get off." : me.hold ? "Hold your finger where you want to go. Further away is faster, just behind you is backward." : "Left and right on the left side, forward and backward on the right side."); }
   }
   const horn = () => { const r = ridden(); if (!r) return; play(r.kind === "donkey" ? "bray" : "horn"); GP.rumble(r.kind === "donkey" ? 65 : 40, .25, .2); if (r.kind === "donkey") r.brayAt = W.t; for (const w of S.s.workers) if (w.st === "nap" && Math.hypot(w.x - me.x, w.z - me.z) < 18) { S.wake(w.id); say(`${w.name} is awake again.`); } };
   function getOff() {
@@ -458,7 +458,7 @@ export function walker(c) {
     if (!me.on || me.paused) return; /* while your hands are busy for a moment the buttons stay where they are, only paler (Samuel, 24 Dec: buttons disappear) */ const wait = !!me.busy && !talk && me.busy.k !== "sleep" && !!$("wdo").firstChild; $("wdo").classList.toggle("wait", wait); if (wait) return; const l = hands(), r = ridden(), quiet = talk || me.busy, txt = quiet ? "" : near ? near.txt : "", two = quiet ? "" : more ? more.txt : "", h = [way(), txt, two, l ? Math.round(l.kg) : box() ? -1 : 0, talk ? 1 : 0, me.told, me.ride, me.tap, by.touch, by.pad, GP.style].join("|"); if (h === shown) return; shown = h;
     document.body.classList.toggle("driving", !!r);
     $("vw").textContent = MODES[way()];
-    const kHorn = by.pad ? GP.label("y") : "H", kUse = by.pad ? GP.label("a") : "E", kMore = by.pad ? GP.label("x") : "F", kOff = by.pad ? GP.label("b") : "E", kDown = by.pad ? GP.label("b") : "Q";
+    const kHorn = by.pad ? GP.label("y") : "H", kUse = by.pad ? GP.label("a") : "E", kMore = by.pad ? GP.label("x") : "F", kOff = by.pad ? GP.label("b") : "Q", kDown = by.pad ? GP.label("b") : "Q";
     const list = [me.ride && !quiet && ["horn", kb(kHorn) + (ridden() && ridden().kind === "donkey" ? "Hee-haw" : "Horn")], txt && ["use", kb(near.k === "off" ? kOff : kUse) + esc(txt)], two && ["more", kb(kMore) + esc(two)], (l || box()) && !quiet && ["down", `${kb(kDown)}Put down ${!l ? "the bottles" : count() === 1 ? "the bucket" : count() + " buckets"}`]].filter(Boolean);
     /* a button that stays is the same button: a finger on it is never lost because a number in it changed */
     const D = $("wdo"); for (const b of [...D.children]) if (!list.some(q => q[0] === b.dataset.w)) b.remove(); list.forEach(([w, t], i) => { let b = D.querySelector(`[data-w="${w}"]`); if (!b) { b = document.createElement("button"); b.className = w === "use" ? "btn" : "btn quiet"; b.dataset.w = w; } if (D.children[i] !== b) D.insertBefore(b, D.children[i] || null); if (b.said !== t) { b.said = t; b.innerHTML = t; } }); $("whelp").hidden = !!talk;
@@ -509,7 +509,7 @@ export function walker(c) {
     move(e) { if (e.pointerId === stickId) return lever(e); if (fingers.has(e.pointerId)) fingers.set(e.pointerId, [e.offsetX, e.offsetY]); if (fingers.size > 1) { const [a, b] = [...fingers.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (!me.tap) { if (gap) zoom(gap / d); gap = d; return; } const g = duo.move(e.pointerId, a, b); if (g.zoom) zoom(Math.exp(g.zoom)); if (g.turn) { me.turn = angle((me.turn || 0) + g.turn); me.yaw = angle(me.yaw + g.turn); H_.did("turn", Math.abs(g.turn) * 2); } if (g.tilt) { lean(tilt + g.tilt * .0055); me.pitch = tilt; H_.did("tilt", Math.abs(g.tilt) * .012); } return; } if (!looking || looking.id !== e.pointerId || locked) return; const dx = e.offsetX - looking.x, dy = e.offsetY - looking.y; looking.m += Math.hypot(dx, dy); looking.x = e.offsetX; looking.y = e.offsetY; if (looking.spin) { me.turn = angle((me.turn || 0) - dx * .007); H_.did("turn", Math.abs(dx) * .014); me.yaw = angle(me.yaw - dx * .007); lean(tilt + dy * .005); me.pitch = tilt; H_.did("tilt", Math.abs(dy) * .012); return; } { const t = e.pointerType !== "mouse"; turn(dx * (t ? 1.5 : 1.2), dy * (t ? 1.4 : 1.2)); } },
     up(e) { if (e.pointerId === stickId) return letGo(); const was = fingers.size; fingers.delete(e.pointerId); const l = looking; looking = null; if ((duo.turned || l && l.spin) && Math.abs(me.turn) < .2) me.turn = 0; duo.reset(); gap = 0; if (l && l.spin) return; if (me.tap && was > 1) return; /* after a pinch the finger that stays goes on looking around; from above it does nothing, or you would walk off */ if (fingers.size === 1) { const [id, p] = [...fingers][0]; looking = { id, x: p[0], y: p[1], m: 99, late: 1, at: performance.now() }; return; } if (!l || l.late || l.id !== e.pointerId || l.m > (me.tap ? 16 : 8) || e.type !== "pointerup" || (e.pointerType !== "mouse" || me.hold) && e.timeStamp - l.t > 350) return; if (!$("card").hidden) { pickOut(null); if (!me.tap || me.ride) return; } if (me.tap && !me.ride) { if (!talk && !me.busy) { if (!me.told) { me.told = 1; shown = ""; } T_.tap(e.offsetX, e.offsetY); if (T_.on) H_.did("tap", 1); } return; } if (e.pointerType === "mouse" && !locked && !talk && !me.tap) { X_.grab(); if (!me.told) { me.told = 1; shown = ""; } return; } if (!talk && !me.ride) use(); },
     wheel(e) { if (me.tap && (!me.ride || me.hold)) zoom(Math.exp(e.deltaY * .0012)); else if (!me.first) { zoom(Math.exp(e.deltaY * .0012)); if (me.d < 2.7 && e.deltaY < 0) { view(true); me.d = 3.4; } } else if (e.deltaY > 0) view(false); },
-    key(e, down) { const k = e.key.toLowerCase(); if (!down) { delete key[k]; return false; } if (talk) { if (k === "escape") { bye(); return true; } if (/^[0-9]$/.test(k)) { if (!e.repeat) choose((+k + 9) % 10); return true; } return X_.key(e); } if (!$("card").hidden && X_.key(e)) return true; if (wants() && k !== "escape" && !/^(meta|control|alt)/.test(k)) X_.grab(); if (k === "e") { if (!e.repeat) use(); return true; } if (k === "f") { if (!e.repeat) use(true); return true; } if (k === "q") { if ((hands() || box()) && !me.busy) putDown(); return true; } if (k === " ") { if (me.ride) { key[" "] = 1; return true; } if (!e.repeat) jump(); return true; } if (k === "h" && me.ride) { if (!e.repeat) horn(); return true; } if (k === "v") { this.next(); return true; } if (k === "r" && me.tap) { north(); return true; } if (k === "escape" && !$("card").hidden) { pickOut(null); return true; } if (me.tap && (k === "z" || k === "x")) { key[k] = 1; return true; } if (/^(arrow|[wasd]$|shift)/.test(k)) { key[k] = 1; if (!me.told) { me.told = 1; shown = ""; } return true; } return false; }, clear() { for (const k in key) delete key[k]; for (const f of handsOff) f(); letGo(); fingers.clear(); looking = null; },
+    key(e, down) { const k = e.key.toLowerCase(); if (!down) { delete key[k]; return false; } if (talk) { if (k === "escape") { bye(); return true; } if (/^[0-9]$/.test(k)) { if (!e.repeat) choose((+k + 9) % 10); return true; } return X_.key(e); } if (!$("card").hidden && X_.key(e)) return true; if (wants() && k !== "escape" && !/^(meta|control|alt)/.test(k)) X_.grab(); if (k === "e") { if (!e.repeat && !(near && near.k === "off")) use(); return true; } if (k === "f") { if (!e.repeat) use(true); return true; } /* Q goes back everywhere: put down, get off */ if (k === "q") { if (e.repeat) return true; if (near && near.k === "off") use(); else if ((hands() || box()) && !me.busy) putDown(); return true; } if (k === " ") { if (me.ride) { key[" "] = 1; return true; } if (!e.repeat) jump(); return true; } if (k === "h" && me.ride) { if (!e.repeat) horn(); return true; } if (k === "v") { this.next(); return true; } if (k === "r" && me.tap) { north(); return true; } if (k === "escape" && !$("card").hidden) { pickOut(null); return true; } if (me.tap && (k === "z" || k === "x")) { key[k] = 1; return true; } if (/^(arrow|[wasd]$|shift)/.test(k)) { key[k] = 1; if (!me.told) { me.told = 1; shown = ""; } return true; } return false; }, clear() { for (const k in key) delete key[k]; for (const f of handsOff) f(); letGo(); fingers.clear(); looking = null; },
     /* for the story: stand somewhere else, give the picture away for a film, and begin again as a grown man */
     put(x, z, a) { me.x = x; me.z = z; me.a = a; me.yaw = angle(a + Math.PI); me.y = floor(x, z); me.v = me.vy = 0; me.room = inRoom(); if (body) body.rotation.y = a; }, off() { getOff(); }, hold() { if (me.ride) getOff(); if (talk) bye(true); free(); me.v = 0; me.busy = null; me.paused = true; W.eye = null; W.beam(0, 0, 0, ""); c.motor(); W.size(); $("walk").hidden = true; W.prop(body, ""); M.pose(body, M.stand(W.t, body), 1); body.position.set(me.x, me.y, me.z); },
     reborn() { me.ride = 0; me.busy = null; me.climb = null; me.paused = false; talk = null; S.talking = 0; near = more = null; S.s.look = S.s.look || { hat: 0 }; M.dress(body, S.s.look); W.shot = null; start(); },
