@@ -1,7 +1,7 @@
 /* Puts a person together from the sculpted shapes in shapes.js: which parts, whose measures, which colours, and which bone moves what.
    All measures here are centimetres in the pose of the sculptor: arms held out by TA, legs by TL, so that armpits and crotch are one clean surface. BIND in people.js is that pose. */
-import * as T from "./three.full.js?v=215";
-import { LIST, DATA } from "./shapes.js?v=215";
+import * as T from "./three.full.js?v=216";
+import { LIST, DATA } from "./shapes.js?v=216";
 const { sin, cos, abs, max, min, hypot, atan2, exp, floor } = Math, PI2 = Math.PI * 2, clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, lerp = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); }, bell = (d, s) => exp(-d * d / (s * s));
 export const TA = 40 * Math.PI / 180, TL = 8 * Math.PI / 180, SH = [19.8, 145.5, -.8], HI = [9.4, 93.5, 0], ELBOW = 29, WRIST = 56.2, KNEE = 42.8, ANKLE = 84.2, JOINTS = [8.3, 12.4], HAND = [1.09, .92, .98], NARROW = [1, 3.8, 4];
 export const EYE = [3.75, 172.7, 6.0], JAW = [0, 168.6, -.6];
@@ -29,7 +29,7 @@ const one = i => [[i, 1]], headW = () => [[2, 1]];
 /* the squashed lower half of the face of women and children, undone, so that all faces are painted by the same numbers */
 const SQ = { m: 0, o: 0, f: .1, g: .08, k: .24 };
 
-const CUTS = { vest: (x, y, z) => { const X = abs(x), a = atan2(X, z + .5), op = .1 + .62 * Math.pow(clamp((y - 121) / 32), 1.15) + .3 * ss(108, 102.5, y), [s, u] = onArm(X, y); return y > 106 && y < 143 && a > op + .3 && (y < 141 && s > 5 && armOf(X, y) < .86 || hypot(u + .5, z + .8) > 11.5 - 2 * ss(10, 0, s) - 2.6 * ss(5, 12, s) && !(s > 2 && u > -8.6 + 1.6 * ss(5, 12, s))); } };
+const CUTS = { vest: (x, y, z) => { const X = abs(x), a = atan2(X, z + .5), op = .1 + .62 * Math.pow(clamp((y - 121) / 32), 1.15) + .3 * ss(108, 102.5, y), [s, u] = onArm(X, y); return y > 106 && y < 143 && a > op + .3 && (y < 141 && s > 5 && armOf(X, y) < .5 || hypot(u + .5, z + .8) > 11.5 - 2 * ss(10, 0, s) - 2.6 * ss(5, 12, s) && !(s > 2 && u > -8.6 + 1.6 * ss(5, 12, s))); } };
 
 /* ---- building ---- in small steps, so that nobody notices when a person near you gets the fine body: call next() until done, value is [geometry, materials used] */
 export const build = (...a) => { const g = steps(...a); let r; while (!(r = g.next()).done); return r.value; };
@@ -67,7 +67,7 @@ export function* steps(L, low, seed, C) {
       let q = wp(x, y, z); a3[0] = q[0]; a3[1] = q[1]; a3[2] = q[2]; const e = .25; let tx = abs(ny) < .8 ? nz : 0, ty = abs(ny) < .8 ? 0 : -nz, tz = abs(ny) < .8 ? -nx : ny; const tl = hypot(tx, ty, tz) || 1; tx /= tl; ty /= tl; tz /= tl; const bx = ny * tz - nz * ty, by = nz * tx - nx * tz, bz = nx * ty - ny * tx;
       q = wp(x + tx * e, y + ty * e, z + tz * e); b3[0] = q[0] - a3[0]; b3[1] = q[1] - a3[1]; b3[2] = q[2] - a3[2]; q = wp(x + bx * e, y + by * e, z + bz * e); c3[0] = q[0] - a3[0]; c3[1] = q[1] - a3[1]; c3[2] = q[2] - a3[2]; let ux = b3[1] * c3[2] - b3[2] * c3[1], uy = b3[2] * c3[0] - b3[0] * c3[2], uz = b3[0] * c3[1] - b3[1] * c3[0]; const ul = hypot(ux, uy, uz) || 1;
       P.push(a3[0] / 100, a3[1] / 100, a3[2] / 100); N.push(ux / ul, uy / ul, uz / ul);
-      const ao = m.a[i]; if (base) col.copy(base); else colour(x, y, z, ao, col, nx, ny, nz); if (o.raw) { /* painted already */ } else if (skinny) { const d = (1 - ao) * (kid && y > 156 ? .45 : 1); col.r *= 1 - .44 * d; col.g *= 1 - .55 * d; col.b *= 1 - .56 * d; } else { const d = .42 + .58 * ao; col.multiplyScalar(d * (1 + .05 * ny)); } K.push(col.r, col.g, col.b);
+      const ao = m.a[i]; if (base) col.copy(base); else colour(x, y, z, ao, col, nx, ny, nz); if (o.raw) { /* painted already */ } else if (skinny) { const d = (1 - ao) * (kid && y > 156 ? .45 : 1); col.r *= 1 - .44 * d; col.g *= 1 - .55 * d; col.b *= 1 - .56 * d; if (low) col.multiplyScalar(1.13); /* this material lets less light into the shade */ } else { const d = .42 + .58 * ao; col.multiplyScalar(d * (1 + .05 * ny)); } K.push(col.r, col.g, col.b);
       const w = skin(x, y, z).filter(q => q[1] > .004).sort((p, q) => q[1] - p[1]).slice(0, 4), t = w.reduce((s, q) => s + q[1], 0) || 1; for (let j = 0; j < 4; j++) { SI.push(w[j] ? w[j][0] : 0); SW.push(w[j] ? w[j][1] / t : 0); }
       const c = low && (skinny || hairy) ? [x * .0012 + z * .0005, y * .0012] : o.uv ? o.uv(x, y, z, chart) : [x * .12 + z * .05, y * .12]; UV.push(c[0] + (shift === 1 ? o.round[chart] : 0), c[1]); if (key < 0) at[i] = n0; else more.set(key, n0); return n0++; };
     const I = m.ix, out = IX[mat]; for (let t = 0; t < I.length; t += 3) { if (t % 600 === 0) yield; const i = I[t], j = I[t + 1], k = I[t + 2], x = (m.p[i * 3] + m.p[j * 3] + m.p[k * 3]) / 3 * sg, y = (m.p[i * 3 + 1] + m.p[j * 3 + 1] + m.p[k * 3 + 1]) / 3, z = (m.p[i * 3 + 2] + m.p[j * 3 + 2] + m.p[k * 3 + 2]) / 3; if (o.cut && o.cut(x, y, z)) continue;
@@ -81,7 +81,8 @@ export function* steps(L, low, seed, C) {
   /* ---- the clothes ---- */
   const { skin, hair, shirt, pant, leather, cream } = C, dust = new T.Color("#7d6748"), k3 = c => new T.Color(c), mulc = (c, k) => c.clone().multiplyScalar(k);
   const leg = L.bib ? C.bib : pant, dusty = (c, top, amount) => (x, y, z, ao, o) => { o.copy(c).lerp(dust, amount * ss(top, 0, y)); };
-  add(L.roll ? "shirtR" : "shirt", L.plaid ? 7 : 0, low && L.plaid ? mulc(shirt, .6) : shirt, upper, warp, { ...cloth, cut: L.vest ? CUTS.vest : null });
+  const under = (x, y, z) => { /* below a waistcoat the shirt lies closer, or it comes through at the armpit */ const X = abs(x), k = ss(1, .72, armOf(X, y)) * ss(4, 8, onArm(X, y)[0]) * ss(142, 138, y) * ss(104, 108, y), q = warp(x, y, z); q[0] *= 1 - .1 * k; q[2] *= 1 - .16 * k; return q; };
+  add(L.roll ? "shirtR" : "shirt", L.plaid ? 7 : 0, low && L.plaid ? mulc(shirt, .6) : shirt, upper, L.vest ? under : warp, { ...cloth, cut: L.vest ? CUTS.vest : null });
   if (!L.cloth && L.hat !== "scarf") add("collar", L.plaid ? 7 : 0, mulc(shirt, low && L.plaid ? .6 : .97), () => [[1, .85], [2, .15]], warp, { uv: cloth.uv, round: cloth.round });
   if (L.cloth && L.hat !== "scarf") add("cloth", 0, C.cloth, () => [[1, .8], [2, .2]], warp);
   const outer = low ? (x, y, z) => { const q = warp(x, y, z), r = hypot(x, z) || 1; q[0] += x / r * .8; q[2] += z / r * .8; return q; } : warp;
@@ -106,7 +107,7 @@ export function* steps(L, low, seed, C) {
     const X = abs(x), y = own(Y), f = ss(2, 6, z); o.copy(skin); const warm = f * (.62 * bell(len2(X - 4.5, y - 168.9), 2.3) + (L.nose ? .95 : .5) * bell(len2(X, (y - 169.5) * 1.1), 2) * ss(8.3, 9.8, z) + .12 * bell(y - 178, 4)) + .35 * ss(8.2, 9.2, X); o.r *= 1 + .04 * warm; o.g *= 1 - .3 * warm; o.b *= 1 - .36 * warm;
     const under = f * bell(len2(X - 3.7, (y - 170.6) * 1.7), 1.5); o.multiplyScalar(1 - (.05 + .08 * old) * under);
     if (stubble && y < 168.6) { const s = stubble * ss(168.6, 167, y + ss(2.6, 5.5, X) * -2.2) * ss(158.5, 161, y) * ss(-2, 3, z) * (1 - bell(X, 2.6) * bell(y - 166.4, 1.1)); o.lerp(tmp.copy(hair).lerp(skin, .35), s); }
-    const my = 166.2 + .075 * X * X, l = X < 2.45 && z > 6.6 ? ss(.12, -.12, abs(y - my + .12) - (y > my ? .78 - .12 * X * X * .9 + .12 * bell(X - .75, .5) : 1.02 - .16 * X * X)) : 0; if (l > 0) o.lerp(lipC, l * (fem ? .62 : .42)); if (X < 2.7 && z > 4.5 && y < my + .1 && y > my - .6) o.lerp(tmp.setRGB(.2, .035, .03), .85 * ss(.25, .75, ny)); if (X < 2.6 && z > 4.5 && abs(y - my) < .5) { const d = ss(.35, .75, 8.95 - .17 * X * X - z); if (d > 0) { o.r = lerp(o.r, .09, d); o.g = lerp(o.g, .018, d); o.b = lerp(o.b, .016, d); } }
+    const my = 166.2 + .075 * X * X, l = X < 2.45 && z > 6.6 ? ss(.12, -.12, abs(y - my + .12) - (y > my ? .78 - .12 * X * X * .9 + .12 * bell(X - .75, .5) : 1.02 - .16 * X * X)) : 0; if (l > 0) o.lerp(lipC, l * (fem ? .62 : .32)); if (X < 2.7 && z > 4.5 && y < my + .1 && y > my - .6) o.lerp(tmp.setRGB(.2, .035, .03), .85 * ss(.25, .75, ny)); if (X < 2.6 && z > 4.5 && abs(y - my) < .5) { const d = ss(.35, .75, 8.95 - .17 * X * X - z); if (d > 0) { o.r = lerp(o.r, .09, d); o.g = lerp(o.g, .018, d); o.b = lerp(o.b, .016, d); } }
     if (L.hat !== "bald" && y > 180) o.lerp(hair, .8 * ss(180, 182, y)); },
     (x, Y, z) => { const y = own(Y), X = abs(x), nk = ss(161, 153, Y) * (z > 5 && Y > 158 ? 0 : 1); if (nk > 0) { const k = ss(161, 153, Y); return [[2, 1 - k], [1, k]]; } const my = 166.2 + .075 * X * X, d = X < 2.55 ? (y < my ? Math.sqrt(ss(3.3, .4, X)) : 0) : .45 * ss(-.5, .5, (my - y) / (.4 + (X - 2.55) * 1.6)), j = low ? 0 : d * ss(-2.5, 3.5, z), c = corner(X, y, z); return [[2, (1 - j) * (1 - c)], [16, j * (1 - c)], [x < 0 ? 27 : 28, c]]; }, warpHead, { cut: (x, y, z) => y < (low ? 155.5 : 152.5) && abs(x) > 2.6 || /^(scarf|long)$/.test(L.hat) && (abs(x) > 7.3 && z < 2.4 && y > 163 && y < 180 || y > 176 && z < -1) });
   const chinW = low ? headW : (x, y, z) => { const j = ss(168, 165.4, y) * ss(-2.5, 3.5, z); return [[2, 1 - j], [16, j]]; }, lockC = (x, y, z, ao, o) => { o.copy(hair).multiplyScalar(.82 + .32 * ss(.35, .95, ao) + .1 * ss(172, 185, y)); }, browC = old ? hair : mulc(hair, .72);

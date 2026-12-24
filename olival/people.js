@@ -1,6 +1,6 @@
 /* Olival: the people. Their shapes are sculpted (shapes.js) and put together in figure.js; here are who looks like what, the skeleton and every movement. */
-import * as T from "./three.full.js?v=215";
-import * as F from "./figure.js?v=215";
+import * as T from "./three.full.js?v=216";
+import * as F from "./figure.js?v=216";
 const V = (x, y, z) => new T.Vector3(x, y, z), lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, sin = Math.sin, cos = Math.cos, abs = Math.abs;
 
 /* bones: 0 hips 1 chest 2 head, then upper arm, forearm (left 3 4, right 5 6), then thigh, shin, foot (left 7 8 9, right 10 11 12), 13 eyelids, 14 15 toes, 16 jaw, 17 20 irises, 18 19 fingers, 21 22 hands, 23 24 finger ends */
@@ -32,7 +32,7 @@ const applySkinSSS = mat => {
         float rim = pow(1.0 - max(dot(geometryNormal, geometryViewDir), 0.0), 2.5);
         reflectedLight.directDiffuse += directLight.color * diffuseColor.rgb * (sss * 0.46 + vec3(0.95, 0.44, 0.28) * back * rim * 0.14) * RECIPROCAL_PI;
       }
-      #endif`);
+      #endif`).replace("#include <aomap_fragment>", "#include <aomap_fragment>\n reflectedLight.indirectDiffuse *= vec3(1.55, 1.4, 1.14); /* a face stays readable under a hat and against the sun, and warm */");
   };
   mat.customProgramCacheKey = () => "olival_valley_skin_sss";
   return mat;
@@ -336,7 +336,7 @@ export function looks(name) {
 const shade = (c, k) => "#" + new T.Color(c).multiplyScalar(k).getHexString();
 const mix = (a, b, t) => new T.Color(a).lerp(new T.Color(b), clamp(t, 0, 1));
 
-const made = new Map(), lin = c => december(new T.Color(c)), IRIS = ["#9a5a24", "#a9692c", "#7d4a20", "#5b8cab", "#6d4322"];
+const made = new Map(), lin = c => december(new T.Color(c)), IRIS = ["#84491d", "#8f5522", "#6f401b", "#5684a3", "#613a1d"];
 const tan = c => { const k = new T.Color(c), g = k.r * .3 + k.g * .59 + k.b * .11; return k.setRGB(g + (k.r - g) * .84, g + (k.g - g) * .86, g + (k.b - g) * .88); };
 const nameSeed = name => { let s = 17; for (const c of name) s = (s * 31 + c.charCodeAt(0)) % 9973; return s; };
 const build = (L, crowd, seed, how = F.build) => {
