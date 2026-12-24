@@ -1,9 +1,9 @@
 /* through your own eyes: one or two buckets in your fists, in front of you to the left and right, and the full bucket while you empty it. Everybody else sees the figure from people.js; this only shows while you look out of it */
-import * as T from "./three.full.js?v=221";
-import * as D from "./models.js?v=221";
+import * as T from "./three.full.js?v=222";
+import * as D from "./models.js?v=222";
 import { Hands, worn } from "./harvest/hands.js?h=59";
-import { TX } from "./real.js?v=221";
-import { wearing } from "./people.js?v=221";
+import { TX } from "./real.js?v=222";
+import { wearing } from "./people.js?v=222";
 const V = () => new T.Vector3(), UP = new T.Vector3(0, 1, 0), F = V(), R = V(), E = V(), P = V(), Q = V(), L = V();
 /* your own hands and sleeves look like those of the figure */ wearing.tell = w => { Object.assign(worn, w); worn.n++; };
 export function carried(W) {

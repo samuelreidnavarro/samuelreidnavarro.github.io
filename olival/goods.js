@@ -2,9 +2,9 @@
    "scaling your business up should be pretty painless", "it's a 3D cookie clicker"). The Farm page of the notebook and of the phone shows it,
    Tia Albertina picks her advice from it. The shops, the tavern and the garage sell the same things face to face.
    Every line belongs to a step from the tree to the customer. gain: what it brings a day, wages and upkeep already taken off. */
-import { TER } from "./map.js?v=221";
-import { SAPLING, TERRACE, STALL, SHAKERS, GEAR, BOT, RIDE, PRESS, HOUSES, FOLK, JOBS, LAB, SHOP } from "./sim.js?v=221";
-import { flow, makes, income } from "./advice.js?v=221";
+import { TER } from "./map.js?v=222";
+import { SAPLING, TERRACE, STALL, SHAKERS, GEAR, BOT, RIDE, PRESS, HOUSES, FOLK, JOBS, LAB, SHOP } from "./sim.js?v=222";
+import { flow, makes, income } from "./advice.js?v=222";
 
 const here = w => w.name !== "You", SHED = 550, STABLE = 320;
 /* what the first contract with a shop costs. Whoever brings the first bottles there in person gets it for nothing */
