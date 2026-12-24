@@ -1,9 +1,9 @@
 /* Olival: every model, built from simple shapes with a colour on each. What it is made of (plaster, tiles, wood, stone, leaves) comes from real.js. */
-import * as T from "./three.full.js?v=197";
-import { hull as shell, tyre, chrome } from "./cars.js?v=197";
-import { TX, ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=197";
+import * as T from "./three.full.js?v=198";
+import { hull as shell, tyre, chrome } from "./cars.js?v=198";
+import { TX, ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=198";
 import { PR, PH, zincMat, pailShape, heapShape, bedShape } from "./harvest/tools.js?h=50"; import { oliveMat } from "./harvest/mats.js?h=50";
-import { h2, height, bend, TER, wallTop } from "./map.js?v=197";
+import { h2, height, bend, TER, wallTop } from "./map.js?v=198";
 
 /* ---- a surface for everything. The graphics card finds out from the place on the object, its colour and its slope what it is made of, and lays the pictures of real.js over it.
    kind 0: things (plaster, tiles, wood, metal, leaves), 1: the ground, 2: rock, 3: clothes and skin, 4: roads (asphalt of the yards), 5: bark, 6: the valley road and the farm track, 7: slabs of schist, 8: painted metal ---- */
@@ -560,10 +560,13 @@ export function tractor() {
   const bRack = gridRack(2, 4, 5, 2, .68, .54, .93, -3, .74); g.add(bRack.g);
   g.userData = { wheels: wh, steer: st, heap: h, bottles: bRack, lift: [.92, 1.38], seat: [0, .72, -.5] }; return g;
 }
-/* individual cel-shaded olive oil bottle with parchment label & golden foil seal */
-const BOT = new Pile().cyl(.085, .085, .38, 8, "#4c6326", 0, .19, 0).cyl(.088, .088, .16, 8, "#f3e7c8", 0, .2, 0).cyl(.032, .058, .18, 6, "#556f2a", 0, .47, 0).cyl(.042, .042, .07, 6, "#e3bc46", 0, .59, 0).geo();
+/* one bottle of olive oil, turned on a lathe: dark glass that shines, a paper label with two gold lines, a gold cap */
+const GLASS = new T.MeshStandardMaterial({ vertexColors: true, roughness: .24, metalness: .02 }), BOT = (() => {
+  const G = "#3d5a1c", G2 = "#577a2b", L = "#f1e6cb", O = "#c79a3a", R = [[0, 0, G], [.074, 0, G], [.084, .014, G], [.085, .10, G], [.0868, .10, O], [.0868, .112, O], [.0868, .112, L], [.0868, .27, L], [.0868, .27, O], [.0868, .282, O], [.085, .282, G2], [.085, .345, G2], [.076, .386, G2], [.05, .425, G], [.034, .455, G], [.030, .53, G], [.034, .53, O], [.036, .545, O], [.036, .60, O], [.031, .61, O], [0, .612, O]], N = 12, P = [], Q = [], K = [], I = [], c = new T.Color();
+  R.forEach(([r, y, h], i) => { const near = (d) => { let k = i + d; while (R[k] && Math.hypot(R[k][0] - r, R[k][1] - y) < 1e-6) k += d; return R[k] && R[k][2] === h ? R[k] : null; }, u = near(-1) || R[i], v = near(1) || R[i], dr = v[0] - u[0], dy = v[1] - u[1], l = Math.hypot(dr, dy) || 1; c.set(h); for (let k = 0; k <= N; k++) { const a = k / N * 6.28319; P.push(Math.sin(a) * r, y, Math.cos(a) * r); Q.push(Math.sin(a) * dy / l, -dr / l, Math.cos(a) * dy / l); K.push(c.r, c.g, c.b); } if (i) for (let k = 0; k < N; k++) { const p = (i - 1) * (N + 1) + k, q = p + N + 1; I.push(p, p + 1, q, q, p + 1, q + 1); } });
+  const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(P, 3)); g.setAttribute("normal", new T.Float32BufferAttribute(Q, 3)); g.setAttribute("color", new T.Float32BufferAttribute(K, 3)); g.setIndex(I); return g; })();
 export function bottleRack(slots, boxCoords, bw = .56, bd = .44) {
-  const g = new T.Group(), im = new T.InstancedMesh(BOT, toon, slots.length), O = new T.Object3D();
+  const g = new T.Group(), im = new T.InstancedMesh(BOT, GLASS, slots.length), O = new T.Object3D();
   slots.forEach((q, i) => { O.position.set(q[0], q[1], q[2]); O.rotation.set(0, (i * 1.7) % 6.28, 0); O.scale.setScalar(q[3] || .82); O.updateMatrix(); im.setMatrixAt(i, O.matrix); });
   im.count = 0; im.castShadow = true; im.receiveShadow = true; im.instanceMatrix.needsUpdate = true; g.add(im);
   const crates = boxCoords.map(([x, y, z, start]) => { const m = chest(bw, .24, bd, "#c49a5e"); m.position.set(x, y, z); m.visible = false; m.userData.start = start; g.add(m); return m; });

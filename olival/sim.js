@@ -1,6 +1,6 @@
 /* Olival: the farm itself, with nothing drawn. Every tree, picker, donkey and litre is followed one by one. */
-import { height, bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along, pad, MOVE, LAND } from "./map.js?v=197";
-import { FOLK, PEOPLE, SPOTS, HOURS, AROUND, TOWN, ONLINE, WEB, YOUTH, newYouth, inTown } from "./folk.js?v=197";
+import { height, bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along, pad, MOVE, LAND } from "./map.js?v=198";
+import { FOLK, PEOPLE, SPOTS, HOURS, AROUND, TOWN, ONLINE, WEB, YOUTH, newYouth, inTown } from "./folk.js?v=198";
 
 export const DAY = 1280;               /* seconds in a day at normal speed. Twice as long since 24 December 2026 (Samuel: "I found the days to be too short"), load() doubles the times of older farms */
 export const KG = 36, CYCLE = 3.5, GROWN = 3;  /* a grown tree carries 36 kg, ripe after three and a half days; a sapling needs three days to grow up */
@@ -327,7 +327,7 @@ export class Sim {
     if (this.talking === w.id) return; /* you are talking to them */
     if (this.swap(w, dt)) return;
     switch (w.st) {
-      case "home": if (on && w.skip === this.day) { if (w.told !== this.day) { w.told = this.day; this.on("skip", w); } return; } if (on) { w.st = "start"; w.today = 0; w.lane = "road"; w.s = this.base[w.home]; } return;
+      case "home": if (on && w.skip === this.day) { if (w.told !== this.day) { w.told = this.day; this.on("skip", w); } return; } if (on) { /* not all at the same moment, or they ride through each other: everybody waits for the one before */ const ahead = s.workers.some(o => o !== w && (o.st === "start" || o.st === "toride") && o.home === w.home && o.lane === "road" && Math.abs(o.s - this.base[w.home]) < 3.2); if (ahead) return; w.st = "start"; w.today = 0; w.lane = "road"; w.s = this.base[w.home]; } return;
       case "start":
         if (farm) { if (w.lane === "farm" || this.cycle(w, STOP.load, dt)) { w.st = "seek"; w.lane = "farm"; } }
         else if (w.lane === "farm") { this.route(w, PLACE.load[0], PLACE.load[1] + 1.5, -1); w.st = "down"; }
