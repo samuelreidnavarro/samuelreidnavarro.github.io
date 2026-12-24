@@ -1,7 +1,7 @@
 /* Olival: what makes the valley look real. Surfaces worked out once at the start, leaves, the sky, and the light with its three rings of shadows.
    models.js makes the materials from this, world.js the light and the plants. The surfaces of the harvest (harvest/tex.js) are used here too. */
-import * as T from "./three.full.js?v=171";
-import { surface as made, litter, pass } from "./harvest/tex.js?h=35";
+import * as T from "./three.full.js?v=172";
+import { surface as made, litter, pass } from "./harvest/tex.js?h=36";
 
 /* ---- light. Three directional lights stand in the scene: the first one shines, the other two only bring their shadow map, one ring around the other.
    A dot asks the innermost ring it lies in. Scenes with fewer lights (the harvest, the small pictures) are not touched by this ---- */
@@ -86,7 +86,7 @@ export function prepare(R, small) {
   const keep = (k, a, b, w, h = w) => { TX[k].value = back(a, w, h); TX[k + "N"].value = back(b, w, h); a.dispose(); b.dispose(); };
   /* tex.js gives textures, not the targets they were drawn on: copy them */
   const copy = (t, w, h) => pass(R, "varying vec2 vUv; uniform sampler2D t; void main(){ gl_FragColor=texture2D(t,vUv); }", { t: { value: t } }, w, h);
-  for (const [k, w, h, b] of [["dirt", S, S, 7], ["rock", S, S, 6], ["bark", 512, S, 7], ["wood", 512, 512, 4], ["bush", S, S, 5]]) { const m = made(R, k, w, h, b); keep(k, copy(m.map, w, h), copy(m.normalMap, w, h), w, h); m.free(); }
+  for (const [k, w, h, b] of [["dirt", S, S, 4.5], ["rock", S, S, 6], ["bark", 512, S, 7], ["wood", 512, 512, 4], ["bush", S, S, 5]]) { const m = made(R, k, w, h, b); keep(k, copy(m.map, w, h), copy(m.normalMap, w, h), w, h); m.free(); }
   { const m = litter(R, S); keep("turf", copy(m.map, S, S), copy(m.normalMap, S, S), S); m.free(); } keep("plaster", ...own("plaster", S, 3.2), S); keep("sett", ...own("sett", S, 5.5), S);
   ATLAS.value = atlas(small ? 256 : 512);
 }
