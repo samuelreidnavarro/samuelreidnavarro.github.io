@@ -1,9 +1,9 @@
 /* Olival: every model, built from simple shapes with a colour on each. What it is made of (plaster, tiles, wood, stone, leaves) comes from real.js. */
-import * as T from "./three.full.js?v=195";
-import { hull as shell, tyre, chrome } from "./cars.js?v=195";
-import { TX, ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=195";
+import * as T from "./three.full.js?v=196";
+import { hull as shell, tyre, chrome } from "./cars.js?v=196";
+import { TX, ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=196";
 import { PR, PH, zincMat, pailShape, heapShape, bedShape } from "./harvest/tools.js?h=49"; import { oliveMat } from "./harvest/mats.js?h=49";
-import { h2, height, bend, TER, wallTop } from "./map.js?v=195";
+import { h2, height, bend, TER, wallTop } from "./map.js?v=196";
 
 /* ---- a surface for everything. The graphics card finds out from the place on the object, its colour and its slope what it is made of, and lays the pictures of real.js over it.
    kind 0: things (plaster, tiles, wood, metal, leaves), 1: the ground, 2: rock, 3: clothes and skin, 4: roads (asphalt of the yards), 5: bark, 6: the valley road and the farm track, 7: slabs of schist, 8: painted metal ---- */
@@ -44,6 +44,10 @@ vec3 surface(vec3 c){
     float lap=smoothstep(.0,.10,t), groove=up>.5?1.:.42; c=mix(vec3(.26,.125,.075)*(.85+.3*s2(q*.8)),clay*mix(1.,groove*mix(.5,1.,lap),1.),g*.92+.08); k=1.; rR=.88; rA=mix(1.,mix(.45,1.,smoothstep(-.5,.5,dome))*mix(.6,1.,lap),g);
     vec2 side=vec2(up>.5?e:-e*.7,0.)*.95*g; /* across the tiles, laid into the plane that is used here */ vec2 ax=fy?d:(fx?vec2(d.y,0.):vec2(d.x,0.)); rN=normalize(vec3(ax*side.x,1.)); }
   else if(sat>.30&&s.r>s.b*1.3&&s.r<.75&&s.g<s.r*.93&&s.g>s.r*.5){ /* wood, the grain runs along the longer way */ bool up=!fy&&(vLeaf.z>-.2||vLeaf.z<-.4); /* -.3: a board on its side */ if(up){ gQ=gQ.yx; gX=gX.yx; gY=gY.yx; } vec4 t=tx(tWood,.8); c*=t.rgb/vec3(.33,.265,.19)*1.05; rN=bump(tWoodN,.8,.9); if(up) rN.xy=rN.yx; rR=.78; k=1.; }
+  else if(abs(s.r-.549)<.03&&abs(s.b-.627)<.03&&n.y>.2&&n.y<.97){ /* corrugated iron: waves down the slope, sheets that overlap, rust along their edges and round the nails */
+    vec2 d=normalize(vec2(-n.z,n.x)+1e-4); float u=dot(sP.xz,d), v=sP.y/max(.25,length(n.xz)), g=far(7.,w), x=u*7.*6.283, sh=floor(u/.9), l=fract(v/1.7+s1(vec2(sh,3.))*.5), ed=min(fract(u/.9),1.-fract(u/.9))*.9; vec4 t=tx(tPlaster,.5);
+    c=mix(vec3(.30,.33,.34),vec3(.40,.42,.42),s1(vec2(sh,floor(v/1.7+s1(vec2(sh,3.))*.5))))*(.7+.5*t.r)*mix(1.,.80+.20*cos(x),g); float ru=smoothstep(.52,.80,s2(vec2(u*1.7,v*.6)+5.)*.55+s2(vec2(u*9.,v*2.))*.25+.35*(1.-smoothstep(.0,.10,l))+.25*(1.-smoothstep(.0,.05,ed))); c=mix(c,mix(vec3(.20,.085,.035),vec3(.30,.15,.07),t.r),ru*.85); c*=1.-.45*(1.-smoothstep(.0,.02+w,l))*g;
+    vec2 ax=fy?d:(fx?vec2(d.y,0.):vec2(d.x,0.)); rN=normalize(vec3(ax*sin(x)*.75*g,1.)); rR=mix(.42,.9,ru); rM=.35*(1.-ru); k=1.; }
   else if(hi>.50&&w<4.){ /* lime plaster and dressed stone: brush marks, stains, places where it has come off */ vec4 t=tx(tPlaster,.33); float big=s2(q*.33+7.)*.6+s2(q*1.3)*.4; c*=t.rgb*2.*(.86+.26*big); c=mix(c,c*vec3(.72,.68,.60),smoothstep(.55,.8,s2(vec2(q.x*2.3,q.y*.35)+3.))*.35*step(a.y,.5)); rN=bump(tPlasterN,.33,.9); rR=.93; }
   else if(s.g>s.r*1.02&&s.g>s.b*1.12){ c*=.55+.9*s2(q*5.)*far(4.,w)+.25*(1.-far(4.,w)); rR=.8; }
   else { vec4 t=tx(tPlaster,.7); c*=mix(1.,t.r*2.,.45); rN=bump(tPlasterN,.7,.35); rR=.62; }
@@ -67,7 +71,7 @@ vec3 surface(vec3 c){
     float hb=s1(vb+3.1), h2_=s1(vb+5.3), wr=max(length(sx),length(sy)), ed=(f2-f1)*.45+.035*(lr*3.-.5), bf=clamp(.5-(vf.y-(vb.y-vi.y)-.5),0.,1.), str=s2(vec2(b0.x*.7,b0.y*11.))*.6+s2(vec2(b0.x*1.6,b0.y*27.))*.4;
     float joint=(1.-smoothstep(.0,.045+wr*.8,ed))*(.35+.65*smoothstep(.3,.6,n2*.5+s2(s0*.9)*.5))*(1.-smoothstep(.10,.45,wr)), ledge=smoothstep(.45,.62,s2(vec2(b0.x*.35,b0.y*1.1)+9.))*(1.-smoothstep(.3,.9,wr)); /* thin layers */ hb=mix(hb,str,.45); vec3 rc=mix(mix(vec3(.17,.155,.135),vec3(.29,.225,.145),smoothstep(.2,.9,hb*.6+.5*n2)),vec3(.23,.12,.065),smoothstep(.62,.95,h2_)*.55); rc*=(.62+.55*hb*(1.-smoothstep(.2,.8,wr))+.27*smoothstep(.2,.8,wr))*clamp(.42+lr*2.1,.42,1.3)*(.66+l2*1.0); rc=mix(rc,vec3(.36,.35,.29),smoothstep(.60,.75,s2(s0*2.3+hb*9.)*.6+lr*.9)*.45);
     rc=mix(rc,vec3(.13,.145,.05)*(.6+g1.a),ledge*smoothstep(.35,.65,n4*.5+n2*.5)*.8); rc*=1.-.58*joint; ro=smoothstep(.30,.55,ro+(lr*2.-.6)*.35+(hb-.5)*.35*step(ro,.98)); land=mix(land,rc,ro); vec3 rn=textureGrad(tRockN,s0*.62,sx*.62,sy*.62).xyz*2.-1.; rn.xy+=(vec2(hb,h2_)-.5)*.75*(1.-smoothstep(.15,.7,wr))+vec2(0.,(str-.5)*1.1)*(1.-smoothstep(.05,.3,wr)); rN=mix(rN,rn,ro); rA=mix(rA,(.55+.45*r1.a)*(1.-.6*joint),ro); rR=mix(rR,.86,ro); }
-  if(cob>.01){ vec4 t=tx(tSett,.34); vec3 cc=t.rgb*vec3(1.42,1.34,1.18)*(.80+.40*s2(q*.4)); land=mix(land,cc,cob); rN=mix(rN,bump(tSettN,.34,1.),cob); rA=mix(rA,.5+.5*smoothstep(.1,.5,t.a),cob); rR=mix(rR,.78,cob); }
+  if(cob>.01){ vec4 t=tx(tSett,.52); vec3 cc=t.rgb*vec3(1.42,1.34,1.18)*(.80+.40*s2(q*.4)); land=mix(land,cc,cob); rN=mix(rN,bump(tSettN,.52,1.),cob); rA=mix(rA,.5+.5*smoothstep(.1,.5,t.a),cob); rR=mix(rR,.78,cob); }
   if(wet>.0){ land*=mix(vec3(1.),vec3(.44,.43,.42),wet); rR=mix(rR,.36,wet); rA=mix(rA,1.,wet*.4); }
   c=land;
   /* old groves: narrow tracks along the contours, bare earth with a darker bank above it */
@@ -107,7 +111,7 @@ vec3 surface(vec3 c){
   }
   if(e>edge) discard;
   gQ=q; gX=dX.xz; gY=dY.xz; { vec4 dd=tx(tDirt,.55), d2=turned(tDirt,.19); float paved=smoothstep(.02,.4,sR.z)*step(e,2.02); { vec3 dm=vec3(.115,.075,.047); dd.rgb*=dm/max(textureLod(tDirt,q*.55,log2(float(textureSize(tDirt,0).x))-3.5).rgb,vec3(.01)); d2.rgb=mix(d2.rgb,dm*1.4,.6); } vec3 de=dd.rgb*vec3(2.,2.3,2.6)*(.6+.9*d2.rgb/vec3(.19,.13,.085)*.45); de*=mix(.92,1.18,rut)*(1.-.18*lip)*mix(vec3(1.),vec3(1.14,.98,.76),smoothstep(1.1,edge+.1,e)*(1.-paved)); /* the colour of the land creeps in from the side */ vec4 tf=tx(tTurf,.95); de=mix(de,mix(tf.rgb*vec3(1.1,1.15,.85),vec3(.13,.13,.06),.35),smoothstep(-.10,.22,gr*1.15-.85+(tf.a-.42)*1.3)*.9); float over=smoothstep(-.12,.25,.62-(edge-e)*.85+(tf.a-.5)*1.1-.35*s2(q*1.7+5.)); de=mix(de,tf.rgb*.95,over*.75*(1.-paved)); rN=mix(bump(tDirtN,.55,1.),bump(tTurfN,.95,1.),max(gr,over)); rA=.62+.38*dd.a;
-    if(sR.z>.01){ vec2 uv=vec2(x*.34,(l+.06*x*x)*.34); vec4 st=textureGrad(tSett,uv,dFdx(uv),dFdy(uv)); float have=smoothstep(.15,.45,sR.z*.55+st.a*.5-.18); vec3 sc=st.rgb*1.2*(.82+.36*s2(q*.5)); sc=mix(sc,sc*vec3(.62,.58,.5),smoothstep(1.55,1.9,e)*.5); sc*=.94+.14*(1.-smoothstep(.15,.5,abs(e-.72))); vec3 sn=textureGrad(tSettN,uv,dFdx(uv),dFdy(uv)).xyz*2.-1.; o=mix(de,sc,have*step(e,2.02+.06*wob)); rN=mix(rN,sn,have); rA=mix(rA,.5+.5*smoothstep(.1,.5,st.a),have); rR=mix(.97,.72,have); } else o=de; }
+    if(sR.z>.01){ vec2 uv=vec2(x*.52,(l+.06*x*x)*.52); vec4 st=textureGrad(tSett,uv,dFdx(uv),dFdy(uv)); float have=smoothstep(.15,.45,sR.z*.55+st.a*.5-.18); vec3 sc=st.rgb*1.2*(.82+.36*s2(q*.5)); sc=mix(sc,sc*vec3(.62,.58,.5),smoothstep(1.55,1.9,e)*.5); sc*=.94+.14*(1.-smoothstep(.15,.5,abs(e-.72))); vec3 sn=textureGrad(tSettN,uv,dFdx(uv),dFdy(uv)).xyz*2.-1.; o=mix(de,sc,have*step(e,2.02+.06*wob)); rN=mix(rN,sn,have); rA=mix(rA,.5+.5*smoothstep(.1,.5,st.a),have); rR=mix(.97,.72,have); } else o=de; }
   return o;`,
   /* slabs of schist: thin layers on the broken sides, rust and pale lichen on top */ `
   if(a.y<.6){ gQ.y*=2.2; gX.y*=2.2; gY.y*=2.2; } gQ+=floor(vec2(c.r,c.g)*97.)*.37; vec4 r1=tx(tRock,1.35), r2=turned(tRock,3.3); float l0=max(.05,dot(c,vec3(.3,.59,.11))), l1=dot(r1.rgb,vec3(.3,.59,.11)), l2=dot(r2.rgb,vec3(.3,.59,.11)), near_=far(18.,w);
