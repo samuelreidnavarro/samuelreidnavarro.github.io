@@ -1,17 +1,19 @@
 /* Olival: the people. Their shapes are sculpted (shapes.js) and put together in figure.js; here are who looks like what, the skeleton and every movement. */
-import * as T from "./three.full.js?v=157";
-import * as F from "./figure.js?v=157";
+import * as T from "./three.full.js?v=158";
+import * as F from "./figure.js?v=158";
 const V = (x, y, z) => new T.Vector3(x, y, z), lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, sin = Math.sin, cos = Math.cos, abs = Math.abs;
 
-/* bones: 0 hips 1 chest 2 head, then upper arm, forearm (left 3 4, right 5 6), then thigh, shin, foot (left 7 8 9, right 10 11 12), 13 eyelids, 14 15 toes, 16 jaw, 17 20 irises, 18 19 fingers */
+/* bones: 0 hips 1 chest 2 head, then upper arm, forearm (left 3 4, right 5 6), then thigh, shin, foot (left 7 8 9, right 10 11 12), 13 eyelids, 14 15 toes, 16 jaw, 17 20 irises, 18 19 fingers, 21 22 hands, 23 24 finger ends */
 const EYE = F.EYE.map(x => x / 100), JAW = F.JAW.map(x => x / 100), TOE = .115;
 /* the pose the clothes were sculpted in: arms 40 degrees out, legs 8 (F.TA, F.TL) */
 const BIND = [[0, .96, 0], [0, 1.22, 0], [0, 1.59, 0], ...[-1, 1].flatMap(s => { const at = l => [s * (.198 + l * Math.sin(F.TA)), 1.455 - l * Math.cos(F.TA), -.008]; return [at(0), at(F.ELBOW / 100)]; }),
   ...[-1, 1].flatMap(s => { const at = l => [s * (.094 + l * Math.sin(F.TL)), .935 - l * Math.cos(F.TL), 0]; return [at(0), at(F.KNEE / 100), at(F.ANKLE / 100)]; }), [0, EYE[1], EYE[2]]];
 for (const i of [9, 12]) BIND.push([BIND[i][0], BIND[i][1] - .07, TOE]); BIND.push(JAW, [-EYE[0], EYE[1], EYE[2]]);
-/* the four fingers of each hand: 18 left, 19 right */
-for (const s of [-1, 1]) BIND.push([s * (.198 + F.KNUCKLE / 100 * Math.sin(F.TA)), 1.455 - F.KNUCKLE / 100 * Math.cos(F.TA), 0]); BIND.push([...EYE]);
-const KNUCKLE = (F.KNUCKLE - F.ELBOW) / 100, LEAN = i => i > 2 && i < 7 ? (i < 5 ? -1 : 1) * F.TA : i === 7 || i === 8 ? -F.TL : i === 10 || i === 11 ? F.TL : i === 18 ? -F.TA : i === 19 ? F.TA : 0;
+BIND[20] = [...EYE];
+/* the hands: how far down the arm the wrist, the knuckles and the middle of the fingers are; h: how big this person's hands are. The palm closes around things at PALM */
+const down = (k, h) => F.WRIST / 100 + (k ? F.JOINTS[k - 1] * h / 100 : 0), HANDS = [[21, 22, 0], [18, 19, 1], [23, 24, 2]], REACH = (F.WRIST - F.ELBOW) / 100, PALM = [.030, .066], JOINT = F.JOINTS.map(x => x / 100);
+const place = h => { for (const [l, r, k] of HANDS) for (const [i, s] of [[l, -1], [r, 1]]) BIND[i] = [s * (.198 + down(k, h) * Math.sin(F.TA)), 1.455 - down(k, h) * Math.cos(F.TA), k ? .001 : -.008]; };
+const LEAN = i => i > 20 ? (i % 2 ? -1 : 1) * F.TA : i > 2 && i < 7 ? (i < 5 ? -1 : 1) * F.TA : i === 7 || i === 8 ? -F.TL : i === 10 || i === 11 ? F.TL : i === 18 ? -F.TA : i === 19 ? F.TA : 0;
 const UP_ARM = .290, FORE = .272, THIGH = .428, SHIN = .414;
 
 /* ---- shared lightweight procedural PBR materials (built once, <15 ms total) ---- */
@@ -334,22 +336,30 @@ const mix = (a, b, t) => new T.Color(a).lerp(new T.Color(b), clamp(t, 0, 1));
 const made = new Map(), lin = c => december(new T.Color(c)), IRIS = ["#784620", "#8c572a", "#5c3618", "#5582a2", "#422714"];
 const tan = c => { const k = new T.Color(c), g = k.r * .3 + k.g * .59 + k.b * .11; return k.setRGB(g + (k.r - g) * .84, g + (k.g - g) * .86, g + (k.b - g) * .88); };
 const nameSeed = name => { let s = 17; for (const c of name) s = (s * 31 + c.charCodeAt(0)) % 9973; return s; };
-const build = (L, crowd, seed) => {
+const build = (L, crowd, seed, how = F.build) => {
   if (L.apron && L.bib) L = Object.assign({}, L, { bib: 0 }); const sk = tan(SKIN[L.skin]), boot = L.tall ? "#5b3e29" : L.shorts ? "#7d5a38" : L.skirt ? "#3a2c27" : "#4a3527";
-  const [g, used] = F.build(L, crowd, seed, { skin: sk, hair: new T.Color(L.old && L.hair !== 3 ? "#8f8a82" : HAIR[L.hair]), shirt: lin(L.shirt), pant: lin(PANT[L.pant]), leather: lin("#3f2b1d"), cream: lin("#d9d0bd"), vest: lin(L.vest || "#4b443c"), wool: lin(L.wool || "#e6dabb"), skirt: lin(L.skirt || "#34343d"), apron: lin(L.apron || "#d9cfc0"), bib: lin(L.bib || "#5b7596"), cloth: lin(L.cloth || "#c0503c"), scarf: lin(L.cloth || "#8a3b3b"), beanie: lin(L.cloth || "#c0503c"), cap: lin(L.capc || (L.old ? "#635a4e" : "#55504a")), straw: lin("#e2c993"), boot: lin(boot), sole: lin("#2a2019"), iris: new T.Color(L.eyes || IRIS[L.skin]) });
-  return [g, used.map(i => getMaterials()[i])];
+  const r = how(L, crowd, seed, { skin: sk, hair: new T.Color(L.old && L.hair !== 3 ? "#8f8a82" : HAIR[L.hair]), shirt: lin(L.shirt), pant: lin(PANT[L.pant]), leather: lin("#3f2b1d"), cream: lin("#d9d0bd"), vest: lin(L.vest || "#4b443c"), wool: lin(L.wool || "#e6dabb"), skirt: lin(L.skirt || "#34343d"), apron: lin(L.apron || "#d9cfc0"), bib: lin(L.bib || "#5b7596"), cloth: lin(L.cloth || "#c0503c"), scarf: lin(L.cloth || "#8a3b3b"), beanie: lin(L.cloth || "#c0503c"), cap: lin(L.capc || (L.old ? "#635a4e" : "#55504a")), straw: lin("#e2c993"), boot: lin(boot), sole: lin("#2a2019"), iris: new T.Color(L.eyes || IRIS[L.skin]) });
+  return r.next ? r : dressed(r);
 };
+const dressed = ([g, used]) => [g, used.map(i => getMaterials()[i])];
 const shaped = (name, low) => { const id = name + (low ? "~" : ""); let m = made.get(id); if (!m) made.set(id, m = build(looks(name), low, nameSeed(name))); return m; };
-/* from far away, and from above, a person has a simple body, near you a fine one: whoever is drawn changes for the next picture, only one new body at a time */
-let last = 0; const SIZE = 7.2, eye = V(0, 0, 0), at = V(0, 0, 0);
-const choose = (o, body) => (r, scene, cam) => { const u = o.userData; if (u.crowd || !cam.isPerspectiveCamera) return; eye.setFromMatrixPosition(cam.matrixWorld); at.setFromMatrixPosition(o.matrixWorld).y += 1.2; const d = eye.distanceTo(at) / cam.projectionMatrix.elements[5], far = u.name === "You" ? SIZE * 2 : SIZE, low = d > (u.low ? far : far * 1.15); if (low === u.low) return; const id = u.name + (low ? "~" : ""), now = performance.now(); if (!made.has(id)) { if (now - last < 90) return; last = now; } u.low = low; [body.geometry, body.material] = shaped(u.name, low); };
+/* from far away, and from above, a person has a simple body, near you a fine one. The fine one is built a few milliseconds per picture while the simple one is still shown, and the eight last ones are kept */
+let job = null, last = 0; const SIZE = 7.2, eye = V(0, 0, 0), at = V(0, 0, 0), kept = [];
+const work = () => { const t = performance.now(); if (!job || t - last < 7) return; last = t; let r; do r = job.g.next(); while (!r.done && performance.now() - t < 2.5); if (r.done) { made.set(job.id, dressed(r.value)); job = null; } };
+const keep = (o, name) => { const u = o.userData; for (const k of kept) k.who.delete(o); if (u.low) return; let k = kept.find(k => k.name === name); if (k) kept.splice(kept.indexOf(k), 1); else k = { name, who: new Set() }; k.who.add(o); kept.push(k); if (kept.length > 8) { const i = kept.findIndex(k => !k.who.size); if (i >= 0) { const id = kept[i].name; kept.splice(i, 1); if (made.has(id)) { made.get(id)[0].dispose(); made.delete(id); } } } };
+const choose = (o, body) => (r, scene, cam) => {
+  const u = o.userData; if (u.crowd || !cam.isPerspectiveCamera) return; work(); eye.setFromMatrixPosition(cam.matrixWorld); at.setFromMatrixPosition(o.matrixWorld).y += 1.2;
+  const d = eye.distanceTo(at) / cam.projectionMatrix.elements[5], far = u.name === "You" ? SIZE * 2 : SIZE, low = d > (u.low ? far : far * 1.15); if (low === u.low) return;
+  const id = u.name + (low ? "~" : ""); if (!made.has(id)) { if (!job) job = { id, g: build(looks(u.name), low, nameSeed(u.name), F.steps) }; return; }
+  u.low = low; [body.geometry, body.material] = shaped(u.name, low); keep(o, u.name);
+};
 export function person(name, small = 1, crowd = false) {
   const L = looks(name), near = !crowd && name === "You" || /Ribeiro/.test(name), [g, mats] = shaped(name, !near), o = new T.Group(), fem = L.fem ? 1 : 0, sh = fem ? .168 : L.kid ? .186 : .198;
-  const bones = BIND.map((q, i) => { const x = new T.Bone(), arm = i > 2 && i < 7 || i === 18 || i === 19; x.position.set(arm ? q[0] - Math.sign(q[0]) * (.198 - sh) : q[0], q[1], q[2]); x.rotation.z = LEAN(i); return x; });
+  const hs = F.HAND[fem ? 1 : L.kid ? 2 : 0]; place(hs); const bones = BIND.map((q, i) => { const x = new T.Bone(), arm = i > 2 && i < 7 || i === 18 || i === 19 || i > 20; x.position.set(arm ? q[0] - Math.sign(q[0]) * (.198 - sh) : q[0], q[1], q[2]); x.rotation.z = LEAN(i); return x; });
   const sk = new T.Skeleton(bones), body = new T.SkinnedMesh(g, mats);
   o.add(...bones); for (const x of bones) x.updateMatrixWorld(); sk.calculateInverses();
   body.bind(sk, new T.Matrix4()); body.boundingSphere = new T.Sphere(V(0, 1.05, 0), 1.85); o.add(body); body.castShadow = body.receiveShadow = true; if (!crowd) body.onAfterRender = choose(o, body);
-  o.scale.setScalar(small); o.userData = { bones, props: {}, ph: Math.random() * 9, p: null, old: L.old ? 1 : 0, fem, sh, name, low: !near, fist: .3, size: small, step: 0, hands: [V(0, 0, 0), V(0, 0, 0)] }; head(o, L); pose(o, stand(0, o)); return o;
+  o.scale.setScalar(small); o.userData = { bones, props: {}, ph: Math.random() * 9, p: null, old: L.old ? 1 : 0, fem, sh, name, low: !near, fist: .3, grip: 0, axis: V(0, 0, 1), hs, size: small, step: 0, hands: [V(0, 0, 0), V(0, 0, 0)] }; head(o, L); pose(o, stand(0, o)); return o;
 }
 
 const head = (o, L) => { const k = o.userData.head = L.kid ? 1.3 : L.fem ? 1.14 : 1.15; o.userData.bones[2].scale.setScalar(k); };
@@ -357,7 +367,7 @@ const head = (o, L) => { const k = o.userData.head = L.kid ? 1.3 : L.fem ? 1.14 
 export const WEAR = { hat: ["straw", "cap", "beanie", "scarf", "hair", "long", "bun", "bald"], shirt: ["#ae462c", "#476a8c", "#66804f", "#cfa147", "#e0d6c0", "#7f5a74", "#2e2d31", "#bd7443"], cut: 5, pant: PANT.length, hair: HAIR.length, skin: SKIN.length, face: 3 };
 export function dress(o, w) {
   const L = LOOKS.You = { sad: w.sad || 0, kid: w.kid || 0, skin: w.skin || 0, shirt: WEAR.shirt[w.shirt || 0], pant: [1, 0, 2, 3, 4][w.pant || 0], hat: WEAR.hat[w.hat || 0], hair: w.hair || 0, plaid: (w.cut || 0) % 4 === 0 ? 1 : 0, roll: 1, tall: 1, vest: !w.cut ? "#3f5c7c" : w.cut === 2 ? "#4b443c" : 0, wool: w.cut ? 0 : "#e6dabb", bib: w.cut === 3 ? "#3f5f86" : 0, beard: w.face === 1 ? 1 : 0, tache: w.face === 2 ? 1 : 0, cloth: WEAR.shirt[((w.shirt || 0) + 3) % 8] }; if (w.hat < 2 || w.hat > 3) L.cloth = 0;
-  for (const id of ["You", "You~"]) if (made.has(id)) { made.get(id)[0].dispose(); made.delete(id); } if (o) { const m = o.children.find(m => m.isSkinnedMesh); [m.geometry, m.material] = shaped("You", o.userData.low); o.userData.sh = L.kid ? .186 : .198; head(o, L); }
+  if (job && /^You~?$/.test(job.id)) job = null; for (const id of ["You", "You~"]) if (made.has(id)) { made.get(id)[0].dispose(); made.delete(id); } if (o) { const m = o.children.find(m => m.isSkinnedMesh); [m.geometry, m.material] = shaped("You", o.userData.low); o.userData.sh = L.kid ? .186 : .198; head(o, L); }
 }
 
 /* ---- from a pose to the bones ---- */
@@ -381,7 +391,9 @@ export function limb(b1, b2, from, to, l1, l2, pole, face = 1) {
   const end = B.copy(from).addScaledVector(d, l), mid = from.clone().addScaledVector(d, a).addScaledVector(k, h), pl = k.clone().multiplyScalar(face), e2 = end.clone(), f = from.clone();
   aim(b1, f, mid, pl); aim(b2, mid, e2, pl); return e2;
 }
-const TB = V(0, 0, 0);
+const TB = V(0, 0, 0), PV = V(0, 0, 0), WV = V(0, 0, 0), QG = new T.Quaternion();
+/* a hand at the end of the forearm, turned so that its fingers curl around the direction ax (in the person's own space) */
+const clasp = (hand, arm, ax, g) => { hand.quaternion.copy(arm.quaternion); Z.set(0, 0, 1).applyQuaternion(arm.quaternion); const side = Z.dot(ax) < 0 ? -1 : 1; Y.set(0, 1, 0).applyQuaternion(arm.quaternion); Z.copy(ax).multiplyScalar(side); const along = Y.dot(Z); if (abs(along) > .82) Z.addScaledVector(Y, -(along - Math.sign(along) * .82)).normalize(); Y.addScaledVector(Z, -Y.dot(Z)).normalize(); X.copy(Y).cross(Z); M.makeBasis(X, Y, Z); hand.quaternion.slerp(QG.setFromRotationMatrix(M), g); };
 export function pose(o, p, k = 1) {
   const u = o.userData, q = u.p || (u.p = p.slice()), b = u.bones, shX = u.sh;
   u.live = (u.live || 0) + ((p.live ? 1 : 0) - (u.live || 0)) * Math.min(1, k * 1.6);
@@ -399,19 +411,23 @@ export function pose(o, p, k = 1) {
   on(13, 0, EYE[1], EYE[2]); b[13].quaternion.multiply(QH.setFromEuler(E.set(shut * 1.06, 0, 0)));
   const say = u.say || 0, syl = say && Math.max(0, sin(now * 17 + u.ph) * .6 + sin(now * 11.3 + u.ph * 2) * .55) * (sin(now * 2.1 + u.ph) > -.75 ? 1 : 0), open = u.nap ? .04 : say * (.016 + .095 * syl); u.jaw = (u.jaw || 0) + (open - (u.jaw || 0)) * .45; on(16, ...JAW); b[16].quaternion.multiply(QH.setFromEuler(E.set(u.jaw, 0, 0)));
   const g = Math.floor(now * .8 + u.ph), rest = say || g % 3 === 0 ? 0 : 1, ex = rest * sin(g * 7.3) * .2, ey = rest * sin(g * 4.1) * .09; u.ex = (u.ex || 0) + (ex - (u.ex || 0)) * .4; u.ey = (u.ey || 0) + (ey - (u.ey || 0)) * .4; for (const i of [17, 20]) { on(i, i < 18 ? -EYE[0] : EYE[0], EYE[1], EYE[2]); b[i].quaternion.multiply(QH.setFromEuler(E.set(-u.ey, u.ex, 0))); }
-  QH.copy(b[0].quaternion); u.fist += ((p.fist === undefined ? .3 : p.fist) - u.fist) * Math.min(1, k * 1.5);
+  QH.copy(b[0].quaternion); u.grip += ((p.axis ? 1 : 0) - u.grip) * Math.min(1, k * 1.5); if (p.axis) u.axis.copy(p.axis).normalize(); u.fist += ((p.fist === undefined ? .3 : p.fist) - u.fist) * Math.min(1, k * 1.5);
   for (const s of [0, 1]) {
     const sg = s ? 1 : -1, sh = V(sg * shX, .235, -.008).applyQuaternion(QC).add(chest), to = V(q[10 + s * 3], q[11 + s * 3], q[12 + s * 3]);
     const raise = smooth((to.y - sh.y + .22) / .55), reach = smooth((to.z - sh.z - .18) / .35);
     const pl = V(sg * (q[24] + .32 * raise + .18 * reach), lerp(-.35, -1.05, raise), lerp(-1, -.28, raise)).applyQuaternion(QC);
-    u.hands[s].copy(limb(b[3 + s * 2], b[4 + s * 2], sh, to, UP_ARM, FORE, pl, -1));
-    const fi = b[18 + s], e4 = b[4 + s * 2]; fi.position.set(0, -KNUCKLE, .008).applyQuaternion(e4.quaternion).add(e4.position); fi.quaternion.copy(e4.quaternion).multiply(QF.setFromEuler(E.set(0, 0, -sg * u.fist)));
+    const a1 = b[3 + s * 2], a2 = b[4 + s * 2], hand = b[21 + s], G = u.grip; let end = limb(a1, a2, sh, to, UP_ARM, FORE, pl, -1); u.hands[s].copy(end);
+    if (G > .01) { /* the hand turns until the fingers can close around the thing, and the palm goes where it is held */ for (let n = 0; n < 2; n++) { clasp(hand, a2, u.axis, G); PV.set(-sg * PALM[0], -PALM[1], 0).multiplyScalar(u.hs).applyQuaternion(hand.quaternion); end = limb(a1, a2, sh, WV.copy(to).addScaledVector(PV, -G), UP_ARM, lerp(FORE, REACH, G), pl, -1); } clasp(hand, a2, u.axis, G); } else hand.quaternion.copy(a2.quaternion);
+    hand.position.set(0, -REACH, 0).applyQuaternion(a2.quaternion).add(a2.position); const fi = b[18 + s], tips = b[23 + s];
+    fi.position.set(0, -JOINT[0] * u.hs, .009).applyQuaternion(hand.quaternion).add(hand.position); fi.quaternion.copy(hand.quaternion).multiply(QF.setFromEuler(E.set(0, 0, -sg * u.fist * 1.05)));
+    tips.position.set(0, (JOINT[0] - JOINT[1]) * u.hs, 0).applyQuaternion(fi.quaternion).add(fi.position); tips.quaternion.copy(fi.quaternion).multiply(QF.setFromEuler(E.set(0, 0, -sg * u.fist * 1.25)));
     const hp = V(sg * .094, -.025, 0).applyQuaternion(QH).add(base), ft = V(q[16 + s * 4], q[17 + s * 4], q[18 + s * 4]), kn = V(sg * (p.knees || .09), 0, 1).applyQuaternion(QH), e = limb(b[7 + s * 3], b[8 + s * 3], hp, ft, THIGH, SHIN, kn);
     const t = q[19 + s * 4], F = b[9 + s * 3], N = b[14 + s], yaw = sg * .080 + q[5] * .5 * (1 - u.live); F.position.copy(e); F.quaternion.setFromEuler(E.set(t, yaw, 0, "YXZ")); TB.set(0, -.07, TOE).applyQuaternion(F.quaternion).add(e); const near = 1 - smooth((TB.y - (p.grade || 0) * TB.z - .035) / .1), turn = t > 0 ? -Math.min(1.05, t) * (.25 + .75 * near) : 0; N.position.copy(TB); N.quaternion.copy(F.quaternion).multiply(QF.setFromEuler(E.set(turn, 0, 0)));
   }
 }
 
-/* ---- poses ---- */
+/* ---- poses ---- (p.fist: 0 open hand, 1.2 closed; p.axis: how the thing lies that both hands hold) */
+const ACROSS = V(1, 0, 0), AHEAD = V(0, 0, 1);
 export function stand(t, o, look = 1) {
   const p = P0.slice(), i = o.userData.ph, side = (i % 2) > 1 ? 1 : -1;
   const w = sin(t * .38 + i) * .68 + sin(t * .19 + i * 1.7) * .32, br = sin(t * 1.55 + i);
@@ -474,7 +490,7 @@ export function scale(at, sway = 0, lean = 0) {
   p[19] = p[23] = .22; p[24] = .82; p.knees = 1.12; p.live = 1; return p;
 }
 const clamp01 = x => Math.max(0, Math.min(1, x));
-export const grip = (p, b, d, a, c) => { for (const [i, k] of [[13, a], [10, c]]) { p[i] = b.x + d.x * k; p[i + 1] = b.y + d.y * k; p[i + 2] = b.z + d.z * k; } return p; };
+export const grip = (p, b, d, a, c) => { for (const [i, k] of [[13, a], [10, c]]) { p[i] = b.x + d.x * k; p[i + 1] = b.y + d.y * k; p[i + 2] = b.z + d.z * k; } p.fist = 1.25; p.axis = d; return p; };
 export function beat(o, t, k, feet) {
   /* Athletic two-handed overhead olive pole swing: hips coil & drive forward ahead of shoulders, clean forward strike zone! */
   const p = feet || stand(t, o, 0), late = d => k < .52 + d ? smooth((k - d) / .5) : 1 - Math.pow(clamp01((k - .62 - d) / .13), 1.7), hip = late(-.05), up = late(.005), arm = late(.035), q = Math.max(0, k - .78), hit = q > 0 ? Math.exp(-q * 16) * sin(q * 60) * (1 - smooth(q / .22)) : 0, low = 1 - up;
@@ -486,19 +502,19 @@ export function chop(o, t, k) {
   /* Full-body hoe swing: staggered athletic stance, torso coil up, forceful downward drive & elastic soil rebound! */
   const p = stand(t, o, 0), up = k < .54 ? smooth(k / .48) : 1 - Math.pow(clamp01((k - .57) / .16), 1.85), q = Math.max(0, k - .73), jar = q > 0 ? Math.exp(-q * 15) * sin(q * 48) : 0;
   const a = lerp(-.68, 1.92, up) + jar * .08, b = V(.05, lerp(.86, 1.32, up) + jar * .02, lerp(.36, .30, up)), d = V(0, sin(a), cos(a));
-  grip(p, b, d, .06, .44); p[10] = -.07; p[13] = .09; p[1] -= .12 * (1 - up) + jar * .015; p[2] = lerp(-.10, -.03, up);
+  grip(p, b, d, .06, .44); p[1] -= .12 * (1 - up) + jar * .015; p[2] = lerp(-.10, -.03, up);
   p[3] = lerp(.50, -.08, up); p[5] = lerp(.12, -.16, up); p[6] = lerp(.30, -.06, up); p[7] = lerp(.08, -.14, up); p[8] = lerp(-.08, .10, up); p[9] = 0;
   p[16] = -.16; p[18] = -.18; p[20] = .16; p[22] = .25; p[24] = .58; return { p, b, d };
 }
 export function shaker(o, t, on, feet) { const p = feet || stand(t, o, 0), j = on ? .012 : 0, b = V(.22 + sin(t * 71) * j, .96 + sin(t * 83) * j, .14), d = V(-.1, 1, .45).normalize(); grip(p, b, d, .08, .50); p[1] -= .045; p[3] = .03; p[6] = -.04 + sin(t * 77) * j * .8; p[8] = -.38; if (!feet) { p[16] = -.18; p[18] = .2; p[20] = .18; p[22] = -.16; } p[24] = .60; return { p, b, d }; }
-export function push(o, v) { const p = walk(o, v); p[1] = .83; p[3] = .72; p[6] = .35; p[8] = -.35; p[2] = -.12; for (const i of [10, 13]) { p[i] = i === 10 ? -.21 : .21; p[i + 1] = .38; p[i + 2] = .64; } return p; }
+export function push(o, v) { const p = walk(o, v); p[1] = .83; p[3] = .72; p[6] = .35; p[8] = -.35; p[2] = -.12; for (const i of [10, 13]) { p[i] = i === 10 ? -.21 : .21; p[i + 1] = .38; p[i + 2] = .64; } p.axis = ACROSS; p.fist = 1.2; return p; }
 export function lift(o, t, k, v = 0, tip = 0) {
   const go = v > .3, p = go ? walk(o, v) : stand(t, o, 0), y = p[1], liftC = smooth(k);
   if (go) { p[1] = y - .045; p[3] += .12; p[6] += .06; }
   else { p[1] = lerp(.64, .89, liftC); p[2] = lerp(-.16, -.04, liftC); p[3] = lerp(.76, .14, liftC); p[16] = -.16; p[18] = .26; p[20] = .17; p[22] = -.24; p[21] = .11; p[24] = .46; }
   p[6] = lerp(.32, .10, liftC) - .14 * tip; p[8] = lerp(-.08, .15, liftC) + .10 * tip;
   for (const i of [10, 13]) { const s = i === 10 ? -1 : 1; p[i] = s * lerp(.17, .22, liftC); p[i + 1] = lerp(.22, 1.08 + (go ? (y - .92) * .75 : 0), liftC) + .16 * tip; p[i + 2] = lerp(.55, .44, liftC) + .10 * tip; }
-  return p;
+  p.axis = ACROSS; p.fist = 1.2; return p;
 }
 export function cast(o, t, k) {
   /* Athletic olive-net cast: deep hip-coiled windup -> sweeping forward launch -> grounded follow-through */
@@ -507,7 +523,7 @@ export function cast(o, t, k) {
   p[6] = .18 * w - .12 * up; p[7] = -.46 * w + .18 * up; p[8] = -.10 * up + .08 * end; p[9] = .24 * w - .10 * up;
   p[16] = -.16; p[18] = .26; p[20] = .17; p[22] = -.24; p[23] = .48 * up; p[21] = .095 + .055 * up; p[24] = .44;
   for (const i of [10, 13]) { const s = i === 10 ? -1 : 1, x = s * .15, y = 1.00, z = .32; p[i] = lerp(lerp(x, x + .24, w), s * .42, up); p[i + 1] = lerp(lerp(y, .70, w), 1.48, up); p[i + 2] = lerp(lerp(z, .10, w), .58, up); if (end) { p[i] = lerp(p[i], s * .21, end); p[i + 1] = lerp(p[i + 1], .89, end); p[i + 2] = lerp(p[i + 2], .065, end); } }
-  return p;
+  p.axis = ACROSS; p.fist = lerp(1.2, .2, up); return p;
 }
 export function tug(o, t, k) {
   /* Grounded net haul: weight shifts back into heels as hands heave the olive-laden corner in */
@@ -516,23 +532,23 @@ export function tug(o, t, k) {
   p[6] = lerp(.32, .16, pull); p[8] = lerp(-.16, -.26, pull);
   p[16] = -.16; p[18] = .24; p[20] = .17; p[22] = -.24; p[23] = .26; p[24] = .44;
   for (const i of [10, 13]) { p[i] = (i === 10 ? -1 : 1) * lerp(.15, .18, pull); p[i + 1] = lerp(.22, .62, pull); p[i + 2] = lerp(.54, .34, pull); }
-  return p;
+  p.axis = ACROSS; p.fist = 1.25; return p;
 }
-export function fill(o, t, f, far) { const p = stand(t, o, 0), down = smooth(1 - abs(f - .12) / .12), lift = smooth((f - .2) / .26) * (1 - smooth((f - .76) / .2)), pour = smooth((f - .5) / .1) * (1 - smooth((f - .72) / .08)); p[1] = .52; p[2] = -.1; p[3] = lerp(.5 + .1 * down, .2, lift); p[5] = lerp(0, .3, lift); p[6] = lerp(.32, .12, lift); p[7] = lerp(0, far ? .75 : .5, lift); p[8] = .12; p[16] = -.14; p[18] = .3; p[20] = .14; p[21] = .16; p[22] = -.42; p[23] = 1.1; const x = lerp(0, far ? .56 : .52, lift), y = lerp(.13 - .05 * down, .66, lift), z = lerp(.65, far ? .02 : .42, lift); for (const i of [10, 13]) { const s = i === 10 ? -1 : 1, g = .09 + .07 * pour + .08 * Math.max(0, 1 - f / .1); p[i] = x + s * g * (lift > .5 && far ? .6 : 1); p[i + 1] = y + .04 * pour; p[i + 2] = z + (lift > .5 ? s * -.05 : 0); } return { p, x, y, z, held: f > .16 && f < .66, pour: f > .52 && f < .72 }; }
+export function fill(o, t, f, far) { const p = stand(t, o, 0), down = smooth(1 - abs(f - .12) / .12), lift = smooth((f - .2) / .26) * (1 - smooth((f - .76) / .2)), pour = smooth((f - .5) / .1) * (1 - smooth((f - .72) / .08)); p[1] = .52; p[2] = -.1; p[3] = lerp(.5 + .1 * down, .2, lift); p[5] = lerp(0, .3, lift); p[6] = lerp(.32, .12, lift); p[7] = lerp(0, far ? .75 : .5, lift); p[8] = .12; p[16] = -.14; p[18] = .3; p[20] = .14; p[21] = .16; p[22] = -.42; p[23] = 1.1; const x = lerp(0, far ? .56 : .52, lift), y = lerp(.13 - .05 * down, .66, lift), z = lerp(.65, far ? .02 : .42, lift); for (const i of [10, 13]) { const s = i === 10 ? -1 : 1, g = .09 + .07 * pour + .08 * Math.max(0, 1 - f / .1); p[i] = x + s * g * (lift > .5 && far ? .6 : 1); p[i + 1] = y + .04 * pour; p[i + 2] = z + (lift > .5 ? s * -.05 : 0); } p.fist = 0.9; return { p, x, y, z, held: f > .16 && f < .66, pour: f > .52 && f < .72 }; }
 export function bend(o, k) {
   /* Natural knee-flex bucket pickup (athletic squat + hip counterbalance, not a rigid waist hinge!) */
   const p = stand(0, o, 0), b = smooth(1 - abs(k - .5) * 2.1);
   p[1] = lerp(.93, .67, b); p[2] = -.15 * b; p[3] = .62 * b; p[6] = .04 + .28 * b; p[8] = -.14 * b;
   p[16] = -.13; p[18] = .14 * b; p[20] = .13; p[22] = -.14 * b; p[24] = .30;
   for (const i of [10, 13]) { p[i] = (i === 10 ? -1 : 1) * lerp(.21, .26, b); p[i + 1] = lerp(.89, .46, b); p[i + 2] = lerp(.07, .38, b); }
-  return p;
+  p.axis = AHEAD; p.fist = lerp(.4, 1.2, smooth(k * 2)); return p;
 }
 export function tip(o, k) {
   /* Grounded two-hand bucket pour: hips brace back, shoulders lift & rotate smoothly as olives tumble out */
   const p = stand(0, o, 0), up = smooth(k / .24) * (1 - smooth((k - .84) / .16)), t = smooth((k - .26) / .3) * (1 - smooth((k - .8) / .08)), x = 0, y = lerp(.72, 1.08, up), z = lerp(.30, .52, up);
   p[1] -= .035 * up; p[2] = -.05 * up - .03 * t; p[3] = .08 * up + .12 * t; p[6] = .07 + .14 * t; p[7] = -.08 * t; p[8] = .18 + .08 * t;
   for (const i of [10, 13]) { const s = i === 10 ? -1 : 1; p[i] = s * .21; p[i + 1] = y + (s < 0 ? -.09 : .03) + .06 * t; p[i + 2] = z - .09 + (s < 0 ? -.10 * t : 0); }
-  p[16] = -.14; p[18] = .18; p[20] = .14; p[22] = -.14; p[24] = .62; return { p, x, y, z, tilt: t * 2.05 };
+  p[16] = -.14; p[18] = .18; p[20] = .14; p[22] = -.14; p[24] = .62; p.axis = ACROSS; p.fist = 1.2; return { p, x, y, z, tilt: t * 2.05 };
 }
 export function talk(o, t, mine) {
   /* Expressive conversation: lively open-hand emphasis & nods while speaking, warm attentive tilt when listening */
@@ -541,7 +557,7 @@ export function talk(o, t, mine) {
   p[4] = .040; p[0] = .024; p[5] = -.07; p[7] = .08 + .05 * sin(t * 1.3 + i); p[6] += speaking ? .035 : .015;
   p[8] = (speaking ? .068 * sin(t * 2.8 + i) : .028 * sin(t * 1.4 + i)) - (mine ? .02 : 0); p[9] = .085 * sin(t * 1.05 + i);
   p[13] = lerp(ax, ax - .02, w) + g2; p[14] = lerp(.90, 1.15, w) + g; p[15] = lerp(.07, .32, w) + g * .5;
-  p[10] = lerp(-ax, -ax + .03, w * .58) - g2 * .6; p[11] = lerp(.89, 1.06, w * .58) - g * .4; p[12] = lerp(.07, .23, w * .58); p[24] = .28; return p;
+  p[10] = lerp(-ax, -ax + .03, w * .58) - g2 * .6; p[11] = lerp(.89, 1.06, w * .58) - g * .4; p[12] = lerp(.07, .23, w * .58); p[24] = .28; p.fist = lerp(.35, .15, w); return p;
 }
 export function scoop(o, t, f = (t * .8) % 1) {
   /* Grounded one-knee olive scoop: natural spine curl down to heap, sweeping inward two-hand lift, head tracks olives -> bucket! */
@@ -549,17 +565,17 @@ export function scoop(o, t, f = (t * .8) % 1) {
   p[1] = .52 + .02 * k; p[2] = -.10 + .02 * k; p[3] = .48 - .14 * k; p[6] = .32 - .12 * k; p[8] = .22 - .18 * k;
   p[16] = -.14; p[18] = .30; p[20] = .14; p[21] = .16; p[22] = -.42; p[23] = 1.1;
   for (const i of [10, 13]) { const s = i === 10 ? -1 : 1; p[i] = s * (.14 - .055 * gather); p[i + 1] = lerp(.14, .54, k); p[i + 2] = lerp(.60, .48, k) + .04 * gather; }
-  p[7] = lerp(-.22, .28, k); p[10] += lerp(-.14, .18, k); p[13] += lerp(-.14, .18, k); p[24] = .38; return p;
+  p[7] = lerp(-.22, .28, k); p[10] += lerp(-.14, .18, k); p[13] += lerp(-.14, .18, k); p[24] = .38; p.fist = lerp(.75, .2, k); return p;
 }
 const laden = (o, v, w) => { const p = walk(o, v); p[1] -= .03 * w; p[0] *= 1 + .5 * w; p[4] *= 1 + .9 * w; p[5] *= 1 - .25 * w; p[7] *= 1 - .7 * w; p[16] -= .02 * w; p[20] += .02 * w; p[3] += .05 * w; return p; };
-export function yoke(o, v) { const p = v > .2 ? laden(o, v, 1) : stand(o.userData.ph, o, 0); p[10] = -.48; p[13] = .48; p[11] = 1.46 + (p[1] - .93) - p[4] * .4; p[14] = 1.46 + (p[1] - .93) + p[4] * .4; p[12] = p[15] = .04; p[6] = .1; p[8] = -.12; p[24] = 1; return p; }
+export function yoke(o, v) { const p = v > .2 ? laden(o, v, 1) : stand(o.userData.ph, o, 0); p[10] = -.48; p[13] = .48; p[11] = 1.46 + (p[1] - .93) - p[4] * .4; p[14] = 1.46 + (p[1] - .93) + p[4] * .4; p[12] = p[15] = .04; p[6] = .1; p[8] = -.12; p[24] = 1; p.axis = ACROSS; p.fist = 1.2; return p; }
 export function buckets(o, v, n = 2) {
   const go = v > .2, p = go ? laden(o, v, .8) : stand(o.userData.ph, o, 0), s = go ? sin(o.userData.step * 6.283) : 0, c = go ? cos(o.userData.step * 12.566) : 0, f = n === 1 ? p[10] : 0, g = p[11], h = p[12];
   p[10] = -.29 + p[0]; p[13] = .29 + p[0]; p[11] = p[14] = .86 + (p[1] - .92) * .8 - .014 * c; p[12] = .035 + s * .075; p[15] = .035 - s * .075; p[6] = .11;
-  if (n === 1) { p[4] += .12; p[7] -= .06; p[13] = .31; p[10] = f - .16; p[11] = g + .12; p[12] = h * .85; } return p;
+  if (n === 1) { p[4] += .12; p[7] -= .06; p[13] = .31; p[10] = f - .16; p[11] = g + .12; p[12] = h * .85; } p.axis = AHEAD; p.fist = 1.25; return p;
 }
-export function carryCrate(o, v) { const go = v > .2, p = go ? laden(o, v, .5) : stand(o.userData.ph, o, 0), d = p[1] - .93, bob = go ? cos(o.userData.step * 12.566) * .012 : 0; p[6] = -.04; p[8] = .09; p[10] = -.29 + p[0]; p[13] = .29 + p[0]; p[11] = p[14] = 1.03 + d - bob; p[12] = p[15] = .35; p[24] = .82; return p; }
-export function bike(o, a) { const p = P0.slice(); p[1] = .93; p[2] = -.22; p[3] = .3; p[6] = .22; p[8] = -.3; p[10] = -.25; p[13] = .25; p[11] = p[14] = 1.02; p[12] = p[15] = .38; for (const s of [0, 1]) { const w = a + s * 3.1416, i = 16 + s * 4; p[i] = s ? .095 : -.095; p[i + 1] = .4 + cos(w) * .15; p[i + 2] = sin(w) * .15; p[i + 3] = .25 + .2 * sin(w); } return p; }
+export function carryCrate(o, v) { const go = v > .2, p = go ? laden(o, v, .5) : stand(o.userData.ph, o, 0), d = p[1] - .93, bob = go ? cos(o.userData.step * 12.566) * .012 : 0; p[6] = -.04; p[8] = .09; p[10] = -.29 + p[0]; p[13] = .29 + p[0]; p[11] = p[14] = 1.03 + d - bob; p[12] = p[15] = .35; p[24] = .82; p.axis = AHEAD; p.fist = 1.1; return p; }
+export function bike(o, a) { const p = P0.slice(); p[1] = .93; p[2] = -.22; p[3] = .3; p[6] = .22; p[8] = -.3; p[10] = -.25; p[13] = .25; p[11] = p[14] = 1.02; p[12] = p[15] = .38; for (const s of [0, 1]) { const w = a + s * 3.1416, i = 16 + s * 4; p[i] = s ? .095 : -.095; p[i + 1] = .4 + cos(w) * .15; p[i + 2] = sin(w) * .15; p[i + 3] = .25 + .2 * sin(w); } p.axis = ACROSS; p.fist = 1.2; return p; }
 export function sit(o, t, shake = 0) {
   const p = P0.slice(), i = o.userData.ph || 0, j = sin(t * 31) * .008 * shake, br = sin(t * 1.5 + i) * .005;
   p[1] = .52 + j; p[2] = -.10; p[3] = -.07; p[4] = .018 * sin(t * .35 + i); p[6] = .14 + br * 2;
@@ -580,7 +596,7 @@ export function mount(o, t, v) {
   p[1] = .52 - .010 * j; p[3] = .05 + .12 * g + .022 * j; p[4] = .028 * g * j2; p[6] = .07 - .025 * j;
   p[10] = -.11; p[13] = .11; p[11] = p[14] = .84 - .008 * j; p[12] = p[15] = .42 + .016 * j;
   p[16] = -.35; p[20] = .35; p[17] = p[21] = -.06; p[18] = p[22] = .50; p[19] = p[23] = -.12;
-  p[8] = -.06 - .08 * g; p[9] = v ? .09 * sin(t * .5) : .32 * sin(t * .48); p[24] = .44; return p;
+  p[8] = -.06 - .08 * g; p[9] = v ? .09 * sin(t * .5) : .32 * sin(t * .48); p[24] = .44; p.fist = 1.2; return p;
 }
 export function sell(o, t) {
   /* Warm Douro market vendor: natural shoulder-height beckoning wave & lively bottle-presenting gestures */
@@ -601,12 +617,12 @@ export function toil(o, t) {
   const p = stand(t, o, 0), a = t * 2.6;
   p[10] = -.16; p[13] = .16; p[11] = 1.07 + .11 * sin(a); p[14] = 1.07 + .11 * sin(a + 3.14);
   p[12] = .36 + .08 * cos(a); p[15] = .36 + .08 * cos(a + 3.14);
-  p[3] = .11; p[6] = .11 + .02 * sin(a * 2); p[7] = .12 * sin(a); p[8] = .12 + .03 * cos(a); p[9] = -.05 * sin(a); p[24] = .32; return p;
+  p[3] = .11; p[6] = .11 + .02 * sin(a * 2); p[7] = .12 * sin(a); p[8] = .12 + .03 * cos(a); p[9] = -.05 * sin(a); p[24] = .32; p.fist = 0.7; return p;
 }
 export function drink(o, t) {
   const p = stand(t, o), f = (t * .11 + o.userData.ph) % 1, w = smooth(f * 9) * (1 - smooth((f - .24) * 11));
   p[13] = lerp(.21, .06, w); p[14] = lerp(1.06, 1.56, w); p[15] = lerp(.29, .24, w);
-  p[6] -= .05 * w; p[8] -= .24 * w; p[10] = -.21; p[11] = .96; p[12] = .02; p[24] = .28; return p;
+  p[6] -= .05 * w; p[8] -= .24 * w; p[10] = -.21; p[11] = .96; p[12] = .02; p[24] = .28; p.fist = 0.9; return p;
 }
 export function cheer(o, t) {
   const p = stand(t, o, 0), c = abs(sin(t * 5.6)), s2 = sin(t * 5.6);
@@ -619,6 +635,6 @@ export function ring(o, t, ear) {
   const p = stand(t, o, 0), br = sin(t * 1.4 + o.userData.ph);
   if (ear) { p[13] = .15; p[14] = 1.56 + .005 * br; p[15] = .10; p[7] = -.10; p[4] += .02; p[8] = .03 * sin(t * 1.7); p[24] = .34; }
   else { p[13] = .09; p[14] = 1.18 + .005 * br; p[15] = .32; p[10] = -.16; p[11] = 1.04; p[12] = .22; p[6] += .05; p[8] = .30; p[9] = 0; p[24] = .26; }
-  return p;
+  p.fist = 0.9; return p;
 }
-export function hold(o, t, v) { const p = v > .2 ? walk(o, v) : stand(t, o); p[13] = .32; p[14] = 1.16; p[15] = .15; return p; }
+export function hold(o, t, v) { const p = v > .2 ? walk(o, v) : stand(t, o); p[13] = .32; p[14] = 1.16; p[15] = .15; p.fist = 1.15; return p; }

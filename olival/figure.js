@@ -1,9 +1,9 @@
 /* Puts a person together from the sculpted shapes in shapes.js: which parts, whose measures, which colours, and which bone moves what.
    All measures here are centimetres in the pose of the sculptor: arms held out by TA, legs by TL, so that armpits and crotch are one clean surface. BIND in people.js is that pose. */
-import * as T from "./three.full.js?v=157";
-import { LIST, DATA } from "./shapes.js?v=157";
+import * as T from "./three.full.js?v=158";
+import { LIST, DATA } from "./shapes.js?v=158";
 const { sin, cos, abs, max, min, hypot, atan2, exp, floor } = Math, PI2 = Math.PI * 2, clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, lerp = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); }, bell = (d, s) => exp(-d * d / (s * s));
-export const TA = 40 * Math.PI / 180, TL = 8 * Math.PI / 180, SH = [19.8, 145.5, -.8], HI = [9.4, 93.5, 0], ELBOW = 29, WRIST = 56.2, KNEE = 42.8, ANKLE = 84.2, KNUCKLE = 63.6;
+export const TA = 40 * Math.PI / 180, TL = 8 * Math.PI / 180, SH = [19.8, 145.5, -.8], HI = [9.4, 93.5, 0], ELBOW = 29, WRIST = 56.2, KNEE = 42.8, ANKLE = 84.2, JOINTS = [8.3, 12.4], HAND = [1.04, .88, .98];
 export const EYE = [3.45, 173.4, 6.85], JAW = [0, 168.6, -.6];
 const sA = sin(TA), cA = cos(TA), sL = sin(TL), cL = cos(TL);
 
@@ -31,8 +31,9 @@ const SQ = { m: 0, o: 0, f: .17, g: .136, k: .3 };
 
 const CUTS = { vest: (x, y, z) => { const X = abs(x), a = atan2(X, z + .5), op = .1 + .62 * Math.pow(clamp((y - 121) / 32), 1.15) + .3 * ss(108, 102.5, y), [s, u] = onArm(X, y); return y > 106 && y < 143 && a > op + .3 && hypot(u + .5, z + .8) > 11.5 - 2 * ss(10, 0, s) && !(s > 2 && u > -8.6); } };
 
-/* ---- building ---- */
-export function build(L, low, seed, C) {
+/* ---- building ---- in small steps, so that nobody notices when a person near you gets the fine body: call next() until done, value is [geometry, materials used] */
+export const build = (...a) => { const g = steps(...a); let r; while (!(r = g.next()).done); return r.value; };
+export function* steps(L, low, seed, C) {
   const rnd = k => { const x = sin(seed * 9.13 + k * 41.7) * 43758.5453; return x - floor(x); }, r2 = k => rnd(k) * 2 - 1, fem = L.fem ? 1 : 0, kid = L.kid ? 1 : 0, old = L.old ? 1 : 0, belly = L.belly || 0, type = kid ? "k" : fem ? old ? low ? "f" : "g" : "f" : old ? low ? "m" : "o" : "m";
   const P = [], N = [], UV = [], K = [], SI = [], SW = [], IX = [[], [], [], [], [], [], [], [], []]; let n0 = 0;
   /* ---- measures: what makes this body different from the sculpted one ---- */
@@ -51,12 +52,12 @@ export function build(L, low, seed, C) {
     if (k > 0 && (fem || kid)) { const [s, u] = onArm(X, y), q = fem ? .86 : .92, m = SH[0] - (fem ? 3 : 1.2); bx = lerp(bx, m + s * sA + u * q * cA, k); y = lerp(y, SH[1] - s * cA + u * q * sA, k); bz = lerp(bz, SH[2] + (z - SH[2]) * q, k); }
     bodyAt[0] = bx * sg; bodyAt[1] = y; bodyAt[2] = bz; return bodyAt; };
   /* hands and boots were sculpted hanging straight down: into the pose of the sculptor */
-  const turn = (x, y, z) => { const X = abs(x), h = fem ? .88 : kid ? .98 : 1.04, s = SH[1] - y, u = (X - SH[0]) * h, S = s > WRIST ? WRIST + (s - WRIST) * h : s, m = SH[0] - (fem ? 3 : kid ? 1.2 : 0); bodyAt[0] = (m + S * sA + u * cA) * (x < 0 ? -1 : 1); bodyAt[1] = SH[1] - S * cA + u * sA; bodyAt[2] = z * h + SH[2]; return bodyAt; };
+  const turn = (x, y, z) => { const X = abs(x), h = HAND[fem ? 1 : kid ? 2 : 0], s = SH[1] - y, u = (X - SH[0]) * h, S = s > WRIST ? WRIST + (s - WRIST) * h : s, m = SH[0] - (fem ? 3 : kid ? 1.2 : 0); bodyAt[0] = (m + S * sA + u * cA) * (x < 0 ? -1 : 1); bodyAt[1] = SH[1] - S * cA + u * sA; bodyAt[2] = z * h + SH[2]; return bodyAt; };
   const fs = fem ? .92 : 1.03, stand = (x, y, z) => { const X = (abs(x) - 9.8) * fs, k = ss(9, 17, y), zz = z * fs, s = HI[1] - y, ax = HI[0] + s * sL + X * cL, ay = HI[1] - s * cL + X * sL, bx = HI[0] + ANKLE * sL + X, by = HI[1] - ANKLE * cL + y - 9.5; bodyAt[0] = lerp(bx, ax, k) * (x < 0 ? -1 : 1); bodyAt[1] = lerp(by, ay, k); bodyAt[2] = zz; return bodyAt; };
 
   const col = new T.Color(), tmp = new T.Color(), a3 = [0, 0, 0], b3 = [0, 0, 0], c3 = [0, 0, 0];
   /* name, material, colour (or a function that paints), bones, measures; o.uv: how cloth lies on it, o.side: only -1 or 1, o.cut: hidden below something */
-  const add = (name, mat, colour, skin, wp, o = {}) => {
+  const jobs = [], add = (...a) => jobs.push(a), put = function* (name, mat, colour, skin, wp, o = {}) {
     const m = shape(name, low), sides = o.side ? [o.side] : m.half ? [1, -1] : [1], base = typeof colour === "function" ? null : colour; if (low) mat = 0;
     for (const sg of sides) { const N1 = m.p.length / 3, at = new Int32Array(N1).fill(-1), more = new Map(), V = (i, shift, chart) => {
       const key = shift || chart ? i + 65536 * (shift + 4 * chart) : -1; if (key < 0 ? at[i] >= 0 : more.has(key)) return key < 0 ? at[i] : more.get(key);
@@ -67,7 +68,7 @@ export function build(L, low, seed, C) {
       const ao = m.a[i]; if (base) col.copy(base); else colour(x, y, z, ao, col, nx, ny, nz); if (o.raw) { /* painted already */ } else if (mat === 1) { const d = 1 - ao; col.r *= 1 - .5 * d; col.g *= 1 - .64 * d; col.b *= 1 - .68 * d; } else { const d = .42 + .58 * ao; col.multiplyScalar(d * (1 + .05 * ny)); } K.push(col.r, col.g, col.b);
       const w = skin(x, y, z).filter(q => q[1] > .004).sort((p, q) => q[1] - p[1]).slice(0, 4), t = w.reduce((s, q) => s + q[1], 0) || 1; for (let j = 0; j < 4; j++) { SI.push(w[j] ? w[j][0] : 0); SW.push(w[j] ? w[j][1] / t : 0); }
       const c = o.uv ? o.uv(x, y, z, chart) : [x * .12 + z * .05, y * .12]; UV.push(c[0] + (shift === 1 ? o.round[chart] : 0), c[1]); if (key < 0) at[i] = n0; else more.set(key, n0); return n0++; };
-    const I = m.ix, out = IX[mat]; for (let t = 0; t < I.length; t += 3) { const i = I[t], j = I[t + 1], k = I[t + 2], x = (m.p[i * 3] + m.p[j * 3] + m.p[k * 3]) / 3 * sg, y = (m.p[i * 3 + 1] + m.p[j * 3 + 1] + m.p[k * 3 + 1]) / 3, z = (m.p[i * 3 + 2] + m.p[j * 3 + 2] + m.p[k * 3 + 2]) / 3; if (o.cut && o.cut(x, y, z)) continue;
+    const I = m.ix, out = IX[mat]; for (let t = 0; t < I.length; t += 3) { if (t % 600 === 0) yield; const i = I[t], j = I[t + 1], k = I[t + 2], x = (m.p[i * 3] + m.p[j * 3] + m.p[k * 3]) / 3 * sg, y = (m.p[i * 3 + 1] + m.p[j * 3 + 1] + m.p[k * 3 + 1]) / 3, z = (m.p[i * 3 + 2] + m.p[j * 3 + 2] + m.p[k * 3 + 2]) / 3; if (o.cut && o.cut(x, y, z)) continue;
       let c = 0, s0 = 0, s1 = 0, s2 = 0; if (o.uv) { c = o.chart ? o.chart(x, y, z) : 0; const R = o.round[c], u = [i, j, k].map(v => o.uv(m.p[v * 3] * sg, m.p[v * 3 + 1], m.p[v * 3 + 2], c)[0]), hi = max(...u); if (hi - min(...u) > R / 2) [s0, s1, s2] = u.map(v => hi - v > R / 2 ? 1 : 0); }
       const A = V(i, s0, c), B = V(j, s1, c), D = V(k, s2, c); if (sg > 0 || !m.half && !o.flip) out.push(A, B, D); else out.push(A, D, B); } } };
   /* how the pattern lies: around the trunk, around an arm, around a leg. A square of cloth is 20 cm wide */
@@ -90,8 +91,8 @@ export function build(L, low, seed, C) {
   if (L.bib) add("bib", 0, C.bib, upper, outer, wool); if (L.apron) add("apron", 0, C.apron, (x, y, z) => y < 106 ? hangs(x, y) : upper(x, y, z), (x, y, z) => { const q = outer(x, y, z); q[2] += 1.5 * ss(106, 88, y) * ss(0, 6, z); return q; }, wool);
   const bootC = C.boot, dirt = (x, y, z, ao, o) => { o.copy(y < 2.7 ? C.sole : bootC).lerp(dust, .42 * ss(9, 0, y)); };
   for (const sg of [1, -1]) {
-    const u = sg < 0 ? 4 : 6, e = sg < 0 ? 7 : 10, toe = sg < 0 ? 14 : 15, fist = sg < 0 ? 18 : 19;
-    add("hand", 1, (x, y, z, ao, o) => { o.copy(skin); const k = ss(82, 76, y); o.r *= 1 + .05 * k; o.g *= 1 - .1 * k; o.b *= 1 - .12 * k; }, (x, y, z) => { const f = ss(83.2, 80.4, y) * (abs(z - 4.9) < 2 && y > 77.5 && abs(x) < 19.2 && z > 4 ? 0 : 1); return [[u, 1 - f], [fist, f]]; }, turn, { side: sg, flip: 1, cut: (x, y) => y > (L.roll ? 122 : 94) });
+    const u = sg < 0 ? 4 : 6, e = sg < 0 ? 7 : 10, toe = sg < 0 ? 14 : 15, fist = sg < 0 ? 18 : 19, wrist = sg < 0 ? 21 : 22, tips = sg < 0 ? 23 : 24;
+    add("hand", 1, (x, y, z, ao, o) => { o.copy(skin); const k = ss(82, 76, y); o.r *= 1 + .05 * k; o.g *= 1 - .1 * k; o.b *= 1 - .12 * k; }, (x, y, z) => { const a = ss(97, 88.5, y), thumb = abs(x) < 19 && z > 3.6 && y > 77.5 + (z > 4.4 ? 0 : 4), f = thumb ? 0 : ss(82.4, 79.6, y), t = thumb ? 0 : ss(78.3, 75.7, y); return [[u, 1 - a], [wrist, a * (1 - f)], [fist, f * (1 - t)], [tips, f * t]]; }, turn, { side: sg, flip: 1, cut: (x, y) => y > (L.roll ? 122 : low ? 92 : 97) });
     const foot = (x, y, z) => { const s = ss(9, 17, y), t = ss(9.5, 13.5, z) * ss(12, 9, y); return [[e + 1, s], [e + 2, (1 - s) * (1 - t)], [toe, (1 - s) * t]]; }; add(L.tall ? "bootT" : "boot", 4, dirt, foot, stand, { side: sg, flip: 1 });
     const shinW = (x, y) => { const f = ss(58, 43, y); return [[e, 1 - f], [e + 1, f]]; }; if (L.shorts || L.skirt) add("shin", L.skirt ? 0 : 1, L.skirt ? k3("#4a4044") : skin, shinW, stand, { side: sg, flip: 1 }); if (L.shorts) add("sock", 0, cream, shinW, stand, { side: sg, flip: 1 });
   }
@@ -104,7 +105,7 @@ export function build(L, low, seed, C) {
     if (stubble && y < 168.6) { const s = stubble * ss(168.6, 167, y + ss(2.6, 5.5, X) * -2.2) * ss(158.5, 161, y) * ss(-2, 3, z) * (1 - bell(X, 2.6) * bell(y - 166.4, 1.1)); o.lerp(tmp.copy(hair).lerp(skin, .35), s); }
     const my = 166.27 + .045 * X * X, l = X < 2.6 && z > 7.4 ? ss(.12, -.12, abs(y - my + .12) - (y > my ? .78 - .12 * X * X * .9 + .12 * bell(X - .75, .5) : 1.02 - .16 * X * X)) : 0; if (l > 0) o.lerp(lipC, l * (fem ? .62 : .42)); if (z < 8 && X < 2.4 && abs(y - my) < .25 && z > 5.5) o.setRGB(.05, .012, .01);
     if (L.hat !== "bald" && y > 180) o.lerp(hair, .8 * ss(180, 182, y)); },
-    low ? headW : (x, Y, z) => { const y = own(Y), X = abs(x), nk = ss(161, 153, Y) * (z > 5 && Y > 158 ? 0 : 1); if (nk > 0) { const k = ss(161, 153, Y); return [[2, 1 - k], [1, k]]; } const my = 166.27 + .045 * X * X, d = X < 2.42 ? (y < my ? 1 : 0) : ss(-.5, .5, (my - y) / (.4 + (X - 2.4) * 1.6)), j = d * ss(-2.5, 3.5, z); return [[2, 1 - j], [16, j]]; }, warpHead);
+    low ? headW : (x, Y, z) => { const y = own(Y), X = abs(x), nk = ss(161, 153, Y) * (z > 5 && Y > 158 ? 0 : 1); if (nk > 0) { const k = ss(161, 153, Y); return [[2, 1 - k], [1, k]]; } const my = 166.27 + .045 * X * X, d = X < 2.42 ? (y < my ? 1 : 0) : ss(-.5, .5, (my - y) / (.4 + (X - 2.4) * 1.6)), j = d * ss(-2.5, 3.5, z); return [[2, 1 - j], [16, j]]; }, warpHead, { cut: (x, y) => y < 152.5 && abs(x) > 2.6 });
   const chinW = low ? headW : (x, y, z) => { const j = ss(168, 165.4, y) * ss(-2.5, 3.5, z); return [[2, 1 - j], [16, j]]; }, lockC = (x, y, z, ao, o) => { o.copy(hair).multiplyScalar(.82 + .32 * ss(.35, .95, ao) + .1 * ss(172, 185, y)); }, browC = old ? hair : mulc(hair, .72);
   for (const sg of [1, -1]) { add("brow_" + type, 3, browC, headW, warpBrow, { side: sg, flip: 1, uv: () => [0, 0], round: [9] }); if (!low) add("lash_" + type, 3, k3("#1d120d"), headW, warpHead, { side: sg, flip: 1 }); }
   if (L.beard) add("beard", 3, lockC, chinW, warpHead); if (L.tache || L.beard) add("tache", 3, lockC, headW, warpHead);
@@ -124,7 +125,8 @@ export function build(L, low, seed, C) {
     ball(er + .06, 16, 5, 0, .84, x, EYE[1], EYE[2], -.02, 1, mulc(skin, .86), 13); }
   if (!low) { const y = 172 - (172 - 166.9) / (1 + sq); ball(1, 12, 4, 0, 1.57, 0, y, 5.9, Math.PI / 2, 2, k3("#cfc3ae"), 2, () => [.25, .4], 2.0, .42, 2.45); ball(1, 10, 4, 0, 1.57, 0, y - 1.3, 5.2, 1.2, 1, k3("#8a3a34"), 16, null, 1.7, .5, 2.6); }
 
-  const g = new T.BufferGeometry(), A = (n, a, s, Q = Float32Array) => g.setAttribute(n, new T.BufferAttribute(new Q(a), s)); A("position", P, 3); A("normal", N, 3); A("uv", UV, 2); A("color", K, 3); A("skinIndex", SI, 4, Uint16Array); A("skinWeight", SW, 4);
+  for (const a of jobs) yield* put(...a); yield;
+  const u16 = l => { const r = new Uint16Array(l.length); for (let i = 0; i < r.length; i++) r[i] = Math.round(clamp(l[i]) * 65535); return r; }, g = new T.BufferGeometry(), A = (n, a, s, Q = Float32Array) => g.setAttribute(n, a.buffer ? new T.BufferAttribute(a, s, true) : new T.BufferAttribute(new Q(a), s)); A("position", P, 3); A("normal", N, 3); A("uv", UV, 2); yield; A("color", u16(K), 3); A("skinIndex", SI, 4, Uint8Array); A("skinWeight", u16(SW), 4); yield;
   const all = [], used = []; for (let m = 0; m < IX.length; m++) if (IX[m].length) { g.addGroup(all.length, IX[m].length, used.length); used.push(m); for (const i of IX[m]) all.push(i); } g.setIndex(n0 > 65535 ? new T.BufferAttribute(new Uint32Array(all), 1) : new T.BufferAttribute(new Uint16Array(all), 1)); return [g, used];
 }
 const len2 = (x, y) => hypot(x, y);
