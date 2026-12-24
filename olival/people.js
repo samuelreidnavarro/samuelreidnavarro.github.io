@@ -1,6 +1,6 @@
 /* Olival: the people. Their shapes are sculpted (shapes.js) and put together in figure.js; here are who looks like what, the skeleton and every movement. */
-import * as T from "./three.full.js?v=172";
-import * as F from "./figure.js?v=172";
+import * as T from "./three.full.js?v=173";
+import * as F from "./figure.js?v=173";
 const V = (x, y, z) => new T.Vector3(x, y, z), lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, sin = Math.sin, cos = Math.cos, abs = Math.abs;
 
 /* bones: 0 hips 1 chest 2 head, then upper arm, forearm (left 3 4, right 5 6), then thigh, shin, foot (left 7 8 9, right 10 11 12), 13 eyelids, 14 15 toes, 16 jaw, 17 20 irises, 18 19 fingers, 21 22 hands, 23 24 finger ends */
@@ -316,6 +316,7 @@ const SKIN = ["#dda781", "#cc9268", "#b97c52", "#e8be9c", "#9c6642"], SHIRT = ["
 const LOOKS = {
   "You": { skin: 0, shirt: "#ae462c", pant: 1, hat: "straw", hair: 0, plaid: 1, roll: 1, vest: "#3f5c7c", wool: "#e6dabb", tall: 1 }, "Avô António": { skin: 1, shirt: "#e4ddcd", pant: 1, hat: "cap", hair: 3, vest: "#4b443c", tache: 1, old: 1 }, "Avó Maria": { fem: 1, skin: 0, shirt: "#3b3d47", pant: 2, hat: "scarf", hair: 3, skirt: "#34343d", apron: "#d9cfc0", old: 1, cloth: "#8a3b3b" },
   "Francisco Ribeiro without hat": { skin: 1, shirt: "#5e7f9a", pant: 1, hat: "hair", hair: 0, vest: "#5b4c39", wool: "#d9cbaa", tall: 1, tache: 1, roll: 1 },
+  "Francisco Ribeiro in bed": { skin: 1, shirt: "#dcd3c0", pant: 1, hat: "hair", hair: 0, tall: 1, tache: 1, sad: 1 },
   "Francisco Ribeiro": { skin: 1, shirt: "#5e7f9a", pant: 1, hat: "straw", hair: 0, vest: "#5b4c39", wool: "#d9cbaa", tall: 1, tache: 1, roll: 1 },
   "Padre Anselmo": { skin: 1, shirt: "#26262c", pant: 2, hair: 3, belly: .25 },
   "Tia Albertina": { fem: 1, skin: 1, shirt: "#5d6f8c", pant: 2, hat: "bun", hair: 3, skirt: "#3f3a4a", cloth: "#c98a3c", old: 1 }, "Senhor Albano": { skin: 1, shirt: "#e4ddcd", pant: 1, hat: "cap", hair: 3, apron: "#6b5a44", tache: 1, belly: .3, roll: 1 }, "Dona Teresa": { fem: 1, skin: 0, shirt: "#66804f", pant: 2, hat: "bun", hair: 0, skirt: "#3c4652" }, "Sónia Prates": { fem: 1, skin: 3, shirt: "#a8402f", pant: 2, hat: "long", hair: 4, roll: 1 }, "Senhor Vasconcelos": { skin: 0, shirt: "#f3ebdc", pant: 2, hat: "hair", hair: 3, vest: "#2f3f5a", beard: 1 }, "Dona Amélia": { fem: 1, skin: 1, shirt: "#7f5a74", pant: 2, hat: "bun", hair: 3, skirt: "#4a4152", cloth: "#d9a441" }, "Dr. Henrique": { skin: 0, shirt: "#f5efe0", pant: 2, hat: "hair", hair: 3, vest: "#263c52", tache: 1 }, "Zeca": { skin: 2, shirt: "#d8d2c2", pant: 0, hat: "cap", hair: 4, bib: "#3f5f86", tache: 1, roll: 1 },
@@ -595,6 +596,13 @@ export function doze(o, t, k, h = 0) {
   mid(10, h ? -.32 : -.34, -.05); mid(11, y + (h ? .06 : .02), y + .22 + br * 2); mid(12, h ? -.06 : -.42, -.2); mid(13, h ? .32 : .34, h ? .32 : .13); mid(14, y + (h ? .06 : .02), y + (h ? .06 : .08)); mid(15, h ? -.06 : -.42, h ? -.2 : -.68); mid(24, .5, .9);
   for (const i of [16, 20]) { const s = i === 16 ? -1 : 1; mid(i, s * .13, s * .12); mid(i + 1, .08, y + (s > 0 && !h ? .02 : .05)); mid(i + 2, h ? .4 : .56, h ? .78 : s < 0 ? .62 : .84); mid(i + 3, 0, h ? -.8 : s < 0 ? -.3 : -1.25); }
   const l = sin(Math.min(1, k) * 3.1416); p[3] += .42 * l; p[2] -= .1 * l; return p;
+}
+/* half sitting in bed against the pillows, hands on the blanket. say: he lifts one hand while he speaks */
+export function abed(o, t, say = 0) {
+  const p = P0.slice(), br = sin(t * 1.35), w = say * smooth(sin(t * .8) * 1.6), c = Math.pow(Math.max(0, sin(t * .23)), 40) * (1 - say); /* now and then he coughs */
+  p[0] = 0; p[1] = .68; p[2] = 0; p[3] = -.80 + c * .12 * sin(t * 16); p[4] = 0; p[6] = .16 + br * .016 + c * .1; p[8] = .34 + .03 * sin(t * .5) + say * .05 * sin(t * 2.6); p[9] = .10 + .06 * sin(t * .37);
+  p[10] = -.20; p[11] = .985 + br * .006; p[12] = .30; p[13] = lerp(.13, .25, w); p[14] = lerp(1.0, 1.18, w) + br * .006 + w * .03 * sin(t * 4.1); p[15] = lerp(.26, .34, w); p[24] = .5; p.fist = .35;
+  for (const [i, s] of [[16, -1], [20, 1]]) { p[i] = s * .12; p[i + 1] = .65; p[i + 2] = .84; p[i + 3] = -1.15; } return p;
 }
 export function mount(o, t, v) {
   /* Lively donkey riding: hips & torso absorb the trot rhythm smoothly while hands hold the reins steady! */

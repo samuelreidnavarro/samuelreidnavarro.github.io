@@ -1,14 +1,14 @@
 /* Olival: the story. João Ribeiro is a boy, and his father Francisco teaches him the whole line of the farm in about five
    minutes: pick, carry, drive, press, sell, hire, plant. Then a truck of a Spanish oil company kills the father, and the
    real game begins ten years later. The childhood is a small farm of its own in the same simulation; STEPS is the list. */
-import * as T from "./three.full.js?v=172";
-import { by } from "./input.js?v=172";
-import * as D from "./models.js?v=172";
-import * as M from "./people.js?v=172";
-import { lastMorning } from "./film.js?v=172";
-import { slotNow, holdOf } from "./land.js?v=172";
-import { Sim, DAY } from "./sim.js?v=172";
-import { PLACE, STOP, SLOTS, LANE, TER, slot, road, along, ground } from "./map.js?v=172";
+import * as T from "./three.full.js?v=173";
+import { by } from "./input.js?v=173";
+import * as D from "./models.js?v=173";
+import * as M from "./people.js?v=173";
+import { lastMorning } from "./film.js?v=173";
+import { slotNow, holdOf } from "./land.js?v=173";
+import { Sim, DAY } from "./sim.js?v=173";
+import { PLACE, STOP, SLOTS, LANE, TER, slot, road, along, ground } from "./map.js?v=173";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* no room */ } };
@@ -77,9 +77,16 @@ export function tale(c) {
   const put = (x, z, a, how = "stand", y) => { const jump = Math.hypot(pai.x - x, pai.z - z) > 30; Object.assign(pai, { x, z, how, y }); if (a !== undefined) pai.a = a; if (jump) pai.new = 1; }, facing = () => Math.atan2(walk.me.x - pai.x, walk.me.z - pai.z);
   /* he walks to a place, along the terrace and round the tree */
   function goTo(x, z, dt, v = 2.6) { const dx = x - pai.x, dz = z - pai.z, l = Math.hypot(dx, dz); if (l < .12) { pai.how = "stand"; pai.a = facing(); return true; } const m = Math.min(1, v * dt / l); pai.x += dx * m; pai.z += dz * m; pai.y = undefined; pai.a = Math.atan2(dx, dz); pai.how = "walk"; pai.v = v; return false; }
-  pai.play = (o, dt, E) => {
+  /* in bed he has no hat: it hangs on the bedpost */
+  let ill = null; const well = () => { if (ill) for (const q of ill) q.visible = false; };
+  function sick(o, t, E, tk, y) {
+    if (!ill) { ill = [M.person("Francisco Ribeiro in bed"), M.strawHat()]; for (const q of ill) W.scene.add(q); } const h = W.rooms.house, [q, hat] = ill, u = q.userData, [hx, hz] = h.world(3.38, -2.6); q.visible = hat.visible = true; o.visible = false; o.position.set(pai.x, y, pai.z); o.userData.face = 1.42;
+    hat.position.set(hx, h.y + 1.06, hz); hat.rotation.set(.32, .5, .12); u.say = o.userData.say; u.nap = o.userData.nap; const [bx, bz] = h.world(2.7, -1.8); q.position.set(bx, y, bz); q.rotation.y = pai.a; M.pose(q, M.abed(q, t, u.say), E);
+    /* while you talk you see him with João's eyes */ if (S.talking === "pai" && walk.talk) { const me = walk.me, [fx, fz] = h.world(2.7, -2.2), dx = me.x - fx, dz = me.z - fz, l = Math.hypot(dx, dz) || 1, d = clamp(l - .4, 1.2, 1.9), low = W.h > W.w; W.shot = W.shot || { room: "house", bed: 1 }; W.shot.from = [fx + dx / l * d, h.y + 1.62, fz + dz / l * d]; W.shot.at = [fx, h.y + (low ? 1.0 : 1.22), fz]; } else if (W.shot && W.shot.bed) W.shot = null;
+  }
+  pai.play = (o, dt, E) => { if (pai.how !== "bed") { well(); o.userData.face = 0; if (W.shot && W.shot.bed) W.shot = null; }
     const t = W.t, u = o.userData, tk = S.talking === "pai", h = W.rooms.house; u.say = pai.says || (tk && performance.now() < S.saying) ? 1 : 0; u.nap = pai.pose ? 0 : pai.how === "bed" && !tk && !pai.says && walk.me.room !== "house"; W.prop(o, ""); let p, y = pai.y === undefined ? ground(pai.x, pai.z) : pai.y, a = pai.a;
-    if (pai.pose) p = pai.pose(o, t, dt); else if (pai.how === "bed") p = M.doze(o, t, tk ? 1.72 : 2, .69); else if (pai.how === "sit") p = M.sit(o, t, .4); else if (pai.how === "walk") { u.step += M.paces(pai.v) * dt; p = M.walk(o, pai.v); } else { if (tk) a = pai.look === undefined ? a : pai.look; p = pai.how === "wave" ? M.sell(o, 1.2 + (t % 1.6)) : tk || pai.says ? M.talk(o, t) : M.stand(t, o); }
+    if (pai.pose) p = pai.pose(o, t, dt); else if (pai.how === "bed") return sick(o, t, E, tk || pai.says, y); else if (pai.how === "sit") p = M.sit(o, t, .4); else if (pai.how === "walk") { u.step += M.paces(pai.v) * dt; p = M.walk(o, pai.v); } else { if (tk) a = pai.look === undefined ? a : pai.look; p = pai.how === "wave" ? M.sell(o, 1.2 + (t % 1.6)) : tk || pai.says ? M.talk(o, t) : M.stand(t, o); }
     if (o.userData.first === undefined || pai.new) { o.userData.first = 0; pai.new = 0; o.rotation.y = a; } o.position.set(pai.x, y, pai.z); o.rotation.y += angle(a - o.rotation.y) * (pai.how === "sit" || pai.how === "bed" ? 1 : E); M.pose(o, p, E); o.visible = !pai.off;
   };
   pai.hello = () => pai.say ? pai.say[0] : "Go on, João."; pai.options = t => pai.say ? pai.say[1](t) : [["Yes, father.", () => walk.bye()]];

@@ -1,20 +1,20 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.full.js?v=172";
-import * as M from "./people.js?v=172";
-import * as D from "./models.js?v=172";
-import { hold as holdReins } from "./donkey.js?v=172";
-import { keepers } from "./npc.js?v=172";
-import { tapper } from "./tap.js?v=172";
-import { by, both, kb, legend } from "./input.js?v=172";
-import { pad as GP } from "./pad.js?v=172";
-import { hints } from "./hints.js?v=172";
-import { menus } from "./menu.js?v=172";
-import { carried } from "./carry.js?v=172";
+import * as T from "./three.full.js?v=173";
+import * as M from "./people.js?v=173";
+import * as D from "./models.js?v=173";
+import { hold as holdReins } from "./donkey.js?v=173";
+import { keepers } from "./npc.js?v=173";
+import { tapper } from "./tap.js?v=173";
+import { by, both, kb, legend } from "./input.js?v=173";
+import { pad as GP } from "./pad.js?v=173";
+import { hints } from "./hints.js?v=173";
+import { menus } from "./menu.js?v=173";
+import { carried } from "./carry.js?v=173";
 import { pair } from "./harvest/fingers.js?h=36";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, wallAt, wallFoot } from "./map.js?v=172";
-import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=172";
-import { WEB } from "./folk.js?v=172";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, wallAt, wallFoot } from "./map.js?v=173";
+import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=173";
+import { WEB } from "./folk.js?v=173";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -77,7 +77,7 @@ export function walker(c) {
   const X_ = menus({ $, view: $("view"), wants, close: id => { if (id === "talk") bye(true); else c.shut(id); } }), free = () => X_.free();
   function eye(now) {
     const o = talk && !me.first && who(), at = o ? o.position : talk && !me.first && !me.ride ? me : null; /* at the mirror or on the phone you look at yourself */
-    const e = W.eye || (W.eye = {}), was = e.first, r = ridden(), q = r && EYES[r.kind]; Object.assign(e, { x: me.x, y: me.y - (me.low || 0), z: me.z, yaw: me.yaw, pitch: me.pitch, d: talk ? Math.min(me.d, (talk.top < W.h * .45 || talk.left) && !me.ride ? 3.3 : 5) : r && me.hold ? far() * (r.kind === "donkey" ? 1 : 1.12) + Math.abs(me.v) * .5 : r && r.kind !== "donkey" ? me.d * 1.45 + Math.abs(me.v) * .09 : me.tap ? far() : me.d, talk: !!talk, ahead: r && me.hold ? me.v * .3 : 0, dir: me.a, tap: !!me.tap && !talk && (!r || me.hold) && (!me.busy || me.busy.k !== "sleep"), face: at ? [at.x, (at.y === undefined ? ground(at.x, at.z) : at.y) + 1.75, at.z] : null, top: talk ? talk.top : 0, left: talk ? talk.left : 0, first: me.first, room: me.room, drive: r ? 1.9 : 0, fovBoost: r && r.kind !== "donkey" ? clamp(Math.abs(me.v) / 26, 0, 1) * 5.5 : 0, h: r ? q[0] : (1.83 + (body.userData.p[1] - .935)) * body.userData.size });
+    const e = W.eye || (W.eye = {}), was = e.first, r = ridden(), q = r && EYES[r.kind]; Object.assign(e, { x: me.x, y: me.y - (me.low || 0), z: me.z, yaw: me.yaw, pitch: me.pitch, d: talk ? Math.min(me.d, o && o.userData && o.userData.face ? 2.5 : (talk.top < W.h * .45 || talk.left) && !me.ride ? 3.3 : 5) : r && me.hold ? far() * (r.kind === "donkey" ? 1 : 1.12) + Math.abs(me.v) * .5 : r && r.kind !== "donkey" ? me.d * 1.45 + Math.abs(me.v) * .09 : me.tap ? far() : me.d, talk: !!talk, ahead: r && me.hold ? me.v * .3 : 0, dir: me.a, tap: !!me.tap && !talk && (!r || me.hold) && (!me.busy || me.busy.k !== "sleep"), face: at ? [at.x, (at.y === undefined ? ground(at.x, at.z) : at.y) + (o && o.userData && o.userData.face || 1.75), at.z] : null, top: talk ? talk.top : 0, left: talk ? talk.left : 0, first: me.first, room: me.room, drive: r ? 1.9 : 0, fovBoost: r && r.kind !== "donkey" ? clamp(Math.abs(me.v) / 26, 0, 1) * 5.5 : 0, h: r ? q[0] : (1.83 + (body.userData.p[1] - .935)) * body.userData.size });
     if (r && me.first) { e.x += Math.sin(r.free.a) * q[1]; e.z += Math.cos(r.free.a) * q[1]; e.y = r.free.y; } if (now || was !== me.first) { W.size(); W.dirty = true; } body.userData.bones[2].scale.setScalar(me.first && !(W.mix && W.mix.t < W.mix.s * .7) ? .001 : body.userData.head || 1); body.visible = r && !SEAT[r.kind] ? false : me.first ? !r : (e.now || 9) > 1.25;
   }
   function view(f) { me.first = f; if (!f) me.pitch = clamp(me.pitch, -.2, 1.1); shown = ""; ui(); }
@@ -364,7 +364,7 @@ export function walker(c) {
 
   /* ---- talking ---- */
   function open(w, k, txt, call) {
-    talk = { w, k, call, step: "", txt: txt || hello(w, k) }; S.talking = call || k === "ride" || k === "home" || k === "mirror" ? 0 : w.id; if (!speaks()) play("note"); draw(); const o = who(); if (o && !me.ride) me.aim = Math.atan2(me.x - o.position.x, me.z - o.position.z) + (me.first ? 0 : me.room ? .35 : .62);
+    talk = { w, k, call, step: "", txt: txt || hello(w, k) }; S.talking = call || k === "ride" || k === "home" || k === "mirror" ? 0 : w.id; if (!speaks()) play("note"); draw(); const o = who(); if (o && !me.ride) me.aim = Math.atan2(me.x - o.position.x, me.z - o.position.z) + (me.first ? 0 : me.room === "mill" ? -.62 : me.room ? .35 : .62);
   }
   /* a person, not a bed, a cart, a mirror or a computer */
   const speaks = () => /^(worker|seek|folk|kid)$/.test(talk.k) || talk.k === "npc" && talk.w.id !== "own" && talk.w.id !== "pc";

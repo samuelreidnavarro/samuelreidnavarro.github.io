@@ -1,9 +1,9 @@
 /* Olival: buildings you can walk into. Every wall is a separate piece, so that the ones between you and the camera can
    step aside, like in a doll's house. Each room has somebody behind the counter. */
-import * as T from "./three.full.js?v=172";
-import * as D from "./models.js?v=172";
-import { presser, LEGS } from "./lagar.js?v=172";
-import { h2, height, PLACE } from "./map.js?v=172";
+import * as T from "./three.full.js?v=173";
+import * as D from "./models.js?v=173";
+import { presser, LEGS } from "./lagar.js?v=173";
+import { h2, height, PLACE } from "./map.js?v=173";
 
 const PI = Math.PI, WOOD = "#a5753f", DARK = "#7a5634", STEEL = "#cfd3d2";
 
@@ -75,6 +75,17 @@ function crate20() {
   return [D.mesh(p, .014), o];
 }
 /* id, middle, size, colours, and who works there */
+/* the blanket over somebody who lies in the bed with the feet towards +z: it shows the legs, falls over the edge, and the sheet is turned down */
+function blanket() {
+  const N = 56, M = 46, P = [], K = [], I = [], ss = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, c = new T.Color(), blue = new T.Color("#3f5b7c"), cream = new T.Color("#d8c9a6"), linen = new T.Color("#efe8da");
+  for (let j = 0; j <= M; j++) for (let i = 0; i <= N; i++) { const u = (i / N * 2 - 1) * 1.16, v = j / M * 1.72, X = Math.abs(u), over = Math.max(0, X - .83), x = Math.sign(u) * Math.min(X, .83 + .05 * ss(0, .1, over)), z = -1.98 + Math.min(v, 1.58) + (v > 1.58 ? .03 : 0);
+    const f = v / 1.58, legs = Math.exp(-Math.pow((Math.abs(x) - .12) / .115, 2)), body = Math.exp(-Math.pow(x / .3, 4)), toes = .16 * Math.exp(-Math.pow((z + .86) / .15, 2)) * legs; let y = .748 + (body * .6 + legs * .4) * (.235 - .05 * f) * ss(-.72, -.92, z) + toes + .02 * Math.sin(x * 9 + z * 5 + 1.3 * Math.sin(z * 4)) * ss(0, .3, X) + .012 * Math.sin(x * 21 - z * 11);
+    y -= Math.max(0, over - .02) + (v > 1.58 ? (v - 1.58) : 0); const w = over > 0 ? .02 * Math.sin(z * 15) * ss(0, .2, over) : 0; P.push(x + Math.sign(u) * w, y + (v < .2 ? .018 * Math.sin(Math.min(1, v / .2) * 3.14) + .012 : 0), z); const st = (v * 1.0) % .34; c.copy(v < .2 ? linen : v > .24 && (st > .1 && st < .125 || st > .15 && st < .163) ? cream : blue); K.push(c.r, c.g, c.b); }
+  for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) { const a = j * (N + 1) + i, b = a + N + 1; I.push(a, b, a + 1, b, b + 1, a + 1); } const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(P, 3)); g.setAttribute("color", new T.Float32BufferAttribute(K, 3)); g.setIndex(I); g.computeVertexNormals();
+  const m = new T.Mesh(g, new T.MeshStandardMaterial({ vertexColors: true, roughness: .95, side: T.DoubleSide })); m.castShadow = m.receiveShadow = true;
+  /* two pillows to lean on */ const q = new T.SphereGeometry(1, 24, 14), at = q.attributes.position; for (let i = 0; i < at.count; i++) { const e = v => Math.sign(v) * Math.pow(Math.abs(v), .62); at.setXYZ(i, e(at.getX(i)) * .46, at.getY(i) * .13, e(at.getZ(i)) * .27); } q.computeVertexNormals(); const pm = new T.MeshStandardMaterial({ color: "#efe9dd", roughness: .95 }), G = new T.Group(); G.add(m); for (const [y, z, r, w] of [[.86, -2.28, .75, 1.08], [1.03, -2.36, 1.0, 1]]) { const o = new T.Mesh(q, pm); o.position.set(0, y, z); o.rotation.x = r; o.scale.x = w; o.castShadow = o.receiveShadow = true; G.add(o); } return G;
+}
+
 export const ROOMS = {
   mill: { w: 9, d: 6.6, h: 3.5, ry: 0, wall: "#e9dfca", trim: "#5e8a5a", roof: "gable", dx: .4, door: 2.2, sign: ["LAGAR", 3, .6, "#5e8a5a"], host: ["Senhor Albano", 2.4, -1.8] },
   coop: { w: 12.4, d: 8, h: 3.9, ry: 0, wall: "#e4ddcd", trim: "#5e8a5a", roof: "saw", dx: -.4, door: 3, sign: ["COOPERATIVA", 5.4, .7, "#5e8a5a"], host: ["Dona Teresa", 0, -1.5] },
@@ -106,7 +117,7 @@ export class Room {
       const n = Math.floor((L - .7) / 1.7), m = Math.floor((R - .7) / 1.7); for (let i = 0; i < n; i++) win(p, v, -w / 2 + L * (i + 1) / (n + 1), 1.75, zf); for (let i = 0; i < m; i++) win(p, v, w / 2 - R * (i + 1) / (m + 1), 1.75, zf);
     });
     if (id === "house") { /* your own door hangs on hinges, see swing() */ const q = new D.Pile(), n = door - .2; q.board(2.5, n, H - .15, .07, trim, n / 2, H / 2, 0).box(.05, .22, .09, "#6f5b34", n - .14, 1.12, 0); q.ball(.055, "#e2c35a", n - .14, 1.15, .09).ball(.055, "#e2c35a", n - .14, 1.15, -.09); this.leaf = D.mesh(q, .03); this.leaf.position.set(dx - door / 2 + .1, 0, zf + .06); this.walls[3].m.add(this.leaf);
-      /* the blanket over somebody in bed */ const b = new D.Pile(); b.box(1.62, .16, 1.36, "#2f5d92", 2.7, .74, -1).box(1.02, .4, 1.3, "#2f5d92", 2.7, .88, -.98).box(1.06, .1, .22, "#fffaf0", 2.7, 1.06, -1.54); this.cover = D.mesh(b, .02); this.cover.visible = false; g.add(this.cover); }
+      this.cover = blanket(); this.cover.position.set(2.7, 0, 0); this.cover.visible = false; g.add(this.cover); }
     const f = new D.Pile(); f.box(w, .5, d, id === "garage" || id === "coop" || id === "stand" || id === "tech" ? "#b8b2a6" : "#c9a878", 0, -.2, 0).box(door + .8, .16, 1.2, "#cfc4b0", dx, -.06, zf + .5); if (id !== "garage" && id !== "coop") for (let i = 1; i < w / .9; i++) f.box(.03, .02, d - .2, low, -w / 2 + i * .9, .055, 0); const fl = D.mesh(f, 0); fl.castShadow = false; g.add(fl);
     const top = this.top = new T.Group(), r = new D.Pile(), TILE = "#c4643f"; r.box(w - .1, .1, d - .1, "#efe3cf", 0, h + .02, 0); if (o.roof === "gable") r.roof(w + .8, d * .34, d + .9, TILE, 0, h, 0).crest(w + .8, d * .34, d + .9, 0, h, 0).box(.5, 1.2, .5, o.wall, w * .3, h + d * .26, -d * .16).box(.62, .14, .62, TILE, w * .3, h + d * .26 + .66, -d * .16); else if (o.roof === "saw") for (let i = 0; i < 4; i++) r.at(-w * 3 / 8 + i * w / 4, 0, 0, PI / 2).roof(d + .3, 1.2, w / 4, "#8c9aa0", 0, h, 0); else r.box(w + .5, .5, d + .5, trim, 0, h + .28, 0).box(w * .6, .14, 1.6, trim, dx, 2.75, zf + .75);
     r.at(0, 0, 0); if (id === "coop") for (let i = 0; i < 3; i++) r.cyl(.95, .95, 4.6, 12, STEEL, w / 2 + 1.25, 1.9, -2.4 + i * 2.1).add(new T.ConeGeometry(1, .7, 12), "#aab2b2", w / 2 + 1.25, 4.55, -2.4 + i * 2.1);
