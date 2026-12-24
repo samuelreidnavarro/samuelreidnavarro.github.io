@@ -5,7 +5,8 @@ const MOVE = { arrowup: [0, -1], w: [0, -1], arrowdown: [0, 1], s: [0, 1], arrow
 export function menus({ $, view, wants, close }) {
   let box = null, at = 0, since = 0, sel = null, own = false, padBox = null, had = false, was = true, tried = 0, x = 0, y = 0, dot = null; const down = new Set();
   const seen = e => e.offsetWidth > 0 && getComputedStyle(e).visibility !== "hidden";
-  const list = () => [...box.querySelectorAll("button, input, select")].filter(e => !e.disabled && !e.classList.contains("x") && seen(e));
+  /* the pages of the notebook and the phone have buttons of their own (LB and RB, V), so the choice stays in the page itself */ const isTab = e => box.id === "phone" && !!e.closest("nav") || box.id === "sheet" && !!e.closest("header .seg");
+  const list = () => { const l = [...box.querySelectorAll("button, input, select, a[href]")].filter(e => !e.disabled && !e.classList.contains("x") && seen(e)), k = l.filter(e => !isTab(e)); return k.length ? k : l; };
   const mark = (l, i) => { at = Math.max(0, Math.min(l.length - 1, i)); if (sel !== l[at]) { if (sel) sel.classList.remove("sel"); sel = l[at] || null; if (sel) sel.classList.add("sel"); } };
   /* the menu that is open now. What is drawn again keeps its place in the list */
   function look() {
@@ -14,21 +15,25 @@ export function menus({ $, view, wants, close }) {
     else if (b && (!sel || !sel.isConnected)) { /* the same button again, even if it is too dear now: a second press must never buy something else */ const k = sel && (sel.dataset.a || sel.dataset.p), top = sel && k && /^buy:/.test(k) && sel.closest(".top"), e = top ? b.querySelector(".top button") : k && [...b.querySelectorAll("button")].find(n => (n.dataset.a || n.dataset.p) === k && !n.closest(".top")), l = list(), i = e ? l.indexOf(e) : -1; if (e && i < 0) { sel = e; e.classList.add("sel"); } else mark(l, i >= 0 ? i : at); }
     return b;
   }
-  /* the nearest one in that direction, what lies straight ahead first */
-  function go([dx, dy]) {
-    const l = list(); if (!sel || !sel.isConnected) return mark(l, at); const r = sel.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2; let best = -1, bd = 1e9;
-    l.forEach((e, i) => { if (e === sel) return; const q = e.getBoundingClientRect(), along = dx ? (q.left + q.width / 2 - cx) * dx : (q.top + q.height / 2 - cy) * dy; if (along < 4) return; const gap = dx ? Math.max(0, q.top - r.bottom + 4, r.top - q.bottom + 4) : Math.max(0, q.left - r.right + 4, r.left - q.right + 4), mid = dx ? Math.abs(q.top + q.height / 2 - cy) : Math.abs(q.left + q.width / 2 - cx), d = along + gap * 4 + mid * .3; if (d < bd) { bd = d; best = i; } });
+  /* left and right stay in the row; up and down go to the next row, to what lies nearest to the column you came from */
+  let col = null; function go([dx, dy]) {
+    const l = list(); if (!sel || !l.includes(sel)) return mark(l, at); const box_ = e => { const q = e.getBoundingClientRect(); return { t: q.top, b: q.bottom, l: q.left, r: q.right, x: q.left + q.width / 2, y: q.top + q.height / 2 }; }, r = box_(sel); let best = -1, bd = 1e9;
+    if (dx) { col = null; l.forEach((e, i) => { const q = box_(e), along = (q.x - r.x) * dx, over = Math.min(q.b, r.b) - Math.max(q.t, r.t); if (e === sel || along < 4 || over < Math.min(q.b - q.t, r.b - r.t) * .35) return; if (along < bd) { bd = along; best = i; } }); }
+    else {
+      const c = col && col.e === sel ? col.x : r.x, l2 = l.map((e, i) => ({ i, q: box_(e) })).map(o => ({ ...o, gap: dy > 0 ? o.q.t - r.b : r.t - o.q.b, along: (o.q.y - r.y) * dy })).filter(o => l[o.i] !== sel && o.along > 4 && o.gap > -Math.min(o.q.b - o.q.t, r.b - r.t) * .35); const near = Math.min(...l2.map(o => o.gap));
+      for (const o of l2) if (o.gap < near + 14) { const d = c < o.q.l ? o.q.l - c : c > o.q.r ? c - o.q.r : 0, m = d * 10 + Math.abs(o.q.x - c); if (m < bd) { bd = m; best = o.i; } } if (best >= 0) col = { e: l[best], x: c };
+    }
     if (best >= 0) { mark(l, best); sel.scrollIntoView({ block: "nearest" }); }
   }
   function change(e, d) { if (e.tagName === "SELECT") { const i = e.selectedIndex + d; if (i < 0 || i >= e.options.length) return; e.selectedIndex = i; } else if (d > 0) e.stepUp(); else e.stepDown(); for (const n of ["input", "change"]) e.dispatchEvent(new Event(n, { bubbles: true })); }
-  function take() { if (performance.now() - since < 250) return; if (sel && sel.tagName === "BUTTON") sel.click(); }
+  function take() { if (performance.now() - since < 250) return; if (sel && (sel.tagName === "BUTTON" || sel.tagName === "A")) sel.click(); }
   function stepTab(d) {
     if (!box) return false;
     const tabs = box.id === "sheet" ? [...box.querySelectorAll("header .seg button")] : box.id === "phone" ? [...box.querySelectorAll("nav button")] : [];
     if (tabs.length < 2) return false;
     const i = tabs.findIndex(b => b.classList.contains("on"));
     const next = tabs[((i < 0 ? 0 : i) + d + tabs.length) % tabs.length];
-    if (next) { next.click(); return true; }
+    if (next) { next.click(); const sc = box.querySelector(".pb") || box; sc.scrollTop = 0; mark(list(), 0); return true; }
     return false;
   }
   function point(on) { if (!dot) { if (!on) return; dot = document.createElement("div"); dot.id = "pointer"; dot.innerHTML = '<svg viewBox="0 0 20 26" width="20" height="26"><path d="M2 1.500v19l5-4.500 3.200 7.500 3.300-1.400-3.200-7.300H17z" fill="#fff" stroke="#2b2420" stroke-width="1.600" stroke-linejoin="round"/></svg>'; $("game").append(dot); } dot.hidden = !on; }
