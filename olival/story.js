@@ -1,14 +1,14 @@
 /* Olival: the story. João Ribeiro is a boy, and his father Francisco teaches him the whole line of the farm in about five
    minutes: pick, carry, drive, press, sell, hire, plant. Then a truck of a Spanish oil company kills the father, and the
    real game begins ten years later. The childhood is a small farm of its own in the same simulation; STEPS is the list. */
-import * as T from "./three.full.js?v=174";
-import { by } from "./input.js?v=174";
-import * as D from "./models.js?v=174";
-import * as M from "./people.js?v=174";
-import { lastMorning } from "./film.js?v=174";
-import { slotNow, holdOf } from "./land.js?v=174";
-import { Sim, DAY } from "./sim.js?v=174";
-import { PLACE, STOP, SLOTS, LANE, TER, slot, road, along, ground } from "./map.js?v=174";
+import * as T from "./three.full.js?v=175";
+import { by } from "./input.js?v=175";
+import * as D from "./models.js?v=175";
+import * as M from "./people.js?v=175";
+import { lastMorning } from "./film.js?v=175";
+import { slotNow, holdOf } from "./land.js?v=175";
+import { Sim, DAY } from "./sim.js?v=175";
+import { PLACE, STOP, SLOTS, LANE, TER, slot, road, along, ground } from "./map.js?v=175";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* no room */ } };
@@ -117,7 +117,7 @@ export function tale(c) {
       begin: () => { const w = S.s.workers.find(w => w.name !== "You"), n = w ? w.name : "Somebody"; if (w) { S.setJob(w.id, "pick"); w.lane = "farm"; w.s = STOP.load; w.x = LANE; w.z = -76; w.k = -1; w.st = "seek"; } tell(`${n}|I start right away. Go and tell your father!`);
         pai.say = ["You sold it all, and you found somebody? You are twelve, João! When I was twelve I fell off the donkey.", t => t.step === "b" ? [["I will plant it.", () => { st().heard = 2; walk.bye(); }]] : [["What else can I do?", () => { t.step = "b"; t.txt = "One more thing. The day I was born, my father planted a tree. Now you plant yours. Cut the giestas on the terrace, and put a young tree there. I will watch from the window."; }]]]; }, run: bedside },
     { id: "plant", text: "Cut the giestas on the terrace and plant your own tree", at: freeSlot, done: () => Object.values(S.s.trees).some(t => t.age < .5), begin: () => { if (S.s.money < 30) S.s.money = 30; told.had = 1; }, run: () => { bedside(); if (Object.keys(S.s.clear || {}).length) once("g1", "João|Now the young tree goes in."); }, end: () => { const t = Object.values(S.s.trees).find(t => t.age < .5); st().tree = t ? t.i : 11; next(); } },
-    { id: "last", text: "Look, your father is coming out of the house", at: () => [pai.x, pai.z], done: () => false, begin: () => { late = 2.2; W.rooms.house.cover.visible = false; const d = W.rooms.house.doorAt; put(d[0], d[1] - .4, 0); }, run: dt => { if ((late -= dt) < 0 && !walk.me.busy && !walk.talk) finale(); } }
+    { id: "last", text: "Look, your father is coming out of the house", at: () => [pai.x, pai.z], done: () => false, begin: () => { late = 2.2; /* the last morning is a morning */ const n = S.hour; if (n > 16 || n < 7.5) S.s.t += ((33 - n) % 24) / 24 * DAY; W.rooms.house.cover.visible = false; const d = W.rooms.house.doorAt; put(d[0], d[1] - .4, 0); }, run: dt => { if ((late -= dt) < 0 && !walk.me.busy && !walk.talk) finale(); } }
   ];
   const now = () => st() && st().on ? STEPS[st().i] : null;
   function next() { st().i++; stepAt = -1; c.save(); }
@@ -158,7 +158,7 @@ export function tale(c) {
   /* ---- called by main.js ---- */
   Object.defineProperties(G, Object.getOwnPropertyDescriptors({
     get film() { return cut; }, get on() { return !!(st() && st().on); }, get i() { return st() ? st().i : -1; }, pai, STEPS, skip, tell,
-    goal() { const q = now(); return q ? { id: "tale", text: q.text, short: q.short, n: st().i + 1, of: STEPS.length } : null; }, at() { const q = now(); return q ? q.at() : null; },
+    get stage() { const q = now(); return q ? q.id : ""; }, goal() { const q = now(); return q ? { id: "tale", text: q.text, short: q.short, n: st().i + 1, of: STEPS.length } : null; }, at() { const q = now(); return q ? q.at() : null; },
     /* the first page: a new player starts the story, somebody with a farm is asked once */
     hello(fresh) {
       if (G.on && S.s.story.i === 0) return page("João Ribeiro", ["Portugal, a hill above the river Douro. You are twelve years old, and your father Francisco grows olives, like his father before him.", "Today he wants to show you everything."], [["Begin", clear], ["Skip the childhood", skip], ...(c.code ? [["I have a code", c.code]] : [])]);

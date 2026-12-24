@@ -1,6 +1,6 @@
 /* Olival: the bodies of cars. A body is drawn like a boat: from the back to the front the outline of the car is given (how high the bonnet and the roof are,
    how wide it is, where the wheels sit), and a skin is laid over it, round where a real car is round. Windows, pillars and the gaps of the doors are painted on the skin. */
-import * as T from "./three.full.js?v=174";
+import * as T from "./three.full.js?v=175";
 const lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), sm = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 /* a line through points [z, value], z rising */
 const line = l => z => { if (z <= l[0][0]) return l[0][1]; for (let i = 1; i < l.length; i++) if (z <= l[i][0]) { const [a, p] = l[i - 1], [b, q] = l[i]; return lerp(p, q, (z - a) / (b - a || 1)); } return l[l.length - 1][1]; };

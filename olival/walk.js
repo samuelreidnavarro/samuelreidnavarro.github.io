@@ -1,20 +1,20 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.full.js?v=174";
-import * as M from "./people.js?v=174";
-import * as D from "./models.js?v=174";
-import { hold as holdReins } from "./donkey.js?v=174";
-import { keepers } from "./npc.js?v=174";
-import { tapper } from "./tap.js?v=174";
-import { by, both, kb, legend } from "./input.js?v=174";
-import { pad as GP } from "./pad.js?v=174";
-import { hints } from "./hints.js?v=174";
-import { menus } from "./menu.js?v=174";
-import { carried } from "./carry.js?v=174";
-import { pair } from "./harvest/fingers.js?h=36";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, wallAt, wallFoot } from "./map.js?v=174";
-import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=174";
-import { WEB } from "./folk.js?v=174";
+import * as T from "./three.full.js?v=175";
+import * as M from "./people.js?v=175";
+import * as D from "./models.js?v=175";
+import { hold as holdReins } from "./donkey.js?v=175";
+import { keepers } from "./npc.js?v=175";
+import { tapper } from "./tap.js?v=175";
+import { by, both, kb, legend } from "./input.js?v=175";
+import { pad as GP } from "./pad.js?v=175";
+import { hints } from "./hints.js?v=175";
+import { menus } from "./menu.js?v=175";
+import { carried } from "./carry.js?v=175";
+import { pair } from "./harvest/fingers.js?h=37";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, wallAt, wallFoot } from "./map.js?v=175";
+import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=175";
+import { WEB } from "./folk.js?v=175";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -199,7 +199,7 @@ export function walker(c) {
   const horn = () => { const r = ridden(); if (!r) return; play(r.kind === "donkey" ? "bray" : "horn"); GP.rumble(r.kind === "donkey" ? 65 : 40, .25, .2); if (r.kind === "donkey") r.brayAt = W.t; for (const w of S.s.workers) if (w.st === "nap" && Math.hypot(w.x - me.x, w.z - me.z) < 18) { S.wake(w.id); say(`${w.name} is awake again.`); } };
   function getOff() {
     for (const f of handsOff) f(); me.wheel = 0;
-    const r = ridden(); me.ride = 0; shown = ""; c.motor(); if (!r || !r.free) return; const f = r.free, w = r.kind === "donkey" ? 1.15 : 1.7; /* out of the door on the left or right; if a wall is there, wherever you can walk on from */ const back = r.kind === "donkey" ? 1.4 : 3.1, C = Math.cos(f.a), D = Math.sin(f.a), y0 = ground(f.x, f.z); let best = null; for (const [s, l, cost] of [[1, 0, 0], [-1, 0, .1], [1, -1, .7], [-1, -1, .7], [0, -1.2, .8], [1, 1, .9], [-1, 1, .9], [0, 1.2, 1]]) { const x = f.x + C * w * s + D * back * l, z = f.z - D * w * s + C * back * l, [sx, sz] = solid(x, z); let d = cost + (z < f.z ? .3 : 0) + Math.hypot(sx - x, sz - z) * 2 + Math.abs(ground(x, z) - y0); for (let k = 0; k < 8; k++) { const px = sx + Math.cos(k * .785) * 1.1, pz = sz + Math.sin(k * .785) * 1.1, [qx, qz] = solid(px, pz); if (Math.hypot(qx - px, qz - pz) > .15 || Math.abs(ground(px, pz) - ground(sx, sz)) > 1) d += .28; } if (!best || d < best[2]) best = [sx, sz, d]; } me.x = best[0]; me.z = best[1]; me.y = ground(me.x, me.z); me.a = f.a; me.v = 0; f.v = 0; S.parkRide(r); r.speed = 0;
+    const r = ridden(); me.ride = 0; shown = ""; c.motor(); if (!r || !r.free) return; const f = r.free, w = r.kind === "donkey" ? 1.15 : 1.7; /* out of the door on the left or right; if a wall is there, wherever you can walk on from */ const back = r.kind === "donkey" ? 1.4 : 3.1, C = Math.cos(f.a), D = Math.sin(f.a), y0 = ground(f.x, f.z), to = c.goal && c.goal(), far = to ? Math.hypot(to[0] - f.x, to[1] - f.z) : 99; /* and rather on the side of where you are going */ let best = null; for (const [s, l, cost] of [[1, 0, 0], [-1, 0, .1], [1, -1, .7], [-1, -1, .7], [0, -1.2, .8], [1, 1, .9], [-1, 1, .9], [0, 1.2, 1]]) { const x = f.x + C * w * s + D * back * l, z = f.z - D * w * s + C * back * l, [sx, sz] = solid(x, z); let d = cost + (z < f.z ? .3 : 0) + (far < 40 ? .4 * (Math.hypot(to[0] - x, to[1] - z) - far) : 0) + Math.hypot(sx - x, sz - z) * 2 + Math.abs(ground(x, z) - y0); for (let k = 0; k < 8; k++) { const px = sx + Math.cos(k * .785) * 1.1, pz = sz + Math.sin(k * .785) * 1.1, [qx, qz] = solid(px, pz); if (Math.hypot(qx - px, qz - pz) > .15 || Math.abs(ground(px, pz) - ground(sx, sz)) > 1) d += .28; } if (!best || d < best[2]) best = [sx, sz, d]; } me.x = best[0]; me.z = best[1]; me.y = ground(me.x, me.z); me.a = f.a; me.v = 0; f.v = 0; S.parkRide(r); r.speed = 0;
   }
   function drive(dt) {
     S.recover(6, dt);
@@ -342,7 +342,8 @@ export function walker(c) {
       const row = rowAt(me.x, me.z); if (!l && row >= 0 && !s.terr.includes(row)) out.push({ k: "see", o: { t: "terrace", id: row }, txt: "Look at this terrace", s: 9 });
     }
     if (how) { more = keep; return out.concat(two); }
-    more = best(two); if (!more && !me.room && late() && !held) more = { k: "sleep", txt: "Sleep outside until morning" }; return best(out);
+    more = best(two); if (!more && !me.room && late() && !held) more = { k: "sleep", txt: "Sleep outside until morning" };
+    /* what the car came for is the big button, driving off again the small one */ const top = best(out); if (top && more && top.k === "ride" && /^(loadup|tostall|bringin)$/.test(more.k)) { const q = more; more = top; return q; } return top;
   }
   function use(second) {
     if (!me.on || me.busy || me.paused) return; if (talk) return; const n = second ? more : near; if (!n) return; const s = S.s; if (n.x !== undefined && n.k !== "see") { me.a = Math.atan2(n.x - me.x, n.z - me.z); me.v = 0; } nearAt = 0;
