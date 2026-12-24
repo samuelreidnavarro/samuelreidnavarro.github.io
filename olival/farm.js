@@ -1,9 +1,9 @@
 /* Olival: the Farm page, the first page of the notebook and of the smartphone. What you earn an hour, the steps from the tree to the customer,
    and under every step what makes it bigger, to buy with one press from wherever you are (Samuel, 25 December 2026: "a 3D cookie clicker").
    What can be bought and what it brings stands in goods.js, how the farm runs in advice.js. */
-import { flow, waiting, why, income } from "./advice.js?v=222";
-import { goods, best } from "./goods.js?v=222";
-import { SHAKERS, FOLK } from "./sim.js?v=222";
+import { flow, waiting, why, income } from "./advice.js?v=223";
+import { goods, best } from "./goods.js?v=223";
+import { SHAKERS, FOLK } from "./sim.js?v=223";
 
 /* money an hour: small sums with ten cents, so that every new tree shows. A farm that has not begun to earn stands at 0, not in the red */
 export const hourly = x => x > -1 && x < .05 ? "€0" : `${x < -.05 ? "−" : "+"}€${Math.abs(x) < 9.95 ? Math.abs(x).toFixed(1) : Math.round(Math.abs(x)).toLocaleString("en")}`;
