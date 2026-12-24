@@ -1,13 +1,13 @@
 /* Olival: the other way to play, point and click. You look down from the south, always the same way. Tap a place and you walk there,
    tap it twice and you run, tap somebody or something and you go there and use it. This file finds the way and walks it;
    walk.js still moves the body, so that walls, stamina, climbing and footsteps are the same in both ways. */
-import { TER, LANE, X0, X1, Z0, Z1, flatZ, bend } from "./map.js?v=166";
+import { TER, LANE, X0, X1, Z0, Z1, flatZ, bend } from "./map.js?v=167";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 /* how high above the ground the middle of a thing is, and how big it is to a finger, in metres */
 const SIZE = { person: [1.1, 1], seek: [1.1, 1], folk: [1.1, 1], npc: [1.1, 1.1], kid: [.7, .9], tree: [2.4, 3.3], clear: [.8, 1.6], bucket: [.3, .8], cratebox: [.3, .8], ride: [1, 1.7], fill: [1, 1.7], cratein: [1, 1.7], crates: [.5, 1.6], scoop: [.5, 1.6], market: [1.2, 1.7], cratestall: [1.2, 1.7], home: [.7, 1.3], table: [.7, 1.1], mirror: [1.2, .9], chest: [.4, .8], pressit: [1, 1.3] };
 /* these only make sense as a button once you are there: buying a tree by a stray tap would be a pity */
-const NOT = { loadup: 1, plant: 1, ridemenu: 1, sleep: 1 };
+const NOT = { loadup: 1, tostall: 1, plant: 1, ridemenu: 1, sleep: 1 };
 const key = n => n.k + "|" + (n.id !== undefined ? n.id : n.o ? n.o.t + n.o.id : "");
 
 export function tapper({ S, W, me, floor, solid, list, fire, hands, say, tags }) {
