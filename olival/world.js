@@ -1,16 +1,16 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.full.js?v=167";
-import * as D from "./models.js?v=167";
-import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=167";
-import * as M from "./people.js?v=167";
-import { donkey, trot } from "./donkey.js?v=167";
-import { Room, ROOMS } from "./rooms.js?v=167";
-import { lagarLight } from "./lagar.js?v=167";
-import { BigTree, N, U } from "./bigtree.js?v=167";
-import { LAMPS, HEADS, horizon } from "./real.js?v=167"; /* the light of the street lamps and the haze */
-import * as Q from "./props.js?v=167";
-import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=167";
-import { prepare, SKYV, SKYF, SKY, WIND, TX, LEAF, RINGS, inParts, leafDepth, lightsThrough } from "./real.js?v=167"; import { Grove, seedOf } from "./grove.js?v=167"; import { expo, U as HU, rockMat } from "./harvest/mats.js?h=33"; import { Crew } from "./harvest/crew.js?h=33"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=33"; import { stone as pebble, blade } from "./harvest/land.js?h=33"; import { rng } from "./harvest/util.js?h=33";
+import * as T from "./three.full.js?v=168";
+import * as D from "./models.js?v=168";
+import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=168";
+import * as M from "./people.js?v=168";
+import { donkey, trot } from "./donkey.js?v=168";
+import { Room, ROOMS } from "./rooms.js?v=168";
+import { lagarLight } from "./lagar.js?v=168";
+import { BigTree, N, U } from "./bigtree.js?v=168";
+import { LAMPS, HEADS, horizon } from "./real.js?v=168"; /* the light of the street lamps and the haze */
+import * as Q from "./props.js?v=168";
+import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=168";
+import { prepare, SKYV, SKYF, SKY, WIND, TX, LEAF, RINGS, inParts, leafDepth, lightsThrough } from "./real.js?v=168"; import { Grove, seedOf } from "./grove.js?v=168"; import { expo, U as HU, rockMat } from "./harvest/mats.js?h=34"; import { Crew } from "./harvest/crew.js?h=34"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=34"; import { stone as pebble, blade } from "./harvest/land.js?h=34"; import { rng } from "./harvest/util.js?h=34";
 const groundAt = height, PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = 600; /* olives drawn on a full tree: far away, and within the render distance */
 /* There are no settings for the picture (Samuel, 2026-12-23): it has every pixel of the screen and should run at 60 a second. Sun shadows everywhere */
@@ -298,7 +298,8 @@ export class World {
   meadow() {
     const E = 8, FAR = 36, c = this.look, X = Math.floor(c.x / E), Z = Math.floor(c.z / E), M = this.mead || (this.mead = this.sow()); M.me.value.set(c.x, c.z);
     let made = 0, late = 0; const want = []; for (let i = -5; i <= 5; i++) for (let j = -5; j <= 5; j++) { const d = Math.hypot((X + i + .5) * E - c.x, (Z + j + .5) * E - c.z); if (d < FAR + 3) want.push([d, X + i, Z + j]); } want.sort((a, b) => a[0] - b[0]);
-    const all = !M.key, own = this.sim.s.trees, list = []; let key = this.lastSeason + "|"; for (const [d, i, j] of want) { const k = i + "," + j; let q = M.sq.get(k); if (M.job && M.job.k === k) M.job.on = 1; if (!q) { if (!all) { late++; if (!M.job) M.job = { k, on: 1, go: M.plant(i, j, E) }; if (M.job.k !== k || !this.sowing(M.job, late)) continue; q = M.job.out; M.job = null; } else { const g = M.plant(i, j, E); let e; while (!(e = g.next()).done); q = e.value; } made++; M.sq.set(k, q); } q.d = d; list.push(q); key += k + ";"; }
+    /* somewhere else all at once: the squares around your feet cannot wait */ const o = M.last || (M.last = [c.x, c.z]), leap = Math.hypot(c.x - o[0], c.z - o[1]) > 14; M.last = [c.x, c.z];
+    const all = !M.key, own = this.sim.s.trees, list = []; let key = this.lastSeason + "|"; for (const [d, i, j] of want) { const k = i + "," + j; let q = M.sq.get(k); if (M.job && M.job.k === k) M.job.on = 1; if (!q) { if (!all && !(leap && d < 13)) { late++; if (!M.job) M.job = { k, on: 1, go: M.plant(i, j, E) }; if (M.job.k !== k || !this.sowing(M.job, late)) continue; q = M.job.out; M.job = null; } else { const g = M.plant(i, j, E); let e; while (!(e = g.next()).done); q = e.value; } made++; M.sq.set(k, q); } q.d = d; list.push(q); key += k + ";"; }
     if (M.job) { if (!M.job.on) M.job = null; /* you went another way */ else M.job.on = 0; }
     if (key.length === (M.key || "").length && [X, Z] + "" === M.at && !made && M.se === this.lastSeason) return; M.key = key; M.at = [X, Z] + ""; if (M.se !== this.lastSeason) { M.se = this.lastSeason; }
     /* grass that stands further off is made of fewer, broader blades */
@@ -538,7 +539,7 @@ export class World {
   tint(r, i) { /* the colours of the harvest: most are black, some still red or violet */ const a = h2(i, 6), b = h2(i, 7), C = this.col2; a < .58 ? C.setRGB(.020 + b * .012, .009, .016) : a < .84 ? C.setRGB(.055 + b * .055, .012, .022) : a < .92 ? C.setRGB(.17 + b * .09, .045, .045) : C.setRGB(.33, .17, .08); return this.col.set("#7c9440").lerp(C, clamp((r - .42) / .12 + (h2(i, 3) - .5) * 1.8, 0, 1)); }
   trees(dt) {
     const s = this.sim.s, O = this.O; let any = false; for (let i = 0; i < SLOTS; i++) if (this.shake[i] > 0) { this.shake[i] = Math.max(0, this.shake[i] - dt * 1.7); any = true; }
-    this.tick = (this.tick || 0) - dt; if (!any && !this.dirty && this.tick > 0) { this.olives.draw(this.cam, this.live || [], false); return; } const full = this.dirty || this.tick <= 0; if (this.tick <= 0) this.tick = .6; this.dirty = false; const live = []; let k = 0, moved = full || any;
+    this.olives.busy = !!this.guest; this.tick = (this.tick || 0) - dt; if (!any && !this.dirty && this.tick > 0) { this.olives.draw(this.cam, this.live || [], false); return; } const full = this.dirty || this.tick <= 0; if (this.tick <= 0) this.tick = .6; this.dirty = false; const live = []; let k = 0, moved = full || any;
     /* the olives are only laid out again when something about them changed */
     const cx = this.cam.position.x, cz = this.cam.position.z, near = this.small ? SIGHT : 28; let sig = near, redo = false; if (full) { for (const i in s.trees) { const t = s.trees[i]; if (this.crews && this.crews.has(+i) && this.crews.get(+i).near) continue; sig = (sig * 31 + +i * 7 + this.shown(t) * 3 + Math.round(t.r * 25) + Math.round(t.age * 60) * 11) % 1e9; } if (this.big) sig += this.big.i + 1; if (Math.hypot(cx - (this.olx || 0), cz - (this.olz || 0)) > 3) redo = true; if (sig !== this.sig) redo = true; if (redo) { this.sig = sig; this.olx = cx; this.olz = cz; } }
     for (let i = 0; i < SLOTS; i++) { const t = s.trees[i]; if (!t || (this.big && this.big.i === i) || (this.guest && this.guest.i === i) || this.blocks(i)) continue; const q = this.slots[i], w = this.shake[i], a = this.scale(t); { const e = q.live || (q.live = { x: q.x, y: q.y - .05, z: q.z, ry: q.ry, v: q.v }); e.s = a; e.rx = Math.sin(this.t * 34) * .035 * w; e.rz = Math.cos(this.t * 29) * .035 * w; live.push(e); }

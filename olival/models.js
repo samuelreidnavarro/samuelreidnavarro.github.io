@@ -1,9 +1,9 @@
 /* Olival: every model, built from simple shapes with a colour on each. What it is made of (plaster, tiles, wood, stone, leaves) comes from real.js. */
-import * as T from "./three.full.js?v=167";
-import { hull as shell, tyre, chrome } from "./cars.js?v=167";
-import { TX, ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=167";
-import { PR, PH, zincMat, pailShape, heapShape, bedShape } from "./harvest/tools.js?h=33"; import { oliveMat } from "./harvest/mats.js?h=33";
-import { h2, height, bend, TER, wallTop } from "./map.js?v=167";
+import * as T from "./three.full.js?v=168";
+import { hull as shell, tyre, chrome } from "./cars.js?v=168";
+import { TX, ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=168";
+import { PR, PH, zincMat, pailShape, heapShape, bedShape } from "./harvest/tools.js?h=34"; import { oliveMat } from "./harvest/mats.js?h=34";
+import { h2, height, bend, TER, wallTop } from "./map.js?v=168";
 
 /* ---- a surface for everything. The graphics card finds out from the place on the object, its colour and its slope what it is made of, and lays the pictures of real.js over it.
    kind 0: things (plaster, tiles, wood, metal, leaves), 1: the ground, 2: rock, 3: clothes and skin, 4: roads (asphalt of the yards), 5: bark, 6: the valley road and the farm track, 7: slabs of schist, 8: painted metal ---- */
@@ -51,15 +51,15 @@ vec3 surface(vec3 c){
   /* ground: earth, dry and green grass and rock, mixed by the colour of the land, by chance and by the slope; setts on the squares */ `
   vec3 gn=abs(normalize(cross(dX,dY)+1e-9)); /* where the ground really drops, whatever the soft normal says, the pictures lie on the side */ bool dropp=gn.y<.60; q=sP.xz; if(dropp){ bool ax=gn.x>gn.z; gQ=ax?sP.zy:sP.xy; gX=ax?dX.zy:dX.xy; gY=ax?dY.zy:dY.xy; } else { gQ=q; gX=dX.xz; gY=dY.xz; } float cob=smoothstep(.24,.17,sat)*smoothstep(.62,.70,hi)*smoothstep(.90,.96,a.y); k=1.;
   float n1=s2(q*.071+3.),n2=s2(q*.31),n3=s2(q*1.3+9.),n4=s2(q*4.7);
-  vec4 d1=tx(tDirt,.62),d2=turned(tDirt,.17),g1=tx(tTurf,.95),g2=turned(tTurf,.27),g3=tx(tTurf,.055); float lum=max(.02,dot(c,vec3(.3,.59,.11)));
+  vec4 d1=tx(tDirt,.62),d2=turned(tDirt,.17),g1=tx(tTurf,.95),g2=turned(tTurf,.27); float lum=max(.02,dot(c,vec3(.3,.59,.11)));
   /* the blotches that would show the repeat are taken out of the earth, its grain stays */ { float lo=log2(float(textureSize(tDirt,0).x))-3.5; vec3 dm=vec3(.115,.075,.047); d1.rgb*=dm/max(textureLod(tDirt,q*.62,lo).rgb,vec3(.01)); d2.rgb=mix(d2.rgb,dm*1.4,.6); }
   /* the land is painted roughly in world.js: green, straw or bare. That decides how much grows here, and its tint */
   float grow=smoothstep(-.085,.035,s.g-s.r), green=smoothstep(-.02,.075,s.g-s.r);
   vec3 dc=d1.rgb*vec3(1.72,2.05,2.35)*(.55+1.1*d2.rgb/vec3(.19,.13,.085)*.45)*(.8+.45*n2), gc=mix(g1.rgb,g2.rgb,.42); float gl=dot(gc,vec3(.33)); gc=mix(mix(gc,vec3(gl)*vec3(1.25,1.08,.72),.6)*1.12,gl*vec3(.80,1.02,.42),smoothstep(.35,.75,n1*.5+n2*.35+n3*.15)*(.25+.65*green));
   float S=.18+.62*grow+1.15*(n2*.34+n3*.38+n4*.28-.5)+.25*(n1-.5); float m=smoothstep(-.12,.12,S-.5+(g1.a-d1.a)*.55+(g2.a-d2.a)*.25);
-  vec3 land=mix(dc*mix(vec3(1.),c/lum*.9,.35),gc*mix(vec3(1.),c/lum,.40),m)*(.72+.34*n1+.22*n2); rN=mix(bump(tDirtN,.62,1.),bump(tTurfN,.95,.55),m); rN.xy+=(turned(tDirtN,.17).xy*2.-1.)*.45; rA=.6+.4*mix(d1.a,g1.a,m); rR=.97;
+  vec3 land=mix(dc*mix(vec3(1.),c/lum*.9,.35),gc*mix(vec3(1.),c/lum,.40),m)*(.72+.34*n1+.22*n2); /* bumps only where they can be seen, and only those of what lies there */ float cl=1.-smoothstep(.022,.045,w); if(cl>0.){ vec3 nd=vec3(0.,0.,1.), nt=nd; if(m<.98) nd=bump(tDirtN,.62,1.); if(m>.02) nt=bump(tTurfN,.95,.55); rN=mix(nd,nt,m); rN.xy=(rN.xy+(turned(tDirtN,.17).xy*2.-1.)*.45)*cl; } rA=.6+.4*mix(d1.a,g1.a,m); rR=.97;
   /* from further away: the grain of scrub and grass that the small pictures have lost */
-  float off=smoothstep(.02,.20,w); land*=mix(1.,.55+.95*g3.a+.35*(n3-.5),off*.75);
+  float off=smoothstep(.02,.20,w); if(off>0.) land*=mix(1.,.55+.95*tx(tTurf,.055).a+.35*(n3-.5),off*.75);
   /* rock comes out where it is steep */
   float ro=smoothstep(.82,.64,clamp(n.y,gn.y-.10,gn.y+.12)+.16*(n3-.5)+.10*(n4-.5)); /* on the terraces the only steep strip is the soil behind the top of a wall */ if(sP.x>-140.&&sP.x<-8.&&sP.z>-80.&&sP.z<42.) ro=0.; if(ro>.01){ bool ax=gn.x>gn.z; vec2 s0=ax?sP.zy:sP.xy, sx=ax?dX.zy:dX.xy, sy=ax?dY.zy:dY.xy; vec4 r1=textureGrad(tRock,s0*.62,sx*.62,sy*.62), r2=textureGrad(tRock,s0.yx*.21+.3,sx.yx*.21,sy.yx*.21); float lr=dot(r1.rgb,vec3(.333)), l2=dot(r2.rgb,vec3(.333));
     /* beds of schist, a little tilted, broken into blocks: every block stands out differently, the joints between them are dark */

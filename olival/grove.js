@@ -1,8 +1,8 @@
 /* Olival: all olive trees of the valley. They grow by the same rules as the tree you pick (harvest/tree.js), a few kinds of them.
    Close by every leaf is a leaf, further away twigs are little pictures, far away a tree is some forty of them. */
-import * as T from "./three.full.js?v=167";
-import { made, wood, sprig } from "./harvest/tree.js?h=33"; import { leafMat, swaying } from "./harvest/mats.js?h=33";
-import { TX, LEAF, WIND, lightsThrough, leafDepth } from "./real.js?v=167"; import { Pile, toon } from "./models.js?v=167";
+import * as T from "./three.full.js?v=168";
+import { made, wood, sprig } from "./harvest/tree.js?h=34"; import { leafMat, swaying } from "./harvest/mats.js?h=34";
+import { TX, LEAF, WIND, lightsThrough, leafDepth } from "./real.js?v=168"; import { Pile, toon } from "./models.js?v=168";
 
 export const ALL = 16, NEAR = 36, MID = 85;
 export const seedOf = v => v * 13 + 7;
@@ -37,7 +37,7 @@ export class Grove {
     const p = cam.position, f = cam.getWorldDirection(this.f), a = this.at; if (!changed && a && Math.hypot(p.x - a[0], p.z - a[2]) + Math.abs(p.y - a[1]) < 1.5 && f.x * a[3] + f.y * a[4] + f.z * a[5] > .996) return; this.at = [p.x, p.y, p.z, f.x, f.y, f.z];
     /* what you cannot see is left out: the leaves right away, and further away the coarsest tree does: it has to stay, or its shadow would be missing for a moment when you turn round */ const half = Math.atan(Math.tan(cam.fov * Math.PI / 360) * Math.hypot(1, cam.aspect)) + .16; const O = this.O, n = this.parts.map(() => ({ near: 0, cast: 0, leaf: 0, mid: 0, far: 0 })), near = NEAR * (this.thin ? .6 : this.small ? .5 : 1);
     /* who stands closest */
-    const top = []; for (const l of [live, this.still]) for (const t of l) { t.hero = null; const d = Math.hypot(t.x - p.x, t.y + 2 - p.y, t.z - p.z); if (d < ALL) top.push([this.you ? Math.hypot(t.x - this.you.x, t.z - this.you.z) + d * .1 - (t.busy ? 3 : 0) : d, t]); } top.sort((a, b) => a[0] - b[0]); top.length = Math.min(top.length, this.heroes.length); const free = this.heroes.slice();
+    const top = []; for (const l of [live, this.still]) for (const t of l) { t.hero = null; const d = Math.hypot(t.x - p.x, t.y + 2 - p.y, t.z - p.z); if (d < ALL) top.push([this.you ? Math.hypot(t.x - this.you.x, t.z - this.you.z) + d * .1 - (t.busy ? 3 : 0) : d, t]); } top.sort((a, b) => a[0] - b[0]); top.length = Math.min(top.length, /* a phone has enough to do with the tree you pick */ this.small && this.busy ? 0 : this.heroes.length); const free = this.heroes.slice();
     for (const same of [true, false]) for (const q of top) { if (q[1].hero) continue; const i = same ? free.findIndex(h => h.v === q[1].v) : 0; if (i >= 0) { const h = free.splice(i, 1)[0]; q[1].hero = h; if (h.v !== q[1].v) this.become(h, q[1].v); } } for (const h of free) h.g.visible = false;
     const put = (t, e) => { const d = Math.hypot(t.x - p.x, t.y + 2 - p.y, t.z - p.z), w = t.lod === "near" ? 1.08 : 1; let k = d < near * w ? "near" : d < MID * (t.lod === "mid" ? 1.05 : 1) ? "mid" : "far"; const q = this.parts[t.v], c = n[t.v]; if (k === "near" && c.cast >= 40) k = "mid"; if (k === "mid" && c.mid >= 400) k = "far"; if (c[k] >= (k === "far" ? 1600 : 400)) return; t.lod = k; const seen = d < 9 || Math.acos(Math.min(1, ((t.x - p.x) * f.x + (t.y + 2 - p.y) * f.y + (t.z - p.z) * f.z) / d)) < half + Math.min(.6, 3.5 / d); if (!seen && d > 55) { if (d > 160) return; k = "far"; } const h = k === "near" && t.hero; if (t.hero && !h) t.hero.g.visible = false; if (k === "near") { q.cast[0].setMatrixAt(c.cast++, e); if (h) { h.g.visible = true; h.g.matrix.copy(e); h.g.matrixWorldNeedsUpdate = true; return; } }
       for (const o of q[k]) o.setMatrixAt(c[k], e); c[k]++; if (k === "near" && seen) { q.leaf[0].setMatrixAt(c.leaf, e); c.leaf++; } };

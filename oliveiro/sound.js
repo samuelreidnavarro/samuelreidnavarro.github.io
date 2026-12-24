@@ -126,7 +126,7 @@
   S._paint = paint;
   function painted(k, vol, to) { var L = made(k); if (!L.length) { L.at = ac.currentTime; L.wait = function () { painted(k, vol, to); }; return; } var s = ac.createBufferSource(), g = ac.createGain(); s.buffer = L[Math.floor(Math.random() * L.length)]; s.playbackRate.value = .93 + Math.random() * .14; g.gain.value = vol; s.connect(g); g.connect(to || out); s.start(); }
   /* something that happens a little way off: a blow with the pole, the mill, a hoof */
-  S.near = function (k, gain, pan) { if (!S.on || !ready() || gain < .02) return; if (k === "olive") { olives(4, .36, gain * .8); return; } if (k === "hoof") return S.step("hoof", 3, gain, pan); if (!PAINT[k]) { if (gain > .25) S.play(k); return; } painted(k, .5, spot(gain, pan)); };
+  S.near = function (k, gain, pan) { if (!S.on || !ready() || gain < .02) return; if (k === "olive") { olives(4, .36, gain * .8); return; } if (k === "hoof") return S.step("hoof", 3, gain, pan); if (PAINT[k]) return painted(k, .5, spot(gain, pan)); /* a horn and the like */ if (FX[k]) { var o = out; out = spot(gain, pan); try { FX[k](); } finally { out = o; } } };
   /* people talking: no real words, only the rhythm of what is written, said with another set of vowels. Everybody keeps the same voice, made from the name */
   var MOUTH = { a: [780, 1250, 2700], e: [480, 1900, 2600], i: [320, 2250, 2950], o: [470, 850, 2600], u: [350, 750, 2500] }, SWAP = { a: "o", e: "a", i: "e", o: "i", u: "u", y: "a" }, saying = null;
   function person(who, o) {
