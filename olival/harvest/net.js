@@ -1,6 +1,6 @@
 // the net: one piece of cloth with a hole in the middle for the trunk and a slit from there to one side. It is not simulated: every knot follows a prepared movement (aim()), a little late, so that it looks soft and costs almost nothing.
 // Folded in a pile round the trunk, walked out by its four corners; then four steps, a corner each: lift it, walk along the edge to the next one, and that side of the net is drawn in and drives the olives ahead of it. After the fourth everything lies in one heap
-import * as T from "./three.js?v=3"; import { noise, clamp, smooth } from "./util.js?h=51"; import { top, base } from "./land.js?h=51"; import { netMat } from "./mats.js?h=51";
+import * as T from "./three.js?v=3"; import { noise, clamp, smooth } from "./util.js?h=52"; import { top, base } from "./land.js?h=52"; import { netMat } from "./mats.js?h=52";
 export const NU = 62, NV = 62, CELL = .1, LEN = (NU - 1) * CELL, WID = (NV - 1) * CELL;
 /* the missing cells: the hole in the middle for the trunk, and the slit from there to the edge on the left (-x) */
 const H0 = 28, H1 = 32, SL = 30; export const hole = (i, j) => i >= H0 && i <= H1 && j >= H0 && j <= H1, open = (i, j) => hole(i, j) || j === SL && i < H0;
@@ -23,10 +23,14 @@ const tv = new T.Vector3(); export class Net {
   choices() { if (this.heaped || this.out < 1) return []; if (this.part) return [this.part.k]; const u = [0, 1, 2, 3].filter(k => !this.did.includes(k)); return u.length === 3 ? u.filter(k => u.includes(k ^ 1) !== u.includes(k ^ 2)) : u; }
   /* the corner it goes to; the last one goes inwards (-1) */
   next(k) { const f = q => q !== k && !this.did.includes(q); return f(k ^ 1) ? k ^ 1 : f(k ^ 2) ? k ^ 2 : -1; }
-  begin(k) { if (!this.part) { const to = this.next(k); this.part = { k, to, u: 0, ax: to < 0 ? 2 : to === (k ^ 1) ? 0 : 1 }; } this.lifted = true; return this.part; }
+  begin(k) { if (!this.part) { const to = this.next(k); this.part = { k, to, u: 0, ax: to < 0 ? 2 : to === (k ^ 1) ? 0 : 1 }; /* how the folds lay before, to be able to go back */ (this.was = this.was || {})[k] = [this.fx.slice(), this.fz.slice()]; } this.lifted = true; return this.part; }
   /* corner k's folds for a step that has come as far as u. What was drawn in before on that side comes along */
   fold(q, u) { const { k, ax } = q; if (ax === 2) { this.fx[k] = this.fz[k] = u * LAST; return; } const f = ax ? this.fz : this.fx, m = k ^ (ax ? 1 : 2); f[k] = u; if (this.did.includes(m)) f[m] = Math.max(f[m], u); }
   finish() { const q = this.part; this.fold(q, 1); this.did.push(q.k); this.part = null; this.done = q; this.lifted = false; this.grip = null; this.near.fill(0); this.awake = 40; if (this.did.length === 4) this.heaped = true; return q; }
+  /* going back: the last corner that is done, or the one on its way. u then runs back to 0 and unpart() has everything as it was before */
+  undo() { if (!this.part) { if (!this.did.length) return null; const k = this.did.pop(), to = this.next(k); this.heaped = false; this.still = false; this.opening = false; this.part = { k, to, u: 1, ax: to < 0 ? 2 : to === (k ^ 1) ? 0 : 1 }; } this.awake = 40; return this.part; }
+  unfold(q, u) { this.fold(q, u); const w = this.was && this.was[q.k]; if (w && q.ax < 2) { const f = q.ax ? this.fz : this.fx, m = q.k ^ (q.ax ? 1 : 2); if (this.did.includes(m)) f[m] = Math.max((q.ax ? w[1] : w[0])[m], u); } this.awake = 40; }
+  unpart() { const q = this.part, w = q && this.was && this.was[q.k]; if (!q) return; if (w) for (let i = 0; i < 4; i++) { this.fx[i] = w[0][i]; this.fz[i] = w[1][i]; } else this.fold(q, 0); this.part = this.done = null; this.slots = this.mound = null; this.release(); }
   release() { this.near.fill(0); this.lifted = false; this.grip = null; this.awake = 40; }
   /* the net lies open again */
   spread() { this.did = []; this.part = this.done = null; this.heaped = false; this.lifted = false; this.opening = true; this.awake = 40; }

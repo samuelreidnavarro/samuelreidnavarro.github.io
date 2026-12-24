@@ -1,20 +1,20 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.full.js?v=200";
-import * as M from "./people.js?v=200";
-import * as D from "./models.js?v=200";
-import { hold as holdReins } from "./donkey.js?v=200";
-import { keepers } from "./npc.js?v=200";
-import { tapper } from "./tap.js?v=200";
-import { by, both, kb, legend } from "./input.js?v=200";
-import { pad as GP } from "./pad.js?v=200";
-import { hints } from "./hints.js?v=200";
-import { menus } from "./menu.js?v=200";
-import { carried } from "./carry.js?v=200";
-import { pair } from "./harvest/fingers.js?h=51";
-import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=200";
-import { WEB } from "./folk.js?v=200";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, wallAt, wallFoot, along, broad, BROAD } from "./map.js?v=200";
+import * as T from "./three.full.js?v=201";
+import * as M from "./people.js?v=201";
+import * as D from "./models.js?v=201";
+import { hold as holdReins } from "./donkey.js?v=201";
+import { keepers } from "./npc.js?v=201";
+import { tapper } from "./tap.js?v=201";
+import { by, both, kb, legend } from "./input.js?v=201";
+import { pad as GP } from "./pad.js?v=201";
+import { hints } from "./hints.js?v=201";
+import { menus } from "./menu.js?v=201";
+import { carried } from "./carry.js?v=201";
+import { pair } from "./harvest/fingers.js?h=52";
+import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=201";
+import { WEB } from "./folk.js?v=201";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, wallAt, wallFoot, along, broad, BROAD } from "./map.js?v=201";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -343,7 +343,7 @@ export function walker(c) {
     } else if (!l) for (const q of s.boxes) if (Math.abs(floor(q.x, q.z) - me.y) < 1.5) add(q.x, q.z, 2.3, -.5, { k: "cratebox", id: q.id, txt: `Take the ${Math.round(q.ob)} bottles` });
     if (!me.room && !b) {
       if (l) add(CRATES[0], CRATES[1], 4.2, -1.5, { k: "crates", txt: "Empty into the crates" }); else if (s.pile > 1) add(CRATES[0], CRATES[1], 3.4, 1.2, { k: "scoop", txt: "Fill a bucket from the crates" }, two); /* never the first button: it would lie under the finger that has just emptied one */ if (count() < 4) for (const b of s.buckets) add(b.x, b.z, 2.5, -.4, { k: "bucket", txt: beside() > 1 ? "Take the buckets" : l ? "Take another bucket" : `Take a bucket, ${Math.round(Math.min(10, b.kg))} kg` });
-      for (const r of s.rides) { const o = W.rides.get(r.id); if (!o || r.by > 0) continue; const p = r.cart ? { x: o.position.x - Math.sin(o.rotation.y) * 1.7, z: o.position.z - Math.cos(o.rotation.y) * 1.7 } : o.position, R = r.cart ? 4.4 : { tractor: 5.4, pickup: 4.2, van: 4.1, jeep: 4.2, truck: 5.2 }[r.kind] || 3.6; if (l && S.kgFree(r) > 1) add(p.x, p.z, R, -1, { k: "fill", id: r.id, txt: r.cart ? "Tip into the cart" : r.kind === "donkey" ? `Fill ${r.name}'s baskets` : `Tip into ${the(r)}` }); else if (!l) add(p.x, p.z, R, .4, { k: "ride", id: r.id, txt: r.cart ? "Drive the cart" : `${r.kind === "donkey" ? "Ride" : "Drive"} ${the(r)}` }); add(p.x, p.z, R, 0, { k: "ridemenu", id: r.id, txt: "Load and unload" }, two); { const kg = Math.min(s.pile, S.kgFree(r)); if (!l && kg >= 5 && Math.hypot(p.x - CRATES[0], p.z - CRATES[1]) < 14) add(p.x, p.z, R, -.6, { k: "loadup", id: r.id, txt: `Load ${Math.round(kg)} kg of olives` }, two); } const door = !l && (r.load > .5 ? byDoor(p.x, p.z, 26) : ""); if (door) add(p.x, p.z, R, -1, { k: "bringin", id: r.id, press: door, txt: `Bring in ${Math.round(r.load)} kg of olives` }, two); }
+      for (const r of s.rides) { const o = W.rides.get(r.id); if (!o || r.by > 0) continue; const p = r.cart ? { x: o.position.x - Math.sin(o.rotation.y) * 1.7, z: o.position.z - Math.cos(o.rotation.y) * 1.7 } : o.position, R = r.cart ? 4.4 : { tractor: 5.4, pickup: 4.2, van: 4.1, jeep: 4.2, truck: 5.2 }[r.kind] || 3.6; if (l && S.kgFree(r) > 1) add(p.x, p.z, R, -1, { k: "fill", id: r.id, txt: r.cart ? "Tip into the cart" : r.kind === "donkey" ? `Fill ${r.name}'s baskets` : `Tip into ${the(r)}` }); else if (!l) add(p.x, p.z, R, .4, { k: "ride", id: r.id, txt: r.cart ? "Drive the cart" : `${r.kind === "donkey" ? "Ride" : "Drive"} ${the(r)}` }); add(p.x, p.z, R, 0, { k: "ridemenu", id: r.id, txt: "Load and unload" }, two); { const kg = Math.min(s.pile, S.kgFree(r)); if (!l && kg >= 5 && Math.hypot(p.x - CRATES[0], p.z - CRATES[1]) < 14) add(p.x, p.z, R, -.6, { k: "loadup", id: r.id, txt: `Load ${Math.round(kg)} kg of olives` }, two); } const door = !l && (r.load > .5 ? byDoor(p.x, p.z, 26) : ""); if (door) add(p.x, p.z, R, -1, { k: "bringin", id: r.id, press: door, txt: `Bring in ${Math.round(r.load)} kg of olives` }, two); /* also at the door itself, where the arrow leads */ if (door) { const q = W.rooms[door].doorAt; add(q[0], q[1], 2.4, -1, { k: "bringin", id: r.id, press: door, txt: `Bring in ${Math.round(r.load)} kg of olives` }); } }
       if (!l) for (let i = 0; i < SLOTS; i++) { const q = W.slots[i], t = s.trees[i], reach = all ? 60 : 5; if (Math.abs(q.x - me.x) > reach || Math.abs(q.z - me.z) > reach) continue; if (t && !t.by && (t.kg > 4 && t.r > .3 || t.spread)) { add(q.x, q.z, 4.4, .5, { k: "tree", id: i, txt: t.spread ? "Go on with this tree" : "Harvest this tree" }); add(q.x, q.z, 4.4, 2, { k: "see", o: { t: "tree", id: i }, txt: "Look at it" }, two); } else if (t) add(q.x, q.z, 3, 2, { k: "see", o: { t: "tree", id: i }, txt: t.by ? "Look at the tree" : `Not ripe yet, look at it` }); else if (s.terr.includes(q.k)) add(q.x, q.z, 2.6, 1.6, S.bare(i) ? { k: "plant", id: i, txt: `Plant a tree here, ${eur(SAPLING, 0)}` } : { k: "clear", id: i, txt: "Cut down the giestas" }); }
       /* oil that came in a car: one button puts it on the stall, at the car and at the stall */
       if (!l && Math.hypot(me.x - PLACE.market[0], me.z - PLACE.market[1]) < 24 && S.room("market") >= 1) for (const r of s.rides) { const o = W.rides.get(r.id), n = o && r.by <= 0 ? Math.floor(Math.min(S.bottles(r), S.room("market"))) : 0; if (n < 1 || Math.hypot(o.position.x - PLACE.market[0], o.position.z - PLACE.market[1]) > 17) continue; const q = { k: "tostall", id: r.id, txt: `Put ${n} bottles on your stall` }; add(o.position.x, o.position.z, 4.4, -.7, q, two); for (let i = 0; i < s.market.stalls; i++) add(PLACE.market[0] - 6.5 + i * 4.4, PLACE.market[1] - .3, 3.6, -.9, q); break; }

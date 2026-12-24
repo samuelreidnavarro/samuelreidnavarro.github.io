@@ -1,7 +1,7 @@
 /* Olival: Bluetooth and USB controller support via the standard Gamepad API.
    Works natively with Xbox Wireless, PlayStation DualSense/DualShock, Nintendo Switch Pro, 8BitDo and Apple MFi
    Bluetooth controllers across macOS, iOS/iPadOS, Windows and Android. */
-import { by, setPad } from "./input.js?v=200";
+import { by, setPad } from "./input.js?v=201";
 
 const DZ = .16, N = 18;
 const LABELS = {
