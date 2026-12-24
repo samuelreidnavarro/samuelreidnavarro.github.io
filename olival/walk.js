@@ -1,20 +1,20 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.full.js?v=177";
-import * as M from "./people.js?v=177";
-import * as D from "./models.js?v=177";
-import { hold as holdReins } from "./donkey.js?v=177";
-import { keepers } from "./npc.js?v=177";
-import { tapper } from "./tap.js?v=177";
-import { by, both, kb, legend } from "./input.js?v=177";
-import { pad as GP } from "./pad.js?v=177";
-import { hints } from "./hints.js?v=177";
-import { menus } from "./menu.js?v=177";
-import { carried } from "./carry.js?v=177";
+import * as T from "./three.full.js?v=178";
+import * as M from "./people.js?v=178";
+import * as D from "./models.js?v=178";
+import { hold as holdReins } from "./donkey.js?v=178";
+import { keepers } from "./npc.js?v=178";
+import { tapper } from "./tap.js?v=178";
+import { by, both, kb, legend } from "./input.js?v=178";
+import { pad as GP } from "./pad.js?v=178";
+import { hints } from "./hints.js?v=178";
+import { menus } from "./menu.js?v=178";
+import { carried } from "./carry.js?v=178";
 import { pair } from "./harvest/fingers.js?h=38";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, wallAt, wallFoot } from "./map.js?v=177";
-import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=177";
-import { WEB } from "./folk.js?v=177";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, wallAt, wallFoot } from "./map.js?v=178";
+import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=178";
+import { WEB } from "./folk.js?v=178";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -278,7 +278,7 @@ export function walker(c) {
   function show(dt) {
     const o = body, u = o.userData, t = W.t, sp = me.v * me.s, load = hands(), n = load ? count() : 0, r = ridden(); let p, prop = "";
     if (me.busy) { const b = me.busy; b.t += dt; const k = Math.min(1, b.t / b.len); if (b.k === "lift") { p = M.bend(o, k); if (k > .5 && !b.done) { b.done = true; b.fn(); } if (n && k > .5) prop = "hands"; } else if (b.k === "tip") { prop = "tip"; const h = M.tip(o, k); p = h.p; tipping(o, h, k, b); } else if (b.k === "hack") { p = hacking(o, b, dt); prop = "hoe"; } else if (b.k === "sleep") p = dozing(o, b, dt); else if (b.k === "shift") { p = M.toil(o, t * 1.6); shifting(b, dt); } if (b.k === "lift" && box() && k > .5) prop = "twelve"; if (k >= 1) { if (!b.done && b.fn) b.fn(); if (me.busy === b) me.busy = null; shown = ""; } }
-    else if (me.climb) p = scaling(o); else if (r) p = r.kind === "donkey" ? M.mount(o, t, me.v) : M.sit(o, t, 1); else if (n) { prop = "hands"; } else if (box()) { prop = "twelve"; if (!me.first || talk) p = M.carryCrate(o, talk ? 0 : sp); else p = sp > .18 ? M.walk(o, sp) : M.stand(t, o); /* your own hands are in carry.js */ } else if (talk) p = talk.w.id === "pc" ? M.toil(o, t * 1.3) : M.talk(o, t, true); else if (me.y > floor(me.x, me.z) + .14) p = M.jump(o, me.vy); else p = sp > .18 ? M.walk(o, sp) : M.stand(t, o);
+    else if (me.climb) p = scaling(o); else if (r) p = r.kind === "donkey" ? M.mount(o, t, me.v) : M.steer(o, t, 1, me.wheel || 0); else if (n) { prop = "hands"; } else if (box()) { prop = "twelve"; if (!me.first || talk) p = M.carryCrate(o, talk ? 0 : sp); else p = sp > .18 ? M.walk(o, sp) : M.stand(t, o); /* your own hands are in carry.js */ } else if (talk) p = talk.w.id === "pc" ? M.toil(o, t * 1.3) : M.talk(o, t, true); else if (me.y > floor(me.x, me.z) + .14) p = M.jump(o, me.vy); else p = sp > .18 ? M.walk(o, sp) : M.stand(t, o);
     if (!me.busy && !me.climb && !r && !n && !box() && !me.first && (talk ? talk.call : c.reading())) { p = M.ring(o, t, !!talk); prop = "cell"; const g = W.prop(o, "cell", D.cell), h = u.hands[1]; g.position.set(h.x, h.y + .05, h.z + (talk ? 0 : .03)); g.rotation.set(talk ? .15 : -.75, talk ? 1.35 : 0, 0); }
     if (prop === "hands") { const v = talk || me.busy ? 0 : sp; if (n > 2) { const g = W.prop(o, "yoke", D.yoke), q = p || M.yoke(o, v); g.position.set(0, 1.52 + (u.p[1] - .93), -.02); g.rotation.z = Math.sin(u.step * 6.283) * .05; g.userData.b.forEach((b, i) => { b.visible = i === 0 || i === 3 || n === 4 || i === 2; b.rotation.x = Math.sin(u.step * 12.566 + i) * (v > .3 ? .1 : .02); b.position.y = -.95 + (v > .3 ? Math.sin(u.step * 12.566 + i) * .03 : 0); }); p = q; } else { p = p || M.buckets(o, v, n); W.pails(o, load.kg / 20, v > .3, n); } } else if (prop === "twelve") W.cratePut(o, box() ? box().ob : 0, me.v > .3); else if (prop !== "tip" && prop !== "hoe" && prop !== "cell") W.prop(o, "");
     /* landing cushion, turn banking, and subtle head-look toward nearby interest */

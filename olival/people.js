@@ -1,6 +1,6 @@
 /* Olival: the people. Their shapes are sculpted (shapes.js) and put together in figure.js; here are who looks like what, the skeleton and every movement. */
-import * as T from "./three.full.js?v=177";
-import * as F from "./figure.js?v=177";
+import * as T from "./three.full.js?v=178";
+import * as F from "./figure.js?v=178";
 const V = (x, y, z) => new T.Vector3(x, y, z), lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, sin = Math.sin, cos = Math.cos, abs = Math.abs;
 
 /* bones: 0 hips 1 chest 2 head, then upper arm, forearm (left 3 4, right 5 6), then thigh, shin, foot (left 7 8 9, right 10 11 12), 13 eyelids, 14 15 toes, 16 jaw, 17 20 irises, 18 19 fingers, 21 22 hands, 23 24 finger ends */
@@ -582,13 +582,18 @@ export function buckets(o, v, n = 2) {
   if (n === 1) { p[4] += .12; p[7] -= .06; p[13] = .31; p[10] = f - .16; p[11] = g + .12; p[12] = h * .85; } p.axis = AHEAD; p.fist = 1.25; return p;
 }
 export function carryCrate(o, v) { const go = v > .2, p = go ? laden(o, v, .5) : stand(o.userData.ph, o, 0), d = p[1] - .93, bob = go ? cos(o.userData.step * 12.566) * .012 : 0; p[6] = -.04; p[8] = .09; p[10] = -.29 + p[0]; p[13] = .29 + p[0]; p[11] = p[14] = 1.03 + d - bob; p[12] = p[15] = .35; p[24] = .82; p.axis = AHEAD; p.fist = 1.1; return p; }
-export function bike(o, a) { const p = P0.slice(); p[1] = .93; p[2] = -.22; p[3] = .3; p[6] = .22; p[8] = -.3; p[10] = -.25; p[13] = .25; p[11] = p[14] = 1.02; p[12] = p[15] = .38; for (const s of [0, 1]) { const w = a + s * 3.1416, i = 16 + s * 4; p[i] = s ? .095 : -.095; p[i + 1] = .4 + cos(w) * .15; p[i + 2] = sin(w) * .15; p[i + 3] = .25 + .2 * sin(w); } p.axis = ACROSS; p.fist = 1.2; return p; }
+export function bike(o, a) { const p = P0.slice(); p[1] = .93; p[2] = -.22; p[3] = .24; p[6] = .2; p[8] = -.24; p[10] = -.272; p[13] = .272; p[11] = p[14] = 1.02; p[12] = p[15] = .255; p[4] = .025 * sin(a); for (const s of [0, 1]) { const w = a + s * 3.1416, i = 16 + s * 4; p[i] = s ? .125 : -.125; p[i + 1] = .405 + cos(w) * .15; p[i + 2] = .015 + sin(w) * .15; p[i + 3] = .12 - .22 * sin(w); } p.axis = AHEAD; p.fist = 1.2; return p; }
 export function sit(o, t, shake = 0) {
   const p = P0.slice(), i = o.userData.ph || 0, j = sin(t * 31) * .008 * shake, br = sin(t * 1.5 + i) * .005;
   p[1] = .52 + j; p[2] = -.10; p[3] = -.07; p[4] = .018 * sin(t * .35 + i); p[6] = .14 + br * 2;
   p[10] = -.18; p[13] = .18; p[11] = .88 + j + br; p[14] = .90 + j + br; p[12] = .38; p[15] = .42;
   p[16] = -.16; p[20] = .16; p[17] = p[21] = .13; p[18] = .44; p[22] = .40;
   p[9] = .34 * sin(t * .52 + i); p[8] = -.04 + .03 * sin(t * .7 + i); p[24] = .26; return p;
+}
+/* on the tractor: both hands on the wheel, turn -1 to 1 */
+const RIM = V(0, .62, .78);
+export function steer(o, t, shake = 0, turn = 0) {
+  const p = sit(o, t, shake); for (const [i, a] of [[10, 2.9], [13, .24]]) { const k = a + turn * .75; p[i] = cos(k) * .19; p[i + 1] = .80 + sin(k) * .118; p[i + 2] = .34 + sin(k) * .148; } p[4] -= turn * .05; p.axis = RIM; p.fist = 1.2; return p;
 }
 export function doze(o, t, k, h = 0) {
   const p = stand(t, o, 0), a = smooth(Math.min(1, k)), b = smooth(Math.max(0, k - 1)), br = sin(t * 1.5) * .014, mid = (i, s, l) => { p[i] = lerp(lerp(p[i], s, a), l, b); }, y = h || .1;
