@@ -2,9 +2,9 @@
    "scaling your business up should be pretty painless", "it's a 3D cookie clicker"). The Farm page of the notebook and of the phone shows it,
    Tia Albertina picks her advice from it. The shops, the tavern and the garage sell the same things face to face.
    Every line belongs to a step from the tree to the customer. gain: what it brings a day, wages and upkeep already taken off. */
-import { TER } from "./map.js?v=210";
-import { SAPLING, TERRACE, STALL, SHAKERS, GEAR, BOT, RIDE, PRESS, HOUSES, FOLK, JOBS, LAB, SHOP } from "./sim.js?v=210";
-import { flow, makes } from "./advice.js?v=210";
+import { TER } from "./map.js?v=211";
+import { SAPLING, TERRACE, STALL, SHAKERS, GEAR, BOT, RIDE, PRESS, HOUSES, FOLK, JOBS, LAB, SHOP } from "./sim.js?v=211";
+import { flow, makes } from "./advice.js?v=211";
 
 const here = w => w.name !== "You", SHED = 550, STABLE = 320;
 /* what the first contract with a shop costs. Whoever brings the first bottles there in person gets it for nothing */
@@ -40,7 +40,7 @@ export function goods(S) {
     if (s.set.press === "miller" && !at("press")) man("helper", "press", "press", "Help for the miller", { helper: 1 }, "Let somebody help Senhor Albano at the mill. He then works half as fast again."); 
     if (s.set.press === "miller" && n >= 20) add("coop", "press", "The cooperative", 0, 0, { press: "coop" }, 0, "Join the cooperative. It keeps more, but it takes all you bring.");
     if (n >= 20) { const c = S.looks("press"); add("press", "press", PRESS.own.name, 0, PRESS.own.price, { press: "own", helper: 1 }, PRESS.own.keep * e + (at("press") ? 0 : c ? c.wage * e : 5), "Build your own press at the quinta, with somebody who runs it. You keep all the oil."); }
-  } else if (at("press") < 2) man("presser", "press", "press", "Somebody at your press", { helper: 1 }, "Put somebody at your press.");
+  } else if (at("press") < 4) man("presser", "press", "press", at("press") ? "One more at your press" : "Somebody at your press", { helper: 1 }, at("press") ? "Put one more person at your press." : "Put somebody at your press. It stands still.");
   /* selling */
   const st = s.market.stalls; if (S.isOpen("market") && at("sell") < st) man("seller", "sell", "sell", "Seller", { sell: 1 }, "Put somebody behind your stall. Without a seller it is shut."); else if (S.isOpen("market") && st < 4) { const c = S.looks("sell"); add("stall", "sell", "Market stall and seller", st, STALL * st, { stall: 1, sell: 1 }, 2.5 * e + (c ? c.wage * e : 5), "Buy another place on the market, with a seller.", { who: c, no: c ? "" : "Nobody looks for work today" }); }
   const open = (k, name, txt, when) => { if (!S.isOpen(k) && when) add(k, "sell", name, 0, k === "health" ? s.lab ? 0 : LAB : (s.met || {})[k] ? 0 : DEAL[k], { [k]: 1 }, 0, txt, { crowd: SHOP[k], no: k === "health" && !s.label ? "Only without spray on your trees" : "" }); };
@@ -64,6 +64,6 @@ export function buy(S, id, times = 1) {
   if (id === "press") { if (!S.buyPress()) return "Not enough money."; if (!s.workers.some(w => here(w) && S.first(w) === "press")) hire("press"); return ""; }
   if (id === "shop") return S.buyHouse("shop") ? "" : "Not enough money.";
   if (id === "stall") { if (!S.extra("stall")) return "Not enough money."; hire("sell"); return ""; }
-  if (DEAL[id]) { if (q.price) S.pay("invest", q.price, q.name); if (id === "health") s.lab = 1; else (s.met || (s.met = {}))[id] = 1; S.setOpen(id, 1); S.autoSell(); return ""; }
+  if (DEAL[id]) { if (q.price) S.pay("invest", q.price, q.name); if (id === "health") s.lab = 1; else (s.met || (s.met = {}))[id] = 1; S.setOpen(id, 1); return ""; }
   const job = { picker: "pick", carrier: "carry", driver: "drive", helper: "press", presser: "press", seller: "sell" }[id]; return hire(job) ? "" : "Nobody looks for work today.";
 }

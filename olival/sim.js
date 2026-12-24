@@ -1,9 +1,9 @@
 /* Olival: the farm itself, with nothing drawn. Every tree, picker, donkey and litre is followed one by one. */
-import { FOLK, PEOPLE, SPOTS, HOURS, AROUND, TOWN, ONLINE, WEB, YOUTH, newYouth, inTown } from "./folk.js?v=210";
-import { height, bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along, pad, MOVE, LAND, broad, keep } from "./map.js?v=210";
+import { FOLK, PEOPLE, SPOTS, HOURS, AROUND, TOWN, ONLINE, WEB, YOUTH, newYouth, inTown } from "./folk.js?v=211";
+import { height, bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along, pad, MOVE, LAND, broad, keep } from "./map.js?v=211";
 
 export const DAY = 1280;               /* seconds in a day at normal speed. Twice as long since 24 December 2026 (Samuel: "I found the days to be too short"), load() doubles the times of older farms */
-export const KG = 36, CYCLE = 2, GROWN = 1;  /* a grown tree carries 36 kg, ripe after two days; a sapling needs one day to grow up. Until 25 December 2026 it was 3.5 and 3: far too slow, the hitting is the fun */
+export const KG = 36, CYCLE = 2, GROWN = 1, CARE = 1.5;  /* a grown tree carries 36 kg, ripe after two days; a sapling needs one day to grow up. Until 25 December 2026 it was 3.5 and 3: far too slow, the hitting is the fun. A tree you picked yourself grows back CARE times as fast, until somebody else picks it: so it always pays to hit one */
 /* the places where your oil is sold. All three work alike (Samuel, 24 December 2026): bottles stand on a shelf, customers take them, you set the price and the share.
    crowd: bottles a day at the usual price, shelf: how many fit, base: the usual price for oil of middling quality. Only the stall needs somebody of yours behind it */
 export const OUT = ["market", "super", "city", "health"];
@@ -106,7 +106,7 @@ export class Sim {
       press: { miller: { kg: 0, age: 0, ripe: .9, oil: 18, q: .85 }, coop: { kg: 0, age: 0, ripe: .9, oil: 0, q: .74 }, own: { kg: 0, age: 0, ripe: .9, oil: 0, q: .85 } }, ownPress: 0, morale: {}, kids: [], market: { stock: 12, q: .85, stalls: 1 }, sent: { market: 0, super: 0, city: 0, health: 0 }, shelf: { super: { stock: 0, q: .85 }, city: { stock: 0, q: .85 }, health: { stock: 0, q: .85 } }, off: { super: 1, city: 1, health: 1 }, keep: 0, come: {}, rush: "", sales: 1, house: {}, stable: 2, shed: 3, deal: {}, asked: {}, mine: {}, loan: { debt: 0, rate: .012, borrowed: 0, paid: 0 },
       set: { hours: 9, ripe: 60, donkey: 75, pickup: 60, truck: 30, jeep: 60, tractor: 60, oil: 50, price: 9, psuper: 7, pcity: 9.5, phealth: 17, market: 90, super: 0, city: 0, health: 0, keep: 10, always: 1, auto: 1, spray: 0, press: "miller" }, books: [], done: {}, st: { kg: 0, litres: 0, sold: 0, refused: 0, trips: 0 }
     };
-    this.book(); [[8, .97], [9, .78], [10, .6], [7, .45], [6, .3], [5, .15], [4, .7], [3, .5]].forEach(([i, r]) => { s.trees[i] = { i, age: 1, kg: KG * r, r, net: 0 }; });
+    this.book(); [[8, 1], [9, .95], [10, .85], [7, .75], [6, .65], [5, .5], [4, .9], [3, .7]].forEach(([i, r]) => { s.trees[i] = { i, age: 1, kg: KG * r, r, net: 0 }; });
     this.addRide("donkey"); this.addRide("ape"); this.addRide("pickup");
     this.addWorker(["You", "family", 30, "Came home from the city to try this.", 3, 3, 3, 3], "pick"); Object.assign(this.addWorker(["Avô António", "family", 74, "Raised the donkey. The donkey knows the way.", 2, 1, 4, 3], "drive"), { main: "drive", also: "carry" }); this.addWorker(["Avó Maria", "family", 71, "Has had the same place on the market since 1983.", 2, 1, 1, 4], "sell"); this.offers();
   }
@@ -382,7 +382,7 @@ export class Sim {
       case "gather": { /* lift the net, then fill two buckets at a time and stand them beside the tree */
         const t = s.trees[w.tree]; if (!t) { w.st = "seek"; return; } if ((w.t -= dt * v) > 0) return; const x = Math.min(t.net, dt * 4 * v, BUCKETS - w.load); t.net -= x; w.load += x; w.ripe = t.r;
         const end = t.net <= .001; if (end) t.net = 0; if (w.load >= BUCKETS - .01 || end) { if (w.load > .3) s.buckets.push({ id: ++s.uid, ...this.freeSpot(w.x + .9, w.z + .5), k: w.k, kg: w.load, r: w.ripe, by: 0 }); w.kg += w.load; w.today += w.load; w.load = 0; }
-        if (end) { if (t.kg < .5) { t.kg = 0; t.r = 0; } t.by = 0; w.tree = -1; w.unit = 1; w.st = "seek"; } break;
+        if (end) { if (t.kg < .5) { t.kg = 0; t.r = 0; delete t.care; } t.by = 0; w.tree = -1; w.unit = 1; w.st = "seek"; } break;
       }
       case "carry": if (this.move(w, walk, dt)) { const b = w.into ? this.bay(w, w.into) : null; if (w.into && !(b && Math.hypot(b.x - w.x, b.z - w.z) < .6)) { this.carry(w); break; } if (!w.into) { const c = this.bay(w); if (c && Math.hypot(c.x - w.x, c.z - w.z) < 14) { this.carry(w); break; } } w.st = "drop"; w.t = 2.6; w.a = b ? b.a : Math.PI; } break;
       case "crates": if (this.move(w, walk, dt)) { const x = this.bay(w) ? Math.min(YOKE, s.pile) : 0; if (x > 1) { w.ripe = s.pileRipe || .8; w.load = x; w.old = s.pileAge + .001; s.pile -= x; this.carry(w); } else w.st = "seek"; } break;
@@ -394,7 +394,7 @@ export class Sim {
   post(w, dt, on) {
     const s = this.s; if (w.job === "press" && (on || w.st !== "work") && this.haul(w, dt)) return; if (w.st === "post") {
       let n = 0; if (w.job === "sell") { const used = s.workers.filter(q => q !== w && q.job === "sell" && q.stall !== undefined).map(q => q.stall); while (used.includes(n)) n++; if (n >= s.market.stalls || s.off.market) { w.why = s.off.market ? "The stall is closed." : "There is no stall left."; if (!on) this.leaveRoad(w); return; } w.stall = n; w.path = [[VIL[0] + 69.5 + n * 4.4, VIL[1] - 1.5]]; }
-      else if (w.job === "office") w.path = [[PLACE.house[0] - 4, PLACE.house[1] + 5]]; else { w.path = s.ownPress ? [[PLACE.own[0], PLACE.own[1] + 5], [PLACE.own[0], PLACE.own[1] + 1.6], [PLACE.own[0] - .6, PLACE.own[1] + .6]] : [...[5, 1.6].map(z => [PLACE.mill[0] + .4, PLACE.mill[1] + z]), [PLACE.mill[0] - .6, PLACE.mill[1] + .6]]; } w.why = ""; w.to = -1; w.st = "topost";
+      else if (w.job === "office") w.path = [[PLACE.house[0] - 4, PLACE.house[1] + 5]]; else { /* side by side, not inside each other */ const side = s.workers.filter(q => q !== w && q.job === "press" && (q.st === "work" || q.st === "topost")).length * .95; w.path = s.ownPress ? [[PLACE.own[0], PLACE.own[1] + 5], [PLACE.own[0], PLACE.own[1] + 1.6], [PLACE.own[0] - .6 + side, PLACE.own[1] + .6]] : [...[5, 1.6].map(z => [PLACE.mill[0] + .4, PLACE.mill[1] + z]), [PLACE.mill[0] - .6, PLACE.mill[1] + .6]]; } w.why = ""; w.to = -1; w.st = "topost";
     }
     if (w.st === "topost") { if (this.move(w, 3.4, dt)) { w.st = "work"; w.a = w.job === "press" ? -2.4 : 0; } } else if (w.st === "work") { if (!on) this.leaveRoad(w); else if (w.job === "sell" && s.off.market) { w.stall = undefined; w.st = "post"; } } else w.st = "post";
   }
@@ -498,7 +498,7 @@ export class Sim {
     switch (b.st) {
       case "go": if (!t || t.by !== -b.id) return off(); if (this.move(b, 3.4, dt)) { const q = slot(b.tree); b.a = Math.atan2(q.x - b.x, q.z - b.z); b.st = "grip"; b.t = 2.5; } return;
       case "grip": if ((b.t -= dt) <= 0) b.st = "shake"; return;
-      case "shake": { if (!t || t.by !== -b.id) { put(); return off(); } if (t.net > 0 || t.spread) { t.kg += t.net || 0; t.net = 0; this.took(t); } const x = Math.min(t.kg, 1.05 * dt, BUCKETS - b.load); t.kg -= x; b.load += x; b.ripe = t.r; if (b.load >= BUCKETS - .01) { put(); } if (t.kg < .3) { t.kg = 0; t.r = 0; put(); off(); } return; }
+      case "shake": { if (!t || t.by !== -b.id) { put(); return off(); } if (t.net > 0 || t.spread) { t.kg += t.net || 0; t.net = 0; this.took(t); } const x = Math.min(t.kg, 1.05 * dt, BUCKETS - b.load); t.kg -= x; b.load += x; b.ripe = t.r; if (b.load >= BUCKETS - .01) { put(); } if (t.kg < .3) { t.kg = 0; t.r = 0; delete t.care; put(); off(); } return; }
       case "home": if (this.move(b, 3.4, dt)) { b.st = "pad"; b.home = 1; b.a = 0; } if (!on || (b.t -= dt) > 0) return; b.t = 4; /* falls through to look for work on the way */
       default: { const q = on ? this.find(b) : null; if (q) { q.by = -b.id; b.tree = q.i; b.home = 0; const e = slot(q.i); this.route(b, e.x + 1.9, e.z + 1.3, e.k); b.st = "go"; } else if (!b.home && b.st !== "home") { this.route(b, home[0], home[1], -1); b.st = "home"; b.t = 4; } }
     }
@@ -578,7 +578,7 @@ export class Sim {
   holds(o) { const s = this.s; return o === "market" ? 45 * s.market.stalls + (s.house.shop ? 40 : 0) : SHELF[o]; }
   room(o) { return Math.max(0, this.holds(o) - this.shelf(o).stock); }
   isOpen(o) { return !this.s.off[o]; }
-  setOpen(o, on) { const s = this.s; if (on) { delete s.off[o]; (s.met || (s.met = {}))[o] = 1; if (!(s.set[o] > 0)) this.setShare(o, 20); for (const k in s.sent) s.sent[k] = 0; } else { s.off[o] = 1; if (s.rush === o) s.rush = ""; } }
+  setOpen(o, on) { const s = this.s; if (on) { delete s.off[o]; (s.met || (s.met = {}))[o] = 1; if (!(s.set[o] > 0)) this.setShare(o, 20); this.autoSell(o); for (const k in s.sent) s.sent[k] = 0; } else { s.off[o] = 1; if (s.rush === o) s.rush = ""; } }
   /* the reserve for special orders ("keep") comes first, the open places share the rest. Together 1 */
   shares() { const s = this.s, l = OUT.filter(o => !s.off[o]), n = l.reduce((a, o) => a + s.set[o], 0), k = clamp(s.set.keep / 100, 0, 1), r = { market: 0, super: 0, city: 0, health: 0, keep: k }; for (const o of l) r[o] = (n ? s.set[o] / n : 1 / l.length) * (1 - k); return r; }
   /* one share changes and the others make room, in the same proportion as before. The reserve only shrinks when there is no other room */
@@ -610,10 +610,10 @@ export class Sim {
     const top = at(0); let r = top; if (n < top.all) { let lo = 0, hi = b; for (let i = 0; i < 9; i++) { const c = (lo + hi) / 2, q = at(c); if (q.all >= n) { lo = c; r = q; } else hi = c; } } const k = r.all > 0 ? Math.min(1, n / r.all) : 0; return { p: r.p, d: r.d, most: top.all, sold: r.all * k, money: r.money * k };
   }
   /* as long as you leave it to your people (set.auto), prices and shares follow what the farm makes, half a euro an hour at most */
-  autoSell() {
+  autoSell(at) {
     const s = this.s, set = s.set; if (!set.auto || s.story && s.story.on) return; const o = this.sums(2), day = clamp((this.hour - 8) / 11, .1, 1), made = Math.max(o.litres / o.n, s.books.length < 2 ? this.page.litres / day : 0, this.page.litres), lie = OUT.reduce((a, k) => a + (s.off[k] ? 0 : this.shelf(k).stock), 0) + Object.values(s.press).reduce((a, m) => a + m.oil, 0) - s.keep;
     const n = Math.max(6, made * (1 - set.keep / 100) + Math.max(0, lie - made) / 2), q = this.best4(n); if (!Object.keys(q.d).length) return;
-    for (const k of OUT) { if (s.off[k]) continue; if (q.p[k]) { const p = this.price(k); set[PRICE[k]] = Math.abs(q.p[k] - p) < .5 ? q.p[k] : p + Math.sign(q.p[k] - p) * .5; } set[k] = q.d[k] ? q.d[k] / OUT.reduce((a, j) => a + (q.d[j] || 0), 0) * (100 - set.keep) : 0; }
+    for (const k of OUT) { if (s.off[k]) continue; if (q.p[k]) { const p = this.price(k); set[PRICE[k]] = k === at || Math.abs(q.p[k] - p) < .5 ? q.p[k] : p + Math.sign(q.p[k] - p) * .5; } set[k] = q.d[k] ? q.d[k] / OUT.reduce((a, j) => a + (q.d[j] || 0), 0) * (100 - set.keep) : 0; }
   }
   /* somebody has to stand behind the stall, the shops sell by themselves */
   manned(o) { return o !== "market" || !!this.s.house.shop || this.s.workers.some(w => this.first(w) === "sell" || w.also === "sell" || w.job === "sell"); }
@@ -761,7 +761,7 @@ export class Sim {
   step(dt) { while (dt > 0) { const d = Math.min(.1, dt); this.tick(d); dt -= d; } }
   tick(dt) {
     const s = this.s, d0 = this.day; s.t += dt; /* as long as João is a boy, the afternoon waits for him */ if (s.story && s.story.on && this.hour >= 15) s.t -= dt; const part = dt / DAY, grow = this.ripening() * CYCLE;
-    for (const i in s.trees) { const t = s.trees[i]; if (t.age < 1) t.age = Math.min(1, t.age + part / GROWN * (.5 + .5 * s.soil)); if (t.age < .35 || t.by) continue; if (t.r < 1) { const d = Math.min(1 - t.r, part / CYCLE * grow); t.r += d; t.kg += KG * d * t.age; } }
+    for (const i in s.trees) { const t = s.trees[i]; if (t.age < 1) t.age = Math.min(1, t.age + part / GROWN * (.5 + .5 * s.soil)); if (t.age < .35 || t.by) continue; if (t.r < 1) { const d = Math.min(1 - t.r, part / CYCLE * grow * (t.care ? CARE : 1)); t.r += d; t.kg += KG * d * t.age; } }
     s.soil = clamp(s.soil + (.35 - s.set.spray / 100) * .035 * part, .25, 1.25); s.pileAge += s.pile > 0 ? part : -s.pileAge; for (const k in s.press) { const m = s.press[k]; m.age += m.kg > 0 ? part : -m.age; }
     for (const w of s.workers) { this.person(w, dt); /* how much of the working day somebody only stands around */ if (this.working) { if (w.slackDay !== d0) { w.slack = w.lazy || 0; w.lazy = 0; w.slackDay = d0; } if (this.waits(w)) w.lazy += dt / DAY * 24 / s.set.hours; } } if (s.bots) for (const b of s.bots) this.bot(b, dt); for (const r of s.rides) if (!r.by) { r.speed = 0; r.why = this.kept(r) ? r.lock ? "only for you" : "waits for you" : r.load > 1 || this.need(r) > 0 ? "waits for a driver" : ""; } this.press(dt); this.square(dt); this.trade(dt); if (s.keep > 0) { const p = s.press; s.keep = Math.min(s.keep, p.miller.oil + p.coop.oil + p.own.oil); }
     this.orders(); if (Math.floor(s.t / 2) !== Math.floor((s.t - dt) / 2)) { this.unclaim(); this.arrive(); } if (Math.floor(s.t / DAY * 24) !== Math.floor((s.t - dt) / DAY * 24)) this.autoSell(); if (this.day !== d0) this.night();
@@ -770,7 +770,7 @@ export class Sim {
   stroll() { const s = this.s, l = Math.random() < .5 ? 1 : -1, z = VIL[1] + 4.5 + Math.random() * 4.5, X = VIL[0] + 74, c = { id: ++s.uid, x: X - l * 17, z, hx: X + l * 17, hz: z + Math.random() * 3, n: Math.floor(Math.random() * s.market.stalls), st: "stroll", t: 0, a: 0, path: [[X + l * 17, z]], to: -1, k: -1 }; s.folk.push(c); return c; }
   call(id) { const c = this.s.folk.find(c => c.id === id); if (!c || c.st !== "stroll") return false; c.st = "come"; c.called = 1; return true; }
   /* olives the boss knocked down stand in buckets under the tree */
-  leave(i, kg, at) { this.own("pick", kg); const q = slot(i), t = this.s.trees[i]; for (let n = 0; kg > .3; n++) { const x = Math.min(20, kg); this.s.buckets.push({ id: ++this.s.uid, ...(at && at[n] ? { x: at[n][0], z: at[n][1] } : this.freeSpot(q.x + 1.5, q.z + .9)), k: q.k, kg: x, r: t ? t.r || .8 : .8, by: 0 }); kg -= x; } }
+  leave(i, kg, at) { this.own("pick", kg); const q = slot(i), t = this.s.trees[i]; if (t && kg > 5) t.care = 1; for (let n = 0; kg > .3; n++) { const x = Math.min(20, kg); this.s.buckets.push({ id: ++this.s.uid, ...(at && at[n] ? { x: at[n][0], z: at[n][1] } : this.freeSpot(q.x + 1.5, q.z + .9)), k: q.k, kg: x, r: t ? t.r || .8 : .8, by: 0 }); kg -= x; } }
   /* at midnight the day is settled */
   night() {
     const s = this.s; for (const c of this.dailyCosts()) this.pay(c.k, c.x); if (s.money < 0) this.pay("interest", -s.money * .02);
