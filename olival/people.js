@@ -1,6 +1,6 @@
 /* Olival: the people. Their shapes are sculpted (shapes.js) and put together in figure.js; here are who looks like what, the skeleton and every movement. */
-import * as T from "./three.full.js?v=211";
-import * as F from "./figure.js?v=211";
+import * as T from "./three.full.js?v=212";
+import * as F from "./figure.js?v=212";
 const V = (x, y, z) => new T.Vector3(x, y, z), lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, sin = Math.sin, cos = Math.cos, abs = Math.abs;
 
 /* bones: 0 hips 1 chest 2 head, then upper arm, forearm (left 3 4, right 5 6), then thigh, shin, foot (left 7 8 9, right 10 11 12), 13 eyelids, 14 15 toes, 16 jaw, 17 20 irises, 18 19 fingers, 21 22 hands, 23 24 finger ends */
@@ -364,7 +364,7 @@ export function person(name, small = 1, crowd = false) {
   const sk = new T.Skeleton(bones), body = new T.SkinnedMesh(g, mats);
   o.add(...bones); for (const x of bones) x.updateMatrixWorld(); sk.calculateInverses();
   body.bind(sk, new T.Matrix4()); body.boundingSphere = new T.Sphere(V(0, 1.05, 0), 1.85); o.add(body); body.castShadow = body.receiveShadow = true; if (!crowd) body.onAfterRender = choose(o, body);
-  o.scale.setScalar(small); o.userData = { bones, props: {}, ph: Math.random() * 9, p: null, old: L.old ? 1 : 0, kid: L.kid ? 1 : 0, fem, sh, name, sad: L.sad ? 1 : 0, low: !near, fist: .3, grip: 0, axis: V(0, 0, 1), hs, size: small, step: 0, hands: [V(0, 0, 0), V(0, 0, 0)] }; head(o, L); pose(o, stand(0, o)); return o;
+  o.scale.setScalar(small); o.userData = { bones, props: {}, ph: Math.random() * 9, p: null, old: L.old ? 1 : 0, kid: L.kid ? 1 : 0, fem, sh, name, wide: L.apron || L.skirt ? 1 : 0, sad: L.sad ? 1 : 0, low: !near, fist: .3, grip: 0, axis: V(0, 0, 1), hs, size: small, step: 0, hands: [V(0, 0, 0), V(0, 0, 0)] }; head(o, L); pose(o, stand(0, o)); return o;
 }
 
 const head = (o, L) => { const k = o.userData.head = L.tot ? 1.5 : L.kid ? 1.36 : L.fem ? 1.28 : 1.28; o.userData.bones[2].scale.setScalar(k); };
@@ -426,11 +426,11 @@ export function pose(o, p, k = 1) {
   const g = Math.floor(now * .8 + u.ph), rest = say || g % 3 === 0 ? 0 : 1, ex = rest * sin(g * 7.3) * .2, ey = rest * sin(g * 4.1) * .09; u.ex = (u.ex || 0) + (ex - (u.ex || 0)) * .4; u.ey = (u.ey || 0) + (ey - (u.ey || 0)) * .4; for (const i of [17, 20]) { on(i, i < 18 ? -EYE[0] : EYE[0], EYE[1], EYE[2]); b[i].quaternion.multiply(QH.setFromEuler(E.set(-u.ey, u.ex, 0))); }
   QH.copy(b[0].quaternion); u.grip += ((p.axis ? 1 : 0) - u.grip) * Math.min(1, k * 1.5); if (p.axis) u.axis.copy(p.axis).normalize(); u.fist += ((p.fist === undefined ? .3 : p.fist) - u.fist) * Math.min(1, k * 1.5);
   for (const s of [0, 1]) {
-    const sg = s ? 1 : -1, sh = V(sg * shX, .235, -.008).applyQuaternion(QC).add(chest), to = V(q[10 + s * 3], q[11 + s * 3], q[12 + s * 3]);
+    const sg = s ? 1 : -1, sh = V(sg * shX, .235, -.008).applyQuaternion(QC).add(chest), to = V(q[10 + s * 3], q[11 + s * 3], q[12 + s * 3]); if (u.wide && !p.axis) { /* hands swing beside a skirt or an apron, not through it */ const k = smooth((1.04 - to.y) / .08) * smooth((.24 - to.z) / .06), x = to.x * sg; if (x > .1 && x < .272) to.x = sg * lerp(x, .272, k); }
     const raise = smooth((to.y - sh.y + .22) / .55), reach = smooth((to.z - sh.z - .18) / .35);
     const pl = V(sg * (q[24] + .32 * raise + .18 * reach), lerp(-.35, -1.05, raise), lerp(-1, -.28, raise)).applyQuaternion(QC);
     const a1 = b[3 + s * 2], a2 = b[4 + s * 2], hand = b[21 + s], G = u.grip; let end = limb(a1, a2, sh, to, UP_ARM, FORE, pl, -1); u.hands[s].copy(end);
-    if (G > .01) { /* the hand turns until the fingers can close around the thing, and the palm goes where it is held */ for (let n = 0; n < 2; n++) { clasp(hand, a2, u.axis, G); PV.set(-sg * PALM[0], -PALM[1], 0).multiplyScalar(u.hs).applyQuaternion(hand.quaternion); end = limb(a1, a2, sh, WV.copy(to).addScaledVector(PV, -G), UP_ARM, lerp(FORE, REACH, G), pl, -1); } clasp(hand, a2, u.axis, G); } else hand.quaternion.copy(a2.quaternion);
+    if (G > .01) { /* the hand turns until the fingers can close around the thing, and the palm goes where it is held */ for (let n = 0; n < 2; n++) { clasp(hand, a2, u.axis, G); PV.set(-sg * PALM[0], -PALM[1], 0).multiplyScalar(u.hs).applyQuaternion(hand.quaternion); end = limb(a1, a2, sh, WV.copy(to).addScaledVector(PV, -G), UP_ARM, lerp(FORE, REACH, G), pl, -1); } clasp(hand, a2, u.axis, G); } else { const m = u.palm || (u.palm = [0, 0]); m[s] += ((p.palm ? p.palm[s] : 0) - m[s]) * Math.min(1, k * 1.2); hand.quaternion.copy(a2.quaternion); if (m[s]) hand.quaternion.multiply(QF.setFromEuler(E.set(0, sg * m[s], 0))); }
     hand.position.set(0, -REACH, 0).applyQuaternion(a2.quaternion).add(a2.position); const fi = b[18 + s], tips = b[23 + s];
     fi.position.set(0, -JOINT[0] * u.hs, .009).applyQuaternion(hand.quaternion).add(hand.position); fi.quaternion.copy(hand.quaternion).multiply(QF.setFromEuler(E.set(0, 0, -sg * u.fist * 1.05)));
     tips.position.set(0, (JOINT[0] - JOINT[1]) * u.hs, 0).applyQuaternion(fi.quaternion).add(fi.position); tips.quaternion.copy(fi.quaternion).multiply(QF.setFromEuler(E.set(0, 0, -sg * u.fist * 1.25)));
@@ -564,14 +564,17 @@ export function tip(o, k) {
   for (const i of [10, 13]) { const s = i === 10 ? -1 : 1; p[i] = s * .21; p[i + 1] = y + (s < 0 ? -.09 : .03) + .06 * t; p[i + 2] = z - .09 + (s < 0 ? -.10 * t : 0); }
   p[16] = -.14; p[18] = .18; p[20] = .14; p[22] = -.14; p[24] = .62; p.axis = ACROSS; p.fist = 1.2; return { p, x, y, z, tilt: t * 2.05 };
 }
+/* what hands do in a conversation: left x y z, right x y z, how far each palm turns up, fingers closed, chest turned, head tilted. A phrase takes one of them, the next phrase another one */
+const SAYS = [[-.225, .92, .10, .25, 1.10, .35, 0, 1.15, .12, -.06, 0], [-.23, 1.05, .33, .23, 1.07, .34, 1.1, 1.1, .12, 0, -.03], [-.225, .92, .10, .05, 1.25, .195, 0, 0, .2, -.05, .05], [-.05, 1.0, .24, .16, 1.15, .36, .5, .15, .5, -.05, .04], [-.35, 1.10, .26, .35, 1.12, .26, 1.3, 1.3, .08, .02, -.05], [-.225, .92, .10, .42, 1.17, .28, 0, .7, .1, .16, 0], [-.26, 1.10, .33, .09, 1.0, .25, 1.1, .4, .15, .07, .02]],
+  HEARS = [[-.045, .955, .205, .035, .97, .225, .3, .3, .55, 0, .04], [-.222, .92, .10, .222, .915, .10, 0, 0, .35, .04, 0], [-.222, .92, .10, .222, .915, .10, 0, 0, .35, -.05, .05]];
+const spoken = new Array(11).fill(0), nth = (n, i, m) => { const x = sin(n * 12.99 + i * 7.31) * 43758.5; return Math.floor((x - Math.floor(x)) * m); };
 export function talk(o, t, mine) {
-  /* Expressive conversation: lively open-hand emphasis & nods while speaking, warm attentive tilt when listening */
-  const p = stand(t, o, 0), i = o.userData.ph, ax = o.userData.fem ? .194 : .222, speaking = o.userData.say > .1, say = o.userData.say || (mine ? .32 : .78);
-  const w = smooth(sin(t * .85 + i) * 1.4 + .15) * (.35 + .65 * say), g = sin(t * 4.2 + i) * .045 * w, g2 = cos(t * 2.9 + i) * .034 * w;
-  p[4] = .040; p[0] = .024; p[5] = -.07; p[7] = .08 + .05 * sin(t * 1.3 + i); p[6] += speaking ? .035 : .015;
-  p[8] = (speaking ? .068 * sin(t * 2.8 + i) : .028 * sin(t * 1.4 + i)) - (mine ? .02 : 0); p[9] = .085 * sin(t * 1.05 + i);
-  p[13] = lerp(ax, ax - .02, w) + g2; p[14] = lerp(.90, 1.15, w) + g; p[15] = lerp(.07, .32, w) + g * .5;
-  p[10] = lerp(-ax, -ax + .03, w * .58) - g2 * .6; p[11] = lerp(.89, 1.06, w * .58) - g * .4; p[12] = lerp(.07, .23, w * .58); p[24] = .28; p.fist = lerp(.35, .15, w); return p;
+  const u = o.userData, p = stand(t, o, 0), i = u.ph, on = u.say > .1, L = on ? SAYS : HEARS, len = on ? 1.9 : 6.5, q = t / len + i, n = Math.floor(q), pick = n => { const a = nth(n, i, L.length); return a === nth(n - 1, i, L.length) ? (a + 1) % L.length : a; }, a = L[pick(n - 1)], b = L[pick(n)], w = smooth((q - n) * len / .55);
+  for (let j = 0; j < 11; j++) spoken[j] = lerp(a[j], b[j], w);
+  /* the stressed words: hands and head go down a little together */ const beat = on ? Math.pow(Math.max(0, sin(t * 5.6 + i)), 3) * (sin(t * 1.1 + i) > -.5 ? 1 : .2) : 0, out = u.kid ? .92 : u.fem ? .96 : 1;
+  p[10] = spoken[0] * out; p[11] = spoken[1] - beat * .035 * smooth((spoken[1] - .95) * 12); p[12] = spoken[2]; p[13] = spoken[3] * out; p[14] = spoken[4] - beat * .035 * smooth((spoken[4] - .95) * 12); p[15] = spoken[5];
+  p[6] += on ? .035 : .015; p[7] = spoken[9] + .03 * sin(t * .9 + i); p[8] = on ? .03 + .06 * beat - .02 * sin(t * .8 + i) : .02 + .05 * smooth(sin(t * 1.25 + i) * 3 - 1.9) * (1 + sin(t * 7)); p[9] = spoken[10] - spoken[9] * .8 + .05 * sin(t * .7 + i) - (mine ? .01 : 0);
+  p[24] = .3; p.palm = [spoken[6], spoken[7]]; p.fist = spoken[8]; return p;
 }
 export function scoop(o, t, f = (t * .8) % 1) {
   /* Grounded one-knee olive scoop: natural spine curl down to heap, sweeping inward two-hand lift, head tracks olives -> bucket! */

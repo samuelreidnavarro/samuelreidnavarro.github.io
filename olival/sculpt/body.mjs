@@ -17,7 +17,7 @@ export const shirt = (roll) => { const T = armR(roll), end = roll ? 27 : 54.5; r
   /* open at the neck */ d = smax(d, -max(X - .3 - max(0, y - 148.6) * .42, 148.6 - y, -z), .35); d = smax(d, y - 156.5, .5);
   d = smax(d, 107 - y, 1); 
   /* the row of buttons */ if (z > 0) { d -= .14 * ss(1.75, 1.45, X) * ss(150, 148, y); }
-  if (roll) { d = min(d, smax(abs(s - 26.3) - 2.1, abs(len(u, w) - 6.05 - .12 * sin(an * 3) - .12 * sin(s * 2.2)) - .42, .5)); } else { d = min(d, smax(abs(s - 52.4) - 2.5, abs(len(u, w * .95) - 4.55) - .33, .4)); d = min(d, ball(s, u, w, 53, -.8, 4.6, .4)); }
+  if (roll) { d = min(d, smax(abs(s - 26.3) - 2.1, abs(len(u, w) - 6.05 - .12 * sin(an * 3) - .12 * sin(s * 2.2)) - .52, .5)); } else { d = min(d, smax(abs(s - 52.4) - 2.5, abs(len(u, w * .95) - 4.42) - .52, .4)); d = min(d, ball(s, u, w, 53, -.8, 4.6, .4)); }
   d = max(d, -max(len(u, w) - (roll ? 5.2 : 3.95), end - 1.6 - s, s - end - 4)); return d; }; };
 const zAt = y => { const [, c, f] = spline(TR, y); return c + f + .35; };
 export const collar = (x, y, z) => { const X = abs(x), cz = z + 1.75, a = Math.atan2(X, cz), r = len(X, cz), up = 158.6 + .9 * ss(.6, 2.6, a), lo = 153.4 + 1.3 * ss(.7, 2.2, a) - 1.5 * bell(a - .42, .3), t = clamp((up - y) / (up - lo)); const R = 6.0 + 3.1 * Math.pow(t, 1.25) + .15 * sin(a * 6); let d = max(abs(r - R) - .3, y - up, lo - y) * .8; d = smax(d, .2 + .3 * t - a, .1) ; const st = max(abs(r - 5.85) - .28, y - up + .4, 153 - y, .22 - a); return min(smax(d, (.3 + .22 * t - a) * r, .3), st) - .06; };
