@@ -1,29 +1,29 @@
 /* Olival: the clock, the fingers and the panels. The farm is in sim.js, the picture in world.js. */
-import { World } from "./world.js?v=203"; import { seedOf } from "./grove.js?v=203";
-import { TER, PLACE, STOP, VIL, level, slot, height, riverAt, inCity, inWest, along, onRoad, LANE, LAND, newLand } from "./map.js?v=203";
-import { U } from "./bigtree.js?v=203";
-import * as M from "./people.js?v=203";
-import { donkey } from "./donkey.js?v=203";
-import * as D from "./models.js?v=203";
-import * as T from "./three.full.js?v=203";
-import { walker, moodWord } from "./walk.js?v=203";
-import { chart, NAMES } from "./chart.js?v=203";
-import { music } from "./music.js?v=203";
-import { by, both, kb, legend } from "./input.js?v=203";
-import { pad } from "./pad.js?v=203";
-import { padset, setting } from "./padset.js?v=203";
-import { phone } from "./phone.js?v=203";
-import { report } from "./report.js?v=203";
-import { flow, advice, STAGES, total } from "./advice.js?v=203";
-import { sky } from "./sky.js?v=203";
-import { selling } from "./games.js?v=203";
-import { pressing } from "./lagar.js?v=203";
-import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, SHAKERS, STAMINA, BOT, OUT } from "./sim.js?v=203";
-import { sales, SELLS } from "./sales.js?v=203";
+import { World } from "./world.js?v=204"; import { seedOf } from "./grove.js?v=204";
+import { TER, PLACE, STOP, VIL, level, slot, height, riverAt, inCity, inWest, along, onRoad, LANE, LAND, newLand } from "./map.js?v=204";
+import { U } from "./bigtree.js?v=204";
+import * as M from "./people.js?v=204";
+import { donkey } from "./donkey.js?v=204";
+import * as D from "./models.js?v=204";
+import * as T from "./three.full.js?v=204";
+import { walker, moodWord } from "./walk.js?v=204";
+import { chart, NAMES } from "./chart.js?v=204";
+import { music } from "./music.js?v=204";
+import { by, both, kb, legend } from "./input.js?v=204";
+import { pad } from "./pad.js?v=204";
+import { padset, setting } from "./padset.js?v=204";
+import { phone } from "./phone.js?v=204";
+import { report } from "./report.js?v=204";
+import { flow, advice, STAGES, total } from "./advice.js?v=204";
+import { sky } from "./sky.js?v=204";
+import { selling } from "./games.js?v=204";
+import { pressing } from "./lagar.js?v=204";
+import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, SHAKERS, STAMINA, BOT, OUT } from "./sim.js?v=204";
+import { sales, SELLS } from "./sales.js?v=204";
 
-import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=203";
+import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=204";
 
-import * as cloud from "./cloud.js?v=203";
+import * as cloud from "./cloud.js?v=204";
 /* two farms: the free one, and the story of João Ribeiro */ const FARM = slotNow();
 const $ = id => document.getElementById(id), KEY = holdOf(FARM), eur = (x, d) => { const a = Math.abs(x), n = d === undefined ? (a < 100 ? 2 : 0) : d; return (x < 0 ? "−" : "") + "€" + a.toLocaleString("en", { minimumFractionDigits: n, maximumFractionDigits: n }); }, kg = x => Math.round(x) + " kg", li = x => (x < 10 ? x.toFixed(1) : Math.round(x)) + " L", pc = x => Math.round(x * 100) + "%", esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
 await cloud.begin(); /* with a code the farm may come from another device */
@@ -70,11 +70,11 @@ function slInfo(k) {
     case "spray": return [v ? v + "%" : "none", v === 0 ? (s.label ? "Organic certificate: every bottle sells for 15% more." : `Organic certificate comes back after ${6 - s.clean} more days without spray.`) + ` A tree ripens in ${(1 / S.ripening()).toFixed(1)} days. Soil ${pc(s.soil)}.` : `A tree ripens in ${(1 / S.ripening()).toFixed(1)} days instead of ${((1 + .008 * v) / S.ripening()).toFixed(1)}. Acidity goes up by about ${(S.acid(S.quality(.9, .3)) - S.acid(S.quality(.9, .3) + .0032 * v)).toFixed(1)} points${s.label ? ", and tonight you lose the organic certificate" : ", no organic certificate"}. Soil ${pc(s.soil)}, ${v > 35 ? "getting worse" : "slowly recovering"}.`];
   } return ["", ""];
 }
-const deg = () => `${Math.round(walk.tilt * 180 / Math.PI)}°`; const sl = (k, n) => { const i = slInfo(k); return slide(k, n, i[0], i[1]); }, act = (a, txt, dis = false, c = "") => `<button class="btn ${c}" data-a="${a}" ${dis ? "disabled" : ""}>${a === "stopjoin" ? kb(by.pad ? pad.label("b") : "Esc") : ""}${txt}</button>`;
+const deg = () => `${Math.round(walk.tilt * 180 / Math.PI)}°`; const sl = (k, n) => { const i = slInfo(k); return slide(k, n, i[0], i[1]); }, act = (a, txt, dis = false, c = "") => `<button class="btn ${c}" data-a="${a}" ${dis ? "disabled" : ""}>${a === "stopjoin" ? kb(by.pad ? pad.label("b") : "Q") : ""}${txt}</button>`;
 /* the page for the controller: what every button does, and how it feels */
 const LOOKS = { min: .4, max: 2, step: .1 };
 /* the same list for keyboard and mouse: every key has one meaning everywhere */
-const keyPage = () => `<h3>Keyboard and mouse</h3><ul class="padkeys">${[["E", "do it: use, talk, pick up"], ["F", "the second choice"], ["Q", "back, put down, get off"], ["Click", "hit the tree"], ["W A S D", "walk, steer"], ["Shift", "run"], ["Space", "jump, hit the tree, handbrake"], ["Mouse", "look around"], ["Scroll", "closer, further"], ["V", "next view"], ["H", "horn"], ["N", "notebook"], ["M", "map"], ["T", "phone"], ["G", "drone"]].map(([k, t]) => `<li><span>${k.split(" ").map(kb).join("")}</span>${t}</li>`).join("")}</ul><h3>Controller</h3><p class="q">${pad.on ? `${esc(pad.name)} is connected. Press a button on it to play with it.` : "None found. Connect it by Bluetooth or cable, keep this window in front and press any button on it."}</p>`;
+const keyPage = () => `<h3>Keyboard and mouse</h3><ul class="padkeys">${[["E", "do it: use, talk, pick up"], ["F", "the second choice"], ["Q", "back, put down, get off"], ["Click", "hit the tree"], ["W A S D", "walk, steer"], ["Shift", "run"], ["Space", "jump, hit the tree, handbrake"], ["Mouse", "look around"], ["Scroll", "closer, further"], ["V", "next view, next page"], ["C", "focus at a tree"], ["H", "horn"], ["N", "notebook"], ["M", "map"], ["T", "phone"], ["G", "drone"]].map(([k, t]) => `<li><span>${k.split(" ").map(kb).join("")}</span>${t}</li>`).join("")}</ul><h3>Controller</h3><p class="q">${pad.on ? `${esc(pad.name)} is connected. Press a button on it to play with it.` : "None found. Connect it by Bluetooth or cable, keep this window in front and press any button on it."}</p>`;
 const padPage = () => { const L = k => pad.label(k), p = pad.prefs, row = l => `<ul class="padkeys">${l.map(([k, t]) => `<li><span>${k.map(kb).join("")}</span>${t}</li>`).join("")}</ul>`, yes = (k, on) => `<div class="seg">${[[1, "On"], [0, "Off"]].map(([v, n]) => `<button data-a="padset:${k}:${v}" class="${!!v === on ? "on" : ""}">${n}</button>`).join("")}</div>`;
   return `<h3>Controller</h3>${row([[[L("a")], "do it: use, talk, pick, choose"], [[L("b")], "back, put down, get off"], [[L("x")], "the second choice"], [[L("y")], "jump, horn"], [[L("ls")], "walk, steer"], [[L("rs")], "look around"], [[L("rt")], "run, gas"], [[L("lt")], "brake, backward, focus"], [[L("rb")], "next view, next page"], [[L("lb")], "the one before"], [["D-Pad ↑↓"], "closer, further"], [["D-Pad ←"], "phone"], [["D-Pad →"], "drone"], [[L("start")], "notebook"], [[L("back")], "map"]])}<label class="sl"><span>Look around<b id="padis">${Math.round(p.speed * 100)}%</b></span><input type="range" id="padlook" min="${LOOKS.min}" max="${LOOKS.max}" step="${LOOKS.step}" value="${p.speed}"></label><p class="q">Swap up and down</p>${yes("flip", p.flip)}<p class="q">Vibration</p>${yes("buzz", p.buzz)}<p class="q">If a button does the wrong thing, show the game your buttons one by one.</p>${act("padlearn", "Set up the buttons", false, "quiet")}${pad.shown ? act("padforget", "Use the usual buttons again", false, "quiet") : ""}`; };
 const PANEL = {
@@ -177,14 +177,14 @@ const stick = D.longpole(), comb = D.shaker(); stick.visible = comb.visible = fa
 const game = body => ({ S, W, $, el: $("join"), play, eur, say, float, body, btn: (a, txt, c = "") => act(a, txt, false, c) });
 const best = () => { const e = me ? me.position : { x: 0, z: 0 }; return Object.values(S.s.trees).filter(t => !t.by && (t.kg > 6 && t.r > .3 || t.spread) && t.age > .35).sort((a, b) => { const d = t => { const q = slot(t.i); return Math.hypot(q.x - e.x, q.z - e.z) - t.kg * t.r * .2; }; return d(a) - d(b); })[0]; };
 /* picking (harvest/): it happens at the tree itself, in the middle of the valley, and everything else goes on meanwhile */
-const css = new Promise(ok => { const l = document.createElement("link"); l.id = "hvcss"; l.rel = "stylesheet"; l.href = "olival/harvest/harvest.css?h=52"; l.onload = l.onerror = ok; document.head.append(l); });
+const css = new Promise(ok => { const l = document.createElement("link"); l.id = "hvcss"; l.rel = "stylesheet"; l.href = "olival/harvest/harvest.css?h=53"; l.onload = l.onerror = ok; document.head.append(l); });
 let inside = null, owed = false; /* the signs of the farm stay while you pick. Whoever uses one of them simply stops picking */ document.getElementById("game").addEventListener("pointerdown", e => { if (inside && e.target.closest(".topbar, #side, #map")) inside.leave(); }, true); document.querySelector(".site-icon").addEventListener("pointerdown", () => { if (inside) inside.leave(); }, true);
  const STILL = location.hostname === "localhost" && location.hash === "#still";
 let seen = null; async function pick1(t) {
   t.by = -1; join = { k: "own", phase: "own", speed, step(dt) { if (inside) inside.tick(dt); }, draw() { }, end() { }, down() { }, move() { }, up() { } }; pickOut(null); if (open) tab(""); const s = S.s, tale = !!(story && story.on);
   const finish = r => { inside = null; document.body.classList.remove("picking"); W.ease(.35); t.by = 0; t.kg = r.left; t.net = r.net; t.spread = r.spread ? 1 : 0; if (t.kg + t.net < 1.5) { t.kg = t.net = t.r = t.spread = 0; } if (t.spread) { t.lie = r.lie; t.lay = ++s.uid; /* only the last few keep every olive in its place, the farm must stay small enough to save */ Object.values(s.trees).filter(q => q.lie).sort((a, b) => b.lay - a.lay).slice(4).forEach(q => delete q.lie); } else delete t.lie; if (r.kg > .3) { S.leave(t.i, r.kg, [[r.at[0] + W.slots[t.i].x, r.at[1] + W.slots[t.i].z]]); s.tidy = (s.tidy === undefined ? .6 : s.tidy) + (r.clean - (s.tidy === undefined ? .6 : s.tidy)) * Math.min(.7, r.kg / 45); for (const g of ["pick", "carry"]) S.cheer(g, r.kg / KG); } if (r.kg > .5) { s.mine.beat = 1; say(`${Math.round(r.kg)} kg stand in buckets under the tree. Now they have to go up to the farmyard.`); } speed = join.speed || 1; join = null; W.dirty = true; W.beat = 0; last = performance.now(); ui(true); save(); if (owed) { owed = false; snd.onback(); } };
   let G = null, l = null; try {
-    await css; const { harvest } = await import("./harvest/harvest.js?h=52"), view_ = { tilt: walk.tilt, turn: walk.me.turn || 0, d: walk.far() }; seen = null; G = W.invite(t.i, walk.me, me); G.host.pace = walk.pace; G.host.buckets = () => { const q = W.slots[t.i]; return S.s.buckets.filter(b => Math.hypot(b.x - q.x, b.z - q.z) < 5).map(b => ({ x: b.x - q.x, z: b.z - q.z })); };
+    await css; const { harvest } = await import("./harvest/harvest.js?h=53"), view_ = { tilt: walk.tilt, turn: walk.me.turn || 0, d: walk.far() }; seen = null; G = W.invite(t.i, walk.me, me); G.host.pace = walk.pace; G.host.buckets = () => { const q = W.slots[t.i]; return S.s.buckets.filter(b => Math.hypot(b.x - q.x, b.z - q.z) < 5).map(b => ({ x: b.x - q.x, z: b.z - q.z })); };
     G.api = await harvest({ host: G.host, pad, seed: seedOf(W.slots[t.i].v), kg: t.kg, net: t.net || 0, lie: t.lie, olives: t.lie ? t.lie.n : Math.max(400, Math.round((tale ? 1500 : 3200) * Math.min(1, (t.kg + (t.net || 0)) / KG))), tale, body: me, pose: M.pose, poses: M, view: walk.way, look: view_, shaker: S.shaker(), price: s.combs || tale ? "" : eur(SHAKERS[0].price, 0), acid: c => S.acid(S.quality(t.r, .4, c)), onView: v => { seen = v; }, onLeave: q => { l = q; if (q.kg > .3) q.stay = []; me.userData.left = [q.x + W.slots[t.i].x, q.z + W.slots[t.i].z]; me.userData.look = q.view === "hold" ? [view_.turn, view_.tilt] : [q.yaw, -q.pitch]; }, still: STILL,
       onDone: r => { W.farewell(G, l, me, r.spread); finish(r); if (seen && seen !== walk.way) walk.mode(seen); if (walk.me.tap) { walk.lean(view_.tilt); walk.me.turn = Math.abs(Math.sin(view_.turn / 2)) < .1 ? 0 : view_.turn; } else if (l) walk.adopt(l.fingers || []); if (r.take) walk.grab(); } });
     me.userData.bones[2].scale.setScalar(me.userData.head || 1); inside = G.api; { const f = walk.fingers; walk.clear(); document.body.classList.add("picking"); inside.adopt(f); } W.ease(.35);

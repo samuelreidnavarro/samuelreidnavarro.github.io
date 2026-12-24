@@ -1,20 +1,20 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.full.js?v=203";
-import * as M from "./people.js?v=203";
-import * as D from "./models.js?v=203";
-import { hold as holdReins } from "./donkey.js?v=203";
-import { keepers } from "./npc.js?v=203";
-import { tapper } from "./tap.js?v=203";
-import { by, both, kb, legend } from "./input.js?v=203";
-import { pad as GP } from "./pad.js?v=203";
-import { hints } from "./hints.js?v=203";
-import { menus } from "./menu.js?v=203";
-import { carried } from "./carry.js?v=203";
-import { pair } from "./harvest/fingers.js?h=52";
-import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=203";
-import { WEB } from "./folk.js?v=203";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, wallAt, wallFoot, along, broad, BROAD } from "./map.js?v=203";
+import * as T from "./three.full.js?v=204";
+import * as M from "./people.js?v=204";
+import * as D from "./models.js?v=204";
+import { hold as holdReins } from "./donkey.js?v=204";
+import { keepers } from "./npc.js?v=204";
+import { tapper } from "./tap.js?v=204";
+import { by, both, kb, legend } from "./input.js?v=204";
+import { pad as GP } from "./pad.js?v=204";
+import { hints } from "./hints.js?v=204";
+import { menus } from "./menu.js?v=204";
+import { carried } from "./carry.js?v=204";
+import { pair } from "./harvest/fingers.js?h=53";
+import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=204";
+import { WEB } from "./folk.js?v=204";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, wallAt, wallFoot, along, broad, BROAD } from "./map.js?v=204";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -319,7 +319,7 @@ export function walker(c) {
   /* ---- what is in front of you: one thing for E, and one for F ---- */
   function look(how) {
     const keep = more, all = how === true;
-    const s = S.s, held = hands() || box(), l = hands(), out = [], two = [], fx = -Math.sin(me.yaw), fz = -Math.cos(me.yaw), add = (x, z, r, w, o, to = out) => { if (all) return void to.push({ ...o, x, z, r, s: w }); const dx = x - me.x, dz = z - me.z, d = Math.hypot(dx, dz); if (d > r) return; const f = d < .5 || me.tap ? 1 : (dx * fx + dz * fz) / d; if (f < -.1 && d > 1.3) return; to.push({ ...o, x, z, r, s: d * (1.6 - .6 * f) + w }); }, best = q => q.sort((a, b) => a.s - b.s)[0] || null; more = null;
+    const s = S.s, held = hands() || box(), l = hands(), out = [], two = [], fx = -Math.sin(me.yaw), fz = -Math.cos(me.yaw), add = (x, z, r, w, o, to = out) => { if (all) return void to.push({ ...o, x, z, r, s: w }); const dx = x - me.x, dz = z - me.z, d = Math.hypot(dx, dz); if (d > r) return; const f = d < .5 || me.tap ? 1 : (dx * fx + dz * fz) / d; /* right behind you still counts: after getting off, the cart you got off from */ if (f < -.1 && d > 2.2) return; to.push({ ...o, x, z, r, s: d * (1.6 - .6 * f) + w }); }, best = q => q.sort((a, b) => a.s - b.s)[0] || null; more = null;
     if (me.ride) { const r = ridden(); if (r && Math.abs(r.free.v) < (more && more.k === "ridemenu" ? 2.4 : .7)) more = { k: "ridemenu", id: r.id, txt: "Load and unload" }; return { k: "off", txt: "Get off" }; } if (me.busy) return how ? [] : null; if (me.climb) return how ? [] : null;
     for (const w of s.workers) { const o = W.people.get(w.id); if (o && o.visible) add(o.position.x, o.position.z, w.st === "drive" ? 3.6 : REACH, 0, { k: "person", id: w.id, txt: w.st === "nap" ? `Wake ${w.name}` : `Talk to ${w.name}` }); }
     for (const q of s.seek) { const o = W.seekers.get(q.id); if (o && o.visible) add(o.position.x, o.position.z, REACH, 0, { k: "seek", id: q.id, txt: `Talk to ${q.name}` }); } for (const f of s.folk) add(f.x, f.z, 2.4, .8, { k: "folk", id: f.id, txt: "Say hello" }); s.kids.forEach((k, i) => { if (k.day >= KID.born && W.kids[i].visible) add(k.x, k.z, 3, 0, { k: "kid", id: k.id, txt: `Talk to ${k.name}` }); });
@@ -356,6 +356,7 @@ export function walker(c) {
     more = best(two); if (!more && !me.room && late() && !held) { const d = W.rooms.house.doorAt; more = Math.hypot(d[0] - me.x, d[1] - me.z) < 3.6 ? { k: "home", txt: "Go to bed until morning" } : { k: "sleep", txt: "Sleep outside until morning" }; }
     /* what the car came for is the big button, driving off again the small one */ const top = best(out); if (top && more && top.k === "ride" && /^(loadup|tostall|bringin)$/.test(more.k)) { const q = more; more = top; return q; }
     /* work beside somebody comes first and talking is the second button, unless you were sent to talk */ if (top && /^(person|npc|seek|folk|kid)$/.test(top.k) && !me.room && (S.goal() || {}).id !== "advice") { const q = more && /^(loadup|tostall|bringin)$/.test(more.k) ? more : out.find(o => /^(market|cratestall|fill|bucket)$/.test(o.k)); if (q) { more = top; return q; } }
+    /* there is never a second choice without a first */ if (!top && more && !/^(sleep|home)$/.test(more.k)) { const q = more; more = null; return q; }
     return top;
   }
   function use(second) {
@@ -502,7 +503,7 @@ export function walker(c) {
     handsOff.push(() => { on.clear(); set(); });
   }
   const turn = (dx, dy) => { if (me.tap) return; { /* the mouse turns you as fast here as at a tree */ const k = locked ? .003 : .0045; me.yaw -= dx * k; dy *= k / .0045; } me.still = 0; me.pitch = clamp(me.pitch + dy * .0045, me.first ? -1.25 : -.35, me.first ? 1.3 : 1.25); };
-  document.addEventListener("pointerlockchange", () => { locked = !!document.pointerLockElement; shown = ""; }); document.addEventListener("mousemove", e => { if (locked && me.on && !talk && !me.paused) turn(e.movementX, e.movementY); });
+  document.addEventListener("pointerlockchange", () => { locked = !!document.pointerLockElement; shown = ""; }); document.addEventListener("mousemove", e => { locked = !!document.pointerLockElement; if (locked && me.on && !talk && !me.paused) turn(e.movementX, e.movementY); });
   const fingers = new Map(); const duo = pair(); let gap = 0;
 
   return {

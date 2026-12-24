@@ -46,7 +46,7 @@ export function menus({ $, view, wants, close }) {
     key(e) {
       if (!look() || box.id === "scene" || box.id === "cloudbox") return false; const k = e.key.toLowerCase(), card = box.id === "card"; if (e.repeat && !down.has(k)) return !card && !!MOVE[k];
       if (MOVE[k] && !(card && k.length === 1)) { down.add(k); if (MOVE[k][0] && sel && (sel.type === "range" || sel.tagName === "SELECT")) change(sel, MOVE[k][0]); else go(MOVE[k]); return true; }
-      if (e.repeat) return false; if (k === "enter" || k === "e" || k === " " && !card) { if (card && !sel) close("card"); else take(); return true; }
+      if (e.repeat) return false; /* V turns the page, as it changes the view outside */ if (k === "v" && stepTab(e.shiftKey ? -1 : 1)) return true; if (k === "enter" || k === "e" || k === " " && !card) { if (card && !sel) close("card"); else take(); return true; }
       if (k === "q" || k === "backspace") { close(box.id); return true; } return false;
     },
     /* controller navigation for any open menu, talk, phone, notebook, card, story page or modal */
