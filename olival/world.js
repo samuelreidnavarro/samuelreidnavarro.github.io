@@ -1,16 +1,16 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.full.js?v=191";
-import * as D from "./models.js?v=191";
-import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=191";
-import * as M from "./people.js?v=191";
-import { donkey, trot, hold as holdRope } from "./donkey.js?v=191";
-import { Birds, Yard } from "./animals.js?v=191"; import { Room, ROOMS } from "./rooms.js?v=191";
-import { lagarLight } from "./lagar.js?v=191";
-import { BigTree, N, U } from "./bigtree.js?v=191";
-import { LAMPS, HEADS, horizon } from "./real.js?v=191"; /* the light of the street lamps and the haze */
-import * as Q from "./props.js?v=191";
-import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=191";
-import { prepare, SKYV, SKYF, SKY, WIND, TX, LEAF, RINGS, inParts, leafDepth, lightsThrough } from "./real.js?v=191"; import { Grove, seedOf } from "./grove.js?v=191"; import { expo, U as HU, rockMat } from "./harvest/mats.js?h=46"; import { Crew } from "./harvest/crew.js?h=46"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=46"; import { stone as pebble, blade } from "./harvest/land.js?h=46"; import { rng } from "./harvest/util.js?h=46";
+import * as T from "./three.full.js?v=192";
+import * as D from "./models.js?v=192";
+import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=192";
+import * as M from "./people.js?v=192";
+import { donkey, trot, hold as holdRope } from "./donkey.js?v=192";
+import { Birds, Yard } from "./animals.js?v=192"; import { Room, ROOMS } from "./rooms.js?v=192";
+import { lagarLight } from "./lagar.js?v=192";
+import { BigTree, N, U } from "./bigtree.js?v=192";
+import { LAMPS, HEADS, horizon } from "./real.js?v=192"; /* the light of the street lamps and the haze */
+import * as Q from "./props.js?v=192";
+import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=192";
+import { prepare, SKYV, SKYF, SKY, WIND, TX, LEAF, RINGS, inParts, leafDepth, lightsThrough } from "./real.js?v=192"; import { Grove, seedOf } from "./grove.js?v=192"; import { expo, U as HU, rockMat } from "./harvest/mats.js?h=47"; import { Crew } from "./harvest/crew.js?h=47"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=47"; import { stone as pebble, blade } from "./harvest/land.js?h=47"; import { rng } from "./harvest/util.js?h=47";
 const groundAt = height, PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = 600; /* olives drawn on a full tree: far away, and within the render distance */
 /* There are no settings for the picture (Samuel, 2026-12-23): it has every pixel of the screen and should run at 60 a second. Sun shadows everywhere */
@@ -321,8 +321,8 @@ export class World {
     if (M.job) { if (!M.job.on) M.job = null; /* you went another way */ else M.job.on = 0; }
     if (key.length === (M.key || "").length && [X, Z] + "" === M.at && !made && M.se === this.lastSeason) return; M.key = key; M.at = [X, Z] + ""; if (M.se !== this.lastSeason) { M.se = this.lastSeason; }
     /* grass that stands further off is made of fewer, broader blades */
-    const fill = (m, n, from, to) => { let k = 0; const A = m.instanceMatrix.array, C = m.instanceColor.array, most = A.length / 16; for (const q of list) { if (q.d < from) continue; if (q.d > to) break; const l = q[n]; if (k + l.n > most) break; A.set(l.m, k * 16); C.set(l.c, k * 3); k += l.n; } m.count = n && n !== 3 ? k : Math.ceil(k * (this.thin || 1)); for (const [a, w] of [[m.instanceMatrix, 16], [m.instanceColor, 3]]) { a.clearUpdateRanges(); a.addUpdateRange(0, k * w); a.needsUpdate = true; } }, half = FINGERS ? 11.5 : 17;
-    M.mesh.forEach((m, n) => fill(m, n, 0, n ? n > 4 ? 30 : n > 2 ? 22.5 : 99 : half)); fill(M.low, 0, half + 1e-6, 99);
+    const fill = (m, n, from, to) => { let k = 0; const A = m.instanceMatrix.array, C = m.instanceColor.array, most = A.length / 16; for (const q of list) { if (q.d < from) continue; if (q.d > to) break; const l = q[n]; if (k + l.n > most) break; A.set(l.m, k * 16); C.set(l.c, k * 3); k += l.n; } m.count = n && n !== 3 ? k : Math.ceil(k * (this.thin || 1)); for (const [a, w] of [[m.instanceMatrix, 16], [m.instanceColor, 3]]) { a.clearUpdateRanges(); a.addUpdateRange(0, k * w); a.needsUpdate = true; } }, half = FINGERS ? 11.5 : 17, close = FINGERS ? 7.5 : 10.5;
+    M.mesh.forEach((m, n) => fill(m, n, 0, n ? n > 4 ? 30 : n === 3 ? close : n > 2 ? 22.5 : 99 : half)); fill(M.far3, 3, close + 1e-6, 22.5); fill(M.low, 0, half + 1e-6, 99);
     if (M.sq.size > 400) for (const k of M.sq.keys()) { const [i, j] = k.split(",").map(Number); if (Math.abs(i - X) > 9 || Math.abs(j - Z) > 9) M.sq.delete(k); }
   }
   /* a square of grass takes long to plant, so it is done bit by bit, a millisecond or two in every picture, the nearest first. True when it stands */
@@ -340,10 +340,11 @@ export class World {
     /* five of its fifteen blades, more than twice as broad. A blade has nine corners: 0, 1 and 4 are at its foot, 8 is the tip, the others are halfway up */
     const lg = new T.BufferGeometry(); for (const n of ["position", "normal", "color"]) { const A = geo.attributes[n].array, B = []; for (const i of [0, 4, 7, 10, 13]) for (let v = 0; v < 9; v++) for (let e = 0; e < 3; e++) { const at = v => A[(i * 9 + v) * 3 + e], m = v === 8 ? at(8) : v < 2 || v === 4 ? (at(0) + at(1)) / 2 : (at(2) + at(5)) / 2; B.push(n === "position" ? m + (at(v) - m) * 2.4 : at(v)); } lg.setAttribute(n, new T.BufferAttribute(new Float32Array(B), 3)); }
     const low = new T.InstancedMesh(lg, blades, most); low.frustumCulled = false; low.count = 0; low.receiveShadow = true; low.setColorAt(0, new T.Color("#fff")); this.scene.add(low);
-    /* right around you the ground is that of the harvest: short grass blade by blade, pebbles, pieces of schist. Further away nobody would see it */
+    let far3; /* right around you the ground is that of the harvest: short grass blade by blade, pebbles, pieces of schist. Further away nobody would see it */
     { const lit = (m, far) => { const was = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { was(s, r); s.uniforms.uMe = me; s.uniforms.uTree = tree; s.uniforms.uNet = HU.uNet; s.vertexShader = "uniform vec2 uMe; uniform vec3 uTree; uniform sampler2D uNet;\n" + s.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>\n { vec3 gp = instanceMatrix[3].xyz; float ra = fract(sin(dot(floor(gp.xz * 90.), vec2(12.99, 78.23))) * 4375.85); transformed *= 1. - smoothstep(.85, 1., distance(gp.xz, uMe) / (${far} * (.6 + .4 * ra))); if(uTree.z > .5 && distance(gp.xz, uTree.xy) < 7.5){ float gap = texture2D(uNet, (gp.xz - uTree.xy) / 16. + .5).r * .25; if(gap < .245) transformed *= smoothstep(.02, .10, gap); } }`); }; const k = m.customProgramCacheKey; m.customProgramCacheKey = () => "near" + far + k.call(m); return m; };
-      const R = rng(5), turf = blade(R, 9, .095, .085, .0031), n = turf.attributes.tip.count, C = new Float32Array(n * 3); for (let i = 0; i < n; i++) C.fill(.42 + .85 * turf.attributes.tip.getX(i), i * 3, i * 3 + 3); turf.setAttribute("color", new T.BufferAttribute(C, 3)); const gm = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }); gm.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace("#include <normal_fragment_begin>", "vec3 normal = normalize(vNormal), nonPerturbedNormal = normal; float faceDirection = 1.;").replace("#include <lights_fragment_begin>", lightsThrough("true").replace("vec3(1.1,1.15,.5)", "vec3(1.05,1.,.6)")); };
-      const rock = () => rockMat({ map: TX.rock.value, normalMap: TX.rockN.value }); for (const [g, m, most, sh] of [[turf, lit(gm, "17."), FINGERS ? 12000 : 42000, 0], [pebble(41, 0), lit(rock(), "15."), FINGERS ? 2500 : 6000, 0], [pebble(3, 1), lit(rock(), "24."), 700, 1], [pebble(6, 1), lit(rock(), "24.01"), 700, 1]]) { const o = new T.InstancedMesh(g, m, most); o.frustumCulled = false; o.count = 0; o.receiveShadow = true; o.castShadow = !!sh; o.setColorAt(0, new T.Color("#fff")); this.scene.add(o); mesh.push(o); } }
+      const shade = g => { const n = g.attributes.tip.count, C = new Float32Array(n * 3); for (let i = 0; i < n; i++) C.fill(.42 + .85 * g.attributes.tip.getX(i), i * 3, i * 3 + 3); g.setAttribute("color", new T.BufferAttribute(C, 3)); return g; }, R = rng(5), turf = shade(blade(R, 9, .095, .085, .0031)), /* a few steps away: four blades, twice as broad */ sod = shade(blade(rng(6), 4, .095, .085, .0062)); const gm = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }); gm.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace("#include <normal_fragment_begin>", "vec3 normal = normalize(vNormal), nonPerturbedNormal = normal; float faceDirection = 1.;").replace("#include <lights_fragment_begin>", lightsThrough("true").replace("vec3(1.1,1.15,.5)", "vec3(1.05,1.,.6)")); };
+      const rock = () => rockMat({ map: TX.rock.value, normalMap: TX.rockN.value }); for (const [g, m, most, sh] of [[turf, lit(gm, "17."), FINGERS ? 12000 : 42000, 0], [pebble(41, 0), lit(rock(), "15."), FINGERS ? 2500 : 6000, 0], [pebble(3, 1), lit(rock(), "24."), 700, 1], [pebble(6, 1), lit(rock(), "24.01"), 700, 1]]) { const o = new T.InstancedMesh(g, m, most); o.frustumCulled = false; o.count = 0; o.receiveShadow = true; o.castShadow = !!sh; o.setColorAt(0, new T.Color("#fff")); this.scene.add(o); mesh.push(o); }
+      far3 = new T.InstancedMesh(sod, mesh[3].material, FINGERS ? 12000 : 42000); far3.frustumCulled = false; far3.count = 0; far3.receiveShadow = true; far3.setColorAt(0, new T.Color("#fff")); this.scene.add(far3); }
     const O = new T.Object3D(), c = new T.Color(), h = (x, z, n) => h2(Math.round(x * 10) + n * 17, Math.round(z * 10) - n * 31);
     const GRASS = [["#5f6b2c", "#7d7a3c", "#a08d55", "#4c5a24", "#b39f66"], ["#5a6a2a", "#74763a", "#978652", "#4a5b24", "#a89662"], ["#527226", "#6d7d32", "#8f8a48", "#446420", "#a0965a"], ["#857a42", "#9c8850", "#b09c62", "#6c6a36", "#bda86e"]], ROCK = ["#9c8d6e", "#8a7a5c", "#7a6f58", "#ab9670", "#80694f"], BUSH = ["#95a474", "#a3ae82", "#8a9a6e", "#adae86", "#b3a78a"];
     const REST = 24, plant = function* (i, j, E) { const L = mesh.map(() => ({ m: [], c: [], n: 0 })), put = (n, col, x, z, s, sy, lift) => { O.position.set(x, this.lie(x, z) + lift, z); O.rotation.set(0, h(x, z, 5) * 6.28, 0); O.scale.set(s, sy, s); O.updateMatrix(); L[n].m.push(...O.matrix.elements); c.set(col).multiplyScalar(.9 + .2 * h(x, z, 6)); L[n].c.push(c.r, c.g, c.b); L[n].n++; }, G = GRASS[this.sim.season || 0];
@@ -363,7 +364,7 @@ export class World {
       for (let k = 0; k < 190 * few; k++) { if (k % REST === 0) yield; const x = (i + h2(i * 41 + k, j * 19 + 923)) * E, z = (j + h2(i * 59 + k, j * 3 + 924)) * E; if (h(x, z, 41) < ramp(.45, .7, noise(x * .42 + 20, z * .42)) || !open(x, z)) continue; const s = .014 + .04 * h(x, z, 42) ** 4, t = .6 + .4 * h(x, z, 43); lay(4, [t, t, t * .95], x, z, s, 1.5, .6, s * .1); }
       for (let k = 0; k < 13; k++) { const x = (i + h2(i * 23 + k, j * 47 + 925)) * E, z = (j + h2(i * 67 + k, j * 29 + 926)) * E, s = .05 + .17 * h(x, z, 51) ** 2.4; if (noise(x * .5 + 80, z * .5) < .4 || !open(x, z) || bare(x, z, 3.9)) continue; const t = .75 + .5 * h(x, z, 52); lay(5 + k % 2, [t * 1.04, t, t * .94], x, z, s, 1, .5, s * .05); }
       return L.map(l => ({ m: new Float32Array(l.m), c: new Float32Array(l.c), n: l.n })); };
-    return { me, tree, mesh, low, plant: plant.bind(this), sq: new Map(), key: "", at: "" };
+    return { me, tree, mesh, low, far3, plant: plant.bind(this), sq: new Map(), key: "", at: "" };
   }
   /* what you cannot walk through */
   block(o, m = .3) { o.updateMatrixWorld(true); const b = new T.Box3().setFromObject(o); this.solid.push([(b.min.x + b.max.x) / 2, (b.min.z + b.max.z) / 2, 0, (b.max.x - b.min.x) / 2 - m, (b.max.z - b.min.z) / 2 - m, 7]); return o; }

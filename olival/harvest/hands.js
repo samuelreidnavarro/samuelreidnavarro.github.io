@@ -1,5 +1,5 @@
 // your own hands in first person: grown from soft shapes that melt into each other (a distance field, meshed once), closed round a stick or the hem of the net. The forearm turns at the wrist, the shirt is rolled up to the elbow
-import * as T from "./three.js?v=3"; import { clamp, mix, smooth, noise } from "./util.js?h=46";
+import * as T from "./three.js?v=3"; import { clamp, mix, smooth, noise } from "./util.js?h=47";
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), soft = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * .25; };
 /* a bone: a rounded cone from a to b */ const bone = (a, b, ra, rb) => { const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], L = dx * dx + dy * dy + dz * dz; return (x, y, z) => { const t = clamp(((x - a[0]) * dx + (y - a[1]) * dy + (z - a[2]) * dz) / L); return Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t, z - a[2] - dz * t) - ra - (rb - ra) * t; }; };
 /* the skin of a distance field as triangles (surface nets) */
