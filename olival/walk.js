@@ -1,19 +1,19 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.full.js?v=158";
-import * as M from "./people.js?v=158";
-import * as D from "./models.js?v=158";
-import { keepers } from "./npc.js?v=158";
-import { tapper } from "./tap.js?v=158";
-import { by, both, kb, legend } from "./input.js?v=158";
-import { pad as GP } from "./pad.js?v=158";
-import { hints } from "./hints.js?v=158";
-import { menus } from "./menu.js?v=158";
-import { carried } from "./carry.js?v=158";
-import { pair } from "./harvest/fingers.js?h=26";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, wallAt, wallFoot } from "./map.js?v=158";
-import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=158";
-import { WEB } from "./folk.js?v=158";
+import * as T from "./three.full.js?v=159";
+import * as M from "./people.js?v=159";
+import * as D from "./models.js?v=159";
+import { keepers } from "./npc.js?v=159";
+import { tapper } from "./tap.js?v=159";
+import { by, both, kb, legend } from "./input.js?v=159";
+import { pad as GP } from "./pad.js?v=159";
+import { hints } from "./hints.js?v=159";
+import { menus } from "./menu.js?v=159";
+import { carried } from "./carry.js?v=159";
+import { pair } from "./harvest/fingers.js?h=27";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, wallAt, wallFoot } from "./map.js?v=159";
+import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=159";
+import { WEB } from "./folk.js?v=159";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -467,7 +467,7 @@ export function walker(c) {
   const fingers = new Map(); const duo = pair(); let gap = 0;
 
   return {
-    get on() { return !!me.on && !me.paused; }, me, outside() { free(); outside(); $("walk").hidden = true; W.prop(body, ""); }, get body() { return body; }, start, use, view, mode, pace, far, north, adopt, get fingers() { return kept; }, menu: X_, get tilt() { return tilt; }, lean, tapper: T_, MODES, get way() { return way(); }, next() { const l = Object.keys(MODES); mode(l[(l.indexOf(way()) + 1) % l.length]); }, call,
+    get on() { return !!me.on && !me.paused; }, me, outside() { free(); outside(); $("walk").hidden = true; W.prop(body, ""); }, get body() { return body; }, grab() { lift(hold); }, start, use, view, mode, pace, far, north, adopt, get fingers() { return kept; }, menu: X_, get tilt() { return tilt; }, lean, tapper: T_, MODES, get way() { return way(); }, next() { const l = Object.keys(MODES); mode(l[(l.indexOf(way()) + 1) % l.length]); }, call,
     /* the camera drone is in the air (sky.js): you stand where you are and look at your phone, and the picture no longer follows you */
     aloft(on) { me.sky = on; T_.stop(); this.clear(); free(); me.v = 0; near = more = null; shown = ""; if (on) { W.eye = null; body.visible = true; body.userData.bones[2].scale.setScalar(body.userData.head || 1); W.size(); W.dirty = true; ui(); } else eye(true); }, choose, look, bye, free, mount, get talk() { return talk; }, get near() { return near; }, get more() { return more; }, get ride() { return ridden(); },
     /* a finger or the mouse on the picture; two fingers come closer or go further away */
