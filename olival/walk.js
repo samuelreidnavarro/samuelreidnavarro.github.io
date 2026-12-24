@@ -1,20 +1,20 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.full.js?v=212";
-import * as M from "./people.js?v=212";
-import * as D from "./models.js?v=212";
-import { hold as holdReins } from "./donkey.js?v=212";
-import { keepers } from "./npc.js?v=212";
-import { tapper } from "./tap.js?v=212";
-import { by, both, kb, legend } from "./input.js?v=212";
-import { pad as GP } from "./pad.js?v=212";
-import { hints } from "./hints.js?v=212";
-import { menus } from "./menu.js?v=212";
-import { carried } from "./carry.js?v=212";
-import { pair } from "./harvest/fingers.js?h=55";
-import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=212";
-import { WEB } from "./folk.js?v=212";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, wallAt, wallFoot, along, broad, BROAD } from "./map.js?v=212";
+import * as T from "./three.full.js?v=213";
+import * as M from "./people.js?v=213";
+import * as D from "./models.js?v=213";
+import { hold as holdReins } from "./donkey.js?v=213";
+import { keepers } from "./npc.js?v=213";
+import { tapper } from "./tap.js?v=213";
+import { by, both, kb, legend } from "./input.js?v=213";
+import { pad as GP } from "./pad.js?v=213";
+import { hints } from "./hints.js?v=213";
+import { menus } from "./menu.js?v=213";
+import { carried } from "./carry.js?v=213";
+import { pair } from "./harvest/fingers.js?h=56";
+import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=213";
+import { WEB } from "./folk.js?v=213";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, wallAt, wallFoot, along, broad, BROAD, road as roadAt } from "./map.js?v=213";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -212,12 +212,22 @@ export function walker(c) {
     /* backward: a moving car stops first, stands for a blink and then goes backwards */
     if (g < 0) { if (f.v > .3) me.halt = .15; else if (me.halt > 0) { me.halt -= dt; f.v = 0; g = 0; } } else me.halt = 0;
     if ((key[" "] || GP.held(0)) && Math.abs(f.v) > .1) { f.v *= Math.pow(.04, dt); g = 0; }
-    const road = onRoad(f.x, f.z).d < 3.4 + broad(along(f.x, f.z)) * BROAD, fx = Math.sin(f.a), fz = Math.cos(f.a), y0 = ground(f.x, f.z), hill = (ground(f.x + fx * 1.2, f.z + fz * 1.2) - y0) / 1.2, load = r.load / RIDE[r.kind].cap, max = top * (road ? 1 : rough) * (1 - .14 * load) * clamp(1 - hill * .55, .35, 1.12);
+    const on = onRoad(f.x, f.z), s0 = along(f.x, f.z), road = on.d < 3.4 + broad(s0) * BROAD, fx = Math.sin(f.a), fz = Math.cos(f.a), y0 = ground(f.x, f.z), hill = (ground(f.x + fx * 1.2, f.z + fz * 1.2) - y0) / 1.2, load = r.load / RIDE[r.kind].cap, max = top * (road ? 1 : rough) * (1 - .14 * load) * clamp(1 - hill * .55, .35, 1.12);
+    /* on the road and heading along it: with your hands off the wheel it follows the bends on your side of the road, and with your foot down it slows for a bend in time. As soon as you steer it is all yours */
+    let pull = 0, most = max; if (road && !on.street && f.v > 2.5 && !me.busy) {
+      const q = roadAt(s0), c = fx * q.dx + fz * q.dz, w = Math.sign(c); if (Math.abs(c) > .72) {
+        const A = roadAt(s0 + w * (4 + f.v * .42)), own = (f.x - q.x) * -q.dz + (f.z - q.z) * q.dx, o = own + clamp(w * 1.25 - own, -1.1, 1.1); /* over to your own side, a little at a time */ const e = angle(Math.atan2(A.x - A.dz * o - f.x, A.z + A.dx * o - f.z) - f.a); pull = clamp(e * 4.4, -2.6, 2.6) * clamp(1 - Math.abs(s) / .45, 0, 1); if (Math.abs(e) > .22) most = Math.min(most, Math.max(5, 11 / (.4 + Math.abs(e) * 2.6)));
+        if (r.kind !== "donkey") for (const t of [.25, .6, .95, 1.3]) { const a = roadAt(s0 + w * f.v * t), b = roadAt(s0 + w * (f.v * t + 7)), k = Math.acos(clamp(a.dx * b.dx + a.dz * b.dz, -1, 1)) / 7; if (k > .008) most = Math.min(most, Math.max(6.5, Math.sqrt(11 / k)) + t * 3); }
+        /* and it keeps behind whoever drives in front of you, until you pull out to overtake */
+        const behind = (x, z, v) => { const dx = x - f.x, dz = z - f.z, l = dx * fx + dz * fz; if (l > 1 && l < 8 + f.v * 2 && Math.abs(dx * fz - dz * fx) < 1.5) most = Math.min(most, Math.max(0, v) + Math.sqrt(Math.max(0, l - 5.4) * acc * 1.6)); };
+        if (Math.abs(s) < .3) { for (const o of W.cars || []) if (!o.userData.thin) behind(o.position.x, o.position.z, (o.userData.now || 0) * o.userData.d * w); for (const v of S.s.rides) { const o = v.id !== r.id && W.rides.get(v.id); if (o) behind(o.position.x, o.position.z, (v.speed || 0) * Math.cos(o.rotation.y - f.a)); } }
+      }
+    }
     const prevV = f.v;
     /* the old hatchback coughs and stops for a moment, then it starts again */
     if (r.kind === "banger") { if (f.dead > 0) { f.dead -= dt; g = 0; if ((me.fume = (me.fume || 0) - dt) < 0) { me.fume = .16; W.smoke(f.x + Math.sin(f.a) * 1.5, f.y + 1, f.z + Math.cos(f.a) * 1.5, .3); } if (f.dead <= 0) play("drive"); } else if (f.v > 5 && (f.cough = (f.cough === undefined ? 14 : f.cough) - dt) < 0) { f.cough = 18 + Math.random() * 30; f.dead = 1.5; play("whack"); if (!me.toldCough) { me.toldCough = 1; say("It coughed and stopped. Give it a moment, it starts again."); } } }
-    if (g > 0 && f.v > -.1) f.v += clamp(max * g - f.v, -acc * 1.6, acc) * dt * 1.2; else if (g < 0 && f.v > .3) f.v -= acc * 2.6 * dt; else if (g < 0) f.v += (Math.max(-top * .3, -4) - f.v) * dt * 2; else if (g > 0) f.v += acc * 2.4 * dt; else f.v *= Math.pow(r.kind === "donkey" ? .08 : .34, dt); if (!g && Math.abs(f.v) < .12) f.v = 0;
-    const bite = r.kind === "donkey" ? .45 + .55 * clamp(Math.abs(f.v) / 3, 0, 1) : clamp(Math.abs(f.v) / 4.5, 0, 1) * (1 - .35 * clamp(f.v / 18, 0, 1)); f.a -= s * turn * bite * dt * (f.v < -.1 ? -1 : 1);
+    if (g > 0 && f.v > -.1) f.v += f.v > most * g ? -Math.min((f.v - most * g) * 7, acc * 2.4) * dt : Math.min(most * g - f.v, acc) * dt * .95; else if (g < 0 && f.v > .3) f.v -= acc * 2.6 * dt; else if (g < 0) f.v += (Math.max(-top * .3, -4) - f.v) * dt * 2; else if (g > 0) f.v += acc * 2.4 * dt; else f.v *= Math.pow(r.kind === "donkey" ? .08 : .34, dt); if (!g && Math.abs(f.v) < .12) f.v = 0;
+    const bite = r.kind === "donkey" ? .45 + .55 * clamp(Math.abs(f.v) / 3, 0, 1) : clamp(Math.abs(f.v) / 4.5, 0, 1) * (1 - .35 * clamp(f.v / 18, 0, 1)); f.a -= (s * turn * (f.v < -.1 ? -1 : 1) - pull) * bite * dt; if (pull) s = clamp(s - pull / turn, -1, 1); /* the wheel and the body show it too */
     /* smooth steering angle & dynamic suspension pitch/roll */
     f.steer = (f.steer || 0) + (-s * .44 - (f.steer || 0)) * Math.min(1, dt * 10);
     const dv = dt > .001 ? clamp((f.v - prevV) / dt / 18, -1, 1) : 0;
@@ -253,7 +263,7 @@ export function walker(c) {
     }
     const h = (a, b) => ground(f.x + Math.sin(f.a) * a + Math.cos(f.a) * b, f.z + Math.cos(f.a) * a - Math.sin(f.a) * b), k = Math.min(1, dt * 10), y = ground(f.x, f.z) + .02; f.y = f.y === undefined ? y : f.y + (y - f.y) * Math.min(1, dt * 16); f.tilt = (f.tilt || 0) + (-Math.atan2(h(1.2, 0) - h(-1.2, 0), 2.4) + (f.pitchDyn || 0) - (f.tilt || 0)) * k; f.roll = (f.roll || 0) + (Math.atan2(h(0, .7) - h(0, -.7), 1.4) + (f.rollDyn || 0) - (f.roll || 0)) * k; r.speed = f.v; r.s = 0; if (r.kind === "donkey" && f.v) f.y += Math.abs(Math.sin(W.t * 8)) * .008;
     const q = SEAT[r.kind] || [0, .5, 0]; me.x = f.x + Math.sin(f.a) * q[2]; me.z = f.z + Math.cos(f.a) * q[2]; me.y = f.y + q[1]; me.a = f.a; me.v = f.v; body.rotation.y = f.a;
-    me.still += dt; if (me.hold) { /* the view from above does not turn */ } else if (me.still > 1.1 && Math.abs(f.v) > .8) me.yaw += angle(f.a + (f.v < -1 ? 0 : Math.PI) - me.yaw) * Math.min(1, dt * 2.6); else if (me.first) me.yaw += angle(f.a - (me.ra === undefined ? f.a : me.ra)); me.ra = f.a;
+    me.still += dt; if (me.hold) { /* the view from above does not turn */ } else if (me.still > 1.1 && Math.abs(f.v) > .8) me.yaw += angle(f.a + (f.v < -1 ? 0 : Math.PI) - me.yaw) * Math.min(1, dt * 3.4); else if (me.first) me.yaw += angle(f.a - (me.ra === undefined ? f.a : me.ra)); me.ra = f.a;
   }
 
   /* ---- four blows with the hoe, and the giestas are gone ---- */

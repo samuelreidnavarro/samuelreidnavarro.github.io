@@ -88,7 +88,7 @@ select[data-j] { display: block; margin-left: auto; margin-bottom: 4px; } select
 /* missions: the card, the dot on the map and the sign in the valley share one colour */
 #goal { background: var(--olive); } #order { background: #e87b0c; } #goal small, #order small { display: flex; justify-content: space-between; gap: 14px; opacity: 1; } #goal em, #order em { font-style: normal; font-weight: 700; }
 .aim { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 2; } .aim[hidden] { display: none; } .aim b { position: absolute; left: 50%; bottom: 31px; transform: translateX(-50%); background: var(--c); color: #fff; border: 2px solid var(--ink); border-radius: 9px; padding: 2px 8px; font-size: 14.5px; line-height: 1.15; white-space: nowrap; }
-.aim i { display: block; width: 18px; height: 34px; opacity: .62; transform: rotate(var(--r)); } .aim svg { display: block; } .aim path { fill: var(--c); stroke: #fff; stroke-width: 1.6; stroke-linejoin: round; paint-order: stroke; }
+.aim i { display: block; width: 18px; height: 34px; opacity: .82; transform: rotate(var(--r)); } .aim svg { display: block; } .aim path { fill: var(--c); stroke: #fff; stroke-width: 1.6; stroke-linejoin: round; paint-order: stroke; }
 .aim.out b { bottom: 38px; } .working .aim, .beating .aim { display: none; }
 /* Pass 4: AAAA tree olive pop-up, driving HUD, tactile UI polish */
 .olival .topbar, #goal, #order, #side button, #card, #sheet, #talk, #join, .tag { box-shadow: 0 3px 0 rgba(43, 36, 32, .16), 0 8px 20px rgba(43, 36, 32, .12); }
