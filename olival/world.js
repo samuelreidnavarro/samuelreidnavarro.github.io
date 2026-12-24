@@ -1,16 +1,16 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.full.js?v=182";
-import * as D from "./models.js?v=182";
-import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=182";
-import * as M from "./people.js?v=182";
-import { donkey, trot, hold as holdRope } from "./donkey.js?v=182";
-import { Room, ROOMS } from "./rooms.js?v=182";
-import { lagarLight } from "./lagar.js?v=182";
-import { BigTree, N, U } from "./bigtree.js?v=182";
-import { LAMPS, HEADS, horizon } from "./real.js?v=182"; /* the light of the street lamps and the haze */
-import * as Q from "./props.js?v=182";
-import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=182";
-import { prepare, SKYV, SKYF, SKY, WIND, TX, LEAF, RINGS, inParts, leafDepth, lightsThrough } from "./real.js?v=182"; import { Grove, seedOf } from "./grove.js?v=182"; import { expo, U as HU, rockMat } from "./harvest/mats.js?h=42"; import { Crew } from "./harvest/crew.js?h=42"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=42"; import { stone as pebble, blade } from "./harvest/land.js?h=42"; import { rng } from "./harvest/util.js?h=42";
+import * as T from "./three.full.js?v=183";
+import * as D from "./models.js?v=183";
+import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=183";
+import * as M from "./people.js?v=183";
+import { donkey, trot, hold as holdRope } from "./donkey.js?v=183";
+import { Room, ROOMS } from "./rooms.js?v=183";
+import { lagarLight } from "./lagar.js?v=183";
+import { BigTree, N, U } from "./bigtree.js?v=183";
+import { LAMPS, HEADS, horizon } from "./real.js?v=183"; /* the light of the street lamps and the haze */
+import * as Q from "./props.js?v=183";
+import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=183";
+import { prepare, SKYV, SKYF, SKY, WIND, TX, LEAF, RINGS, inParts, leafDepth, lightsThrough } from "./real.js?v=183"; import { Grove, seedOf } from "./grove.js?v=183"; import { expo, U as HU, rockMat } from "./harvest/mats.js?h=43"; import { Crew } from "./harvest/crew.js?h=43"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=43"; import { stone as pebble, blade } from "./harvest/land.js?h=43"; import { rng } from "./harvest/util.js?h=43";
 const groundAt = height, PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = 600; /* olives drawn on a full tree: far away, and within the render distance */
 /* There are no settings for the picture (Samuel, 2026-12-23): it has every pixel of the screen and should run at 60 a second. Sun shadows everywhere */
@@ -716,6 +716,7 @@ export class World {
         else if (w.st === "beat" || w.st === "nap") { net.k = 1; net.pull = 0; const n = Math.floor((1 - tree.kg / KG) * 11), a = down + ((w.tree + w.id) % 2 ? 1 : -1) * (1.35 - n * .27), r = 3.15; /* on the open side, where you can see them */ x = q.x + Math.sin(a) * r; z = q.z + Math.cos(a) * r; ang = Math.atan2(q.x - x, q.z - z); fast = 2.2 * run + .5; }
         else { net.k = 1; fast = 5 * run + 1; net.pull = w.t > 0 ? clamp(1 - w.t / (slow > 1 ? 7.8 : 5), .001, .999) : 1; const e = net.body(); x = e.x; z = e.z; ang = e.look; if (net.pull === 1) { x = px; z = pz; } }
       }
+      /* whoever sleeps lies where they fell asleep */ if (w.st === "nap") { if (u.lay === undefined) u.lay = o.rotation.y; if (u.pos) { x = u.pos.x; z = u.pos.z; } ang = u.lay; } else u.lay = undefined;
       /* nobody jumps: the body walks to where it should be */
       const at = u.pos || (u.pos = { x, z }); let dx = x - at.x, dz = z - at.z, l = Math.hypot(dx, dz); const most = l > 9 || ride || bike ? 1e9 : Math.max(.001, fast * Math.max(1, run) * dt), m = l > most ? most / l : 1; dx *= m; dz *= m; at.x += dx; at.z += dz; const v = run && dt > 0 ? Math.min(6, Math.hypot(dx, dz) / dt / run) : 0; u.v = (u.v || 0) + (v - (u.v || 0)) * Math.min(1, dt * 12); const move = u.v > .35, sp = u.v; x = at.x; z = at.z; if (l > .25 && net && move && w.st !== "net" && !(w.st === "gather" && net.bo && net.bo.hold && l < 1)) ang = w.st === "beat" ? ang : Math.atan2(dx, dz); if (task && move && l > .3 && !task.hold && !task.aim) ang = Math.atan2(dx, dz); if (move && !bike && !ride) { const st0 = Math.floor(u.step * 2); u.step += M.paces(sp) / sp * Math.hypot(dx, dz) / u.size; const st1 = Math.floor(u.step * 2); if (Math.hypot(x - this.cam.position.x, z - this.cam.position.z) < 28) { if (st1 !== st0) { this.stepPrint(x, z, o.rotation.y, st1 % 2 ? 1 : -1, "boot", M.landing(sp)); if (this.heard) this.heard(this.paved(x, z) ? "stone" : onRoad(x, z).d < 2.7 ? "road" : "grass", x, z, sp); } const gx = Math.sin(o.rotation.y) * .4, gz = Math.cos(o.rotation.y) * .4; u.grade = (u.grade || 0) + (clamp((height(x + gx, z + gz) - height(x - gx, z - gz)) / .8, -.45, .45) - (u.grade || 0)) * Math.min(1, dt * 8); } else u.grade = 0; } if (y === undefined) { y = bike ? road(w.s).h + .12 : height(x, z); if (net && w.st !== "nap") { const n = (net.pull < .3 || (net.bo && !net.bo.hold)) && net.k > .9 ? net.under(x, z) : null; if (n && n.y < y + .5) y = Math.max(y, n.y); } }
       if (ride === "sit") p = M.steer(o, t, run ? 1 : 0); else if (ride === "donkey") p = M.hold(o, t, sp > .3 ? sp : 0, true); else if (ride) p = sp > .3 ? M.hold(o, t, sp) : M.stand(t, o); else if (bike) { prop = "bike"; u.pedal = (u.pedal || 0) + Math.hypot(dx, dz) * 1.5; p = M.bike(o, u.pedal); }
