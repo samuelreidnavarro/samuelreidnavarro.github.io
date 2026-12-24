@@ -1,7 +1,7 @@
 /* Puts a person together from the sculpted shapes in shapes.js: which parts, whose measures, which colours, and which bone moves what.
    All measures here are centimetres in the pose of the sculptor: arms held out by TA, legs by TL, so that armpits and crotch are one clean surface. BIND in people.js is that pose. */
-import * as T from "./three.full.js?v=208";
-import { LIST, DATA } from "./shapes.js?v=208";
+import * as T from "./three.full.js?v=209";
+import { LIST, DATA } from "./shapes.js?v=209";
 const { sin, cos, abs, max, min, hypot, atan2, exp, floor } = Math, PI2 = Math.PI * 2, clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, lerp = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); }, bell = (d, s) => exp(-d * d / (s * s));
 export const TA = 40 * Math.PI / 180, TL = 8 * Math.PI / 180, SH = [19.8, 145.5, -.8], HI = [9.4, 93.5, 0], ELBOW = 29, WRIST = 56.2, KNEE = 42.8, ANKLE = 84.2, JOINTS = [8.3, 12.4], HAND = [1.09, .92, .98], NARROW = [1, 3.8, 4];
 export const EYE = [3.75, 172.7, 6.0], JAW = [0, 168.6, -.6];
@@ -29,7 +29,7 @@ const one = i => [[i, 1]], headW = () => [[2, 1]];
 /* the squashed lower half of the face of women and children, undone, so that all faces are painted by the same numbers */
 const SQ = { m: 0, o: 0, f: .1, g: .08, k: .24 };
 
-const CUTS = { vest: (x, y, z) => { const X = abs(x), a = atan2(X, z + .5), op = .1 + .62 * Math.pow(clamp((y - 121) / 32), 1.15) + .3 * ss(108, 102.5, y), [s, u] = onArm(X, y); return y > 106 && y < 143 && a > op + .3 && hypot(u + .5, z + .8) > 11.5 - 2 * ss(10, 0, s) && !(s > 2 && u > -8.6); } };
+const CUTS = { vest: (x, y, z) => { const X = abs(x), a = atan2(X, z + .5), op = .1 + .62 * Math.pow(clamp((y - 121) / 32), 1.15) + .3 * ss(108, 102.5, y), [s, u] = onArm(X, y); return y > 106 && y < 143 && a > op + .3 && (y < 141 && s > 5 && armOf(X, y) < .86 || hypot(u + .5, z + .8) > 11.5 - 2 * ss(10, 0, s) - 2.6 * ss(5, 12, s) && !(s > 2 && u > -8.6 + 1.6 * ss(5, 12, s))); } };
 
 /* ---- building ---- in small steps, so that nobody notices when a person near you gets the fine body: call next() until done, value is [geometry, materials used] */
 export const build = (...a) => { const g = steps(...a); let r; while (!(r = g.next()).done); return r.value; };
@@ -86,15 +86,15 @@ export function* steps(L, low, seed, C) {
   if (L.cloth && L.hat !== "scarf") add("cloth", 0, C.cloth, () => [[1, .8], [2, .2]], warp);
   const outer = low ? (x, y, z) => { const q = warp(x, y, z), r = hypot(x, z) || 1; q[0] += x / r * .8; q[2] += z / r * .8; return q; } : warp;
   if (L.vest) add("vest", 0, C.vest, upper, outer, wool);
-  if (L.wool) add("fleece", 8, C.wool, upper, outer, wool);
-  if (L.skirt) add("skirt", 0, dusty(C.skirt, 60, .25), hangs, warp, wool);
-  else if (L.shorts) add("shorts", 0, leg, legs, warpLeg, pants); else add(L.tall ? "trousersT" : "trousers", 0, dusty(leg, 55, .5), legs, warpLeg, pants);
-  if (!L.skirt && !L.bib) { add("belt", 4, leather, () => [[0, .9], [1, .1]], warp); if (!low) add("buckle", 4, k3("#c99a3c"), () => [[0, .9], [1, .1]], warp); }
+  if (L.wool) add("fleece", 8, C.wool, upper, (x, y, z) => { /* the collar lies against the neck */ const k = ss(147, 154, y) * ss(2, -5, z); return outer(x, y - 1.2 * k, z * (1 - .16 * k)); }, wool);
+  if (L.skirt) add("skirt", 0, dusty(C.skirt, 60, .25), hangs, (x, y, z) => { /* the waistband goes up under the shirt */ const k = ss(97.5, 101, y), q = warp(x, y, z); q[0] *= 1 - .1 * k; q[1] += 2.4 * k; q[2] *= 1 - .17 * k; return q; }, wool);
+  else if (L.shorts) add("shorts", 0, leg, legs, warpLeg, pants); else add(L.tall ? "trousersT" : "trousers", 0, dusty(leg, 55, .5), legs, low ? (x, y, z) => { const k = 1 - .07 * ss(101.5, 104, y); return warpLeg(x * k, y, z * k); } : warpLeg, pants);
+  if (!L.skirt && !L.bib) { add("belt", 4, leather, () => [[0, .9], [1, .1]], warp); if (!low && !L.apron) add("buckle", 4, k3("#c99a3c"), () => [[0, .9], [1, .1]], warp); }
   if (L.bib) add("bib", 0, C.bib, upper, outer, wool); if (L.apron) add("apron", 0, C.apron, (x, y, z) => y < 106 ? hangs(x, y) : upper(x, y, z), (x, y, z) => { const q = outer(x, y, z); q[2] += (low ? 3.4 : 2.4) * ss(106, 84, y) * ss(0, 6, z); if (y < 100) q[0] *= 1 + .05 * ss(100, 80, y); return q; }, wool);
   const bootC = C.boot, dirt = (x, y, z, ao, o) => { o.copy(y < 2.7 ? C.sole : bootC).lerp(dust, .42 * ss(9, 0, y)); };
   for (const sg of [1, -1]) {
     const u = sg < 0 ? 4 : 6, e = sg < 0 ? 7 : 10, toe = sg < 0 ? 14 : 15, fist = sg < 0 ? 18 : 19, wrist = sg < 0 ? 21 : 22, tips = sg < 0 ? 23 : 24;
-    add("hand", 1, (x, y, z, ao, o) => { o.copy(skin); const k = ss(82, 76, y); o.r *= 1 + .05 * k; o.g *= 1 - .1 * k; o.b *= 1 - .12 * k; }, (x, y, z) => { const a = ss(97, 88.5, y), thumb = abs(x) < 19 && z > 3.6 && y > 77.5 + (z > 4.4 ? 0 : 4), f = thumb ? 0 : ss(82.4, 79.6, y), t = thumb ? 0 : ss(78.3, 75.7, y); return [[u, 1 - a], [wrist, a * (1 - f)], [fist, f * (1 - t)], [tips, f * t]]; }, turn, { side: sg, flip: 1, cut: (x, y) => y > (L.roll ? 122 : 97) });
+    add("hand", 1, (x, y, z, ao, o) => { o.copy(skin); const k = ss(82, 76, y); o.r *= 1 + .05 * k; o.g *= 1 - .1 * k; o.b *= 1 - .12 * k; }, (x, y, z) => { const a = ss(97, 88.5, y), thumb = abs(x) < 19 && z > 3.6 && y > 77.5 + (z > 4.4 ? 0 : 4), f = thumb ? 0 : ss(82.4, 79.6, y), t = thumb ? 0 : ss(78.3, 75.7, y); return [[u, 1 - a], [wrist, a * (1 - f)], [fist, f * (1 - t)], [tips, f * t]]; }, turn, { side: sg, flip: 1, cut: (x, y) => y > (L.roll ? 122 : low ? 92 : 93) });
     const foot = (x, y, z) => { const s = ss(9, 17, y), t = ss(9.5, 13.5, z) * ss(12, 9, y); return [[e + 1, s], [e + 2, (1 - s) * (1 - t)], [toe, (1 - s) * t]]; }; add(L.tall ? "bootT" : "boot", 4, dirt, foot, stand, { side: sg, flip: 1 });
     const shinW = (x, y) => { const f = ss(58, 43, y); return [[e, 1 - f], [e + 1, f]]; }; if (L.shorts || L.skirt) add("shin", L.skirt ? 0 : 1, L.skirt ? k3("#4a4044") : skin, shinW, stand, { side: sg, flip: 1 }); if (L.shorts) add("sock", 0, cream, shinW, stand, { side: sg, flip: 1 });
   }
@@ -108,7 +108,7 @@ export function* steps(L, low, seed, C) {
     if (stubble && y < 168.6) { const s = stubble * ss(168.6, 167, y + ss(2.6, 5.5, X) * -2.2) * ss(158.5, 161, y) * ss(-2, 3, z) * (1 - bell(X, 2.6) * bell(y - 166.4, 1.1)); o.lerp(tmp.copy(hair).lerp(skin, .35), s); }
     const my = 166.2 + .075 * X * X, l = X < 2.45 && z > 6.6 ? ss(.12, -.12, abs(y - my + .12) - (y > my ? .78 - .12 * X * X * .9 + .12 * bell(X - .75, .5) : 1.02 - .16 * X * X)) : 0; if (l > 0) o.lerp(lipC, l * (fem ? .62 : .42)); if (X < 2.7 && z > 4.5 && y < my + .1 && y > my - .6) o.lerp(tmp.setRGB(.2, .035, .03), .85 * ss(.25, .75, ny)); if (X < 2.6 && z > 4.5 && abs(y - my) < .5) { const d = ss(.35, .75, 8.95 - .17 * X * X - z); if (d > 0) { o.r = lerp(o.r, .09, d); o.g = lerp(o.g, .018, d); o.b = lerp(o.b, .016, d); } }
     if (L.hat !== "bald" && y > 180) o.lerp(hair, .8 * ss(180, 182, y)); },
-    (x, Y, z) => { const y = own(Y), X = abs(x), nk = ss(161, 153, Y) * (z > 5 && Y > 158 ? 0 : 1); if (nk > 0) { const k = ss(161, 153, Y); return [[2, 1 - k], [1, k]]; } const my = 166.2 + .075 * X * X, d = X < 2.55 ? (y < my ? Math.sqrt(ss(3.3, .4, X)) : 0) : .45 * ss(-.5, .5, (my - y) / (.4 + (X - 2.55) * 1.6)), j = low ? 0 : d * ss(-2.5, 3.5, z), c = corner(X, y, z); return [[2, (1 - j) * (1 - c)], [16, j * (1 - c)], [x < 0 ? 27 : 28, c]]; }, warpHead, { cut: (x, y) => y < (low ? 155.5 : 152.5) && abs(x) > 2.6 });
+    (x, Y, z) => { const y = own(Y), X = abs(x), nk = ss(161, 153, Y) * (z > 5 && Y > 158 ? 0 : 1); if (nk > 0) { const k = ss(161, 153, Y); return [[2, 1 - k], [1, k]]; } const my = 166.2 + .075 * X * X, d = X < 2.55 ? (y < my ? Math.sqrt(ss(3.3, .4, X)) : 0) : .45 * ss(-.5, .5, (my - y) / (.4 + (X - 2.55) * 1.6)), j = low ? 0 : d * ss(-2.5, 3.5, z), c = corner(X, y, z); return [[2, (1 - j) * (1 - c)], [16, j * (1 - c)], [x < 0 ? 27 : 28, c]]; }, warpHead, { cut: (x, y, z) => y < (low ? 155.5 : 152.5) && abs(x) > 2.6 || /^(scarf|long)$/.test(L.hat) && (abs(x) > 7.3 && z < 2.4 && y > 163 && y < 180 || y > 176 && z < -1) });
   const chinW = low ? headW : (x, y, z) => { const j = ss(168, 165.4, y) * ss(-2.5, 3.5, z); return [[2, 1 - j], [16, j]]; }, lockC = (x, y, z, ao, o) => { o.copy(hair).multiplyScalar(.82 + .32 * ss(.35, .95, ao) + .1 * ss(172, 185, y)); }, browC = old ? hair : mulc(hair, .72);
   for (const sg of [1, -1]) { add("brow_" + type, 3, browC, () => [[sg < 0 ? 25 : 26, 1]], warpBrow, { side: sg, flip: 1, uv: (x, y) => [x * .002, y * .002], round: [9] }); if (!low) add("lash_" + type, 3, k3("#1d120d"), headW, warpHead, { side: sg, flip: 1 }); }
   if (L.beard) add("beard", 3, lockC, chinW, warpHead); if (L.tache || L.beard) add("tache", 3, lockC, tacheW, warpHead, { cut: x => abs(x) > 4.4 });

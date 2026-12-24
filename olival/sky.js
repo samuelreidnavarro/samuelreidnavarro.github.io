@@ -1,6 +1,6 @@
 /* Olival: the camera drone. Late in the game you see the farm from above and can stay there: you stand still, the picture flies.
    One finger moves over the land, two fingers come closer and turn, a tap shows what is there. The camera is the free one in world.js (W.look and W.to), used when W.eye is empty. */
-import { by } from "./input.js?v=208";
+import { by } from "./input.js?v=209";
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), LOW = 16, HIGH = 170;
 export function sky(c) {
   const { S, W, $, walk, tap, say, play, blocked } = c, btn = $("sb"), box = $("fly"), pts = new Map(), keys = {}; let on = false, m = 0, t0 = 0, last = null;
