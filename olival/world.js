@@ -1,21 +1,23 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.full.js?v=189";
-import * as D from "./models.js?v=189";
-import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=189";
-import * as M from "./people.js?v=189";
-import { donkey, trot, hold as holdRope } from "./donkey.js?v=189";
-import { Birds, Yard } from "./animals.js?v=189"; import { Room, ROOMS } from "./rooms.js?v=189";
-import { lagarLight } from "./lagar.js?v=189";
-import { BigTree, N, U } from "./bigtree.js?v=189";
-import { LAMPS, HEADS, horizon } from "./real.js?v=189"; /* the light of the street lamps and the haze */
-import * as Q from "./props.js?v=189";
-import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=189";
-import { prepare, SKYV, SKYF, SKY, WIND, TX, LEAF, RINGS, inParts, leafDepth, lightsThrough } from "./real.js?v=189"; import { Grove, seedOf } from "./grove.js?v=189"; import { expo, U as HU, rockMat } from "./harvest/mats.js?h=45"; import { Crew } from "./harvest/crew.js?h=45"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=45"; import { stone as pebble, blade } from "./harvest/land.js?h=45"; import { rng } from "./harvest/util.js?h=45";
+import * as T from "./three.full.js?v=190";
+import * as D from "./models.js?v=190";
+import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=190";
+import * as M from "./people.js?v=190";
+import { donkey, trot, hold as holdRope } from "./donkey.js?v=190";
+import { Birds, Yard } from "./animals.js?v=190"; import { Room, ROOMS } from "./rooms.js?v=190";
+import { lagarLight } from "./lagar.js?v=190";
+import { BigTree, N, U } from "./bigtree.js?v=190";
+import { LAMPS, HEADS, horizon } from "./real.js?v=190"; /* the light of the street lamps and the haze */
+import * as Q from "./props.js?v=190";
+import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=190";
+import { prepare, SKYV, SKYF, SKY, WIND, TX, LEAF, RINGS, inParts, leafDepth, lightsThrough } from "./real.js?v=190"; import { Grove, seedOf } from "./grove.js?v=190"; import { expo, U as HU, rockMat } from "./harvest/mats.js?h=45"; import { Crew } from "./harvest/crew.js?h=45"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=45"; import { stone as pebble, blade } from "./harvest/land.js?h=45"; import { rng } from "./harvest/util.js?h=45";
 const groundAt = height, PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = 600; /* olives drawn on a full tree: far away, and within the render distance */
 /* There are no settings for the picture (Samuel, 2026-12-23): it has every pixel of the screen and should run at 60 a second. Sun shadows everywhere */
 const SIGHT = 12, FINGERS = typeof matchMedia !== "undefined" && matchMedia("(pointer: coarse)").matches;
 
+/* a small glass of red wine, as they come in every tavern */
+let TUM = null; const tumbler = () => { TUM = TUM || [new T.LatheGeometry([[0, -.055], [.03, -.055], [.039, .055], [.036, .055], [.028, -.045], [0, -.045]].map(p => new T.Vector2(...p)), 14), new T.MeshStandardMaterial({ color: "#e4eeea", roughness: .06, transparent: true, opacity: .34, side: T.DoubleSide, depthWrite: false }), new T.CylinderGeometry(.034, .028, .062, 14), new T.MeshStandardMaterial({ color: "#6d1424", roughness: .12 })]; const g = new T.Group(), w = new T.Mesh(TUM[2], TUM[3]); w.position.y = -.013; g.add(w, new T.Mesh(TUM[0], TUM[1])); return g; };
 export class World {
   constructor(canvas, sim) {
     this.cv = canvas; this.sim = sim; this.small = Math.min(innerWidth, innerHeight) < 600;
@@ -417,7 +419,7 @@ export class World {
       [[154 + MOVE.bridge[0], 15.8 + MOVE.bridge[1]], [["← VALE", 2.38, .1], ["PORTO →", 1.95, 0]]]
     ]) { this.put(D.signpost(b), ...p); this.solid.push([p[0], p[1], 0, .25, .25, 2.7]); }
     const km = new D.Pile(); for (let s = 35; s < STOP.city - 10; s += 46) { const q = road(s), x = q.x - q.dz * (2.6 + wide(s)), z = q.z + q.dx * (2.6 + wide(s)); if (Math.abs(x - BRIDGE[0]) < 15) continue; km.at(x, height(x, z), z, Math.atan2(q.dx, q.dz)).box(.28, .66, .18, "#f0e8d6", 0, .33, 0).box(.3, .16, .2, "#b2452f", 0, .6, 0); } km.at(0, 0, 0); this.scene.add(D.mesh(km, .018));
-    const tb = new D.Pile(); for (const q of [V(58, -7.2), V(62, -6.8), V(66, -7.8)]) { const y = height(...q); tb.at(q[0], y, q[1]).cyl(.75, .75, .08, 10, "#c9382b", 0, .95, 0).cyl(.07, .07, .95, 6, "#4a4a4a", 0, .47, 0).cyl(.09, .09, .3, 6, "#55702f", .1, 1.14, .1).cyl(.06, .05, .14, 6, "#f3ebdc", -.25, 1.06, -.1); this.solid.push([q[0], q[1], 0, .78, .78, 1.2]); } tb.at(0, 0, 0); this.scene.add(D.mesh(tb, .03));
+    const spin = (l, n = 20) => new T.LatheGeometry(l.map(p => new T.Vector2(...p)), n).toNonIndexed(), TOPT = spin([[0, .945], [.72, .945], [.75, .952], [.758, .966], [.75, .98], [.72, .985], [0, .985]], 32), FOOT = spin([[.34, 0], [.34, .02], [.27, .045], [.09, .075], [.045, .13], [.036, .4], [.036, .8], [.06, .9], [.2, .945]], 18), WINE = spin([[0, 0], [.038, 0], [.041, .01], [.041, .19], [.034, .222], [.017, .25], [.0155, .3], [0, .3]], 14), CUP = spin([[0, 0], [.028, 0], [.036, .092], [.033, .092], [.026, .008], [0, .008]], 12), BOWL = spin([[0, 0], [.05, 0], [.1, .045], [.095, .047], [.048, .008], [0, .008]], 16); const tb = new D.Pile(); for (const q of [V(58, -7.2), V(62, -6.8), V(66, -7.8)]) { const y = height(...q); tb.at(q[0], y, q[1]).add(TOPT, "#a8322a", 0, 0, 0).add(FOOT, "#3b3a3a", 0, 0, 0).add(WINE, "#33451f", .1, .985, .1).cyl(.017, .017, .02, 8, "#c9b48a", .1, 1.292, .1).add(CUP, "#c9d3cf", -.25, .985, -.12).cyl(.031, .026, .05, 10, "#6d1424", -.25, 1.012, -.12).add(CUP, "#c9d3cf", .3, .985, -.24).add(BOWL, "#d9cdb4", -.12, .985, .3).cyl(.07, .05, .02, 10, "#4c5226", -.12, 1.02, .3); this.solid.push([q[0], q[1], 0, .78, .78, 1.2]); } tb.at(0, 0, 0); this.scene.add(D.mesh(tb, .03));
     this.cars = [0, 1, 2, 3, 4, 5, 6, 7].map(i => { const c = D.car(i); this.scene.add(c); c.userData.s = STOP.mill + 8 + i * 32; c.userData.d = i % 2 ? 1 : -1; c.userData.v = 5.4 + i * .7; return c; }); for (const q of [[128 + MOVE.super[0], 7.5 + MOVE.super[1], 0], [147 + MOVE.super[0], 7.5 + MOVE.super[1], 3]]) { this.put(D.car(q[2]), q[0], q[1], 1.57); this.solid.push([q[0], q[1], 1.57, .65, 1.25, 1.5]); }
   }
   /* the west end of the village: tool shop, a few houses, and the paddock where the garage man's cousin keeps his donkeys */
@@ -616,17 +618,22 @@ export class World {
       const free = (x, z) => !this.solid.some(b => { if (b[7] === "camera") return false; const dx = x - b[0], dz = z - b[1]; if (Math.abs(dx) > 14 || Math.abs(dz) > 14) return false; const q = Math.cos(b[2]), s = Math.sin(b[2]); return Math.abs(dx * q - dz * s) < b[3] + .5 && Math.abs(dx * s + dz * q) < b[4] + .5; }) && !Object.values(this.rooms).some(r => r.holds(x, z, .5));
       this.rounds = this.locals.map((l, i) => { const { cx, cz, rx, rz } = l; for (let k = 0; k < 900; k++) { const far = Math.min(9, k * .012), X = cx + (h2(k, i * 3) * 2 - 1) * far, Z = cz + (h2(k, i * 3 + 1) * 2 - 1) * far, m = 1 - h2(k, i * 3 + 2) * Math.min(.62, k * .003), A = k ? rx * m : rx, B = k ? rz * (.55 + .45 * m) : rz; let ok = 1; for (let q = 0; q < 64 && ok; q++) if (!free(X + Math.cos(q * .09817) * A, Z + Math.sin(q * .09817) * B)) ok = 0; if (ok) { Object.assign(l, { cx: X, cz: Z, rx: A, rz: B, sp: l.sp * Math.min(2, rx / A) }); return 1; } } l.off = 1; return 0; });
     }
-    if (this.locals) for (const l of this.locals) { if (l.off) continue; l.o.userData.seen = this.frame;
+    /* whoever meets somebody on the square stops for a chat, then they pass each other on the right; and everybody looks at João when he comes by */
+    if (this.locals) { const L = this.locals, me = this.mate; for (const l of L) { if (l.off) continue; const o = l.o, u = o.userData; u.seen = this.frame;
       const show = h > 8 && h < 20.5 && Math.hypot(l.cx - this.cam.position.x, l.cz - this.cam.position.z) < 120;
-      l.o.visible = show; if (!show) continue;
-      const pause = Math.sin(t * .22 + l.ph * 2) > .72;
-      if (!pause) l.at = (l.at || l.ph) + dt * l.sp;
-      const a = l.at || l.ph, x = l.cx + Math.cos(a) * l.rx, z = l.cz + Math.sin(a) * l.rz;
-      const vx = -Math.sin(a) * l.rx * l.sp, vz = Math.cos(a) * l.rz * l.sp, spd = pause ? 0 : Math.hypot(vx, vz);
-      l.o.position.set(x, height(x, z), z);
-      if (spd > .2) { l.o.rotation.y = Math.atan2(vx, vz); l.o.userData.step += M.paces(Math.min(2.6, spd)) * dt; }
-      M.pose(l.o, spd > .2 ? M.walk(l.o, Math.min(2.6, spd)) : M.stand(t, l.o), Math.min(1, dt * 8));
-    }
+      o.visible = show; if (!show) { l.chat = null; continue; }
+      let other = null, od = 1e9; for (const q of L) if (q !== l && !q.off && q.x !== undefined && l.x !== undefined) { const d = Math.hypot(q.x - l.x, q.z - l.z); if (d < od) { od = d; other = q; } }
+      if (l.chat && (t > l.chat.end || !l.chat.w.chat)) { l.cool = l.chat.w.cool = t + 40; l.chat.w.chat = null; l.chat = null; }
+      if (!l.chat && other && !other.chat && od < 1.9 && od > .9 && t > (l.cool || 0) && t > (other.cool || 0)) { const end = t + 7 + h2(Math.floor(t), 77) * 8; l.chat = { w: other, end, first: 1 }; other.chat = { w: l, end }; }
+      const shy = me && !me.ride ? Math.hypot(me.x - o.position.x, me.z - o.position.z) : 99, stop = l.chat || shy < 1.3 || Math.sin(t * .22 + l.ph * 2) > .72; l.go = (l.go === undefined ? 1 : l.go) + ((stop ? 0 : 1) - (l.go === undefined ? 1 : l.go)) * Math.min(1, dt * 5);
+      l.at = (l.at || l.ph) + dt * l.sp * l.go; const a = l.at, vx = -Math.sin(a) * l.rx * l.sp, vz = Math.cos(a) * l.rz * l.sp, v = Math.hypot(vx, vz) || 1, spd = v * l.go;
+      if (!l.chat) l.side = (l.side || 0) + ((od < 2.4 ? .62 : 0) - (l.side || 0)) * Math.min(1, dt * 2.5); const sd = l.side || 0;
+      l.x = l.cx + Math.cos(a) * l.rx - vz / v * sd; l.z = l.cz + Math.sin(a) * l.rz + vx / v * sd; o.position.set(l.x, height(l.x, l.z), l.z);
+      const face = l.chat ? Math.atan2(l.chat.w.x - l.x, l.chat.w.z - l.z) : Math.atan2(vx, vz), da = Math.atan2(Math.sin(face - o.rotation.y), Math.cos(face - o.rotation.y)); if (l.chat || spd > .2) o.rotation.y += da * Math.min(1, dt * 6); if (spd > .2) u.step += M.paces(Math.min(2.6, spd)) * dt;
+      const says = l.chat && (Math.sin(t * .9 + (l.chat.first ? 0 : 3.14)) > 0) && l.go < .3; u.say = says ? 1 : 0; const p = spd > .2 ? M.walk(o, Math.min(2.6, spd)) : l.chat ? says ? M.talk(o, t, true) : M.stand(t, o) : M.stand(t, o);
+      if (shy < 5 && !l.chat) { const q = Math.atan2(me.x - l.x, me.z - l.z) - o.rotation.y, w = Math.atan2(Math.sin(q), Math.cos(q)); if (Math.abs(w) < 1.9) p[9] += clamp(w, -.9, .9) * ramp(5, 3, shy); }
+      M.pose(o, p, Math.min(1, dt * 8));
+    } }
   }
   /* ---- things that come and go ---- */
   pool(make, n) { return Array.from({ length: n }, () => { const o = make(); o.visible = false; this.scene.add(o); return o; }); }
@@ -662,7 +669,7 @@ export class World {
   /* somebody who has time: at a table with a glass, looking at a phone, at a computer. q comes from spot() or leisure() in sim.js */
   idle(o, c, q, E) {
     const t = this.t, tk = this.sim.talking === c.id, da = (tk && c.look !== undefined ? c.look : q[2]) - o.rotation.y; o.visible = true; o.position.set(q[0], height(q[0], q[1]) + (q[4] || 0), q[1]); o.rotation.y += Math.atan2(Math.sin(da), Math.cos(da)) * E; const how = tk && q[3] !== "glass" ? "talk" : q[3]; let p;
-    if (how === "glass") { const g = this.prop(o, "glass", () => D.mesh(new D.Pile().cyl(.045, .035, .13, 7, "#7a2f3c", 0, 0, 0), .01, false)); g.position.copy(o.userData.hands[1]); g.position.z += .05; g.position.y += .03; p = M.drink(o, t); }
+    if (how === "glass") { const g = this.prop(o, "glass", tumbler); g.position.copy(o.userData.hands[1]); g.position.z += .05; g.position.y += .03; p = M.drink(o, t); }
     else if (how === "cell") { const g = this.prop(o, "cell", D.cell), h = o.userData.hands[1]; g.position.set(h.x, h.y + .05, h.z + .03); g.rotation.set(-.75, 0, 0); p = M.ring(o, t, false); }
     else { this.prop(o, ""); p = how === "talk" ? M.talk(o, t) : how === "type" ? M.toil(o, t * 1.4) : M.stand(t, o); } M.pose(o, p, E);
   }
