@@ -1,16 +1,16 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.full.js?v=183";
-import * as D from "./models.js?v=183";
-import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=183";
-import * as M from "./people.js?v=183";
-import { donkey, trot, hold as holdRope } from "./donkey.js?v=183";
-import { Room, ROOMS } from "./rooms.js?v=183";
-import { lagarLight } from "./lagar.js?v=183";
-import { BigTree, N, U } from "./bigtree.js?v=183";
-import { LAMPS, HEADS, horizon } from "./real.js?v=183"; /* the light of the street lamps and the haze */
-import * as Q from "./props.js?v=183";
-import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=183";
-import { prepare, SKYV, SKYF, SKY, WIND, TX, LEAF, RINGS, inParts, leafDepth, lightsThrough } from "./real.js?v=183"; import { Grove, seedOf } from "./grove.js?v=183"; import { expo, U as HU, rockMat } from "./harvest/mats.js?h=43"; import { Crew } from "./harvest/crew.js?h=43"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=43"; import { stone as pebble, blade } from "./harvest/land.js?h=43"; import { rng } from "./harvest/util.js?h=43";
+import * as T from "./three.full.js?v=184";
+import * as D from "./models.js?v=184";
+import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=184";
+import * as M from "./people.js?v=184";
+import { donkey, trot, hold as holdRope } from "./donkey.js?v=184";
+import { Birds, Yard } from "./animals.js?v=184"; import { Room, ROOMS } from "./rooms.js?v=184";
+import { lagarLight } from "./lagar.js?v=184";
+import { BigTree, N, U } from "./bigtree.js?v=184";
+import { LAMPS, HEADS, horizon } from "./real.js?v=184"; /* the light of the street lamps and the haze */
+import * as Q from "./props.js?v=184";
+import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=184";
+import { prepare, SKYV, SKYF, SKY, WIND, TX, LEAF, RINGS, inParts, leafDepth, lightsThrough } from "./real.js?v=184"; import { Grove, seedOf } from "./grove.js?v=184"; import { expo, U as HU, rockMat } from "./harvest/mats.js?h=43"; import { Crew } from "./harvest/crew.js?h=43"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=43"; import { stone as pebble, blade } from "./harvest/land.js?h=43"; import { rng } from "./harvest/util.js?h=43";
 const groundAt = height, PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = 600; /* olives drawn on a full tree: far away, and within the render distance */
 /* There are no settings for the picture (Samuel, 2026-12-23): it has every pixel of the screen and should run at 60 a second. Sun shadows everywhere */
@@ -569,16 +569,7 @@ export class World {
 
   /* ---- living Douro wildlife: soaring swallows in the valley sky & butterflies over wildflowers ---- */
   wildlife() {
-    this.birds = []; const bg = new D.Pile().box(.14, .1, .52, "#243044", 0, 0, 0).box(.12, .06, .34, "#f3eee2", 0, -.05, .04).tri([[0, .02, -.22], [-.14, .02, -.48], [.14, .02, -.48]], "#243044").geo();
-    const wgL = new D.Pile().tri([[0, 0, .12], [-.62, .05, -.08], [0, 0, -.14]], "#243044").geo();
-    const wgR = new D.Pile().tri([[0, 0, .12], [0, 0, -.14], [.62, .05, -.08]], "#243044").geo();
-    for (let i = 0; i < (this.small ? 10 : 18); i++) {
-      const g = new T.Group(), wl = new T.Mesh(wgL, D.toon2), wr = new T.Mesh(wgR, D.toon2);
-      g.add(new T.Mesh(bg, D.toon2), wl, wr);
-      const cx = lerp(-120, 150, h2(i, 511)), cz = lerp(-125, 45, h2(i, 512));
-      this.scene.add(g);
-      this.birds.push({ g, wl, wr, cx, cz, rx: 18 + h2(i, 513) * 32, rz: 14 + h2(i, 514) * 26, y: height(cx, cz) + 18 + h2(i, 515) * 22, sp: .14 + h2(i, 516) * .12, ph: h2(i, 517) * 6.28, dir: i % 2 ? 1 : -1 });
-    }
+    this.birds = []; for (let i = 0; i < (this.small ? 10 : 18); i++) { const cx = lerp(-120, 150, h2(i, 511)), cz = lerp(-125, 45, h2(i, 512)), low = i % 5 === 0; this.birds.push({ cx, cz, rx: 18 + h2(i, 513) * 32, rz: 14 + h2(i, 514) * 26, y: height(cx, cz) + (low ? 9 : 16) + h2(i, 515) * 18, sp: .14 + h2(i, 516) * .12, ph: h2(i, 517) * 6.28, dir: i % 2 ? 1 : -1 }); } this.wings = new Birds(this.scene, this.birds.length);
     this.flies = []; const fc = ["#f7da48", "#f6f2e2", "#ef8e38", "#e8b44c"];
     const flL = new T.PlaneGeometry(.11, .09); flL.translate(-.055, 0, 0);
     const flR = new T.PlaneGeometry(.11, .09); flR.translate(.055, 0, 0);
@@ -590,6 +581,7 @@ export class World {
       this.scene.add(g);
       this.flies.push({ g, wl, wr, cx, cz, r: 2.2 + h2(i, 533) * 3.8, sp: .55 + h2(i, 534) * .55, ph: h2(i, 535) * 6.28 });
     }
+    { const [hx, hz] = PLACE.house, [sx, sz] = PLACE.stable; this.pets = new Yard(this.scene, { door: [hx + 3.4, hz + 6.2, .5], run: [sx - 6, sz + 8], sun: [hx + 4.3, hz + 4.8, .5], small: this.small }, height, (x, z) => this.clear ? this.clear(x, z) : [x, z]); }
     /* friendly village locals strolling gently around the hilltop square & fountain by day */
     this.locals = [];
     const V = (x, z) => [x + VIL[0], z + VIL[1]];
@@ -606,16 +598,11 @@ export class World {
   }
   lifeTick(dt) {
     const day = this.wm.uniforms.day.value > .45, t = this.t, h = this.sim.hour;
-    if (this.birds) for (const b of this.birds) {
-      b.g.visible = day; if (!day) continue;
-      const a = t * b.sp * b.dir + b.ph, na = a + .05 * b.dir;
-      const x = b.cx + Math.cos(a) * b.rx, z = b.cz + Math.sin(a) * b.rz;
-      const nx = b.cx + Math.cos(na) * b.rx, nz = b.cz + Math.sin(na) * b.rz;
-      b.g.position.set(x, b.y + Math.sin(t * .7 + b.ph) * 2.4, z);
-      b.g.rotation.set(0, Math.atan2(nx - x, nz - z), -b.dir * .28);
-      const fl = Math.sin(t * 7.5 + b.ph * 3) > -.2 ? Math.sin(t * 10 + b.ph) * .55 : .08;
-      b.wl.rotation.z = fl; b.wr.rotation.z = -fl;
-    }
+    this.wings.show(day); if (day) { this.birds.forEach((b, i) => {
+      const a = t * b.sp * b.dir + b.ph, na = a + .05 * b.dir, x = b.cx + Math.cos(a) * b.rx, z = b.cz + Math.sin(a) * b.rz, nx = b.cx + Math.cos(na) * b.rx, nz = b.cz + Math.sin(na) * b.rz;
+      /* some quick strokes, then a glide with the wings a little raised */ const g = Math.sin(t * .9 + b.ph * 3), k = ramp(-.1, .25, g); this.wings.set(i, x, b.y + Math.sin(t * .7 + b.ph) * 2.4, z, Math.atan2(nx - x, nz - z), -b.dir * (.28 + .2 * (1 - k)), .12 + k * Math.sin(t * 15 + b.ph) * .62);
+    }); this.wings.done(); }
+    if (this.pets && this.mate) { const m = this.mate; this.pets.tick(Math.min(dt, .1), t, m, this.cam.position, !this.shot || !!this.shot.talk, h < 6.5 || h > 21); }
     if (this.flies) for (const f of this.flies) {
       f.g.visible = day && this.sim.season !== 1 && Math.hypot(f.cx - this.cam.position.x, f.cz - this.cam.position.z) < 55;
       if (!f.g.visible) continue;

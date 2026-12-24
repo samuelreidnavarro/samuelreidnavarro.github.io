@@ -1,27 +1,27 @@
 /* Olival: the clock, the fingers and the panels. The farm is in sim.js, the picture in world.js. */
-import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, SHAKERS, STAMINA, BOT, SHOP } from "./sim.js?v=183";
-import { World } from "./world.js?v=183"; import { seedOf } from "./grove.js?v=183";
-import { TER, PLACE, STOP, VIL, level, slot, height, riverAt, inCity, inWest, along, onRoad, LANE, LAND, newLand } from "./map.js?v=183";
-import { U } from "./bigtree.js?v=183";
-import * as M from "./people.js?v=183";
-import { donkey } from "./donkey.js?v=183";
-import * as D from "./models.js?v=183";
-import * as T from "./three.full.js?v=183";
-import { walker, moodWord } from "./walk.js?v=183";
-import { chart, NAMES } from "./chart.js?v=183";
-import { music } from "./music.js?v=183";
-import { by, both, kb, legend } from "./input.js?v=183";
-import { pad } from "./pad.js?v=183";
-import { phone } from "./phone.js?v=183";
-import { report } from "./report.js?v=183";
-import { flow, advice, STAGES, total } from "./advice.js?v=183";
-import { sky } from "./sky.js?v=183";
-import { selling } from "./games.js?v=183";
-import { pressing } from "./lagar.js?v=183";
+import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, SHAKERS, STAMINA, BOT, SHOP } from "./sim.js?v=184";
+import { World } from "./world.js?v=184"; import { seedOf } from "./grove.js?v=184";
+import { TER, PLACE, STOP, VIL, level, slot, height, riverAt, inCity, inWest, along, onRoad, LANE, LAND, newLand } from "./map.js?v=184";
+import { U } from "./bigtree.js?v=184";
+import * as M from "./people.js?v=184";
+import { donkey } from "./donkey.js?v=184";
+import * as D from "./models.js?v=184";
+import * as T from "./three.full.js?v=184";
+import { walker, moodWord } from "./walk.js?v=184";
+import { chart, NAMES } from "./chart.js?v=184";
+import { music } from "./music.js?v=184";
+import { by, both, kb, legend } from "./input.js?v=184";
+import { pad } from "./pad.js?v=184";
+import { phone } from "./phone.js?v=184";
+import { report } from "./report.js?v=184";
+import { flow, advice, STAGES, total } from "./advice.js?v=184";
+import { sky } from "./sky.js?v=184";
+import { selling } from "./games.js?v=184";
+import { pressing } from "./lagar.js?v=184";
 
-import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=183";
+import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=184";
 
-import * as cloud from "./cloud.js?v=183";
+import * as cloud from "./cloud.js?v=184";
 /* two farms: the free one, and the story of João Ribeiro */ const FARM = slotNow();
 const $ = id => document.getElementById(id), KEY = holdOf(FARM), eur = (x, d) => { const a = Math.abs(x), n = d === undefined ? (a < 100 ? 2 : 0) : d; return (x < 0 ? "−" : "") + "€" + a.toLocaleString("en", { minimumFractionDigits: n, maximumFractionDigits: n }); }, kg = x => Math.round(x) + " kg", li = x => (x < 10 ? x.toFixed(1) : Math.round(x)) + " L", pc = x => Math.round(x * 100) + "%", esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
 await cloud.begin(); /* with a code the farm may come from another device */

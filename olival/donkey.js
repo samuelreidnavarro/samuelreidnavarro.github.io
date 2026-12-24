@@ -1,8 +1,8 @@
 /* Olival: the donkey. One skinned body with real joints: knees that bend forwards, hocks that bend backwards, hoofs that stay where they stand. */
-import * as T from "./three.full.js?v=183";
-import { along, limb } from "./people.js?v=183";
-import { fill, bottleRack } from "./models.js?v=183";
-import { shape } from "./figure.js?v=183";
+import * as T from "./three.full.js?v=184";
+import { along, limb } from "./people.js?v=184";
+import { fill, bottleRack } from "./models.js?v=184";
+import { shape } from "./figure.js?v=184";
 const V = (x, y, z) => new T.Vector3(x, y, z), lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, sin = Math.sin, cos = Math.cos, wrap = a => Math.atan2(sin(a), cos(a));
 
 /* Shared procedural PBR materials for the Douro donkey (no cartoon ink outline!) */
