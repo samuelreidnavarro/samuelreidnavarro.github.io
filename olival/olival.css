@@ -333,3 +333,5 @@ h3.slow em { font: 700 13px "Alegreya Sans"; background: #c8452e; color: #fff; b
 .sale .where { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; color: var(--soft); } .where button { border: 0; background: none; text-decoration: underline; font-size: 14.5px; min-height: 36px; padding: 0 6px; flex: none; }
 .who .at { display: block; font-size: 13.5px; color: var(--soft); }
 #sheet button, #sheet input { scroll-margin: 74px 0 60px; }
+/* a phone held sideways: the notebook stands on the right with its full height, and the farm stays in sight beside it */
+@media (max-width: 899px) and (max-height: 520px) { #sheet { left: auto; right: 0; top: 0; bottom: 0; width: calc(min(500px, 60vw) + env(safe-area-inset-right)); height: auto; max-height: none; padding-right: calc(14px + env(safe-area-inset-right)); padding-bottom: 20px; border-width: 0 0 0 2px; border-radius: 16px 0 0 16px; } .sheeted #news { top: 104px; bottom: auto; left: calc(14px + var(--sl)); width: min(300px, 36vw); } }
