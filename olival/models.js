@@ -1,9 +1,9 @@
 /* Olival: every model, built from simple shapes with a colour on each. What it is made of (plaster, tiles, wood, stone, leaves) comes from real.js. */
-import * as T from "./three.full.js?v=209";
-import { hull as shell, tyre, chrome } from "./cars.js?v=209";
-import { TX, ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=209";
-import { PR, PH, zincMat, pailShape, heapShape, bedShape } from "./harvest/tools.js?h=54"; import { oliveMat } from "./harvest/mats.js?h=54";
-import { h2, height, bend, TER, wallTop } from "./map.js?v=209";
+import * as T from "./three.full.js?v=210";
+import { hull as shell, tyre, chrome } from "./cars.js?v=210";
+import { TX, ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=210";
+import { PR, PH, zincMat, pailShape, heapShape, bedShape } from "./harvest/tools.js?h=55"; import { oliveMat } from "./harvest/mats.js?h=55";
+import { h2, height, bend, TER, wallTop } from "./map.js?v=210";
 
 /* ---- a surface for everything. The graphics card finds out from the place on the object, its colour and its slope what it is made of, and lays the pictures of real.js over it.
    kind 0: things (plaster, tiles, wood, metal, leaves), 1: the ground, 2: rock, 3: clothes and skin, 4: roads (asphalt of the yards), 5: bark, 6: the valley road and the farm track, 7: slabs of schist, 8: painted metal ---- */
@@ -55,13 +55,13 @@ vec3 surface(vec3 c){
   /* ground: earth, dry and green grass and rock, mixed by the colour of the land, by chance and by the slope; setts on the squares */ `
   vec3 gn=abs(normalize(cross(dX,dY)+1e-9)); /* where the ground really drops, whatever the soft normal says, the pictures lie on the side */ bool dropp=gn.y<.60; q=sP.xz; if(dropp){ bool ax=gn.x>gn.z; gQ=ax?sP.zy:sP.xy; gX=ax?dX.zy:dX.xy; gY=ax?dY.zy:dY.xy; } else { gQ=q; gX=dX.xz; gY=dY.xz; } float cob=smoothstep(.24,.17,sat)*smoothstep(.62,.70,hi)*smoothstep(.90,.96,a.y); k=1.;
   float n1=s2(q*.071+3.),n2=s2(q*.31),n3=s2(q*1.3+9.),n4=s2(q*4.7);
-  vec4 d1=tx(tDirt,.62),d2=turned(tDirt,.17),g1=tx(tTurf,.95),g2=turned(tTurf,.27); float lum=max(.02,dot(c,vec3(.3,.59,.11)));
-  /* the blotches that would show the repeat are taken out of the earth, its grain stays */ { float lo=log2(float(textureSize(tDirt,0).x))-3.5; vec3 dm=vec3(.115,.075,.047); d1.rgb*=dm/max(textureLod(tDirt,q*.62,lo).rgb,vec3(.01)); d2.rgb=mix(d2.rgb,dm*1.4,.6); }
+  vec4 d1=tx(tDirt,.62),d2=turned(tDirt,.17),g1=tx(tTurf,.95),g2=turned(tTurf,.27); float rp=0., lum=max(.02,dot(c,vec3(.3,.59,.11)));
+  /* the blotches that would show the repeat are taken out of the earth, its grain stays */ { float lo=log2(float(textureSize(tDirt,0).x))-3.5; vec3 dm=vec3(.115,.075,.047); d1.rgb*=dm/max(textureLod(tDirt,q*.62,lo).rgb,vec3(.01)); d2.rgb=mix(d2.rgb,dm*1.4,.6); /* from above you see its squares side by side: there broad strokes take over that never repeat */ rp=.28+.60*smoothstep(4.5,10.,cameraPosition.y-sP.y); if(rp>0.){ float br=s2(q*3.1+n2*3.)*.6+s2(q*9.7+7.)*.4; d1=mix(d1,vec4(dm*(.72+.62*br),.35+.4*br),rp); } }
   /* the land is painted roughly in world.js: green, straw or bare. That decides how much grows here, and its tint */
   float grow=smoothstep(-.085,.035,s.g-s.r), green=smoothstep(-.02,.075,s.g-s.r);
   vec3 dc=d1.rgb*vec3(1.72,2.05,2.35)*(.55+1.1*d2.rgb/vec3(.19,.13,.085)*.45)*(.8+.45*n2), gc=mix(g1.rgb,g2.rgb,.42); float gl=dot(gc,vec3(.33)); gc=mix(mix(gc,vec3(gl)*vec3(1.25,1.08,.72),.6)*1.12,gl*vec3(.80,1.02,.42),smoothstep(.35,.75,n1*.5+n2*.35+n3*.15)*(.25+.65*green));
   float S=.18+.62*grow+1.15*(n2*.34+n3*.38+n4*.28-.5)+.25*(n1-.5); /* along the river: bare earth and gravel, dark and shining where the water has been */ float wy=sP.y+(n3-.5)*.5+(n4-.5)*.2, wet=1.-smoothstep(.42,.95,wy); S-=.9*(1.-smoothstep(.7,1.7,wy)); float m=smoothstep(-.12,.12,S-.5+(g1.a-d1.a)*.55+(g2.a-d2.a)*.25);
-  vec3 land=mix(dc*mix(vec3(1.),c/lum*.9,.35),gc*mix(vec3(1.),c/lum,.40),m)*(.72+.34*n1+.22*n2); /* bumps only where they can be seen, and only those of what lies there */ float cl=1.-smoothstep(.022,.045,w); if(cl>0.){ vec3 nd=vec3(0.,0.,1.), nt=nd; if(m<.98) nd=bump(tDirtN,.62,1.); if(m>.02) nt=bump(tTurfN,.95,.55); rN=mix(nd,nt,m); rN.xy=(rN.xy+(turned(tDirtN,.17).xy*2.-1.)*.45)*cl; } rA=.6+.4*mix(d1.a,g1.a,m); rR=.97;
+  vec3 land=mix(dc*mix(vec3(1.),c/lum*.9,.35),gc*mix(vec3(1.),c/lum,.40),m)*(.72+.34*n1+.22*n2); /* bumps only where they can be seen, and only those of what lies there */ float cl=1.-smoothstep(.022,.045,w); if(cl>0.){ vec3 nd=vec3(0.,0.,1.), nt=nd; if(m<.98) nd=bump(tDirtN,.62,1.-rp); if(m>.02) nt=bump(tTurfN,.95,.55); rN=mix(nd,nt,m); rN.xy=(rN.xy+(turned(tDirtN,.17).xy*2.-1.)*.45)*cl; } rA=.6+.4*mix(d1.a,g1.a,m); rR=.97;
   /* from further away: the grain of scrub and grass that the small pictures have lost */
   float off=smoothstep(.02,.20,w); if(off>0.) land*=mix(1.,.55+.95*tx(tTurf,.055).a+.35*(n3-.5),off*.75);
   /* rock comes out where it is steep */
@@ -71,7 +71,7 @@ vec3 surface(vec3 c){
     float hb=s1(vb+3.1), h2_=s1(vb+5.3), wr=max(length(sx),length(sy)), ed=(f2-f1)*.45+.035*(lr*3.-.5), bf=clamp(.5-(vf.y-(vb.y-vi.y)-.5),0.,1.), str=s2(vec2(b0.x*.7,b0.y*11.))*.6+s2(vec2(b0.x*1.6,b0.y*27.))*.4;
     float joint=(1.-smoothstep(.0,.045+wr*.8,ed))*(.35+.65*smoothstep(.3,.6,n2*.5+s2(s0*.9)*.5))*(1.-smoothstep(.10,.45,wr)), ledge=smoothstep(.45,.62,s2(vec2(b0.x*.35,b0.y*1.1)+9.))*(1.-smoothstep(.3,.9,wr)); /* thin layers */ hb=mix(hb,str,.45); vec3 rc=mix(mix(vec3(.17,.155,.135),vec3(.29,.225,.145),smoothstep(.2,.9,hb*.6+.5*n2)),vec3(.23,.12,.065),smoothstep(.62,.95,h2_)*.55); rc*=(.62+.55*hb*(1.-smoothstep(.2,.8,wr))+.27*smoothstep(.2,.8,wr))*clamp(.42+lr*2.1,.42,1.3)*(.66+l2*1.0); rc=mix(rc,vec3(.36,.35,.29),smoothstep(.60,.75,s2(s0*2.3+hb*9.)*.6+lr*.9)*.45);
     rc=mix(rc,vec3(.13,.145,.05)*(.6+g1.a),ledge*smoothstep(.35,.65,n4*.5+n2*.5)*.8); rc*=1.-.58*joint; ro=smoothstep(.30,.55,ro+(lr*2.-.6)*.35+(hb-.5)*.35*step(ro,.98)); land=mix(land,rc,ro); vec3 rn=textureGrad(tRockN,s0*.62,sx*.62,sy*.62).xyz*2.-1.; rn.xy+=(vec2(hb,h2_)-.5)*.75*(1.-smoothstep(.15,.7,wr))+vec2(0.,(str-.5)*1.1)*(1.-smoothstep(.05,.3,wr)); rN=mix(rN,rn,ro); rA=mix(rA,(.55+.45*r1.a)*(1.-.6*joint),ro); rR=mix(rR,.86,ro); }
-  if(cob>.01){ vec4 t=tx(tSett,.52); vec3 cc=t.rgb*vec3(1.42,1.34,1.18)*(.80+.40*s2(q*.4)); land=mix(land,cc,cob); rN=mix(rN,bump(tSettN,.52,1.),cob); rA=mix(rA,.5+.5*smoothstep(.1,.5,t.a),cob); rR=mix(rR,.78,cob); }
+  if(cob>.01){ vec4 t=tx(tSett,.52); vec3 cc=mix(t.rgb,vec3(.30,.28,.245),.22)*vec3(1.26,1.19,1.05)*(.80+.40*s2(q*.4)); land=mix(land,cc,cob); rN=mix(rN,bump(tSettN,.52,1.),cob); rA=mix(rA,.5+.5*smoothstep(.1,.5,t.a),cob); rR=mix(rR,.78,cob); }
   if(wet>.0){ land*=mix(vec3(1.),vec3(.44,.43,.42),wet); rR=mix(rR,.36,wet); rA=mix(rA,1.,wet*.4); }
   c=land;
   /* old groves: narrow tracks along the contours, bare earth with a darker bank above it */

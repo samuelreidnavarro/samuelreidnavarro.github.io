@@ -1,7 +1,7 @@
 /* Olival: what makes the valley look real. Surfaces worked out once at the start, leaves, the sky, and the light with its three rings of shadows.
    models.js makes the materials from this, world.js the light and the plants. The surfaces of the harvest (harvest/tex.js) are used here too. */
-import * as T from "./three.full.js?v=209";
-import { surface as made, litter, pass } from "./harvest/tex.js?h=54";
+import * as T from "./three.full.js?v=210";
+import { surface as made, litter, pass } from "./harvest/tex.js?h=55";
 
 /* ---- light. Three directional lights stand in the scene: the first one shines, the other two only bring their shadow map, one ring around the other.
    A dot asks the innermost ring it lies in. Scenes with fewer lights (the harvest, the small pictures) are not touched by this ---- */
@@ -50,7 +50,7 @@ export function inParts(r, scene, sh, parts, small) {
   if (!C[L].includes("lampOne;")) { C[L] = "IncidentLight lampOne;\n" + C[L]; const e = C[L].indexOf("#pragma unroll_loop_end", C[L].indexOf("lampOne = directLight")); C[L] = C[L].slice(0, e) + "#pragma unroll_loop_end\n\t#if NUM_DIR_LIGHT_SHADOWS > 2\n\tdirectLight = lampOne;\n\t#endif" + C[L].slice(e + 23); }
   /* haze: worked out in light, before the picture is turned into colours of the screen. fogFar is the distance at which about two thirds of a thing are gone */
   put("opaque_fragment", "gl_FragColor = vec4( outgoingLight, diffuseColor.a );", `#if defined( USE_FOG ) && ! defined( FOG_EXP2 )
-	{ float hz = 1. - exp( - pow( max( 0., vFogDepth - fogNear ) / fogFar, 1.25 ) ); outgoingLight = mix( outgoingLight, pow( fogColor, vec3( 2.2 ) ), hz ); }
+	{ float hz = 1. - exp( - pow( max( 0., vFogDepth - fogNear ) / fogFar, 1.25 ) ); /* hills half lost in it are bluer than the sky behind them: that is what puts one behind the other in a painting */ vec3 hc = pow( fogColor, vec3( 2.2 ) ); outgoingLight = mix( outgoingLight, hc * mix( vec3( .50, .74, 1.10 ), vec3( 1. ), smoothstep( .15, .95, hz ) ), hz ); }
 #endif
 gl_FragColor = vec4( outgoingLight, diffuseColor.a );`);
   C.fog_fragment = "#if defined( USE_FOG ) && defined( FOG_EXP2 )\n float fogFactor = 1.0 - exp( - fogDensity * fogDensity * vFogDepth * vFogDepth ); gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );\n#endif";
@@ -77,6 +77,8 @@ const MADE = {
     float top=smoothstep(.035,-.05,d), g=fb(u*60.,vec2(60)), g2=n(u*260.,vec2(260)); float k=h1(id+9.); vec3 st=mix(vec3(.225,.215,.20),vec3(.40,.375,.33),k); st=mix(st,vec3(.34,.27,.19),step(.82,h1(id+5.))*.6); st*=.72+.35*g+.28*g2; vec3 jo=mix(vec3(.13,.105,.07),vec3(.085,.10,.04),smoothstep(.45,.62,fb(u*5.,vec2(5)))); jo*=.7+.6*n(u*200.,vec2(200)); float h=mix(.12+.1*g,.62+.12*h1(id+1.)+.10*g+.06*g2+(f.x*(r.x-.5)+f.y*(r.y-.5))*.5,top); gl_FragColor=vec4(mix(jo,st,top),h); }`
 };
 const NRM = `varying vec2 vUv; uniform sampler2D t; uniform vec2 px; uniform float k; void main(){ vec2 g=vec2(0); for(int i=1;i<=2;i++){ vec2 e=px*float(i); g+=vec2(texture2D(t,vUv-vec2(e.x,0)).a-texture2D(t,vUv+vec2(e.x,0)).a, texture2D(t,vUv-vec2(0,e.y)).a-texture2D(t,vUv+vec2(0,e.y)).a)/float(i); } vec3 m=normalize(vec3(g*k,1.)); gl_FragColor=vec4(m*.5+.5, texture2D(t,vUv).a); }`;
+/* the brush (Samuel, 24 Dec: no longer as real as possible, but "stylized realistic"). A dot takes the mean of that quarter around it which is the calmest: grain and noise melt into patches of one colour, and the edges between them stay clear, as in a painting */
+const PAINT = `varying vec2 vUv; uniform sampler2D t; uniform vec2 px; void main(){ vec4 best=vec4(0.); float low=1e9; for(int q=0;q<4;q++){ vec2 s=vec2(q==1||q==3?1.:-1.,q>1?1.:-1.); vec4 m=vec4(0.); vec3 v=vec3(0.); for(int j=0;j<=RR;j++) for(int i=0;i<=RR;i++){ vec4 c=texture2D(t,vUv+px*s*vec2(float(i),float(j)),0.); m+=c; v+=c.rgb*c.rgb; } float n=float((RR+1)*(RR+1)); m/=n; v=abs(v/n-m.rgb*m.rgb); float e=dot(v,vec3(1.))/(dot(m.rgb,m.rgb)+.002); if(e<low){ low=e; best=m; } } float l=dot(best.rgb,vec3(.3,.59,.11)); gl_FragColor=vec4(max(vec3(0.),mix(vec3(l),best.rgb,1.12)),best.a); }`;
 let ready = false;
 /* works all surfaces out. Has to run once before the first picture */
 export function prepare(R, small) {
@@ -86,10 +88,15 @@ export function prepare(R, small) {
   const keep = (k, a, b, w, h = w) => { TX[k].value = back(a, w, h); TX[k + "N"].value = back(b, w, h); a.dispose(); b.dispose(); };
   /* tex.js gives textures, not the targets they were drawn on: copy them */
   const copy = (t, w, h) => pass(R, "varying vec2 vUv; uniform sampler2D t; void main(){ gl_FragColor=texture2D(t,vUv); }", { t: { value: t } }, w, h);
-  for (const [k, w, h, b] of [["dirt", S, S, 4.5], ["rock", S, S, 6], ["bark", 512, S, 7], ["wood", 512, 512, 4], ["bush", S, S, 5]]) { const m = made(R, k, w, h, b); keep(k, copy(m.map, w, h), copy(m.normalMap, w, h), w, h); m.free(); }
-  { const m = litter(R, S); keep("turf", copy(m.map, S, S), copy(m.normalMap, S, S), S); m.free(); } keep("plaster", ...own("plaster", S, 3.2), S); keep("sett", ...own("sett", S, 5.5), S);
+  /* and paint them over, as with a broad brush: PAINT below. The bumps are worked out anew from what is left */
+  const painted = (t, w, h, k, more = 1) => { const px = new T.Vector2(1 / w, 1 / h), a = pass(R, PAINT.replaceAll("RR", String(Math.round((small ? 3 : 6) * more))), { t: { value: t }, px: { value: px } }, w, h), b = pass(R, NRM, { t: { value: a.texture }, px: { value: px }, k: { value: k } }, w, h); return [a, b]; };
+  for (const [k, w, h, b] of [["dirt", S, S, 4.5], ["rock", S, S, 6], ["bark", 512, S, 7], ["wood", 512, 512, 4], ["bush", S, S, 5]]) { const m = made(R, k, w, h, b); keep(k, ...painted(m.map, w, h, b * .8), w, h); m.free(); }
+  { const m = litter(R, S); keep("turf", painted(m.map, S, S, 1, .67)[0], copy(m.normalMap, S, S), S); m.free(); } for (const [k, b] of [["plaster", 3.2], ["sett", 5.5]]) { const q = own(k, S, b); keep(k, ...painted(q[0].texture, S, S, b), S); q.forEach(t => t.dispose()); }
   ATLAS.value = atlas(small ? 256 : 512);
 }
+
+/* light on a round thing: the bright side is one calm surface and turns into the shade within a short, soft step, instead of getting darker all the way round. It holds for everything that stands in the sun */
+{ const C = T.ShaderChunk, a = "float dotNL = saturate( dot( geometryNormal, directLight.direction ) );"; for (const k of ["lights_physical_pars_fragment", "lights_lambert_pars_fragment"]) { if (!C[k].includes(a)) throw new Error("three.js piece missing: " + k); C[k] = C[k].replace(a, "float dotNL = saturate( dot( geometryNormal, directLight.direction ) ); dotNL = mix( dotNL, .84 * smoothstep( .0, .46, dotNL ), .55 );"); } }
 
 /* ---- street lamps. The nearest ones light everything around them, without shadows. xyz: where they are, seen from the camera; w: how strong, 0 by day. Every standard material of three.js hears them ---- */
 /* the lamps of cars: two for each of the three nearest. First where (xyz, seen from the camera) and how strong, then which way they shine */
