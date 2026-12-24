@@ -1,20 +1,20 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.full.js?v=186";
-import * as M from "./people.js?v=186";
-import * as D from "./models.js?v=186";
-import { hold as holdReins } from "./donkey.js?v=186";
-import { keepers } from "./npc.js?v=186";
-import { tapper } from "./tap.js?v=186";
-import { by, both, kb, legend } from "./input.js?v=186";
-import { pad as GP } from "./pad.js?v=186";
-import { hints } from "./hints.js?v=186";
-import { menus } from "./menu.js?v=186";
-import { carried } from "./carry.js?v=186";
-import { pair } from "./harvest/fingers.js?h=43";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, wallAt, wallFoot } from "./map.js?v=186";
-import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=186";
-import { WEB } from "./folk.js?v=186";
+import * as T from "./three.full.js?v=187";
+import * as M from "./people.js?v=187";
+import * as D from "./models.js?v=187";
+import { hold as holdReins } from "./donkey.js?v=187";
+import { keepers } from "./npc.js?v=187";
+import { tapper } from "./tap.js?v=187";
+import { by, both, kb, legend } from "./input.js?v=187";
+import { pad as GP } from "./pad.js?v=187";
+import { hints } from "./hints.js?v=187";
+import { menus } from "./menu.js?v=187";
+import { carried } from "./carry.js?v=187";
+import { pair } from "./harvest/fingers.js?h=44";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, wallAt, wallFoot } from "./map.js?v=187";
+import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=187";
+import { WEB } from "./folk.js?v=187";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -342,7 +342,7 @@ export function walker(c) {
       if (S.room("market") >= 1) for (let i = 0; i < s.market.stalls; i++) add(PLACE.market[0] - 6.5 + i * 4.4, PLACE.market[1] - .3, 3.4, -.8, { k: "cratestall", txt: "Put the bottles on your stall" });
     } else if (!l) for (const q of s.boxes) if (Math.abs(floor(q.x, q.z) - me.y) < 1.5) add(q.x, q.z, 2.3, -.5, { k: "cratebox", id: q.id, txt: `Take the ${Math.round(q.ob)} bottles` });
     if (!me.room && !b) {
-      if (l) add(CRATES[0], CRATES[1], 4.2, -1.5, { k: "crates", txt: "Empty into the crates" }); else if (s.pile > 1) add(CRATES[0], CRATES[1], 3.4, 1.2, { k: "scoop", txt: "Fill a bucket from the crates" }, two); /* never the first button: it would lie under the finger that has just emptied one */ if (count() < 4) for (const b of s.buckets) add(b.x, b.z, 2.5, -.4, { k: "bucket", txt: l ? "Take another bucket" : `Take a bucket, ${Math.round(Math.min(10, b.kg))} kg` });
+      if (l) add(CRATES[0], CRATES[1], 4.2, -1.5, { k: "crates", txt: "Empty into the crates" }); else if (s.pile > 1) add(CRATES[0], CRATES[1], 3.4, 1.2, { k: "scoop", txt: "Fill a bucket from the crates" }, two); /* never the first button: it would lie under the finger that has just emptied one */ if (count() < 4) for (const b of s.buckets) add(b.x, b.z, 2.5, -.4, { k: "bucket", txt: beside() > 1 ? "Take the buckets" : l ? "Take another bucket" : `Take a bucket, ${Math.round(Math.min(10, b.kg))} kg` });
       for (const r of s.rides) { const o = W.rides.get(r.id); if (!o || r.by > 0) continue; const p = r.cart ? { x: o.position.x - Math.sin(o.rotation.y) * 1.7, z: o.position.z - Math.cos(o.rotation.y) * 1.7 } : o.position, R = r.cart ? 4.4 : { tractor: 5.4, pickup: 4.2, van: 4.1, jeep: 4.2, truck: 5.2 }[r.kind] || 3.6; if (l && S.kgFree(r) > 1) add(p.x, p.z, R, -1, { k: "fill", id: r.id, txt: r.cart ? "Tip into the cart" : r.kind === "donkey" ? `Fill ${r.name}'s baskets` : `Tip into ${the(r)}` }); else if (!l) add(p.x, p.z, R, .4, { k: "ride", id: r.id, txt: r.cart ? "Drive the cart" : `${r.kind === "donkey" ? "Ride" : "Drive"} ${the(r)}` }); add(p.x, p.z, R, 0, { k: "ridemenu", id: r.id, txt: "Load and unload" }, two); { const kg = Math.min(s.pile, S.kgFree(r)); if (!l && kg >= 5 && Math.hypot(p.x - CRATES[0], p.z - CRATES[1]) < 14) add(p.x, p.z, R, -.6, { k: "loadup", id: r.id, txt: `Load ${Math.round(kg)} kg of olives` }, two); } const door = !l && (r.load > .5 ? byDoor(p.x, p.z, 26) : ""); if (door) add(p.x, p.z, R, -1, { k: "bringin", id: r.id, press: door, txt: `Bring in ${Math.round(r.load)} kg of olives` }, two); }
       if (!l) for (let i = 0; i < SLOTS; i++) { const q = W.slots[i], t = s.trees[i], reach = all ? 60 : 5; if (Math.abs(q.x - me.x) > reach || Math.abs(q.z - me.z) > reach) continue; if (t && !t.by && (t.kg > 4 && t.r > .3 || t.spread)) { add(q.x, q.z, 4.4, .5, { k: "tree", id: i, txt: t.spread ? "Go on with this tree" : "Harvest this tree" }); add(q.x, q.z, 4.4, 2, { k: "see", o: { t: "tree", id: i }, txt: "Look at it" }, two); } else if (t) add(q.x, q.z, 3, 2, { k: "see", o: { t: "tree", id: i }, txt: t.by ? "Look at the tree" : `Not ripe yet, look at it` }); else if (s.terr.includes(q.k)) add(q.x, q.z, 2.6, 1.6, S.bare(i) ? { k: "plant", id: i, txt: `Plant a tree here, ${eur(SAPLING, 0)}` } : { k: "clear", id: i, txt: "Cut down the giestas" }); }
       /* oil that came in a car: one button puts it on the stall, at the car and at the stall */
@@ -371,13 +371,16 @@ export function walker(c) {
     if (n.k === "cratestall") return lift(() => { const x = S.toStall(box()); S.crateGone(); say(`${Math.round(x)} bottles more on your stall.`); }, "clink");
     if (n.k === "bringin") { const r = s.rides.find(r => r.id === n.id); return r && shift(r, { press: PRESS[n.press], door: W.rooms[n.press].doorAt }); }
     if (n.k === "hopper") return empty(.35, () => { const h = hands(), x = Math.round(h.kg); S.deliver(n.id, h); s.hands = null; play("sell"); say(`${x} kg wait to be pressed.`); });
-    if (n.k === "loadup") { const r = s.rides.find(r => r.id === n.id); return r && shift("pile", r); } if (n.k === "bucket") lift(hold); else if (n.k === "scoop") lift(() => { const x = Math.min(10, s.pile); s.pile -= x; s.hands = { kg: x, r: s.pileRipe || .8, old: 1 }; });
+    if (n.k === "loadup") { const r = s.rides.find(r => r.id === n.id); return r && shift("pile", r); } if (n.k === "bucket") gatherUp(); else if (n.k === "scoop") lift(() => { const x = Math.min(10, s.pile); s.pile -= x; s.hands = { kg: x, r: s.pileRipe || .8, old: 1 }; });
     else if (n.k === "crates") { me.a = Math.PI; empty(.35, () => { const l = hands(); S.toPile(l.kg, l.r); if (l.old) { S.s.st.kg -= l.kg; S.page.kg -= l.kg; } s.hands = null; W.beat = 0; s.mine.up = 1; S.cheer("carry", .3); play("sell"); say(`${Math.round(l.kg)} kg in the crates. The carriers saw it and walk faster for a while.`); }); }
     else if (n.k === "fill") empty(1, () => { const l = hands(), r = s.rides.find(r => r.id === n.id); if (!r) return; const x = S.fillRide(r.id, l); if (l.old) { S.s.st.kg -= x; S.page.kg -= x; } r.mine = 1; s.mine.up = 1; if (l.kg < .3) s.hands = null; play("sell"); });
     else if (n.k === "ride") { const r = s.rides.find(r => r.id === n.id); if (r && r.by <= 0) mount(r); } else if (n.k === "off") { if (Math.abs(ridden() ? ridden().free.v : 0) > 6) return say("Slow down first."); getOff(); } else if (n.k === "tree" || n.k === "market") play_(n.k, n.id); else if (n.k === "plant") ACT.plantat(n.id); else if (n.k === "clear") hack(n.id); else if (n.k === "see") { free(); pickOut(n.o); play("up"); }
   }
   /* a game takes over the picture, and gives it back afterwards */
   /* one more bucket into your hands */
+  /* one press takes all the buckets that stand beside you, up to four */
+  const beside = () => { let n = 0; for (const b of S.s.buckets) if (Math.hypot(b.x - me.x, b.z - me.z) < 3.2) n += Math.max(1, Math.ceil(b.kg / 10 - .05)); return Math.min(n, 4 - count()); };
+  function gatherUp() { lift(() => { hold(); if (count() < 4 && beside() > 0) { gatherUp(); me.busy.len = .6; } }); }
   function hold() { const l = S.grab(me.x, me.z), h = hands(), s = S.s; if (l) s.hands = h ? { kg: Math.min(40, h.kg + l.kg), r: (h.r * h.kg + l.r * l.kg) / (h.kg + l.kg) } : l; }
   function play_(k, x) { kept = hands_(); if (hands() || box()) putDown(); me.v = 0; me.paused = true; if (k === "tree" && c.inside()) { /* you pick where you stand: nothing moves, and the mouse goes on looking around */ letGo(); c.motor(); begin(k, x, body); if (!c.joined()) back(); return; } free(); outside(k); $("walk").hidden = true; W.prop(body, ""); begin(k, x, body); if (!c.joined()) back(); }
   function outside(k = "tree") { if (k === "tree") W.ease(1); /* here you see yourself, with your head on */ body.userData.bones[2].scale.setScalar(body.userData.head || 1); W.eye = null; W.beam(0, 0, 0, ""); c.motor(); W.size(); }
@@ -496,7 +499,7 @@ export function walker(c) {
   const fingers = new Map(); const duo = pair(); let gap = 0;
 
   return {
-    get on() { return !!me.on && !me.paused; }, me, outside() { free(); outside(); $("walk").hidden = true; W.prop(body, ""); }, get body() { return body; }, grab() { lift(hold); }, start, use, view, mode, pace, far, north, adopt, get fingers() { return kept; }, menu: X_, get tilt() { return tilt; }, lean, tapper: T_, MODES, get way() { return way(); }, next() { const l = Object.keys(MODES); mode(l[(l.indexOf(way()) + 1) % l.length]); }, call,
+    get on() { return !!me.on && !me.paused; }, me, outside() { free(); outside(); $("walk").hidden = true; W.prop(body, ""); }, get body() { return body; }, grab() { gatherUp(); }, start, use, view, mode, pace, far, north, adopt, get fingers() { return kept; }, menu: X_, get tilt() { return tilt; }, lean, tapper: T_, MODES, get way() { return way(); }, next() { const l = Object.keys(MODES); mode(l[(l.indexOf(way()) + 1) % l.length]); }, call,
     /* the camera drone is in the air (sky.js): you stand where you are and look at your phone, and the picture no longer follows you */
     aloft(on) { me.sky = on; T_.stop(); this.clear(); free(); me.v = 0; near = more = null; shown = ""; if (on) { W.eye = null; body.visible = true; body.userData.bones[2].scale.setScalar(body.userData.head || 1); W.size(); W.dirty = true; ui(); } else eye(true); }, choose, look, bye, free, mount, get talk() { return talk; }, get near() { return near; }, get more() { return more; }, get ride() { return ridden(); },
     /* a finger or the mouse on the picture; two fingers come closer or go further away */
