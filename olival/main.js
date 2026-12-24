@@ -1,30 +1,30 @@
 /* Olival: the clock, the fingers and the panels. The farm is in sim.js, the picture in world.js. */
-import { World } from "./world.js?v=217"; import { seedOf } from "./grove.js?v=217";
-import { TER, PLACE, STOP, VIL, level, slot, height, riverAt, inCity, inWest, along, onRoad, LANE, LAND, newLand } from "./map.js?v=217";
-import { U } from "./bigtree.js?v=217";
-import * as M from "./people.js?v=217";
-import { donkey } from "./donkey.js?v=217";
-import * as D from "./models.js?v=217";
-import * as T from "./three.full.js?v=217";
-import { walker, moodWord } from "./walk.js?v=217";
-import { chart, NAMES } from "./chart.js?v=217";
-import { music } from "./music.js?v=217";
-import { by, both, kb, legend } from "./input.js?v=217";
-import { pad } from "./pad.js?v=217";
-import { padset, setting } from "./padset.js?v=217";
-import { phone } from "./phone.js?v=217";
-import { report } from "./report.js?v=217";
-import { sky } from "./sky.js?v=217";
-import { selling } from "./games.js?v=217";
-import { pressing } from "./lagar.js?v=217";
-import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, SHAKERS, STAMINA, BOT, OUT } from "./sim.js?v=217";
+import { World } from "./world.js?v=218"; import { seedOf } from "./grove.js?v=218";
+import { TER, PLACE, STOP, VIL, level, slot, height, riverAt, inCity, inWest, along, onRoad, LANE, LAND, newLand } from "./map.js?v=218";
+import { U } from "./bigtree.js?v=218";
+import * as M from "./people.js?v=218";
+import { donkey } from "./donkey.js?v=218";
+import * as D from "./models.js?v=218";
+import * as T from "./three.full.js?v=218";
+import { walker, moodWord } from "./walk.js?v=218";
+import { chart, NAMES } from "./chart.js?v=218";
+import { music } from "./music.js?v=218";
+import { by, both, kb, legend } from "./input.js?v=218";
+import { pad } from "./pad.js?v=218";
+import { padset, setting } from "./padset.js?v=218";
+import { phone } from "./phone.js?v=218";
+import { report } from "./report.js?v=218";
+import { sky } from "./sky.js?v=218";
+import { selling } from "./games.js?v=218";
+import { pressing } from "./lagar.js?v=218";
+import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, SHAKERS, STAMINA, BOT, OUT } from "./sim.js?v=218";
 
-import { flow, advice, income, kilos, STAGES, total } from "./advice.js?v=217";
-import { farm, hourly, cheer } from "./farm.js?v=217"; import { buy } from "./goods.js?v=217"; import { sales, SELLS } from "./sales.js?v=217";
+import { flow, advice, income, kilos, STAGES, total } from "./advice.js?v=218";
+import { farm, hourly, cheer } from "./farm.js?v=218"; import { buy } from "./goods.js?v=218"; import { sales, SELLS } from "./sales.js?v=218";
 
-import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=217";
+import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=218";
 
-import * as cloud from "./cloud.js?v=217";
+import * as cloud from "./cloud.js?v=218";
 /* two farms: the free one, and the story of João Ribeiro */ const FARM = slotNow();
 const $ = id => document.getElementById(id), KEY = holdOf(FARM), eur = (x, d) => { const a = Math.abs(x), n = d === undefined ? (a < 100 ? 2 : 0) : d; return (x < 0 ? "−" : "") + "€" + a.toLocaleString("en", { minimumFractionDigits: n, maximumFractionDigits: n }); }, kg = x => Math.round(x) + " kg", li = x => (x < 10 ? x.toFixed(1) : Math.round(x)) + " L", pc = x => Math.round(x * 100) + "%", esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
 await cloud.begin(); /* with a code the farm may come from another device */
@@ -104,7 +104,7 @@ const PANEL = {
     return h;
   },
   money() {
-    const s = S.s, n = bookDay === "0" ? 0 : +bookDay, today = n === 0, o = today ? { ...S.page, n: 1 } : S.sums(n), d = o.n || 1, names = { market: "The square", super: "Supermarket", city: "Specialty shop", health: "Pharmacy", orders: "Special orders", sale: "Things sold", loan: "Bank loan", wages: "Wages", feed: "Donkeys", upkeep: "Houses, stalls and machines", fuel: "Fuel", bottles: "Bottles", care: "Spray", power: "Electricity", interest: "Interest on debt", invest: "Things bought to keep", repay: "Loan repaid", stolen: "Taken by a drunkard", cafe: "Internet café" }, sum = total, due = today ? S.dailyCosts().reduce((a, q) => a + q.x, 0) : 0, I = sum(o.in), O = sum(o.out) + due, mx = Math.max(I, O, 1);
+    const s = S.s, n = bookDay === "0" ? 0 : +bookDay, today = n === 0, o = today ? { ...S.page, n: 1 } : S.sums(n), d = o.n || 1, names = { market: "Market stall", super: "Supermarket", city: "Specialty shop", health: "Pharmacy", orders: "Special orders", sale: "Things sold", loan: "Bank loan", wages: "Wages", feed: "Donkeys", upkeep: "Houses, stalls and machines", fuel: "Fuel", bottles: "Bottles", care: "Spray", power: "Electricity", interest: "Interest on debt", invest: "Things bought to keep", repay: "Loan repaid", stolen: "Taken by a drunkard", cafe: "Internet café" }, sum = total, due = today ? S.dailyCosts().reduce((a, q) => a + q.x, 0) : 0, I = sum(o.in), O = sum(o.out) + due, mx = Math.max(I, O, 1);
     const line = (k, x, c) => `<div class="ln"><span>${names[k] || k}</span>${bar(x / mx, c)}<b>${eur(x / d)}</b></div>`; let h = `<div class="seg">${[["0", "Today"], ["1", "Yesterday"], ["6", "Average day"]].map(q => `<button data-a="book:${q[0]}" class="${bookDay === q[0] ? "on" : ""}">${q[1]}</button>`).join("")}</div><div class="tiles three"><div><b>${eur(I / d, 0)}</b><span>in</span></div><div><b>${eur(O / d, 0)}</b><span>out</span></div><div class="${I < O ? "bad" : "good"}"><b>${eur((I - O) / d, 0)}</b><span>left over</span></div></div><h3>In<b>${eur(I / d)}</b></h3>` + (Object.entries(o.in).filter(e => e[0] !== "loan").map(e => line(e[0], e[1], "in")).join("") || `<p class="none">Nothing sold yet.</p>`) + `<h3>Out<b>${eur(O / d)}</b></h3>` + (Object.entries(o.out).filter(e => e[0] !== "invest" && e[0] !== "repay").sort((a, b) => b[1] - a[1]).map(e => line(e[0], e[1], "out")).join("") || (due ? "" : `<p class="none">Wages and upkeep are paid at midnight.</p>`)) + (due ? `<div class="ln"><span>Still to pay tonight</span>${bar(due / mx, "out")}<b>${eur(due)}</b></div>` : "") + `<div class="tot"><span>Left over${today ? " so far" : ""}</span><b class="${I < O ? "bad" : ""}">${eur((I - O) / d)}</b></div>`; { /* what you bought to keep, by name: it leaves the chest, but it is not a cost of the day */ const L = {}; for (const p of today ? [S.page] : s.books.slice(-1 - n, -1)) for (const k in p.log || {}) L[k] = (L[k] || 0) + p.log[k]; const q = Object.entries(L).filter(e => !/^Paid /.test(e[0])); if (o.out.invest) h += `<h3>Bought to keep<b>${eur(o.out.invest, 0)}</b></h3>` + q.map(e => `<div class="ln wide"><span>${esc(e[0])}</span><b>${eur(e[1], 0)}</b></div>`).join("") + `<p class="q">Not counted in what is left over.</p>`; const b = (o.in.loan || 0) - (o.out.repay || 0); if (Math.abs(b) > 1) h += `<p class="q">${b > 0 ? `${eur(b, 0)} came from the bank. That is a loan, not income.` : `${eur(-b, 0)} went back to the bank.`}</p>`; }
     const ln = S.loanInfo();
     h += `<h3>Banco do Douro<b>${ln.debt >= 1 ? eur(ln.debt, 0) + " owed" : "No debt"}</b></h3><p class="q">${ln.debt >= 1 ? `Interest: ${(ln.rate * S.tough() * 100).toFixed(2)}% a day (${eur(ln.debt * ln.rate * S.tough())}/day). Credit available: ${eur(ln.left, 0)} of ${eur(ln.limit, 0)}.` : `Farm credit available up to ${eur(ln.limit, 0)}. Walk into the bank on the village square to speak with Dr. Henrique.`}</p>${act("find:place:bank", "Show bank on the map", false, "quiet")}`;
@@ -542,7 +542,7 @@ let had0 = null, sumUp = 0, sumAt = 0; function purse(x) {
   if (had0 === null || resting) { had0 = x; sumUp = 0; return; } sumUp += x - had0; had0 = x; const t = performance.now(), e = $("purse"); if (Math.abs(sumUp) < 1 || t < sumAt) return; sumAt = t + 1300; e.textContent = (sumUp > 0 ? "+" : "") + eur(sumUp, 0); e.className = sumUp > 0 ? "in" : "out"; void e.offsetWidth; e.classList.add("on"); sumUp = 0;
 }
 let sheetAt = 0, incWas = null; function ui(now) {
-  const s = S.s, o = S.sums(6), t = q => Object.entries(q).reduce((a, e) => a + (e[0] === "invest" || e[0] === "loan" || e[0] === "repay" ? 0 : e[1]), 0); $("money").textContent = eur(s.money, 0); purse(s.money); $("money").classList.toggle("bad", s.money < 0); $("net").textContent = s.books.length > 1 ? `${eur((t(o.in) - t(o.out)) / o.n, 0)} a day` : ""; $("clock").textContent = hhmm(S.hour - S.hour % (1 / 6)); $("date").textContent = `${SEASONS[S.season][0]}, day ${S.day % SEASON + 1}`; { const p = speed === 1 ? "" : speed ? speed + "×" : "❚❚"; if ($("pace").textContent !== p) { $("pace").textContent = p; $("pace").hidden = !p; } } { const kid = s.story && s.story.on, x = kid ? 0 : income(S), h = kid ? "" : hourly(x) + "/h", e = $("inc"); if (e.textContent !== h) { const up = x > (incWas === null ? x : incWas) + .2; e.textContent = h; e.classList.toggle("bad", x < -.05); if (up) { e.classList.remove("up"); void e.offsetWidth; e.classList.add("up"); } incWas = x; } } for (const b of $("speed").children) b.classList.toggle("on", b.dataset.a === "speed:" + speed);
+  const s = S.s, o = S.sums(6), t = q => Object.entries(q).reduce((a, e) => a + (e[0] === "invest" || e[0] === "loan" || e[0] === "repay" ? 0 : e[1]), 0); $("money").textContent = eur(s.money, 0); purse(s.money); $("money").classList.toggle("bad", s.money < 0); $("net").textContent = s.books.length > 1 ? `${eur((t(o.in) - t(o.out)) / o.n, 0)} a day` : ""; $("clock").textContent = hhmm(S.hour - S.hour % (1 / 6)); $("date").textContent = `${SEASONS[S.season][0]}, day ${S.day % SEASON + 1}`; { const p = speed === 1 ? "" : speed ? speed + "×" : "❚❚"; if ($("pace").textContent !== p) { $("pace").textContent = p; $("pace").hidden = !p; } } { const kid = s.story && s.story.on, x = kid ? 0 : income(S), h = kid ? "" : hourly(x) + "/h", e = $("inc"); if (e.textContent !== h) { const up = x > (incWas === null ? x : incWas) + .2; e.textContent = h; e.classList.toggle("bad", x < -1); if (up) { e.classList.remove("up"); void e.offsetWidth; e.classList.add("up"); } incWas = x; } } for (const b of $("speed").children) b.classList.toggle("on", b.dataset.a === "speed:" + speed);
   /* the order of the day, with the person who waits for it */
   const q = s.order; W.npc = W.npc.filter(n => n.room !== "order" || (q && n.id === "q" + q.id)); if (q && !W.npc.some(n => n.room === "order")) W.npc.push({ id: "q" + q.id, room: "order", name: q.name, x: q.x, z: q.z, a: Math.atan2(PLACE.mill[0] - q.x, PLACE.mill[1] - q.z) }); const qo = !!q && !q.done && !join && !open; $("order").hidden = !qo; if (qo) { const left = (q.end - s.t) / DAY * 24, h = `<small>${left > 1 ? Math.floor(left) + " h" : Math.max(1, Math.round(left * 60)) + " min"} left${S.tip(q) > 1 ? ", 20% more if you hurry" : ""}<em></em></small>${Math.floor(q.n)} bottles for ${esc(q.name)}, ${eur(q.price)} each<small>${q.send ? esc(shops.news()) : s.phone ? "Bring them, or send a driver with your phone" : "Bring them, or tell a driver to go"}</small>`, short = left > 1 ? Math.floor(left) + " h" : Math.max(1, Math.round(left * 60)) + " min"; fold("order", q.id, h, short); }
   /* Tia Albertina stands before your house by day and knows how the farm is doing */

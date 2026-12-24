@@ -1,6 +1,6 @@
 /* Olival: the farm itself, with nothing drawn. Every tree, picker, donkey and litre is followed one by one. */
-import { FOLK, PEOPLE, SPOTS, HOURS, AROUND, TOWN, ONLINE, WEB, YOUTH, newYouth, inTown } from "./folk.js?v=217";
-import { height, bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along, pad, MOVE, LAND, broad, keep } from "./map.js?v=217";
+import { FOLK, PEOPLE, SPOTS, HOURS, AROUND, TOWN, ONLINE, WEB, YOUTH, newYouth, inTown } from "./folk.js?v=218";
+import { height, bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along, pad, MOVE, LAND, broad, keep } from "./map.js?v=218";
 
 export const DAY = 1280;               /* seconds in a day at normal speed. Twice as long since 24 December 2026 (Samuel: "I found the days to be too short"), load() doubles the times of older farms */
 export const KG = 36, CYCLE = 2, GROWN = 1, CARE = 1.5;  /* a grown tree carries 36 kg, ripe after two days; a sapling needs one day to grow up. Until 25 December 2026 it was 3.5 and 3: far too slow, the hitting is the fun. A tree you picked yourself grows back CARE times as fast, until somebody else picks it: so it always pays to hit one */
@@ -34,13 +34,13 @@ export const SEASONS = [["Autumn", 1.2], ["Winter", .85], ["Spring", 1], ["Summe
 
 /* everybody does one part of the line. Each job leans on one of the four things a person can be good at (one to five). */
 export const JOBS = {
-  pick: { name: "Picks", skill: "hands", text: "Spreads the net, beats the branches until the tree is empty, lifts the net and fills the buckets. Then carries them to the crates, unless somebody else carries." },
-  carry: { name: "Carries", skill: "back", text: "Hangs four buckets on a yoke and walks them along the terrace to the loading place: into a vehicle that stands there, or into the crates if there is none. With nothing left to fetch, loads the crates into a vehicle you parked there. Only needed when you have several pickers." },
-  drive: { name: "Drives", skill: "road", text: "Leads the donkey, drives the tractor, and takes the oil to the shops. Nothing on the road moves without a driver." },
+  pick: { name: "Picks", skill: "hands", text: "Beats a tree until it is empty and fills the buckets. Brings them to the crates too, unless somebody carries." },
+  carry: { name: "Carries", skill: "back", text: "Brings four full buckets at a time from the trees to the crates or into a vehicle. Worth it as soon as you have several pickers." },
+  drive: { name: "Drives", skill: "road", text: "Takes olives to the press and oil to the shops. Nothing on the road moves without a driver." },
   sell: { name: "Sells", skill: "charm", text: "Stands behind a market stall. A stall without a seller stays shut." },
   press: { name: "Presses", skill: "hands", text: "Runs your own press. Without one they help the miller, who then works faster and keeps 4% less." },
-  plant: { name: "Plants", skill: "back", text: "Cuts down the giestas on your terraces with the hoe and plants a young tree there. Buys the saplings from your money, but always leaves enough for the costs of the day and €50." },
-  lead: { name: "Cheers", skill: "charm", kid: 1, text: "Only your children can do this. Walks from group to group and works along for a while, as you would, so that everybody speeds up. Also wakes sleepers." },
+  plant: { name: "Plants", skill: "back", text: "Clears the terraces and plants young trees. Buys them from your money, but always leaves enough for the costs of the day and €50." },
+  lead: { name: "Cheers", skill: "charm", kid: 1, text: "Only your children can do this. Goes from group to group, and everybody there works faster for a while. Also wakes sleepers." },
   office: { name: "Manages", skill: "hands", kid: 1, text: "Only your children can do this. Talks the presses into a smaller cut (5% less) and the shops into paying 8% more." }
 };
 /* the jobs that everybody can do, always in this order on every panel. "auto" is no job: such a person looks for the most useful of these */

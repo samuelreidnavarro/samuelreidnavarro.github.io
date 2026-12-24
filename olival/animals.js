@@ -1,7 +1,7 @@
 /* Olival: the animals of the farm. A dog that knows João, hens in the yard, a cat that sleeps in the sun. Shapes in olival/sculpt/animals.mjs, in centimetres. */
-import * as T from "./three.full.js?v=217";
-import { along, limb } from "./people.js?v=217";
-import { shape } from "./figure.js?v=217";
+import * as T from "./three.full.js?v=218";
+import { along, limb } from "./people.js?v=218";
+import { shape } from "./figure.js?v=218";
 const V = (x, y, z) => new T.Vector3(x, y, z), { sin, cos, abs, max, min, hypot, atan2, PI } = Math, clamp = (x, a, b) => max(a, min(b, x)), lerp = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, wrap = a => atan2(sin(a), cos(a)), C3 = h => new T.Color(h);
 const hash = (x, y, z) => { const n = sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return n - Math.floor(n); }, noise = (x, y, z) => { const X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z), a = ss(0, 1, x - X), b = ss(0, 1, y - Y), c = ss(0, 1, z - Z), h = (i, j, k) => hash(X + i, Y + j, Z + k); return lerp(lerp(lerp(h(0, 0, 0), h(1, 0, 0), a), lerp(h(0, 1, 0), h(1, 1, 0), a), b), lerp(lerp(h(0, 0, 1), h(1, 0, 1), a), lerp(h(0, 1, 1), h(1, 1, 1), a), b), c) * 2 - 1; };
 let MATS = null; const mats = () => MATS = MATS || [new T.MeshStandardMaterial({ vertexColors: true, roughness: .9 }), new T.MeshStandardMaterial({ vertexColors: true, roughness: .12 })];
