@@ -1,16 +1,16 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.full.js?v=218";
-import * as D from "./models.js?v=218";
-import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=218";
-import * as M from "./people.js?v=218";
-import { donkey, trot, hold as holdRope } from "./donkey.js?v=218";
-import { Play } from "./kids.js?v=218"; import { Birds, Yard } from "./animals.js?v=218"; import { Room, ROOMS } from "./rooms.js?v=218";
-import { lagarLight } from "./lagar.js?v=218";
-import { BigTree, N, U } from "./bigtree.js?v=218";
-import { LAMPS, HEADS, horizon } from "./real.js?v=218"; /* the light of the street lamps and the haze */
-import * as Q from "./props.js?v=218";
-import { prepare, SKYV, SKYF, SKY, WIND, TX, LEAF, RINGS, inParts, leafDepth, lightsThrough } from "./real.js?v=218"; import { Grove, seedOf } from "./grove.js?v=218"; import { expo, U as HU, rockMat } from "./harvest/mats.js?h=57"; import { Crew } from "./harvest/crew.js?h=57"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=57"; import { stone as pebble, blade } from "./harvest/land.js?h=57"; import { rng } from "./harvest/util.js?h=57";
-import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, broad, BROAD, keep, ground, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=218";
+import * as T from "./three.full.js?v=219";
+import * as D from "./models.js?v=219";
+import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=219";
+import * as M from "./people.js?v=219";
+import { donkey, trot, hold as holdRope } from "./donkey.js?v=219";
+import { Play } from "./kids.js?v=219"; import { Birds, Yard } from "./animals.js?v=219"; import { Room, ROOMS } from "./rooms.js?v=219";
+import { Sight } from "./focus.js?v=219"; import { lagarLight } from "./lagar.js?v=219";
+import { BigTree, N, U } from "./bigtree.js?v=219";
+import { LAMPS, HEADS, horizon } from "./real.js?v=219"; /* the light of the street lamps and the haze */
+import * as Q from "./props.js?v=219";
+import { prepare, SKYV, SKYF, SKY, WIND, TX, LEAF, RINGS, inParts, leafDepth, lightsThrough } from "./real.js?v=219"; import { Grove, seedOf } from "./grove.js?v=219"; import { expo, U as HU, rockMat } from "./harvest/mats.js?h=58"; import { Crew } from "./harvest/crew.js?h=58"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=58"; import { stone as pebble, blade } from "./harvest/land.js?h=58"; import { rng } from "./harvest/util.js?h=58";
+import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, broad, BROAD, keep, ground, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=219";
 const groundAt = height, PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = 600; /* olives drawn on a full tree: far away, and within the render distance */
 /* There are no settings for the picture (Samuel, 2026-12-23): it has every pixel of the screen and should run at 60 a second. Sun shadows everywhere */
@@ -1011,5 +1011,5 @@ lagarLight(day);
   /* from where the camera is now it glides to wherever it belongs next, in s seconds */
   ease(s) { this.mix = { p: this.cam.position.clone(), q: this.cam.quaternion.clone(), f: this.mix && this.mix.b ? this.mix.f : this.cam.fov, t: 0, s }; }
   blend(dt) { const m = this.mix, c = this.cam; m.t += dt; const k = Math.min(1, m.t / m.s), e = k * k * (3 - 2 * k); m.b = c.fov; if (k >= 1) { this.mix = null; c.updateProjectionMatrix(); return; } c.position.lerpVectors(m.p, c.position, e); c.quaternion.copy(m.q.clone().slerp(c.quaternion, e)); c.fov = m.f + (m.b - m.f) * e; const g = height(clamp(c.position.x, X0, X1), clamp(c.position.z, Z0, Z1)) + .5; if (c.position.y < g) c.position.y = g; c.updateProjectionMatrix(); c.updateMatrixWorld(); }
-  frameAt(dt, run) { this.frame = (this.frame || 0) + 1; this.t += dt; U.time.value = this.t; if (!this.guest) HU.uT.value = this.t; if (this.mix && this.mix.b) this.cam.fov = this.mix.b; this.camera(dt); if (this.mix) this.blend(dt); this.light(); if (this.guest && this.guest.focus) this.r.toneMappingExposure = expo(this.r.toneMappingExposure, this.guest.focus); this.closeup(dt * (run ? 1 : .0001)); if (this.look.pitch < .6 || (this.eye && this.eye.tap) || this.only !== undefined) { const m = Object.keys(this.sim.s.trees).filter(i => this.blocks(i)).join(); if (m !== this.hid) { this.hid = m; this.dirty = true; } } this.trees(dt); if (run) this.fall(dt); this.dusty(dt); this.lifeTick(dt); this.wheels(dt * (run || 0), run > 0); this.machines(dt * (run || 0), run > 0); this.trainGo(dt * (run || 0)); this.folk(dt, run || 0); this.beat = (this.beat || 0) - dt; if (this.beat < 0) { this.beat = .25; this.heaps(); } this.pace(dt); this.lotTick(); this.meadow(); this.softTick(); /* the first picture: ask for all materials at once, so that the chip can prepare them side by side */ this.lampLight(); this.headLights(); if (this.dry) return; if (!this.asked) { this.asked = true; this.r.compile(this.scene, this.cam); } this.r.render(this.scene, this.cam); }
+  frameAt(dt, run) { this.frame = (this.frame || 0) + 1; this.t += dt; U.time.value = this.t; if (!this.guest) HU.uT.value = this.t; if (this.mix && this.mix.b) this.cam.fov = this.mix.b; this.camera(dt); if (this.mix) this.blend(dt); this.light(); if (this.guest && this.guest.focus) this.r.toneMappingExposure = expo(this.r.toneMappingExposure, this.guest.focus); else { const k = (this.golden = this.golden || new Sight(this)).step(dt, !!this.guest || !this.eye); if (k) this.r.toneMappingExposure = expo(this.r.toneMappingExposure, k); } this.closeup(dt * (run ? 1 : .0001)); if (this.look.pitch < .6 || (this.eye && this.eye.tap) || this.only !== undefined) { const m = Object.keys(this.sim.s.trees).filter(i => this.blocks(i)).join(); if (m !== this.hid) { this.hid = m; this.dirty = true; } } this.trees(dt); if (run) this.fall(dt); this.dusty(dt); this.lifeTick(dt); this.wheels(dt * (run || 0), run > 0); this.machines(dt * (run || 0), run > 0); this.trainGo(dt * (run || 0)); this.folk(dt, run || 0); this.beat = (this.beat || 0) - dt; if (this.beat < 0) { this.beat = .25; this.heaps(); } this.pace(dt); this.lotTick(); this.meadow(); this.softTick(); /* the first picture: ask for all materials at once, so that the chip can prepare them side by side */ this.lampLight(); this.headLights(); if (this.dry) return; if (!this.asked) { this.asked = true; this.r.compile(this.scene, this.cam); } this.r.render(this.scene, this.cam); }
 }
