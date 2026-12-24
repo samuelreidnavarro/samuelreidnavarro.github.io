@@ -1,9 +1,9 @@
 /* Olival: every model, built from simple shapes with a colour on each. What it is made of (plaster, tiles, wood, stone, leaves) comes from real.js. */
-import * as T from "./three.full.js?v=206";
-import { hull as shell, tyre, chrome } from "./cars.js?v=206";
-import { TX, ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=206";
+import * as T from "./three.full.js?v=207";
+import { hull as shell, tyre, chrome } from "./cars.js?v=207";
+import { TX, ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=207";
 import { PR, PH, zincMat, pailShape, heapShape, bedShape } from "./harvest/tools.js?h=54"; import { oliveMat } from "./harvest/mats.js?h=54";
-import { h2, height, bend, TER, wallTop } from "./map.js?v=206";
+import { h2, height, bend, TER, wallTop } from "./map.js?v=207";
 
 /* ---- a surface for everything. The graphics card finds out from the place on the object, its colour and its slope what it is made of, and lays the pictures of real.js over it.
    kind 0: things (plaster, tiles, wood, metal, leaves), 1: the ground, 2: rock, 3: clothes and skin, 4: roads (asphalt of the yards), 5: bark, 6: the valley road and the farm track, 7: slabs of schist, 8: painted metal ---- */
@@ -139,7 +139,7 @@ export function textured(m, kind) {
   if (kind === 6) { const go = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { go(s, r); s.uniforms.uVerge = VERGE; s.uniforms.uGrass = { value: 1 }; s.vertexShader = "attribute vec4 lane; varying vec4 sR;\n" + s.vertexShader.replace("sP = position;", "sP = position; sR = lane;"); s.fragmentShader = "varying vec4 sR; uniform vec3 uVerge; uniform float uGrass;\n" + s.fragmentShader; }; }
   const key = m.customProgramCacheKey ? m.customProgramCacheKey.bind(m) : () => ""; m.customProgramCacheKey = () => key() + "|surface" + kind; return m;
 }
-const plain = o => new T.MeshStandardMaterial(Object.assign({ vertexColors: true, roughness: .9 }, o));
+export const plain = o => new T.MeshStandardMaterial(Object.assign({ vertexColors: true, roughness: .9 }, o));
 export const toon = textured(plain(), 0), toon2 = textured(plain({ side: T.DoubleSide }), 0), earth = textured(plain(), 1), stone = textured(plain(), 2), schist = textured(plain(), 7), cloth = textured(plain(), 3), lane = textured(plain({ side: T.DoubleSide }), 6), bark = textured(plain(), 5), paint = textured(plain(), 8);
 /* ---- dry stone walls. One picture of loose stones is worked out once when the game starts: r = how far a stone stands out, g = which stone,
    b and a = where its face looks. The wall itself is flat; the graphics card looks into the picture at a slant, so the joints are really deep.

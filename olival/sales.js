@@ -1,7 +1,7 @@
 /* Olival: the page where you decide where the oil goes (Samuel, 24 December 2026: "a stock at each selling point, a demand", "like a slider",
    "like a board or something", "or maybe on the phone"). The board on the farm and the smartphone show the same page and can change it,
    the notebook only shows it. Every place has the same four things in the same order: shelf, customers, price, share. */
-import { OUT, DAY, KEEP, SLIDERS } from "./sim.js?v=206";
+import { OUT, DAY, KEEP, SLIDERS } from "./sim.js?v=207";
 
 export const SELLS = { market: "Stall on the square", super: "Supermarket", city: "Oil merchant in the city" };
 const n0 = x => Math.floor(x + .01), bottles = n => `${n} ${n === 1 ? "bottle" : "bottles"}`;

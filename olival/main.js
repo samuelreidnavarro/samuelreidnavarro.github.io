@@ -1,29 +1,29 @@
 /* Olival: the clock, the fingers and the panels. The farm is in sim.js, the picture in world.js. */
-import { World } from "./world.js?v=206"; import { seedOf } from "./grove.js?v=206";
-import { TER, PLACE, STOP, VIL, level, slot, height, riverAt, inCity, inWest, along, onRoad, LANE, LAND, newLand } from "./map.js?v=206";
-import { U } from "./bigtree.js?v=206";
-import * as M from "./people.js?v=206";
-import { donkey } from "./donkey.js?v=206";
-import * as D from "./models.js?v=206";
-import * as T from "./three.full.js?v=206";
-import { walker, moodWord } from "./walk.js?v=206";
-import { chart, NAMES } from "./chart.js?v=206";
-import { music } from "./music.js?v=206";
-import { by, both, kb, legend } from "./input.js?v=206";
-import { pad } from "./pad.js?v=206";
-import { padset, setting } from "./padset.js?v=206";
-import { phone } from "./phone.js?v=206";
-import { report } from "./report.js?v=206";
-import { flow, advice, STAGES, total } from "./advice.js?v=206";
-import { sky } from "./sky.js?v=206";
-import { selling } from "./games.js?v=206";
-import { pressing } from "./lagar.js?v=206";
-import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, SHAKERS, STAMINA, BOT, OUT } from "./sim.js?v=206";
-import { sales, SELLS } from "./sales.js?v=206";
+import { World } from "./world.js?v=207"; import { seedOf } from "./grove.js?v=207";
+import { TER, PLACE, STOP, VIL, level, slot, height, riverAt, inCity, inWest, along, onRoad, LANE, LAND, newLand } from "./map.js?v=207";
+import { U } from "./bigtree.js?v=207";
+import * as M from "./people.js?v=207";
+import { donkey } from "./donkey.js?v=207";
+import * as D from "./models.js?v=207";
+import * as T from "./three.full.js?v=207";
+import { walker, moodWord } from "./walk.js?v=207";
+import { chart, NAMES } from "./chart.js?v=207";
+import { music } from "./music.js?v=207";
+import { by, both, kb, legend } from "./input.js?v=207";
+import { pad } from "./pad.js?v=207";
+import { padset, setting } from "./padset.js?v=207";
+import { phone } from "./phone.js?v=207";
+import { report } from "./report.js?v=207";
+import { flow, advice, STAGES, total } from "./advice.js?v=207";
+import { sky } from "./sky.js?v=207";
+import { selling } from "./games.js?v=207";
+import { pressing } from "./lagar.js?v=207";
+import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, SHAKERS, STAMINA, BOT, OUT } from "./sim.js?v=207";
+import { sales, SELLS } from "./sales.js?v=207";
 
-import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=206";
+import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=207";
 
-import * as cloud from "./cloud.js?v=206";
+import * as cloud from "./cloud.js?v=207";
 /* two farms: the free one, and the story of João Ribeiro */ const FARM = slotNow();
 const $ = id => document.getElementById(id), KEY = holdOf(FARM), eur = (x, d) => { const a = Math.abs(x), n = d === undefined ? (a < 100 ? 2 : 0) : d; return (x < 0 ? "−" : "") + "€" + a.toLocaleString("en", { minimumFractionDigits: n, maximumFractionDigits: n }); }, kg = x => Math.round(x) + " kg", li = x => (x < 10 ? x.toFixed(1) : Math.round(x)) + " L", pc = x => Math.round(x * 100) + "%", esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
 await cloud.begin(); /* with a code the farm may come from another device */
@@ -563,7 +563,7 @@ for (const t of Object.values(S.s.trees)) if (t.by === -1) t.by = 0; /* a farm s
 snd.onback = () => { if (!sound) return; if (inside) { owed = true; return; } $("again").hidden = false; walk.clear(); }; $("again").onclick = () => { $("again").hidden = true; $("again").blur(); snd.wake(); };
 /* olival.html?fps shows how many pictures a second there are, to measure on a real phone */
 let meter = null, meterAt = 0, work = 0; if (/[?&]fps\b/.test(location.search)) { meter = document.createElement("div"); meter.id = "fps"; document.body.append(meter); }
-function frame(now) { requestAnimationFrame(frame); const dt = Math.min(.1, (now - last) / 1000 || .016); last = now; if (document.hidden || gone || inside && inside.away || !$("again").hidden) return; const t = performance.now(); step(dt); if (meter) { work += (performance.now() - t - work) * .05; if (now > meterAt) { meterAt = now + 500; meter.textContent = Math.round(W.fps || 0); meter.title = `${work.toFixed(1)} ms, step ${W.less || 0}`; } } }
+function frame(now) { requestAnimationFrame(frame); const dt = Math.min(.1, (now - last) / 1000 || .016); last = now; if (document.hidden || gone || inside && inside.away || !$("again").hidden) return; const t = performance.now(); step(dt); if (meter) { work += (performance.now() - t - work) * .05; if (now > meterAt) { meterAt = now + 500; meter.textContent = Math.round(W.fps || 0); meter.title = `${work.toFixed(1)} ms, dots ${(W.soften || 1).toFixed(2)}, lighter ${W.even && W.even.thin || 0}`; } } }
 /* ---- what you hear around you. How loud something still is from where you stand, and on which side ---- */
 function hear(k, x, z, R, loud = 1, v) { const m = walk.me, dx = x - m.x, dz = z - m.z, d = Math.hypot(dx, dz); if (d > R) return; const g = loud * (1 - d / R) / (1 + d * d / 40) * (walk.me.room && !W.rooms[walk.me.room].holds(x, z) ? .3 : 1), pan = d < .5 ? 0 : (dx * Math.cos(m.yaw) - dz * Math.sin(m.yaw)) / d * .8; try { if (v !== undefined) snd.step(k, v, g, pan); else snd.near(k, g, pan); } catch (e) { /* silent */ } }
 W.heard = (k, x, z, v) => { if (sound && !resting) hear(k, x, z, k === "hoof" || k === "branch" || k === "patter" || k === "shake" ? 34 : 16, .75, v); };
