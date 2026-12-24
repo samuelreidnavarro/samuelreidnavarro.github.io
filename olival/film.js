@@ -3,11 +3,11 @@
    happens in every picture (`run`, with k from 0 to 1). Nothing cruel is shown: dark at the blow, then the hat in the air.
    All places come from the road in front of the house, so it works in every valley. P(a, h, b): a metres along the road away from
    the coming truck, h above the road, b away from the house; 0, 0, 0 is where he stands. */
-import * as T from "./three.full.js?v=224";
-import { by } from "./input.js?v=224";
-import { pad } from "./pad.js?v=224";
-import * as M from "./people.js?v=224";
-import { along, road, ground } from "./map.js?v=224";
+import * as T from "./three.full.js?v=225";
+import { by } from "./input.js?v=225";
+import { pad } from "./pad.js?v=225";
+import * as M from "./people.js?v=225";
+import { along, road, ground } from "./map.js?v=225";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, ease = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); }, angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const LANE = 1.1 /* metres from the middle of the road */, NOSE = 3.3 /* from the middle of the truck to its front */;
@@ -73,12 +73,12 @@ export function lastMorning(c) {
     /* 11. the boy comes running and stands still */
     { len: 3.6, go() { boy.snap = 1; tell("João|Father?"); }, run(k, dt) { drive(13, dt); const end = G(4.6, 2.6), j = clamp(k / .42, 0, 1); if (j < 1) runs(G(1.6, 6.8), end, j, 4.4); else { boy.at = end; boy.v = 0; boy.a = head(end, lies); looks(0, .28); } const e = [boy.at[0], boy.at[1] + 1.12, boy.at[2]]; cam([lies[0] - wx * lerp(1.7, .5, ease(k)), e[1] - .28, lies[2] - wz * lerp(1.7, .5, ease(k))], [e[0], e[1] + .06 * k, e[2]], lerp(40, 21, ease(k))); } },
     /* 12. on his knees beside him, and the camera goes up and away */
-    { len: 8.6, go() { fx("mood", "mourn"); fx("calm", .5); truck.visible = false; pai.off = 1; if (!late) { late = M.person("Francisco Ribeiro without hat"); W.scene.add(late); bag.push(late); } boy.snap = 1; boy.at = G(3.3, .95); boy.at[1] += .01; boy.a = head(boy.at, lies); boy.pose = kneel(1); looks(0, 0); tell("João|Father, get up. You have not seen the tree.", "João|Get up. Please."); for (const w of [2500, 5600, 8700]) setTimeout(() => { if (!over) fx("toll"); }, w); }, run(k) { boy.pose = kneel(1); holds(.43, .62); const e = ease(clamp((k - .12) / .88, 0, 1)); cam(mix(P(6.3, .95, 3.3), P(10.8, 6.2, 8.4), e), mix(P(3.2, .55, .2), P(1.2, .2, -1), e), lerp(40, 44, e)); } },
+    { len: 8.6, go() { fx("mood", "mourn"); fx("calm", .5); truck.visible = false; pai.off = 1; if (!late) { late = M.person("Francisco Ribeiro without hat"); W.scene.add(late); bag.push(late); } boy.snap = 1; boy.at = G(3.72, .66); boy.at[1] += .01; boy.a = head(boy.at, lies); boy.pose = kneel(1); looks(0, 0); tell("João|Father, get up. You have not seen the tree.", "João|Get up. Please."); for (const w of [2500, 5600, 8700]) setTimeout(() => { if (!over) fx("toll"); }, w); }, run(k) { boy.pose = kneel(1); holds(.43, .62); const e = ease(clamp((k - .12) / .88, 0, 1)); cam(mix(P(6.3, .95, 3.3), P(10.8, 6.2, 8.4), e), mix(P(3.2, .55, .2), P(1.2, .2, -1), e), lerp(40, 44, e)); } },
     /* 13. what he will not forget */
     { len: 6, go() { hush(); fx("calm", .25); s = s1 - 34; truck.visible = true; boy.snap = 1; boy.pose = kneel(0); boy.a = head(boy.at, P(20, 0, .5)); looks(0, .06); tell("João|It did not brake. It did not even stop.", "João|Cuervo Negro."); }, run(k, dt) { drive(8, dt); holds(.37, .74); late.visible = k >= .42; if (k < .42) { const a = P(-1.4, 0, 3.2); cam([a[0], y0 + .95, a[2]], [truck.position.x, truck.position.y + 1.6, truck.position.z], lerp(21, 17, k / .42)); } else { const e = [boy.at[0], boy.at[1] + .92, boy.at[2]], r = lerp(2.3, 1.35, ease((k - .42) / .58)); cam([e[0] + ux * r * .95 + wx * r * .3, e[1] - .02, e[2] + uz * r * .95 + wz * r * .3], [e[0], e[1] - .06, e[2]], 34); } } }
   ];
   /* he lies on his side of the road as if asleep, turned away */
-  function rest() { if (!late) return; const u = late.userData; u.nap = 1; u.say = 0; u.sad = 0; late.position.set(...lies); late.rotation.y = head([0, 0, 0], [ux, 0, uz]) + 2.6; const p = M.doze(late, 0, 2); p[13] = .52; p[14] = .1; p[15] = -.12; p[10] = -.3; p[11] = .12; p[12] = .3; p[3] = -1.54; p[6] = -.06; p[8] = -.12; p[9] = .5; for (const i of [16, 20]) { p[i] = i === 16 ? -.16 : .2; p[i + 1] = .09; p[i + 2] = i === 16 ? .86 : .8; p[i + 3] = -1.2; } M.pose(late, p, 1); }
+  function rest() { if (!late) return; const u = late.userData; u.nap = 1; u.say = 0; u.sad = 0; late.position.set(...lies); late.position.y -= .045; late.rotation.y = head([0, 0, 0], [ux, 0, uz]) + 3.25; const p = M.doze(late, 0, 2); p[13] = .52; p[14] = .1; p[15] = -.12; p[10] = -.3; p[11] = .12; p[12] = .3; p[3] = -1.54; p[6] = -.06; p[8] = -.3; p[9] = .42; for (const i of [16, 20]) { p[i] = i === 16 ? -.16 : .2; p[i + 1] = .09; p[i + 2] = i === 16 ? .86 : .8; p[i + 3] = -1.2; } M.pose(late, p, 1); }
 
   Object.assign(W.look, { x: f[0], z: f[1] }); Object.assign(W.to, { x: f[0], z: f[1] }); W.dirty = true; hat.visible = false; hat.userData.down = 0; pai.off = 0;
   const lift = e => { e.preventDefault(); finish(); }, skip = document.createElement("button"); skip.className = "btn quiet"; skip.id = "skipfilm"; const word = () => { skip.innerHTML = `<kbd>${by.pad ? pad.label("b") : "Q"}</kbd>Skip`; }; word(); addEventListener("byinput", word); skip.onclick = lift; const key = e => { if (/^(q|enter)$/i.test(e.key) && !e.repeat) lift(e); }; addEventListener("keydown", key); $("tale").after(skip);
