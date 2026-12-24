@@ -1,9 +1,9 @@
 /* Olival: every model, built from simple shapes with a colour on each. What it is made of (plaster, tiles, wood, stone, leaves) comes from real.js. */
-import * as T from "./three.full.js?v=168";
-import { hull as shell, tyre, chrome } from "./cars.js?v=168";
-import { TX, ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=168";
+import * as T from "./three.full.js?v=169";
+import { hull as shell, tyre, chrome } from "./cars.js?v=169";
+import { TX, ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=169";
 import { PR, PH, zincMat, pailShape, heapShape, bedShape } from "./harvest/tools.js?h=34"; import { oliveMat } from "./harvest/mats.js?h=34";
-import { h2, height, bend, TER, wallTop } from "./map.js?v=168";
+import { h2, height, bend, TER, wallTop } from "./map.js?v=169";
 
 /* ---- a surface for everything. The graphics card finds out from the place on the object, its colour and its slope what it is made of, and lays the pictures of real.js over it.
    kind 0: things (plaster, tiles, wood, metal, leaves), 1: the ground, 2: rock, 3: clothes and skin, 4: roads (asphalt of the yards), 5: bark, 6: the valley road and the farm track, 7: slabs of schist, 8: painted metal ---- */
@@ -303,6 +303,13 @@ export function chop(o, cell = 36) {
   if (m.size < 2) return; let first = true; for (const l of m.values()) { const q = new T.BufferGeometry(); for (const n in g.attributes) { const a = g.attributes[n], z = a.itemSize, out = new a.array.constructor(l.length * 3 * z); l.forEach((v, i) => out.set(a.array.subarray(v * z, (v + 3) * z), i * 3 * z)); q.setAttribute(n, new T.BufferAttribute(out, z, a.normalized)); }
     if (first) { o.geometry = q; first = false; } else { const c = new T.Mesh(q, o.material); c.castShadow = o.castShadow; c.receiveShadow = o.receiveShadow; c.renderOrder = o.renderOrder; c.customDepthMaterial = o.customDepthMaterial; o.add(c); } }
 }
+/* roof tiles, slats and the like are too small for the coarser shadow maps. So the corners are put in order, big faces and leaves first, and those maps stop after them */
+export function coarse(o) {
+  const g = o.geometry, p = g.attributes.position.array, L = g.attributes.leaf && g.attributes.leaf.array, old = g.index && g.index.array, n = (old ? old.length : p.length / 3) / 3; if (n < 900 || g.userData.big) return void (g.userData.big && hook(o));
+  const cls = new Uint8Array(n), many = [0, 0, 0], at = (t, k) => old ? old[t * 3 + k] : t * 3 + k; for (let t = 0; t < n; t++) { const a = at(t, 0) * 3, b = at(t, 1) * 3, c = at(t, 2) * 3, ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2], vx = p[c] - p[a], vy = p[c + 1] - p[a + 1], vz = p[c + 2] - p[a + 2], S = .5 * Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx); many[cls[t] = S > .3 || L && L[a + 2] > 0 ? 0 : S > .03 ? 1 : 2]++; }
+  if (many[2] < n * .2) return; const I = new Uint32Array(n * 3), w = [0, many[0], many[0] + many[1]]; for (let t = 0; t < n; t++) { const k = w[cls[t]]++ * 3; I[k] = at(t, 0); I[k + 1] = at(t, 1); I[k + 2] = at(t, 2); } g.setIndex(new T.BufferAttribute(I, 1)); g.userData.big = [many[0] * 3, (many[0] + many[1]) * 3]; hook(o);
+}
+function hook(o) { o.onBeforeShadow = (r, q, c, eye, g) => { if (eye.right > 40) g.drawRange.count = g.userData.big[eye.right > 200 ? 0 : 1]; }; o.onAfterShadow = (r, q, c, eye, g) => { g.drawRange.count = Infinity; }; }
 /* many copies of one thing, also square by square. at: [x, z] of copy i, set: puts copy i into place j of a mesh */
 export function scatter(geo, mat, at, set, cell = 55) { const g = new T.Group(), m = new Map(); g.userData.lots = 1; at.forEach((q, i) => { const k = Math.round(q[0] / cell) * 999 + Math.round(q[1] / cell); m.has(k) ? m.get(k).push(i) : m.set(k, [i]); }); for (const l of m.values()) { const o = new T.InstancedMesh(geo, mat, l.length); l.forEach((i, j) => set(o, i, j)); g.add(o); } return g; }
 

@@ -1,16 +1,16 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.full.js?v=168";
-import * as D from "./models.js?v=168";
-import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=168";
-import * as M from "./people.js?v=168";
-import { donkey, trot } from "./donkey.js?v=168";
-import { Room, ROOMS } from "./rooms.js?v=168";
-import { lagarLight } from "./lagar.js?v=168";
-import { BigTree, N, U } from "./bigtree.js?v=168";
-import { LAMPS, HEADS, horizon } from "./real.js?v=168"; /* the light of the street lamps and the haze */
-import * as Q from "./props.js?v=168";
-import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=168";
-import { prepare, SKYV, SKYF, SKY, WIND, TX, LEAF, RINGS, inParts, leafDepth, lightsThrough } from "./real.js?v=168"; import { Grove, seedOf } from "./grove.js?v=168"; import { expo, U as HU, rockMat } from "./harvest/mats.js?h=34"; import { Crew } from "./harvest/crew.js?h=34"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=34"; import { stone as pebble, blade } from "./harvest/land.js?h=34"; import { rng } from "./harvest/util.js?h=34";
+import * as T from "./three.full.js?v=169";
+import * as D from "./models.js?v=169";
+import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=169";
+import * as M from "./people.js?v=169";
+import { donkey, trot } from "./donkey.js?v=169";
+import { Room, ROOMS } from "./rooms.js?v=169";
+import { lagarLight } from "./lagar.js?v=169";
+import { BigTree, N, U } from "./bigtree.js?v=169";
+import { LAMPS, HEADS, horizon } from "./real.js?v=169"; /* the light of the street lamps and the haze */
+import * as Q from "./props.js?v=169";
+import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=169";
+import { prepare, SKYV, SKYF, SKY, WIND, TX, LEAF, RINGS, inParts, leafDepth, lightsThrough } from "./real.js?v=169"; import { Grove, seedOf } from "./grove.js?v=169"; import { expo, U as HU, rockMat } from "./harvest/mats.js?h=34"; import { Crew } from "./harvest/crew.js?h=34"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=34"; import { stone as pebble, blade } from "./harvest/land.js?h=34"; import { rng } from "./harvest/util.js?h=34";
 const groundAt = height, PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = 600; /* olives drawn on a full tree: far away, and within the render distance */
 /* There are no settings for the picture (Samuel, 2026-12-23): it has every pixel of the screen and should run at 60 a second. Sun shadows everywhere */
@@ -22,7 +22,7 @@ export class World {
     this.sunny = true; try { localStorage.removeItem("olival:gfx"); } catch (e) { /* private */ }
     const r = this.r = new T.WebGLRenderer({ canvas, /* smooth edges on every screen: a phone gets two dots for every point, not three, and then steps would show */ antialias: true, powerPreference: "high-performance" }); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; r.toneMapping = T.CustomToneMapping; /* ACES, with the black and white of the focus in it (harvest/mats.js) */ r.toneMappingExposure = 1; r.shadowMap.autoUpdate = true;
     this.scene = new T.Scene(); this.scene.background = new T.Color("#c5dce2"); this.scene.fog = new T.Fog("#c5dce2", 180, 640); this.cam = new T.PerspectiveCamera(34, 1, .2, 5200);
-    this.sky = new T.HemisphereLight("#e6f2ff", "#727858", 0); /* three lights for one sun, each with the shadows of its own ring (real.js) */ this.rings = Array.from({ length: RINGS }, (_, i) => { const l = new T.DirectionalLight("#fff3dc", i ? 0 : 4.6), S = FINGERS ? [1536, 1024, 1024][i] : [4096, 2048, 2048][i]; l.castShadow = true; l.shadow.mapSize.set(S, S); l.shadow.autoUpdate = false; l.shadow.needsUpdate = true; l.shadow.bias = [-.00025, -.0005, -.0009][i]; l.shadow.normalBias = [.02, .08, .35][i]; l.at = new T.Vector3(); /* what is smaller than about two dots of the map leaves no shadow on it */ if (i) { const f = l.shadow.getFrustum(), was = f.intersectsObject, least = i === 1 ? .28 : 1.6; l.tiny = o => { const b = o.boundingSphere || o.geometry.boundingSphere; return !o.isInstancedMesh && !!b && b.radius * o.matrixWorld.getMaxScaleOnAxis() <= least; }; f.intersectsObject = function (o) { /* trees further off than the first two rings reach */ if (o.userData.far && l.shadow.camera.right < 56) return false; return was.call(this, o) && !l.tiny(o); }; } return l; }); this.sun = this.rings[0]; this.rings[2].parts = inParts(this.r, this.scene, this.rings[2].shadow, 26, this.rings[2].tiny);
+    this.sky = new T.HemisphereLight("#e6f2ff", "#727858", 0); /* three lights for one sun, each with the shadows of its own ring (real.js) */ this.rings = Array.from({ length: RINGS }, (_, i) => { const l = new T.DirectionalLight("#fff3dc", i ? 0 : 4.6), S = FINGERS ? [1536, 1024, 1024][i] : [4096, 2048, 2048][i]; l.castShadow = true; l.shadow.mapSize.set(S, S); l.shadow.autoUpdate = false; l.shadow.needsUpdate = true; l.shadow.bias = [-.00025, -.0005, -.0009][i]; l.shadow.normalBias = [.02, .08, .35][i]; l.at = new T.Vector3(); /* what is smaller than about two dots of the map leaves no shadow on it */ if (i) { const f = l.shadow.getFrustum(), was = f.intersectsObject, least = i === 1 ? .28 : 1.6; l.tiny = o => { const b = o.boundingSphere || o.geometry.boundingSphere; return !o.isInstancedMesh && !!b && b.radius * o.matrixWorld.getMaxScaleOnAxis() <= least; }; f.intersectsObject = function (o) { /* trees further off than the first two rings reach */ if (o.userData.far && l.shadow.camera.right < 56 || o.userData.close) return false; return was.call(this, o) && !l.tiny(o); }; } return l; }); this.sun = this.rings[0]; this.rings[2].parts = inParts(this.r, this.scene, this.rings[2].shadow, 26, this.rings[2].tiny);
     this.fill = new T.DirectionalLight("#9ec4ee", .34); this.scene.add(this.sky, ...this.rings, ...this.rings.map(l => l.target), this.fill);
     this.look = { x: this.small ? -42 : -38, z: this.small ? -50 : -53, d: this.small ? 50 : 54, yaw: .32, pitch: .74, lift: 1 }; this.to = { ...this.look }; this.t = 0; this.col = new T.Color(); this.col2 = new T.Color(); this.v = new T.Vector3(); this.sunDir = new T.Vector3(.5, .7, .4).normalize(); this.moonDir = new T.Vector3(-.5, .5, .3).normalize(); this.people = new Map(); this.rides = new Map(); this.crowd = new Map(); this.shake = new Float32Array(SLOTS); this.dirty = true; this.spin = 0;
     this.solid = []; this.rests = new Map(); this.hung = new Map(); this.guest = null; }
@@ -54,7 +54,8 @@ export class World {
   /* finer or coarser shadow maps */
   dots(k) { for (const l of this.rings) { const s = l.shadow, S = Math.round((l.full = l.full || s.mapSize.x) * k); if (s.mapSize.x === S) continue; s.mapSize.set(S, S); if (s.map) { s.map.dispose(); s.map = null; } if (l.parts) l.parts.drop(); l.fresh = 0; } }
   /* walls, streets and other big things that throw shadows, cut into squares, so that neither the picture nor the shadow map has to draw the whole valley */
-  pieces() { const l = []; this.scene.traverse(o => { if (!o.isMesh || o.userData.whole || o.isInstancedMesh || o.isSkinnedMesh || !o.castShadow || (o.parent && o.parent.userData.lots)) return; const g = o.geometry; if ((g.index || g.attributes.position).count < 9000) return; g.computeBoundingSphere(); if (g.boundingSphere.radius > 30) l.push(o); }); for (const o of l) D.chop(o); }
+  pieces() { const l = []; this.scene.traverse(o => { if (!o.isMesh || o.userData.whole || o.isInstancedMesh || o.isSkinnedMesh || !o.castShadow || (o.parent && o.parent.userData.lots)) return; const g = o.geometry; if ((g.index || g.attributes.position).count < 9000) return; g.computeBoundingSphere(); if (g.boundingSphere.radius > 30) l.push(o); }); for (const o of l) D.chop(o);
+    this.scene.traverse(o => { if (o.isMesh && o.castShadow && !o.isInstancedMesh && !o.isSkinnedMesh && !o.userData.whole && !o.userData.bones && o.geometry.attributes.color) D.coarse(o); }); }
   /* what stands in lots (D.scatter, D.spread) is drawn only as far as you can see it: grass 120 metres, the rest until it is lost in the haze */
   lots() {
     this.lot = []; for (const g of this.scene.children) if (g.userData.lots) for (const c of g.children) { const b = c.isInstancedMesh ? (c.computeBoundingSphere(), c.boundingSphere) : (c.geometry.computeBoundingSphere(), c.geometry.boundingSphere); this.lot.push([c, b.center.x + g.position.x, b.center.z + g.position.z, b.radius, this.plants.includes(c) ? 120 : 0]); }
@@ -265,7 +266,7 @@ export class World {
       for (let i = 0; i < 90; i++) { const x = lerp(a + 1, b - 1, h2(i, k + 900)), w = .14 + h2(i, k + 910) ** 2 * .42; if (noise(x * .12, k * 3) < .42) continue; const o = .36 + h2(i, k + 920) ** 2 * 1.3; lay(i + 1600, x, o, height(x, z(x) + o) + w * .1, w * 1.3, w * .4, w, .1, 6, .6); }
     }
     const g = new T.BufferGeometry(); for (const [n, v, s] of [["position", pos, 3], ["normal", nor, 3], ["color", col, 3], ["along", along, 4]]) g.setAttribute(n, new T.BufferAttribute(new Float32Array(v), s)); g.setIndex(new T.BufferAttribute(new Uint32Array(id), 1));
-    const face = new T.Mesh(g, D.wallFace()), tops = Object.values(piles).map(p => new T.Mesh(p.geo(), D.schist)); for (const m of [face, ...tops]) { m.castShadow = m.receiveShadow = true; this.scene.add(m); }
+    const face = new T.Mesh(g, D.wallFace()), tops = Object.values(piles).map(p => { const m = new T.Mesh(p.geo(), D.schist); m.userData.close = 1; /* further away the shadow of the wall itself is enough */ return m; }); for (const m of [face, ...tops]) { m.castShadow = m.receiveShadow = true; this.scene.add(m); }
   }
   /* without the shadow map everything stands on a soft dark spot instead, so that nothing floats: fixed ones under trees, bushes and houses, moving ones under people, animals and vehicles */
   softShadows() {

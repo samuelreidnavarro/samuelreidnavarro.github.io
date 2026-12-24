@@ -1,9 +1,9 @@
 /* Soft music in the background: a piece, a long stretch of only the valley, then the other piece. tunes.js makes it section by section in a worker, so nothing is downloaded and the game does not stop. */
-import { PIECES, RATE } from "./tunes.js?v=168";
+import { PIECES, RATE } from "./tunes.js?v=169";
 const LOUD = .27, SCENE = .42, ORDER = ["guitar", "voices"];
 export function music(snd, wanted) {
   let worker = null, desk = null, gain = null, piece = 0, i = 0, at = 0, quiet = 5, last = 0, ready = null, asked = false, now = null, play = [], on = false, mood = "", scene = null; const kept = {};
-  const wake = () => { if (!worker) { worker = new Worker(new URL("./tunes.js?v=168", import.meta.url), { type: "module" }); worker.onmessage = e => { const d = e.data; if (d.name !== "guitar" && d.name !== "voices") { kept[d.name] = d; if (mood === d.name) act(); return; } asked = false; if (d.name === ORDER[piece] && d.i === i) ready = d; }; worker.onerror = () => { clearInterval(clock); }; } return worker; };
+  const wake = () => { if (!worker) { worker = new Worker(new URL("./tunes.js?v=169", import.meta.url), { type: "module" }); worker.onmessage = e => { const d = e.data; if (d.name !== "guitar" && d.name !== "voices") { kept[d.name] = d; if (mood === d.name) act(); return; } asked = false; if (d.name === ORDER[piece] && d.i === i) ready = d; }; worker.onerror = () => { clearInterval(clock); }; } return worker; };
   const ask = () => { if (asked || ready) return; asked = true; try { wake().postMessage({ name: ORDER[piece], i }); } catch (e) { clearInterval(clock); /* no workers, no music */ } };
   const sound = (s, t, from) => { const b = desk.ac.createBufferSource(); b.buffer = s.buf; b.connect(gain); b.start(t, from); play.push(b); b.onended = () => { play = play.filter(x => x !== b); }; now = { ...s, at: t - from }; };
   const hush = fast => { if (gain) { const g = gain, old = play; try { g.gain.setTargetAtTime(0, desk.ac.currentTime, fast ? .008 : .25); setTimeout(() => { for (const b of old) try { b.stop(); } catch (e) { /* over already */ } g.disconnect(); }, 1500); } catch (e) { /* gone */ } } gain = null; play = []; now = null; ready = null; i = 0; };
