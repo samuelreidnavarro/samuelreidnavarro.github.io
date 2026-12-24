@@ -1,6 +1,6 @@
 /* the first minutes in the view from above: a ring shows where to put your finger and what happens.
    Each hint goes away for good once you did it, and none is shown over a talk, a panel or a piece of the story. */
-import { by } from "./input.js?v=165";
+import { by } from "./input.js?v=166";
 const KEY = "olival:hints";
 export function hints({ W, me, box }) {
   const put = () => by.touch ? "Hold" : "Hold the mouse button", LIST = [
@@ -18,8 +18,8 @@ export function hints({ W, me, box }) {
       if (wait > 0) wait -= dt; const on = ok && wait <= 0; if (!el) { if (!on) return; el = document.createElement("div"); el.id = "hint"; el.innerHTML = "<i></i><i></i><b></b>"; box.append(el); }
       el.hidden = !on; if (!on) return; const [k, txt, most] = LIST[n]; if ((seen += dt) > most) return next();
       const id = n + "|" + by.touch; if (shown !== id) { shown = id; el.className = k; el.lastChild.textContent = txt(); }
-      const q = W.screen(me.x, me.y + .8, me.z) || [W.w / 2, W.h / 2], s = Math.min(W.w, W.h, 620), l = (k === "walk" ? .2 : k === "run" ? .39 : k === "tap" ? .3 : 0) * s, up = W.w < W.h;
-      el.style.transform = `translate(${Math.round(q[0] + (up ? 0 : l))}px,${Math.round(q[1] + (up ? l : l ? 0 : s * .2))}px)`;
+      const q = W.screen(me.x, me.y + .8, me.z) || [W.w / 2, W.h / 2], s = Math.min(W.w, W.h, 620), l = (k === "walk" ? .2 : k === "run" ? .39 : k === "tap" ? .3 : 0) * s, up = W.w < W.h; /* never over the buttons */ const d = document.getElementById("wdo"), t = up && d && d.firstChild ? d.getBoundingClientRect().top - box.getBoundingClientRect().top : 1e9, v = Math.min(l, t - q[1] - 104); el.hidden = v < Math.min(l, 40);
+      el.style.transform = `translate(${Math.round(q[0] + (up ? 0 : l))}px,${Math.round(q[1] + (up ? v : l ? 0 : s * .2))}px)`;
     }
   };
 }
