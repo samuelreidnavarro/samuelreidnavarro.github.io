@@ -1,19 +1,19 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.full.js?v=163";
-import * as M from "./people.js?v=163";
-import * as D from "./models.js?v=163";
-import { keepers } from "./npc.js?v=163";
-import { tapper } from "./tap.js?v=163";
-import { by, both, kb, legend } from "./input.js?v=163";
-import { pad as GP } from "./pad.js?v=163";
-import { hints } from "./hints.js?v=163";
-import { menus } from "./menu.js?v=163";
-import { carried } from "./carry.js?v=163";
+import * as T from "./three.full.js?v=164";
+import * as M from "./people.js?v=164";
+import * as D from "./models.js?v=164";
+import { keepers } from "./npc.js?v=164";
+import { tapper } from "./tap.js?v=164";
+import { by, both, kb, legend } from "./input.js?v=164";
+import { pad as GP } from "./pad.js?v=164";
+import { hints } from "./hints.js?v=164";
+import { menus } from "./menu.js?v=164";
+import { carried } from "./carry.js?v=164";
 import { pair } from "./harvest/fingers.js?h=30";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, wallAt, wallFoot } from "./map.js?v=163";
-import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=163";
-import { WEB } from "./folk.js?v=163";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, wallAt, wallFoot } from "./map.js?v=164";
+import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=164";
+import { WEB } from "./folk.js?v=164";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -300,7 +300,7 @@ export function walker(c) {
     if (me.ride) { const r = ridden(); if (r && Math.abs(r.free.v) < 1.5) more = { k: "ridemenu", id: r.id, txt: "Load and unload" }; return { k: "off", txt: "Get off" }; } if (me.busy) return how ? [] : null; if (me.climb) return how ? [] : null;
     for (const w of s.workers) { const o = W.people.get(w.id); if (o && o.visible) add(o.position.x, o.position.z, w.st === "drive" ? 3.6 : REACH, 0, { k: "person", id: w.id, txt: w.st === "nap" ? `Wake ${w.name}` : `Talk to ${w.name}` }); }
     for (const q of s.seek) { const o = W.seekers.get(q.id); if (o && o.visible) add(o.position.x, o.position.z, REACH, 0, { k: "seek", id: q.id, txt: `Talk to ${q.name}` }); } for (const f of s.folk) add(f.x, f.z, 2.4, .8, { k: "folk", id: f.id, txt: "Say hello" }); s.kids.forEach((k, i) => { if (k.day >= KID.born && W.kids[i].visible) add(k.x, k.z, 3, 0, { k: "kid", id: k.id, txt: `Talk to ${k.name}` }); });
-    for (const n of W.npc) if (n.room === "tale" ? n.open && !n.off && n.how !== "sit" && n.say : n.room === "hall" || n.room === "order" || n.room === me.room) add(n.x, n.z, n.room === "hall" ? 3.2 : 4.2, -.6, { k: "npc", id: n.id, txt: `Talk to ${n.room === "tale" ? "your father" : n.name}` }); if (me.room === "cafe") { const q = W.rooms.cafe.world(-4, -2.2); add(q[0], q[1], 2.6, -1, { k: "npc", id: "pc", txt: s.surfed === S.day ? "Use the computer" : `Use the computer, ${eur(WEB, 0)}` }); } if (me.room === "own" && s.ownPress) { const q = W.rooms.own.world(-1, -1); add(q[0], q[1], 4.4, -1, { k: "npc", id: "own", txt: "Use the press" }); }
+    for (const n of W.npc) if (n.room === "tale" ? n.open && !n.off && n.how !== "sit" && n.say : n.room === "hall" || n.room === "order" || n.room === "advice" && n.here || n.room === me.room) add(n.x, n.z, n.room === "hall" ? 3.2 : 4.2, -.6, { k: "npc", id: n.id, txt: `Talk to ${n.room === "tale" ? "your father" : n.name}` }); if (me.room === "cafe") { const q = W.rooms.cafe.world(-4, -2.2); add(q[0], q[1], 2.6, -1, { k: "npc", id: "pc", txt: s.surfed === S.day ? "Use the computer" : `Use the computer, ${eur(WEB, 0)}` }); } if (me.room === "own" && s.ownPress) { const q = W.rooms.own.world(-1, -1); add(q[0], q[1], 4.4, -1, { k: "npc", id: "own", txt: "Use the press" }); }
     if (me.room === "house" && !(s.story && s.story.on)) { const h = W.rooms.house, at = (a, b, r, o) => { const q = h.world(a, b); add(q[0], q[1], r, 0, o); }; at(2, -1.2, 2.2, { k: "home", txt: late() ? "Sleep until morning" : "Your bed" }); at(-2.2, .6, 2.1, { k: "table", txt: "Sit down and eat" }); at(.1, -2.5, 2, { k: "mirror", txt: "Change your clothes" }); at(3.3, 1.9, 1.7, { k: "chest", txt: "Count your money" }); }
     const b = box(), pk = PRESS[me.room];
     if (pk && W.rooms[me.room].spots) {
@@ -371,9 +371,9 @@ export function walker(c) {
     me.v = 0; open(w, "worker", t, 1);
   }
   function hello(w, k) {
-    if (k === "seek" && S.s.owes && S.s.owes[w.name]) return `Ah. Boss. About those ${eur(S.s.owes[w.name], 0)}. I was going to bring them back. ${eur(w.wage, 0)} a day, like before?`; if (k === "seek" && w.kind === "drunk") return `${w.about} Work? If it must be. ${eur(w.wage, 0)} a day.`; if (k === "seek" && w.kind === "young") return `${w.about} I would work for you for ${eur(w.wage, 0)} a day, until I move to the city.`;
-    if (k === "seek" && w.kind === "mover") return w.knows ? `Boss! You, here? I still know everything you taught me. For ${eur(w.wage, 0)} a day I come back.` : `You are from the village too! ${w.about} ${eur(w.wage, 0)} a day and I come home.`;
-    if (k === "seek") return `${w.about} Looking for work, yes. ${eur(w.wage, 0)} a day.`; if (k === "folk") return w.st === "leave" && w.has ? "I just bought some. My kitchen smells of it already." : pick(STRANGER); if (k === "kid") return S.kidAge(w) < 5 ? "…" : pick(["Catch me!", "When can I help?", "The donkey bit my hat."]);
+    if (k === "seek" && S.s.owes && S.s.owes[w.name]) return `Ah. Boss. About those ${eur(S.s.owes[w.name], 0)}. I was going to bring them back. ${eur(S.wage(w))} a day, like before?`; if (k === "seek" && w.kind === "drunk") return `${w.about} Work? If it must be. ${eur(S.wage(w))} a day.`; if (k === "seek" && w.kind === "young") return `${w.about} I would work for you for ${eur(S.wage(w))} a day, until I move to the city.`;
+    if (k === "seek" && w.kind === "mover") return w.knows ? `Boss! You, here? I still know everything you taught me. For ${eur(S.wage(w))} a day I come back.` : `You are from the village too! ${w.about} ${eur(S.wage(w))} a day and I come home.`;
+    if (k === "seek") return `${w.about} Looking for work, yes. ${eur(S.wage(w))} a day.`; if (k === "folk") return w.st === "leave" && w.has ? "I just bought some. My kitchen smells of it already." : pick(STRANGER); if (k === "kid") return S.kidAge(w) < 5 ? "…" : pick(["Catch me!", "When can I help?", "The donkey bit my hat."]);
     if (S.skips(w)) return pick(["Work? Today? Sit down first, have a glass.", "Is it not Sunday? It feels like Sunday."]);
     const m = S.mood(w); if (m < .42) return pick(SOUR); if (m > .85 && Math.random() < .6) return pick(GLAD); return pick(HELLO[w.name] || HELLO[w.kid ? "kid" : w.kind] || HELLO.local);
   }

@@ -1,8 +1,9 @@
 /* Olival: the overview of the farm, the first page of the notebook and of the smartphone: what you sell, what the people cost, and where everybody is.
    It only shows. Nothing here changes what somebody does. */
-import { JOBS, FOLK, LINE } from "./sim.js?v=163";
-import { PLACE, VIL, inCity } from "./map.js?v=163";
-import { NAMES } from "./chart.js?v=163";
+import { JOBS, FOLK, LINE } from "./sim.js?v=164";
+import { PLACE, VIL, inCity } from "./map.js?v=164";
+import { NAMES } from "./chart.js?v=164";
+import { flow, waiting, why, advice } from "./advice.js?v=164";
 
 const NEAR = { ...NAMES, house: "Your house", load: "The crates", stable: "The stable", shed: "The shed", own: "Your press", family: "The village", blue: "The village", school: "The village", manor: "The village" };
 const SOLD = { market: "The square", super: "Supermarket", city: "City", orders: "Special orders" };
@@ -17,10 +18,15 @@ export function report({ S, W, face, doing, esc, eur }) {
     if (best) return best; if (inCity(x, z)) return "In the city"; if (Math.hypot(VIL[0] + 74 - x, VIL[1] - z) < 60) return "In the village"; return Math.hypot(PLACE.load[0] - x, PLACE.load[1] - z) < 45 ? "At your quinta" : "On the road";
   }
   const tile = (a, b, c = "") => `<div class="${c}"><b>${b}</b><span>${a}</span></div>`, ln = (a, b, small = "") => `<div class="ln wide"><span>${a}${small ? `<small>${small}</small>` : ""}</span><b>${b}</b></div>`;
+  /* the whole line from the tree to the customer: how many bottles a day every step can handle. The shortest bar holds up all the others */
+  function line() {
+    const f = flow(S), top = Math.max(f.now * 2.5, 12), n = x => x < .6 ? "0" : String(Math.max(1, Math.round(x)));
+    return `<h3>From tree to customer<b>bottles a day</b></h3><div class="flow">${f.l.map(q => `<div class="${q === f.low ? "slow" : ""}"><span>${q.name}${q === f.low ? "<em>Slowest</em>" : ""}</span><i><u style="width:${Math.max(2, Math.min(100, q.cap / top * 100)).toFixed(0)}%"></u></i><b>${n(q.cap)}</b><small>${waiting(S, q.id)}</small></div>`).join("")}</div><p class="tip"><b>${why(S, f)}</b> ${esc(advice(S, eur).txt)}</p>`;
+  }
   function overview(day) {
     const s = S.s, young = s.books.length < 2; if (young) day = "0"; const n = +day, o = n ? S.sums(n) : { ...S.page, n: 1 }, d = o.n || 1, per = n > 1 ? " a day" : "", l = crew(), pay = l.reduce((a, w) => a + S.wage(w), 0), wages = n ? (o.out.wages || 0) / d : pay, made = Object.keys(SOLD).reduce((a, k) => a + (o.in[k] || 0), 0) / d, sold = o.sold / d, oil = Object.values(s.press).reduce((a, m) => a + m.oil, 0);
     const by = LINE.concat(Object.keys(JOBS).filter(j => JOBS[j].kid)).map(j => [j, l.filter(w => w.job === j)]).filter(q => q[1].length);
-    let h = `<div class="seg">${[["0", "Today"], ["1", "Yesterday"], ["6", "Average day"]].map(q => `<button data-a="book:${q[0]}" class="${day === q[0] ? "on" : ""}" ${young && q[0] !== "0" ? "disabled" : ""}>${q[1]}</button>`).join("")}</div>`;
+    let h = (s.story && s.story.on ? "" : line()) + `<div class="seg">${[["0", "Today"], ["1", "Yesterday"], ["6", "Average day"]].map(q => `<button data-a="book:${q[0]}" class="${day === q[0] ? "on" : ""}" ${young && q[0] !== "0" ? "disabled" : ""}>${q[1]}</button>`).join("")}</div>`;
     h += `<div class="tiles">${tile("bottles sold" + per, Math.round(sold))}${tile("earned with oil" + per, eur(made, 0))}${tile("for wages" + (n ? per : " tonight"), eur(wages, 0))}${tile("oil less wages", eur(made - wages, 0), made < wages ? "bad" : "")}</div>`;
     h += `<h3>Sales</h3>` + (Object.keys(SOLD).filter(k => o.in[k]).map(k => ln(SOLD[k], eur(o.in[k] / d))).join("") || `<p class="none">Nothing sold ${n ? "" : "yet "}${n ? "that day" : "today"}.</p>`) + ln("Ready to sell", `${Math.floor(s.market.stock + .01)} bottles`, "on your stall") + ln("Ready to fetch", `${Math.floor(oil + .01)} bottles`, "at the press") + ln("In the crates", `${Math.round(s.pile)} kg`, "olives for the press");
     h += `<h3>What people cost<b>${eur(pay)} a day</b></h3>` + by.map(([j, q]) => ln(JOBS[j].name, eur(q.reduce((a, w) => a + S.wage(w), 0)), `${q.length} ${q.length === 1 ? "person" : "people"} now`)).join("");
