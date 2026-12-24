@@ -1,20 +1,20 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.full.js?v=173";
-import * as M from "./people.js?v=173";
-import * as D from "./models.js?v=173";
-import { hold as holdReins } from "./donkey.js?v=173";
-import { keepers } from "./npc.js?v=173";
-import { tapper } from "./tap.js?v=173";
-import { by, both, kb, legend } from "./input.js?v=173";
-import { pad as GP } from "./pad.js?v=173";
-import { hints } from "./hints.js?v=173";
-import { menus } from "./menu.js?v=173";
-import { carried } from "./carry.js?v=173";
+import * as T from "./three.full.js?v=174";
+import * as M from "./people.js?v=174";
+import * as D from "./models.js?v=174";
+import { hold as holdReins } from "./donkey.js?v=174";
+import { keepers } from "./npc.js?v=174";
+import { tapper } from "./tap.js?v=174";
+import { by, both, kb, legend } from "./input.js?v=174";
+import { pad as GP } from "./pad.js?v=174";
+import { hints } from "./hints.js?v=174";
+import { menus } from "./menu.js?v=174";
+import { carried } from "./carry.js?v=174";
 import { pair } from "./harvest/fingers.js?h=36";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, wallAt, wallFoot } from "./map.js?v=173";
-import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=173";
-import { WEB } from "./folk.js?v=173";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, wallAt, wallFoot } from "./map.js?v=174";
+import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=174";
+import { WEB } from "./folk.js?v=174";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -75,9 +75,19 @@ export function walker(c) {
   /* the mouse belongs to the camera in first and third person, as long as nothing is open that needs a pointer */
   const wants = () => c.looks() || !!me.on && !me.paused && !me.sky && !me.tap && !by.touch && !by.pad && !document.body.matches(".sheeted, .joined, .phoning, .flying, .film") && $("scene").hidden && $("mapbox").hidden && !$("cloudbox");
   const X_ = menus({ $, view: $("view"), wants, close: id => { if (id === "talk") bye(true); else c.shut(id); } }), free = () => X_.free();
+  /* in a talk you see the face of the other one from near, past João. Not where leaves would hang in the picture */
+  function nearby(o, face) {
+    const s = W.shot; if (!o || !face || me.first || me.ride || me.paused || document.body.matches(".film") || s && !s.talk) { if (s && s.talk) { W.shot = null; W.ease(.55); } return; } if (!s || s.id !== talk.w.id) {
+      const dx = me.x - face[0], dz = me.z - face[2], l = Math.hypot(dx, dz), a = Math.atan2(dx, dz), d = talk.left ? 2.3 : 2.6, tw = me.room ? [] : W.twigs(face[0], face[2], 6), turn = me.aim !== undefined && angle(me.aim - a) < 0 ? -1 : 1;
+      for (const off of [.5, -.5, .75, -.75]) { const b = a + off * turn, x = face[0] + Math.sin(b) * d, z = face[2] + Math.cos(b) * d, y = Math.max(face[1] + (me.room === "bank" ? .3 : .06), me.room ? 0 : ground(x, z) + .5); if (tw.length && [.35, .6, .8, 1].some(k => W.leafy(tw, face[0] + (x - face[0]) * k, face[1] + (y - face[1]) * k, face[2] + (z - face[2]) * k))) continue;
+        W.ease(.7); W.shot = { talk: 1, id: talk.w.id, room: me.room, from: [x, y, z], at: face.slice(), p: new T.Vector3(x, y, z), l: new T.Vector3(...face), dx: x - face[0], dz: z - face[2] }; return; }
+      return; }
+    /* whoever walks on is followed */ s.at = face.slice(); s.from[0] = face[0] + s.dx; s.from[2] = face[2] + s.dz;
+  }
   function eye(now) {
     const o = talk && !me.first && who(), at = o ? o.position : talk && !me.first && !me.ride ? me : null; /* at the mirror or on the phone you look at yourself */
     const e = W.eye || (W.eye = {}), was = e.first, r = ridden(), q = r && EYES[r.kind]; Object.assign(e, { x: me.x, y: me.y - (me.low || 0), z: me.z, yaw: me.yaw, pitch: me.pitch, d: talk ? Math.min(me.d, o && o.userData && o.userData.face ? 2.5 : (talk.top < W.h * .45 || talk.left) && !me.ride ? 3.3 : 5) : r && me.hold ? far() * (r.kind === "donkey" ? 1 : 1.12) + Math.abs(me.v) * .5 : r && r.kind !== "donkey" ? me.d * 1.45 + Math.abs(me.v) * .09 : me.tap ? far() : me.d, talk: !!talk, ahead: r && me.hold ? me.v * .3 : 0, dir: me.a, tap: !!me.tap && !talk && (!r || me.hold) && (!me.busy || me.busy.k !== "sleep"), face: at ? [at.x, (at.y === undefined ? ground(at.x, at.z) : at.y) + (o && o.userData && o.userData.face || 1.75), at.z] : null, top: talk ? talk.top : 0, left: talk ? talk.left : 0, first: me.first, room: me.room, drive: r ? 1.9 : 0, fovBoost: r && r.kind !== "donkey" ? clamp(Math.abs(me.v) / 26, 0, 1) * 5.5 : 0, h: r ? q[0] : (1.83 + (body.userData.p[1] - .935)) * body.userData.size });
+    nearby(o, e.face);
     if (r && me.first) { e.x += Math.sin(r.free.a) * q[1]; e.z += Math.cos(r.free.a) * q[1]; e.y = r.free.y; } if (now || was !== me.first) { W.size(); W.dirty = true; } body.userData.bones[2].scale.setScalar(me.first && !(W.mix && W.mix.t < W.mix.s * .7) ? .001 : body.userData.head || 1); body.visible = r && !SEAT[r.kind] ? false : me.first ? !r : (e.now || 9) > 1.25;
   }
   function view(f) { me.first = f; if (!f) me.pitch = clamp(me.pitch, -.2, 1.1); shown = ""; ui(); }
@@ -364,7 +374,7 @@ export function walker(c) {
 
   /* ---- talking ---- */
   function open(w, k, txt, call) {
-    talk = { w, k, call, step: "", txt: txt || hello(w, k) }; S.talking = call || k === "ride" || k === "home" || k === "mirror" ? 0 : w.id; if (!speaks()) play("note"); draw(); const o = who(); if (o && !me.ride) me.aim = Math.atan2(me.x - o.position.x, me.z - o.position.z) + (me.first ? 0 : me.room === "mill" ? -.62 : me.room ? .35 : .62);
+    talk = { w, k, call, step: "", txt: txt || hello(w, k) }; S.talking = call || k === "ride" || k === "home" || k === "mirror" ? 0 : w.id; if (!speaks()) play("note"); draw(); const o = who(); if (o && !me.ride) me.aim = Math.atan2(me.x - o.position.x, me.z - o.position.z) + (me.first ? 0 : me.room ? .35 : .62);
   }
   /* a person, not a bed, a cart, a mirror or a computer */
   const speaks = () => /^(worker|seek|folk|kid)$/.test(talk.k) || talk.k === "npc" && talk.w.id !== "own" && talk.w.id !== "pc";

@@ -1,16 +1,16 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.full.js?v=173";
-import * as D from "./models.js?v=173";
-import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=173";
-import * as M from "./people.js?v=173";
-import { donkey, trot, hold as holdRope } from "./donkey.js?v=173";
-import { Room, ROOMS } from "./rooms.js?v=173";
-import { lagarLight } from "./lagar.js?v=173";
-import { BigTree, N, U } from "./bigtree.js?v=173";
-import { LAMPS, HEADS, horizon } from "./real.js?v=173"; /* the light of the street lamps and the haze */
-import * as Q from "./props.js?v=173";
-import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=173";
-import { prepare, SKYV, SKYF, SKY, WIND, TX, LEAF, RINGS, inParts, leafDepth, lightsThrough } from "./real.js?v=173"; import { Grove, seedOf } from "./grove.js?v=173"; import { expo, U as HU, rockMat } from "./harvest/mats.js?h=36"; import { Crew } from "./harvest/crew.js?h=36"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=36"; import { stone as pebble, blade } from "./harvest/land.js?h=36"; import { rng } from "./harvest/util.js?h=36";
+import * as T from "./three.full.js?v=174";
+import * as D from "./models.js?v=174";
+import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=174";
+import * as M from "./people.js?v=174";
+import { donkey, trot, hold as holdRope } from "./donkey.js?v=174";
+import { Room, ROOMS } from "./rooms.js?v=174";
+import { lagarLight } from "./lagar.js?v=174";
+import { BigTree, N, U } from "./bigtree.js?v=174";
+import { LAMPS, HEADS, horizon } from "./real.js?v=174"; /* the light of the street lamps and the haze */
+import * as Q from "./props.js?v=174";
+import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, ground, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=174";
+import { prepare, SKYV, SKYF, SKY, WIND, TX, LEAF, RINGS, inParts, leafDepth, lightsThrough } from "./real.js?v=174"; import { Grove, seedOf } from "./grove.js?v=174"; import { expo, U as HU, rockMat } from "./harvest/mats.js?h=36"; import { Crew } from "./harvest/crew.js?h=36"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=36"; import { stone as pebble, blade } from "./harvest/land.js?h=36"; import { rng } from "./harvest/util.js?h=36";
 const groundAt = height, PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = 600; /* olives drawn on a full tree: far away, and within the render distance */
 /* There are no settings for the picture (Samuel, 2026-12-23): it has every pixel of the screen and should run at 60 a second. Sun shadows everywhere */
@@ -941,7 +941,9 @@ lagarLight(day);
     this.cam.up.set(-Math.sin(c.yaw) * Math.sin(tilt), Math.cos(tilt), -Math.cos(c.yaw) * Math.sin(tilt)); this.cam.lookAt(c.x, c.y0 + c.lift, c.z); this.cam.updateMatrixWorld(); this.slide(this.only !== undefined ? -(this.panel || 0) / 2 : 0, dt);
   }
   /* a fixed look at something, for the games at the press and the stall */
-  film(dt) { const q = this.shot, e = this.eye || {}, p = this.cam.position; if (!q.p) { q.p = p.clone(); q.l = new T.Vector3(e.x || p.x, (e.y || p.y) + 1.5, e.z || p.z); } const k = 1 - Math.exp(-dt * 4); q.p.lerp(this.v.set(...q.from), k); q.l.lerp(this.v.set(...q.at), k); p.copy(q.p); this.cam.up.set(0, 1, 0); this.cam.lookAt(q.l); /* a film shakes the camera and changes the lens itself */ if (q.lens) q.lens(this.cam); this.cam.updateMatrixWorld(); this.slide(-(this.panel || 0) * .45, dt); for (const r of Object.values(this.rooms)) r.open(r.id === q.room ? p : null); }
+  film(dt) { const q = this.shot, e = this.eye || {}, p = this.cam.position; if (!q.p) { q.p = p.clone(); q.l = new T.Vector3(e.x || p.x, (e.y || p.y) + 1.5, e.z || p.z); } const k = 1 - Math.exp(-dt * 4); q.p.lerp(this.v.set(...q.from), k); q.l.lerp(this.v.set(...q.at), k); p.copy(q.p); this.cam.up.set(0, 1, 0); this.cam.lookAt(q.l); /* a film shakes the camera and changes the lens itself */ if (q.lens) q.lens(this.cam); this.cam.updateMatrixWorld(); if (q.talk) this.free(dt, e); else this.slide(-(this.panel || 0) * .45, dt); for (const r of Object.values(this.rooms)) r.open(r.id === q.room ? p : null); }
+  /* while you talk, the picture slides up until the face you talk to is in the free part above the words */
+  free(dt, e) { const oy = this.oy || 0, at = e.face && this.screen(...e.face), right = e.left > 200; /* the panel stands at the bottom, or on the right */ this.slide(!at ? 0 : right ? clamp(at[1] + oy - this.h * .4, -this.h * .2, this.h * .5) : clamp(at[1] + oy - e.top * .6, 0, this.h * .5), dt, at && right ? clamp(at[0] + (this.ox || 0) - e.left * .62, -this.w * .4, this.w * .4) : 0); }
   /* is there a twig of an olive tree here? near: trees that can be in the way, [tree, its twigs] */
   twigs(x, z, r) { const l = [], s = this.sim.s; for (const i in s.trees) { const q = this.slots[i]; if (Math.hypot(q.x - x, q.z - z) > r) continue; const k = this.olives.kinds[q.v % this.olives.kinds.length]; l.push([q, this.scale(s.trees[i]), k.twigs]); } return l; }
   leafy(l, x, y, z) { for (const [q, s, a] of l) { const X = x - q.x, Z = z - q.z; if (X * X + Z * Z > 11 * s * s) continue; const c = Math.cos(q.ry), n = Math.sin(q.ry), u = (X * c - Z * n) / s, w = (X * n + Z * c) / s, v = (y - q.y + .05) / s; if (u * u + w * w < .09 && v < 1.6) return true; for (let i = 0; i < a.length; i += 3) { const d = a[i] - u, e = a[i + 1] - v, f = a[i + 2] - w; if (d * d + e * e + f * f < .075) return true; } } return false; }
@@ -954,8 +956,7 @@ lagarLight(day);
     const baseFov = e.tap ? (this.w < this.h ? 46 : 38) : e.first ? (this.w < this.h ? 78 : 64) : this.w < this.h ? 62 : 48, wantFov = baseFov + (e.fovBoost || 0);
     if (Math.abs(this.cam.fov - wantFov) > .05) { this.cam.fov += (wantFov - this.cam.fov) * (1 - Math.exp(-dt * 5)); this.cam.updateProjectionMatrix(); }
     this.cam.updateMatrixWorld();
-    /* while you talk, the picture slides up until the face you talk to is in the free part above the words */
-    const oy = this.oy || 0, at = e.face && this.screen(...e.face), right = e.left > 200; /* the panel stands at the bottom, or on the right */ this.slide(!at ? 0 : right ? clamp(at[1] + oy - this.h * .4, -this.h * .2, this.h * .5) : clamp(at[1] + oy - e.top * .6, 0, this.h * .5), dt, at && right ? clamp(at[0] + (this.ox || 0) - e.left * .62, -this.w * .4, this.w * .4) : 0);
+    this.free(dt, e);
     for (const r of Object.values(this.rooms)) if (r.id === e.room && !e.first) r.open(p); else r.open(null);
   }
   pan(dx, dy) { const c = this.to, k = 2 * Math.tan(this.cam.fov * Math.PI / 360) * this.look.d / this.h, a = this.look.yaw, x = -dx * k, z = -dy * k / Math.max(.35, Math.sin(this.look.pitch)); c.x += x * Math.cos(a) + z * Math.sin(a); c.z += -x * Math.sin(a) + z * Math.cos(a); }
