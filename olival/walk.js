@@ -1,21 +1,21 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.full.js?v=305";
-import * as M from "./people.js?v=305";
-import * as D from "./models.js?v=305";
-import { hold as holdReins } from "./donkey.js?v=305";
-import { keepers } from "./npc.js?v=305";
-import { tapper } from "./tap.js?v=305";
-import { by, both, kb, legend } from "./input.js?v=305";
-import { pad as GP } from "./pad.js?v=305";
-import { hints } from "./hints.js?v=305";
-import { menus } from "./menu.js?v=305";
-import { carried } from "./carry.js?v=305";
+import * as T from "./three.full.js?v=306";
+import * as M from "./people.js?v=306";
+import * as D from "./models.js?v=306";
+import { hold as holdReins } from "./donkey.js?v=306";
+import { keepers } from "./npc.js?v=306";
+import { tapper } from "./tap.js?v=306";
+import { by, both, kb, legend } from "./input.js?v=306";
+import { pad as GP } from "./pad.js?v=306";
+import { hints } from "./hints.js?v=306";
+import { menus } from "./menu.js?v=306";
+import { carried } from "./carry.js?v=306";
 import { pair } from "./harvest/fingers.js?h=91";
-import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=305";
-import { WEB } from "./folk.js?v=305";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, foot as ground, wallAt, wallFoot, along, broad, BROAD, road as roadAt } from "./map.js?v=305";
-import { cab } from "./cars.js?v=305";
+import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=306";
+import { WEB } from "./folk.js?v=306";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, foot as ground, wallAt, wallFoot, along, broad, BROAD, road as roadAt } from "./map.js?v=306";
+import { cab } from "./cars.js?v=306";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -73,7 +73,7 @@ export function walker(c) {
   }
   function mode(m) {
     me.hold = me.tap = m === "hold"; me.turn = 0; T_.stop(); T_.hold(null); dress(); if (me.tap) { free(); letGo(); for (const f of handsOff) f(); }
-    say(TOLD[m] ? MODES[m] : { third: "Third person: you see yourself from behind.", first: "First person: you see through your own eyes.", hold: by.pad ? "From above: you see the farm around you." : `From above: hold ${by.touch ? "" : "the mouse button "}where you want to go, or ${by.touch ? "tap" : "click"} a place to go there.` }[m]); TOLD[m] = 1; view(m === "first"); if (m === "third") me.pitch = .2; keepView();
+    say(TOLD[m] ? MODES[m] : { third: MODES.third, first: MODES.first, hold: by.pad ? "From above: you see the farm around you." : `From above: hold ${by.touch ? "" : "the mouse button "}where you want to go, or ${by.touch ? "tap" : "click"} a place to go there.` }[m]); TOLD[m] = 1; view(m === "first"); if (m === "third") me.pitch = .2; keepView();
   }
   /* ---- where you are ---- */
   function start() {

@@ -1,9 +1,9 @@
 /* Olival: buildings you can walk into. Every wall is a separate piece, so that the ones between you and the camera can
    step aside, like in a doll's house. Each room has somebody behind the counter. */
-import * as T from "./three.full.js?v=305";
-import * as D from "./models.js?v=305";
-import { presser, LEGS } from "./lagar.js?v=305";
-import { h2, height, PLACE } from "./map.js?v=305";
+import * as T from "./three.full.js?v=306";
+import * as D from "./models.js?v=306";
+import { presser, LEGS } from "./lagar.js?v=306";
+import { h2, height, PLACE } from "./map.js?v=306";
 
 const PI = Math.PI, WOOD = "#a5753f", DARK = "#7a5634", STEEL = "#cfd3d2";
 
@@ -119,7 +119,7 @@ export class Room {
     if (id === "house") { /* your own door hangs on hinges, see swing() */ const q = new D.Pile(), n = door - .2; q.board(2.5, n, H - .15, .07, trim, n / 2, H / 2, 0).box(.05, .22, .09, "#6f5b34", n - .14, 1.12, 0); q.ball(.055, "#e2c35a", n - .14, 1.15, .09).ball(.055, "#e2c35a", n - .14, 1.15, -.09); this.leaf = D.mesh(q, .03); this.leaf.position.set(dx - door / 2 + .1, 0, zf + .06); this.walls[3].m.add(this.leaf);
       this.cover = blanket(); this.cover.position.set(2.7, 0, 0); this.cover.visible = false; g.add(this.cover); }
     const f = new D.Pile(); f.box(w, .5, d, id === "garage" || id === "coop" || id === "stand" || id === "tech" ? "#b8b2a6" : "#c9a878", 0, -.2, 0).box(door + .8, .16, 1.2, "#cfc4b0", dx, -.06, zf + .5); if (id !== "garage" && id !== "coop") for (let i = 1; i < w / .9; i++) f.box(.03, .02, d - .2, low, -w / 2 + i * .9, .055, 0); const fl = D.mesh(f, 0); fl.castShadow = false; g.add(fl);
-    const top = this.top = new T.Group(), r = new D.Pile(), TILE = "#c4643f"; r.box(w - .1, .1, d - .1, "#efe3cf", 0, h + .02, 0); if (o.roof === "gable") r.roof(w + .8, d * .34, d + .9, TILE, 0, h, 0).crest(w + .8, d * .34, d + .9, 0, h, 0).box(.5, 1.2, .5, o.wall, w * .3, h + d * .26, -d * .16).box(.62, .14, .62, TILE, w * .3, h + d * .26 + .66, -d * .16); else if (o.roof === "saw") for (let i = 0; i < 4; i++) r.at(-w * 3 / 8 + i * w / 4, 0, 0, PI / 2).roof(d + .3, 1.2, w / 4, "#8c9aa0", 0, h, 0); else r.box(w + .5, .5, d + .5, trim, 0, h + .28, 0).box(w * .6, .14, 1.6, trim, dx, 2.75, zf + .75);
+    const top = this.top = new T.Group(), r = new D.Pile(), TILE = "#c4643f"; r.box(w - .1, .1, d - .1, "#efe3cf", 0, h + .02, 0); if (o.roof === "gable") r.roof(w + .8, d * .34, d + .9, TILE, 0, h, 0).crest(w + .8, d * .34, d + .9, 0, h, 0).box(.5, 1.2, .5, o.wall, w * .3, h + d * .26, -d * .16).box(.62, .14, .62, TILE, w * .3, h + d * .26 + .66, -d * .16); else if (o.roof === "saw") for (let i = 0; i < 4; i++) r.at(-w * 3 / 8 + i * w / 4, 0, 0, PI / 2).roof(d + .3, 1.2, w / 4, "#8c9aa0", 0, h, 0); else r.box(w + .5, .5, d + .5, trim, 0, h + .28, 0)/* gravel within the coloured edge */.box(w - .1, .08, d - .1, "#b7ab95", 0, h + .54, 0).box(w * .6, .14, 1.6, trim, dx, 2.75, zf + .75);
     r.at(0, 0, 0); if (id === "coop") for (let i = 0; i < 3; i++) r.cyl(.95, .95, 4.6, 12, STEEL, w / 2 + 1.25, 1.9, -2.4 + i * 2.1).add(new T.ConeGeometry(1, .7, 12), "#aab2b2", w / 2 + 1.25, 4.55, -2.4 + i * 2.1);
     top.add(D.mesh(r, .05)); g.add(top);
     if (o.sign) { const s = D.sign(o.sign[0], o.sign[1], o.sign[2], o.sign[3], "#fffaf0"); s.position.set(dx, o.roof === "flat" ? h + .28 : h - .42, zf + (o.roof === "flat" ? .29 : .13)); if (o.roof === "flat") s.scale.setScalar(.62); this.walls[3].m.add(s); }
