@@ -1,9 +1,9 @@
 /* Olival: every model, built from simple shapes with a colour on each. What it is made of (plaster, tiles, wood, stone, leaves) comes from real.js. */
-import * as T from "./three.full.js?v=297";
-import { hull as shell, tyre, chrome } from "./cars.js?v=297";
+import * as T from "./three.full.js?v=298";
+import { hull as shell, tyre, chrome } from "./cars.js?v=298";
 import { PR, PH, zincMat, pailShape, heapShape, bedShape } from "./harvest/tools.js?h=89"; import { oliveMat } from "./harvest/mats.js?h=89";
-import { h2, height, bend, TER, wallTop } from "./map.js?v=297";
-import { ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=297";
+import { h2, height, bend, TER, wallTop } from "./map.js?v=298";
+import { ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=298";
 
 /* ---- a surface for everything. The graphics card finds out from the place on the object, its colour and its slope what it is made of, and lays the pictures of real.js over it.
    kind 0: things (plaster, tiles, wood, metal, leaves), 1: the ground, 2: rock, 3: clothes and skin, 4: roads (asphalt of the yards), 5: bark, 6: the valley road and the farm track, 7: slabs of schist, 8: painted metal ---- */
@@ -219,6 +219,17 @@ export class Pile {
     for (let i = 0; i < a.count; i++) { let X = a.getX(i), Y = a.getY(i), Z = a.getZ(i); const j = .80 + .40 * h2(Math.round(X * 40) + Math.round(Y * 40) * 83 + seed * 7, Math.round(Z * 40) + 641); if (Y < low) { const f = .55 + .45 * h2(Math.round(X * 40), Math.round(Z * 40) + seed); Y = low - .10 * (1 - f); } P.push(x + X * rx * j, y + Y * ry * (Y > low ? j : 1), z + Z * rz * j); }
     for (let i = 0; i < P.length; i += 9) { const m = (P[i + 1] + P[i + 4] + P[i + 7]) / 3; c.copy(base).multiplyScalar((.80 + .26 * Math.max(-1, Math.min(1, (m - y) / ry))) * (.86 + .28 * h2(i, seed + 77))); for (let e = 0; e < 9; e += 3) { V.set(P[i + e], P[i + e + 1], P[i + e + 2]).applyMatrix4(N); this.p.push(V.x, V.y, V.z); this.c.push(c.r, c.g, c.b); } } if (this.l) this.even(); return this;
   }
+  /* a stretch of vines along x, 2.6 m: a hedge on wires with flat faces, open at the bottom, so that stretches run into one another. First what counts from afar (VINE corners), then what you see beside it: underside, single leaves, the old trunk, the stake, the wire */
+  vines(seed = 1) {
+    const R = (a, b) => h2(a * 7 + seed, b * 13 + 5), Q = [[-.13, .44], [-.27, .70], [-.21, .98], [0, 1.10], [.21, .98], [.27, .70], [.13, .44]], S = [0, 1, 2, 3, 4].map(i => Q.map(([z, y], j) => { const e = i % 4 === 0 ? 0 : 1, f = e ? .58 + .86 * R(i, j) : .80; return [-1.3 + i * .65 + e * .30 * (R(j, i + 9) - .5), .74 + (y - .74) * (y > .74 ? f * 1.18 : .7 + .6 * f), z * f + e * .10 * (R(i, 40) - .5)]; })), c = new T.Color(), tone = (i, j) => c.setScalar((.66 + .10 * Math.min(j, 5 - j) + (j === 2 || j === 3 ? .12 : 0)) * (.86 + .26 * R(i * 3 + 1, j + 20)));
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 6; j++) { const a = S[i][j], b = S[i + 1][j], d = S[i + 1][j + 1], e = S[i][j + 1]; if ((i + j) % 2) this.tri([a, d, b], tone(i, j)).tri([a, e, d], tone(i + 5, j)); else this.tri([a, e, b], tone(i, j)).tri([b, e, d], tone(i + 5, j)); }
+    for (let i = 0; i < 4; i++) { const a = S[i][0], b = S[i + 1][0], d = S[i + 1][6], e = S[i][6]; c.setScalar(.42); this.tri([a, b, d], c).tri([a, d, e], c); } for (const i of [0, 4]) for (let j = 1; j < 6; j++) { c.setScalar(.6); i ? this.tri([S[i][0], S[i][j], S[i][j + 1]], c) : this.tri([S[i][0], S[i][j + 1], S[i][j]], c); }
+    /* leaves: they lie on the hedge like tiles, one corner lifted, so that they catch its light and break its outline */
+    const mix = (k, j, f) => [0, 1, 2].map(q => (S[k][j][q] * (1 - f) + S[k + 1][j][q] * f + S[k][j + 1][q] * (1 - f) + S[k + 1][j + 1][q] * f) / 2), cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = a => { const l = Math.hypot(...a); return a.map(v => v / l); };
+    for (let i = 0; i < 40; i++) { const u = R(i, 60) * 3.99, k = Math.floor(u), j = i % 6, p = mix(k, j, u - k), X = unit(S[k + 1][j].map((v, q) => v - S[k][j][q])), Y = unit(S[k][j + 1].map((v, q) => v - S[k][j][q])), n = unit(cross(X, Y).map(v => -v)), a = R(i, 62) * 6.283, D = unit(X.map((v, q) => v * Math.cos(a) + Y[q] * Math.sin(a))), E = cross(n, D), r = .10 + .07 * R(i, 63), P = (d, e, h) => p.map((v, q) => v + D[q] * d * r + E[q] * e * r + n[q] * h * r); c.setScalar(.82 + .34 * R(i, 64)); const A = P(-.9, 0, .12), B = P(.2, .85, .25), C2 = P(1.25, 0, .75), D2 = P(.2, -.85, .25); this.tri([A, C2, B], c).tri([A, D2, C2], c); }
+    const w = "#7d6650"; let q = [-.55, 0, 0]; for (const [x, y, z, r] of [[-.50, .20, .03, .055], [-.58, .38, -.02, .045], [-.50, .60, .01, .05]]) { const n = 5, ring = (o, r) => Array.from({ length: n }, (_, i) => [o[0] + Math.cos(i / n * 6.283) * r, o[1], o[2] + Math.sin(i / n * 6.283) * r]), a = ring(q, r * 1.12), b = ring([x, y, z], r); for (let i = 0; i < n; i++) { const k = (i + 1) % n; c.set(w).multiplyScalar(.8 + .3 * R(i, 70)); this.tri([a[i], b[i], b[k]], c).tri([a[i], b[k], a[k]], c); } q = [x, y, z]; }
+    return this.box(.05, 1.24, .05, "#8a7660", 1.27, .58, 0).box(2.6, .012, .012, "#5b5b58", 0, .47, 0);
+  }
   /* a door leaf or a shutter: a flat box that knows where it is on itself, so that the paint can show slats, boards or panels. k: 1 shutter, 2 to 2.9 a door (the part after the point picks the pattern) */
   board(k, w, h, d, col, x, y, z) {
     if (!this.l) { this.l = []; this.n = []; this.even(); } const at = this.p.length; this.box(w, h, d, col, x, y, z); const g = new T.BoxGeometry(w, h, d).toNonIndexed().attributes.position, side = w < d; for (let i = side ? 0 : 24; i < (side ? 12 : 36); i++) { const o = at + i * 3; this.l[o] = (side ? g.getZ(i) / d : g.getX(i) / w) + .5; this.l[o + 1] = g.getY(i) / h + .5; this.l[o + 2] = -k; } return this;
@@ -289,6 +300,8 @@ function hook(o) {
   o.onAfterRender = (r, q, c, g) => { g.drawRange.count = Infinity; };
 }
 /* many copies of one thing, also square by square. at: [x, z] of copy i, set: puts copy i into place j of a mesh */
+/* corners of a stretch of vines that are drawn from afar */
+export const VINE = 144;
 export function scatter(geo, mat, at, set, cell = 55) { const g = new T.Group(), m = new Map(); g.userData.lots = 1; at.forEach((q, i) => { const k = Math.round(q[0] / cell) * 999 + Math.round(q[1] / cell); m.has(k) ? m.get(k).push(i) : m.set(k, [i]); }); for (const l of m.values()) { const o = new T.InstancedMesh(geo, mat, l.length); l.forEach((i, j) => set(o, i, j)); g.add(o); } return g; }
 
 /* ---- the olive tree: twisted trunk, silver-green cushions of leaves, and places where the olives hang ---- */
