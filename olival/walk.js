@@ -1,21 +1,21 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.full.js?v=314";
-import * as M from "./people.js?v=314";
-import * as D from "./models.js?v=314";
-import { hold as holdReins } from "./donkey.js?v=314";
-import { keepers } from "./npc.js?v=314";
-import { tapper } from "./tap.js?v=314";
-import { by, both, kb, legend } from "./input.js?v=314";
-import { pad as GP } from "./pad.js?v=314";
-import { hints } from "./hints.js?v=314";
-import { menus } from "./menu.js?v=314";
-import { carried } from "./carry.js?v=314";
-import { pair } from "./harvest/fingers.js?h=91";
-import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=314";
-import { WEB } from "./folk.js?v=314";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, foot as ground, wallAt, wallFoot, along, broad, BROAD, road as roadAt } from "./map.js?v=314";
-import { cab } from "./cars.js?v=314";
+import * as T from "./three.full.js?v=315";
+import * as M from "./people.js?v=315";
+import * as D from "./models.js?v=315";
+import { hold as holdReins } from "./donkey.js?v=315";
+import { keepers } from "./npc.js?v=315";
+import { tapper } from "./tap.js?v=315";
+import { by, both, kb, legend } from "./input.js?v=315";
+import { pad as GP } from "./pad.js?v=315";
+import { hints } from "./hints.js?v=315";
+import { menus } from "./menu.js?v=315";
+import { carried } from "./carry.js?v=315";
+import { pair } from "./harvest/fingers.js?h=92";
+import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=315";
+import { WEB } from "./folk.js?v=315";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, foot as ground, wallAt, wallFoot, along, broad, BROAD, road as roadAt } from "./map.js?v=315";
+import { cab } from "./cars.js?v=315";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -115,7 +115,7 @@ export function walker(c) {
     /* so do people */ if (!me.ride && !still) for (const m of [W.people, W.crowd, W.seekers, W.hosts]) if (m) for (const o of m.values()) { if (!o.visible || Math.abs(o.position.y - me.y) > 1.6) continue; const dx = x - o.position.x, dz = z - o.position.z, d = Math.hypot(dx, dz); if (d < .62) { const q = d > .01 ? .62 / d : 0; x = o.position.x + (q ? dx * q : .62); z = o.position.z + dz * q; } }
     for (const [bx, bz, ry, hw, hd, , id, only] of W.solid) { if (only || (id === "own" && !S.s.ownPress) || (typeof id === "string" && id.startsWith("stall") && +id.slice(5) >= S.s.market.stalls)) continue; const dx = x - bx, dz = z - bz; if (Math.abs(dx) > 14 || Math.abs(dz) > 14) continue; const c = Math.cos(ry), s = Math.sin(ry); let lx = dx * c - dz * s, lz = dx * s + dz * c; const q = id ? Math.min(r, .42) : r, ox = hw + q - Math.abs(lx), oz = hd + q - Math.abs(lz); if (ox > 0 && oz > 0) { if (ox < oz) lx += Math.sign(lx || 1) * ox; else lz += Math.sign(lz || 1) * oz; x = bx + lx * c + lz * s; z = bz - lx * s + lz * c; } }
     /* carts, vehicles and road traffic are solid too */
-    for (const v of S.s.rides) { const o = v.id !== me.ride && W.rides.get(v.id); if (!o) continue; const p = o.position, dx = x - p.x, dz = z - p.z; if (Math.abs(dx) > 5.5 || Math.abs(dz) > 5.5) continue; const a = o.rotation.y, c = Math.cos(a), s = Math.sin(a), b = BODY[v.kind]; let lx = dx * c - dz * s, lz = dx * s + dz * c - b[2]; const q = Math.min(r, .5), ox = b[0] + q - Math.abs(lx), oz = b[1] + q - Math.abs(lz); if (ox > 0 && oz > 0) { if (ox < oz) lx += Math.sign(lx || 1) * ox; else lz += Math.sign(lz || 1) * oz; lz += b[2]; x = p.x + lx * c + lz * s; z = p.z - lx * s + lz * c; } }
+    for (const v of S.s.rides) { const o = v.id !== me.ride && W.rides.get(v.id); if (!o || still && v.by > 0) continue; const p = o.position, dx = x - p.x, dz = z - p.z; if (Math.abs(dx) > 5.5 || Math.abs(dz) > 5.5) continue; const a = o.rotation.y, c = Math.cos(a), s = Math.sin(a), b = BODY[v.kind]; let lx = dx * c - dz * s, lz = dx * s + dz * c - b[2]; const q = Math.min(r, .5), ox = b[0] + q - Math.abs(lx), oz = b[1] + q - Math.abs(lz); if (ox > 0 && oz > 0) { if (ox < oz) lx += Math.sign(lx || 1) * ox; else lz += Math.sign(lz || 1) * oz; lz += b[2]; x = p.x + lx * c + lz * s; z = p.z - lx * s + lz * c; } }
     if (W.cars && !still) for (const o of W.cars) { if (o.userData.thin) continue; const p = o.position, dx = x - p.x, dz = z - p.z; if (Math.abs(dx) > 4.5 || Math.abs(dz) > 4.5) continue; const a = o.rotation.y, c = Math.cos(a), s = Math.sin(a); let lx = dx * c - dz * s, lz = dx * s + dz * c; const q = Math.min(r, .55), ox = .65 + q - Math.abs(lx), oz = 1.25 + q - Math.abs(lz); if (ox > 0 && oz > 0) { if (ox < oz) lx += Math.sign(lx || 1) * ox; else lz += Math.sign(lz || 1) * oz; x = p.x + lx * c + lz * s; z = p.z - lx * s + lz * c; } }
     for (const i in S.s.trees) { const q = W.slots[i], dx = x - q.x, dz = z - q.z, d = Math.hypot(dx, dz), m = .4 + trunk + .55 * S.s.trees[i].age; if (d < m && d > .001) { x = q.x + dx / d * m; z = q.z + dz / d * m; } } return [x, z];
   }
@@ -219,6 +219,8 @@ export function walker(c) {
     for (const f of handsOff) f(); me.wheel = 0;
     const r = ridden(); me.ride = 0; usual(); shown = ""; c.motor(); c.skid(0); if (!r || !r.free) return; me.hop = { t: 0, len: r.kind === "donkey" ? .7 : .6, x: me.x, y: me.y, z: me.z, a: me.a, kind: r.kind }; W.ease(.5); const f = r.free, w = r.kind === "donkey" ? 1.15 : 1.7; /* out of the door on the left or right; if a wall is there, wherever you can walk on from */ const back = r.kind === "donkey" ? 1.4 : 3.1, C = Math.cos(f.a), D = Math.sin(f.a), y0 = ground(f.x, f.z), to = c.goal && c.goal(), far = to ? Math.hypot(to[0] - f.x, to[1] - f.z) : 99; /* and rather on the side of where you are going */ let best = null; for (const [s, l, cost] of [[1, 0, 0], [-1, 0, .1], [1, -1, .7], [-1, -1, .7], [0, -1.2, .8], [1, 1, .9], [-1, 1, .9], [0, 1.2, 1]]) { const x = f.x + C * w * s + D * back * l, z = f.z - D * w * s + C * back * l, [sx, sz] = solid(x, z); let d = cost + (z < f.z ? .3 : 0) + (far < 40 ? .4 * (Math.hypot(to[0] - x, to[1] - z) - far) : 0) + Math.hypot(sx - x, sz - z) * 2 + Math.abs(ground(x, z) - y0); for (let k = 0; k < 8; k++) { const px = sx + Math.cos(k * .785) * 1.1, pz = sz + Math.sin(k * .785) * 1.1, [qx, qz] = solid(px, pz); if (Math.hypot(qx - px, qz - pz) > .15 || Math.abs(ground(px, pz) - ground(sx, sz)) > 1) d += .28; } if (!best || d < best[2]) best = [sx, sz, d]; } me.x = best[0]; me.z = best[1]; me.y = ground(me.x, me.z); me.a = f.a; me.v = 0; f.v = 0; S.parkRide(r); r.speed = 0;
   }
+  /* a wall met at an angle turns the car along it and takes some speed, the more the steeper, instead of stopping it dead. by: how far to turn until you go along it */
+  function graze(f, by, dt) { const k = Math.min(1, Math.abs(by) / 1.1), first = !(f.hit > 0); if (first && k > .3 && Math.abs(f.v) > 5) { play("whack"); GP.rumble(60, .25 + .3 * k, .3 + .3 * k); } f.v *= (first ? 1 - .55 * k * k : 1) * Math.exp(-dt * (.5 + 3 * k)); f.hit = .3; f.a += clamp(by, -dt * 5, dt * 5); f.side = 0; }
   function drive(dt) {
     S.recover(6, dt);
     const r = ridden(); if (!r) return getOff(); const f = r.free, [top, acc, turn, rough] = DRIVE[r.kind]; let [g, s] = me.busy ? [0, 0] : input(); if (Math.abs(g) < .15) g = 0; if (Math.abs(s) < .12) s = 0;
@@ -238,7 +240,7 @@ export function walker(c) {
         /* small corrections do not switch this off (keys and the buttons on a phone know no small ones), turning out does */ { for (const o of W.cars || []) if (!o.userData.thin) behind(o.position.x, o.position.z, (o.userData.now || 0) * o.userData.d * w); for (const v of S.s.rides) { const o = v.id !== r.id && W.rides.get(v.id); if (o) behind(o.position.x, o.position.z, (v.speed || 0) * Math.cos(o.rotation.y - f.a)); } }
       }
     }
-    const prevV = f.v;
+    const prevV = f.v; if (f.hit > 0) f.hit -= dt;
     /* the old hatchback coughs and stops for a moment, then it starts again */
     if (r.kind === "banger") { if (f.dead > 0) { f.dead -= dt; g = 0; if ((me.fume = (me.fume || 0) - dt) < 0) { me.fume = .16; W.smoke(f.x + Math.sin(f.a) * 1.5, f.y + 1, f.z + Math.cos(f.a) * 1.5, .3); } if (f.dead <= 0) play("drive"); } else if (f.v > 5 && (f.cough = (f.cough === undefined ? 14 : f.cough) - dt) < 0) { f.cough = 18 + Math.random() * 30; f.dead = 1.5; play("whack"); if (!me.toldCough) { me.toldCough = 1; say("It coughed and stopped. Give it a moment, it starts again."); } } }
     if (g > 0 && f.v > -.1) f.v += f.v > most * g ? -Math.min((f.v - most * g) * 7, acc * 2.4) * dt : Math.min(most * g - f.v, acc) * dt * .95; else if (g < 0 && f.v > .3) f.v -= acc * 2.6 * dt; else if (g < 0) f.v += (Math.max(-top * .3, -4) - f.v) * dt * 2; else if (g > 0) f.v += acc * 2.4 * dt; else f.v *= Math.pow(r.kind === "donkey" ? .08 : .34, dt); if (!g && Math.abs(f.v) < .12) f.v = 0;
@@ -254,7 +256,11 @@ export function walker(c) {
       const w = Math.sign(f.v), dx = Math.sin(f.a), dz = Math.cos(f.a), n = r.kind === "donkey" ? .9 : 1.7, rad = r.kind === "donkey" ? .6 : 1.02;
       const step = ground(f.x + dx * w * n, f.z + dz * w * n) - y0;
       /* a terrace wall is too high for wheels, also where the ground before it helps */ const edge = Math.max(...[.3, .65, 1].map(q => Math.abs(ground(f.x + dx * w * n * q, f.z + dz * w * n * q) - ground(f.x + dx * w * (n * q - .45), f.z + dz * w * (n * q - .45)))));
-      if (step > n * .92 || step < -n * 1.05 || edge > .7) { if (Math.abs(f.v) > 5) { play("whack"); GP.rumble(85, .5, .65); } f.v *= -.22; if (Math.abs(f.v) < .4) f.v = 0; }
+      if (step > n * .92 || step < -n * 1.05 || edge > .7) {
+        /* along the terrace wall if there is a way past it, otherwise it bumps back */
+        const open = a => { const X = Math.sin(a) * w, Z = Math.cos(a) * w, q = d => ground(f.x + X * d, f.z + Z * d); return Math.abs(q(n) - y0) < n * .8 && [.3, .65, 1].every(d => Math.abs(q(n * d) - q(n * d - .45)) < .6); }, by = [.3, -.3, .6, -.6, .9, -.9, 1.2, -1.2].find(a => open(f.a + a));
+        if (by === undefined) { if (Math.abs(f.v) > 5) { play("whack"); GP.rumble(85, .5, .65); } f.v *= -.22; if (Math.abs(f.v) < .4) f.v = 0; } else graze(f, by, dt);
+      }
       const vx = f.x + (dx * f.v + dz * (f.side || 0)) * dt, vz = f.z + (dz * f.v - dx * (f.side || 0)) * dt;
       /* check both leading and trailing halves so long vehicles never clip corners */
       let [x, z] = solid(vx + dx * w * n * .5, vz + dz * w * n * .5, rad, .3); x -= dx * w * n * .5; z -= dz * w * n * .5;
@@ -264,7 +270,8 @@ export function walker(c) {
         /* slide smoothly along walls/guardrails on glancing hits, only brake hard on head-on impacts */
         const nx = px / push, nz = pz / push, headOn = Math.max(0, -(dx * w * nx + dz * w * nz));
         if (headOn > .55 && push > .08 && Math.abs(f.v) > 5.5) { play("whack"); GP.rumble(85, .5, .65); }
-        f.v *= Math.max(0, 1 - headOn * .65) * Math.pow(.45, dt * 3);
+        const side = w * (dx * nz - dz * nx), wall = [.5, -.45].some(q => { const X = vx + dx * w * n * q, Z = vz + dz * w * n * q, [a, b] = solid(X, Z, rad, .3, true); return Math.hypot(a - X, b - Z) > .01; }); /* only what stands still turns the car, not somebody in front of it */ if (wall && headOn < .97) graze(f, Math.asin(headOn) * (side > 0 ? -1 : 1), dt); else if (wall && Math.abs(s) > .15 && w > 0) { /* straight into it: you choose the side with the wheel */ graze(f, -Math.sign(s) * 1.3, dt); f.v = Math.max(f.v, 1.2); }
+        else f.v *= Math.max(0, 1 - headOn * .65) * Math.pow(.45, dt * 3);
       }
       x = clamp(x, X0 + 4, X1 - 4); z = clamp(z, Z0 + 4, Z1 - 4);
       if (ground(x, z) < .3) f.v = 0; else { const m = Math.hypot(x - f.x, z - f.z), d = RIDE[r.kind]; f.x = x; f.z = z; if (d.fuel && m) { const e = m * d.fuel * (.8 + .4 * load) * 1.7; r.fuel += e; S.pay("fuel", e); } }

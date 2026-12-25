@@ -1,5 +1,5 @@
 // an olive tree grown from a number: limbs reach for free places in the crown, every leaf and every olive is a thing of its own
-import * as T from "./three.js?v=3"; import { rng, noise, clamp, mix, smooth } from "./util.js?h=91";
+import * as T from "./three.js?v=3"; import { rng, noise, clamp, mix, smooth } from "./util.js?h=92";
 const V = (x, y, z) => new T.Vector3(x, y, z);
 export function grow(seed, o = {}) {
   const r = rng(seed * 7919 + 13), S = o.size || 1, nodes = [], add = (p, par) => { nodes.push({ p, par, kids: [], n: 0 }); if (par >= 0) nodes[par].kids.push(nodes.length - 1); return nodes.length - 1; };
