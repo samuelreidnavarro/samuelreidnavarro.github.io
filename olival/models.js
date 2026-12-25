@@ -1,9 +1,9 @@
 /* Olival: every model, built from simple shapes with a colour on each. What it is made of (plaster, tiles, wood, stone, leaves) comes from real.js. */
-import * as T from "./three.full.js?v=233";
-import { hull as shell, tyre, chrome } from "./cars.js?v=233";
-import { TX, ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=233";
-import { PR, PH, zincMat, pailShape, heapShape, bedShape } from "./harvest/tools.js?h=65"; import { oliveMat } from "./harvest/mats.js?h=65";
-import { h2, height, bend, TER, wallTop } from "./map.js?v=233";
+import * as T from "./three.full.js?v=234";
+import { hull as shell, tyre, chrome } from "./cars.js?v=234";
+import { TX, ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=234";
+import { PR, PH, zincMat, pailShape, heapShape, bedShape } from "./harvest/tools.js?h=66"; import { oliveMat } from "./harvest/mats.js?h=66";
+import { h2, height, bend, TER, wallTop } from "./map.js?v=234";
 
 /* ---- a surface for everything. The graphics card finds out from the place on the object, its colour and its slope what it is made of, and lays the pictures of real.js over it.
    kind 0: things (plaster, tiles, wood, metal, leaves), 1: the ground, 2: rock, 3: clothes and skin, 4: roads (asphalt of the yards), 5: bark, 6: the valley road and the farm track, 7: slabs of schist, 8: painted metal ---- */
@@ -50,9 +50,9 @@ vec3 surface(vec3 c){
   vec3 earth=mix(mix(vec3(.300,.185,.092),vec3(.345,.215,.110),r),vec3(.41,.275,.15),smoothstep(.70-e_,.70+e_,n1*.5+n2*.5)*.6), straw=mix(vec3(.400,.295,.108),vec3(.450,.335,.130),r2), grass=mix(vec3(.200,.215,.055),vec3(.245,.255,.068),r2);
   float G=smoothstep(.52-e_,.52+e_,n1*.55+n2*.45+.05+.42*(green-.5)+.06*(r-.5)); vec3 land=mix(earth,mix(straw,grass,G),smoothstep(.46-e_,.46+e_,S)); land=mix(land,c*1.12,.22); rW=vec3(r-.5,0.,r2-.5)*.20*fine;
   /* rock comes out where it is steep */
-  float ro=smoothstep(.76,.72,clamp(n.y,gn.y-.10,gn.y+.12)+.12*(n3-.5)); /* on the terraces the only steep strip is the soil behind the top of a wall */ if(sP.x>-140.&&sP.x<-8.&&sP.z>-80.&&sP.z<42.) ro=0.; if(ro>.01){ bool ax=gn.x>gn.z; vec2 s0=ax?sP.zy:sP.xy; s0.y+=.30*s0.x; tri(s0*vec2(.55,1.15)); float f=mix(.5,s1(tI),fine), g=mix(.5,s1(tI+5.),fine); vec3 rc=mix(vec3(.225,.180,.130),vec3(.40,.315,.205),f); rc=mix(rc,vec3(.33,.175,.085),step(.86,g)); land=mix(land,rc,ro); rW=mix(rW,vec3(ax?0.:f-.5,(g-.5)*1.2,ax?f-.5:0.)*.9*fine,ro); }
+  float ro=smoothstep(.76,.72,clamp(n.y,gn.y-.10,gn.y+.12)+.12*(n3-.5)); /* on the terraces the only steep strip is the soil behind the top of a wall */ if(sP.x>-140.&&sP.x<-8.&&sP.z>-80.&&sP.z<42.) ro=0.; if(ro>.01){ bool ax=gn.x>gn.z; vec2 s0=ax?sP.zy:sP.xy; s0.y+=.30*s0.x; tri(s0*vec2(.55,1.15)); float f=mix(.5,s1(tI),fine), g=mix(.5,s1(tI+5.),fine); vec3 rc=mix(vec3(.300,.235,.160),vec3(.46,.365,.235),f); rc=mix(rc,vec3(.33,.175,.085),step(.86,g)); land=mix(land,rc,ro); rW=mix(rW,vec3(ax?0.:f-.5,(g-.5)*1.2,ax?f-.5:0.)*.9*fine,ro); }
   if(cob>.01){ vec2 p=q*3.6; float row=floor(p.y); p.x+=mod(row,2.)*.5; vec2 id=floor(p), f=abs(fract(p)-.5); float g=far(3.6,w); vec3 cc=mix(vec3(.40,.365,.30),vec3(.55,.50,.41),s1(id)); cc=mix(vec3(.42,.38,.31),mix(cc,vec3(.25,.21,.155),step(.44,max(f.x,f.y))),g); land=mix(land,cc,cob); rW*=1.-cob; }
-  land*=mix(1.,.55,wet); c=land;
+  land*=mix(1.,.62,wet); c=land;
   /* old groves: narrow tracks along the contours, bare earth with a darker bank above it */
   if(sG>.02){ float cy=(sP.y+(s2(q*.23)-.5)*.5)/CONTOUR, t2=fract(cy), wy=max(fwidth(cy),1e-4), fade=(1.-smoothstep(.12,.45,wy))*sG*smoothstep(.998,.985,a.y)*step(.18,s2(vec2(floor(cy)*7.3,q.x*.05+q.y*.03)));
     float track=smoothstep(.0,.02+wy,t2)*(1.-smoothstep(.23,.25+wy,t2)), bank=smoothstep(.23,.25+wy,t2)*(1.-smoothstep(.40,.44,t2)); c=mix(c,earth*1.05,track*.8*fade); k=1.-bank*.28*fade; }`,
@@ -304,8 +304,8 @@ export const pole = () => mesh(new Pile().cyl(.035, .045, 3.2, 5, "#c49a5e", 0, 
 /* a hoe, and wild broom: a sheaf of thin green rods full of yellow flowers */
 export const hoe = () => mesh(new Pile().cyl(.024, .028, 1.25, 6, "#b98a50", 0, .6, 0).box(.2, .035, .3, "#6f757b", 0, 1.2, .14).box(.07, .1, .07, "#4c5157", 0, 1.2, 0), .014);
 /* lite: for further away, a third of the twigs and those thicker */
-export function giesta(lite) { /* broom: a bright lump, a few rods that stand out of it, yellow specks */ const p = new Pile(), c = new T.Color(); p.crown(LEAF.shrub, "#87972f", 0, .52, 0, .60, .58, .56, lite ? 30 : 100, 0, -.75, 5).crown(LEAF.shrub, "#94a236", .42, .34, .24, .40, .40, .38, 30, 0, -.75, 8).crown(LEAF.shrub, "#7c8d2c", -.40, .32, -.18, .42, .38, .40, 30, 0, -.75, 11);
-  if (!lite) for (let i = 0; i < 26; i++) { const a = i * 2.4, t = .15 + .85 * h2(i, 302), L = .95 + .35 * h2(i, 304), x = Math.cos(a) * Math.sin(t), z = Math.sin(a) * Math.sin(t), y = Math.cos(t), w = .022, u = -Math.sin(a) * w, v = Math.cos(a) * w, A = [x * .4 - u, .3 + y * .4, z * .4 - v], B = [x * .4 + u, .3 + y * .4, z * .4 + v], D = [x * L, .22 + y * L, z * L]; c.set(["#7c8d2c", "#94a236", "#768a26"][i % 3]); p.tri([A, B, D], c).tri([A, D, B], c); }
+export function giesta(lite) { /* broom: a bright lump, a few rods that stand out of it, yellow specks */ const p = new Pile(), c = new T.Color(); p.crown(LEAF.shrub, "#7c8838", 0, .52, 0, .60, .58, .56, lite ? 30 : 100, 0, -.75, 5).crown(LEAF.shrub, "#87933e", .42, .34, .24, .40, .40, .38, 30, 0, -.75, 8).crown(LEAF.shrub, "#727f34", -.40, .32, -.18, .42, .38, .40, 30, 0, -.75, 11);
+  if (!lite) for (let i = 0; i < 26; i++) { const a = i * 2.4, t = .15 + .85 * h2(i, 302), L = .95 + .35 * h2(i, 304), x = Math.cos(a) * Math.sin(t), z = Math.sin(a) * Math.sin(t), y = Math.cos(t), w = .022, u = -Math.sin(a) * w, v = Math.cos(a) * w, A = [x * .4 - u, .3 + y * .4, z * .4 - v], B = [x * .4 + u, .3 + y * .4, z * .4 + v], D = [x * L, .22 + y * L, z * L]; c.set(["#727f34", "#87933e", "#768a26"][i % 3]); p.tri([A, B, D], c).tri([A, D, B], c); }
   for (let i = 0; i < (lite ? 14 : 40); i++) { const a = i * 2.4 + 1, t = 1.35 * Math.sqrt(h2(i, 311)), L = .54 + .06 * h2(i, 312); p.add(new T.TetrahedronGeometry(lite ? .05 : .034), "#f0c331", Math.cos(a) * Math.sin(t) * L, .52 + Math.cos(t) * L, Math.sin(a) * Math.sin(t) * L, a, t); } return p.geo(); }
 /* a wild shrub of the hillside: rock rose, heather, young holm oak */
 /* cistus and rosemary: many slender shoots that rise from the foot and lean outwards, lighter towards their ends */

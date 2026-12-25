@@ -1,8 +1,8 @@
 /* Olival: all olive trees of the valley. They grow by the same rules as the tree you pick (harvest/tree.js), a few kinds of them.
    Close by every leaf is a leaf, further away twigs are little pictures, far away a tree is some forty of them. */
-import * as T from "./three.full.js?v=233";
-import { TX, LEAF, WIND, lightsThrough, leafDepth } from "./real.js?v=233"; import { Pile, toon, textured, plain } from "./models.js?v=233";
-import { made, wood, sprig } from "./harvest/tree.js?h=65"; import { barkMat, leafMat, swaying } from "./harvest/mats.js?h=65";
+import * as T from "./three.full.js?v=234";
+import { TX, LEAF, WIND, lightsThrough, leafDepth } from "./real.js?v=234"; import { Pile, toon, textured, plain } from "./models.js?v=234";
+import { made, wood, sprig } from "./harvest/tree.js?h=66"; import { barkMat, leafMat, swaying } from "./harvest/mats.js?h=66";
 
 export const ALL = 16, NEAR = 26;
 export const seedOf = v => v * 13 + 7;
@@ -76,6 +76,9 @@ export class Grove {
       return { g, w, l, own, v: -1, by: null, fade(f) { uF.value = f; const m = mats[f === 1 ? 0 : 1]; if (w.material !== m[0]) { w.material = m[0]; for (const o of l) o.material = m[1]; } } }; });
     this.bark = bark; this.f = new T.Vector3(); this.O = new T.Object3D(); this.c = new T.Color();
   }
+  /* the tree you pick has its real shadow only close by. t: where it stands, or null */
+  stand(t) { const l = this.outer; if (!t) { if (l) l.forEach(o => { o.count = 0; }); return; } const v = t.v % this.kinds.length; if (!l) this.outer = this.parts.map(q => { const o = new T.InstancedMesh(q.far[1].geometry, q.far[1].material, 1); o.count = 0; o.castShadow = true; o.customDepthMaterial = leafDepth; o.boundingSphere = new T.Sphere(new T.Vector3(), 1e5); o.userData.outer = 1; this.scene.add(o); return o; });
+    const O = this.O; O.position.set(t.x, t.y, t.z); O.rotation.set(0, t.ry, 0); O.scale.setScalar(t.s); O.updateMatrix(); this.outer.forEach((o, i) => { o.count = i === v ? 1 : 0; if (i === v) { o.setMatrixAt(0, O.matrix); o.instanceMatrix.needsUpdate = true; } }); }
   /* trees that never change: [x, y, z, size, turn] */
   plant(list) { for (const q of list) this.still.push({ m: null, x: q[0], y: q[1], z: q[2], s: q[3], ry: q[4], v: this.still.length % this.kinds.length }); this.at = null; }
   /* live: trees that can grow and shake, [{x, y, z, s, ry, v, rx, rz}]. Only sorted anew when you have moved or something about them changed */
