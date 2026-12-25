@@ -1,5 +1,5 @@
 // materials: physically based, with the few extra lines that leaves, ground and net need
-import * as T from "./three.js?v=3"; import { clamp } from "./util.js?h=97";
+import * as T from "./three.js?v=3"; import { clamp } from "./util.js?h=98";
 /* round things stay round: real.js makes every surface flat that does not say so. A clone forgets it, so say it again */ export const round = m => { if (m.defines) m.defines.SMOOTH = ""; return m; };
 export const SUN = new T.Vector3(-.74, .50, .42).normalize();
 export const expo = (e, f) => e + 10 * Math.round(f * 100);

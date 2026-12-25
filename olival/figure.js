@@ -1,7 +1,7 @@
 /* Puts a person together from the sculpted shapes in shapes.js: which parts, whose measures, which colours, and which bone moves what.
    All measures here are centimetres in the pose of the sculptor: arms held out by TA, legs by TL, so that armpits and crotch are one clean surface. BIND in people.js is that pose. */
-import * as T from "./three.full.js?v=334";
-import { LIST, DATA } from "./shapes.js?v=334";
+import * as T from "./three.full.js?v=335";
+import { LIST, DATA } from "./shapes.js?v=335";
 const { sin, cos, abs, max, min, hypot, atan2, exp, floor } = Math, PI2 = Math.PI * 2, clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, lerp = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); }, bell = (d, s) => exp(-d * d / (s * s));
 export const TA = 40 * Math.PI / 180, TL = 8 * Math.PI / 180, SH = [19.8, 145.5, -.8], HI = [9.4, 93.5, 0], ELBOW = 29, WRIST = 56.2, KNEE = 42.8, ANKLE = 84.2, JOINTS = [8.3, 12.4], HAND = [1.09, .92, .98], NARROW = [1, 3.8, 4];
 export const EYE = [3.75, 172.7, 6.0], JAW = [0, 168.6, -.6];
@@ -9,12 +9,28 @@ const sA = sin(TA), cA = cos(TA), sL = sin(TL), cL = cos(TL);
 
 /* ---- unpacking ---- */
 let RAW = null; const parts = new Map();
+/* Round shading on a body of few triangles: every corner gets the mean direction of the planes around it, except across an edge sharper than so many degrees, which stays an edge (cuffs, brim, soles). On the middle of a half shape the direction has no share to the side, so that there is no seam */
+const SHARP = n => /^head/.test(n) ? 180 : /^(short|sides|sidesF|ring|bun|long|beard|tache|hand|beast|beastH|hen|cat|bird)$/.test(n) ? 120 : /^(cloth|scarf|boot|bootT)$/.test(n) ? 80 : 62, BEND = .8, COARSE = /^(mouth|lash|brow|basket|saddle|girth|straps|halter)/, calm = n => /^head/.test(n) ? (x, y, z) => z > 3 && hypot(x * .7, y - 166.4) < 4.2 ? 0 : 1 : /^beast$/.test(n) ? () => 0 /* blanket and girth lie on it */ : /^shirt/.test(n) ? (x, y, z) => y > 149 && z > 0 ? 0 : 1 : () => 1; /* around the mouth the face stays as it is, or the mouth sinks in */
+function round(p, a, ix, half, sharp, fine, still) {
+  const id = new Map(), at = new Int32Array(p.length / 3), M = ix.length / 3, F = new Float32Array(M * 3), near = [], C = cos(sharp * Math.PI / 180); for (let i = 0; i < at.length; i++) { const k = Math.round(p[i * 3] * 50) + "," + Math.round(p[i * 3 + 1] * 50) + "," + Math.round(p[i * 3 + 2] * 50); if (!id.has(k)) { id.set(k, near.length); near.push([]); } at[i] = id.get(k); }
+  const W = new Float32Array(M * 3); for (let t = 0; t < M; t++) { const [A, B, D] = [0, 1, 2].map(k => ix[t * 3 + k] * 3), ux = p[B] - p[A], uy = p[B + 1] - p[A + 1], uz = p[B + 2] - p[A + 2], vx = p[D] - p[A], vy = p[D + 1] - p[A + 1], vz = p[D + 2] - p[A + 2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx, l = hypot(x, y, z) || 1; F[t * 3] = x / l; F[t * 3 + 1] = y / l; F[t * 3 + 2] = z / l;
+    for (let k = 0; k < 3; k++) { const o = ix[t * 3 + k] * 3, q = ix[t * 3 + (k + 1) % 3] * 3, r = ix[t * 3 + (k + 2) % 3] * 3, e = [p[q] - p[o], p[q + 1] - p[o + 1], p[q + 2] - p[o + 2]], f = [p[r] - p[o], p[r + 1] - p[o + 1], p[r + 2] - p[o + 2]]; W[t * 3 + k] = Math.acos(clamp((e[0] * f[0] + e[1] * f[1] + e[2] * f[2]) / ((hypot(...e) * hypot(...f)) || 1), -1, 1)) * Math.sqrt(l); near[at[ix[t * 3 + k]]].push(t * 3 + k); } }
+  const P = [], N = [], A = [], I = new Uint16Array(ix.length), have = new Map(); for (let c = 0; c < ix.length; c++) { const t = floor(c / 3) * 3, v = ix[c]; let x = 0, y = 0, z = 0; for (const o of near[at[v]]) { const s = floor(o / 3) * 3; if (F[t] * F[s] + F[t + 1] * F[s + 1] + F[t + 2] * F[s + 2] < C) continue; x += F[s] * W[o]; y += F[s + 1] * W[o]; z += F[s + 2] * W[o]; }
+    if (half && abs(p[v * 3]) < .02 && abs(F[t]) < .9) x = 0; const l = hypot(x, y, z) || 1; x /= l; y /= l; z /= l; const k = v + "," + Math.round(x * 40) + "," + Math.round(y * 40) + "," + Math.round(z * 40); if (!have.has(k)) { have.set(k, A.length); P.push(p[v * 3], p[v * 3 + 1], p[v * 3 + 2]); N.push(x, y, z); A.push(a[v]); } I[c] = have.get(k); }
+  if (!fine) return { p: new Float32Array(P), n: new Float32Array(N), a: new Float32Array(A), ix: I };
+  /* a point more in the middle of every edge, pushed out to where a bent surface would lie, so that the outline is round as well. A sharp edge and the rim of an open shape stay where they are */
+  const edges = new Map(), E = (c, d) => { const u = at[ix[c]], v = at[ix[d]]; return u < v ? u * 65536 + v : v * 65536 + u; }; for (let t = 0; t < ix.length; t += 3) for (let k = 0; k < 3; k++) { const c = t + k, d = t + (k + 1) % 3, e = E(c, d); if (!edges.has(e)) edges.set(e, []); edges.get(e).push(at[ix[c]] < at[ix[d]] ? [c, d] : [d, c]); }
+  const mid = new Map(); for (const [e, L] of edges) { const [c, d] = L[0], u = ix[c] * 3, v = ix[d] * 3, m = [0, 1, 2].map(k => (p[u + k] + p[v + k]) / 2), middle = half && abs(p[u]) < .02 && abs(p[v]) < .02; if (L.length === 2 || middle) { const f = floor(L[0][0] / 3) * 3, g = floor(L[L.length - 1][0] / 3) * 3; if (F[f] * F[g] + F[f + 1] * F[g + 1] + F[f + 2] * F[g + 2] >= C) { const push = [0, 0, 0], keep = still(...m); for (const [w, side] of [[u, 0], [v, 1]]) { const n = [0, 0, 0]; for (const l of L) for (let k = 0; k < 3; k++) n[k] += N[I[l[side]] * 3 + k]; const l = hypot(...n) || 1, h = ((m[0] - p[w]) * n[0] + (m[1] - p[w + 1]) * n[1] + (m[2] - p[w + 2]) * n[2]) / l; for (let k = 0; k < 3; k++) push[k] -= h * n[k] / l * .5 * BEND; } for (let k = 0; k < 3; k++) m[k] += push[k] * keep; if (middle) m[0] = 0; } } mid.set(e, m); }
+  const J = [], half2 = new Map(), M2 = (c, d) => { const i = I[c], j = I[d], k = i < j ? i * 65536 + j : j * 65536 + i; if (half2.has(k)) return half2.get(k); const m = mid.get(E(c, d)), n = [0, 1, 2].map(k => N[i * 3 + k] + N[j * 3 + k]), l = hypot(...n) || 1; P.push(...m); N.push(n[0] / l, n[1] / l, n[2] / l); A.push((A[i] + A[j]) / 2); half2.set(k, A.length - 1); return A.length - 1; };
+  for (let t = 0; t < I.length; t += 3) { const x = M2(t, t + 1), y = M2(t + 1, t + 2), z = M2(t + 2, t); J.push(I[t], x, z, x, I[t + 1], y, z, y, I[t + 2], x, y, z); }
+  return { p: new Float32Array(P), n: new Float32Array(N), a: new Float32Array(A), ix: new Uint16Array(J) };
+}
 export function shape(name) {
   const id = name; let m = parts.get(id); if (m) return m; if (!RAW) { const s = atob(DATA); RAW = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) RAW[i] = s.charCodeAt(i); }
   const L = LIST[name], q = L[0]; let at = L[2]; const vi = () => { let n = 0, s = 0, b; do { b = RAW[at++]; n |= (b & 127) << s; s += 7; } while (b > 127); return n; }, zz = () => { const n = vi(); return n & 1 ? -(n + 1) / 2 : n / 2; };
   const N = vi(), M = vi(), p = new Float32Array(N * 3), n = new Float32Array(N * 3), a = new Float32Array(N), ix = new Uint16Array(M); for (let k = 0; k < 3; k++) { let l = 0; for (let i = 0; i < N; i++) { l += zz(); p[i * 3 + k] = l * q; } }
   for (let i = 0; i < N; i++) { let x = (RAW[at + i] - 127) / 126, y = (RAW[at + N + i] - 127) / 126; const z = 1 - abs(x) - abs(y); if (z < 0) { const X = x; x = (1 - abs(y)) * (x < 0 ? -1 : 1); y = (1 - abs(X)) * (y < 0 ? -1 : 1); } const l = hypot(x, y, z) || 1; n[i * 3] = x / l; n[i * 3 + 1] = y / l; n[i * 3 + 2] = z / l; a[i] = RAW[at + 2 * N + i] / 252; } at += 3 * N;
-  let h = 0; for (let i = 0; i < M; i++) { ix[i] = h - vi(); if (ix[i] === h) h++; } m = { p, n, a, ix, half: L[1] }; parts.set(id, m); return m;
+  let h = 0; for (let i = 0; i < M; i++) { ix[i] = h - vi(); if (ix[i] === h) h++; } m = { ...round(p, a, ix, L[1], SHARP(name), !COARSE.test(name), calm(name)), half: L[1] }; parts.set(id, m); return m;
 }
 
 /* ---- where a point is on the body ---- */
