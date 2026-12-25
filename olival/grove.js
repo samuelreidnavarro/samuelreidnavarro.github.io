@@ -1,8 +1,8 @@
 /* Olival: all olive trees of the valley. They grow by the same rules as the tree you pick (harvest/tree.js), a few kinds of them.
    Close by every leaf is a leaf, further away twigs are little pictures, far away a tree is some forty of them. */
-import * as T from "./three.full.js?v=258";
+import * as T from "./three.full.js?v=259";
 import { made, wood, sprig } from "./harvest/tree.js?h=73"; import { barkMat, leafMat, swaying } from "./harvest/mats.js?h=73";
-import { LEAF, WIND, lightsThrough, leafDepth } from "./real.js?v=258"; import { Pile, toon, textured, plain } from "./models.js?v=258";
+import { LEAF, WIND, lightsThrough, leafDepth } from "./real.js?v=259"; import { Pile, toon, textured, plain } from "./models.js?v=259";
 
 export const ALL = 16, NEAR = 26;
 export const seedOf = v => v * 13 + 7;
@@ -91,7 +91,7 @@ export class Grove {
     if (turn === 9) { for (const o of this.warm) this.scene.remove(o); this.warm = []; }
     /* who stands closest */
     const top = []; if (!this.busy) for (const l of [live, this.still]) for (const t of l) { const d = Math.hypot(t.x - p.x, t.y + 2 - p.y, t.z - p.z); if (d < ALL) top.push([(this.you ? Math.hypot(t.x - this.you.x, t.z - this.you.z) + d * .1 - (t.busy ? 3 : 0) : d) - (t.lod === "hero" ? .6 : 0), t, d]); } top.sort((a, b) => a[0] - b[0]); top.length = Math.min(top.length, this.heroes.length); /* a second one only if it is really close */ if (top[1] && top[1][2] > (top[1][1].lod === "hero" ? 9.5 : 8.5)) top.length = 1; const best = new Set(top.map(q => q[1]));
-    for (const l of [live, this.still]) for (const t of l) t.turn = turn; for (const h of this.heroes) { h.on = false; if (h.by && h.by.turn !== turn) { h.by.hero = null; h.by = null; } }
+    for (const l of [live, this.still]) for (const t of l) t.turn = turn; for (const h of this.heroes) { h.on = false; if (h.by && h.by.turn !== turn) { h.by.hero = null; if (h.by.lod === "hero") h.by.lod = null; /* it has to ask for its leaves again, or it would stay invisible after you have picked it */ h.by.was = null; h.by = null; } }
     const hire = t => { if (t.hero) return true; const free = this.heroes.filter(h => !h.by), h = free.find(h => h.v === t.v) || free[0]; if (!h) return false; h.by = t; t.hero = h; if (h.v !== t.v) this.become(h, t.v); return true; }, fire = t => { if (t.hero) { t.hero.by = null; t.hero = null; } };
     /* draws tree t as k; v: how much of it, see FADE */
     const show = (t, k, e, v, seen) => { const q = this.parts[t.v], c = n[t.v], add = (k, v) => { const l = v === 1 ? q[k] : q[k + "2"], j = v === 1 ? k : k + "2"; if (c[j] >= l[0].instanceMatrix.count) return false; for (const o of l) { o.setMatrixAt(c[j], e); if (v !== 1) o.geometry.attributes.fade.array[c[j]] = v; } c[j]++; return true; };
