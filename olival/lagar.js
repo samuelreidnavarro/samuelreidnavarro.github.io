@@ -1,6 +1,6 @@
 /* Olival: the machine that makes the oil. It stands in the mill and in your own press and runs whenever there are olives to press. */
-import * as T from "./three.full.js?v=251";
-import * as D from "./models.js?v=251";
+import * as T from "./three.full.js?v=252";
+import * as D from "./models.js?v=252";
 
 const PI = Math.PI, TAU = PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, k) => a + (b - a) * k, rnd = (a, b) => a + Math.random() * (b - a);
 
@@ -96,6 +96,17 @@ export function presser() {
   /* too fast: paste jumps over the rim. A mat bursts: paste everywhere */
   u.splash = n => { for (let i = 0; i < n; i++) { const a = mill.rotation.y + (Math.random() < .5 ? 0 : PI) + rnd(-.4, .4), r = rnd(.8, 1.15); drops.add({ x: Math.cos(a) * r, z: -Math.sin(a) * r, y: .9, vx: Math.cos(a) * rnd(.3, 1.3), vz: -Math.sin(a) * rnd(.3, 1.3), vy: rnd(1.4, 2.8), s: rnd(.012, .024), t: 2.4 }, "#5a4630"); } };
   u.burst = () => { for (let i = 0; i < 90; i++) { const a = rnd(-.2, PI + .2), v = rnd(.6, 3.2); drops.add({ x: X + Math.cos(a) * .6, z: Math.sin(a) * .6, y: BASE + rnd(.2, 1), vx: Math.cos(a) * v, vz: Math.sin(a) * v, vy: rnd(-.2, 2.2), s: rnd(.01, .028), t: 2.6 }, Math.random() < .3 ? "#9c8a10" : "#4a382c"); } };
+  /* the better machines you buy (MACH in sim.js), so that you see what your money did: a steel crusher in place of the stones, a drum that kneads the paste, a centrifuge in place of the mats */
+  const better = []; let level3 = 0; const turning = [];
+  const build = n => {
+    const a = new T.Group(), s = new D.Pile(), i = new D.Pile(), spin = (x, y, z, r, ax, col) => { const w = new T.Group(), p = new D.Pile(); w.position.set(x, y, z); if (ax === "x") w.rotation.y = PI / 2; const q = new T.Group(); w.add(q); p.cyl(r, r, .07, 12, col, 0, 0, 0, PI / 2); for (let j = 0; j < 3; j++) p.box(r * 1.5, .05, .03, "#efe4c6", 0, 0, .045, 0, 0, j * PI / 3); put(q, p, k.iron); a.add(w); turning.push([q, n]); };
+    if (n === 1) { { const h = new T.CylinderGeometry(.78, .28, .62, 4); h.rotateY(PI / 4); s.add(h, "#c6ccca", 0, 2.4, 0); } s.box(.36, .22, .36, "#c6ccca", 0, 1.98, 0); i.box(1.0, .62, .78, "#3f7d8a", 0, 1.6, 0).box(1.08, .06, .86, "#2f5f69", 0, 1.93, 0).box(1.08, .06, .86, "#2f5f69", 0, 1.28, 0); for (const x of [-1, 1]) for (const z of [-1, 1]) i.box(.08, .5, .08, DARK, x * .44, 1.04, z * .32); s.box(.4, .04, .5, "#c6ccca", 0, 1.16, .38, .5); for (let j = 0; j < 26; j++) { const t = j * 2.4, r = .1 + .3 * Math.sqrt(j / 26); i.ball(.05, ["#26202a", "#3b2a38", "#455228"][j % 3], Math.cos(t) * r, 2.68 + (j % 3) * .02, Math.sin(t) * r, 1.2, 1, 1, 0); } spin(.55, 1.6, 0, .26, "x", "#8f2a1e"); }
+    if (n === 2) { s.cyl(.4, .4, 1.9, 14, "#c6ccca", 0, 1.38, .9, 0, PI / 2); for (const x of [-.9, -.3, .3, .9]) i.cyl(.425, .425, .06, 14, "#2f5f69", x, 1.38, .9, 0, PI / 2); for (const x of [-.7, .7]) i.box(.12, .3, .7, DARK, x, 1.03, .9); i.box(.4, .34, .34, "#c9662e", 1.2, 1.38, .9).box(.5, .05, .3, DARK, 0, 1.8, .9); s.box(.42, .03, .24, "#e2e6e6", 0, 1.84, .9); spin(-1.0, 1.38, .9, .3, "x", "#c9662e"); }
+    if (n === 3) { s.cyl(.46, .46, 1.05, 16, "#d4d9d7", X, 1.3, -.05, PI / 2).cyl(.28, .46, .4, 16, "#c6ccca", X, 1.3, -.77, -PI / 2); for (const z of [-.5, .4]) i.cyl(.485, .485, .07, 16, "#c9662e", X, 1.3, z, PI / 2); i.box(.9, .3, 1.1, "#3f7d8a", X, .72, 0).box(1.0, .06, 1.2, "#2f5f69", X, .89, 0).box(.3, .5, .3, DARK, X - .55, 1.2, -.5); s.box(.2, .5, .16, "#c6ccca", X, .82, .6, .3); spin(X, 1.3, .52, .34, "z", "#8f2a1e"); }
+    put(a, s, k.steel); put(a, i, k.iron); g.add(a); return a;
+  };
+  u.fit = n => { if (n === level3) return; level3 = n; for (let j = 1; j <= 3; j++) { if (n >= j && !better[j]) better[j] = build(j); if (better[j]) better[j].visible = n >= j; } mill.visible = n < 1; stack.visible = ram.visible = n < 3; };
+  const plain = u.set; u.set = (dt, v, ...o) => { plain(dt, v, ...o); if (level3 > 2) pan.visible = drops.m.visible = false; for (const [q, n] of turning) if (n <= level3) q.rotation.z -= dt * v * (n === 3 ? 26 : n === 1 ? 11 : 3); };
   u.write = l => board.userData.write(l); u.crank = crank; u.valve = valve; u.set(0, 0, 0, 0, 0); return g;
 }
 /* what stands on the floor and stops your feet, from the middle of the machine */
