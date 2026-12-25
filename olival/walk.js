@@ -1,20 +1,20 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.full.js?v=227";
-import * as M from "./people.js?v=227";
-import * as D from "./models.js?v=227";
-import { hold as holdReins } from "./donkey.js?v=227";
-import { keepers } from "./npc.js?v=227";
-import { tapper } from "./tap.js?v=227";
-import { by, both, kb, legend } from "./input.js?v=227";
-import { pad as GP } from "./pad.js?v=227";
-import { hints } from "./hints.js?v=227";
-import { menus } from "./menu.js?v=227";
-import { carried } from "./carry.js?v=227";
+import * as T from "./three.full.js?v=228";
+import * as M from "./people.js?v=228";
+import * as D from "./models.js?v=228";
+import { hold as holdReins } from "./donkey.js?v=228";
+import { keepers } from "./npc.js?v=228";
+import { tapper } from "./tap.js?v=228";
+import { by, both, kb, legend } from "./input.js?v=228";
+import { pad as GP } from "./pad.js?v=228";
+import { hints } from "./hints.js?v=228";
+import { menus } from "./menu.js?v=228";
+import { carried } from "./carry.js?v=228";
 import { pair } from "./harvest/fingers.js?h=61";
-import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=227";
-import { WEB } from "./folk.js?v=227";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, wallAt, wallFoot, along, broad, BROAD, road as roadAt } from "./map.js?v=227";
+import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=228";
+import { WEB } from "./folk.js?v=228";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, wallAt, wallFoot, along, broad, BROAD, road as roadAt } from "./map.js?v=228";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
