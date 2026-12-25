@@ -1,9 +1,9 @@
 /* Olival: every model, built from simple shapes with a colour on each. What it is made of (plaster, tiles, wood, stone, leaves) comes from real.js. */
-import * as T from "./three.full.js?v=237";
-import { hull as shell, tyre, chrome } from "./cars.js?v=237";
-import { TX, ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=237";
+import * as T from "./three.full.js?v=238";
+import { hull as shell, tyre, chrome } from "./cars.js?v=238";
+import { TX, ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=238";
 import { PR, PH, zincMat, pailShape, heapShape, bedShape } from "./harvest/tools.js?h=67"; import { oliveMat } from "./harvest/mats.js?h=67";
-import { h2, height, bend, TER, wallTop } from "./map.js?v=237";
+import { h2, height, bend, TER, wallTop } from "./map.js?v=238";
 
 /* ---- a surface for everything. The graphics card finds out from the place on the object, its colour and its slope what it is made of, and lays the pictures of real.js over it.
    kind 0: things (plaster, tiles, wood, metal, leaves), 1: the ground, 2: rock, 3: clothes and skin, 4: roads (asphalt of the yards), 5: bark, 6: the valley road and the farm track, 7: slabs of schist, 8: painted metal ---- */
@@ -109,16 +109,16 @@ export const toon = textured(plain(), 0), toon2 = textured(plain({ side: T.Doubl
 export const STONES = [11, 3.42];
 function stones() {
   /* schist breaks into thin slabs, so the wall is laid in uneven courses: each course is cut into lots, each lot is one to four slabs on top of each other, some of them broken in two */
-  const W = 1024, H = 512, [ax, ay] = STONES, rows = [], wide = []; for (let i = 0; i < 14; i++) wide.push(.17 + .2 * h2(i, 700)); const all = wide.reduce((a, b) => a + b);
-  let n = 0, y0 = 0; for (const w of wide) { const j = rows.length, h = w / all * ay, lots = []; let x = 0; while (x < ax - .3) { const l = lots.length, e = x + .28 + .75 * h2(l, j + 710), x1 = ax - e < .3 ? ax : e, m = Math.max(1, Math.min(4, Math.round(h / (.06 + .13 * h2(l, j + 720))))), cut = [0], slabs = []; for (let k = 1; k < m; k++) cut.push((k + (h2(l * 5 + k, j + 730) - .5) * .55) / m * h); cut.push(h);
+  const W = 1024, H = 512, [ax, ay] = STONES, rows = [], wide = []; for (let i = 0; i < 11; i++) wide.push(.17 + .2 * h2(i, 700)); const all = wide.reduce((a, b) => a + b);
+  let n = 0, y0 = 0; for (const w of wide) { const j = rows.length, h = w / all * ay, lots = []; let x = 0; while (x < ax - .3) { const l = lots.length, e = x + .28 + .75 * h2(l, j + 710), x1 = ax - e < .3 ? ax : e, m = Math.max(1, Math.min(4, Math.round(h / (.10 + .20 * h2(l, j + 720))))), cut = [0], slabs = []; for (let k = 1; k < m; k++) cut.push((k + (h2(l * 5 + k, j + 730) - .5) * .55) / m * h); cut.push(h);
       for (let k = 0; k < m; k++) slabs.push({ y0: cut[k], y1: cut[k + 1], t0: k ? (h2(l * 5 + k, j + 740) - .5) * .09 : 0, t1: k < m - 1 ? (h2(l * 5 + k + 1, j + 740) - .5) * .09 : 0, at: x1 - x > .5 && h2(l * 5 + k, j + 750) < .55 ? x + (x1 - x) * (.25 + .5 * h2(l * 5 + k, j + 760)) : 0, n: (n += 2) }); lots.push({ x0: x, x1, slabs, lean: (h2(l, j + 770) - .5) * .5 }); x = x1; } rows.push({ y0, h, lots, off: h2(j, 780) * ax }); y0 += h; }
   const hi = new Float32Array(W * H), id = new Uint8Array(W * H), wrap = (v, m) => (v % m + m) % m, nets = [8, 32, 128].map(n => Float64Array.from({ length: n * n / 2 }, (_, k) => h2(k % n, Math.floor(k / n) + 800))), grain = (x, y, n) => { /* noise that repeats after n cells */ const net = nets[n === 8 ? 0 : n === 32 ? 1 : 2], m = n / 2; const i = Math.floor(x), j = Math.floor(y); let u = x - i, v = y - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); const q = (a, b) => net[b % m * n + a % n]; return (q(i, j) * (1 - u) + q(i + 1, j) * u) * (1 - v) + (q(i, j + 1) * (1 - u) + q(i + 1, j + 1) * u) * v; };
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const g0 = grain(x / 128, y / 128, 8), g1 = grain(x / 32, y / 32, 32), g2 = grain(x / 8, y / 8, 128), Y = wrap((y + .5) / H * ay + (g0 - .5) * .34 + (g1 - .5) * .05 + (g2 - .5) * .014, ay), R = rows.find(r => Y < r.y0 + r.h) || rows[0], X = wrap((x + .5) / W * ax + R.off + (g2 - .5) * .05, ax), v = Y - R.y0, lean = (v - R.h / 2);
+    const g0 = grain(x / 128, y / 128, 8), g1 = grain(x / 32, y / 32, 32), g2 = grain(x / 8, y / 8, 128), Y = wrap((y + .5) / H * ay + (g0 - .5) * .16, ay), R = rows.find(r => Y < r.y0 + r.h) || rows[0], X = wrap((x + .5) / W * ax + R.off, ax), v = Y - R.y0, lean = (v - R.h / 2);
     let l = R.lots.findIndex(q => X < q.x1 + q.lean * lean); if (l < 0) l = 0; const L = R.lots[l], N = R.lots[(l + R.lots.length - 1) % R.lots.length], mid = (L.x0 + L.x1) / 2, u = X - mid;
     let S = L.slabs.find(q => v < q.y1 + q.t1 * u) || L.slabs[L.slabs.length - 1], a = L.x0 + N.lean * lean, b = L.x1 + L.lean * lean, k = S.n; if (S.at) { if (X < S.at) b = S.at; else { a = S.at; k++; } }
-    const ex = Math.min(X - a, b - X), ey = Math.min(v - S.y0 - S.t0 * u, S.y1 + S.t1 * u - v), r = Math.min(ex * .7, ey) - .004, t = Math.max(0, Math.min(1, r / .02)), out = h2(k, 820), tilt = (h2(k, 821) - .5) * (X - (a + b) / 2) * .8 + (h2(k, 822) - .35) * (v - (S.y0 + S.y1) / 2) * 2.2;
-    hi[y * W + x] = Math.sqrt(1 - (1 - t) * (1 - t)) * Math.max(.22, Math.min(1, .42 + out * .5 + tilt + (g1 - .5) * .16 + (g2 - .5) * .14)); id[y * W + x] = h2(k, 823) * 255;
+    const ex = Math.min(X - a, b - X), ey = Math.min(v - S.y0 - S.t0 * u, S.y1 + S.t1 * u - v), r = Math.min(ex * .7, ey) - .006, t = Math.max(0, Math.min(1, r / .02)), out = h2(k, 820), tilt = (h2(k, 821) - .5) * (X - (a + b) / 2) * .8 + (h2(k, 822) - .35) * (v - (S.y0 + S.y1) / 2) * 2.2;
+    hi[y * W + x] = Math.sqrt(1 - (1 - t) * (1 - t)) * Math.max(.22, Math.min(1, .42 + out * .5 + tilt )); id[y * W + x] = h2(k, 823) * 255;
   }
   const d = new Uint8Array(W * H * 4), n8 = v => Math.max(0, Math.min(255, 127.5 + v * 127.5)); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const k = y * W + x, r = (x + 1) % W, l = (x + W - 1) % W, u = (y + 1) % H, o = (y + H - 1) % H; d[k * 4] = hi[k] * 255; d[k * 4 + 1] = id[k]; d[k * 4 + 2] = n8((hi[y * W + l] - hi[y * W + r]) * 1.7); d[k * 4 + 3] = n8((hi[o * W + x] - hi[u * W + x]) * 1.7); }
   const t = new T.DataTexture(d, W, H); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = 1006; t.minFilter = 1008; /* linear, with smaller copies for far away */ t.generateMipmaps = true; t.anisotropy = 2; t.needsUpdate = true; return t;
@@ -271,6 +271,19 @@ export function coarse(o) {
   const cls = new Uint8Array(n), many = [0, 0, 0], at = (t, k) => old ? old[t * 3 + k] : t * 3 + k; for (let t = 0; t < n; t++) { const a = at(t, 0) * 3, b = at(t, 1) * 3, c = at(t, 2) * 3, ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2], vx = p[c] - p[a], vy = p[c + 1] - p[a + 1], vz = p[c + 2] - p[a + 2], S = .5 * Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx); many[cls[t] = S > .3 || L && L[a + 2] > 0 ? 0 : S > .03 ? 1 : 2]++; }
   if (many[2] < n * .2) return; const I = new Uint32Array(n * 3), w = [0, many[0], many[0] + many[1]]; for (let t = 0; t < n; t++) { const k = w[cls[t]]++ * 3; I[k] = at(t, 0); I[k + 1] = at(t, 1); I[k + 2] = at(t, 2); } g.setIndex(new T.BufferAttribute(I, 1)); g.userData.big = [many[0] * 3, (many[0] + many[1]) * 3]; hook(o);
 }
+/* the same body for further away: corners closer together than `cell` become one, and whatever collapses is left out. It shares all its data with the full one, only the list of triangles is new */
+const thinned = new WeakMap();
+export function thin(g, cell = .06) {
+  if (thinned.has(g)) return thinned.get(g); const p = g.attributes.position, ix = g.index && g.index.array, n = ix ? ix.length : p.count, first = new Map(), rep = new Uint32Array(p.count), I = [], L = new T.BufferGeometry();
+  for (let i = 0; i < p.count; i++) { const k = Math.round(p.getX(i) / cell) + "," + Math.round(p.getY(i) / cell) + "," + Math.round(p.getZ(i) / cell); if (!first.has(k)) first.set(k, i); rep[i] = first.get(k); }
+  const part = (from, to) => { const at = I.length; for (let i = from; i < to; i += 3) { const a = rep[ix ? ix[i] : i], b = rep[ix ? ix[i + 1] : i + 1], c = rep[ix ? ix[i + 2] : i + 2]; if (a !== b && b !== c && a !== c) I.push(a, b, c); } return [at, I.length - at]; };
+  for (const k in g.attributes) L.setAttribute(k, g.attributes[k]); if (g.groups.length) for (const q of g.groups) L.addGroup(...part(q.start, q.start + q.count), q.materialIndex); else part(0, n);
+  L.setIndex(new T.BufferAttribute(p.count < 65536 ? new Uint16Array(I) : new Uint32Array(I), 1)); L.boundingSphere = g.boundingSphere; L.boundingBox = g.boundingBox; thinned.set(g, L); return L;
+}
+/* the thin body beyond `d` metres, the full one again a little closer */
+export function near(o, dist, d = 26) {
+  const u = o.userData, far = dist > (u.thinned ? d - 3 : d); if (far === !!u.thinned) return; u.thinned = far; o.traverse(m => { if (!m.isMesh || m.isInstancedMesh) return; const g = m.userData.full || m.geometry; if ((g.index || g.attributes.position).count < 4500) return; m.userData.full = g; m.geometry = far ? thin(g) : g; });
+}
 function hook(o) { o.onBeforeShadow = (r, q, c, eye, g) => { if (eye.right > 40) g.drawRange.count = g.userData.big[eye.right > 200 ? 0 : 1]; }; o.onAfterShadow = (r, q, c, eye, g) => { g.drawRange.count = Infinity; }; }
 /* many copies of one thing, also square by square. at: [x, z] of copy i, set: puts copy i into place j of a mesh */
 export function scatter(geo, mat, at, set, cell = 55) { const g = new T.Group(), m = new Map(); g.userData.lots = 1; at.forEach((q, i) => { const k = Math.round(q[0] / cell) * 999 + Math.round(q[1] / cell); m.has(k) ? m.get(k).push(i) : m.set(k, [i]); }); for (const l of m.values()) { const o = new T.InstancedMesh(geo, mat, l.length); l.forEach((i, j) => set(o, i, j)); g.add(o); } return g; }
@@ -304,9 +317,9 @@ export const pole = () => mesh(new Pile().cyl(.035, .045, 3.2, 5, "#c49a5e", 0, 
 /* a hoe, and wild broom: a sheaf of thin green rods full of yellow flowers */
 export const hoe = () => mesh(new Pile().cyl(.024, .028, 1.25, 6, "#b98a50", 0, .6, 0).box(.2, .035, .3, "#6f757b", 0, 1.2, .14).box(.07, .1, .07, "#4c5157", 0, 1.2, 0), .014);
 /* lite: for further away, a third of the twigs and those thicker */
-export function giesta(lite) { /* broom: a bright lump, a few rods that stand out of it, yellow specks */ const p = new Pile(), c = new T.Color(); p.crown(LEAF.shrub, "#7c8838", 0, .52, 0, .60, .58, .56, lite ? 30 : 100, 0, -.75, 5).crown(LEAF.shrub, "#87933e", .42, .34, .24, .40, .40, .38, 30, 0, -.75, 8).crown(LEAF.shrub, "#727f34", -.40, .32, -.18, .42, .38, .40, 30, 0, -.75, 11);
+export function giesta(lite) { /* broom: a bright lump, a few rods that stand out of it, yellow specks */ const p = new Pile(), c = new T.Color(); p.crown(LEAF.shrub, "#7c8838", 0, .52, 0, .60, .58, .56, lite ? 30 : 100, 0, -.75, 5).crown(LEAF.shrub, "#87933e", .42, .34, .24, .40, .40, .38, lite ? 10 : 30, 0, -.75, 8).crown(LEAF.shrub, "#727f34", -.40, .32, -.18, .42, .38, .40, lite ? 10 : 30, 0, -.75, 11);
   if (!lite) for (let i = 0; i < 26; i++) { const a = i * 2.4, t = .15 + .85 * h2(i, 302), L = .95 + .35 * h2(i, 304), x = Math.cos(a) * Math.sin(t), z = Math.sin(a) * Math.sin(t), y = Math.cos(t), w = .022, u = -Math.sin(a) * w, v = Math.cos(a) * w, A = [x * .4 - u, .3 + y * .4, z * .4 - v], B = [x * .4 + u, .3 + y * .4, z * .4 + v], D = [x * L, .22 + y * L, z * L]; c.set(["#727f34", "#87933e", "#768a26"][i % 3]); p.tri([A, B, D], c).tri([A, D, B], c); }
-  for (let i = 0; i < (lite ? 14 : 40); i++) { const a = i * 2.4 + 1, t = 1.35 * Math.sqrt(h2(i, 311)), L = .54 + .06 * h2(i, 312); p.add(new T.TetrahedronGeometry(lite ? .05 : .034), "#f0c331", Math.cos(a) * Math.sin(t) * L, .52 + Math.cos(t) * L, Math.sin(a) * Math.sin(t) * L, a, t); } return p.geo(); }
+  for (let i = 0; i < (lite ? 6 : 34); i++) { const a = i * 2.4 + 1, t = 1.35 * Math.sqrt(h2(i, 311)), L = .54 + .06 * h2(i, 312); p.add(new T.TetrahedronGeometry(lite ? .07 : .034), "#f0c331", Math.cos(a) * Math.sin(t) * L, .52 + Math.cos(t) * L, Math.sin(a) * Math.sin(t) * L, a, t); } return p.geo(); }
 /* a wild shrub of the hillside: rock rose, heather, young holm oak */
 /* cistus and rosemary: many slender shoots that rise from the foot and lean outwards, lighter towards their ends */
 export function shrub(p, x, y, z, s, col, n = 84) {
