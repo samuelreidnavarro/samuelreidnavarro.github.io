@@ -1,5 +1,5 @@
 // olives, leaves and twigs, every one a body of its own: hangs, falls, bounces off branches, rolls on the net, comes to rest, piles up
-import * as T from "./three.js?v=3"; import { rng, clamp, noise } from "./util.js?h=61"; import { top } from "./land.js?h=61"; import { oliveMat, leafMat, swaying, depthOf } from "./mats.js?h=61"; import { sprig } from "./tree.js?h=61";
+import * as T from "./three.js?v=3"; import { rng, clamp, noise } from "./util.js?h=62"; import { top } from "./land.js?h=62"; import { oliveMat, leafMat, swaying, depthOf } from "./mats.js?h=62"; import { sprig } from "./tree.js?h=62";
 export const HANG = 0, LOOSE = 1, REST = 2, FLY = 3, PAIL = 4, GONE = 5, WAIT = 6, RAD = .0105; const HN = 16384, HC = .0235;
 export class Bits {
   constructor(scene, hang, seed, maxLeaf = 380, maxTwig = 40) {

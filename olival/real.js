@@ -1,7 +1,7 @@
 /* Olival: what makes the valley look real. Surfaces worked out once at the start, leaves, the sky, and the light with its three rings of shadows.
    models.js makes the materials from this, world.js the light and the plants. The surfaces of the harvest (harvest/tex.js) are used here too. */
-import * as T from "./three.full.js?v=228";
-import { surface as made, litter, pass } from "./harvest/tex.js?h=61";
+import * as T from "./three.full.js?v=229";
+import { surface as made, litter, pass } from "./harvest/tex.js?h=62";
 
 /* ---- light. Three directional lights stand in the scene: the first one shines, the other two only bring their shadow map, one ring around the other.
    A dot asks the innermost ring it lies in. Scenes with fewer lights (the harvest, the small pictures) are not touched by this ---- */
@@ -18,11 +18,9 @@ export function inParts(r, scene, sh, parts, small) {
 }
 { const C = T.ShaderChunk, put = (k, a, b) => { if (C[k].includes(b)) return; if (!C[k].includes(a)) throw new Error("three.js piece missing: " + k); C[k] = C[k].replace(a, b); };
   put("shadowmap_pars_fragment", "#if NUM_SUN_LIGHT_SHADOWS > 0\n\t\tfloat getSunShadow(", `#if NUM_DIR_LIGHT_SHADOWS > 2 && defined( SHADOWMAP_TYPE_PCF )
-	/* nine looks laid out evenly make a soft edge without grain; turned differently on every dot of the screen it would shimmer */
+	/* four looks, each a mean of four dots of the map: a clear edge without grain; turned differently on every dot of the screen it would shimmer */
 	float ring( sampler2DShadow m, vec2 size, float bias, float soft, vec3 p ) {
-		p.z += bias; vec2 o = soft / size; float s = texture( m, p ) * .16;
-		s += .13 * ( texture( m, vec3( p.xy + vec2( o.x, o.y * .3 ), p.z ) ) + texture( m, vec3( p.xy + vec2( -o.x * .3, o.y ), p.z ) ) + texture( m, vec3( p.xy + vec2( -o.x, -o.y * .3 ), p.z ) ) + texture( m, vec3( p.xy + vec2( o.x * .3, -o.y ), p.z ) ) );
-		s += .08 * ( texture( m, vec3( p.xy + vec2( o.x * 1.3, o.y * 1.5 ), p.z ) ) + texture( m, vec3( p.xy + vec2( -o.x * 1.5, o.y * 1.3 ), p.z ) ) + texture( m, vec3( p.xy + vec2( -o.x * 1.3, -o.y * 1.5 ), p.z ) ) + texture( m, vec3( p.xy + vec2( o.x * 1.5, -o.y * 1.3 ), p.z ) ) );
+		p.z += bias; vec2 o = soft * .8 / size; float s = .25 * ( texture( m, p + vec3( o.x * .4, o.y, 0. ) ) + texture( m, p + vec3( -o.x, o.y * .4, 0. ) ) + texture( m, p + vec3( -o.x * .4, -o.y, 0. ) ) + texture( m, p + vec3( o.x, -o.y * .4, 0. ) ) );
 		return s;
 	}
 	float inside( vec3 p ) { vec2 e = abs( p.xy - .5 ); /* a wide seam, or you see the sharp ring sweep over the ground while you walk */ return p.z > 1. ? 0. : 1. - smoothstep( .36, .49, max( e.x, e.y ) ); }
@@ -95,8 +93,13 @@ export function prepare(R, small) {
   ATLAS.value = atlas(small ? 256 : 512);
 }
 
-/* light on a round thing: the bright side is one calm surface and turns into the shade within a short, soft step, instead of getting darker all the way round. It holds for everything that stands in the sun */
-{ const C = T.ShaderChunk, a = "float dotNL = saturate( dot( geometryNormal, directLight.direction ) );"; for (const k of ["lights_physical_pars_fragment", "lights_lambert_pars_fragment"]) { if (!C[k].includes(a)) throw new Error("three.js piece missing: " + k); C[k] = C[k].replace(a, "float dotNL = saturate( dot( geometryNormal, directLight.direction ) ); dotNL = mix( dotNL, .84 * smoothstep( .0, .46, dotNL ), .55 );"); } }
+/* ---- the look (Samuel's picture of 24 December 2026): everything is made of flat facets in plain colours, lit by one warm sun and the cool light of the sky. No photographs on the surfaces, no bumps, nothing shines.
+   It holds for every material of three.js by itself, and it costs a fraction of the light there was before. defines.SMOOTH: round things stay round (eyes). defines.GLOSS, or a MeshPhysicalMaterial: glass, water ---- */
+{ const C = T.ShaderChunk, need = (k, a) => { if (!C[k].includes(a)) throw new Error("three.js piece missing: " + k); }, N = "normal_fragment_begin", P = "lights_physical_pars_fragment", M = "lights_fragment_maps", PLAIN = "#if ! defined( GLOSS ) && ! defined( PHYSICAL )";
+  need(N, "#ifdef FLAT_SHADED"); C[N] = C[N].replace("#ifdef FLAT_SHADED", "#if ! defined( SMOOTH ) && ! defined( PHYSICAL )"); C.normal_fragment_maps = "#if defined( SMOOTH ) || defined( PHYSICAL )\n" + C.normal_fragment_maps + "\n#endif";
+  const a = "void RE_Direct_Physical(", b = "#define RE_Direct\t"; need(P, a); need(P, b); const i = C[P].indexOf(a), j = C[P].indexOf(b), head = n => C[P].slice(C[P].indexOf("void " + n), C[P].indexOf("{", C[P].indexOf("void " + n)) + 1);
+  C[P] = C[P].slice(0, i) + PLAIN + "\n" + head("RE_Direct_Physical(") + " reflectedLight.directDiffuse += saturate( dot( geometryNormal, directLight.direction ) ) * directLight.color * BRDF_Lambert( material.diffuseColor ); }\n" + head("RE_IndirectDiffuse_Physical(") + " /* a shade that is cool, but not blue */ reflectedLight.indirectDiffuse += irradiance * vec3( 1.22, 1.12, .94 ) * BRDF_Lambert( material.diffuseColor ); }\n" + head("RE_IndirectSpecular_Physical(") + " }\n#else\n" + C[P].slice(i, j) + "\n#endif\n" + C[P].slice(j);
+  const e = "#if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )"; need(M, e); C[M] = C[M].replace(e, "#if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular ) && ( defined( GLOSS ) || defined( PHYSICAL ) )"); }
 
 /* ---- street lamps. The nearest ones light everything around them, without shadows. xyz: where they are, seen from the camera; w: how strong, 0 by day. Every standard material of three.js hears them ---- */
 /* the lamps of cars: two for each of the three nearest. First where (xyz, seen from the camera) and how strong, then which way they shine */

@@ -1,10 +1,10 @@
 /* Olival: all olive trees of the valley. They grow by the same rules as the tree you pick (harvest/tree.js), a few kinds of them.
    Close by every leaf is a leaf, further away twigs are little pictures, far away a tree is some forty of them. */
-import * as T from "./three.full.js?v=228";
-import { made, wood, sprig } from "./harvest/tree.js?h=61"; import { leafMat, swaying } from "./harvest/mats.js?h=61";
-import { TX, LEAF, WIND, lightsThrough, leafDepth } from "./real.js?v=228"; import { Pile, toon, textured, plain } from "./models.js?v=228";
+import * as T from "./three.full.js?v=229";
+import { TX, LEAF, WIND, lightsThrough, leafDepth } from "./real.js?v=229"; import { Pile, toon, textured, plain } from "./models.js?v=229";
+import { made, wood, sprig } from "./harvest/tree.js?h=62"; import { barkMat, leafMat, swaying } from "./harvest/mats.js?h=62";
 
-export const ALL = 16, NEAR = 36, MID = 85;
+export const ALL = 16, NEAR = 26;
 export const seedOf = v => v * 13 + 7;
 function kind(v, small) {
   const { t, D: all } = made(seedOf(v)), D = { ...all, M: all.M.slice(0, 2600), list: all.list.slice(0, 2600) }, V = new T.Vector3(), Nn = new T.Matrix3(), P = [], N = [], K = [], A = [], I = [];
@@ -22,19 +22,55 @@ function fading(m, own) {
   const was = m.onBeforeCompile, key = m.customProgramCacheKey.bind(m); m.onBeforeCompile = (s, r) => { was && was.call(m, s, r); if (own) s.uniforms.uFade = own; s.vertexShader = (own ? "uniform float uFade;" : "attribute float fade;") + " varying float vFd;\n" + s.vertexShader.replace("void main() {", `void main() {\n vFd = ${own ? "uFade" : "fade"};`); s.fragmentShader = "varying float vFd;\n" + s.fragmentShader.replace("void main() {", "void main() {\n" + DOTS); };
   m.customProgramCacheKey = () => key() + "|fade" + (own ? 1 : 0); return m;
 }
+/* a tree from further off is one picture of itself, as big as the tree, that always looks at you. At the start every kind is photographed from ROUND sides at four heights, without any light on it;
+   the picture between two sides is mixed from both. The sun shines on it as on a ball, only softer, because leaves stand every way. A real tree a few metres away has fifty thousand corners more */
+const ROUND = 12, UP = [5, 32, 60, 88], BRIGHT = 2.4;
+function photograph(r, k, bark, leaf, S) {
+  const V = new T.Vector3(), mid = (k.t.tall + 1.4) / 2; let R = 0; const box = new T.Box3(); for (const g of [k.wood[0], k.leaf]) { g.computeBoundingBox(); box.union(g.boundingBox); } const y = (box.min.y + box.max.y) / 2; for (const g of [k.wood[0], k.leaf]) { const p = g.attributes.position; for (let i = 0; i < p.count; i += 3) R = Math.max(R, V.fromBufferAttribute(p, i).sub(this_(y)).length()); } R *= 1.01;
+  const t = new T.WebGLRenderTarget(S * ROUND, S * UP.length, { samples: 4, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, magFilter: T.LinearFilter, anisotropy: 1 }), scene = new T.Scene(), cam = new T.OrthographicCamera(-R, R, R, -R, .1, 60), off = new T.DirectionalLight(0xffffff, 0); scene.add(new T.AmbientLight(0xffffff, Math.PI * BRIGHT), off);
+  const w = new T.Mesh(k.wood[0], bark), l = new T.Mesh(k.leaf, leaf); w.frustumCulled = l.frustumCulled = false; scene.add(w, l);
+  const was = [r.getRenderTarget(), r.getClearColor(new T.Color()), r.getClearAlpha(), r.autoClear, r.shadowMap.enabled]; r.shadowMap.enabled = false; r.setClearColor(new T.Color().setRGB(.115 * BRIGHT, .13 * BRIGHT, .08 * BRIGHT), 0); r.autoClear = false; t.scissorTest = true;
+  t.scissor.set(0, 0, t.width, t.height); t.viewport.set(0, 0, t.width, t.height); r.setRenderTarget(t); r.clear();
+  UP.forEach((e, j) => { for (let i = 0; i < ROUND; i++) { const a = i / ROUND * 2 * Math.PI, b = e * Math.PI / 180; cam.position.set(Math.sin(a) * Math.cos(b) * 25, y + Math.sin(b) * 25, Math.cos(a) * Math.cos(b) * 25); cam.lookAt(0, y, 0); t.viewport.set(i * S, j * S, S, S); t.scissor.set(i * S, j * S, S, S); r.setRenderTarget(t); r.render(scene, cam); } });
+  r.setRenderTarget(was[0]); r.setClearColor(was[1], was[2]); r.autoClear = was[3]; r.shadowMap.enabled = was[4]; return { map: t.texture, R, y };
+}
+const this_ = y => new T.Vector3(0, y, 0);
+/* where the sun or the moon stands (world.js) */ export const SUNAT = { value: new T.Vector3(0, 1, 0) };
+export const CARD = { value: new T.Vector4(.74, .77, .90, .35) };
+function likeness(pic) {
+  const m = new T.MeshStandardMaterial({ roughness: .9 }); Object.assign(m, { alphaToCoverage: true, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.ZeroFactor, blendSrcAlpha: T.OneFactor, blendDstAlpha: T.OneFactor }); 
+  m.onBeforeCompile = s => { Object.assign(s.uniforms, { uPic: { value: pic.map }, uAt: { value: new T.Vector2(pic.y, pic.R) }, uCard: CARD, uSunAt: SUNAT });
+    s.vertexShader = "uniform vec3 uSunAt; uniform vec2 uAt; varying vec2 vU; varying vec4 vWay; varying vec3 vX, vY, vZ;\n" + s.vertexShader.replace("#include <begin_vertex>", `mat3 iw = mat3(instanceMatrix); float is = length(iw[0]); vec3 ce = (instanceMatrix * vec4(0., uAt.x, 0., 1.)).xyz, di = cameraPosition - ce, dn = normalize(di), rx = normalize(vec3(di.z, 0., -di.x) + vec3(1e-5, 0., 0.)), uy = cross(dn, rx), dl = normalize(transpose(iw) * dn);
+ vec3 transformed = transpose(iw) * (ce + (rx * position.x + uy * position.y) * uAt.y * is - instanceMatrix[3].xyz) / (is * is); vU = position.xy * .5 + .5;
+ float az = atan(dl.x, dl.z) / 6.2831853 * ${ROUND.toFixed(1)}, el = degrees(asin(clamp(dl.y, -1., 1.))), ro = clamp(el < 32. ? (el - 5.) / 27. : 1. + (el - 32.) / 28., 0., 2.999); vWay = vec4(floor(az), fract(az), floor(ro), fract(ro));
+ mat3 vm = mat3(viewMatrix); vX = vm * rx; vY = vm * uy; vZ = vm * dn;`)
+      /* whether another thing's shadow lies on it is asked once, a little in front of the crown: its own shadow is not meant */ .replace("#include <shadowmap_vertex>", "#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0\n worldPosition = vec4(ce + uSunAt * uAt.y * is * 1.15, 1.);\n#endif\n#include <shadowmap_vertex>");
+    s.fragmentShader = `uniform sampler2D uPic; uniform vec4 uCard; varying vec2 vU; varying vec4 vWay; varying vec3 vX, vY, vZ;\nvec4 side(float i, float j){ return texture2D(uPic, (vec2(mod(i, ${ROUND.toFixed(1)}), j) + clamp(vU, .004, .996)) / vec2(${ROUND.toFixed(1)}, 4.), -.6); }\n` + s.fragmentShader.replace("#include <color_fragment>", `#include <color_fragment>
+ vec4 vw = floor(vWay * vec4(1., 0., 1., 0.) + .5); float fa = smoothstep(.25, .75, vWay.y), fb = smoothstep(.2, .8, vWay.w); vec4 pc = mix(mix(side(vw.x, vw.z), side(vw.x + 1., vw.z), fa), mix(side(vw.x, vw.z + 1.), side(vw.x + 1., vw.z + 1.), fa), fb);
+ float rim = clamp((pc.a - .36) / max(fwidth(pc.a), 1e-3) + .5, 0., 1.); if (rim <= 0.) discard; vec3 al = pc.rgb / ${BRIGHT.toFixed(1)}; /* leaves shade each other */ al *= pow(clamp(dot(al, vec3(.3, .59, .11)) / .16, .12, 2.2), .35) * uCard.rgb;
+#if NUM_DIR_LIGHTS > 0
+ /* with the sun behind it the crown glows yellow and green */ al *= mix(vec3(1.), vec3(.84, .92, .55), smoothstep(-.5, .9, -dot(vZ, directionalLights[ 0 ].direction)));
+#endif
+ diffuseColor = vec4(al, rim);`)
+      .replace("#include <normal_fragment_begin>", `vec2 cu = vU * 2. - 1.; vec3 normal = normalize(vX * cu.x + vY * cu.y + vZ * sqrt(max(.05, 1. - dot(cu, cu))));
+#if NUM_DIR_LIGHTS > 0
+ { vec3 L = directionalLights[ 0 ].direction; float a = dot(normal, L); normal = normalize((normal - L * a) + L * uCard.w * max(.32, .60 + .34 * a + .10 * dot(vZ, L))); }
+#endif
+ vec3 nonPerturbedNormal = normal; float faceDirection = 1.;`); }; m.customProgramCacheKey = () => "likeness"; return m;
+}
 /* leaves in the light of three rings, trembling in the wind */
 function leaves() {
   const m = leafMat(), was = m.onBeforeCompile; m.onBeforeCompile = s => { was(s); s.uniforms.uWind = WIND; s.vertexShader = "uniform float uWind;\n" + s.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n { vec3 w=position*7.; transformed+=vec3(sin(uWind*1.7+w.x+w.y),.5*sin(uWind*2.3+w.z),cos(uWind*1.5+w.z+w.y))*.006*length(position.xz); }");
-    const a = s.fragmentShader.indexOf("#include <lights_fragment_begin>"), b = s.fragmentShader.indexOf("#include <lights_fragment_maps>"); s.fragmentShader = s.fragmentShader.slice(0, a) + lightsThrough("true").replace(/diffuseColor\.rgb\*vec3\(1\.1,1\.15,\.5\)/, "vec3(.17,.20,.045)*vK*1.6") + "\n" + s.fragmentShader.slice(b); }; m.customProgramCacheKey = () => "valleyleaf"; return m;
+    const a = s.fragmentShader.indexOf("#include <lights_fragment_begin>"), b = s.fragmentShader.indexOf("#include <lights_fragment_maps>"); s.fragmentShader = s.fragmentShader.slice(0, a) + lightsThrough("true").replace(/diffuseColor\.rgb\*vec3\(1\.1,1\.15,\.5\)/, "vec3(.20,.22,.045)*vK*1.6") + "\n" + s.fragmentShader.slice(b); }; m.customProgramCacheKey = () => "valleyleaf"; return m;
 }
 export class Grove {
-  constructor(scene, small) {
-    this.scene = scene; this.small = small; this.kinds = Array.from({ length: small ? 3 : 5 }, (_, v) => kind(v, small)); this.still = []; this.at = null; const bark = new T.MeshStandardMaterial({ map: TX.bark.value, normalMap: TX.barkN.value, normalScale: new T.Vector2(1.5, 1.5), color: 0xd3d2ca, roughness: .95 }), lm = leaves(), none = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
-    const bark2 = fading(new T.MeshStandardMaterial({ map: TX.bark.value, normalMap: TX.barkN.value, normalScale: new T.Vector2(1.5, 1.5), color: 0xd3d2ca, roughness: .95 })), lm2 = fading(leaves()), card2 = fading(textured(plain(), 0));
+  constructor(scene, small, r) {
+    this.scene = scene; this.small = small; this.kinds = Array.from({ length: small ? 3 : 5 }, (_, v) => kind(v, small)); this.still = []; this.at = null; const bark = barkMat(), lm = leaves(), none = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+    const bark2 = fading(barkMat()), lm2 = fading(leaves()), quad = new T.PlaneGeometry(2, 2); { const L = leafMat(); for (const k of this.kinds) k.pic = photograph(r, k, bark, L, small ? 160 : 256); }
     this.parts = this.kinds.map(k => { const make = (g, m, n, cast, depth, soft) => { /* the same shape, with a number of its own for every tree */ if (soft) { const e = new T.BufferGeometry(); for (const a in g.attributes) e.setAttribute(a, g.attributes[a]); e.setIndex(g.index); e.setAttribute("fade", new T.InstancedBufferAttribute(new Float32Array(n), 1)); g = e; } const o = new T.InstancedMesh(g, m, n); o.count = 0; o.frustumCulled = false; o.castShadow = cast; o.receiveShadow = m !== none; if (depth) o.customDepthMaterial = depth; scene.add(o); return o; };
-      return { near: [make(k.wood[0], bark, 40, true)], cast: [make(k.mid, none, 40, true, leafDepth)], leaf: [make(k.leaf, lm, 40, false)], mid: [make(k.wood[1], bark, 400, true), make(k.mid, toon, 400, true, leafDepth)], far: [make(k.far, toon, 1600, true, leafDepth)],
-        near2: [make(k.wood[0], bark2, 24, true, null, 1)], leaf2: [make(k.leaf, lm2, 24, false, null, 1)], mid2: [make(k.wood[1], bark2, 60, true, null, 1), make(k.mid, card2, 60, true, leafDepth, 1)], far2: [make(k.far, card2, 160, true, leafDepth, 1)] }; });
-    /* seen from everywhere, but the rings of shadows close by may leave them out (world.js) */ for (const q of this.parts) for (const o of [...q.far, ...q.far2]) { o.userData.far = 1; o.frustumCulled = true; o.boundingSphere = new T.Sphere(new T.Vector3(), 1e5); }
+      return { near: [make(k.wood[0], bark, 40, true)], cast: [make(k.mid, none, 40, true, leafDepth)], leaf: [make(k.leaf, lm, 40, false)], far: [make(quad, likeness(k.pic), 1800, false), make(k.far, none, 1800, true, leafDepth)],
+        near2: [make(k.wood[0], bark2, 24, true, null, 1)], leaf2: [make(k.leaf, lm2, 24, false, null, 1)], far2: [make(quad, fading(likeness(k.pic)), 160, false, null, 1), make(k.far, none, 160, true, leafDepth, 1)] }; });
+    /* seen from everywhere, but the rings of shadows close by may leave them out (world.js) */ for (const q of this.parts) for (const o of [q.far[1], q.far2[1]]) { o.userData.far = 1; o.frustumCulled = true; o.boundingSphere = new T.Sphere(new T.Vector3(), 1e5); }
     /* the trees right next to you have every leaf, the same ones as when you pick */
     const G = [0, 1, 2, 3].map(k => sprig(k + 1, 12, 1, false, !small)); this.warm = []; this.heroes = Array.from({ length: small ? 1 : 2 }, () => { /* own: the blows this very tree feels (harvest/crew.js) */ const own = { uHit: { value: [0, 1, 2, 3].map(() => new T.Vector4(0, -99, 0, 0)) }, uDir: { value: [0, 1, 2, 3].map(() => new T.Vector4(0, 0, 0, 99)) }, uShake: { value: new T.Vector4(0, -99, 0, 0) } }, fine = swaying(leafMat(), { fixed: "1.", key: "leaf", own }), rind = swaying(bark.clone(), { key: "bark", own }), uF = { value: 1 }, mats = [[rind, fine], [fading(swaying(bark.clone(), { key: "bark", own }), uF), fading(swaying(leafMat(), { fixed: "1.", key: "leaf", own }), uF)]], g = new T.Group(), w = new T.Mesh(new T.BufferGeometry(), rind); w.userData.whole = 1; w.castShadow = w.receiveShadow = true; w.frustumCulled = false; g.add(w); const l = G.map(q => { const o = new T.InstancedMesh(q.clone(), fine, 1850); o.geometry.setAttribute("ao", new T.InstancedBufferAttribute(new Float32Array(1850), 1)); o.receiveShadow = true; o.frustumCulled = false; g.add(o); return o; }); g.visible = false; g.matrixAutoUpdate = false; scene.add(g); /* prepared at the start, or the first change of a tree would make the picture stop */ for (const [a, b] of [mats[1], ...(this.warm.length ? [] : [mats[0]])]) { const x = new T.Mesh(w.geometry, a), y = new T.InstancedMesh(l[0].geometry, b, 1); y.count = 0; x.frustumCulled = y.frustumCulled = false; x.receiveShadow = y.receiveShadow = true; scene.add(x, y); this.warm.push(x, y); }
       return { g, w, l, own, v: -1, by: null, fade(f) { uF.value = f; const m = mats[f === 1 ? 0 : 1]; if (w.material !== m[0]) { w.material = m[0]; for (const o of l) o.material = m[1]; } } }; });
@@ -46,7 +82,7 @@ export class Grove {
   draw(cam, live, changed) {
     const p = cam.position, f = cam.getWorldDirection(this.f), a = this.at, far_ = a ? Math.hypot(p.x - a[0], p.z - a[2]) + Math.abs(p.y - a[1]) : 99; if (!changed && !this.soft && a && far_ < 1.5 && f.x * a[3] + f.y * a[4] + f.z * a[5] > .996) return; this.at = [p.x, p.y, p.z, f.x, f.y, f.z];
     /* what you cannot see is left out: the leaves right away, and further away the coarsest tree does: it has to stay, or its shadow would be missing for a moment when you turn round */ const half = Math.atan(Math.tan(cam.fov * Math.PI / 360) * Math.hypot(1, cam.aspect)) + .16, O = this.O, n = this.parts.map(q => { const c = {}; for (const k in q) c[k] = 0; return c; });
-    /* while you pick, all other trees are simpler: this is the moment when you need every picture there is */ const near = NEAR * (this.busy ? this.small ? .22 : .33 : this.thin ? .6 : this.small ? .5 : 1), mid = MID * (this.busy ? .5 : 1);
+    /* while you pick, all other trees are simpler: this is the moment when you need every picture there is */ const near = NEAR * (this.busy ? this.small ? .22 : .33 : this.thin ? .6 : this.small ? .5 : 1);
     const now = performance.now() / 1000, turn = this.turn = (this.turn || 0) + 1, /* you are somewhere else all at once */ leap = far_ > 9; this.soft = false;
     if (turn === 9) { for (const o of this.warm) this.scene.remove(o); this.warm = []; }
     /* who stands closest */
@@ -57,7 +93,7 @@ export class Grove {
     const show = (t, k, e, v, seen) => { const q = this.parts[t.v], c = n[t.v], add = (k, v) => { const l = v === 1 ? q[k] : q[k + "2"], j = v === 1 ? k : k + "2"; if (c[j] >= l[0].instanceMatrix.count) return false; for (const o of l) { o.setMatrixAt(c[j], e); if (v !== 1) o.geometry.attributes.fade.array[c[j]] = v; } c[j]++; return true; };
       if (k === "hero") { const h = t.hero; if (!h) return; h.on = true; h.fade(v); h.g.matrix.copy(e); h.g.matrixWorldNeedsUpdate = true; } else if (k === "near") { add("near", v); if (seen) add("leaf", v); } else add(k, v); };
     const put = (t, e) => { const d = Math.hypot(t.x - p.x, t.y + 2 - p.y, t.z - p.z), seen = d < 9 || Math.acos(Math.min(1, ((t.x - p.x) * f.x + (t.y + 2 - p.y) * f.y + (t.z - p.z) * f.z) / d)) < half + Math.min(.6, 3.5 / d); if (!seen && d > 160) { t.seen = false; return; }
-      let k = best.has(t) ? "hero" : d < near * (t.lod === "near" ? 1.08 : 1) ? "near" : d < mid * (t.lod === "mid" ? 1.06 : 1) ? "mid" : "far"; if (!seen && d > 55) k = "far";
+      let k = best.has(t) ? "hero" : d < near * (t.lod === "near" ? 1.08 : 1) ? "near" : "far"; if (!seen && d > 55) k = "far";
       /* nobody saw it a moment ago, or sees it now: no need to fade */ const once = leap || !seen || !t.seen || t.last !== turn - 1; t.seen = seen; t.last = turn;
       if (once && t.was) { if (t.was === "hero" && t.lod !== "hero") fire(t); t.was = null; } if (t.was && now - t.from > FADE) { if (t.was === "hero") fire(t); t.was = null; }
       if (k !== t.lod && !t.was) { if (k === "hero" && !hire(t)) this.soft = true, k = t.lod === "hero" || !t.lod ? "near" : t.lod; if (k !== t.lod) { if (once) { if (t.lod === "hero") fire(t); } else { t.was = t.lod; t.from = now; } t.lod = k; } }
