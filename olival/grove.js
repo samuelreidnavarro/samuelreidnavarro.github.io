@@ -1,8 +1,8 @@
 /* Olival: all olive trees of the valley. They grow by the same rules as the tree you pick (harvest/tree.js), a few kinds of them.
    Close by every leaf is a leaf, further away twigs are little pictures, far away a tree is some forty of them. */
-import * as T from "./three.full.js?v=327";
+import * as T from "./three.full.js?v=328";
 import { made, wood, sprig } from "./harvest/tree.js?h=94"; import { barkMat, leafMat, swaying } from "./harvest/mats.js?h=94";
-import { LEAF, WIND, lightsThrough, leafDepth } from "./real.js?v=327"; import { Pile, toon, textured, plain } from "./models.js?v=327";
+import { LEAF, WIND, lightsThrough, leafDepth } from "./real.js?v=328"; import { Pile, toon, textured, plain } from "./models.js?v=328";
 
 export const ALL = 16, NEAR = 20;
 export const seedOf = v => v * 13 + 7;
@@ -71,7 +71,7 @@ function leaves() {
 export class Grove {
   constructor(scene, small, r) {
     this.scene = scene; this.small = small; this.kinds = Array.from({ length: small ? 3 : 5 }, (_, v) => kind(v, small)); this.still = []; this.at = null; const bark = barkMat(), lm = leaves(), none = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
-    const bark2 = fading(barkMat()), lm2 = fading(leaves()), quad = new T.PlaneGeometry(2, 2); { const L = leafMat(); for (const k of this.kinds) k.pic = photograph(r, k, bark, L, small ? 160 : 256); }
+    const bark2 = fading(barkMat()), lm2 = fading(leaves()), quad = new T.PlaneGeometry(2, 2); { const L = leafMat(); for (const k of this.kinds) k.pic = photograph(r, k, bark, L, 256); }
     this.parts = this.kinds.map(k => { const make = (g, m, n, cast, depth, soft) => { /* the same shape, with a number of its own for every tree */ if (soft) { const e = new T.BufferGeometry(); for (const a in g.attributes) e.setAttribute(a, g.attributes[a]); e.setIndex(g.index); e.setAttribute("fade", new T.InstancedBufferAttribute(new Float32Array(n), 1)); g = e; } const o = new T.InstancedMesh(g, m, n); o.count = 0; o.frustumCulled = false; o.castShadow = cast; o.receiveShadow = m !== none; if (depth) o.customDepthMaterial = depth; /* what only throws a shadow costs nothing in the picture itself */ if (m === none) { let n = 0; o.onBeforeRender = () => { n = o.count; o.count = 0; }; o.onAfterRender = () => { o.count = n; }; } scene.add(o); return o; };
       return { near: [make(k.wood[0], bark, 40, true)], cast: [make(k.mid, none, 40, true, leafDepth)], leaf: [make(k.leaf, lm, 40, false)], far: [make(quad, likeness(k.pic), 1800, false), make(k.far, none, 1800, true, leafDepth)],
         near2: [make(k.wood[0], bark2, 24, true, null, 1)], leaf2: [make(k.leaf, lm2, 24, false, null, 1)], far2: [make(quad, fading(likeness(k.pic)), 160, false, null, 1), make(k.far, none, 160, true, leafDepth, 1)] }; });
@@ -90,7 +90,7 @@ export class Grove {
   draw(cam, live, changed) {
     const p = cam.position, f = cam.getWorldDirection(this.f), a = this.at, far_ = a ? Math.hypot(p.x - a[0], p.z - a[2]) + Math.abs(p.y - a[1]) : 99; const E = this.eyes, e0 = this.eye0 || (this.eye0 = new T.Vector3(1e9)), sun = !E || e0.distanceTo(E[0].position) < 3 && Math.abs(E[0].right - this.reach) < 2; if (!changed && sun && !this.soft && a && far_ < 1.5 && f.x * a[3] + f.y * a[4] + f.z * a[5] > .996) return; this.at = [p.x, p.y, p.z, f.x, f.y, f.z];
     /* what you cannot see is left out: the leaves right away, and further away the coarsest tree does: it has to stay, or its shadow would be missing for a moment when you turn round */ const half = Math.atan(Math.tan(cam.fov * Math.PI / 360) * Math.hypot(1, cam.aspect)) + .16, O = this.O, n = this.parts.map(q => { const c = {}; for (const k in q) c[k] = 0; return c; });
-    /* while you pick, all other trees are simpler: this is the moment when you need every picture there is */ const near = NEAR * (this.busy ? this.small ? .28 : .42 : this.thin ? .7 : this.small ? .65 : 1);
+    /* while you pick, all other trees are simpler: this is the moment when you need every picture there is */ const near = NEAR * (this.busy ? this.small ? .45 : .56 : this.thin ? .7 : this.small ? .65 : 1);
     if (E) { e0.copy(E[0].position); this.reach = E[0].right; } const now = performance.now() / 1000, turn = this.turn = (this.turn || 0) + 1, /* you are somewhere else all at once */ leap = far_ > 9; this.soft = false;
     if (turn === 9) { for (const o of this.warm) this.scene.remove(o); this.warm = []; }
     /* who stands closest */
