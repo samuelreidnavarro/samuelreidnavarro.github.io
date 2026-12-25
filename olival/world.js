@@ -1,16 +1,16 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.full.js?v=337";
-import * as D from "./models.js?v=337";
-import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=337";
-import * as M from "./people.js?v=337";
-import { donkey, trot, hold as holdRope } from "./donkey.js?v=337";
-import { Play } from "./kids.js?v=337"; import { Birds, Yard } from "./animals.js?v=337"; import { Room, ROOMS } from "./rooms.js?v=337";
-import { Sight } from "./focus.js?v=337"; import { lagarLight } from "./lagar.js?v=337";
-import { BigTree, N, U } from "./bigtree.js?v=337";
-import { LAMPS, HEADS, horizon } from "./real.js?v=337"; /* the light of the street lamps and the haze */
-import * as Q from "./props.js?v=337";
-import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, broad, BROAD, keep, ground, foot, seen, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=337";
-import { prepare, SKYV, SKYF, SKY, WIND, LEAF, RINGS, inParts, leafDepth, lightsThrough } from "./real.js?v=337"; import { Grove, SUNAT, seedOf } from "./grove.js?v=337"; import { expo, U as HU, rockMat, oliveTint } from "./harvest/mats.js?h=98"; import { Crew } from "./harvest/crew.js?h=98"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=98"; import { stone as pebble, blade } from "./harvest/land.js?h=98"; import { rng } from "./harvest/util.js?h=98";
+import * as T from "./three.full.js?v=338";
+import * as D from "./models.js?v=338";
+import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=338";
+import * as M from "./people.js?v=338";
+import { donkey, trot, hold as holdRope } from "./donkey.js?v=338";
+import { Play } from "./kids.js?v=338"; import { Birds, Yard } from "./animals.js?v=338"; import { Room, ROOMS } from "./rooms.js?v=338";
+import { Sight } from "./focus.js?v=338"; import { lagarLight } from "./lagar.js?v=338";
+import { BigTree, N, U } from "./bigtree.js?v=338";
+import { LAMPS, HEADS, horizon } from "./real.js?v=338"; /* the light of the street lamps and the haze */
+import * as Q from "./props.js?v=338";
+import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, broad, BROAD, keep, ground, foot, seen, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=338";
+import { prepare, SKYV, SKYF, SKY, WIND, LEAF, RINGS, inParts, leafDepth, lightsThrough } from "./real.js?v=338"; import { Grove, SUNAT, seedOf } from "./grove.js?v=338"; import { expo, U as HU, rockMat, oliveTint } from "./harvest/mats.js?h=99"; import { Crew } from "./harvest/crew.js?h=99"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=99"; import { stone as pebble, blade } from "./harvest/land.js?h=99"; import { rng } from "./harvest/util.js?h=99";
 const groundAt = height, PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = matchMedia("(pointer: coarse)").matches ? 360 : 600; /* olives drawn on a full tree: far away, and within the render distance */
 /* There are no settings for the picture (Samuel, 2026-12-23): it has every pixel of the screen and should run at 60 a second. Sun shadows everywhere */
@@ -156,10 +156,10 @@ export class World {
       vec2 p=vP.xz; float up=normalize(vG).y, m1=s2(p/170.)*.6+s2(p/57.)*.4, m2=s2(p/19.), m3=s2(p/330.+11.), w=max(length(dFdx(p)),length(dFdy(p))), e_=.012+w*.004;
       /* the slopes are cut up into fields, each one plain colour: groves, terraces of vines, fallow land; between them woods and bare rock */
       vec2 q=p+vec2(s2(p/38.),s2(p/38.+9.))*46., fi=floor(q/105.), ff=fract(q/105.), nb=vec2(0.); float f1=9., f2=9.; for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 g_=vec2(x,y), o=g_+vec2(one(fi+g_),one(fi+g_+31.))*.8+.1-ff; float l=dot(o,o); if(l<f1){ f2=f1; f1=l; nb=fi+g_; } else if(l<f2) f2=l; }
-      float kind=one(nb+57.), tint=one(nb+83.); vec3 c=mix(vec3(.330,.265,.100),vec3(.175,.200,.062),smoothstep(.45-e_,.45+e_,m1));
-      vec3 field=kind<.36?mix(vec3(.300,.170,.075),vec3(.225,.195,.070),step(.55,tint)):kind<.72?mix(vec3(.190,.205,.085),vec3(.235,.235,.095),tint):kind<.88?mix(vec3(.440,.340,.140),vec3(.260,.275,.080),tint):vec3(.160,.180,.055); c=mix(c,field,smoothstep(.72,.76,up));
+      float kind=one(nb+57.), tint=one(nb+83.); vec3 c=mix(vec3(.240,.205,.110),vec3(.140,.158,.075),smoothstep(.45-e_,.45+e_,m1));
+      vec3 field=kind<.36?mix(vec3(.215,.158,.095),vec3(.190,.170,.085),step(.55,tint)):kind<.72?mix(vec3(.150,.165,.085),vec3(.185,.185,.098),tint):kind<.88?mix(vec3(.300,.250,.140),vec3(.190,.200,.090),tint):vec3(.160,.180,.055); c=mix(c,field,smoothstep(.72,.76,up));
       /* rows on the terraces */ float hy=vP.y/(3.6+1.8*tint)+m2*.3, wy=fwidth(hy); c*=1.-.24*smoothstep(.62-wy,.62+wy,fract(hy))*(1.-smoothstep(.3,.7,wy))*step(kind,.72)*smoothstep(.992,.97,up);
-      c*=1.-.35*(1.-smoothstep(.03,.05+w*.02,sqrt(f2)-sqrt(f1)))*step(kind,.88); c=mix(c,vec3(.085,.115,.038)*(.9+.3*m2),smoothstep(.53-e_,.53+e_,m3*.55+m1*.30+m2*.15)); c=mix(c,mix(vec3(.30,.245,.175),vec3(.37,.30,.215),m2),smoothstep(.73,.71,up+.08*(m2-.5)));
+      c*=1.-.35*(1.-smoothstep(.03,.05+w*.02,sqrt(f2)-sqrt(f1)))*step(kind,.88); c=mix(c,vec3(.080,.100,.048)*(.9+.3*m2),smoothstep(.53-e_,.53+e_,m3*.55+m1*.30+m2*.15)); c=mix(c,mix(vec3(.235,.205,.160),vec3(.300,.262,.205),m2),smoothstep(.73,.71,up+.08*(m2-.5)));
       diffuseColor.rgb=c;`); }; m.customProgramCacheKey = () => "farland";
     const o = new T.Mesh(g, m); o.receiveShadow = true; o.userData.whole = 1; o.renderOrder = 3; /* the ground is drawn after what stands on it (2), then the hills, the river (4), the sky (5): whatever is hidden costs nothing */ this.scene.add(o); this.hills = [o];
   }
@@ -207,10 +207,10 @@ export class World {
           vec3 V=normalize(cameraPosition-w); float d=distance(cameraPosition,w); vec2 p=w.xz+1.9*sin(w.zx*.23+vec2(1.,4.)+t*.11)+.8*sin(w.zx*vec2(.61,.53)+3.); float px=max(length(dFdx(p)),length(dFdy(p))), fine=1.-smoothstep(.25,.9,px), mid=1.-smoothstep(.9,3.5,px); vec2 le=(wave(p,vec2(.96,.28),.9,.8)+wave(p,vec2(-.55,.83),1.25,.9))*.5*mid+(wave(p,vec2(.72,.69),2.7,1.5)+wave(p,vec2(-.26,.97),3.4,1.7))*.35*fine;
           vec3 N=normalize(vec3(le.x*.026,1.,le.y*.026)), R=reflect(-V,N); R.y=abs(R.y)+.02; float f=.04+.80*pow(1.-max(dot(N,V),0.),4.);
           vec3 up=skyc(normalize(vec3(0.,1.,.3)),sun), far=pow(fogc,vec3(2.2)), lit=up*.9+glow*max(shine.y,0.)*.16; float D=max(dep,0.);
-          vec3 under=mix(vec3(.20,.165,.11)*lit,vec3(.040,.085,.095)*lit*(1.70+.22*le.x),1.-exp(-D*3.4));
+          vec3 under=mix(vec3(.20,.165,.11)*lit,vec3(.048,.074,.082)*lit*(1.70+.22*le.x),1.-exp(-D*3.4));
           /* the sky in it, and the dark of the bank: three looks along the mirrored ray at how high the land is there */
           vec3 sky=mix(far*.80,mix(up,far*.8,.22),smoothstep(.02,.60,R.y)); float bank=0.; for(int i=0;i<3;i++){ float b=i==0?7.:i==1?20.:48.; vec3 q=w+R*b; bank=max(bank,smoothstep(-.03,.10,(texture2D(land,(q.xz-box.xy)*box.zw).r-q.y)/b)*(1.-.22*float(i))); }
-          sky=mix(sky,vec3(.115,.105,.062)*lit*1.5,bank*.85); vec3 c=mix(under,sky,f);
+          sky=mix(sky,vec3(.115,.105,.062)*lit*1.5,bank*.85); vec3 c=mix(under,sky*vec3(.80,.80,.78),f);
           /* crests that catch the sun */ vec3 H=normalize(shine+V); float h=max(dot(N,H),0.); c+=glow*fx*(smoothstep(.9972,.9984,h)*.75*fine+pow(h,240.)*.55*(1.-fine)+pow(h,40.)*.05);
           /* a clear light edge where it touches the land */ float lap=.05+.018*sin(t*1.1+w.x*.35+w.z*.2); c=mix(c,vec3(.62,.66,.62)*lit*1.7,(1.-smoothstep(lap,lap+.012+fwidth(D),D))*.55);
           float hz=1.-exp(-pow(max(0.,d-fogs.x)/fogs.y,1.25)); c=mix(c,far,hz); gl_FragColor=vec4(c,1.);
@@ -343,7 +343,7 @@ export class World {
       const rock = () => rockMat(); for (const [g, m, most, sh] of [[turf, lit(gm, "17."), 1, 0], [pebble(41, 0), lit(rock(), "15."), FINGERS ? 2500 : 6000, 0], [pebble(3, 1), lit(rock(), "24."), 700, 1], [pebble(6, 1), lit(rock(), "24.01"), 700, 1]]) { const o = new T.InstancedMesh(g, m, most); o.frustumCulled = false; o.count = 0; o.receiveShadow = true; o.castShadow = !!sh; o.setColorAt(0, new T.Color("#fff")); /* a stone the size of a fist: further out than the sharp ring nobody sees its shadow */ if (sh) { let all = 0; o.onBeforeShadow = (r, q, c, eye) => { all = o.count; if (eye.right > 40) o.count = 0; }; o.onAfterShadow = () => { o.count = all; }; } this.scene.add(o); mesh.push(o); }
     }
     const O = new T.Object3D(), c = new T.Color(), h = (x, z, n) => h2(Math.round(x * 10) + n * 17, Math.round(z * 10) - n * 31);
-    const GRASS = [["#7b8a3b", "#8c8944", "#9e8b54", "#74883b", "#a99660"], ["#778b3a", "#878945", "#9b8854", "#70893a", "#a2905e"], ["#699233", "#7e8f3b", "#938e4a", "#639031", "#9b9257"], ["#93874a", "#9d8951", "#a7945d", "#888545", "#ae9b65"]], ROCK = ["#9c8d6e", "#8a7a5c", "#7a6f58", "#ab9670", "#80694f"], BUSH = ["#95a474", "#a3ae82", "#8a9a6e", "#adae86", "#b3a78a"];
+    const GRASS = [["#6a7338", "#827d45", "#a08d5a", "#5c6a34", "#ae9b68"], ["#677236", "#7b7a43", "#978559", "#5a6833", "#a59164"], ["#5f7a33", "#75803a", "#8f8a50", "#547035", "#a0965f"], ["#897e49", "#9c8a56", "#ac9a66", "#75723f", "#b9a672"]], ROCK = ["#9c8d6e", "#8a7a5c", "#7a6f58", "#ab9670", "#80694f"], BUSH = ["#95a474", "#a3ae82", "#8a9a6e", "#adae86", "#b3a78a"];
     const REST = 24, plant = function* (i, j, E) { const L = mesh.map(() => ({ m: [], c: [], n: 0 })), put = (n, col, x, z, s, sy, lift) => { O.position.set(x, this.lie(x, z) + lift, z); O.rotation.set(0, h(x, z, 5) * 6.28, 0); O.scale.set(s, sy, s); O.updateMatrix(); L[n].m.push(...O.matrix.elements); c.set(col).multiplyScalar(.9 + .2 * h(x, z, 6)); L[n].c.push(c.r, c.g, c.b); L[n].n++; }, G = GRASS[this.sim.season || 0];
       const paved = (x, z) => Math.hypot((x - 74 - VIL[0]) / 38, (z + 6 - VIL[1]) / 26) < .95;
       const farm = x => x > TER.x0 - 3 && x < LANE, bare = (x, z, R = 3.4) => farm(x) && this.slots.some(q => (this.sim.s.trees[q.i === undefined ? this.slots.indexOf(q) : q.i]) && Math.abs(q.x - x) < R && Math.abs(q.z - z) < R);
@@ -845,7 +845,7 @@ export class World {
     /* the lower the sun, the longer its way through the air: weaker and redder */
     if (useMoon) { this.sun.color.setRGB(.55, .70, 1); this.sun.intensity = .30 * moonLit * ramp(.04, .12, active.y); } else { this.sun.color.setRGB(1, .45, .20).lerp(b.setRGB(1, .62, .33), ramp(.03, .16, up)).lerp(b.setRGB(1, .775, .50), ramp(.12, .45, up)).lerp(b.setRGB(1, .84, .62), ramp(.4, .62, up)); this.sun.intensity = 5.2 * ramp(-.01, .30, up); }
     w.glow.value.copy(this.sun.color).multiplyScalar(this.sun.intensity);
-    this.scene.environmentIntensity = lerp(2.2, .80, ramp(-.12, .25, up)); /* at night the moon's sky; by day the light that the sunny ground throws back, for everything that looks down: eaves, canopies, the underside of a crown */ this.sky.intensity = lerp(.10, 1.1, day); this.sky.color.set("#6a86c2").multiplyScalar(1 - day); this.sky.groundColor.set("#222b3e").lerp(b.set("#d8b98c"), day); this.fill.intensity = 0; this.fill.color.set("#9ec4ee"); this.fill.position.set(-active.x * 60, 32, -active.z * 60);
+    this.scene.environmentIntensity = lerp(2.6, .74, ramp(-.12, .25, up)); /* at night the moon's sky; by day the light that the sunny ground throws back, for everything that looks down: eaves, canopies, the underside of a crown */ this.sky.intensity = lerp(.10, .95, day); this.sky.color.set("#6a86c2").multiplyScalar(1 - day); this.sky.groundColor.set("#222b3e").lerp(b.set("#c4b092"), day); this.fill.intensity = 0; this.fill.color.set("#9ec4ee"); this.fill.position.set(-active.x * 60, 32, -active.z * 60);
     /* the eye opens when it gets dark */ this.r.toneMappingExposure = lerp(3.6, 1, ramp(-.14, .18, up)) * lerp(1, .70, ramp(.38, .62, up)); /* and it narrows when the sun is high, or the land turns pale at noon */
 lagarLight(day);
     D.glow.emissive.set("#ffa24a"); D.glow.emissiveIntensity = .85 * night; D.lamp.color.set("#fff6cc").multiplyScalar(1 + 3 * night); D.SIGN.setRGB(.84 - .56 * night, .83 - .59 * night, .80 - .63 * night); this.lampOn = night; D.tail.color.set("#ff3b28").multiplyScalar(.35 + 1.4 * night);

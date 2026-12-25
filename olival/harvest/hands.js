@@ -1,5 +1,5 @@
 // your own hands in first person, clear round shapes without visible polygons (Samuel, 25 Dec), closed round a stick or the hem of the net, or half open like a bowl. The forearm turns at the wrist, the shirt is rolled up to the elbow
-import * as T from "./three.js?v=3"; import { mix } from "./util.js?h=98";
+import * as T from "./three.js?v=3"; import { mix } from "./util.js?h=99";
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 /* a rounded limb: slices one behind the other, bent softly from one to the next, with a round end at both sides. slices: [middle, wide, thick (both directions), half the width, half the thickness], round: how square a slice is (2 is a circle), n: corners around */
 function loft(P, C, I, slices, round, n, t) {

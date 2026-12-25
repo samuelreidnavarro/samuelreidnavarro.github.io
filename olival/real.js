@@ -1,6 +1,6 @@
 /* Olival: what makes the valley look real. The plain light, leaves, the sky, and the light with its three rings of shadows.
    models.js makes the materials from this, world.js the light and the plants. */
-import * as T from "./three.full.js?v=337";
+import * as T from "./three.full.js?v=338";
 
 /* ---- light. Three directional lights stand in the scene: the first one shines, the other two only bring their shadow map, one ring around the other.
    A dot asks the innermost ring it lies in. Scenes with fewer lights (the harvest, the small pictures) are not touched by this ---- */
@@ -64,7 +64,7 @@ export function prepare(R, small) { if (ready) return; ready = true; ATLAS.value
 { const C = T.ShaderChunk, need = (k, a) => { if (!C[k].includes(a)) throw new Error("three.js piece missing: " + k); }, N = "normal_fragment_begin", P = "lights_physical_pars_fragment", M = "lights_fragment_maps", PLAIN = "#if ! defined( GLOSS ) && ! defined( PHYSICAL )";
   need(N, "#ifdef FLAT_SHADED"); C[N] = C[N].replace("#ifdef FLAT_SHADED", "#ifdef FLAT_SHADED"); C.normal_fragment_maps = "#if defined( SMOOTH ) || defined( PHYSICAL )\n" + C.normal_fragment_maps + "\n#endif";
   const a = "void RE_Direct_Physical(", b = "#define RE_Direct\t"; need(P, a); need(P, b); const i = C[P].indexOf(a), j = C[P].indexOf(b), head = n => C[P].slice(C[P].indexOf("void " + n), C[P].indexOf("{", C[P].indexOf("void " + n)) + 1);
-  C[P] = C[P].slice(0, i) + PLAIN + "\n" + head("RE_Direct_Physical(") + " reflectedLight.directDiffuse += saturate( dot( geometryNormal, directLight.direction ) ) * directLight.color * BRDF_Lambert( material.diffuseColor ); }\n" + head("RE_IndirectDiffuse_Physical(") + " /* a shade that is cool, but not blue; strong colours keep some of the grey of the air in it, or a red canopy turns black from below */ vec3 inShade = mix( material.diffuseColor, vec3( dot( material.diffuseColor, vec3( .3, .59, .11 ) ) ), .05 ) + .010; reflectedLight.indirectDiffuse += irradiance * vec3( 1.22, 1.12, .94 ) * BRDF_Lambert( inShade ); }\n" + head("RE_IndirectSpecular_Physical(") + " }\n#else\n" + C[P].slice(i, j) + "\n#endif\n" + C[P].slice(j);
+  C[P] = C[P].slice(0, i) + PLAIN + "\n" + head("RE_Direct_Physical(") + " reflectedLight.directDiffuse += saturate( dot( geometryNormal, directLight.direction ) ) * directLight.color * BRDF_Lambert( material.diffuseColor ); }\n" + head("RE_IndirectDiffuse_Physical(") + " /* a shade that is cool, but not blue; strong colours keep some of the grey of the air in it, or a red canopy turns black from below */ vec3 inShade = mix( material.diffuseColor, vec3( dot( material.diffuseColor, vec3( .3, .59, .11 ) ) ), .05 ) + .010; reflectedLight.indirectDiffuse += irradiance * vec3( 1.13, 1.08, .98 ) * BRDF_Lambert( inShade ); }\n" + head("RE_IndirectSpecular_Physical(") + " }\n#else\n" + C[P].slice(i, j) + "\n#endif\n" + C[P].slice(j);
   const e = "#if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )"; need(M, e); C[M] = C[M].replace(e, "#if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular ) && ( defined( GLOSS ) || defined( PHYSICAL ) )"); }
 
 /* ---- street lamps. The nearest ones light everything around them, without shadows. xyz: where they are, seen from the camera; w: how strong, 0 by day. Every standard material of three.js hears them ---- */
