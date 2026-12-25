@@ -1,9 +1,9 @@
 /* Olival: every model, built from simple shapes with a colour on each. What it is made of (plaster, tiles, wood, stone, leaves) comes from real.js. */
-import * as T from "./three.full.js?v=287";
-import { hull as shell, tyre, chrome } from "./cars.js?v=287";
+import * as T from "./three.full.js?v=288";
+import { hull as shell, tyre, chrome } from "./cars.js?v=288";
 import { PR, PH, zincMat, pailShape, heapShape, bedShape } from "./harvest/tools.js?h=83"; import { oliveMat } from "./harvest/mats.js?h=83";
-import { h2, height, bend, TER, wallTop } from "./map.js?v=287";
-import { ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=287";
+import { h2, height, bend, TER, wallTop } from "./map.js?v=288";
+import { ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=288";
 
 /* ---- a surface for everything. The graphics card finds out from the place on the object, its colour and its slope what it is made of, and lays the pictures of real.js over it.
    kind 0: things (plaster, tiles, wood, metal, leaves), 1: the ground, 2: rock, 3: clothes and skin, 4: roads (asphalt of the yards), 5: bark, 6: the valley road and the farm track, 7: slabs of schist, 8: painted metal ---- */
@@ -44,7 +44,9 @@ vec3 surface(vec3 c){
   `,
   /* ground: earth, straw and green grass and rock in facets, chosen by the colour of the land, by chance and by the slope; setts on the squares */ `
   vec3 gn=abs(normalize(cross(dX,dY)+1e-9)); q=sP.xz; float cob=smoothstep(.24,.17,sat)*smoothstep(.62,.70,hi)*smoothstep(.90,.96,a.y), fine=(1.-smoothstep(.12,.40,w))*mix(1.,.30,smoothstep(7.,15.,cameraPosition.y-sP.y)); /* from above the triangles would show as a pattern: there the patches have soft edges */
-  tri(q/1.3); vec2 ct=mix(q,tC*1.3,fine); float r=mix(.5,s1(tI),fine), r2=mix(.5,s1(tI+vec2(7.,3.)),fine), n1=s2(ct*.071+3.), n2=s2(ct*.31), n3=s2(ct*.9+9.), e_=.012+w*.5+.10*smoothstep(7.,15.,cameraPosition.y-sP.y);
+  /* further off the small faces run together, and larger ones take over: the point that is asked for its colour glides from the middle of a large face to that of a small one */
+  float wide=(1.-smoothstep(.55,1.5,w))*mix(1.,.45,smoothstep(7.,15.,cameraPosition.y-sP.y)); tri(q/5.5+3.); vec2 cw=mix(q,(tC-3.)*5.5,wide); float rw=mix(.5,s1(tI+31.),wide), rw2=mix(.5,s1(tI+47.),wide);
+  tri(q/1.3); vec2 ct=mix(cw,tC*1.3,fine); float r=mix(rw,s1(tI),fine), r2=mix(rw2,s1(tI+vec2(7.,3.)),fine), n1=s2(ct*.071+3.), n2=s2(ct*.31), n3=s2(ct*.9+9.), e_=.012+w*.5+.10*smoothstep(7.,15.,cameraPosition.y-sP.y);
   /* the land is painted roughly in world.js: green, straw or bare. That decides how much grows here, and its tint */
   float grow=smoothstep(-.085,.035,s.g-s.r), green=smoothstep(-.02,.075,s.g-s.r), S=.18+.62*grow+1.05*(n2*.5+n3*.5-.5)+.25*(n1-.5)+.10*(r-.5); float wy=sP.y+(n3-.5)*.4, wet=1.-smoothstep(.55,.60+w,wy); S-=.9*(1.-smoothstep(.7,1.7,wy));
   vec3 earth=mix(mix(vec3(.300,.185,.092),vec3(.345,.215,.110),r),vec3(.41,.275,.15),smoothstep(.70-e_,.70+e_,n1*.5+n2*.5)*.6), straw=mix(vec3(.400,.295,.108),vec3(.450,.335,.130),r2), grass=mix(vec3(.200,.215,.055),vec3(.245,.255,.068),r2);
@@ -69,7 +71,7 @@ vec3 surface(vec3 c){
   /* the road. sR = metres across, metres along, paving (0 dirt, 1 granite setts with a gravel shoulder, 2 setts in a village), extra width on each side */ `
   q=sP.xz; float x=sR.x,l=sR.y,e=abs(x),side=x<0.?3.:9., e_=.01+w; tri(q/.9); vec2 ct=tC*.9; float r=mix(.5,s1(tI),far(1.,w)), wob=(s2(vec2(l*.5,side))-.5)*.62+(s2(ct*1.3)-.5)*.5;
   /* dirt: two worn wheel tracks, a grassy crown between them */
-  float cx=x+(s2(vec2(l*.16,2.))-.5)*.22, rut=1.-smoothstep(.27-e_,.27+e_,abs(abs(cx)-.7)+(r-.5)*.08); vec3 dirt=mix(vec3(.355,.230,.118),vec3(.415,.280,.150),r); dirt=mix(dirt,vec3(.50,.36,.21),rut);
+  float cx=x+(s2(vec2(l*.16,2.))-.5)*.22, er=fwidth(x)*.7+.002, rut=1.-smoothstep(.27-er,.27+er,abs(abs(cx)-.7)+(r-.5)*.13); vec3 dirt=mix(vec3(.355,.230,.118),vec3(.415,.280,.150),r); dirt=mix(dirt,vec3(.50,.36,.21),rut);
   float gr=smoothstep(.50-e_,.50+e_,s2(vec2(l*.42,4.))*.35+s2(ct*.9+8.)*.65-abs(cx)*.45+.12)*uGrass; dirt=mix(dirt,uVerge*mix(.72,.95,r),gr*(1.-rut)); rW=vec3(r-.5,0.,s1(tI+4.)-.5)*.16;
   float edge=1.86+sR.w+wob; vec3 o=dirt;
   if(sR.z>.01){
