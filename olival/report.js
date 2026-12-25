@@ -1,6 +1,6 @@
 /* Olival: where everybody is and what they do right now, for the notebook and the smartphone. It only shows, nothing here changes what somebody does. */
-import { PLACE, VIL, inCity } from "./map.js?v=320";
-import { NAMES } from "./chart.js?v=320";
+import { PLACE, VIL, inCity } from "./map.js?v=321";
+import { NAMES } from "./chart.js?v=321";
 
 const NEAR = { ...NAMES, house: "Your house", load: "The crates", stable: "The stable", shed: "The shed", own: "Your press", family: "The village", blue: "The village", school: "The village", manor: "The village" };
 export function report({ S, W, doing }) {

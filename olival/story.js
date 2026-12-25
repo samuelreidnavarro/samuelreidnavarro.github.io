@@ -1,15 +1,15 @@
 /* Olival: the story. João Ribeiro is a boy, and his father Francisco teaches him the whole line of the farm in about five
    minutes: pick, carry, drive, press, sell, hire, plant. Then a truck of a Spanish oil company kills the father, and the
    real game begins ten years later. The childhood is a small farm of its own in the same simulation; STEPS is the list. */
-import * as T from "./three.full.js?v=320";
-import { by } from "./input.js?v=320";
-import { pad } from "./pad.js?v=320";
-import * as D from "./models.js?v=320";
-import * as M from "./people.js?v=320";
-import { lastMorning } from "./film.js?v=320";
-import { slotNow, holdOf } from "./land.js?v=320";
-import { Sim, DAY } from "./sim.js?v=320";
-import { PLACE, STOP, SLOTS, LANE, TER, slot, road, along, foot as ground } from "./map.js?v=320";
+import * as T from "./three.full.js?v=321";
+import { by } from "./input.js?v=321";
+import { pad } from "./pad.js?v=321";
+import * as D from "./models.js?v=321";
+import * as M from "./people.js?v=321";
+import { lastMorning } from "./film.js?v=321";
+import { slotNow, holdOf } from "./land.js?v=321";
+import { Sim, DAY } from "./sim.js?v=321";
+import { PLACE, STOP, SLOTS, LANE, TER, slot, road, along, foot as ground } from "./map.js?v=321";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* no room */ } };

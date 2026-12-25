@@ -1,21 +1,21 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.full.js?v=320";
-import * as M from "./people.js?v=320";
-import * as D from "./models.js?v=320";
-import { hold as holdReins } from "./donkey.js?v=320";
-import { keepers } from "./npc.js?v=320";
-import { tapper } from "./tap.js?v=320";
-import { by, both, kb, legend } from "./input.js?v=320";
-import { pad as GP } from "./pad.js?v=320";
-import { hints } from "./hints.js?v=320";
-import { menus } from "./menu.js?v=320";
-import { carried } from "./carry.js?v=320";
-import { pair } from "./harvest/fingers.js?h=92";
-import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=320";
-import { WEB } from "./folk.js?v=320";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, foot as ground, wallAt, wallFoot, along, broad, BROAD, road as roadAt } from "./map.js?v=320";
-import { cab } from "./cars.js?v=320";
+import * as T from "./three.full.js?v=321";
+import * as M from "./people.js?v=321";
+import * as D from "./models.js?v=321";
+import { hold as holdReins } from "./donkey.js?v=321";
+import { keepers } from "./npc.js?v=321";
+import { tapper } from "./tap.js?v=321";
+import { by, both, kb, legend } from "./input.js?v=321";
+import { pad as GP } from "./pad.js?v=321";
+import { hints } from "./hints.js?v=321";
+import { menus } from "./menu.js?v=321";
+import { carried } from "./carry.js?v=321";
+import { pair } from "./harvest/fingers.js?h=93";
+import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=321";
+import { WEB } from "./folk.js?v=321";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, foot as ground, wallAt, wallFoot, along, broad, BROAD, road as roadAt } from "./map.js?v=321";
+import { cab } from "./cars.js?v=321";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -231,14 +231,17 @@ export function walker(c) {
     /* the handbrake: straight on it stops you, in a bend the back swings out and you slide round */ const car = r.kind !== "donkey", hand = (key[" "] || GP.held(0) || pedal.gas && pedal.brake) && Math.abs(f.v) > .1, slide = hand && car && Math.abs(s) > .15 && f.v > 6, fly = car && f.airT > .12; if (hand && !fly) { f.v *= Math.pow(slide ? .5 : .04, dt); if (!slide) g = 0; }
     const on = onRoad(f.x, f.z), s0 = along(f.x, f.z), road = on.d < 3.4 + broad(s0) * BROAD, fx = Math.sin(f.a), fz = Math.cos(f.a), y0 = ground(f.x, f.z), hill = (ground(f.x + fx * 1.2, f.z + fz * 1.2) - y0) / 1.2, load = r.load / RIDE[r.kind].cap, max = top * (road ? 1 : rough) * (1 - .14 * load) * clamp(1 - hill * .55, .35, 1.12);
     /* on the road and heading along it: with your hands off the wheel it follows the bends on your side of the road, and with your foot down it slows for a bend in time. As soon as you steer it is all yours */
-    let pull = 0, most = max; if (road && !on.street && f.v > 2.5 && !me.busy && !hand && !fly) {
+    me.steered = Math.abs(s) > .3 ? .9 : (me.steered || 0) - dt; let pull = 0, most = max; if (road && !on.street && f.v > 2.5 && !me.busy && !hand && !fly) {
       const q = roadAt(s0), c = fx * q.dx + fz * q.dz, w = Math.sign(c); if (Math.abs(c) > .72) {
-        const A = roadAt(s0 + w * (4 + f.v * .42)), own = (f.x - q.x) * -q.dz + (f.z - q.z) * q.dx, o = own + clamp(w * 1.25 - own, -1.1, 1.1); /* over to your own side, a little at a time */ const e = angle(Math.atan2(A.x - A.dz * o - f.x, A.z + A.dx * o - f.z) - f.a); pull = clamp(e * 4.4, -2.6, 2.6) * clamp(1 - Math.abs(s) / .45, 0, 1); if (Math.abs(e) > .22) most = Math.min(most, Math.max(5, 11 / (.4 + Math.abs(e) * 2.6)));
+        const A = roadAt(s0 + w * (4 + f.v * .42)), own = (f.x - q.x) * -q.dz + (f.z - q.z) * q.dx, o = own + clamp(w * 1.25 - own, -1.1, 1.1); /* over to your own side, a little at a time */ const e = angle(Math.atan2(A.x - A.dz * o - f.x, A.z + A.dx * o - f.z) - f.a); pull = clamp(e * 4.4, -2.6, 2.6) * clamp(1 - Math.abs(s) / .45, 0, 1); /* half as much while you have just steered yourself: a turn of your own should not feel like braking */ if (Math.abs(e) > .22) { const own = me.steered > 0; most = Math.min(most, Math.max(own ? 9 : 5, (own ? 17 : 11) / (.4 + Math.abs(e) * 2.6))); }
         if (r.kind !== "donkey") for (const t of [.25, .6, .95, 1.3]) { const a = roadAt(s0 + w * f.v * t), b = roadAt(s0 + w * (f.v * t + 7)), k = Math.acos(clamp(a.dx * b.dx + a.dz * b.dz, -1, 1)) / 7; if (k > .008) most = Math.min(most, Math.max(6.5, Math.sqrt(11 / k)) + t * 3); }
-        /* and it keeps behind whoever drives in front of you, until you pull out to overtake */
-        const wide = Math.abs(s) < .3 ? 1.5 : 1.25, behind = (x, z, v) => { const dx = x - f.x, dz = z - f.z, l = dx * fx + dz * fz; if (l > 1 && l < 8 + f.v * 2 && Math.abs(dx * fz - dz * fx) < wide) most = Math.min(most, Math.max(0, v) + Math.sqrt(Math.max(0, l - 5.4) * acc * 1.6)); };
-        /* small corrections do not switch this off (keys and the buttons on a phone know no small ones), turning out does */ { for (const o of W.cars || []) if (!o.userData.thin) behind(o.position.x, o.position.z, (o.userData.now || 0) * o.userData.d * w); for (const v of S.s.rides) { const o = v.id !== r.id && W.rides.get(v.id); if (o) behind(o.position.x, o.position.z, (v.speed || 0) * Math.cos(o.rotation.y - f.a)); } }
       }
+    }
+    /* and it keeps behind whoever drives in front of you, until you pull out to overtake. In every street too, not only where it finds the way itself */
+    if ((road || on.street) && f.v > 2.5 && !me.busy && !hand && !fly) {
+      const wide = Math.abs(s) < .3 ? 1.5 : 1.25, behind = (o, v) => { const dx = o.position.x - f.x, dz = o.position.z - f.z, l = dx * fx + dz * fz; if (l > 1 && l < 8 + f.v * 2 && Math.abs(dx * fz - dz * fx) < wide) most = Math.min(most, Math.max(0, v * Math.cos(o.rotation.y - f.a)) + Math.sqrt(Math.max(0, l - 5.4) * acc * 1.6)); };
+      /* small corrections do not switch this off (keys and the buttons on a phone know no small ones), turning out does */
+      for (const o of W.cars || []) if (!o.userData.thin) behind(o, o.userData.now || 0); for (const v of S.s.rides) { const o = v.id !== r.id && W.rides.get(v.id); if (o) behind(o, v.speed || 0); }
     }
     const prevV = f.v; if (f.hit > 0) f.hit -= dt;
     /* the old hatchback coughs and stops for a moment, then it starts again */
