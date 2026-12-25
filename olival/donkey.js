@@ -1,9 +1,9 @@
 /* Olival: the donkey. One skinned body with real joints: knees that bend forwards, hocks that bend backwards, hoofs that stay where they stand. */
-import * as T from "./three.full.js?v=234";
-import { along, limb } from "./people.js?v=234";
-import { fill, bottleRack } from "./models.js?v=234";
-import { shape } from "./figure.js?v=234";
-import { brush, STRIPES } from "./brush.js?v=234";
+import * as T from "./three.full.js?v=235";
+import { along, limb } from "./people.js?v=235";
+import { fill, bottleRack } from "./models.js?v=235";
+import { shape } from "./figure.js?v=235";
+import { brush, STRIPES } from "./brush.js?v=235";
 const V = (x, y, z) => new T.Vector3(x, y, z), lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, sin = Math.sin, cos = Math.cos, wrap = a => Math.atan2(sin(a), cos(a));
 
 /* bones: 0 trunk, 1 neck, 2 head, 3 4 ears, 5 6 tail, then three for each leg (upper, lower, hoof): front left 7, front right 10, back left 13, back right 16; 19 the eyelids */
@@ -56,7 +56,7 @@ export function hold(o, hands) {
     RL.set(...fromHead(s * .103, 38.5, 1.8)).applyQuaternion(u.bones[2].quaternion).add(u.bones[2].position); const d = RL.distanceTo(RH), sag = one ? .1 + .12 * d : .05 + .03 * d, P = m.geometry.attributes.position, N = m.geometry.attributes.normal;
     for (let k = 0; k < RN; k++) { const t = k / (RN - 1), b = sin(t * Math.PI); RP.lerpVectors(RL, RH, t); RP.y -= sag * b; if (!one) RP.x += s * .075 * b; for (let j = 0; j < 3; j++) { const a = j * 2.0944, c = cos(a), e = sin(a); P.setXYZ(k * 3 + j, RP.x + c * .0075, RP.y + e * .0075, RP.z); N.setXYZ(k * 3 + j, c, e, 0); } } P.needsUpdate = N.needsUpdate = true; });
 }
-let SHAPES = null; const shapes = () => SHAPES = SHAPES || { body: build(), basket: still("basket", (x, y, z, c) => { const a = atan2(z, x); c.copy(REED).lerp(REED2, y > 64 ? .75 : clamp(.35 + .5 * noise(a * 9, Math.floor(y / 5.2) * 3.7, 2) + .25 * noise(a * 40, y, 1), 0, 1)); }), straps: still("straps", (x, y, z, c) => c.copy(BROWN), 2) };
+let SHAPES = null; const shapes = () => SHAPES = SHAPES || { body: build(), basket: still("basket", (x, y, z, c) => c.copy(REED).lerp(REED2, y > 63 ? .8 : Math.round(y / 7) % 2 ? .1 : .6)), straps: still("straps", (x, y, z, c) => c.copy(BROWN), 2) };
 export function donkey() {
   const g = new T.Group(), bones = Array.from({ length: 20 }, () => new T.Bone()), sk = new T.Skeleton(bones), M = brush(), pack = new T.Group(); g.add(...bones, pack); const show = o => { o.castShadow = o.receiveShadow = true; return o; };
   const loads = [-1, 1].map(s => { const b = new T.Group(); b.position.set(s * .7, .92, -.1); b.add(show(new T.Mesh(shapes().basket, M))); const f = fill(.34, .7); b.add(f); pack.add(b); return f; }); pack.add(show(new T.Mesh(shapes().straps, M)));

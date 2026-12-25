@@ -1,16 +1,16 @@
 /* Olival: the paint on people and animals. One plain material for a whole body, so that somebody is drawn in one go: what each corner is (skin, hair, chequered cloth ...) stands in the attribute "kind", and patterns are worked out here instead of coming from pictures. Light and shade come from real.js like everywhere else */
-import * as T from "./three.full.js?v=234";
+import * as T from "./three.full.js?v=235";
 export const CLOTH = 0, SKIN = 1, EYE = 2, HAIR = 3, LEATHER = 4, METAL = 5, STRAW = 6, PLAID = 7, WOOL = 8, STRIPES = 9;
 let one = null;
 export function brush() {
   if (one) return one; const m = one = new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, side: T.DoubleSide, flatShading: true });
   m.onBeforeCompile = s => {
-    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute float kind; varying float vKind; varying vec2 vOn; varying vec3 vRound;").replace("#include <defaultnormal_vertex>", "#include <defaultnormal_vertex>\n vRound = transformedNormal;").replace("#include <begin_vertex>", "#include <begin_vertex>\n vKind = kind; vOn = uv;");
+    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute float kind; varying float vKind; varying vec2 vOn; varying vec3 vRound;").replace("#include <defaultnormal_vertex>", "#include <defaultnormal_vertex>\n vRound = transformedNormal;").replace("#include <begin_vertex>", "#include <begin_vertex>\n float back = step(50., kind); vKind = kind - 100. * back; vOn = uv;").replace("#include <project_vertex>", "#include <project_vertex>\n if(back>.5){ vec4 q = projectionMatrix * (mvPosition - vec4(0., 0., .02, 0.)); gl_Position.z = q.z * gl_Position.w / q.w; } /* a shirt under a waistcoat never comes through it */");
     s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>
 varying float vKind; varying vec2 vOn; varying vec3 vRound;
 /* a stripe from a to b in a pattern that repeats, soft when it is far away */
 float bs(float x,float a,float b,float w){ x=fract(x); return smoothstep(a-w,a+w,x)*smoothstep(b+w,b-w,x); }`)
-      .replace("#include <normal_fragment_begin>", "#include <normal_fragment_begin>\n if(vKind>1.5&&vKind<2.5) normal=normalize(vRound); /* an eye is round, everything else has flat facets, softer ones on skin */ else if(vKind>.5&&vKind<1.5) normal=normalize(mix(normal,normalize(vRound)*(gl_FrontFacing?1.:-1.),.5));")
+      .replace("#include <normal_fragment_begin>", "#include <normal_fragment_begin>\n if(vKind>1.5&&vKind<2.5) normal=normalize(vRound); /* an eye is round, everything else has flat facets, softer ones on skin */ else if(vKind>.5&&vKind<1.5) normal=normalize(mix(normal,normalize(vRound)*(dot(normal,vRound)<0.?-1.:1.),.6));")
       .replace("#include <color_fragment>", `#include <color_fragment>
 { int k=int(vKind+.5); vec3 c=diffuseColor.rgb;
   if(k==2){ if(vOn.x<.5){ c*=mix(vec3(.93,.90,.87),vec3(.60,.55,.56),smoothstep(.62,.98,vOn.y)); }

@@ -1,16 +1,16 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.full.js?v=234";
-import * as D from "./models.js?v=234";
-import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=234";
-import * as M from "./people.js?v=234";
-import { donkey, trot, hold as holdRope } from "./donkey.js?v=234";
-import { Play } from "./kids.js?v=234"; import { Birds, Yard } from "./animals.js?v=234"; import { Room, ROOMS } from "./rooms.js?v=234";
-import { Sight } from "./focus.js?v=234"; import { lagarLight } from "./lagar.js?v=234";
-import { BigTree, N, U } from "./bigtree.js?v=234";
-import { LAMPS, HEADS, horizon } from "./real.js?v=234"; /* the light of the street lamps and the haze */
-import * as Q from "./props.js?v=234";
-import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, broad, BROAD, keep, ground, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=234";
-import { prepare, SKYV, SKYF, SKY, WIND, TX, LEAF, RINGS, inParts, leafDepth, lightsThrough } from "./real.js?v=234"; import { Grove, SUNAT, seedOf } from "./grove.js?v=234"; import { expo, U as HU, rockMat, oliveTint } from "./harvest/mats.js?h=66"; import { Crew } from "./harvest/crew.js?h=66"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=66"; import { stone as pebble, blade } from "./harvest/land.js?h=66"; import { rng } from "./harvest/util.js?h=66";
+import * as T from "./three.full.js?v=235";
+import * as D from "./models.js?v=235";
+import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=235";
+import * as M from "./people.js?v=235";
+import { donkey, trot, hold as holdRope } from "./donkey.js?v=235";
+import { Play } from "./kids.js?v=235"; import { Birds, Yard } from "./animals.js?v=235"; import { Room, ROOMS } from "./rooms.js?v=235";
+import { Sight } from "./focus.js?v=235"; import { lagarLight } from "./lagar.js?v=235";
+import { BigTree, N, U } from "./bigtree.js?v=235";
+import { LAMPS, HEADS, horizon } from "./real.js?v=235"; /* the light of the street lamps and the haze */
+import * as Q from "./props.js?v=235";
+import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, broad, BROAD, keep, ground, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=235";
+import { prepare, SKYV, SKYF, SKY, WIND, TX, LEAF, RINGS, inParts, leafDepth, lightsThrough } from "./real.js?v=235"; import { Grove, SUNAT, seedOf } from "./grove.js?v=235"; import { expo, U as HU, rockMat, oliveTint } from "./harvest/mats.js?h=66"; import { Crew } from "./harvest/crew.js?h=66"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=66"; import { stone as pebble, blade } from "./harvest/land.js?h=66"; import { rng } from "./harvest/util.js?h=66";
 const groundAt = height, PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = 600; /* olives drawn on a full tree: far away, and within the render distance */
 /* There are no settings for the picture (Samuel, 2026-12-23): it has every pixel of the screen and should run at 60 a second. Sun shadows everywhere */
