@@ -1,8 +1,8 @@
 /* Olival: all olive trees of the valley. They grow by the same rules as the tree you pick (harvest/tree.js), a few kinds of them.
    Close by every leaf is a leaf, further away twigs are little pictures, far away a tree is some forty of them. */
-import * as T from "./three.full.js?v=278";
-import { made, wood, sprig } from "./harvest/tree.js?h=79"; import { barkMat, leafMat, swaying } from "./harvest/mats.js?h=79";
-import { LEAF, WIND, lightsThrough, leafDepth } from "./real.js?v=278"; import { Pile, toon, textured, plain } from "./models.js?v=278";
+import * as T from "./three.full.js?v=279";
+import { made, wood, sprig } from "./harvest/tree.js?h=80"; import { barkMat, leafMat, swaying } from "./harvest/mats.js?h=80";
+import { LEAF, WIND, lightsThrough, leafDepth } from "./real.js?v=279"; import { Pile, toon, textured, plain } from "./models.js?v=279";
 
 export const ALL = 16, NEAR = 20;
 export const seedOf = v => v * 13 + 7;
@@ -103,7 +103,7 @@ export class Grove {
       if (k !== t.lod && !t.was) { if (k === "hero" && !hire(t)) this.soft = true, k = t.lod === "hero" || !t.lod ? "near" : t.lod; if (k !== t.lod) { if (once) { if (t.lod === "hero") fire(t); } else { t.was = t.lod; t.from = now; } t.lod = k; } }
       const w = t.was, v = w ? Math.min(.99, Math.max(.01, (now - t.from) / FADE)) : 1; if (w) this.soft = true;
       if (t.lod === "hero" || t.lod === "near" || w === "hero" || w === "near") { const c = n[t.v], o = this.parts[t.v].cast[0]; if (c.cast < 40) o.setMatrixAt(c.cast++, e); }
-      show(t, t.lod, e, v, seen); if (w) show(t, w, e, -v, seen); };
+      if (t.veil > .01) return void show(t, t.lod, e, Math.max(.01, 1 - .84 * t.veil), seen); /* in front of you: a veil */ show(t, t.lod, e, v, seen); if (w) show(t, w, e, -v, seen); };
     for (const t of this.still) { if (!t.m) { O.position.set(t.x, t.y, t.z); O.rotation.set(0, t.ry, 0); O.scale.setScalar(t.s); O.updateMatrix(); t.m = O.matrix.clone(); } put(t, t.m); }
     for (const t of live) { O.position.set(t.x, t.y, t.z); O.rotation.set(t.rx || 0, t.ry, t.rz || 0); O.scale.setScalar(t.s); O.updateMatrix(); put(t, O.matrix); }
     for (const h of this.heroes) h.g.visible = h.on;
