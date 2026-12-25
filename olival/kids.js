@@ -1,6 +1,6 @@
 /* Olival: children with a ball. The ball is real: whoever gets to it kicks it to somebody else, and João can kick it too. */
-import * as T from "./three.full.js?v=266";
-import * as M from "./people.js?v=266";
+import * as T from "./three.full.js?v=267";
+import * as M from "./people.js?v=267";
 const { sin, cos, hypot, atan2, min, max, abs, PI } = Math, wrap = a => atan2(sin(a), cos(a)), clamp = (x, a, b) => max(a, min(b, x)), R = .115;
 let BALL = null; const leather = () => { if (!BALL) { const g = new T.IcosahedronGeometry(R, 3), P = g.attributes.position, K = new Float32Array(P.count * 3), c = new T.Color(), f = (1 + Math.sqrt(5)) / 2, V = new T.Vector3(), spots = [[0, 1, f], [0, -1, f], [0, 1, -f], [0, -1, -f], [1, f, 0], [-1, f, 0], [1, -f, 0], [-1, -f, 0], [f, 0, 1], [-f, 0, 1], [f, 0, -1], [-f, 0, -1]].map(p => new T.Vector3(...p).normalize()); for (let i = 0; i < P.count; i += 3) { V.set(0, 0, 0); for (let k = 0; k < 3; k++) V.x += P.getX(i + k), V.y += P.getY(i + k), V.z += P.getZ(i + k); V.normalize(); const d = max(...spots.map(s => s.dot(V))); c.set(d > .93 ? "#33302c" : "#e6dcc6"); for (let k = 0; k < 3; k++) c.toArray(K, (i + k) * 3); } g.setAttribute("color", new T.BufferAttribute(K, 3)); /* round, not faceted */ const N = g.attributes.normal; for (let i = 0; i < P.count; i++) { V.fromBufferAttribute(P, i).normalize(); N.setXYZ(i, V.x, V.y, V.z); } BALL = [g, new T.MeshStandardMaterial({ vertexColors: true, roughness: .55 })]; } const m = new T.Mesh(...BALL); m.castShadow = m.receiveShadow = true; return m; };
 /* one kick, k from 0 to 1: the right foot swings back and through, the arms keep the balance */
@@ -27,6 +27,6 @@ export class Play {
       else { const d = hypot(hx - k.x, hz - k.z); want = d > .6 ? min(1.5, d) : 0; }
       if (want) face = atan2(tx - k.x, tz - k.z); k.v += clamp(want - k.v, -dt * 9, dt * 6); k.a += clamp(wrap(face - k.a), -dt * 8, dt * 8); if (k.v > .05 && !k.kick) { [k.x, k.z] = this.clear(k.x + sin(k.a) * k.v * dt, k.z + cos(k.a) * k.v * dt); }
       for (const q of kids) if (q !== o) { const e = this.k.get(q); if (!e) continue; const ox = k.x - e.x, oz = k.z - e.z, d = hypot(ox, oz); if (d < .5 && d > .01) { k.x += ox / d * (.5 - d) * .5; k.z += oz / d * (.5 - d) * .5; } }
-      const pace = k.v / s; o.position.set(k.x, G(k.x, k.z), k.z); o.rotation.y = k.a; if (k.v > .2) o.userData.step += M.paces(pace) * dt; o.userData.seen = this.n; const p = k.kick ? kick(o, t, k.kick) : k.v > .2 ? M.walk(o, pace) : M.stand(t, o, 0); if (!k.kick && k.v <= .2) { p[8] += .16; p[9] += clamp(wrap(toB - k.a), -.8, .8); } M.pose(o, p, min(1, dt * 14)); });
+      const pace = k.v / s; o.position.set(k.x, G(k.x, k.z), k.z); o.rotation.y = k.a; if (k.v > .2) o.userData.step += M.paces(pace) * dt; o.userData.seen = this.n; const p = k.kick ? kick(o, t, k.kick) : k.v > .2 ? M.walk(o, pace) : M.stand(t, o, 0); if (!k.kick && k.v <= .2) { p[8] += .16; p[9] += clamp(wrap(toB - k.a), -.8, .8); } M.slope(o, dt, G); M.pose(o, p, min(1, dt * 14)); });
   }
 }

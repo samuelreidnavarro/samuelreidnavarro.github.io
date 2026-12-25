@@ -1,7 +1,7 @@
 /* Olival: the people. Their shapes are sculpted (shapes.js) and put together in figure.js; here are who looks like what, the skeleton and every movement. */
-import * as T from "./three.full.js?v=266";
-import * as F from "./figure.js?v=266";
-import { brush } from "./brush.js?v=266";
+import * as T from "./three.full.js?v=267";
+import * as F from "./figure.js?v=267";
+import { brush } from "./brush.js?v=267";
 const V = (x, y, z) => new T.Vector3(x, y, z), lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, sin = Math.sin, cos = Math.cos, abs = Math.abs;
 
 /* bones: 0 hips 1 chest 2 head, then upper arm, forearm (left 3 4, right 5 6), then thigh, shin, foot (left 7 8 9, right 10 11 12), 13 eyelids, 14 15 toes, 16 jaw, 17 20 irises, 18 19 fingers, 21 22 hands, 23 24 finger ends */
@@ -101,13 +101,21 @@ export function limb(b1, b2, from, to, l1, l2, pole, face = 1) {
 const TB = V(0, 0, 0), PV = V(0, 0, 0), WV = V(0, 0, 0), QG = new T.Quaternion();
 /* a hand at the end of the forearm, turned so that its fingers curl around the direction ax (in the person's own space) */
 const clasp = (hand, arm, ax, g) => { hand.quaternion.copy(arm.quaternion); Z.set(0, 0, 1).applyQuaternion(arm.quaternion); const side = Z.dot(ax) < 0 ? -1 : 1; Y.set(0, 1, 0).applyQuaternion(arm.quaternion); Z.copy(ax).multiplyScalar(side); const along = Y.dot(Z); if (abs(along) > .82) Z.addScaledVector(Y, -(along - Math.sign(along) * .82)).normalize(); Y.addScaledVector(Z, -Y.dot(Z)).normalize(); X.copy(Y).cross(Z); M.makeBasis(X, Y, Z); hand.quaternion.slerp(QG.setFromRotationMatrix(M), g); };
+/* the ground under somebody who stands at o: u.grade uphill to the front, u.side uphill to the right. pose() then puts each foot on the slope and lets the hips down so that the lower one reaches. on = false: riding, climbing, in a room */
+export function slope(o, dt, ground, on = true) {
+  const u = o.userData, { x, z } = o.position, a = o.rotation.y, w = u.lay || (u.lay = [1e9, 0, 0, 0, 0]);
+  if (!on) w[0] = 1e9, w[3] = w[4] = 0; else if (abs(x - w[0]) + abs(z - w[1]) + abs(a - w[2]) * .3 > .06) { const s = sin(a) * .22, c = cos(a) * .22; w[0] = x; w[1] = z; w[2] = a; w[3] = clamp((ground(x + s, z + c) - ground(x - s, z - c)) / .44, -.45, .45); w[4] = clamp((ground(x + c, z - s) - ground(x - c, z + s)) / .44, -.4, .4); }
+  const k = u.side === undefined ? 1 : Math.min(1, dt * 9); u.grade = (u.grade || 0) + (w[3] - (u.grade || 0)) * k; u.side = (u.side || 0) + (w[4] - (u.side || 0)) * k;
+}
 export function pose(o, p, k = 1) {
   const u = o.userData, q = u.p || (u.p = p.slice()), b = u.bones, shX = u.sh;
   u.live = (u.live || 0) + ((p.live ? 1 : 0) - (u.live || 0)) * Math.min(1, k * 1.6);
   const kBody = Math.min(1, k * lerp(1.15, 3.6, u.live * u.live)) /* while walking, hips and arms must not trail behind the feet */, kFoot = Math.max(kBody, u.live * u.live * .92);
   for (let i = 0; i < q.length; i++) q[i] += (p[i] - q[i]) * (i >= 16 && i <= 23 ? kFoot : kBody);
-  QH.setFromEuler(E.set(q[3], q[5], q[4], "YXZ")); b[0].position.set(q[0], q[1] + .03, q[2]); b[0].quaternion.copy(QH);
-  const base = V(q[0], q[1] + .03, q[2]), chest = V(0, .26, 0).applyQuaternion(QH).add(base);
+  /* on a slope: how much the ground rises to the front (a walk has that in its own steps already) and to the side, and how far the hips go down for it */
+  const up = smooth((q[1] - .55) / .2), gz = up * (1 - u.live) * (u.grade || 0), gx = up * (u.side || 0), low = Math.min(0, gx * q[16] + gz * q[18], gx * q[20] + gz * q[22]) * .85; u.low = low;
+  QH.setFromEuler(E.set(q[3], q[5], q[4], "YXZ")); b[0].position.set(q[0], q[1] + .03 + low, q[2]); b[0].quaternion.copy(QH);
+  const base = V(q[0], q[1] + .03 + low, q[2]), chest = V(0, .26, 0).applyQuaternion(QH).add(base);
   QC.setFromEuler(E.set(q[3] + q[6], q[5] + q[7], q[4] * .28, "YXZ")); b[1].position.copy(chest); b[1].quaternion.copy(QC);
   b[2].position.copy(V(0, u.kid ? .318 : u.fem ? .333 : .342, 0).applyQuaternion(QC).add(chest));
   b[2].quaternion.setFromEuler(E.set((q[3] + q[6]) * .45 + q[8], q[5] + q[7] * .6 + q[9], 0, "YXZ"));
@@ -124,7 +132,7 @@ export function pose(o, p, k = 1) {
   const g = Math.floor(now * .8 + u.ph), rest = say || g % 3 === 0 ? 0 : 1, ex = rest * sin(g * 7.3) * .2, ey = rest * sin(g * 4.1) * .09; u.ex = (u.ex || 0) + (ex - (u.ex || 0)) * .4; u.ey = (u.ey || 0) + (ey - (u.ey || 0)) * .4; for (const i of [17, 20]) { on(i, i < 18 ? -EYE[0] : EYE[0], EYE[1], EYE[2]); b[i].quaternion.multiply(QH.setFromEuler(E.set(-u.ey, u.ex, 0))); }
   QH.copy(b[0].quaternion); u.grip += ((p.axis ? 1 : 0) - u.grip) * Math.min(1, k * 1.5); if (p.axis) u.axis.copy(p.axis).normalize(); u.fist += ((p.fist === undefined ? .3 : p.fist) - u.fist) * Math.min(1, k * 1.5);
   for (const s of [0, 1]) {
-    const sg = s ? 1 : -1, sh = V(sg * shX, .235, -.008).applyQuaternion(QC).add(chest), to = V(q[10 + s * 3], q[11 + s * 3], q[12 + s * 3]); if (u.wide && !p.axis) { /* hands swing beside a skirt or an apron, not through it */ const k = smooth((1.04 - to.y) / .08) * smooth((.24 - to.z) / .06), x = to.x * sg; if (x > .1 && x < .272) to.x = sg * lerp(x, .272, k); }
+    const sg = s ? 1 : -1, sh = V(sg * shX, .235, -.008).applyQuaternion(QC).add(chest), to = V(q[10 + s * 3], q[11 + s * 3], q[12 + s * 3]); if (!p.axis) to.y += low; if (u.wide && !p.axis) { /* hands swing beside a skirt or an apron, not through it */ const k = smooth((1.04 - to.y) / .08) * smooth((.24 - to.z) / .06), x = to.x * sg; if (x > .1 && x < .272) to.x = sg * lerp(x, .272, k); }
     const raise = smooth((to.y - sh.y + .22) / .55), reach = smooth((to.z - sh.z - .18) / .35);
     const pl = V(sg * (q[24] + .32 * raise + .18 * reach), lerp(-.35, -1.05, raise), lerp(-1, -.28, raise)).applyQuaternion(QC);
     const a1 = b[3 + s * 2], a2 = b[4 + s * 2], hand = b[21 + s], G = u.grip; let end = limb(a1, a2, sh, to, UP_ARM, FORE, pl, -1); u.hands[s].copy(end);
@@ -132,8 +140,8 @@ export function pose(o, p, k = 1) {
     hand.position.set(0, -REACH, 0).applyQuaternion(a2.quaternion).add(a2.position); const fi = b[18 + s], tips = b[23 + s];
     fi.position.set(0, -JOINT[0] * u.hs, .009).applyQuaternion(hand.quaternion).add(hand.position); fi.quaternion.copy(hand.quaternion).multiply(QF.setFromEuler(E.set(0, 0, -sg * u.fist * 1.05)));
     tips.position.set(0, (JOINT[0] - JOINT[1]) * u.hs, 0).applyQuaternion(fi.quaternion).add(fi.position); tips.quaternion.copy(fi.quaternion).multiply(QF.setFromEuler(E.set(0, 0, -sg * u.fist * 1.25)));
-    const hp = V(sg * .094, -.025, 0).applyQuaternion(QH).add(base), ft = V(q[16 + s * 4], q[17 + s * 4], q[18 + s * 4]), kn = V(sg * (p.knees || .09), 0, 1).applyQuaternion(QH), e = limb(b[7 + s * 3], b[8 + s * 3], hp, ft, THIGH, SHIN, kn);
-    const t = q[19 + s * 4], F = b[9 + s * 3], N = b[14 + s], yaw = sg * .080 + q[5] * .5 * (1 - u.live); F.position.copy(e); F.quaternion.setFromEuler(E.set(t, yaw, 0, "YXZ")); TB.set(0, -.07, TOE).applyQuaternion(F.quaternion).add(e); const near = 1 - smooth((TB.y - (p.grade || 0) * TB.z - .035) / .1), turn = t > 0 ? -Math.min(1.05, t) * (.25 + .75 * near) : 0; N.position.copy(TB); N.quaternion.copy(F.quaternion).multiply(QF.setFromEuler(E.set(turn, 0, 0)));
+    const hp = V(sg * .094, -.025, 0).applyQuaternion(QH).add(base), ft = V(q[16 + s * 4], q[17 + s * 4] + gx * q[16 + s * 4] + gz * q[18 + s * 4], q[18 + s * 4]), kn = V(sg * (p.knees || .09), 0, 1).applyQuaternion(QH), e = limb(b[7 + s * 3], b[8 + s * 3], hp, ft, THIGH, SHIN, kn);
+    const t = q[19 + s * 4] - Math.atan(gz), F = b[9 + s * 3], N = b[14 + s], yaw = sg * .080 + q[5] * .5 * (1 - u.live); F.position.copy(e); F.quaternion.setFromEuler(E.set(t, yaw, Math.atan(gx), "YXZ")); TB.set(0, -.07, TOE).applyQuaternion(F.quaternion).add(e); const near = 1 - smooth((TB.y - ((p.grade || 0) + gz) * TB.z - gx * TB.x - .035) / .1), turn = t > 0 ? -Math.min(1.05, t) * (.25 + .75 * near) : 0; N.position.copy(TB); N.quaternion.copy(F.quaternion).multiply(QF.setFromEuler(E.set(turn, 0, 0)));
   }
 }
 
