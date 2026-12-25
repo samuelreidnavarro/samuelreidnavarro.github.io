@@ -1,9 +1,9 @@
 /* Olival: the page with the whole tech tree, reached from the Farm page of the notebook and of the smartphone. Eight branches, and on each what you own (a ripe
    olive), what you could get now (a green one, with its price and the way there) and what comes later (an empty ring, with what it needs first).
    Nothing is bought here, a press leads you to whoever sells it (see farm.js). The branches stand in tech.js, prices and places in goods.js */
-import { TREE, TECH } from "./tech.js?v=343";
-import { SHOPS, title, cost } from "./goods.js?v=343";
-import { BOT, GEAR, SHAKERS, MACH } from "./sim.js?v=343";
+import { TREE, TECH } from "./tech.js?v=344";
+import { SHOPS, title, cost } from "./goods.js?v=344";
+import { BOT, GEAR, SHAKERS, MACH } from "./sim.js?v=344";
 
 const NOTE = { sensors: "All trees ripen an eighth faster", nets: "Two more nets, your pickers finish a tree sooner", robot: "Shakes trees from five to eleven at night", drone: "Flies full buckets to the crates", bees: "A swarm that picks whole trees", ship: "Carries olives and oil, without a driver", phone: "Run the farm from anywhere", sky: "See your whole valley from the air" };
 const num = k => +k.slice(-1), base = k => k.replace(/\d$/, "");

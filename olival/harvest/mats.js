@@ -1,5 +1,5 @@
 // materials: physically based, with the few extra lines that leaves, ground and net need
-import * as T from "./three.js?v=3"; import { noise, clamp, smooth } from "./util.js?h=103";
+import * as T from "./three.js?v=3"; import { noise, clamp, smooth } from "./util.js?h=104";
 /* round things stay round, whatever look the valley has (SMOOTH, real.js). A clone forgets it, so say it again */ export const round = m => { if (m.defines) m.defines.SMOOTH = ""; return m; };
 export const SUN = new T.Vector3(-.74, .50, .42).normalize();
 export const expo = (e, f) => e + 10 * Math.round(f * 100);

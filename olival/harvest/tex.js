@@ -1,5 +1,5 @@
 // surfaces, computed on the graphics chip once at the start. Every one is a pair: colour and height, and the bumps worked out from that height
-import * as T from "./three.js?v=3"; import { rng } from "./util.js?h=103";
+import * as T from "./three.js?v=3"; import { rng } from "./util.js?h=104";
 const VS = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }`;
 const LIB = `varying vec2 vUv; uniform vec2 px;
 float h1(vec2 p){ p = fract(p * vec2(.1031,.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 7.13); }
