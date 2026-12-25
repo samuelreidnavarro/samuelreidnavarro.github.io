@@ -1,8 +1,8 @@
 /* Olival: a piece of work you can do yourself, selling (pressing is in lagar.js): people come to your stall, make an offer, and you decide how far you go. */
-import * as M from "./people.js?v=277";
-import { VIL, height } from "./map.js?v=277";
-import { by, both, kb } from "./input.js?v=277";
-import { pad } from "./pad.js?v=277";
+import * as M from "./people.js?v=278";
+import { VIL, height } from "./map.js?v=278";
+import { by, both, kb } from "./input.js?v=278";
+import { pad } from "./pad.js?v=278";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], half = x => Math.round(x * 2) / 2;
 
