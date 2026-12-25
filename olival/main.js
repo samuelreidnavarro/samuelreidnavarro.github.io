@@ -1,29 +1,29 @@
 /* Olival: the clock, the fingers and the panels. The farm is in sim.js, the picture in world.js. */
-import { World } from "./world.js?v=259"; import { seedOf } from "./grove.js?v=259";
-import { TER, PLACE, STOP, VIL, level, slot, height, riverAt, inCity, inWest, along, onRoad, LANE, LAND, newLand } from "./map.js?v=259";
-import { U } from "./bigtree.js?v=259";
-import * as M from "./people.js?v=259";
-import { donkey } from "./donkey.js?v=259";
-import * as D from "./models.js?v=259";
-import * as T from "./three.full.js?v=259";
-import { walker, moodWord } from "./walk.js?v=259";
-import { trail, chosen, way as wayTo } from "./trail.js?v=259"; import { road } from "./map.js?v=259";
-import { chart, NAMES } from "./chart.js?v=259";
-import { music } from "./music.js?v=259";
-import { by, both, kb, legend } from "./input.js?v=259";
-import { pad } from "./pad.js?v=259";
-import { padset, setting } from "./padset.js?v=259";
-import { phone } from "./phone.js?v=259";
-import { report } from "./report.js?v=259";
-import { sky } from "./sky.js?v=259";
-import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, SHAKERS, STAMINA, BOT, OUT } from "./sim.js?v=259";
+import { World } from "./world.js?v=260"; import { seedOf } from "./grove.js?v=260";
+import { TER, PLACE, STOP, VIL, level, slot, height, riverAt, inCity, inWest, along, onRoad, LANE, LAND, newLand } from "./map.js?v=260";
+import { U } from "./bigtree.js?v=260";
+import * as M from "./people.js?v=260";
+import { donkey } from "./donkey.js?v=260";
+import * as D from "./models.js?v=260";
+import * as T from "./three.full.js?v=260";
+import { walker, moodWord } from "./walk.js?v=260";
+import { trail, chosen, way as wayTo } from "./trail.js?v=260"; import { road, MB } from "./map.js?v=260";
+import { chart, NAMES } from "./chart.js?v=260";
+import { music } from "./music.js?v=260";
+import { by, both, kb, legend } from "./input.js?v=260";
+import { pad } from "./pad.js?v=260";
+import { padset, setting } from "./padset.js?v=260";
+import { phone } from "./phone.js?v=260";
+import { report } from "./report.js?v=260";
+import { sky } from "./sky.js?v=260";
+import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, SHAKERS, STAMINA, BOT, OUT } from "./sim.js?v=260";
 
-import { flow, advice, income, kilos, STAGES, total } from "./advice.js?v=259";
-import { farm, hourly } from "./farm.js?v=259"; import { goods, spare, SHOPS } from "./goods.js?v=259"; import { sales, SELLS } from "./sales.js?v=259";
+import { flow, advice, income, kilos, STAGES, total } from "./advice.js?v=260";
+import { farm, hourly } from "./farm.js?v=260"; import { goods, spare, SHOPS } from "./goods.js?v=260"; import { sales, SELLS } from "./sales.js?v=260";
 
-import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=259";
+import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=260";
 
-import * as cloud from "./cloud.js?v=259";
+import * as cloud from "./cloud.js?v=260";
 /* two farms: the free one, and the story of João Ribeiro */ const FARM = slotNow();
 const $ = id => document.getElementById(id), KEY = holdOf(FARM), eur = (x, d) => { const a = Math.abs(x), n = d === undefined ? (a < 100 ? 2 : 0) : d; return (x < 0 ? "−" : "") + "€" + a.toLocaleString("en", { minimumFractionDigits: n, maximumFractionDigits: n }); }, kg = x => Math.round(x) + " kg", li = x => (x < 10 ? x.toFixed(1) : Math.round(x)) + " L", pc = x => Math.round(x * 100) + "%", esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
 await cloud.begin(); /* with a code the farm may come from another device */
@@ -346,6 +346,8 @@ const goalAt = () => { const g = S.goal(), p = PLACE, s = S.s; if (!g) return nu
   const freeSlot = () => { let bestS = null, bd = 1e9; for (let i = 0; i < SLOTS; i++) { const q = slot(i); if (!s.trees[i] && s.terr.includes(q.k)) { const d = Math.hypot(q.x - walk.me.x, q.z - walk.me.z); if (d < bd) { bd = d; bestS = [q.x, q.z]; } } } return bestS || p.hall; };
   return { advice: () => { const n = W.npc.find(n => n.room === "advice"), d = inside("house"); return n ? [n.x, n.z] : d; }, mach: () => inside("mill"), day: () => null, whole: freeSlot, health: () => p.health, drive: looking, beat: () => { if (!t) return null; const q = slot(t.i); return [q.x, q.z]; }, up: () => s.hands || !s.buckets.length ? [p.load[0] + 3.2, p.load[1] - 2.2] : [s.buckets[0].x, s.buckets[0].z], mill: () => { const kg = pick ? pick.load : 0; if (kg > 20 || kg > .5 && s.pile < 5) return by !== "own" ? inside(by, "door") : ride(pick); if (s.pile >= 5) return pick && walk.me.ride === pick.id ? p.load : ride(pick); /* nothing to load yet: buckets, or a tree */ if (s.hands) return p.load; if (s.buckets.length) return [s.buckets[0].x, s.buckets[0].z]; const q = t && slot(t.i); return q ? [q.x, q.z] : p.load; }, pressed: () => inside("mill"), stall: () => s.box || s.rides.some(r => S.bottles(r) >= 1) ? stall : oil ? inside(oil === "miller" ? "mill" : oil, "oil") : inside("mill"), sell: () => stall, hire: looking, plant: freeSlot, carry: looking, terr: () => p.hall, donkey: () => inside("garage"), phone: () => inside("tools"), shaker: () => inside("tools"), super: () => inside("super"), house: () => p.hall, city: () => inside("city"), woof: () => inside("cafe"), tractor: () => inside("garage"), forty: freeSlot, kid: () => p.hall, press: () => p.own, all: freeSlot, rival: () => stall }[g.id]?.() || null; };
 const map = chart({ S, W, $, me: () => above.on ? { x: W.look.x, z: W.look.z, a: W.look.yaw + Math.PI, yaw: W.look.yaw, ride: W.look.d > 60 } : ({ x: walk.me.x, z: walk.me.z, a: walk.me.a, yaw: W.look.yaw, ride: walk.me.ride }), mark: p => { if (above.on) { if (p) { map.show(false); above.to(p[0], p[1]); } return; } mark(p); /* point and click: a tap on the map walks there */ if (p && walk.me.tap && !walk.ride && !walk.talk) { map.show(false); walk.tapper.to(p[0], p[1]); } else if (!p) walk.tapper.stop(); }, free: () => { walk.free(); walk.clear(); }, targets: () => targets() });
+/* on foot the arrow points straight there, but never across the river: first to the bridge, then over it */
+const afoot = o => { const m = walk.me, a = along(m.x, m.z), b = along(o.x, o.z); if (m.room || (a - MB) * (b - MB) >= 0) return null; const w = b > a ? 1 : -1, p = road(MB - 21 * w), q = road(MB + 21 * w); return Math.abs(a - MB) > 20 && Math.hypot(p.x - m.x, p.z - m.z) > 5 ? p : q; };
 /* where to go. Each one has a colour, and it is the same on its card, on the map and in the valley */
 const GREEN = "#5d6b2f", ORANGE = "#e87b0c", PINK = "#d6318a"; let aims = [], aimsAt = 0; function targets() {
   if (performance.now() < aimsAt) return aims; aimsAt = performance.now() + 120; const l = [], q = S.s.order, g = goalAt(); if (g) l.push({ id: "goal", c: GREEN, x: g[0], z: g[1], name: S.goal().short || "Next step" }); if (q && !q.done) l.push({ id: "order", c: ORANGE, x: q.x, z: q.z, name: q.name });
@@ -361,8 +363,8 @@ function clear(x, y, hw, hh) { for (let turn = 0; turn < 4; turn++) { const r = 
 function pointers() {
   const on = !join && !open && !cell.open && !map.open && W.eye, l = on ? targets().filter((o, i, a) => o.id !== "goal" || !a.some(q => q.id === "way")) : []; for (const id of ["goal", "order", "way"]) {
     const o = l.find(o => o.id === id); let n = flags[id]; if (!o) { if (n) n.hidden = true; continue; } if (!n) { n = flags[id] = document.createElement("div"); n.className = "aim"; n.innerHTML = '<b></b><i><svg viewBox="0 0 18 34" width="18" height="34"><path d="M9 32.500L1.500 2 9 8.500 16.500 2z"/></svg></i>'; $("tags").append(n); } n.hidden = false; n.style.setProperty("--c", o.c);
-    const y = height(o.x, o.z) + 3.1 + Math.min(9, o.d * .03), p = W.screen(o.x, y, o.z), m = 46, x0 = W.w < 700 ? 40 : 60, top = W.w < 700 ? 262 : 150, low = W.h - (W.w < 700 ? 190 : 90); let x, yy, out = !p || p[0] < x0 || p[0] > W.w - x0 || p[1] < top - 70 || p[1] > low;
-    if (!out) { x = p[0]; yy = p[1]; n.style.setProperty("--r", "0deg"); } else { /* while you drive it points along the road, not through the hill */ const q = walk.me.ride ? wayTo(walk.me.x, walk.me.z, o) : null, v = q ? road(q.s0 + q.w * Math.min(40, Math.abs(q.s1 - q.s0))) : o, dx = v.x - walk.me.x, dz = v.z - walk.me.z, a = Math.atan2(-dx, -dz) - W.eye.yaw, s = -Math.sin(a), c = Math.cos(a), k = Math.min((W.w / 2 - x0) / Math.max(.001, Math.abs(s)), ((low - top) / 2) / Math.max(.001, Math.abs(c))); x = W.w / 2 + s * k; yy = (low + top) / 2 - c * k; if (c < .15) { x = s < 0 ? x0 : W.w - x0; yy = (low + top) / 2; } n.style.setProperty("--r", (Math.atan2(s, c) * 180 / Math.PI + 180) + "deg"); }
+    const foot = walk.me.ride ? null : afoot(o), to = foot || o, y = height(to.x, to.z) + 3.1 + Math.min(9, o.d * .03), p = W.screen(to.x, y, to.z), m = 46, x0 = W.w < 700 ? 40 : 60, top = W.w < 700 ? 262 : 150, low = W.h - (W.w < 700 ? 190 : 90); let x, yy, out = !p || p[0] < x0 || p[0] > W.w - x0 || p[1] < top - 70 || p[1] > low;
+    if (!out) { x = p[0]; yy = p[1]; n.style.setProperty("--r", "0deg"); } else { /* while you drive it points along the road, not through the hill */ const q = walk.me.ride ? wayTo(walk.me.x, walk.me.z, o) : null, v = q ? road(q.s0 + q.w * Math.min(40, Math.abs(q.s1 - q.s0))) : to, dx = v.x - walk.me.x, dz = v.z - walk.me.z, a = Math.atan2(-dx, -dz) - W.eye.yaw, s = -Math.sin(a), c = Math.cos(a), k = Math.min((W.w / 2 - x0) / Math.max(.001, Math.abs(s)), ((low - top) / 2) / Math.max(.001, Math.abs(c))); x = W.w / 2 + s * k; yy = (low + top) / 2 - c * k; if (c < .15) { x = s < 0 ? x0 : W.w - x0; yy = (low + top) / 2; } n.style.setProperty("--r", (Math.atan2(s, c) * 180 / Math.PI + 180) + "deg"); }
     const h = `${id === "goal" ? "" : esc(o.name) + " "}${Math.round(o.d)} m`; if (n.h !== h) { n.h = h; n.firstChild.textContent = h; n.bw = n.firstChild.offsetWidth; }
     { const [a, b] = clear(Math.max(n.bw / 2 + 6, Math.min(W.w - n.bw / 2 - 6, x)), yy, Math.max(40, n.bw / 2), 32), e = Math.hypot(a - x, b - yy); n.q = n.q && e + Math.hypot(...n.q) > .5 ? [n.q[0] + (a - x - n.q[0]) * .25, n.q[1] + (b - yy - n.q[1]) * .25] : [a - x, b - yy]; x += n.q[0]; yy += n.q[1]; }
     n.classList.toggle("out", out); n.classList.toggle("known", id !== "way"); n.style.transform = `translate(${x.toFixed(1)}px,${yy.toFixed(1)}px) translate(-50%,-50%)`; 
@@ -570,4 +572,4 @@ const CHURCH = [VIL[0] + 73, VIL[1] - 23]; let airAt = 0, milling = 0; function 
 }
 function step(dt) { played += dt; padStep(dt); padTurn(); if (open === "look") padSee(); cloud.played(dt); air(dt); if (join) { joining(dt); padTurn(); } walk.step(dt); above.step(dt); story.step(dt); keys(dt); const night = join || walk.ride || walk.talk ? 1 : S.hour > 21.5 || S.hour < 5.8 ? 4 : 1; if (speed && !resting) S.step(dt * speed * night); W.frameAt(dt, speed); signs(); stamina(dt); if (!join || inside) map.step(dt); W.most = story.on ? 1500 : 3200; uiAt -= dt; if (uiAt < 0) { uiAt = .25; ui(); cell.step(); $("sb").hidden = !S.s.sky; } saveAt += dt; if (saveAt > 15) { saveAt = 0; save(); } }
 if (S.s.helped) { const h = S.s.helped; delete S.s.helped; setTimeout(() => say(`${[h.trees ? `A neighbour gave you ${h.trees} grown olive ${h.trees === 1 ? "tree" : "trees"}` : "", h.money ? `${h.trees ? "the" : "The"} village collected ${eur(h.money, 0)} for you` : ""].filter(Boolean).join(", and ")}. Days are twice as long now.`), 2500); }
-walk.start(); await W.ready(); await loaded(.92); step(1 / 60); await loaded(1); if (location.hostname === "localhost") window.OLT = { story, walk, S, W, TABS, cell, above, step, ACT, tab, pickOut, hit, point, map, rest, goalAt, targets, pad, get join() { return join; }, get resting() { return resting; }, photo }; ui(true); if (!(location.hostname === "localhost" && location.hash === "#still")) requestAnimationFrame(frame); document.body.classList.add("ready"); last = performance.now(); { const l = $("loading"); if (l) { l.classList.add("gone"); setTimeout(() => l.remove(), 600); } } story.hello(had && !localStorage.getItem("olival:slot"));
+walk.start(); await W.ready(); await loaded(.92); step(1 / 60); await loaded(1); if (location.hostname === "localhost") window.OLT = { story, walk, S, W, TABS, cell, above, step, ACT, tab, pickOut, hit, point, map, rest, goalAt, targets, afoot, pad, get join() { return join; }, get resting() { return resting; }, photo }; ui(true); if (!(location.hostname === "localhost" && location.hash === "#still")) requestAnimationFrame(frame); document.body.classList.add("ready"); last = performance.now(); { const l = $("loading"); if (l) { l.classList.add("gone"); setTimeout(() => l.remove(), 600); } } story.hello(had && !localStorage.getItem("olival:slot"));

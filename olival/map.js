@@ -1,6 +1,6 @@
 /* Olival: the shape of the land, with no drawing in it. One unit is about a metre and a half.
    x runs east, z runs south (towards the river and the viewer), heights go up. The simulation and the pictures both use this file. */
-import { plan, flow, slotNow, holdOf } from "./land.js?v=259";
+import { plan, flow, slotNow, holdOf } from "./land.js?v=260";
 export const X0 = -245, X1 = 430, Z0 = -195, Z1 = 185;
 
 export function h2(i, j) { const n = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return n - Math.floor(n); }
@@ -134,7 +134,7 @@ export const onRoad = (x, z) => { const q = nearRoad(x, z), d = streetD(x, z); r
 /* the mountain road is wider: this much more on each side, s metres along */
 const M0 = along(...by("village", -60, -114)), M1 = along(...by("mill", 43, 20));
 /* the iron bridge and the last metres before it are broad enough for two lorries side by side: BROAD more on each side, broad(s) says how much of that there is (0 to 1) */
-export const BROAD = 1.6; const MB = along(...BRIDGE); export const broad = s => 1 - ramp(17, 29, Math.abs(s - MB));
+export const BROAD = 1.6; export const MB = along(...BRIDGE); export const broad = s => 1 - ramp(17, 29, Math.abs(s - MB));
 export const wide = s => .85 * ramp(M0, M0 + 14, s) * (1 - ramp(M1, M1 + 9, s)) + BROAD * broad(s);
 /* how far from the middle whoever drives keeps to the right: d on the valley road, further out on the bridge, so that two can pass */
 export const keep = (s, d = .75) => d + .95 * broad(s);
