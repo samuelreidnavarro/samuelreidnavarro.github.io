@@ -1,7 +1,7 @@
 // Olival realistic mode: procedural 3D characters, anatomically sculpted faces, hair, eyes, and PBR Douro clothing.
 // 100% pure code (zero external model or texture files), compatible with the 18-bone Olival skeleton.
 import * as T from "./three.js?v=3";
-import { rng, noise, fbm, clamp, mix, smooth } from "./util.js?h=73";
+import { rng, noise, fbm, clamp, mix, smooth } from "./util.js?h=74";
 
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 const sin = Math.sin, cos = Math.cos, abs = Math.abs, exp = Math.exp, pow = Math.pow, sqrt = Math.sqrt, PI = Math.PI, TAU = PI * 2;
