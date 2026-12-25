@@ -1,6 +1,6 @@
 /* Olival: the farm itself, with nothing drawn. Every tree, picker, donkey and litre is followed one by one. */
-import { FOLK, PEOPLE, SPOTS, HOURS, AROUND, TOWN, ONLINE, WEB, YOUTH, newYouth, inTown } from "./folk.js?v=267";
-import { height, bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along, pad, MOVE, LAND, broad, keep } from "./map.js?v=267";
+import { FOLK, PEOPLE, SPOTS, HOURS, AROUND, TOWN, ONLINE, WEB, YOUTH, newYouth, inTown } from "./folk.js?v=268";
+import { height, bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along, pad, MOVE, LAND, broad, keep } from "./map.js?v=268";
 
 export const DAY = 1280;               /* seconds in a day at normal speed. Twice as long since 24 December 2026 (Samuel: "I found the days to be too short"), load() doubles the times of older farms */
 export const KG = 36, CYCLE = 2, GROWN = 1, CARE = 1.5;  /* a grown tree carries 36 kg, ripe after two days; a sapling needs one day to grow up. Until 25 December 2026 it was 3.5 and 3: far too slow, the hitting is the fun. A tree you picked yourself grows back CARE times as fast, until somebody else picks it: so it always pays to hit one */
@@ -310,6 +310,8 @@ export class Sim {
     const s = this.s, need = s.set.ripe / 100, low = w.any === this.day ? .15 : Math.min(need, .5); let best = null, bd = 1e9;
     for (const i in s.trees) { const t = s.trees[i]; if (t.by || !t.spread && (t.kg < 3 || t.r < low)) continue; const q = slot(t.i), d = (w.k === q.k ? 0 : w.k < 0 ? q.k * 9 - q.x - 8 : 30 + Math.abs(q.k - w.k) * 9 - q.x - w.x) + (w.k === q.k ? Math.abs(q.x - w.x) : 0) + (t.spread ? -25 : t.r < need ? 500 - t.r * 200 : 0); if (d < bd) { bd = d; best = t; } } return best;
   }
+  /* a small farm is picked clean by noon. Nothing is left to hit until the trees have grown again: then you may go to bed early */
+  pickedClean() { return this.hour > 8 && !(this.s.story && this.s.story.on) && !Object.values(this.s.trees).some(t => t.age > .35 && (t.spread || t.kg > 6 && t.r > .3)); }
   /* where somebody could plant next: the nearest free place of yours that nobody else works at. Without money they only cut the giestas */
   spotFor(w) {
     const s = this.s, rich = this.spare(), taken = s.workers.filter(q => q !== w && q.job === "plant" && q.spot >= 0).map(q => q.spot); let best = -1, bd = 1e9;
