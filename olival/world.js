@@ -1,16 +1,16 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.full.js?v=279";
-import * as D from "./models.js?v=279";
-import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=279";
-import * as M from "./people.js?v=279";
-import { donkey, trot, hold as holdRope } from "./donkey.js?v=279";
-import { Play } from "./kids.js?v=279"; import { Birds, Yard } from "./animals.js?v=279"; import { Room, ROOMS } from "./rooms.js?v=279";
-import { Sight } from "./focus.js?v=279"; import { lagarLight } from "./lagar.js?v=279";
-import { BigTree, N, U } from "./bigtree.js?v=279";
-import { LAMPS, HEADS, horizon } from "./real.js?v=279"; /* the light of the street lamps and the haze */
-import * as Q from "./props.js?v=279";
-import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, broad, BROAD, keep, ground, foot, seen, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=279";
-import { prepare, SKYV, SKYF, SKY, WIND, LEAF, RINGS, inParts, leafDepth, lightsThrough } from "./real.js?v=279"; import { Grove, SUNAT, seedOf } from "./grove.js?v=279"; import { expo, U as HU, rockMat, oliveTint } from "./harvest/mats.js?h=80"; import { Crew } from "./harvest/crew.js?h=80"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=80"; import { stone as pebble, blade } from "./harvest/land.js?h=80"; import { rng } from "./harvest/util.js?h=80";
+import * as T from "./three.full.js?v=280";
+import * as D from "./models.js?v=280";
+import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=280";
+import * as M from "./people.js?v=280";
+import { donkey, trot, hold as holdRope } from "./donkey.js?v=280";
+import { Play } from "./kids.js?v=280"; import { Birds, Yard } from "./animals.js?v=280"; import { Room, ROOMS } from "./rooms.js?v=280";
+import { Sight } from "./focus.js?v=280"; import { lagarLight } from "./lagar.js?v=280";
+import { BigTree, N, U } from "./bigtree.js?v=280";
+import { LAMPS, HEADS, horizon } from "./real.js?v=280"; /* the light of the street lamps and the haze */
+import * as Q from "./props.js?v=280";
+import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, broad, BROAD, keep, ground, foot, seen, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=280";
+import { prepare, SKYV, SKYF, SKY, WIND, LEAF, RINGS, inParts, leafDepth, lightsThrough } from "./real.js?v=280"; import { Grove, SUNAT, seedOf } from "./grove.js?v=280"; import { expo, U as HU, rockMat, oliveTint } from "./harvest/mats.js?h=80"; import { Crew } from "./harvest/crew.js?h=80"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=80"; import { stone as pebble, blade } from "./harvest/land.js?h=80"; import { rng } from "./harvest/util.js?h=80";
 const groundAt = height, PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = matchMedia("(pointer: coarse)").matches ? 360 : 600; /* olives drawn on a full tree: far away, and within the render distance */
 /* There are no settings for the picture (Samuel, 2026-12-23): it has every pixel of the screen and should run at 60 a second. Sun shadows everywhere */
@@ -435,7 +435,7 @@ export class World {
     /* along the avenue, before and behind the middle blocks */
     for (let x = 237; x < 256; x += 6) { H(x, 3.6, 0, 1); H(x, 24.4, PI, 1); } for (let x = 347; x < 368; x += 6) { H(x, 3.6, 0, 1); H(x, 24.4, PI, 1); }
     /* the pharmacy behind the first houses of the avenue: a sign and a green cross */
-    { const s = D.sign("FARMÁCIA", 3.4, .6, "#f7f0e0", "#2c7a4b"); s.position.set(243, F + 3.05, 5.98); const c = new D.Pile(); c.box(.95, .3, .1, "#2c9a55", 245, F + 4.3, 6).box(.3, .95, .1, "#2c9a55", 245, F + 4.3, 6); this.scene.add(s, c.mesh ? c.mesh() : D.spread(c, .02)); }
+    { const s = D.sign("FARMÁCIA", 3.4, .6, "#f7f0e0", "#2c7a4b"); s.position.set(243, F + 3.05, 5.98); const c = new D.Pile(); c.box(.95, .3, .1, "#2c9a55", 245, F + 4.3, 6).box(.3, .95, .1, "#2c9a55", 245, F + 4.3, 6); this.scene.add(s, c.mesh ? c.mesh() : D.spread(c, .02, true, D.toon, 110)); }
     /* round the street */
     for (let z = -30; z < -4; z += 6) { H(254.6, z, PI / 2); H(345.4, z, -PI / 2); } for (let z = 32; z < 48; z += 6) { H(254.6, z, PI / 2); H(345.4, z, -PI / 2); }
     for (let x = 270; x < 332; x += 6) { H(x, -41.6, 0, 1); H(x, 57.6, PI, 1); }
@@ -450,7 +450,7 @@ export class World {
     for (const [x, z] of [[295, 21], [309, 21], [295, 31], [309, 31], [295, 41], [309, 41], [302, 42]]) tree(x, z, 1 + h2(x, z) * .25); for (const [x, z] of [[298, 26], [306, 26], [298, 36.5], [306, 36.5]]) { g.box(1.8, .12, .5, "#a5753f", x, F + .5, z).box(.2, .46, .46, "#4a4a4a", x - .65, F + .23, z).box(.2, .46, .46, "#4a4a4a", x + .65, F + .23, z); this.solid.push([x, z, 0, .95, .3, .7]); }
     for (const [x, z] of [[272, -20], [284, -23], [296, -18], [308, -24], [320, -19], [331, -23]]) tree(x, z, 1.25);
     for (let x = 232; x < 376; x += 12) { if (Math.abs(x - 262) < 6 || Math.abs(x - 338) < 6) continue; for (const z of [9.7, 18.3]) { if (z < 10 && x > 270 && x < 332) continue; (x / 12) % 2 < 1 ? tree(x, z, .8) : (Q.lamppost(g, lamp, x, F, z, 4.1), this.solid.push([x, z, 0, .2, .2, 4])); } }
-    this.scene.add(D.spread(g, .03), new T.Mesh(lamp.geo(), D.lamp));
+    this.scene.add(D.spread(g, .03, true, D.toon, 110), new T.Mesh(lamp.geo(), D.lamp));
     /* what the dealer has standing outside */
     for (const [k, x, z, r] of [["truck", 296, .5, .3], ["jeep", 272, 1.4, .5], ["van", 267.6, 1.4, .5]]) { (this.far2 || (this.far2 = [])).push(this.put(D.vehicle(k), x, z, r)); this.solid.push([x, z, r, 1, k === "truck" ? 3 : 2.1, 2]); }
   }
@@ -493,7 +493,7 @@ export class World {
       if (!nearBank && noise(x * .06, z * .06) < .58) continue;
       D.boulder(rk, x, height(x, z) - .06, z, (nearBank ? .75 : .65) + h2(i, 415) * 1.1); rn++;
     }
-    this.scene.add(D.spread(p, 0, true, D.toon, 40), D.spread(b, 0), D.spread(rk, .025, true, D.stone, 40));
+    this.scene.add(D.spread(p, 0, true, D.toon, 90), D.spread(b, 0, true, D.toon, 90), D.spread(rk, .025, true, D.stone, 90));
     /* light, tasteful Mediterranean scrub on terraces that are not yours yet (12 shrubs instead of 34) */
     this.scrub = []; for (let k = 0; k < TER.n; k++) { const q = new D.Pile(); for (let i = 0; i < 12; i++) { const x = lerp(TER.x0 + 2, LANE - 6, h2(i, k + 80)), z = TER.z - (k + .14 + h2(i, k + 90) * .64) * TER.step + bend(x); (this.scrubAt || (this.scrubAt = [])).push([TER.n - 1 - k, x, z, .55 + h2(i, 83) * .8]); D.shrub(q, x, height(x, z), z, .5 + h2(i, 83) * .75, ["#6f7a48", "#99905a", "#58663c", "#a08a56"][i % 4]); } const m = D.mesh(q, .025); this.scene.add(m); this.scrub.push(m); }
     /* what grows on row i belongs to the terrace with number level(i) */
@@ -817,7 +817,7 @@ export class World {
     } for (const [id, o] of this.rides) if (o.userData.seen !== this.frame) { this.scene.remove(o); this.rides.delete(id); }
     /* cars far away are not drawn at all: each has many small parts */ { const e = this.cam.position, hide = o => { const d = Math.hypot(o.position.x - e.x, o.position.z - e.z); o.visible = d < 170; }; this.cars.forEach(hide); this.far2.forEach(hide); this.graze.forEach((o, i) => { hide(o); if (Math.hypot(o.position.x - e.x, o.position.z - e.z) < 70) trot(o, { v: 0, go: 0, t: this.t + i * 7, dt, id: 90 + i, hay: true, bray: 0, steer: 0 }); }); for (const o of this.rides.values()) hide(o); /* donkeys further away have a tenth of the detail */ if (this.frame % 8 === 1) for (const o of this.scene.children) if (o.visible && o.userData.donkey) D.near(o, Math.hypot(o.position.x - e.x, o.position.z - e.z)); }
     for (const c of this.cars) { const u = c.userData; if (run) { /* on the broad bridge only what stands in its own lane stops a car */ const e = this.eye, own = broad(u.s), look = d => { const q = road(u.s + u.d * d), o = own * u.d * keep(u.s, .8); return { x: q.x - q.dz * o, z: q.z + q.dx * o }; }, f = look(5.6), f2 = look(2.8), nr = 1 - .42 * own; const stop = (e && (Math.hypot(e.x - f.x, e.z - f.z) < 4.4 * nr || Math.hypot(e.x - f2.x, e.z - f2.z) < 3.6 * nr)) || s.rides.some(r => { const o = this.rides.get(r.id); return o && (Math.hypot(o.position.x - f.x, o.position.z - f.z) < 4.2 * nr || Math.hypot(o.position.x - f2.x, o.position.z - f2.z) < 3.4 * nr); }); /* keep behind the car in front */ let gap = 99; for (const o of this.cars) if (o !== c) { const k = o.userData, g = (k.s - u.s) * u.d; if (k.d === u.d && (g > 0 || g === 0 && o.id > c.id)) gap = Math.min(gap, g); } /* whoever blocks the road is honked at; after a moment the car squeezes past on its own side, so that nobody is stuck for good. Somebody on foot has to step aside */ const mine = e && Math.hypot(e.x - c.position.x, e.z - c.position.z) < 9; u.wait = stop ? (u.wait || 0) + dt : Math.max(0, (u.wait || 0) - dt * 2); if (stop && u.wait > 1.4 && u.wait - dt <= 1.4 && this.heard) this.heard("horn", c.position.x, c.position.z); u.thin = u.wait > 2.2 && !(mine && !e.drive); u.wait = Math.min(u.wait, 6); const want = stop ? u.thin ? 2.2 : 0 : Math.min(u.v, Math.max(0, (gap - 4.6) * 1.1)) * (1 - .8 * Math.min(1, Math.abs(u.off || 0))); u.now = (u.now || 0) + (want - (u.now || 0)) * Math.min(1, dt * (want < (u.now || 0) ? 6 : 1.6)); u.s += u.d * u.now * dt; for (const w of u.wheels) w[0].rotation.x += u.now * dt / .28; } const back = u.s > END - 9 ? -1 : u.s < STOP.mill + 5 ? 1 : 0; if (back) { u.s = clamp(u.s, STOP.mill + 5, END - 9); if (u.d !== back && !this.cars.some(o => o !== c && o.userData.d === back && Math.abs(o.userData.s - u.s) < 5.5)) u.d = back; } const q = road(u.s), sd = u.d * keep(u.s, u.thin ? 1.4 : .8), na = Math.atan2(q.dx * u.d, q.dz * u.d), cda = Math.atan2(Math.sin(na - (u.ca === undefined ? na : u.ca)), Math.cos(na - (u.ca === undefined ? na : u.ca))); u.ca = na; if (u.steer) { u.st = (u.st || 0) + (clamp(cda * 4, -.35, .35) - (u.st || 0)) * Math.min(1, dt * 10); for (const piv of u.steer) piv.rotation.y = u.st; } /* at the end of the road it turns round, slowly, instead of flipping over */ u.sd = u.sd === undefined ? sd : u.sd + (sd - u.sd) * Math.min(1, dt * 2.2); u.ry = u.ry === undefined ? na : u.ry; u.off = Math.atan2(Math.sin(na - u.ry), Math.cos(na - u.ry)); u.ry += u.off * Math.min(1, dt * (Math.abs(u.off) > .5 ? 2.6 : 8)); c.position.set(q.x - q.dz * u.sd, q.h + .12, q.z + q.dx * u.sd); c.rotation.y = u.ry; }
-    for (const k of ["mill", "own"]) { const r = this.rooms[k], m = s.press[k === "mill" ? "miller" : "own"], on = m.on && run; r.press.userData.fit(m.up || 0); if (!r.busy) r.press.userData.set(dt * (run || 0), on ? .8 : 0, on ? .5 + .4 * Math.sin(this.t * .4) : 0, on ? (this.t * .05) % 1 : 0, on ? .7 : 0, clamp(m.kg / 40, 0, 1), clamp(m.oil / 30, 0, 1)); }
+    for (const k of ["mill", "own"]) { const r = this.rooms[k], m = s.press[k === "mill" ? "miller" : "own"], on = m.on && run; /* nobody sees the machine through the walls */ r.press.visible = r.press.getWorldPosition(this.seat3 ||= new T.Vector3()).distanceTo(this.cam.position) < 70; r.press.userData.fit(m.up || 0); if (!r.busy) r.press.userData.set(dt * (run || 0), on ? .8 : 0, on ? .5 + .4 * Math.sin(this.t * .4) : 0, on ? (this.t * .05) % 1 : 0, on ? .7 : 0, clamp(m.kg / 40, 0, 1), clamp(m.oil / 30, 0, 1)); }
     this.boats.forEach((b, i) => { b.position.y = .35 + Math.sin(this.t * 1.2 + i) * .05; b.rotation.z = Math.sin(this.t * .9 + i) * .025; b.rotation.x = Math.cos(this.t * .7 + i * 2) * .018; const w = b.userData.wake; if (w) { const p = (this.t * .38 + i * .33) % 1; w.scale.set(2.4 + p * 1.4, 1, 1.0 + p * .7); w.material.opacity = .48 * (1 - p); } });
   }
   /* ---- global sun & moon cel-shaded lighting ---- */

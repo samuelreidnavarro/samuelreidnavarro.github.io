@@ -1,9 +1,9 @@
 /* Olival: every model, built from simple shapes with a colour on each. What it is made of (plaster, tiles, wood, stone, leaves) comes from real.js. */
-import * as T from "./three.full.js?v=279";
-import { hull as shell, tyre, chrome } from "./cars.js?v=279";
+import * as T from "./three.full.js?v=280";
+import { hull as shell, tyre, chrome } from "./cars.js?v=280";
 import { PR, PH, zincMat, pailShape, heapShape, bedShape } from "./harvest/tools.js?h=80"; import { oliveMat } from "./harvest/mats.js?h=80";
-import { h2, height, bend, TER, wallTop } from "./map.js?v=279";
-import { ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=279";
+import { h2, height, bend, TER, wallTop } from "./map.js?v=280";
+import { ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=280";
 
 /* ---- a surface for everything. The graphics card finds out from the place on the object, its colour and its slope what it is made of, and lays the pictures of real.js over it.
    kind 0: things (plaster, tiles, wood, metal, leaves), 1: the ground, 2: rock, 3: clothes and skin, 4: roads (asphalt of the yards), 5: bark, 6: the valley road and the farm track, 7: slabs of schist, 8: painted metal ---- */
@@ -243,7 +243,7 @@ export function hull(g, w = .06) {
   const o = new T.BufferGeometry(); o.setAttribute("position", new T.BufferAttribute(p, 3)); return o;
 }
 /* what things are made of that are being built right now: vehicle() turns it to painted metal */
-let stuff = null;
+let stuff = null; const AT = new T.Vector3();
 export function mesh(pile, line = .05, shadow = true, mat = stuff || toon) { const g = pile.geo(), o = new T.Mesh(g, mat); o.castShadow = shadow; o.receiveShadow = true; return o; }
 
 /* the same, but cut into squares of the map, so that only the squares in front of you are drawn */
@@ -260,9 +260,9 @@ export function chop(o, cell = 36) {
 }
 /* roof tiles, slats and the like are too small for the coarser shadow maps. So the corners are put in order, big faces and leaves first, and those maps stop after them */
 export function coarse(o) {
-  const g = o.geometry, p = g.attributes.position.array, L = g.attributes.leaf && g.attributes.leaf.array, old = g.index && g.index.array, n = (old ? old.length : p.length / 3) / 3; if (n < 900 || g.userData.big) return void (g.userData.big && hook(o));
-  const cls = new Uint8Array(n), many = [0, 0, 0], at = (t, k) => old ? old[t * 3 + k] : t * 3 + k; for (let t = 0; t < n; t++) { const a = at(t, 0) * 3, b = at(t, 1) * 3, c = at(t, 2) * 3, ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2], vx = p[c] - p[a], vy = p[c + 1] - p[a + 1], vz = p[c + 2] - p[a + 2], S = .5 * Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx); many[cls[t] = S > .3 || L && L[a + 2] > 0 ? 0 : S > .03 ? 1 : 2]++; }
-  if (many[2] < n * .2) return; const I = new Uint32Array(n * 3), w = [0, many[0], many[0] + many[1]]; for (let t = 0; t < n; t++) { const k = w[cls[t]]++ * 3; I[k] = at(t, 0); I[k + 1] = at(t, 1); I[k + 2] = at(t, 2); } g.setIndex(new T.BufferAttribute(I, 1)); g.userData.big = [many[0] * 3, (many[0] + many[1]) * 3]; hook(o);
+  const g = o.geometry, p = g.attributes.position.array, L = g.attributes.leaf && g.attributes.leaf.array, old = g.index && g.index.array, n = (old ? old.length : p.length / 3) / 3; if (n < 900 || g.userData.few || g.userData.big) return void (g.userData.big && hook(o));
+  const cls = new Uint8Array(n), many = [0, 0, 0, 0, 0], at = (t, k) => old ? old[t * 3 + k] : t * 3 + k; for (let t = 0; t < n; t++) { const a = at(t, 0) * 3, b = at(t, 1) * 3, c = at(t, 2) * 3, ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2], vx = p[c] - p[a], vy = p[c + 1] - p[a + 1], vz = p[c + 2] - p[a + 2], S = .5 * Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx); many[cls[t] = S > .3 || L && L[a + 2] > 0 ? 0 : S > .03 ? 1 : S > .006 ? 2 : S > .0012 ? 3 : 4]++; }
+  if (many[2] + many[3] + many[4] < n * .2) return; const I = new Uint32Array(n * 3), w = [0]; for (let i = 0; i < 4; i++) w.push(w[i] + many[i]); const big = w.slice(1).map(v => v * 3); for (let t = 0; t < n; t++) { const k = w[cls[t]]++ * 3; I[k] = at(t, 0); I[k + 1] = at(t, 1); I[k + 2] = at(t, 2); } g.setIndex(new T.BufferAttribute(I, 1)); g.userData.big = big; hook(o);
 }
 /* the same body for further away: corners closer together than `cell` become one, and whatever collapses is left out. It shares all its data with the full one, only the list of triangles is new */
 const thinned = new WeakMap();
@@ -277,7 +277,13 @@ export function thin(g, cell = .06) {
 export function near(o, dist, d = 26) {
   const u = o.userData, far = dist > (u.thinned ? d - 3 : d); if (far === !!u.thinned) return; u.thinned = far; o.traverse(m => { if (!m.isMesh || m.isInstancedMesh) return; const g = m.userData.full || m.geometry; if ((g.index || g.attributes.position).count < 4500) return; m.userData.full = g; m.geometry = far ? thin(g) : g; });
 }
-function hook(o) { o.onBeforeShadow = (r, q, c, eye, g) => { if (eye.right > 40) g.drawRange.count = g.userData.big[eye.right > 200 ? 0 : 1]; }; o.onAfterShadow = (r, q, c, eye, g) => { g.drawRange.count = Infinity; }; }
+/* how long the sides of the left out faces are at most, from the last class to the first */ const SIDE = [.05, .11, .245];
+function hook(o) {
+  o.onBeforeShadow = (r, q, c, eye, g) => { if (eye.right > 40 && g.userData.big) g.drawRange.count = g.userData.big[eye.right > 200 ? 0 : 1]; }; o.onAfterShadow = (r, q, c, eye, g) => { g.drawRange.count = Infinity; };
+  /* and in the picture, whatever would be smaller than a dot from here is left out: from the road to the city that is most of the roof tiles and window frames */
+  o.onBeforeRender = (r, q, c, g) => { const big = g.userData.big; if (!big || !c.isPerspectiveCamera) return; if (!g.boundingSphere) g.computeBoundingSphere(); const b = g.boundingSphere, m = o.matrixWorld, k = m.getMaxScaleOnAxis(), d = AT.copy(b.center).applyMatrix4(m).distanceTo(c.position) - b.radius * k, dot = d / (r.domElement.height * .5 * c.projectionMatrix.elements[5]) * 1.2 / k; if (dot > SIDE[0]) g.drawRange.count = big[dot > SIDE[2] ? 1 : dot > SIDE[1] ? 2 : 3]; };
+  o.onAfterRender = (r, q, c, g) => { g.drawRange.count = Infinity; };
+}
 /* many copies of one thing, also square by square. at: [x, z] of copy i, set: puts copy i into place j of a mesh */
 export function scatter(geo, mat, at, set, cell = 55) { const g = new T.Group(), m = new Map(); g.userData.lots = 1; at.forEach((q, i) => { const k = Math.round(q[0] / cell) * 999 + Math.round(q[1] / cell); m.has(k) ? m.get(k).push(i) : m.set(k, [i]); }); for (const l of m.values()) { const o = new T.InstancedMesh(geo, mat, l.length); l.forEach((i, j) => set(o, i, j)); g.add(o); } return g; }
 
@@ -297,7 +303,12 @@ export const olive = () => { const g = new T.SphereGeometry(.062, 6, 4); g.scale
 /* a black picking bucket with its olives */
 /* olives as they are in the harvest, many in one shape (harvest/tools.js) */
 let skin = null; const oliveSkin = () => { if (!skin) { skin = oliveMat(); skin.vertexColors = true; } return skin; }, heaps = new Map();
-export const manyOlives = (key, make) => { if (!heaps.has(key)) heaps.set(key, make()); const m = new T.Mesh(heaps.get(key), oliveSkin()); m.receiveShadow = true; return m; };
+/* every olive has 36 faces, a full load of a van 45,000. From a few steps away six faces an olive are enough: they stand behind the full list, made of the same corners */
+const fewer = g => { const I = [...g.index.array], n = I.length, EV = 35, E = [14, 16, 18, 20]; for (let b = 0; b < g.attributes.position.count; b += EV) for (let i = 0; i < 3; i++) I.push(b, b + E[i], b + E[i + 1], b + E[i + 1], b + E[i], b + 28); g.setIndex(I); g.setDrawRange(0, n); g.userData.few = [n, I.length - n]; return g; };
+export const manyOlives = (key, make) => {
+  if (!heaps.has(key)) heaps.set(key, fewer(make())); const g = heaps.get(key), m = new T.Mesh(g, oliveSkin()), few = g.userData.few; m.receiveShadow = true;
+  m.onBeforeRender = (r, q, c) => { if (AT.setFromMatrixPosition(m.matrixWorld).distanceTo(c.position) > 9) g.setDrawRange(few[0], few[1]); }; m.onAfterRender = () => g.setDrawRange(0, few[0]); return m;
+};
 export const fill = (r, h) => { const g = new T.Group(); g.add(manyOlives("f" + r, () => heapShape(r * .96, 0, 1.45)), mesh(new Pile().cyl(r * .96, r * .96, .02, 14, "#1d1920", 0, -.012, 0), 0, false)); g.children.forEach(c => { c.position.y = h; }); return g; };
 export const bed = (w, d, h, most = 1200) => manyOlives([w, d, h, most].join(), () => bedShape(w, d, h, Math.max(1.3, Math.sqrt(w * d / most) / .0225)));
 export function bucket(r = .24) { /* the same zinc bucket you pick into (harvest/tools.js). In the hand and on the yoke its handle stands up */

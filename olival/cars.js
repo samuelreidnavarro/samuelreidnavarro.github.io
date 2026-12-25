@@ -1,6 +1,6 @@
 /* Olival: the bodies of cars. A body is drawn like a boat: from the back to the front the outline of the car is given (how high the bonnet and the roof are,
    how wide it is, where the wheels sit), and a skin is laid over it, round where a real car is round. Windows, pillars and the gaps of the doors are painted on the skin. */
-import * as T from "./three.full.js?v=279";
+import * as T from "./three.full.js?v=280";
 const lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), sm = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 /* a line through points [z, value], z rising */
 const line = l => z => { if (z <= l[0][0]) return l[0][1]; for (let i = 1; i < l.length; i++) if (z <= l[i][0]) { const [a, p] = l[i - 1], [b, q] = l[i]; return lerp(p, q, (z - a) / (b - a || 1)); } return l[l.length - 1][1]; };
@@ -40,14 +40,14 @@ export function hull(o, mat) {
 }
 
 /* a wheel: a tyre with round shoulders, a pressed steel rim with holes, a hub cap. The axle lies along x */
-const RIMS = new Map(), RUBBER = new T.MeshStandardMaterial({ vertexColors: true, roughness: .92 }), STEEL = new T.MeshStandardMaterial({ vertexColors: true, roughness: .42, metalness: .55 });
+const RIMS = new Map(), TYRE = new T.MeshStandardMaterial({ vertexColors: true, roughness: .8, flatShading: true });
 export function tyre(r, w, hub) {
   const key = [r, w, hub].join(); let G = RIMS.get(key); if (!G) {
-    const turn = (l, n = 22) => { const g = new T.LatheGeometry(l.map(q => new T.Vector2(...q)), n); g.rotateZ(-Math.PI / 2); return g; }, h = w / 2, R = r * .64, paint = (g, c, f) => { const n = g.attributes.position.count, a = new Float32Array(n * 3), k = new T.Color(c), p = g.attributes.position; for (let i = 0; i < n; i++) { const q = f ? f(p.getX(i), Math.hypot(p.getY(i), p.getZ(i)), Math.atan2(p.getY(i), p.getZ(i))) : 1; a[i * 3] = k.r * q; a[i * 3 + 1] = k.g * q; a[i * 3 + 2] = k.b * q; } g.setAttribute("color", new T.BufferAttribute(a, 3)); return g; };
+    const turn = (l, n = 16) => { const g = new T.LatheGeometry(l.map(q => new T.Vector2(...q)), n); g.rotateZ(-Math.PI / 2); return g; }, h = w / 2, R = r * .64, paint = (g, c, f) => { const n = g.attributes.position.count, a = new Float32Array(n * 3), k = new T.Color(c), p = g.attributes.position; for (let i = 0; i < n; i++) { const q = f ? f(p.getX(i), Math.hypot(p.getY(i), p.getZ(i)), Math.atan2(p.getY(i), p.getZ(i))) : 1; a[i * 3] = k.r * q; a[i * 3 + 1] = k.g * q; a[i * 3 + 2] = k.b * q; } g.setAttribute("color", new T.BufferAttribute(a, 3)); return g; };
     const ty = paint(turn([[R, -h * .82], [r * .80, -h], [r * .93, -h * .92], [r * .985, -h * .66], [r, -h * .3], [r, h * .3], [r * .985, h * .66], [r * .93, h * .92], [r * .80, h], [R, h * .82]]), "#1d1d1f", (x, d) => d > r * .97 ? .75 : 1);
     /* both faces the same, so that a wheel can sit on either side */
-    const rim = [1, -1].map(s => { const l = [[R, h * .84], [R * .95, h * .80], [R * .90, h * .42], [R * .62, h * .38], [R * .50, h * .60], [R * .34, h * .66], [R * .30, h * .80], [R * .16, h * .92], [.0005, h * .95]]; const g = turn(s > 0 ? l.map(([a, b]) => [a, b]) : l.map(([a, b]) => [a, -b]).reverse(), 30); return paint(g, hub, (x, d, a) => (d > R * .60 && d < R * .92 && Math.cos(a * 10) > .2 ? .10 : 1) * (d > R * .93 ? .8 : 1)); });
-    G = { ty, rim }; RIMS.set(key, G);
+    const rim = [1, -1].map(s => { const l = [[R, h * .84], [R * .95, h * .80], [R * .90, h * .42], [R * .62, h * .38], [R * .50, h * .60], [R * .34, h * .66], [R * .30, h * .80], [R * .16, h * .92], [.0005, h * .95]]; const g = turn(s > 0 ? l.map(([a, b]) => [a, b]) : l.map(([a, b]) => [a, -b]).reverse(), 20); return paint(g, hub, (x, d, a) => (d > R * .60 && d < R * .92 && Math.cos(a * 10) > .2 ? .10 : 1) * (d > R * .93 ? .8 : 1)); });
+    /* one shape, so that a wheel is drawn in one go: a street full of cars has eighty of them */ G = new T.BufferGeometry(); const all = [ty, ...rim], I = []; let b = 0; for (const n of ["position", "normal", "color"]) { const l = all.map(q => q.attributes[n].array), out = new Float32Array(l.reduce((a, q) => a + q.length, 0)); let at = 0; for (const q of l) { out.set(q, at); at += q.length; } G.setAttribute(n, new T.BufferAttribute(out, 3)); } for (const q of all) { for (const i of q.index.array) I.push(b + i); b += q.attributes.position.count; } G.setIndex(I); RIMS.set(key, G);
   }
-  const g = new T.Group(); for (const q of [G.ty, ...G.rim]) { const o = new T.Mesh(q, q === G.ty ? RUBBER : STEEL); o.castShadow = q === G.ty; o.receiveShadow = true; g.add(o); } return g;
+  const o = new T.Mesh(G, TYRE); o.castShadow = o.receiveShadow = true; return o;
 }
