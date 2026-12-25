@@ -1,8 +1,8 @@
 /* Olival: all olive trees of the valley. They grow by the same rules as the tree you pick (harvest/tree.js), a few kinds of them.
    Close by every leaf is a leaf, further away twigs are little pictures, far away a tree is some forty of them. */
-import * as T from "./three.full.js?v=247";
+import * as T from "./three.full.js?v=248";
 import { made, wood, sprig } from "./harvest/tree.js?h=70"; import { barkMat, leafMat, swaying } from "./harvest/mats.js?h=70";
-import { LEAF, WIND, lightsThrough, leafDepth } from "./real.js?v=247"; import { Pile, toon, textured, plain } from "./models.js?v=247";
+import { LEAF, WIND, lightsThrough, leafDepth } from "./real.js?v=248"; import { Pile, toon, textured, plain } from "./models.js?v=248";
 
 export const ALL = 16, NEAR = 26;
 export const seedOf = v => v * 13 + 7;
@@ -36,18 +36,19 @@ function photograph(r, k, bark, leaf, S) {
 }
 const this_ = y => new T.Vector3(0, y, 0);
 /* where the sun or the moon stands (world.js) */ export const SUNAT = { value: new T.Vector3(0, 1, 0) };
-export const CARD = { value: new T.Vector4(.74, .77, .90, .35) };
+export const CARD = { value: new T.Vector4(.86, .98, .98, .35) };
+export const OPEN = { value: new T.Vector2(.10, .75) };
 function likeness(pic) {
   const m = new T.MeshStandardMaterial({ roughness: .9 }); Object.assign(m, { alphaToCoverage: true, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.ZeroFactor, blendSrcAlpha: T.OneFactor, blendDstAlpha: T.OneFactor }); 
-  m.onBeforeCompile = s => { Object.assign(s.uniforms, { uPic: { value: pic.map }, uAt: { value: new T.Vector2(pic.y, pic.R) }, uCard: CARD, uSunAt: SUNAT });
+  m.onBeforeCompile = s => { Object.assign(s.uniforms, { uPic: { value: pic.map }, uAt: { value: new T.Vector2(pic.y, pic.R) }, uCard: CARD, uOpen: OPEN, uSunAt: SUNAT });
     s.vertexShader = "uniform vec3 uSunAt; uniform vec2 uAt; varying vec2 vU; varying vec4 vWay; varying vec3 vX, vY, vZ;\n" + s.vertexShader.replace("#include <begin_vertex>", `mat3 iw = mat3(instanceMatrix); float is = length(iw[0]); vec3 ce = (instanceMatrix * vec4(0., uAt.x, 0., 1.)).xyz, di = cameraPosition - ce, dn = normalize(di), rx = normalize(vec3(di.z, 0., -di.x) + vec3(1e-5, 0., 0.)), uy = cross(dn, rx), dl = normalize(transpose(iw) * dn);
  vec3 transformed = transpose(iw) * (ce + (rx * position.x + uy * position.y) * uAt.y * is - instanceMatrix[3].xyz) / (is * is); vU = position.xy * .5 + .5;
  float az = atan(dl.x, dl.z) / 6.2831853 * ${ROUND.toFixed(1)}, el = degrees(asin(clamp(dl.y, -1., 1.))), ro = clamp(el < 32. ? (el - 5.) / 27. : 1. + (el - 32.) / 28., 0., 2.999); vWay = vec4(floor(az), fract(az), floor(ro), fract(ro));
  mat3 vm = mat3(viewMatrix); vX = vm * rx; vY = vm * uy; vZ = vm * dn;`)
       /* whether another thing's shadow lies on it is asked once, a little in front of the crown: its own shadow is not meant */ .replace("#include <shadowmap_vertex>", "#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0\n worldPosition = vec4(ce + uSunAt * uAt.y * is * 1.15, 1.);\n#endif\n#include <shadowmap_vertex>");
-    s.fragmentShader = `uniform sampler2D uPic; uniform vec4 uCard; varying vec2 vU; varying vec4 vWay; varying vec3 vX, vY, vZ;\nvec4 side(float i, float j){ return texture2D(uPic, (vec2(mod(i, ${ROUND.toFixed(1)}), j) + clamp(vU, .004, .996)) / vec2(${ROUND.toFixed(1)}, 4.), -.6); }\n` + s.fragmentShader.replace("#include <color_fragment>", `#include <color_fragment>
+    s.fragmentShader = `uniform sampler2D uPic; uniform vec4 uCard; uniform vec2 uOpen; varying vec2 vU; varying vec4 vWay; varying vec3 vX, vY, vZ;\nvec4 side(float i, float j){ return texture2D(uPic, (vec2(mod(i, ${ROUND.toFixed(1)}), j) + clamp(vU, .004, .996)) / vec2(${ROUND.toFixed(1)}, 4.), -.6); }\n` + s.fragmentShader.replace("#include <color_fragment>", `#include <color_fragment>
  vec4 vw = floor(vWay * vec4(1., 0., 1., 0.) + .5); float fa = smoothstep(.25, .75, vWay.y), fb = smoothstep(.2, .8, vWay.w); vec4 pc = mix(mix(side(vw.x, vw.z), side(vw.x + 1., vw.z), fa), mix(side(vw.x, vw.z + 1.), side(vw.x + 1., vw.z + 1.), fa), fb);
- float rim = clamp((pc.a - .36) / max(fwidth(pc.a), 1e-3) + .5, 0., 1.); if (rim <= 0.) discard; vec3 al = pc.rgb / ${BRIGHT.toFixed(1)}; /* leaves shade each other */ al *= pow(clamp(dot(al, vec3(.3, .59, .11)) / .16, .12, 2.2), .35) * uCard.rgb;
+ /* as much of the sky shows between the leaves as in the real tree */ float rim = clamp((pc.a - uOpen.x) / uOpen.y, 0., 1.); if (rim <= 0.) discard; vec3 al = pc.rgb / ${BRIGHT.toFixed(1)}; /* leaves shade each other */ al *= pow(clamp(dot(al, vec3(.3, .59, .11)) / .16, .12, 2.2), .35) * uCard.rgb;
 #if NUM_DIR_LIGHTS > 0
  /* with the sun behind it the crown glows yellow and green */ al *= mix(vec3(1.), vec3(.84, .92, .55), smoothstep(-.5, .9, -dot(vZ, directionalLights[ 0 ].direction)));
 #endif

@@ -1,6 +1,6 @@
 /* Olival: showing the game your controller. Needed when a browser numbers the buttons in its own way:
    the game asks for one button after the other and keeps the answer (pad.learn in pad.js). */
-import { pad } from "./pad.js?v=247";
+import { pad } from "./pad.js?v=248";
 let box = null;
 export function padset(done) {
   if (box || !pad.on) return; const s = pad.steps(); box = document.createElement("div"); box.id = "cloudbox"; box.className = "padset";

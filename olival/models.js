@@ -1,9 +1,9 @@
 /* Olival: every model, built from simple shapes with a colour on each. What it is made of (plaster, tiles, wood, stone, leaves) comes from real.js. */
-import * as T from "./three.full.js?v=247";
-import { hull as shell, tyre, chrome } from "./cars.js?v=247";
+import * as T from "./three.full.js?v=248";
+import { hull as shell, tyre, chrome } from "./cars.js?v=248";
 import { PR, PH, zincMat, pailShape, heapShape, bedShape } from "./harvest/tools.js?h=70"; import { oliveMat } from "./harvest/mats.js?h=70";
-import { h2, height, bend, TER, wallTop } from "./map.js?v=247";
-import { ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=247";
+import { h2, height, bend, TER, wallTop } from "./map.js?v=248";
+import { ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=248";
 
 /* ---- a surface for everything. The graphics card finds out from the place on the object, its colour and its slope what it is made of, and lays the pictures of real.js over it.
    kind 0: things (plaster, tiles, wood, metal, leaves), 1: the ground, 2: rock, 3: clothes and skin, 4: roads (asphalt of the yards), 5: bark, 6: the valley road and the farm track, 7: slabs of schist, 8: painted metal ---- */
@@ -50,7 +50,7 @@ vec3 surface(vec3 c){
   vec3 earth=mix(mix(vec3(.300,.185,.092),vec3(.345,.215,.110),r),vec3(.41,.275,.15),smoothstep(.70-e_,.70+e_,n1*.5+n2*.5)*.6), straw=mix(vec3(.400,.295,.108),vec3(.450,.335,.130),r2), grass=mix(vec3(.200,.215,.055),vec3(.245,.255,.068),r2);
   float G=smoothstep(.52-e_,.52+e_,n1*.55+n2*.45+.05+.42*(green-.5)+.06*(r-.5)); vec3 land=mix(earth,mix(straw,grass,G),smoothstep(.46-e_,.46+e_,S)); land=mix(land,c*1.12,.22); rW=vec3(r-.5,0.,r2-.5)*.20*fine;
   /* rock comes out where it is steep */
-  float ro=smoothstep(.76,.72,clamp(n.y,gn.y-.10,gn.y+.12)+.12*(n3-.5)+.34*(n2-.5)); /* on the terraces the only steep strip is the soil behind the top of a wall */ if(sP.x>-140.&&sP.x<-8.&&sP.z>-80.&&sP.z<42.) ro=0.; if(ro>.01){ bool ax=gn.x>gn.z; vec2 s0=ax?sP.zy:sP.xy; s0.y+=.30*s0.x; tri(s0*vec2(.11,.26)); float f0=s1(tI); /* large faces that still show from across the river */ tri(s0*vec2(.55,1.15)); float f=mix(f0,s1(tI)*.7+f0*.3,fine), g=mix(.5,s1(tI+5.),fine); vec3 rc=mix(vec3(.340,.262,.170),vec3(.54,.425,.27),f); rc=mix(rc,vec3(.33,.175,.085),step(.86,g)); land=mix(land,rc,ro); rW=mix(rW,vec3(ax?0.:f-.5,(g-.5)*1.2,ax?f-.5:0.)*.9*fine,ro); }
+  float ro=smoothstep(.76,.72,clamp(n.y,gn.y-.10,gn.y+.12)+.12*(n3-.5)+.34*(n2-.5)); /* on the terraces the only steep strip is the soil behind the top of a wall */ if(sP.x>-140.&&sP.x<-8.&&sP.z>-80.&&sP.z<42.) ro=0.; if(ro>.01){ bool ax=gn.x>gn.z; vec2 s0=ax?sP.zy:sP.xy; s0.y+=.30*s0.x; tri(s0*vec2(.11,.26)); float f0=s1(tI); /* large faces that still show from across the river */ tri(s0*vec2(.55,1.15)); float f=mix(f0,s1(tI)*.7+f0*.3,fine), g=mix(.5,s1(tI+5.),fine); vec3 rc=mix(vec3(.355,.275,.180),vec3(.475,.375,.245),f); rc=mix(rc,vec3(.36,.225,.125),.7*step(.90,g)); land=mix(land,rc,ro); rW=mix(rW,vec3(ax?0.:f-.5,(g-.5)*1.2,ax?f-.5:0.)*.9*fine,ro); }
   if(cob>.01){ vec2 p=q*3.6; float row=floor(p.y); p.x+=mod(row,2.)*.5; vec2 id=floor(p), f=abs(fract(p)-.5); float g=far(3.6,w); vec3 cc=mix(vec3(.40,.365,.30),vec3(.55,.50,.41),s1(id)); cc=mix(vec3(.42,.38,.31),mix(cc,vec3(.25,.21,.155),step(.44,max(f.x,f.y))),g); land=mix(land,cc,cob); rW*=1.-cob; }
   land*=mix(1.,.62,wet); c=land;
   /* old groves: narrow tracks along the contours, bare earth with a darker bank above it */
@@ -317,8 +317,8 @@ export const pole = () => mesh(new Pile().cyl(.035, .045, 3.2, 5, "#c49a5e", 0, 
 /* a hoe, and wild broom: a sheaf of thin green rods full of yellow flowers */
 export const hoe = () => mesh(new Pile().cyl(.024, .028, 1.25, 6, "#b98a50", 0, .6, 0).box(.2, .035, .3, "#6f757b", 0, 1.2, .14).box(.07, .1, .07, "#4c5157", 0, 1.2, 0), .014);
 /* lite: for further away, a third of the twigs and those thicker */
-export function giesta(lite) { /* broom: a bright lump, a few rods that stand out of it, yellow specks */ const p = new Pile(), c = new T.Color(); p.crown(LEAF.shrub, "#7c8838", 0, .52, 0, .60, .58, .56, lite ? 30 : 100, 0, -.75, 5).crown(LEAF.shrub, "#87933e", .42, .34, .24, .40, .40, .38, lite ? 10 : 30, 0, -.75, 8).crown(LEAF.shrub, "#727f34", -.40, .32, -.18, .42, .38, .40, lite ? 10 : 30, 0, -.75, 11);
-  if (!lite) for (let i = 0; i < 26; i++) { const a = i * 2.4, t = .15 + .85 * h2(i, 302), L = .95 + .35 * h2(i, 304), x = Math.cos(a) * Math.sin(t), z = Math.sin(a) * Math.sin(t), y = Math.cos(t), w = .022, u = -Math.sin(a) * w, v = Math.cos(a) * w, A = [x * .4 - u, .3 + y * .4, z * .4 - v], B = [x * .4 + u, .3 + y * .4, z * .4 + v], D = [x * L, .22 + y * L, z * L]; c.set(["#727f34", "#87933e", "#768a26"][i % 3]); p.tri([A, B, D], c).tri([A, D, B], c); }
+export function giesta(lite) { /* broom: a bright lump, a few rods that stand out of it, yellow specks */ const p = new Pile(), c = new T.Color(); p.crown(LEAF.shrub, "#707b40", 0, .52, 0, .60, .58, .56, lite ? 30 : 100, 0, -.75, 5).crown(LEAF.shrub, "#7b8646", .42, .34, .24, .40, .40, .38, lite ? 10 : 30, 0, -.75, 8).crown(LEAF.shrub, "#67723a", -.40, .32, -.18, .42, .38, .40, lite ? 10 : 30, 0, -.75, 11);
+  if (!lite) for (let i = 0; i < 26; i++) { const a = i * 2.4, t = .15 + .85 * h2(i, 302), L = .95 + .35 * h2(i, 304), x = Math.cos(a) * Math.sin(t), z = Math.sin(a) * Math.sin(t), y = Math.cos(t), w = .022, u = -Math.sin(a) * w, v = Math.cos(a) * w, A = [x * .4 - u, .3 + y * .4, z * .4 - v], B = [x * .4 + u, .3 + y * .4, z * .4 + v], D = [x * L, .22 + y * L, z * L]; c.set(["#67723a", "#7b8646", "#768a26"][i % 3]); p.tri([A, B, D], c).tri([A, D, B], c); }
   for (let i = 0; i < (lite ? 6 : 34); i++) { const a = i * 2.4 + 1, t = 1.35 * Math.sqrt(h2(i, 311)), L = .54 + .06 * h2(i, 312); p.add(new T.TetrahedronGeometry(lite ? .07 : .034), "#f0c331", Math.cos(a) * Math.sin(t) * L, .52 + Math.cos(t) * L, Math.sin(a) * Math.sin(t) * L, a, t); } return p.geo(); }
 /* a wild shrub of the hillside: rock rose, heather, young holm oak */
 /* cistus and rosemary: many slender shoots that rise from the foot and lean outwards, lighter towards their ends */
