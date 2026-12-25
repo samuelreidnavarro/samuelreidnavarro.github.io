@@ -1,9 +1,9 @@
 /* Olival: buildings you can walk into. Every wall is a separate piece, so that the ones between you and the camera can
    step aside, like in a doll's house. Each room has somebody behind the counter. */
-import * as T from "./three.full.js?v=257";
-import * as D from "./models.js?v=257";
-import { presser, LEGS } from "./lagar.js?v=257";
-import { h2, height, PLACE } from "./map.js?v=257";
+import * as T from "./three.full.js?v=258";
+import * as D from "./models.js?v=258";
+import { presser, LEGS } from "./lagar.js?v=258";
+import { h2, height, PLACE } from "./map.js?v=258";
 
 const PI = Math.PI, WOOD = "#a5753f", DARK = "#7a5634", STEEL = "#cfd3d2";
 
@@ -123,7 +123,7 @@ export class Room {
     r.at(0, 0, 0); if (id === "coop") for (let i = 0; i < 3; i++) r.cyl(.95, .95, 4.6, 12, STEEL, w / 2 + 1.25, 1.9, -2.4 + i * 2.1).add(new T.ConeGeometry(1, .7, 12), "#aab2b2", w / 2 + 1.25, 4.55, -2.4 + i * 2.1);
     top.add(D.mesh(r, .05)); g.add(top);
     if (o.sign) { const s = D.sign(o.sign[0], o.sign[1], o.sign[2], o.sign[3], "#fffaf0"); s.position.set(dx, o.roof === "flat" ? h + .28 : h - .42, zf + (o.roof === "flat" ? .29 : .13)); if (o.roof === "flat") s.scale.setScalar(.62); this.walls[3].m.add(s); }
-    const q = new D.Pile(); q.gx = q.gy = q.gz = 0; const hard = INSIDE[id](q, g); g.add(D.mesh(q, .022)); this.press = g.userData.press;
+    const q = new D.Pile(); q.gx = q.gy = q.gz = 0; const hard = INSIDE[id](q, g); g.add(D.mesh(q, .022)); this.press = g.userData.press; if (this.press) this.press.traverse(o => { if (o.isMesh) o.userData.close = 1; }); /* from outside nobody sees its shadow */
     if (STOCK[id]) this.stocking(hard);
     const S = (lx, lz, hw, hd, only) => solid.push([x + lx * c, z + lz * c, 0, hw, hd, h, id, only]); S(0, -d / 2, w / 2, .12); S(-w / 2, 0, .12, d / 2); S(w / 2, 0, .12, d / 2); S(-w / 2 + L / 2, zf, L / 2 - .05, .12); S(w / 2 - R / 2, zf, R / 2 - .05, .12); S(0, 0, w / 2, d / 2, "camera"); for (const b of hard) S(...b); if (id === "coop") S(w / 2 + 1.25, 0, .9, 3.3);
     this.doorAt = [x + dx * c, z + (zf + 1.6) * c]; if (o.host) this.host = { id: "h" + id, room: id, name: o.host[0], x: x + o.host[1] * c, z: z + o.host[2] * c, a: o.ry, y: this.y + .05 };
