@@ -1,7 +1,7 @@
 /* Puts a person together from the sculpted shapes in shapes.js: which parts, whose measures, which colours, and which bone moves what.
    All measures here are centimetres in the pose of the sculptor: arms held out by TA, legs by TL, so that armpits and crotch are one clean surface. BIND in people.js is that pose. */
-import * as T from "./three.full.js?v=308";
-import { LIST, DATA } from "./shapes.js?v=308";
+import * as T from "./three.full.js?v=309";
+import { LIST, DATA } from "./shapes.js?v=309";
 const { sin, cos, abs, max, min, hypot, atan2, exp, floor } = Math, PI2 = Math.PI * 2, clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, lerp = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); }, bell = (d, s) => exp(-d * d / (s * s));
 export const TA = 40 * Math.PI / 180, TL = 8 * Math.PI / 180, SH = [19.8, 145.5, -.8], HI = [9.4, 93.5, 0], ELBOW = 29, WRIST = 56.2, KNEE = 42.8, ANKLE = 84.2, JOINTS = [8.3, 12.4], HAND = [1.09, .92, .98], NARROW = [1, 3.8, 4];
 export const EYE = [3.75, 172.7, 6.0], JAW = [0, 168.6, -.6];
@@ -122,10 +122,11 @@ export function* steps(L, seed, C) {
   const ball = (r, w, h, t0, t1, cx, cy, cz, tilt, mat, c, bone, uv, sx = 1, sy = 1, sz = 1, ox = 0, oy = 0) => { const start = n0; for (let i = 0; i <= h; i++) for (let j = 0; j <= w; j++) { const a = j / w * PI2, t = lerp(t0, t1, i / h), X = sin(t) * cos(a) + ox, Y = cos(t), Z = sin(t) * sin(a), y1 = Y * cos(tilt) - Z * sin(tilt) + oy, z1 = (Y * sin(tilt) + Z * cos(tilt)) * Math.sqrt(1 - ox * ox - oy * oy); P.push((cx + X * r * sx) / 100, (cy + y1 * r * sy) / 100, (cz + z1 * r * sz) / 100); N.push(X, y1, z1); K.push(c.r, c.g, c.b); BK.push(0); SI.push(bone, 0, 0, 0); SW.push(1, 0, 0, 0); const q = uv ? uv(X, y1, z1, t) : [X * .5, y1 * .5]; UV.push(q[0], q[1]); n0++; } for (let i = 0; i < h; i++) for (let j = 0; j < w; j++) { const a = start + i * (w + 1) + j, b = a + w + 1; IX[mat].push(a, a + 1, b, b, a + 1, b + 1); } };
   const er = 2.42 + fem * .1 + kid * .22, white = k3("#ffffff"), dark = k3("#1c120d");
   for (const s of [-1, 1]) { const x = EYE[0] * s * wide; 
-    ball(er, 12, 4, 0, 1.02, x, EYE[1] + .12, EYE[2], Math.PI / 2, 2, white, 2, (X, Y) => [.25 + X * .2, .5 + Y * .5], 1, .86);
-    ball(er + .1, 14, 3, 0, .66, x, EYE[1], EYE[2], Math.PI / 2, 2, C.iris, s < 0 ? 17 : 20, (X, Y, Z, t) => { const q = t / .64 * .437, l = hypot(X, Y) || 1; return [.75 + X / l * q * .5, .5 + Y / l * q]; });
+    /* the white is a little flatter than a ball, so that its rim lies on the skin all round and is a clear line */ ball(er, 16, 4, 0, 1.02, x, EYE[1] + .12, EYE[2] + .36, Math.PI / 2, 2, white, 2, (X, Y) => [.25 + X * .2, .5 + Y * .5], 1, .86, .85);
+    ball(er + .15, 14, 3, 0, .66, x, EYE[1], EYE[2], Math.PI / 2, 2, C.iris, s < 0 ? 17 : 20, (X, Y, Z, t) => { const q = t / .64 * .437, l = hypot(X, Y) || 1; return [.75 + X / l * q * .5, .5 + Y / l * q]; });
     ball(er + .16, 6, 1, 0, .14, x, EYE[1], EYE[2], Math.PI / 2, 2, white, s < 0 ? 17 : 20, () => [.25, .4], 1, 1, 1, .27, .3);
-    ball(er + .2, 10, 3, 0, .8, x, EYE[1], EYE[2], -.02, 1, mulc(skin, .86), 13); }
+    /* the lid with its dark edge: open it lies back inside the head, shut its edge comes down to the lower side of the eye (LID in people.js) */
+    ball(er + .37, 14, 4, 0, 1.26, x, EYE[1], EYE[2], -.02, 1, mulc(skin, .84), 13); ball(er + .39, 14, 1, 1.25, 1.35, x, EYE[1], EYE[2], -.02, 2, dark, 13, () => [.25, .4]); }
 
   if (L.only) { for (const l of [P, N, UV, K, BK, SI, SW, ...IX]) l.length = 0; n0 = 0; }
   for (const a of jobs) if (!L.only || L.only.includes(a[0])) yield* put(...a); yield;

@@ -1,7 +1,7 @@
 /* Olival: the people. Their shapes are sculpted (shapes.js) and put together in figure.js; here are who looks like what, the skeleton and every movement. */
-import * as T from "./three.full.js?v=308";
-import * as F from "./figure.js?v=308";
-import { brush } from "./brush.js?v=308";
+import * as T from "./three.full.js?v=309";
+import * as F from "./figure.js?v=309";
+import { brush } from "./brush.js?v=309";
 const V = (x, y, z) => new T.Vector3(x, y, z), lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, sin = Math.sin, cos = Math.cos, abs = Math.abs;
 
 /* bones: 0 hips 1 chest 2 head, then upper arm, forearm (left 3 4, right 5 6), then thigh, shin, foot (left 7 8 9, right 10 11 12), 13 eyelids, 14 15 toes, 16 jaw, 17 20 irises, 18 19 fingers, 21 22 hands, 23 24 finger ends */
@@ -128,7 +128,7 @@ export function pose(o, p, k = 1) {
     /* brows go up on the words that matter, and now and then by themselves */ const lift = u.nap ? -.001 : fear * .007 + (say ? .0025 + .005 * smooth(sin(now * 2.7 + u.ph) * 1.4) : .003 * smooth(sin(now * .37 + u.ph * 5) * 3 - 1.6)) - low * .001 - keen * .003, tilt = low * .3 + fear * .22 - keen * .13;
     for (const s of [-1, 1]) { const i = s < 0 ? 25 : 26, c = s < 0 ? 27 : 28; on(i, s * BROW[0], BROW[1] + lift * (s < 0 && !say && !fear ? .5 : 1), BROW[2]); b[i].quaternion.multiply(QH.setFromEuler(E.set(0, 0, -s * tilt)));
       on(c, s * (LIP[0] + .0022 * up - .0015 * fear), LIP[1] - .0012 + .0036 * up - .0085 * low - .085 * .42 * sin(u.jaw), LIP[2] - .001 * up); b[c].quaternion.multiply(QH.setFromEuler(E.set(0, 0, s * (.12 * up - .75 * low)))); }
-    on(13, 0, EYE[1], EYE[2]); b[13].quaternion.multiply(QH.setFromEuler(E.set(Math.max(shut, low * .2 - fear * .1) * 1.06, 0, 0))); }
+    on(13, 0, EYE[1], EYE[2]); const lid = Math.max(shut, low * .33 - fear * .1, 0); b[13].quaternion.multiply(QH.setFromEuler(E.set(-.91 + lid * 1.86, 0, 0))); /* an open lid draws back into the head */ b[13].scale.multiplyScalar(lerp(.88, 1, smooth(lid / .12))); }
   const g = Math.floor(now * .8 + u.ph), rest = say || g % 3 === 0 ? 0 : 1, ex = rest * sin(g * 7.3) * .2, ey = rest * sin(g * 4.1) * .09; u.ex = (u.ex || 0) + (ex - (u.ex || 0)) * .4; u.ey = (u.ey || 0) + (ey - (u.ey || 0)) * .4; for (const i of [17, 20]) { on(i, i < 18 ? -EYE[0] : EYE[0], EYE[1], EYE[2]); b[i].quaternion.multiply(QH.setFromEuler(E.set(-u.ey, u.ex, 0))); }
   QH.copy(b[0].quaternion); u.grip += ((p.axis ? 1 : 0) - u.grip) * Math.min(1, k * 1.5); if (p.axis) u.axis.copy(p.axis).normalize(); u.fist += ((p.fist === undefined ? .3 : p.fist) - u.fist) * Math.min(1, k * 1.5);
   for (const s of [0, 1]) {
