@@ -1,5 +1,5 @@
 // your own hands in first person, cut from plain facets (Samuel's picture of 25 Dec), closed round a stick or the hem of the net, or half open like a bowl. The forearm turns at the wrist, the shirt is rolled up to the elbow
-import * as T from "./three.js?v=3"; import { mix } from "./util.js?h=85";
+import * as T from "./three.js?v=3"; import { mix } from "./util.js?h=86";
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 /* facets: slices one behind the other, joined by flat faces. slices: [middle, wide, thick (both directions), half the width, half the thickness], shape: a slice seen from the front, from -1 to 1 */
 function loft(P, C, slices, shape, tint) {
