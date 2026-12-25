@@ -3,11 +3,11 @@
    happens in every picture (`run`, with k from 0 to 1). Nothing cruel is shown: dark at the blow, then the hat in the air.
    All places come from the road in front of the house, so it works in every valley. P(a, h, b): a metres along the road away from
    the coming truck, h above the road, b away from the house; 0, 0, 0 is where he stands. */
-import * as T from "./three.full.js?v=332";
-import { by } from "./input.js?v=332";
-import { pad } from "./pad.js?v=332";
-import * as M from "./people.js?v=332";
-import { along, road, foot as ground } from "./map.js?v=332";
+import * as T from "./three.full.js?v=333";
+import { by } from "./input.js?v=333";
+import { pad } from "./pad.js?v=333";
+import * as M from "./people.js?v=333";
+import { along, road, foot as ground } from "./map.js?v=333";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, ease = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); }, angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const LANE = 1.1 /* metres from the middle of the road */, NOSE = 3.3 /* from the middle of the truck to its front */;
