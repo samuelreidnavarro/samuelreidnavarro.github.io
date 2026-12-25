@@ -187,7 +187,7 @@ select[data-j] { display: block; margin-left: auto; margin-bottom: 4px; } select
 /* a mission that is out of sight: only the arrow, the sign already tells how far */
 .aim.out.known b { display: none; }
 @media (max-width: 899px) { #tasks { left: 10px; top: calc(max(10px, env(safe-area-inset-top)) + 108px); max-width: calc(100vw - 150px); } #news, .driving #news { bottom: auto; top: calc(max(10px, env(safe-area-inset-top)) + 184px); } .tasked #news { top: calc(max(10px, env(safe-area-inset-top)) + 236px); } }
-@media (pointer: coarse) and (max-height: 520px) { #tasks { left: calc(14px + var(--sl)); top: 68px; max-width: min(300px, 40vw); } #news, .driving #news { top: 112px; } .tasked #news { left: calc(22px + var(--sl) + min(300px, 40vw)); top: 124px; } }
+@media (pointer: coarse) and (max-height: 520px) { #tasks { left: calc(14px + var(--sl)); top: 68px; max-width: min(300px, 40vw); } #news, .driving #news { top: 112px; } .tasked #news { left: calc(22px + var(--sl) + min(300px, 40vw)); top: 14px; width: auto; max-width: calc(100vw - 206px - var(--sl) - var(--sr, 0px) - min(300px, 40vw)); } }
 /* ---- driving with thumbs: two arrows on the left, backward and forward on the right ---- */
 #wheel { display: none; }
 @media (pointer: coarse) {
@@ -211,7 +211,7 @@ select[data-j] { display: block; margin-left: auto; margin-bottom: 4px; } select
 .foldrow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; } .foldrow button { display: flex; align-items: center; gap: 7px; height: 44px; padding: 0 8px; background: var(--paper2); border: 1.5px solid var(--line); border-radius: 9px; font-size: 14.5px; font-weight: 700; line-height: 1.05; text-align: left; } .olival .foldrow #snd, .olival .foldrow #mus { width: auto; padding: 0 8px; } .foldrow svg { width: 22px; height: 22px; flex: none; }
 .treepop { display: flex; align-items: center; gap: 7px; min-width: 0; padding: 4px 9px 5px; border-radius: 9px; } .treepop em { margin: 0; }
 @media (max-width: 899px) { .olival .topbar { left: 62px; } .olival #map { top: max(10px, env(safe-area-inset-top)); } #side { top: calc(max(10px, env(safe-area-inset-top)) + 52px); } #tasks { top: calc(max(10px, env(safe-area-inset-top)) + 104px); } #news, .driving #news { top: calc(max(10px, env(safe-area-inset-top)) + 152px); } .tasked #news { top: calc(max(10px, env(safe-area-inset-top)) + 228px); } }
-@media (pointer: coarse) and (max-height: 520px) { .olival .topbar { left: calc(62px + var(--sl)); } #bar { height: 44px; } .olival #map { top: 10px; } #side { top: 10px; } #side button { height: 44px; } #tasks { top: 62px; } #news, .driving #news { top: 104px; } .tasked #news { top: 124px; } }
+@media (pointer: coarse) and (max-height: 520px) { .olival .topbar { left: calc(62px + var(--sl)); } #bar { height: 44px; } .olival #map { top: 10px; } #side { top: 10px; } #side button { height: 44px; } #tasks { top: 62px; } #news, .driving #news { top: 104px; } .tasked #news { top: 14px; } }
 @media (pointer: coarse) and (max-height: 520px) and (max-width: 740px) { #side #pb { position: relative; right: auto; top: auto; } }
 
 /* ---- the overview of the farm (report.js), in the notebook and on the smartphone ---- */

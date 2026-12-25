@@ -1,9 +1,9 @@
 /* Olival: every model, built from simple shapes with a colour on each. What it is made of (plaster, tiles, wood, stone, leaves) comes from real.js. */
-import * as T from "./three.full.js?v=300";
-import { hull as shell, tyre, chrome } from "./cars.js?v=300";
+import * as T from "./three.full.js?v=301";
+import { hull as shell, tyre, chrome } from "./cars.js?v=301";
 import { PR, PH, zincMat, pailShape, heapShape, bedShape } from "./harvest/tools.js?h=89"; import { oliveMat } from "./harvest/mats.js?h=89";
-import { h2, height, bend, TER, wallTop } from "./map.js?v=300";
-import { ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=300";
+import { h2, height, bend, TER, wallTop } from "./map.js?v=301";
+import { ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=301";
 
 /* ---- a surface for everything. The graphics card finds out from the place on the object, its colour and its slope what it is made of, and lays the pictures of real.js over it.
    kind 0: things (plaster, tiles, wood, metal, leaves), 1: the ground, 2: rock, 3: clothes and skin, 4: roads (asphalt of the yards), 5: bark, 6: the valley road and the farm track, 7: slabs of schist, 8: painted metal ---- */
@@ -55,7 +55,7 @@ vec3 surface(vec3 c){
   float ro=smoothstep(.76,.72,clamp(n.y,gn.y-.10,gn.y+.12)+.12*(n3-.5)+.34*(n2-.5)); /* on the terraces the only steep strip is the soil behind the top of a wall */ if(sP.x>-140.&&sP.x<-8.&&sP.z>-80.&&sP.z<42.) ro=0.; if(ro>.01){ bool ax=gn.x>gn.z; vec2 s0=ax?sP.zy:sP.xy; s0.y+=.30*s0.x; tri(s0*vec2(.11,.26)); float f0=s1(tI); /* large faces that still show from across the river */ tri(s0*vec2(.55,1.15)); float f=mix(f0,s1(tI)*.7+f0*.3,fine), g=mix(.5,s1(tI+5.),fine); vec3 rc=mix(vec3(.355,.275,.180),vec3(.475,.375,.245),f); rc=mix(rc,vec3(.36,.225,.125),.7*step(.90,g)); land=mix(land,rc,ro); rW=mix(rW,vec3(ax?0.:f-.5,(g-.5)*1.2,ax?f-.5:0.)*.9*fine,ro); }
   /* where the paving ends, whole stones are there or not: it does not melt into the grass */
   vec2 qx=dFdx(q), qy=dFdy(q); float jd=qx.x*qy.y-qx.y*qy.x; vec2 cg=vec2(dFdx(cob)*qy.y-dFdy(cob)*qx.y,dFdy(cob)*qx.x-dFdx(cob)*qy.x)/(abs(jd)<1e-12?1e-12:jd);
-  if(cob>.01){ vec2 p=q*3.6; float row=floor(p.y); p.x+=mod(row,2.)*.5; vec2 id=floor(p), f0=fract(p)-.5, f=abs(f0); float g=far(3.6,w); cob=mix(smoothstep(.44,.56,cob),step(.25+.4*s1(id+9.),clamp(cob-dot(cg,f0)/3.6,cob-.4,cob+.4)),g); vec3 cc=mix(vec3(.40,.365,.30),vec3(.55,.50,.41),s1(id)); cc=mix(vec3(.42,.38,.31),mix(cc,vec3(.25,.21,.155),step(.44,max(f.x,f.y))),g); land=mix(land,cc,cob); rW*=1.-cob; }
+  if(cob>.01){ vec2 p=q*3.6; float row=floor(p.y); p.x+=mod(row,2.)*.5; vec2 id=floor(p), f0=fract(p)-.5, f=abs(f0); /* how much of this dot is joint, in both directions */ vec2 pw=max((abs(qx)+abs(qy))*3.6,1e-4), jo=clamp((min(f+pw*.5,.56)-max(f-pw*.5,.44))/pw,0.,1.); float g=far(3.6,w); cob=mix(smoothstep(.44,.56,cob),step(.25+.4*s1(id+9.),clamp(cob-dot(cg,f0)/3.6,cob-.4,cob+.4)),g); vec3 cc=mix(vec3(.40,.365,.30),vec3(.55,.50,.41),s1(id)); cc=mix(vec3(.42,.38,.31),mix(cc,vec3(.25,.21,.155),1.-(1.-jo.x)*(1.-jo.y)),g); land=mix(land,cc,cob); rW*=1.-cob; }
   land*=mix(1.,.62,wet); c=land;
   /* old groves: narrow tracks along the contours, bare earth with a darker bank above it */
   if(sG>.02){ float cy=(sP.y+(s2(q*.23)-.5)*.5)/CONTOUR, t2=fract(cy), wy=max(fwidth(cy),1e-4), fade=(1.-smoothstep(.12,.45,wy))*sG*smoothstep(.998,.985,a.y)*step(.18,s2(vec2(floor(cy)*7.3,q.x*.05+q.y*.03)));
@@ -73,12 +73,12 @@ vec3 surface(vec3 c){
   /* dirt: two worn wheel tracks, a grassy crown between them */
   float cx=x+(s2(vec2(l*.16,2.))-.5)*.22, er=fwidth(x)*.7+.002, rut=1.-smoothstep(.27-er,.27+er,abs(abs(cx)-.7)+(r-.5)*.13); vec3 dirt=mix(vec3(.355,.230,.118),vec3(.415,.280,.150),r); dirt=mix(dirt,vec3(.50,.36,.21),rut);
   float gr=smoothstep(.50-e_,.50+e_,s2(vec2(l*.42,4.))*.35+s2(ct*.9+8.)*.65-abs(cx)*.45+.12)*uGrass; dirt=mix(dirt,uVerge*mix(.72,.95,r),gr*(1.-rut)); rW=vec3(r-.5,0.,s1(tI+4.)-.5)*.16;
-  float edge=1.86+sR.w+wob; vec3 o=dirt;
+  float edge=1.86+sR.w+wob; vec3 o=dirt; vec2 dot2=max(vec2(fwidth(x)*3.55,fwidth(l+.075*x*x)*3.9),1e-4);
   if(sR.z>.01){
     /* granite setts, laid in gentle bows from kerb to kerb; where the paving ends they thin out one by one */
     vec2 g=vec2(x*3.55,(l+.075*x*x)*3.9); float row=floor(g.y); g.x+=mod(row,2.)*.5; vec2 id=floor(g),f=fract(g)-.5; bool kerb=e>1.7+sR.w;
     if(kerb){ g=vec2((e-1.85-sR.w)/.3,l*1.15+side*.37); id=vec2(side+40.,floor(g.y)); f=vec2(g.x,fract(g.y)-.5); }
-    float r1=s1(id+.5),r2=s1(id+17.3), near_=far(4.,w), have=step(r2*.98,sR.z); vec2 b=abs(f)-(kerb?vec2(.46,.46):vec2(.44,.43)); float top=1.-step(0.,max(b.x,b.y));
+    float r1=s1(id+.5),r2=s1(id+17.3), near_=far(4.,w), have=step(r2*.98,sR.z); /* how much of this dot is joint */ vec2 li=kerb?vec2(.46,.46):vec2(.44,.43), pw=kerb?dot2*vec2(.94,.295):dot2, af=abs(f), jo=clamp((min(af+pw*.5,kerb?vec2(9.,.54):1.-li)-max(af-pw*.5,li))/pw,0.,1.); float top=(1.-jo.x)*(1.-jo.y);
     vec3 st=r1<.33?vec3(.40,.375,.33):r1<.7?vec3(.48,.445,.385):r1<.9?vec3(.56,.51,.42):vec3(.45,.375,.29); if(kerb) st=mix(st,vec3(.64,.59,.50),.65); st=mix(vec3(.47,.43,.36),st,near_);
     vec3 pave=mix(vec3(.27,.215,.15),st,mix(.86,top,near_)); if(e<2.01+sR.w&&have>.5){ o=pave; rW*=0.; }
     edge=mix(edge,sR.w+(sR.z>1.4?2.:2.12+wob*.4),have);
