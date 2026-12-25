@@ -1,20 +1,20 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.full.js?v=280";
-import * as M from "./people.js?v=280";
-import * as D from "./models.js?v=280";
-import { hold as holdReins } from "./donkey.js?v=280";
-import { keepers } from "./npc.js?v=280";
-import { tapper } from "./tap.js?v=280";
-import { by, both, kb, legend } from "./input.js?v=280";
-import { pad as GP } from "./pad.js?v=280";
-import { hints } from "./hints.js?v=280";
-import { menus } from "./menu.js?v=280";
-import { carried } from "./carry.js?v=280";
+import * as T from "./three.full.js?v=281";
+import * as M from "./people.js?v=281";
+import * as D from "./models.js?v=281";
+import { hold as holdReins } from "./donkey.js?v=281";
+import { keepers } from "./npc.js?v=281";
+import { tapper } from "./tap.js?v=281";
+import { by, both, kb, legend } from "./input.js?v=281";
+import { pad as GP } from "./pad.js?v=281";
+import { hints } from "./hints.js?v=281";
+import { menus } from "./menu.js?v=281";
+import { carried } from "./carry.js?v=281";
 import { pair } from "./harvest/fingers.js?h=80";
-import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=280";
-import { WEB } from "./folk.js?v=280";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, foot as ground, wallAt, wallFoot, along, broad, BROAD, road as roadAt } from "./map.js?v=280";
+import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=281";
+import { WEB } from "./folk.js?v=281";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, foot as ground, wallAt, wallFoot, along, broad, BROAD, road as roadAt } from "./map.js?v=281";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
