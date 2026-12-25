@@ -1,6 +1,6 @@
 /* Olival: children with a ball. The ball is real: whoever gets to it kicks it to somebody else, and João can kick it too. */
-import * as T from "./three.full.js?v=270";
-import * as M from "./people.js?v=270";
+import * as T from "./three.full.js?v=271";
+import * as M from "./people.js?v=271";
 const { sin, cos, hypot, atan2, min, max, abs, PI } = Math, wrap = a => atan2(sin(a), cos(a)), clamp = (x, a, b) => max(a, min(b, x)), R = .115;
 let BALL = null; const leather = () => { if (!BALL) { const g = new T.IcosahedronGeometry(R, 3), P = g.attributes.position, K = new Float32Array(P.count * 3), c = new T.Color(), f = (1 + Math.sqrt(5)) / 2, V = new T.Vector3(), spots = [[0, 1, f], [0, -1, f], [0, 1, -f], [0, -1, -f], [1, f, 0], [-1, f, 0], [1, -f, 0], [-1, -f, 0], [f, 0, 1], [-f, 0, 1], [f, 0, -1], [-f, 0, -1]].map(p => new T.Vector3(...p).normalize()); for (let i = 0; i < P.count; i += 3) { V.set(0, 0, 0); for (let k = 0; k < 3; k++) V.x += P.getX(i + k), V.y += P.getY(i + k), V.z += P.getZ(i + k); V.normalize(); const d = max(...spots.map(s => s.dot(V))); c.set(d > .93 ? "#33302c" : "#e6dcc6"); for (let k = 0; k < 3; k++) c.toArray(K, (i + k) * 3); } g.setAttribute("color", new T.BufferAttribute(K, 3)); /* round, not faceted */ const N = g.attributes.normal; for (let i = 0; i < P.count; i++) { V.fromBufferAttribute(P, i).normalize(); N.setXYZ(i, V.x, V.y, V.z); } BALL = [g, new T.MeshStandardMaterial({ vertexColors: true, roughness: .55 })]; } const m = new T.Mesh(...BALL); m.castShadow = m.receiveShadow = true; return m; };
 /* one kick, k from 0 to 1: the right foot swings back and through, the arms keep the balance */

@@ -359,3 +359,5 @@ html[data-by="pad"] body .padlive kbd.on { background-color: #ffd34d !important;
 /* driving: get off and the horn stay under your thumb, loading waits until you stand still */
 .driving #wdo [data-w="more"] { order: 10; } .rolling #wdo [data-w="more"] { opacity: 0; pointer-events: none; }
 .rolling #wdo [data-w="use"] { background: var(--paper); border-color: var(--ink); color: var(--ink) !important; }
+/* a small window with keyboard and mouse: the keys stand at the bottom left, clear of the buttons */
+@media (max-width: 899px) { [data-by="keys"] #whelp { left: 14px; right: auto; bottom: 14px; justify-content: flex-start; max-width: calc(100vw - 250px); } [data-by="keys"] .olival #side button { width: auto; } [data-by="keys"] .olival #side button svg { display: block; flex: none; } }

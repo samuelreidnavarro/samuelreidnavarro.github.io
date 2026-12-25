@@ -1,20 +1,20 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.full.js?v=270";
-import * as M from "./people.js?v=270";
-import * as D from "./models.js?v=270";
-import { hold as holdReins } from "./donkey.js?v=270";
-import { keepers } from "./npc.js?v=270";
-import { tapper } from "./tap.js?v=270";
-import { by, both, kb, legend } from "./input.js?v=270";
-import { pad as GP } from "./pad.js?v=270";
-import { hints } from "./hints.js?v=270";
-import { menus } from "./menu.js?v=270";
-import { carried } from "./carry.js?v=270";
-import { pair } from "./harvest/fingers.js?h=76";
-import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=270";
-import { WEB } from "./folk.js?v=270";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, foot as ground, wallAt, wallFoot, along, broad, BROAD, road as roadAt } from "./map.js?v=270";
+import * as T from "./three.full.js?v=271";
+import * as M from "./people.js?v=271";
+import * as D from "./models.js?v=271";
+import { hold as holdReins } from "./donkey.js?v=271";
+import { keepers } from "./npc.js?v=271";
+import { tapper } from "./tap.js?v=271";
+import { by, both, kb, legend } from "./input.js?v=271";
+import { pad as GP } from "./pad.js?v=271";
+import { hints } from "./hints.js?v=271";
+import { menus } from "./menu.js?v=271";
+import { carried } from "./carry.js?v=271";
+import { pair } from "./harvest/fingers.js?h=77";
+import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=271";
+import { WEB } from "./folk.js?v=271";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, foot as ground, wallAt, wallFoot, along, broad, BROAD, road as roadAt } from "./map.js?v=271";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -227,8 +227,8 @@ export function walker(c) {
         const A = roadAt(s0 + w * (4 + f.v * .42)), own = (f.x - q.x) * -q.dz + (f.z - q.z) * q.dx, o = own + clamp(w * 1.25 - own, -1.1, 1.1); /* over to your own side, a little at a time */ const e = angle(Math.atan2(A.x - A.dz * o - f.x, A.z + A.dx * o - f.z) - f.a); pull = clamp(e * 4.4, -2.6, 2.6) * clamp(1 - Math.abs(s) / .45, 0, 1); if (Math.abs(e) > .22) most = Math.min(most, Math.max(5, 11 / (.4 + Math.abs(e) * 2.6)));
         if (r.kind !== "donkey") for (const t of [.25, .6, .95, 1.3]) { const a = roadAt(s0 + w * f.v * t), b = roadAt(s0 + w * (f.v * t + 7)), k = Math.acos(clamp(a.dx * b.dx + a.dz * b.dz, -1, 1)) / 7; if (k > .008) most = Math.min(most, Math.max(6.5, Math.sqrt(11 / k)) + t * 3); }
         /* and it keeps behind whoever drives in front of you, until you pull out to overtake */
-        const behind = (x, z, v) => { const dx = x - f.x, dz = z - f.z, l = dx * fx + dz * fz; if (l > 1 && l < 8 + f.v * 2 && Math.abs(dx * fz - dz * fx) < 1.5) most = Math.min(most, Math.max(0, v) + Math.sqrt(Math.max(0, l - 5.4) * acc * 1.6)); };
-        if (Math.abs(s) < .3) { for (const o of W.cars || []) if (!o.userData.thin) behind(o.position.x, o.position.z, (o.userData.now || 0) * o.userData.d * w); for (const v of S.s.rides) { const o = v.id !== r.id && W.rides.get(v.id); if (o) behind(o.position.x, o.position.z, (v.speed || 0) * Math.cos(o.rotation.y - f.a)); } }
+        const wide = Math.abs(s) < .3 ? 1.5 : 1.25, behind = (x, z, v) => { const dx = x - f.x, dz = z - f.z, l = dx * fx + dz * fz; if (l > 1 && l < 8 + f.v * 2 && Math.abs(dx * fz - dz * fx) < wide) most = Math.min(most, Math.max(0, v) + Math.sqrt(Math.max(0, l - 5.4) * acc * 1.6)); };
+        /* small corrections do not switch this off (keys and the buttons on a phone know no small ones), turning out does */ { for (const o of W.cars || []) if (!o.userData.thin) behind(o.position.x, o.position.z, (o.userData.now || 0) * o.userData.d * w); for (const v of S.s.rides) { const o = v.id !== r.id && W.rides.get(v.id); if (o) behind(o.position.x, o.position.z, (v.speed || 0) * Math.cos(o.rotation.y - f.a)); } }
       }
     }
     const prevV = f.v;
