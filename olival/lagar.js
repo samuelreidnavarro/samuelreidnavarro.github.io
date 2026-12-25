@@ -1,10 +1,6 @@
-/* Olival: the machine that makes the oil, and working it yourself. Everything you need to know is on the machine: two dials
-   with a green part, a crank, a valve, the mats, the oil. Nothing of it is drawn over the picture (Samuel, 2026-12-23).
-   presser() is what stands in the mill and in your own press; pressing() is the work, seen with your own eyes. */
-import * as T from "./three.full.js?v=230";
-import * as D from "./models.js?v=230";
-import { by, both, kb } from "./input.js?v=230";
-import { pad } from "./pad.js?v=230";
+/* Olival: the machine that makes the oil. It stands in the mill and in your own press and runs whenever there are olives to press. */
+import * as T from "./three.full.js?v=231";
+import * as D from "./models.js?v=231";
 
 const PI = Math.PI, TAU = PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, k) => a + (b - a) * k, rnd = (a, b) => a + Math.random() * (b - a);
 
@@ -104,47 +100,3 @@ export function presser() {
 }
 /* what stands on the floor and stops your feet, from the middle of the machine */
 export const LEGS = [[WHEEL[0], WHEEL[2] - .08, .3, .2], [VALVE[0], VALVE[2], .16, .16], [X, 1.4, .3, .3]];
-
-/* ---- working it yourself. First the crank: every push gives the stones a shove. Then the valve: open it to raise the pressure, let go and it falls ---- */
-const GRIND = 10, SQUEEZE = 16;
-export function pressing(c, k, body) {
-  const { S, W, play, btn } = c, room = W.rooms[k === "own" ? "own" : "mill"], P = room.press.userData, [mx, mz] = [room.press.position.x, room.press.position.z], my = room.press.position.y;
-  const g = { body, k: "press", phase: "grind", t: 0, v: .25, f: 0, good: [0, 0], burst: 0, hold: false, kg: 0 }, v3 = new T.Vector3(), ring = document.createElement("div"); ring.id = "lring"; W.cv.after(ring); let fov = 0, shake = 0, clock = 0;
-  const place = (lx, lz, tx, tz) => { const [x, z] = room.world(lx, lz), [ax, az] = room.world(tx, tz); body.position.set(x, room.y + .05, z); body.rotation.set(0, Math.atan2(ax - x, az - z), 0); body.userData.left = [x, z]; };
-  /* your eyes: where they are, what they look at, and how much has to fit from left to right */
-  const lens = C => { const wide = W.w / W.h, want = clamp(2 * Math.atan(Math.tan(fov / 2) / wide) * 180 / PI, 50, 92), d = want - C.fov; if (Math.abs(d) > .02) { C.fov += d * .09; C.updateProjectionMatrix(); } shake *= .9; const s = shake * .02 + (g.phase === "press" && g.f > .86 ? .0022 : 0); C.position.x += Math.sin(clock * .9) * .006 + Math.sin(clock * 67) * s; C.position.y += Math.sin(clock * 1.7) * .005 + Math.sin(clock * 59) * s; };
-  const see = (x, y, z, ax, ay, az, w) => { const a = room.world(mx + x, mz + z), b = room.world(mx + ax, mz + az); fov = w; W.shot = { ...(W.shot || {}), from: [a[0], room.y + my + y, a[1]], at: [b[0], room.y + my + ay, b[1]], room: room.id, lens }; };
-  const tall = () => W.w < W.h, atMill = () => { place(mx + 1.35, mz + 2.6, mx, mz); see(1.22, 1.78, tall() ? 3 : 2.85, tall() ? 1 : .78, tall() ? 1.1 : 1.16, 0, .92); }, atPress = () => { place(mx + 3.2, mz + 2.5, mx + X, mz); see(3.2, 1.78, tall() ? 3.3 : 3.1, tall() ? 3.17 : 3.12, tall() ? 1.0 : .9, 0, .92); }, atSlate = () => see(2.3, 1.74, tall() ? 1.75 : 1.5, 2.12, 1.69, 0, .6);
-  function begin() {
-    Object.assign(g, { phase: "grind", t: 0, v: .25, f: 0, good: [0, 0], burst: 0, hold: false, ui: "", kg: Math.min(60, S.s.press[k].kg), out: null }); /* you stopped halfway: the paste and the mats are as you left them */ const was = S.s.press[k].mine; if (was) Object.assign(g, { phase: was.p, t: was.t, good: [...was.g] });
-    room.busy = true; document.body.classList.add("lagar"); /* whoever stands at the machine steps aside, the miller stays behind his counter */ W.alone = o => { if (!room.holds(o.position.x, o.position.z, .6)) return false; const [a, b] = room.local(o.position.x, o.position.z); return a - mx < 4.3 || b - mz > .8; }; P.write([]); if (g.phase === "press") atPress(); else atMill();
-  }
-  /* where the green part is: on the crank it stands still, at the valve it creeps up, because dry mats need more */
-  const band = () => g.phase === "grind" ? [.62, .13] : [.4 + .36 * clamp(g.t / 13, 0, 1) + .09 * Math.sin(g.t * 1.25) + .04 * Math.sin(g.t * 2.9), .105 - .03 * clamp(g.t / 16, 0, 1)];
-  g.down = () => { if (g.phase === "done") return; g.hold = true; if (g.phase === "grind") { g.v = Math.min(1, g.v + .15); play("knock"); pad.rumble(26, .25, .18); } }; g.up = () => { g.hold = false; };
-  g.step = (dt, t) => {
-    clock += dt; body.visible = false;
-    if (g.phase === "done") { P.set(dt, 0, .2, 1, 0, 0, 0, { k: "press", f: 0, band: [.6, .08], mush: 1 }); g.draw(); return; }
-    g.t += dt; const b = band(), [m, w] = b, x = g.phase === "grind" ? g.v : g.f, inside = Math.abs(x - m) < w;
-    if (g.phase === "grind") {
-      g.v *= Math.exp(-dt * .62); g.good[0] += inside ? dt / GRIND : 0; P.set(dt, g.v * 1.6, 0, 0, 0, 0, 0, { k: "grind", f: 0, band: b, mush: clamp(g.t / GRIND, 0, 1) }); if (g.v > m + w && Math.random() < dt * 14) P.splash(3); g.snd = (g.snd || 0) - dt * g.v; if (g.snd < 0) { g.snd = .4; play("grind"); }
-      if (g.t > GRIND) { g.phase = "press"; g.t = 0; g.hold = false; atPress(); play("press"); pad.rumble(60, .4, .3); }
-    } else {
-      if (g.burst > 0) { g.burst -= dt; g.f = Math.max(0, g.f - dt * 1.6); } else { g.f = clamp(g.f + (g.hold ? .44 : -.36) * dt, 0, 1); if (g.f > .985) { g.burst = 1.3; g.oops = (g.oops || 0) + 1; shake = 1; P.burst(); play("whack"); pad.rumble(180, .8, .9); } }
-      g.good[1] += inside ? dt / SQUEEZE : 0; P.set(dt, 0, g.f, clamp(g.t / SQUEEZE, 0, 1) * .98, g.burst > 0 ? 0 : inside ? 1 : g.f * .3, 0, 0, { k: "press", f: g.f, hold: g.hold, band: b, mush: 1 }); if (g.hold && (g.snd = (g.snd || 0) - dt) < 0) { g.snd = .36; play("creak"); pad.rumble(45, .18, .12 + g.f * .22); }
-      if (g.t > SQUEEZE) finish();
-    } g.draw();
-  };
-  function finish() {
-    const s = clamp(.34 * Math.min(1, g.good[0] / .75) + .66 * Math.min(1, g.good[1] / .72) - (g.oops || 0) * .06, 0, 1); g.score = s; const o = g.out = S.pressBy(k, 60, s); g.oops = 0; g.phase = "done"; g.hold = false; delete S.s.press[k].mine; W.beat = 0; play("award"); if (!o) return;
-    const d = Math.round((o.all / o.plain - 1) * 100); P.write([[`${Math.round(o.kg)} kg of olives`, 40], [`${o.l.toFixed(1)} litres`, 84, "#f3d54a"], [`${S.acid(o.q).toFixed(1)}% acidity`, 46], [S.grade(o.q), 42], [d >= 0 ? `${d}% more than usual` : `${-d}% less than usual`, 38, d >= 0 ? "#a9dc8c" : "#f0a08c"], ...(k === "own" ? [] : [[`The miller keeps ${Math.round(S.cut(k) * 50)}%`, 34]])]); atSlate();
-  }
-  /* on the screen only the way out, and which key or gesture does it */
-  g.draw = () => {
-    const o = g.phase === "grind" ? P.crank : P.valve, p = g.phase !== "done" && (o.getWorldPosition(v3), W.screen(v3.x, v3.y, v3.z)); ring.hidden = !p; if (p) { ring.style.transform = `translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px)`; ring.classList.toggle("on", g.hold); }
-    const el = c.el, m = S.s.press[k], q = g.phase + (tall() ? 1 : 0) + (by.pad ? pad.style : ""); if (g.ui === q) return; const turned = g.ui && g.ui !== q && g.ui.replace(/1$|xbox$|ps$|nintendo$/, "") === g.phase; g.ui = q; /* the phone was turned: look at it anew */ if (turned) (g.phase === "grind" ? atMill : g.phase === "press" ? atPress : atSlate)();
-    const pk = by.pad ? kb(pad.label("a")) : kb("E"), pk2 = by.pad ? kb(pad.label("rt")) : "the mouse button";
-    el.innerHTML = g.phase === "done" ? `<div class="row2">${m.kg >= 4 ? btn("pressmore", `${kb(by.pad ? pad.label("a") : "E")}Press ${Math.round(Math.min(60, m.kg))} kg more`) : ""}${btn("stopjoin", "Done", m.kg >= 4 ? "quiet" : "")}</div>` : `<p>${g.phase === "grind" ? both("Tap again and again to turn the crank", `Press ${pk} or ${by.pad ? pk2 : "click"} again and again to turn the crank`) : both("Hold your finger down to open the valve, let go to ease it", `Hold ${pk} or ${pk2} to open the valve, let go to ease it`)}<br>Keep the needle in the green</p>${btn("stopjoin", "Stop", "quiet")}`;
-  };
-  g.more = begin; g.end = () => { if (g.phase !== "done") S.s.press[k].mine = { p: g.phase, t: g.t, g: [...g.good] }; room.busy = false; W.shot = null; W.alone = null; body.visible = true; ring.remove(); document.body.classList.remove("lagar"); }; begin(); return g;
-}

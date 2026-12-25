@@ -1,15 +1,15 @@
 /* Olival: the story. João Ribeiro is a boy, and his father Francisco teaches him the whole line of the farm in about five
    minutes: pick, carry, drive, press, sell, hire, plant. Then a truck of a Spanish oil company kills the father, and the
    real game begins ten years later. The childhood is a small farm of its own in the same simulation; STEPS is the list. */
-import * as T from "./three.full.js?v=230";
-import { by } from "./input.js?v=230";
-import { pad } from "./pad.js?v=230";
-import * as D from "./models.js?v=230";
-import * as M from "./people.js?v=230";
-import { lastMorning } from "./film.js?v=230";
-import { slotNow, holdOf } from "./land.js?v=230";
-import { Sim, DAY } from "./sim.js?v=230";
-import { PLACE, STOP, SLOTS, LANE, TER, slot, road, along, ground } from "./map.js?v=230";
+import * as T from "./three.full.js?v=231";
+import { by } from "./input.js?v=231";
+import { pad } from "./pad.js?v=231";
+import * as D from "./models.js?v=231";
+import * as M from "./people.js?v=231";
+import { lastMorning } from "./film.js?v=231";
+import { slotNow, holdOf } from "./land.js?v=231";
+import { Sim, DAY } from "./sim.js?v=231";
+import { PLACE, STOP, SLOTS, LANE, TER, slot, road, along, ground } from "./map.js?v=231";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* no room */ } };
@@ -61,6 +61,8 @@ export function tale(c) {
   /* what somebody says, as a line at the bottom of the picture */
   function tell(...l) { for (const q of l) lines.push(q); }
   const once = (k, ...l) => { if (!told[k]) { told[k] = 1; tell(...l); } };
+  /* the grandmother has had her place on the square for ever */
+  const avo = { id: "avo", room: "tale", name: "Avó Maria", sub: "Your grandmother", x: PLACE.market[0] - 6.5, z: PLACE.market[1] - 1.5, a: 0, open: 1, say: null, hello: () => avo.say ? avo.say[0] : "Go on, child.", options: t => avo.say ? avo.say[1](t) : [["Yes, Avó.", () => walk.bye()]] };
   const hush = () => { lines.length = 0; said = 0; $("tale").hidden = true; document.body.classList.remove("telling"); pai.says = 0; G.says = ""; };
   function speak(dt) {
     const e = $("tale"); if (said > 0 && (said -= dt) <= 0) { e.hidden = true; document.body.classList.remove("telling"); pai.says = 0; G.says = ""; } if (said > 0 || !lines.length || walk.talk || !$("scene").hidden) { if (walk.talk && !e.hidden) hush(); return; }
@@ -106,15 +108,16 @@ export function tale(c) {
     { id: "mill", text: "Drive the cart down the road to Senhor Albano's mill", at: () => walk.me.ride ? W.rooms.mill.doorAt : donkey().load > .5 ? walk.me.x > 0 && Math.hypot(walk.me.x - W.rooms.mill.doorAt[0], walk.me.z - W.rooms.mill.doorAt[1]) < 24 ? W.rooms.mill.doorAt : cartAt() : cartAt(), done: () => S.s.mine.press,
       begin: () => { const r = donkey(); if (r.load < 18) r.load = Math.min(38, r.load + 14); r.ripe = r.ripe || .9; tell("I put my own buckets in too. Now get on and take the reins."); },
       run: dt => { seat(dt); const d = W.rooms.mill.doorAt, far = Math.hypot(walk.me.x - d[0], walk.me.z - d[1]); if (walk.me.ride) { once("m1", "Down the hill, along the road. Slowly in the bends."); if (far < 88) once("m2", "Yesterday a man from Cuervo Negro was here. That is a big oil company from Spain.", "They want to buy our trees. I told them no."); if (far < 18) once("m3", "Here we are. Get off and bring the olives in."); } } },
-    { id: "press", text: "Go inside and press the olives yourself", at: () => { const R = W.rooms.mill, w = R.press.position; return R.world(w.x + .6, w.z + 1.6); }, done: () => S.s.mine.pressed && !join(),
-      begin: () => { tell("Now go in, to the big stones. Senhor Albano lets you press."); }, run: dt => { const R = W.rooms.mill, [x, z] = R.world(1.5, 1.9); if (walk.me.room === "mill" && !join()) { if (Math.hypot(pai.x - x, pai.z - z) > 2) put(x, z, 0, "stand", R.y + .05); pai.a = facing(); } else if (!join()) { const d = R.doorAt; if (pai.how === "sit" || Math.hypot(pai.x - d[0], pai.z - d[1]) > 9) put(d[0] + 2.2, d[1] + .5, 0); pai.a = facing(); } if (join()) once("p1", "Watch the green part. The stones first, then the pressure."); },
+    { id: "press", text: "Go inside and see how the oil is made", at: () => { const R = W.rooms.mill, w = R.press.position; return walk.me.room === "mill" ? R.world(w.x + .6, w.z + 1.6) : R.doorAt; }, done: () => st().seen > 11,
+      begin: () => { st().seen = 0; const m = S.s.press.miller; if (m.kg < 12) m.kg = 12; tell("Now go in, to the big stones. Senhor Albano is pressing already."); }, run: dt => { const R = W.rooms.mill, [x, z] = R.world(1.5, 1.9); if (walk.me.room === "mill") { const m = S.s.press.miller; if (m.kg < 6) m.kg = 6; if (S.hour > 21) S.s.t -= DAY / 12; if (Math.hypot(pai.x - x, pai.z - z) > 2) put(x, z, 0, "stand", R.y + .05); pai.a = facing(); st().seen += dt; once("p1", "Look. The stones crush them, and the press does the rest.", "There it comes, João. Green and gold."); } else { const d = R.doorAt; if (pai.how === "sit" || Math.hypot(pai.x - d[0], pai.z - d[1]) > 9) put(d[0] + 2.2, d[1] + .5, 0); pai.a = facing(); } },
       end: () => page("The first oil", ["It ran out of the press green and gold. Your father dipped a piece of bread in it and gave it to you.", "That winter he began to cough, and one morning he did not get up."], [["Go to him", () => { winter(); next(); clear(); }]]) },
     { id: "bed", text: "Talk to your father, he is in bed", at: () => [pai.x, pai.z], done: () => st().heard === 1, run: () => bedside(),
-      begin: () => { bedside(); pai.say = ["João. My chest is on fire, and the doctor says I must stay in bed. But the oil has to be sold, and the trees do not wait.", t => t.step === "b" ? [["I am going, father.", () => { st().heard = 1; walk.bye(); }]] : [["What can I do?", () => { t.step = "b"; t.txt = "Eight bottles are on the cart. Drive to the village and sell them on the square. With that money hire somebody at the tavern who does my work. Can you do that?"; }]]]; } },
-    { id: "stall", text: "Drive the oil to the village and put it on your stall", at: () => { const r = donkey(), o = beast(); return S.s.box || walk.me.ride || o && Math.hypot(o.position.x - PLACE.market[0], o.position.z - PLACE.market[1]) < 17 ? stop() : cartAt(); }, done: () => S.s.mine.stall || S.s.market.stock >= 1,
-      begin: () => { pai.say = ["Take the cart, up the road to the village. It is not far.", () => [["I am going.", () => walk.bye()]]]; tell("Take the cart. It stands outside, the village is up the road."); }, run: () => { bedside(); const p = PLACE.market; if (Math.hypot(walk.me.x - p[0], walk.me.z - p[1]) < 17) once("s1", by.touch ? "João|There is our stall. I stop here, get off, and unload the bottles." : by.pad ? `João|There is our stall. I stop here, get off (${pad.label("b")}), and unload the bottles (${pad.label("a")}).` : "João|There is our stall. I stop here, get off (Q), and unload the bottles (E)."); } },
-    { id: "sell", text: "Stand behind the stall and sell the oil", at: stop, done: () => S.s.mine.sold && !join(), begin: () => tell("João|Now behind the stall. Smile first, then name the price."), run: () => { bedside(); if (S.s.market.stock < 1 && !S.s.mine.sold) S.s.market.stock = 4; } },
-    { id: "hire", text: "Hire somebody outside the tavern to pick olives", at: () => PLACE.tavern, done: () => S.s.workers.length > 1, begin: () => { if (S.s.money < 30) S.s.money = 30; tell("João|I have the money. Now somebody for father's work. They sit outside the tavern."); }, run: bedside },
+      begin: () => { bedside(); pai.say = ["João. My chest is on fire, and the doctor says I must stay in bed. But the oil has to be sold, and the trees do not wait.", t => t.step === "b" ? [["I am going, father.", () => { st().heard = 1; walk.bye(); }]] : [["What can I do?", () => { t.step = "b"; t.txt = "Eight bottles are on the cart. Bring them to your grandmother on the square, she sells them. With that money hire somebody at the tavern who does my work. Can you do that?"; }]]]; } },
+    { id: "stall", text: "Drive the oil to your grandmother on the village square", at: () => { const r = donkey(), o = beast(); return S.s.box || walk.me.ride || o && Math.hypot(o.position.x - PLACE.market[0], o.position.z - PLACE.market[1]) < 17 ? stop() : cartAt(); }, done: () => S.s.mine.stall || S.s.market.stock >= 1,
+      begin: () => { pai.say = ["Take the cart, up the road to the village. It is not far.", () => [["I am going.", () => walk.bye()]]]; tell("Take the cart. It stands outside, the village is up the road."); }, run: () => { bedside(); const p = PLACE.market; if (Math.hypot(walk.me.x - p[0], walk.me.z - p[1]) < 17) once("s1", by.touch ? "João|There is Avó Maria with our stall. I stop here, get off, and unload the bottles." : by.pad ? `João|There is Avó Maria with our stall. I stop here, get off (${pad.label("b")}), and unload the bottles (${pad.label("a")}).` : "João|There is Avó Maria with our stall. I stop here, get off (Q), and unload the bottles (E)."); } },
+    { id: "sell", text: "Talk to your grandmother", at: () => [avo.x, avo.z], done: () => S.s.mine.sold,
+      begin: () => { avo.say = ["Eight bottles, and you came all the way alone! Leave them with me, child. I have sold oil on this square since before your father was born.", () => [["Thank you, Avó.", () => { const n = Math.max(8, S.s.market.stock); S.s.market.stock = n; S.sale("market", n, 5); S.s.mine.sold = 1; play("sell"); walk.bye(); tell("Avó Maria|Here is the money, count it. Whoever stands here for you sells for you, always."); }]]]; }, run: bedside },
+    { id: "hire", text: "Hire somebody outside the tavern to pick olives", at: () => PLACE.tavern, done: () => S.s.workers.length > 1, begin: () => { avo.say = null; if (S.s.money < 30) S.s.money = 30; tell("João|I have the money. Now somebody for father's work. They sit outside the tavern."); }, run: bedside },
     { id: "home", text: "Go home and tell your father", at: () => [pai.x, pai.z], done: () => st().heard === 2,
       begin: () => { const w = S.s.workers.find(w => w.name !== "You"), n = w ? w.name : "Somebody"; if (w) { S.setJob(w.id, "pick"); w.lane = "farm"; w.s = STOP.load; w.x = LANE; w.z = -76; w.k = -1; w.st = "seek"; } tell(`${n}|I start right away. Go and tell your father!`);
         pai.say = ["You sold it all, and you found somebody? You are twelve, João! When I was twelve I fell off the donkey.", t => t.step === "b" ? [["I will plant it.", () => { st().heard = 2; walk.bye(); }]] : [["What else can I do?", () => { t.step = "b"; t.txt = "One more thing. The day I was born, my father planted a tree. Now you plant yours. Cut the giestas on the terrace, and put a young tree there. I will watch from the window."; }]]]; }, run: bedside },
@@ -143,7 +146,7 @@ export function tale(c) {
   }
   function adult() {
     grown(S); for (const m of [W.people, W.rides, W.seekers, W.crowd, W.hosts || new Map()]) { for (const o of m.values()) W.scene.remove(o); m.clear(); }
-    W.npc = W.npc.filter(n => n !== pai); cart = drop(cart); if (truck) truck = drop(truck); W.rooms.house.cover.visible = false; W.shot = null; if (cut && cut.clear) cut.clear(); cut = null; pai.pose = null; document.body.classList.remove("film", "grief"); told = {}; walk.reborn(); W.paint(); W.dirty = true; W.beat = 0; c.fresh(); stepAt = -1; c.save(); clear();
+    W.npc = W.npc.filter(n => n !== pai && n !== avo); cart = drop(cart); if (truck) truck = drop(truck); W.rooms.house.cover.visible = false; W.shot = null; if (cut && cut.clear) cut.clear(); cut = null; pai.pose = null; document.body.classList.remove("film", "grief"); told = {}; walk.reborn(); W.paint(); W.dirty = true; W.beat = 0; c.fresh(); stepAt = -1; c.save(); clear();
     tell("João|My tree. It has become a real one, father.", "João|Cuervo Negro sells 200 bottles a day in this valley. I will sell more."); 
   }
   const skip = () => { hush(); adult(); };
@@ -169,7 +172,7 @@ export function tale(c) {
     step(dt) {
       speak(dt); if (!st()) return; if (!G.on) { /* his hat hangs on a stake beside the tree */ if (st().done && !G.stake) { const q = slot(st().tree), g = G.stake = new T.Group(), x = q.x + 1.5, z = q.z + 1.1; g.add(D.mesh(new D.Pile().cyl(.045, .055, 1.25, 7, "#7a5634", 0, .62, 0), .015)); if (hat) W.scene.remove(hat); hat = M.strawHat(); hat.position.set(0, 1.2, 0); hat.rotation.set(.16, .4, .1); g.add(hat); g.position.set(x, ground(x, z), z); W.scene.add(g); }
         if (st().done && !st().won && S.s.books.some(b => b.sold >= 200)) { st().won = 1; c.save(); page("More than Cuervo Negro", ["More than 200 bottles in one day. In this valley people buy the oil of João Ribeiro now, and the truck with the raven drives home full.", "They will not like that."], [["Good", clear]]); } return; }
-      if (!W.npc.includes(pai)) W.npc.push(pai); roll(dt); if (cut) { if (!cut.done) cut.step(dt); return; } if (G.scene) return; const q = now(); if (!q || !cart) return; if (stepAt !== st().i) { stepAt = st().i; pai.say = null; q.begin && q.begin(); return; }
+      if (!W.npc.includes(pai)) W.npc.push(pai, avo); roll(dt); if (cut) { if (!cut.done) cut.step(dt); return; } if (G.scene) return; const q = now(); if (!q || !cart) return; if (stepAt !== st().i) { stepAt = st().i; pai.say = null; q.begin && q.begin(); return; }
       q.run && q.run(dt); pai.open = 1; if (!walk.me.busy && q.done()) { play("award"); if (q.end) q.end(); else next(); }
     }
   })); return G;

@@ -1,16 +1,16 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.full.js?v=230";
-import * as D from "./models.js?v=230";
-import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=230";
-import * as M from "./people.js?v=230";
-import { donkey, trot, hold as holdRope } from "./donkey.js?v=230";
-import { Play } from "./kids.js?v=230"; import { Birds, Yard } from "./animals.js?v=230"; import { Room, ROOMS } from "./rooms.js?v=230";
-import { Sight } from "./focus.js?v=230"; import { lagarLight } from "./lagar.js?v=230";
-import { BigTree, N, U } from "./bigtree.js?v=230";
-import { LAMPS, HEADS, horizon } from "./real.js?v=230"; /* the light of the street lamps and the haze */
-import * as Q from "./props.js?v=230";
-import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, broad, BROAD, keep, ground, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=230";
-import { prepare, SKYV, SKYF, SKY, WIND, TX, LEAF, RINGS, inParts, leafDepth, lightsThrough } from "./real.js?v=230"; import { Grove, SUNAT, seedOf } from "./grove.js?v=230"; import { expo, U as HU, rockMat } from "./harvest/mats.js?h=63"; import { Crew } from "./harvest/crew.js?h=63"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=63"; import { stone as pebble, blade } from "./harvest/land.js?h=63"; import { rng } from "./harvest/util.js?h=63";
+import * as T from "./three.full.js?v=231";
+import * as D from "./models.js?v=231";
+import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=231";
+import * as M from "./people.js?v=231";
+import { donkey, trot, hold as holdRope } from "./donkey.js?v=231";
+import { Play } from "./kids.js?v=231"; import { Birds, Yard } from "./animals.js?v=231"; import { Room, ROOMS } from "./rooms.js?v=231";
+import { Sight } from "./focus.js?v=231"; import { lagarLight } from "./lagar.js?v=231";
+import { BigTree, N, U } from "./bigtree.js?v=231";
+import { LAMPS, HEADS, horizon } from "./real.js?v=231"; /* the light of the street lamps and the haze */
+import * as Q from "./props.js?v=231";
+import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, broad, BROAD, keep, ground, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=231";
+import { prepare, SKYV, SKYF, SKY, WIND, TX, LEAF, RINGS, inParts, leafDepth, lightsThrough } from "./real.js?v=231"; import { Grove, SUNAT, seedOf } from "./grove.js?v=231"; import { expo, U as HU, rockMat } from "./harvest/mats.js?h=63"; import { Crew } from "./harvest/crew.js?h=63"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=63"; import { stone as pebble, blade } from "./harvest/land.js?h=63"; import { rng } from "./harvest/util.js?h=63";
 const groundAt = height, PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = 600; /* olives drawn on a full tree: far away, and within the render distance */
 /* There are no settings for the picture (Samuel, 2026-12-23): it has every pixel of the screen and should run at 60 a second. Sun shadows everywhere */
@@ -374,7 +374,7 @@ export class World {
     this.solid.push([L.shed[0], L.shed[1] - 1.7, 0, 2.75, .18, 2.8], [L.shed[0] - 2.7, L.shed[1], 0, .18, 1.75, 2.8], [L.shed[0] + 2.7, L.shed[1], 0, .18, 1.75, 2.8]);
     this.solid.push([L.house[0] - 5.7, L.house[1] + 1, 0, .9, .55, 1.4]); /* quinta pergola table */
     /* iron bridge guardrails so you never fall into the river */
-    this.npc = Object.values(this.rooms).filter(r => r.host).map(r => r.host); this.npc.push({ id: "hhall", room: "hall", name: "Dona Amélia", x: L.hall[0], z: L.hall[1], a: .3 });
+    this.npc = Object.values(this.rooms).filter(r => r.host).map(r => r.host); this.npc.push({ id: "hhall", room: "hall", name: "Dona Amélia", x: L.hall[0], z: L.hall[1], a: .3 }, { id: "hhealth", room: "health", name: "Doutora Teresa", x: L.health[0], z: L.health[1] + .5, a: 0 });
     const V = (x, z) => [x + VIL[0], z + VIL[1]]; this.block(this.put(D.church(), ...V(73, -23)), .5);
     const t = new D.Town(), col = ["#f5ede0", "#f0e1c4", "#f7f1e4", "#ebd9c5", "#f1d6c6", "#f2dfa6", "#dce5dc", "#e8c4b4"], trim = ["#3f6d9a", "#d9a441", "#a8432f", "#5e8a5a", "#5c6a72"], H = (x, z, ry, w, h, d, o) => { this.solid.push([x, z, ry, w / 2, d / 2, h]); t.house(x, height(x, z), z, ry, w, h, d, o); };
     H(...L.tavern, 0, 6.6, 3.6, 4.8, { trim: "#a8432f", wall: "#f3e2c0", awning: 1 }); H(L.shop[0], L.shop[1], 0, 4.8, 4.8, 4.2, { trim: "#d9a441", wall: "#f6e9c8", awning: 1 }); H(...L.blue, 0, 5.2, 4.6, 4.5, { trim: "#2f5d92", wall: "#8db4cc" }); H(...L.school, 0, 8.2, 3.8, 5.2, { trim: "#d9a441", wall: "#f2dfae" }); H(...L.family, -.3, 6.0, 5.0, 5.2, { trim: "#a8432f", wall: "#f0c9b4" }); H(...L.manor, 0, 9.4, 5.8, 6.2, { trim: "#5e8a5a", wall: "#f7f0e0" });
