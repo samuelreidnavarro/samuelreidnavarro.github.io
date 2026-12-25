@@ -1,8 +1,8 @@
 /* Olival: all olive trees of the valley. They grow by the same rules as the tree you pick (harvest/tree.js), a few kinds of them.
    Close by every leaf is a leaf, further away twigs are little pictures, far away a tree is some forty of them. */
-import * as T from "./three.full.js?v=341";
-import { made, wood, sprig } from "./harvest/tree.js?h=101"; import { barkMat, leafMat, swaying } from "./harvest/mats.js?h=101";
-import { LEAF, WIND, lightsThrough, leafDepth } from "./real.js?v=341"; import { Pile, toon, textured, plain } from "./models.js?v=341";
+import * as T from "./three.full.js?v=342";
+import { made, wood, sprig } from "./harvest/tree.js?h=102"; import { barkMat, leafMat, swaying } from "./harvest/mats.js?h=102";
+import { TX, LEAF, WIND, lightsThrough, leafDepth } from "./real.js?v=342"; import { Pile, toon, textured, plain } from "./models.js?v=342";
 
 export const ALL = 16, NEAR = 20;
 export const seedOf = v => v * 13 + 7;
@@ -70,8 +70,8 @@ function leaves() {
 }
 export class Grove {
   constructor(scene, small, r) {
-    this.scene = scene; this.small = small; this.kinds = Array.from({ length: small ? 3 : 5 }, (_, v) => kind(v, small)); this.still = []; this.at = null; const bark = barkMat(), lm = leaves(), none = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
-    const bark2 = fading(barkMat()), lm2 = fading(leaves()), quad = new T.PlaneGeometry(2, 2); { const L = leafMat(); for (const k of this.kinds) k.pic = photograph(r, k, bark, L, 256); }
+    this.scene = scene; this.small = small; this.kinds = Array.from({ length: small ? 3 : 5 }, (_, v) => kind(v, small)); this.still = []; this.at = null; const skin = { map: TX.bark.value, normalMap: TX.barkN.value }, bark = barkMat(skin), lm = leaves(), none = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+    const bark2 = fading(barkMat(skin)), lm2 = fading(leaves()), quad = new T.PlaneGeometry(2, 2); { const L = leafMat(); for (const k of this.kinds) k.pic = photograph(r, k, bark, L, 256); }
     this.parts = this.kinds.map(k => { const make = (g, m, n, cast, depth, soft) => { /* the same shape, with a number of its own for every tree */ if (soft) { const e = new T.BufferGeometry(); for (const a in g.attributes) e.setAttribute(a, g.attributes[a]); e.setIndex(g.index); e.setAttribute("fade", new T.InstancedBufferAttribute(new Float32Array(n), 1)); g = e; } const o = new T.InstancedMesh(g, m, n); o.count = 0; o.frustumCulled = false; o.castShadow = cast; o.receiveShadow = m !== none; if (depth) o.customDepthMaterial = depth; /* what only throws a shadow costs nothing in the picture itself */ if (m === none) { let n = 0; o.onBeforeRender = () => { n = o.count; o.count = 0; }; o.onAfterRender = () => { o.count = n; }; } scene.add(o); return o; };
       return { near: [make(k.wood[0], bark, 40, true)], cast: [make(k.mid, none, 40, true, leafDepth)], leaf: [make(k.leaf, lm, 40, false)], far: [make(quad, likeness(k.pic), 1800, false), make(k.far, none, 1800, true, leafDepth)],
         near2: [make(k.wood[0], bark2, 24, true, null, 1)], leaf2: [make(k.leaf, lm2, 24, false, null, 1)], far2: [make(quad, fading(likeness(k.pic)), 160, false, null, 1), make(k.far, none, 160, true, leafDepth, 1)] }; });
