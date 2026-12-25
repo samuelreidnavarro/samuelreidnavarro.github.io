@@ -1,9 +1,9 @@
 /* Olival: the donkey. One skinned body with real joints: knees that bend forwards, hocks that bend backwards, hoofs that stay where they stand. */
-import * as T from "./three.full.js?v=252";
-import { along, limb } from "./people.js?v=252";
-import { fill, bottleRack } from "./models.js?v=252";
-import { shape } from "./figure.js?v=252";
-import { brush, STRIPES } from "./brush.js?v=252";
+import * as T from "./three.full.js?v=253";
+import { along, limb } from "./people.js?v=253";
+import { fill, bottleRack } from "./models.js?v=253";
+import { shape } from "./figure.js?v=253";
+import { brush, STRIPES } from "./brush.js?v=253";
 const V = (x, y, z) => new T.Vector3(x, y, z), lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, sin = Math.sin, cos = Math.cos, wrap = a => Math.atan2(sin(a), cos(a));
 
 /* bones: 0 trunk, 1 neck, 2 head, 3 4 ears, 5 6 tail, then three for each leg (upper, lower, hoof): front left 7, front right 10, back left 13, back right 16; 19 the eyelids */

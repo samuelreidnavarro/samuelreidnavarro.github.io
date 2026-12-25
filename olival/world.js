@@ -1,16 +1,16 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.full.js?v=252";
-import * as D from "./models.js?v=252";
-import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=252";
-import * as M from "./people.js?v=252";
-import { donkey, trot, hold as holdRope } from "./donkey.js?v=252";
-import { Play } from "./kids.js?v=252"; import { Birds, Yard } from "./animals.js?v=252"; import { Room, ROOMS } from "./rooms.js?v=252";
-import { Sight } from "./focus.js?v=252"; import { lagarLight } from "./lagar.js?v=252";
-import { BigTree, N, U } from "./bigtree.js?v=252";
-import { LAMPS, HEADS, horizon } from "./real.js?v=252"; /* the light of the street lamps and the haze */
-import * as Q from "./props.js?v=252";
-import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, broad, BROAD, keep, ground, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=252";
-import { prepare, SKYV, SKYF, SKY, WIND, LEAF, RINGS, inParts, leafDepth, lightsThrough } from "./real.js?v=252"; import { Grove, SUNAT, seedOf } from "./grove.js?v=252"; import { expo, U as HU, rockMat, oliveTint } from "./harvest/mats.js?h=72"; import { Crew } from "./harvest/crew.js?h=72"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=72"; import { stone as pebble, blade } from "./harvest/land.js?h=72"; import { rng } from "./harvest/util.js?h=72";
+import * as T from "./three.full.js?v=253";
+import * as D from "./models.js?v=253";
+import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=253";
+import * as M from "./people.js?v=253";
+import { donkey, trot, hold as holdRope } from "./donkey.js?v=253";
+import { Play } from "./kids.js?v=253"; import { Birds, Yard } from "./animals.js?v=253"; import { Room, ROOMS } from "./rooms.js?v=253";
+import { Sight } from "./focus.js?v=253"; import { lagarLight } from "./lagar.js?v=253";
+import { BigTree, N, U } from "./bigtree.js?v=253";
+import { LAMPS, HEADS, horizon } from "./real.js?v=253"; /* the light of the street lamps and the haze */
+import * as Q from "./props.js?v=253";
+import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, broad, BROAD, keep, ground, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=253";
+import { prepare, SKYV, SKYF, SKY, WIND, LEAF, RINGS, inParts, leafDepth, lightsThrough } from "./real.js?v=253"; import { Grove, SUNAT, seedOf } from "./grove.js?v=253"; import { expo, U as HU, rockMat, oliveTint } from "./harvest/mats.js?h=72"; import { Crew } from "./harvest/crew.js?h=72"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=72"; import { stone as pebble, blade } from "./harvest/land.js?h=72"; import { rng } from "./harvest/util.js?h=72";
 const groundAt = height, PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = matchMedia("(pointer: coarse)").matches ? 360 : 600; /* olives drawn on a full tree: far away, and within the render distance */
 /* There are no settings for the picture (Samuel, 2026-12-23): it has every pixel of the screen and should run at 60 a second. Sun shadows everywhere */
@@ -549,12 +549,12 @@ export class World {
     const m = new Map(), c = this.cam.position; for (const w of this.sim.s.workers) if (w.st === "hoe" && w.spot >= 0) { const k = clamp(1 - w.t / HOE, 0, .9999) * 4 + .26, n = Math.floor(k), a = (k - n) * HOE / 4; m.set(w.spot, { k: n / 4, w: n && a < .8 && Math.hypot(w.x - c.x, w.z - c.z) < 40 ? Math.sin(a * 30) * Math.exp(-a * 6) : 0 }); } return m;
   }
   broom() {
-    const cuts = this.cutting(), s = this.sim.s, px = this.cam.position.x, pz = this.cam.position.z, /* the full bush only near you */ sig = Math.round(px / 6) + "," + Math.round(pz / 6) + "|" + s.terr.length + "|" + Object.keys(s.trees).join() + "|" + Object.keys(s.clear || {}).join() + "|" + (this.cut ? this.cut.i + this.cut.k.toFixed(3) + this.cut.w.toFixed(2) : "") + [...cuts].map(c => c[0] + ":" + c[1].k + c[1].w.toFixed(2)).join(); if (sig === this.broomed) return; this.broomed = sig;
-    if (!this.gi) { const g = D.giesta(), st = D.stake(), mk = (a, m) => { const q = new T.InstancedMesh(a, m, SLOTS * 3); q.boundingSphere = this.farm; if (a.attributes.leaf) q.customDepthMaterial = leafDepth; this.scene.add(q); return q; }; this.gi = mk(g, D.toon); this.gi2 = mk(D.giesta(true), D.toon); this.gi.castShadow = this.gi.receiveShadow = this.gi2.castShadow = this.gi2.receiveShadow = true; this.st = [mk(st, D.toon)]; this.st[0].castShadow = true; }
-    const O = this.O; let n = 0, n2 = 0, m = 0; for (let i = 0; i < SLOTS; i++) { if (s.trees[i]) continue; const q = this.slots[i], own = s.terr.includes(q.k), c = this.cut && this.cut.i === i ? this.cut : cuts.get(i) || null;
-      if (!(s.clear && s.clear[i])) for (let j = 0; j < (own ? 3 : 1); j++) { const a = q.ry + j * 2.1, r = j ? .75 : .1, x = q.x + Math.cos(a) * r, z = q.z + Math.sin(a) * r, f = c ? clamp(1 - (c.k * 3 - j) , 0, 1) : 1; if (f <= 0) continue; O.position.set(x, height(x, z) - .04, z); O.rotation.set(c ? c.w * .16 : 0, a * 3, c ? (1 - f) * 1.1 + c.w * .1 : 0); O.scale.setScalar((own ? .72 : 1.05) * (1 + h2(i, 310 + j) * .5) * (.35 + .65 * f)); O.updateMatrix(); if (Math.hypot(q.x - px, q.z - pz) < 24) this.gi.setMatrixAt(n++, O.matrix); else this.gi2.setMatrixAt(n2++, O.matrix); }
+    const cuts = this.cutting(), s = this.sim.s, sig = s.terr.length + "|" + Object.keys(s.trees).join() + "|" + Object.keys(s.clear || {}).join() + "|" + (this.cut ? this.cut.i + this.cut.k.toFixed(3) + this.cut.w.toFixed(2) : "") + [...cuts].map(c => c[0] + ":" + c[1].k + c[1].w.toFixed(2)).join(); if (sig === this.broomed) return; this.broomed = sig;
+    if (!this.gi) { const g = D.giesta(), st = D.stake(), mk = (a, m) => { const q = new T.InstancedMesh(a, m, SLOTS * 3); q.boundingSphere = this.farm; if (a.attributes.leaf) q.customDepthMaterial = leafDepth; this.scene.add(q); return q; }; this.gi = mk(g, D.toon); this.gi.castShadow = this.gi.receiveShadow = true; this.st = [mk(st, D.toon)]; this.st[0].castShadow = true; }
+    const O = this.O; let n = 0, m = 0; for (let i = 0; i < SLOTS; i++) { if (s.trees[i]) continue; const q = this.slots[i], own = s.terr.includes(q.k), c = this.cut && this.cut.i === i ? this.cut : cuts.get(i) || null;
+      if (!(s.clear && s.clear[i])) for (let j = 0; j < (own ? 3 : 1); j++) { const a = q.ry + j * 2.1, r = j ? .75 : .1, x = q.x + Math.cos(a) * r, z = q.z + Math.sin(a) * r, f = c ? clamp(1 - (c.k * 3 - j) , 0, 1) : 1; if (f <= 0) continue; O.position.set(x, height(x, z) - .04, z); O.rotation.set(c ? c.w * .16 : 0, a * 3, c ? (1 - f) * 1.1 + c.w * .1 : 0); O.scale.setScalar((own ? .72 : 1.05) * (1 + h2(i, 310 + j) * .5) * (.35 + .65 * f)); O.updateMatrix(); this.gi.setMatrixAt(n++, O.matrix); }
       if (own) { const x = q.x + 1.25, z = q.z + .7; O.position.set(x, height(x, z) - .03, z); O.rotation.set(.04, q.ry, -.05); O.scale.setScalar(1); O.updateMatrix(); for (const e of this.st) e.setMatrixAt(m, O.matrix); m++; } }
-    this.gi.count = n; this.gi2.count = n2; for (const e of this.st) e.count = m; for (const e of [this.gi, this.gi2, ...this.st]) e.instanceMatrix.needsUpdate = true;
+    this.gi.count = n; for (const e of this.st) e.count = m; for (const e of [this.gi, ...this.st]) e.instanceMatrix.needsUpdate = true;
   }
   spot(i, k, out) { const q = this.slots[i], t = this.sim.s.trees[i], s = this.scale(t), p = this.kinds[q.v % this.kinds.length].t.spots[k % this.kinds[q.v % this.kinds.length].t.spots.length], c = Math.cos(q.ry), n = Math.sin(q.ry); out = out || new T.Vector3(); return out.set(q.x + (p[0] * c + p[2] * n) * s, q.y + p[1] * s, q.z + (-p[0] * n + p[2] * c) * s); }
   scale(t) { return .26 + .74 * Math.pow(t.age, .8); }

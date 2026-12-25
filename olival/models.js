@@ -1,9 +1,9 @@
 /* Olival: every model, built from simple shapes with a colour on each. What it is made of (plaster, tiles, wood, stone, leaves) comes from real.js. */
-import * as T from "./three.full.js?v=252";
-import { hull as shell, tyre, chrome } from "./cars.js?v=252";
+import * as T from "./three.full.js?v=253";
+import { hull as shell, tyre, chrome } from "./cars.js?v=253";
 import { PR, PH, zincMat, pailShape, heapShape, bedShape } from "./harvest/tools.js?h=72"; import { oliveMat } from "./harvest/mats.js?h=72";
-import { h2, height, bend, TER, wallTop } from "./map.js?v=252";
-import { ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=252";
+import { h2, height, bend, TER, wallTop } from "./map.js?v=253";
+import { ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=253";
 
 /* ---- a surface for everything. The graphics card finds out from the place on the object, its colour and its slope what it is made of, and lays the pictures of real.js over it.
    kind 0: things (plaster, tiles, wood, metal, leaves), 1: the ground, 2: rock, 3: clothes and skin, 4: roads (asphalt of the yards), 5: bark, 6: the valley road and the farm track, 7: slabs of schist, 8: painted metal ---- */
@@ -186,7 +186,7 @@ export const tail = new T.MeshBasicMaterial({ color: 0xa82e24 });   /* taillight
 const C = new T.Color(), C1 = new T.Color(), H1 = {}, M = new T.Matrix4(), N = new T.Matrix4(), V = new T.Vector3(), V1 = new T.Vector3(), V2 = new T.Vector3(), V3 = new T.Vector3(), E = new T.Euler();
 
 /* a pile of coloured shapes that becomes one mesh */
-const TINT = { [LEAF.shrub]: "#7f8f3a", [LEAF.broad]: "#8a9a34", [LEAF.pine]: "#4f7a2c", [LEAF.olive]: "#85905a", [LEAF.vine]: "#9a6a34" };
+const TINT = { [LEAF.shrub]: "#74844a", [LEAF.broad]: "#8a9a34", [LEAF.pine]: "#4f7a2c", [LEAF.olive]: "#85905a", [LEAF.vine]: "#9a6a34" };
 const BOX = new T.BoxGeometry(1, 1, 1).toNonIndexed().attributes.position.array, CYL = new Map();
 export class Pile {
   constructor() { this.p = []; this.c = []; this.l = null; this.off = [0, 0, 0]; this.ry = 0; }
@@ -232,15 +232,8 @@ export class Pile {
   /* a roof with two slopes, ridge along x */
   roof(w, h, d, col, x, y, z, ry = 0) { const a = w / 2, b = d / 2, o = this.off, r = this.ry; const s = Math.sin(r), c = Math.cos(r); this.off = [o[0] + x * c + z * s, o[1] + y, o[2] - x * s + z * c]; this.ry = r + ry; const q = (p, k, l, m) => this.tri([p, k, l], col).tri([p, l, m], col);
     q([-a, 0, b], [a, 0, b], [a, h, 0], [-a, h, 0]); q([a, 0, -b], [-a, 0, -b], [-a, h, 0], [a, h, 0]); this.tri([[a, 0, b], [a, 0, -b], [a, h, 0]], "#efe3cf").tri([[-a, 0, -b], [-a, 0, b], [-a, h, 0]], "#efe3cf"); q([-a, 0, -b], [a, 0, -b], [a, 0, b], [-a, 0, b]); this.off = o; this.ry = r; return this; }
-  geo(flat = true) { const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(new Float32Array(this.p), 3)); g.setAttribute("color", new T.BufferAttribute(new Float32Array(this.c), 3)); g.computeVertexNormals(); round(g);
+  geo(flat = true) { const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(new Float32Array(this.p), 3)); g.setAttribute("color", new T.BufferAttribute(new Float32Array(this.c), 3)); g.computeVertexNormals(); /* every face is flat, so nothing has to be rounded off */
     if (this.l) { this.even(); g.setAttribute("leaf", new T.BufferAttribute(new Float32Array(this.l), 3)); const n = g.attributes.normal.array; for (let i = 0; i < this.l.length; i += 3) if (this.l[i + 2] > 0 || this.l[i + 2] < -2.95) { n[i] = this.n[i]; n[i + 1] = this.n[i + 1]; n[i + 2] = this.n[i + 2]; } } return g; }
-}
-/* round things look round: where two faces of the same shape meet at less than about 48 degrees, the light runs smoothly over the edge */
-function round(g) {
-  const a = g.attributes.position.array, n = g.attributes.normal.array, L = n.length / 3, next = new Int32Array(L).fill(-1), o = new Float32Array(n);
-  /* corners at the same place, found by a table of numbers */ let S = 64; while (S < L * 2) S *= 2; const head = new Int32Array(S).fill(-1), key = new Int32Array(S), all = [];
-  for (let i = 0; i < L; i++) { const k = Math.round(a[i * 3] * 200) * 73856093 ^ Math.round(a[i * 3 + 1] * 200) * 19349663 ^ Math.round(a[i * 3 + 2] * 200) * 83492791; let q = (k ^ k >>> 15) & S - 1; while (head[q] >= 0 && key[q] !== k) q = q + 1 & S - 1; if (head[q] >= 0) next[i] = head[q]; else { key[q] = k; all.push(q); } head[q] = i; }
-  for (const s of all) for (let h = head[s], i = h; i >= 0; i = next[i]) { let x = 0, y = 0, z = 0; const p = i * 3; for (let j = h; j >= 0; j = next[j]) { const q = j * 3; if (o[p] * o[q] + o[p + 1] * o[q + 1] + o[p + 2] * o[q + 2] > .67 && Math.abs(a[p] - a[q]) + Math.abs(a[p + 1] - a[q + 1]) + Math.abs(a[p + 2] - a[q + 2]) < .02) { x += o[q]; y += o[q + 1]; z += o[q + 2]; } } const l = Math.hypot(x, y, z) || 1; n[p] = x / l; n[p + 1] = y / l; n[p + 2] = z / l; }
 }
 /* the ink line: the same shape a little fatter, seen from inside. Switched off at present */
 export function hull(g, w = .06) {
@@ -317,9 +310,8 @@ export const pole = () => mesh(new Pile().cyl(.035, .045, 3.2, 5, "#c49a5e", 0, 
 /* a hoe, and wild broom: a sheaf of thin green rods full of yellow flowers */
 export const hoe = () => mesh(new Pile().cyl(.024, .028, 1.25, 6, "#b98a50", 0, .6, 0).box(.2, .035, .3, "#6f757b", 0, 1.2, .14).box(.07, .1, .07, "#4c5157", 0, 1.2, 0), .014);
 /* lite: for further away, a third of the twigs and those thicker */
-export function giesta(lite) { /* broom: a bright lump, a few rods that stand out of it, yellow specks */ const p = new Pile(), c = new T.Color(); p.crown(LEAF.shrub, "#707b40", 0, .52, 0, .60, .58, .56, lite ? 30 : 100, 0, -.75, 5).crown(LEAF.shrub, "#7b8646", .42, .34, .24, .40, .40, .38, lite ? 10 : 30, 0, -.75, 8).crown(LEAF.shrub, "#67723a", -.40, .32, -.18, .42, .38, .40, lite ? 10 : 30, 0, -.75, 11);
-  if (!lite) for (let i = 0; i < 26; i++) { const a = i * 2.4, t = .15 + .85 * h2(i, 302), L = .95 + .35 * h2(i, 304), x = Math.cos(a) * Math.sin(t), z = Math.sin(a) * Math.sin(t), y = Math.cos(t), w = .022, u = -Math.sin(a) * w, v = Math.cos(a) * w, A = [x * .4 - u, .3 + y * .4, z * .4 - v], B = [x * .4 + u, .3 + y * .4, z * .4 + v], D = [x * L, .22 + y * L, z * L]; c.set(["#67723a", "#7b8646", "#768a26"][i % 3]); p.tri([A, B, D], c).tri([A, D, B], c); }
-  for (let i = 0; i < (lite ? 6 : 34); i++) { const a = i * 2.4 + 1, t = 1.35 * Math.sqrt(h2(i, 311)), L = .54 + .06 * h2(i, 312); p.add(new T.TetrahedronGeometry(lite ? .07 : .034), "#f0c331", Math.cos(a) * Math.sin(t) * L, .52 + Math.cos(t) * L, Math.sin(a) * Math.sin(t) * L, a, t); } return p.geo(); }
+export function giesta() { /* broom in winter: five lumps grown together, the same from near and far, so that nothing changes when you come closer */ const p = new Pile(), L = (col, x, y, z, a, b, c, n, seed) => p.crown(LEAF.shrub, col, x, y, z, a, b, c, n, 0, -.75, seed);
+  L("#707b40", 0, .52, 0, .56, .58, .52, 30, 5); L("#7b8646", .44, .34, .24, .40, .42, .38, 10, 8); L("#67723a", -.42, .32, -.18, .42, .38, .40, 10, 11); L("#76813f", -.16, .30, .44, .34, .33, .32, 10, 14); L("#6b7639", .20, .30, -.44, .36, .36, .32, 10, 17); return p.geo(); }
 /* a wild shrub of the hillside: rock rose, heather, young holm oak */
 /* cistus and rosemary: many slender shoots that rise from the foot and lean outwards, lighter towards their ends */
 export function shrub(p, x, y, z, s, col, n = 84) {
