@@ -1,20 +1,20 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.full.js?v=240";
-import * as M from "./people.js?v=240";
-import * as D from "./models.js?v=240";
-import { hold as holdReins } from "./donkey.js?v=240";
-import { keepers } from "./npc.js?v=240";
-import { tapper } from "./tap.js?v=240";
-import { by, both, kb, legend } from "./input.js?v=240";
-import { pad as GP } from "./pad.js?v=240";
-import { hints } from "./hints.js?v=240";
-import { menus } from "./menu.js?v=240";
-import { carried } from "./carry.js?v=240";
+import * as T from "./three.full.js?v=241";
+import * as M from "./people.js?v=241";
+import * as D from "./models.js?v=241";
+import { hold as holdReins } from "./donkey.js?v=241";
+import { keepers } from "./npc.js?v=241";
+import { tapper } from "./tap.js?v=241";
+import { by, both, kb, legend } from "./input.js?v=241";
+import { pad as GP } from "./pad.js?v=241";
+import { hints } from "./hints.js?v=241";
+import { menus } from "./menu.js?v=241";
+import { carried } from "./carry.js?v=241";
 import { pair } from "./harvest/fingers.js?h=68";
-import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=240";
-import { WEB } from "./folk.js?v=240";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, wallAt, wallFoot, along, broad, BROAD, road as roadAt } from "./map.js?v=240";
+import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=241";
+import { WEB } from "./folk.js?v=241";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, wallAt, wallFoot, along, broad, BROAD, road as roadAt } from "./map.js?v=241";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -264,7 +264,7 @@ export function walker(c) {
     }
     /* what you hear and what you leave behind: hoofprints, tire tracks, and dirt dust */
     if (r.kind === "donkey") {
-      const du = W.rides.get(r.id), hn = du ? du.userData.hoofs : 0; if (f.v && hn !== me.hoof) { me.hoof = hn; c.step("hoof", 5); me.hs = -(me.hs || 1); W.stepPrint(f.x - Math.sin(f.a) * .5, f.z - Math.cos(f.a) * .5, f.a, me.hs, "hoof"); }
+      const du = W.rides.get(r.id), hn = du ? du.userData.hoofs : 0; if (f.v && hn !== me.hoof) { me.hoof = hn; c.step(W.paved(f.x, f.z) ? "clop" : "hoof", 5); me.hs = -(me.hs || 1); W.stepPrint(f.x - Math.sin(f.a) * .5, f.z - Math.cos(f.a) * .5, f.a, me.hs, "hoof"); }
     } else {
       const q = Math.abs(f.v) / top; c.motor(r.kind, clamp(q, 0, 1), Math.abs(g)); c.skid(clamp((skid - 1.8) / 5, 0, 1), W.paved(f.x, f.z)); if (skid > 2.4) { GP.rumble(60, .05, .16); if ((me.skidT = (me.skidT || 0) - dt) < 0) { me.skidT = .05; for (const s of [-.7, .7]) W.puff(f.x - Math.sin(f.a) * 1.4 + Math.cos(f.a) * s, f.y + .2, f.z - Math.cos(f.a) * 1.4 - Math.sin(f.a) * s, .2 + Math.min(8, skid) * .04); } }
       /* the tread of the back wheels, piece after piece without gaps, however fast you go */

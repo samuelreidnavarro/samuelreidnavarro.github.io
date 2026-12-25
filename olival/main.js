@@ -1,29 +1,29 @@
 /* Olival: the clock, the fingers and the panels. The farm is in sim.js, the picture in world.js. */
-import { World } from "./world.js?v=240"; import { seedOf } from "./grove.js?v=240";
-import { TER, PLACE, STOP, VIL, level, slot, height, riverAt, inCity, inWest, along, onRoad, LANE, LAND, newLand } from "./map.js?v=240";
-import { U } from "./bigtree.js?v=240";
-import * as M from "./people.js?v=240";
-import { donkey } from "./donkey.js?v=240";
-import * as D from "./models.js?v=240";
-import * as T from "./three.full.js?v=240";
-import { walker, moodWord } from "./walk.js?v=240";
-import { trail, chosen, way as wayTo } from "./trail.js?v=240"; import { road } from "./map.js?v=240";
-import { chart, NAMES } from "./chart.js?v=240";
-import { music } from "./music.js?v=240";
-import { by, both, kb, legend } from "./input.js?v=240";
-import { pad } from "./pad.js?v=240";
-import { padset, setting } from "./padset.js?v=240";
-import { phone } from "./phone.js?v=240";
-import { report } from "./report.js?v=240";
-import { sky } from "./sky.js?v=240";
-import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, SHAKERS, STAMINA, BOT, OUT } from "./sim.js?v=240";
+import { World } from "./world.js?v=241"; import { seedOf } from "./grove.js?v=241";
+import { TER, PLACE, STOP, VIL, level, slot, height, riverAt, inCity, inWest, along, onRoad, LANE, LAND, newLand } from "./map.js?v=241";
+import { U } from "./bigtree.js?v=241";
+import * as M from "./people.js?v=241";
+import { donkey } from "./donkey.js?v=241";
+import * as D from "./models.js?v=241";
+import * as T from "./three.full.js?v=241";
+import { walker, moodWord } from "./walk.js?v=241";
+import { trail, chosen, way as wayTo } from "./trail.js?v=241"; import { road } from "./map.js?v=241";
+import { chart, NAMES } from "./chart.js?v=241";
+import { music } from "./music.js?v=241";
+import { by, both, kb, legend } from "./input.js?v=241";
+import { pad } from "./pad.js?v=241";
+import { padset, setting } from "./padset.js?v=241";
+import { phone } from "./phone.js?v=241";
+import { report } from "./report.js?v=241";
+import { sky } from "./sky.js?v=241";
+import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, SHAKERS, STAMINA, BOT, OUT } from "./sim.js?v=241";
 
-import { flow, advice, income, kilos, STAGES, total } from "./advice.js?v=240";
-import { farm, hourly } from "./farm.js?v=240"; import { goods, SHOPS } from "./goods.js?v=240"; import { sales, SELLS } from "./sales.js?v=240";
+import { flow, advice, income, kilos, STAGES, total } from "./advice.js?v=241";
+import { farm, hourly } from "./farm.js?v=241"; import { goods, SHOPS } from "./goods.js?v=241"; import { sales, SELLS } from "./sales.js?v=241";
 
-import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=240";
+import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=241";
 
-import * as cloud from "./cloud.js?v=240";
+import * as cloud from "./cloud.js?v=241";
 /* two farms: the free one, and the story of João Ribeiro */ const FARM = slotNow();
 const $ = id => document.getElementById(id), KEY = holdOf(FARM), eur = (x, d) => { const a = Math.abs(x), n = d === undefined ? (a < 100 ? 2 : 0) : d; return (x < 0 ? "−" : "") + "€" + a.toLocaleString("en", { minimumFractionDigits: n, maximumFractionDigits: n }); }, kg = x => Math.round(x) + " kg", li = x => (x < 10 ? x.toFixed(1) : Math.round(x)) + " L", pc = x => Math.round(x * 100) + "%", esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
 await cloud.begin(); /* with a code the farm may come from another device */
@@ -325,7 +325,7 @@ function morning(ok) {
   let done = false; const end = () => { if (done) return; done = true; document.body.classList.remove("dawn"); clearTimeout(t); removeEventListener("pointerdown", end, true); removeEventListener("keydown", end, true); e.setAttribute("aria-hidden", "true"); setTimeout(() => { e.innerHTML = ""; }, 700); ok(); }, t = setTimeout(end, STILL ? 4000 : 6000); setTimeout(() => { if (done) return; addEventListener("pointerdown", end, true); addEventListener("keydown", end, true); }, 500);
 }
 let resting = false; function rest(h, bed, nap) { const day0 = S.day; if (resting || join) return; resting = true; walk.keep(); walk.lie(bed, () => { $("dark").classList.add("on"); setTimeout(() => { let n = h / 24 * DAY; const go = () => { S.step(Math.min(n, 40)); n -= 40; if (n > 0) setTimeout(go, 0); else { if (!nap) S.s.slept = { t: S.s.t, bed: bed ? 1 : 0 }; S.refresh(); say(nap ? "You rested. Your stamina is back." : bed ? "You slept in your own bed. You have full stamina and walk faster today." : "You slept on the ground. Your back hurts, and you have less stamina today."); W.beat = 0; W.dirty = true; save(); ui(true); const up = () => { $("dark").classList.remove("on"); resting = false; walk.wake(); }; if (S.day !== day0) morning(up); else up(); } }; go(); }, 700); }); }
-const walk = walker({ goal: () => goalAt(), voice: (...a) => { try { if (sound) snd.voice(...a); } catch (e) { /* silent */ } }, step: (k, v) => { try { if (sound) snd.step(k, v); } catch (e) { /* silent */ } }, motor: (...a) => { try { if (sound && a.length) a[0] = { truck: "tractor", jeep: "pickup", sport: "pickup", banger: "ape" }[a[0]] || a[0]; snd.motor(...(sound ? a : [])); } catch (e) { /* silent */ } }, skid: (k, hard) => { try { snd.skid(sound ? k : 0, hard); } catch (e) { /* silent */ } },  S, W, $, say, play, begin, pickOut, shut: id => { if (id === "card") pickOut(null); else if (id === "fold") folded(true); else if (id === "phone") cell.show(false); else tab(""); }, face, doing, eur, esc, ACT, rest, sent: () => !!trip, want: () => want(), got: () => { came = null; }, inside: () => !STILL || !!window.FP, looks: () => !!inside && inside.view !== "hold" && inside.mode === "walk", joined: () => !!join || !!story && story.scene > 1, reading: () => cell.open || above.on, hungUp: () => { if (!above.on) cell.show(true); } });
+const walk = walker({ goal: () => goalAt(), voice: (...a) => { try { if (sound) snd.voice(...a); } catch (e) { /* silent */ } }, step: (k, v) => { try { if (sound) snd.step(k, v); } catch (e) { /* silent */ } }, motor: (...a) => { try { snd.motor(...(sound ? a : [])); } catch (e) { /* silent */ } }, skid: (k, hard) => { try { snd.skid(sound ? k : 0, hard); } catch (e) { /* silent */ } },  S, W, $, say, play, begin, pickOut, shut: id => { if (id === "card") pickOut(null); else if (id === "fold") folded(true); else if (id === "phone") cell.show(false); else tab(""); }, face, doing, eur, esc, ACT, rest, sent: () => !!trip, want: () => want(), got: () => { came = null; }, inside: () => !STILL || !!window.FP, looks: () => !!inside && inside.view !== "hold" && inside.mode === "walk", joined: () => !!join || !!story && story.scene > 1, reading: () => cell.open || above.on, hungUp: () => { if (!above.on) cell.show(true); } });
 W.sales = shops.board; const view = report({ S, W, doing });
 const cell = phone({ view, shops, land, S, $, play, face, ridePic, doing, riding, esc, hhmm, call: id => { if (open) tab(""); pickOut(null); walk.call(id); }, blocked: () => !!join || !!walk.talk || resting || !!walk.me.busy || map.open, opened: () => { if (open) tab(""); pickOut(null); walk.free(); walk.clear(); walk.me.v = 0; } });
 const above = sky({ S, W, $, walk, say, play, tap: o => { pickOut(o); if (o) play("up"); }, blocked: () => !!join || !!walk.talk || resting || !!walk.me.busy || !!walk.me.climb, opened: () => { if (open) tab(""); cell.show(false); map.show(false); pickOut(null); } });
@@ -554,7 +554,7 @@ let meter = null, meterAt = 0, work = 0; if (/[?&]fps\b/.test(location.search)) 
 function frame(now) { requestAnimationFrame(frame); const dt = Math.min(.1, (now - last) / 1000 || .016); last = now; if (document.hidden || gone || inside && inside.away || !$("again").hidden) return; const t = performance.now(); step(dt); if (meter) { work += (performance.now() - t - work) * .05; if (now > meterAt) { meterAt = now + 500; meter.textContent = Math.round(W.fps || 0); meter.title = `${work.toFixed(1)} ms, dots ${(W.soften || 1).toFixed(2)}, lighter ${W.even && W.even.thin || 0}`; } } }
 /* ---- what you hear around you. How loud something still is from where you stand, and on which side ---- */
 function hear(k, x, z, R, loud = 1, v) { const m = walk.me, dx = x - m.x, dz = z - m.z, d = Math.hypot(dx, dz); if (d > R) return; const g = loud * (1 - d / R) / (1 + d * d / 40) * (walk.me.room && !W.rooms[walk.me.room].holds(x, z) ? .3 : 1), pan = d < .5 ? 0 : (dx * Math.cos(m.yaw) - dz * Math.sin(m.yaw)) / d * .8; try { if (v !== undefined) snd.step(k, v, g, pan); else snd.near(k, g, pan); } catch (e) { /* silent */ } }
-W.heard = (k, x, z, v) => { if (sound && !resting) hear(k, x, z, k === "hoof" || k === "branch" || k === "patter" || k === "shake" ? 34 : 16, .75, v); };
+W.heard = (k, x, z, v) => { if (sound && !resting) hear(k, x, z, k === "hoof" || k === "clop" || k === "branch" || k === "patter" || k === "shake" ? 34 : 16, .75, v); };
 const CHURCH = [VIL[0] + 73, VIL[1] - 23]; let airAt = 0, milling = 0; function air(dt) {
   if ((airAt += dt) < .2) return; const d = airAt; airAt = 0; try { if (!sound || resting) { snd.air(null); snd.traffic(); return; }
     const m = walk.me, { x, z } = m, ramp = (a, b, v) => Math.max(0, Math.min(1, (v - a) / (b - a))), off = p => Math.hypot(p[0] - x, p[1] - z), cx = CHURCH[0] - x, cz = CHURCH[1] - z, cd = Math.hypot(cx, cz), vill = 1 - ramp(35, 75, Math.hypot(VIL[0] + 74 - x, VIL[1] - 6 - z)), city = inCity(x, z) ? 1 : 0, r = m.room;
@@ -563,7 +563,7 @@ const CHURCH = [VIL[0] + 73, VIL[1] - 23]; let airAt = 0, milling = 0; function 
     if ((milling -= d) < 0) { milling = .85; for (const k of ["mill", "own"]) if (S.s.press[k === "mill" ? "miller" : "own"].on && speed && !W.rooms[k].busy) hear("grind", PLACE[k][0], PLACE[k][1], 26, r === k ? .75 : .4); }
     /* the nearest engine that somebody else drives */
     let best = null, bd = 48; if (speed) { for (const q of S.s.rides) { const o = W.rides.get(q.id); if (!o || q.kind === "donkey" || q.by <= 0 || q.id === m.ride) continue; const e = Math.hypot(o.position.x - x, o.position.z - z); if (e < bd) { bd = e; best = [q.kind, Math.abs(q.speed || 0) / 16, o.position]; } } for (const o of W.cars) { const e = Math.hypot(o.position.x - x, o.position.z - z); if (e < bd) { bd = e; best = ["van", (o.userData.now || 0) / 16, o.position]; } } }
-    if (best && !(story && story.scene > 1)) { const [k, v, p] = best, g = (1 - bd / 48) / (1 + bd * bd / 150) * .8 * (r ? .35 : 1); snd.traffic({ truck: "tractor", jeep: "pickup", sport: "pickup", banger: "ape" }[k] || k, Math.min(.9, v), v > .02 ? .35 : 0, g, (( p.x - x) * Math.cos(m.yaw) - (p.z - z) * Math.sin(m.yaw)) / Math.max(1, bd) * .8); } else snd.traffic();
+    if (best && !(story && story.scene > 1)) { const [k, v, p] = best, g = (1 - bd / 48) / (1 + bd * bd / 150) * .8 * (r ? .35 : 1); snd.traffic(k, Math.min(.9, v), v > .02 ? .35 : 0, g, (( p.x - x) * Math.cos(m.yaw) - (p.z - z) * Math.sin(m.yaw)) / Math.max(1, bd) * .8); } else snd.traffic();
   } catch (e) { /* silent */ }
 }
 function step(dt) { played += dt; padStep(dt); padTurn(); if (open === "look") padSee(); cloud.played(dt); air(dt); if (join) { joining(dt); padTurn(); } walk.step(dt); above.step(dt); story.step(dt); keys(dt); const night = join || walk.ride || walk.talk ? 1 : S.hour > 21.5 || S.hour < 5.8 ? 4 : 1; if (speed && !resting) S.step(dt * speed * night); W.frameAt(dt, speed); signs(); stamina(dt); if (!join || inside) map.step(dt); W.most = story.on ? 1500 : 3200; uiAt -= dt; if (uiAt < 0) { uiAt = .25; ui(); cell.step(); $("sb").hidden = !S.s.sky; } saveAt += dt; if (saveAt > 15) { saveAt = 0; save(); } }
