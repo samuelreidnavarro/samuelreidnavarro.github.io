@@ -1,7 +1,7 @@
 /* the first minutes in the view from above: a ring shows where to put your finger and what happens.
    Each hint goes away for good once you did it, and none is shown over a talk, a panel or a piece of the story. */
-import { pad } from "./pad.js?v=318";
-import { by } from "./input.js?v=318";
+import { pad } from "./pad.js?v=319";
+import { by } from "./input.js?v=319";
 const KEY = "olival:hints";
 export function hints({ W, me, box }) {
   const put = () => by.touch ? "Hold" : "Hold the mouse button", LIST = [

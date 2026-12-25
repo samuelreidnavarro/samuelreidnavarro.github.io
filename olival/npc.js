@@ -1,9 +1,9 @@
 /* Olival: what you can say to the people behind the counters, and what you can do with a cart, a donkey or a bed.
    Every option is [text, what happens, disabled]. */
-import { ORDERS, PRESS, RIDE, HOUSES, TERRACE, STALL, SHAKERS, LOANS, GEAR, MACH, LAB, PHONE, SKY, BOT, FOLK } from "./sim.js?v=318";
-import { WEB, letter } from "./folk.js?v=318";
-import { PLACE } from "./map.js?v=318";
-import { goods, room as shed } from "./goods.js?v=318"; import { hourly } from "./farm.js?v=318"; import { flow, waiting, why, advice, money, STAGES } from "./advice.js?v=318";
+import { ORDERS, PRESS, RIDE, HOUSES, TERRACE, STALL, SHAKERS, LOANS, GEAR, MACH, LAB, PHONE, SKY, BOT, FOLK } from "./sim.js?v=319";
+import { WEB, letter } from "./folk.js?v=319";
+import { PLACE } from "./map.js?v=319";
+import { goods, room as shed } from "./goods.js?v=319"; import { hourly } from "./farm.js?v=319"; import { flow, waiting, why, advice, money, STAGES } from "./advice.js?v=319";
 
 const pick = l => l[Math.floor(Math.random() * l.length)], sum = (l, f) => l.reduce((a, x) => a + f(x), 0), n0 = x => Math.floor(x + .01);
 const NO = ["Not today. Ask me again tomorrow.", "I have a family too, you know.", "Hm. No. But I like that you ask."], YES = ["You bargain like your grandmother. Fine.", "All right. But do not tell the others.", "Because it is you."], WORSE = ["That much? Now I feel insulted. It just got worse for you.", "Ha! For that joke you pay extra."], MAX = ["Lower than this I cannot go. Really.", "This is my last word, for good."], AGAIN = ["We talked about that today. Tomorrow is another day."];
@@ -33,7 +33,7 @@ export function keepers(c) {
   }
   function shop(t, id) {
     const s = S.s, l = [...(c.box() ? [c.box()] : []), ...about(W.rooms[id].doorAt, 28).filter(r => S.bottles(r) >= 1)], n = Math.min(sum(l, r => S.bottles(r)), S.room(id)), out = [], on = S.isOpen(id); if (t.step === "terms") return bargain(t, id, "more");
-    const now = () => { const u = Math.round(S.wanted(id, S.usual(id))); /* with few bottles your people ask a high price; without this line the small number contradicts what the notebook promised */ return s.set.auto && S.price(id) > S.usual(id) && S.demand(id) < u * .7 ? `At the usual ${eur(S.usual(id))} I could sell about ${u} a day. You do not make that many yet, so your people ask ${eur(S.price(id))} each.` : `They cost ${eur(S.price(id))} each, and about ${Math.round(S.demand(id))} a day go at that price.`; };
+    const now = () => { const u = Math.round(S.wanted(id, S.usual(id))); /* with few bottles your people ask a high price; without this line the small number contradicts what the notebook promised */ return s.set.auto && S.price(id) > S.usual(id) && S.demand(id) < u * .7 ? `At the usual ${eur(Math.round(S.usual(id) * 2) / 2)} I could sell about ${u} a day. You do not make that many yet, so your people ask ${eur(S.price(id))} each.` : `They cost ${eur(S.price(id))} each, and about ${Math.round(S.demand(id))} a day go at that price.`; };
     out.push([!l.length ? `I bring oil.${i("no bottles at the door")}` : `I brought ${n0(sum(l, r => S.bottles(r)))} bottles.${i(n < 1 ? "the shelf is full" : "for the shelf")}`, () => { let x = 0; for (const r of l) x += S.toShop(id, r); S.crateGone(); c.sound("clink"); W.beat = 0; t.txt = `${n0(x)} on the shelf. ${now()} You get the money when they are sold.`; }, n < 1]);
     out.push([`Tell people what good oil costs.${i("usual price " + eur(S.usual(id)))}`, () => { t.step = "terms"; t.txt = "So you want my customers to pay more? Tell me what you have in mind."; }]);
     out.push(on ? ["My driver will not come any more.", () => { S.setOpen(id, 0); t.txt = "A pity. The door is open."; }] : ["My driver can bring you oil regularly.", () => { S.setOpen(id, 1); (s.met || (s.met = {}))[id] = 1; c.sound("award"); t.txt = `Good. ${now()} You need nobody here, I sell it for you. Price and share stand on your sales board.`; }], ["Good day.", c.bye]); return out;

@@ -1,7 +1,7 @@
 /* Olival: the other way to play, point and click. You look down from the south, always the same way. Tap a place and you walk there,
    tap it twice and you run, tap somebody or something and you go there and use it. This file finds the way and walks it;
    walk.js still moves the body, so that walls, stamina, climbing and footsteps are the same in both ways. */
-import { TER, LANE, X0, X1, Z0, Z1, flatZ, bend } from "./map.js?v=318";
+import { TER, LANE, X0, X1, Z0, Z1, flatZ, bend } from "./map.js?v=319";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 /* how high above the ground the middle of a thing is, and how big it is to a finger, in metres */

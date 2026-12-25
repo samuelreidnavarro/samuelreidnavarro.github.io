@@ -1,9 +1,9 @@
 /* Olival: everything that makes the farm bigger, in one list: what it costs, what it brings and where to get it. The notebook and the phone show it
    and lead you there; you buy in the shops and hire by talking (Samuel, 25 December 2026: "buying from the menu kind of defeats the purpose of having a 3D world").
    Tia Albertina picks her advice from it. Every line belongs to a step from the tree to the customer. gain: what it brings a day, wages and upkeep already taken off. */
-import { TER } from "./map.js?v=318";
-import { SAPLING, TERRACE, STALL, SHAKERS, GEAR, BOT, RIDE, PRESS, HOUSES, FOLK, LAB, SHOP, MACH } from "./sim.js?v=318";
-import { flow, makes, income } from "./advice.js?v=318";
+import { TER } from "./map.js?v=319";
+import { SAPLING, TERRACE, STALL, SHAKERS, GEAR, BOT, RIDE, PRESS, HOUSES, FOLK, LAB, SHOP, MACH } from "./sim.js?v=319";
+import { flow, makes, income } from "./advice.js?v=319";
 
 const here = w => w.name !== "You", SHED = 550, STABLE = 320;
 const next = S => [1, 2, 3, 4, 5, 6, 7, 8, 9].find(k => !S.s.terr.includes(k));
@@ -57,10 +57,11 @@ export function spare(S, job) {
 }
 /* how many days until it has paid for itself */
 const back = q => q.gain > .5 && !q.no && q.price !== null ? (q.price + (q.also || 0) + 12) / q.gain : 1e9;
-/* first what is soonest worth it: the days until the money is there and the days until it has paid for itself. Somebody who would bring next to nothing comes last */
-const order = (S, l) => { const s = S.s, day = Math.max(30, 24 * income(S)), few = Math.max(10, day * .025), sc = q => back(q) + Math.max(0, (q.price || 0) + (q.also || 0) - s.money) / day + (q.job && q.gain < few ? 1e6 : 0); return l.slice().sort((a, b) => sc(a) - sc(b)); };
+/* first what is soonest worth it: the days until the money is there and the days until it has paid for itself. Somebody who would bring next to nothing comes last, and so does what needs more than forty days to pay for itself */
+const more = q => q.step === "trees" && /^(tree|terrace)$/.test(q.id) && !q.no && q.price !== null;
+const order = (S, l) => { const s = S.s, day = Math.max(30, 24 * income(S)), few = Math.max(10, day * .025), sc = q => /* when nothing is really worth it the hill grows: more trees are never wrong */ more(q) && back(q) > 40 ? 5e4 + q.price : back(q) + Math.max(0, (q.price || 0) + (q.also || 0) - s.money) / day + (q.job && q.gain < few ? 1e6 : back(q) > 40 ? 1e5 : 0); return l.slice().sort((a, b) => sc(a) - sc(b)); };
 export function best(S, l = goods(S)) {
   const h = l.find(q => q.id === "shaker" && q.kind > S.shaker(0)); if (h && S.s.mine.beat && (h.can ? h.price < 24 * income(S) : h.price < 8 * income(S))) return h;
-  const q = order(S, l)[0]; return q && back(q) < 1e9 ? q : null; }
+  const q = order(S, l)[0]; return q && (back(q) < 1e9 || more(q)) ? q : null; }
 /* the same order for the one you ask for advice, so that she never says anything else than the notebook */
 export const ranked = (S, l = goods(S)) => { const b = best(S, l); return b ? [b, ...order(S, l).filter(q => q !== b && back(q) < 1e9)] : []; };
