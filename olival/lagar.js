@@ -1,6 +1,6 @@
 /* Olival: the machine that makes the oil. It stands in the mill and in your own press and runs whenever there are olives to press. */
-import * as T from "./three.full.js?v=338";
-import * as D from "./models.js?v=338";
+import * as T from "./three.full.js?v=339";
+import * as D from "./models.js?v=339";
 
 const PI = Math.PI, TAU = PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, k) => a + (b - a) * k, rnd = (a, b) => a + Math.random() * (b - a);
 
@@ -103,9 +103,11 @@ export function presser() {
     if (n === 1) { { const h = new T.CylinderGeometry(.78, .28, .62, 4); h.rotateY(PI / 4); s.add(h, "#c6ccca", 0, 2.4, 0); } s.box(.36, .22, .36, "#c6ccca", 0, 1.98, 0); i.box(1.0, .62, .78, "#3f7d8a", 0, 1.6, 0).box(1.08, .06, .86, "#2f5f69", 0, 1.93, 0).box(1.08, .06, .86, "#2f5f69", 0, 1.28, 0); for (const x of [-1, 1]) for (const z of [-1, 1]) i.box(.08, .5, .08, DARK, x * .44, 1.04, z * .32); s.box(.4, .04, .5, "#c6ccca", 0, 1.16, .38, .5); for (let j = 0; j < 26; j++) { const t = j * 2.4, r = .1 + .3 * Math.sqrt(j / 26); i.ball(.05, ["#26202a", "#3b2a38", "#455228"][j % 3], Math.cos(t) * r, 2.68 + (j % 3) * .02, Math.sin(t) * r, 1.2, 1, 1, 0); } spin(.55, 1.6, 0, .26, "x", "#8f2a1e"); }
     if (n === 2) { s.cyl(.4, .4, 1.9, 14, "#c6ccca", 0, 1.38, .9, 0, PI / 2); for (const x of [-.9, -.3, .3, .9]) i.cyl(.425, .425, .06, 14, "#2f5f69", x, 1.38, .9, 0, PI / 2); for (const x of [-.7, .7]) i.box(.12, .3, .7, DARK, x, 1.03, .9); i.box(.4, .34, .34, "#c9662e", 1.2, 1.38, .9).box(.5, .05, .3, DARK, 0, 1.8, .9); s.box(.42, .03, .24, "#e2e6e6", 0, 1.84, .9); spin(-1.0, 1.38, .9, .3, "x", "#c9662e"); }
     if (n === 3) { s.cyl(.46, .46, 1.05, 16, "#d4d9d7", X, 1.3, -.05, PI / 2).cyl(.28, .46, .4, 16, "#c6ccca", X, 1.3, -.77, -PI / 2); for (const z of [-.5, .4]) i.cyl(.485, .485, .07, 16, "#c9662e", X, 1.3, z, PI / 2); i.box(.9, .3, 1.1, "#3f7d8a", X, .72, 0).box(1.0, .06, 1.2, "#2f5f69", X, .89, 0).box(.3, .5, .3, DARK, X - .55, 1.2, -.5); s.box(.2, .5, .16, "#c6ccca", X, .82, .6, .3); spin(X, 1.3, .52, .34, "z", "#8f2a1e"); }
+    /* the ultrasound bath: a shallow round tub on the mixer's side, blue light under the glass, four horns that sing into it */
+    if (n === 4) { const y = 2.12, z = .9; s.cyl(.42, .34, .34, 28, "#d4d9d7", .45, y, z).cyl(.34, .34, .03, 28, "#c6ccca", .45, y + .19, z); i.cyl(.2, .2, .18, 18, "#2f5f69", .45, y - .24, z); for (let j = 0; j < 4; j++) { const t = j * PI / 2 + .4; i.cyl(.05, .11, .2, 16, "#c9662e", .45 + Math.cos(t) * .47, y + .1, z + Math.sin(t) * .47, 0, 0); } const m = new T.Mesh(new T.CylinderGeometry(.33, .33, .02, 32), new T.MeshBasicMaterial({ color: "#7fe3ea" })); m.position.set(.45, y + .205, z); a.add(m); }
     put(a, s, k.steel); put(a, i, k.iron); g.add(a); return a;
   };
-  u.fit = n => { if (n === level3) return; level3 = n; for (let j = 1; j <= 3; j++) { if (n >= j && !better[j]) better[j] = build(j); if (better[j]) better[j].visible = n >= j; } mill.visible = n < 1; stack.visible = ram.visible = n < 3; };
+  u.fit = n => { if (n === level3) return; level3 = n; for (let j = 1; j <= 4; j++) { if (n >= j && !better[j]) better[j] = build(j); if (better[j]) better[j].visible = n >= j; } mill.visible = n < 1; stack.visible = ram.visible = n < 3; };
   const plain = u.set; u.set = (dt, v, ...o) => { plain(dt, v, ...o); if (level3 > 2) pan.visible = drops.m.visible = false; for (const [q, n] of turning) if (n <= level3) q.rotation.z -= dt * v * (n === 3 ? 26 : n === 1 ? 11 : 3); };
   u.write = l => board.userData.write(l); u.crank = crank; u.valve = valve; u.set(0, 0, 0, 0, 0); return g;
 }

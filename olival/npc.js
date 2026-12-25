@@ -1,9 +1,9 @@
 /* Olival: what you can say to the people behind the counters, and what you can do with a cart, a donkey or a bed.
    Every option is [text, what happens, disabled]. */
-import { ORDERS, PRESS, RIDE, HOUSES, TERRACE, STALL, SHAKERS, LOANS, GEAR, MACH, LAB, PHONE, SKY, BOT, FOLK } from "./sim.js?v=338";
-import { WEB, letter } from "./folk.js?v=338";
-import { PLACE } from "./map.js?v=338";
-import { goods, room as shed } from "./goods.js?v=338"; import { hourly } from "./farm.js?v=338"; import { flow, waiting, why, advice, money, STAGES } from "./advice.js?v=338";
+import { ORDERS, PRESS, RIDE, HOUSES, TERRACE, STALL, SHAKERS, LOANS, GEAR, MACH, LAB, PHONE, SKY, BOT, FOLK, TECH } from "./sim.js?v=339";
+import { WEB, letter } from "./folk.js?v=339";
+import { PLACE } from "./map.js?v=339";
+import { SHELVES, SOIL, ASK } from "./tech.js?v=339"; import { goods, title, cost, room as shed } from "./goods.js?v=339"; import { hourly } from "./farm.js?v=339"; import { flow, waiting, why, advice, money, STAGES } from "./advice.js?v=339";
 
 const pick = l => l[Math.floor(Math.random() * l.length)], sum = (l, f) => l.reduce((a, x) => a + f(x), 0), n0 = x => Math.floor(x + .01);
 const NO = ["Not today. Ask me again tomorrow.", "I have a family too, you know.", "Hm. No. But I like that you ask."], YES = ["You bargain like your grandmother. Fine.", "All right. But do not tell the others.", "Because it is you."], WORSE = ["That much? Now I feel insulted. It just got worse for you.", "Ha! For that joke you pay extra."], MAX = ["Lower than this I cannot go. Really.", "This is my last word, for good."], AGAIN = ["We talked about that today. Tomorrow is another day."];
@@ -18,17 +18,20 @@ export function keepers(c) {
 
   /* what something would bring, to say it where it is sold */
   const list = () => { const l = goods(S); return id => { const q = l.find(q => q.id === id); return q && q.gain > 1.2 ? `, ${hourly(q.gain / 24)} an hour` : ""; }; };
+  /* one line for something of the tech tree: what it costs and brings, or what has to be there first */
+  const ware = (t, k, plus, own = S.has4(k)) => { const no = S.lacking(k), d = TECH[k] || BOT[k], many = BOT[k] && S.botsOf(k), full = BOT[k] ? many >= d.most : own; return [`${title(k)}${many && !full ? ", one more" : ""}${i(full ? many > 1 ? "you have " + many : "yours already" : no.length ? "first: " + no.map(title).join(", ") : eur(cost(k), 0) + plus(k))}`, () => { if (!(TECH[k] ? S.buyTech(k) : BOT[k] ? S.buyBot(k) : k === "sky" ? S.buySky() : S.buyGear(k))) return; c.sound("award"); W.dirty = true; W.beat = 0; t.txt = k === "sky" ? "You fly it with your smartphone. Press the drone button outside, and you see your whole farm from above. You never have to walk again, if you do not want to." : (d || GEAR[k]).text + (BOT[k] ? ` It waits for you ${k === "ship" ? "above" : "behind"} the shed at your quinta.` : TECH[k] && TECH[k].own ? " It is ready at your next tree." : ""); }, !!full || !!no.length || !S.can(cost(k))]; };
   /* the better machine, sold where the press stands */
   const machine = (t, k) => { const m = S.s.press[k], d = MACH[m.up || 0]; return d ? [`Buy ${d.name}${i(eur(d.price, 0) + (S.s.set.press === k ? list()("mach") : ""))}`, () => { if (!S.buyMach(k)) return; c.sound("award"); W.beat = 0; t.txt = `${d.text}${d.x > 1 ? ` The press works ${d.x === 2 ? "twice" : "half as"} fast${d.x === 2 ? "" : " again"} now.` : ""}${d.oil > 1 ? ` ${Math.round(d.oil * 100 - 100)}% more oil from the same olives.` : ""}`; }, !S.can(d.price)] : [`The best machines there are${i("all yours")}`, () => {}, true]; };
   function press(t, id, only) {
     const s = S.s, k = JOBOF[id], m = s.press[k], door = W.rooms[id].doorAt, l = about(door, 26), full = l.filter(r => r.load > .5), h = c.hands(), kg = sum(full, r => r.load) + (h ? h.kg : 0), room = l.filter(r => S.roomB(r) >= 1), free = !h && !c.box(), mine = id === "own", out = [];
-    if (t.step === "terms") return bargain(t, k, "less");
+    if (t.step === "terms") return bargain(t, k, "less"); if (t.step === "trees") { const plus = list(); return [...SOIL.map(q => ware(t, q, plus)), ["Something else.", () => { t.step = ""; }]]; }
     /* the same lines in the same places every time: what is not possible now is grey, not gone */
     if (kg > .5 || !only) out.push([kg > .5 ? `${mine ? "Bring in" : "I brought"} ${Math.round(kg)} kg of olives.` : `I bring olives.${i("none at the door")}`, () => { for (const r of full) S.deliver(k, r); if (h) { S.deliver(k, h); c.empty(); } c.sound("sell"); W.beat = 0; t.txt = mine ? "They lie in the hopper." : m.ripe > .85 ? "Black and soft. That gives a lot of oil." : m.ripe > .6 ? "Nice colour. Good olives." : "Still very green. Little oil, but a fine one."; }, kg <= .5]);
     if (m.oil >= 1 || !only) out.push([m.oil < 1 ? `My oil, please.${i("none ready yet")}` : `${mine ? "Load" : "I will take my oil,"} ${n0(m.oil)} bottles${mine ? "" : "."}${room.length ? "" : i(free ? "twelve at a time in a crate" : "your hands are full")}`, () => { if (!room.length) return c.crate(m); let x = 0; for (const r of room.sort((a, b) => S.roomB(b) - S.roomB(a))) x += S.fetchOil(k, r); c.sound("buy"); W.beat = 0; t.txt = `${n0(x)} bottles are on ${c.the(room[0])}. ${m.oil >= 1 ? "The rest did not fit." : "Drive carefully."}`; }, !room.length && !free || m.oil < 1]);
     if (only) return out; if (k !== "coop") out.push(machine(t, k)); if (mine) return [...out, [s.set.press === k ? "My people bring the olives here" : "Send all olives here", () => { S.usePress(k); t.txt = "From now on everything is pressed here."; }, s.set.press === k], ["Leave it", c.bye]];
     if (s.set.press === k) { if (k !== "coop") out.push(["My people bring their olives here.", () => {}, true]); else out.push(["I want to leave the cooperative.", () => { S.usePress(s.ownPress ? "own" : "miller"); c.sound("press"); t.txt = `Then I cross out your name. Your people bring their olives to ${s.ownPress ? "your own press" : "Senhor Albano"} from now on. What is pressed here is still yours.`; }]); }
     else out.push([k === "coop" ? "I want to join the cooperative." : "My people will bring all olives here.", () => { S.usePress(k); c.sound("press"); t.txt = k === "coop" ? "Welcome. You can leave whenever you like, just tell me." : "Good. Fresh ones, please, not from last week."; }]);
+    if (k === "coop") out.push([ASK, () => { t.step = "trees"; t.txt = "Our agronomist has thought of nothing else for twenty years. One thing after the other, please."; }]);
     out.push([`How much do you keep?${i(Math.round(S.cut(k) * 100) + "% now")}`, () => { t.step = "terms"; t.txt = k === "coop" ? `${Math.round(S.cut(k) * 100)}% of the oil, and we mix everything. In return we take as much as you bring.` : `${Math.round(S.cut(k) * 100)}% of the oil. I work slowly, but it is your own oil that you get back.`; }], ["Até logo.", c.bye]); return out;
   }
   function shop(t, id) {
@@ -48,7 +51,7 @@ export function keepers(c) {
     const s = S.s, plus = list(), next = [1, 2, 3, 4, 5, 6, 7, 8, 9].find(k => !s.terr.includes(k)), buy = (txt, x, fn, thanks) => [`${txt}${i(eur(x, 0))}`, () => { fn(); t.txt = thanks; }, !S.can(x)];
     if (t.step === "house") return [...Object.keys(HOUSES).filter(h => !s.house[h] && (h !== "manor" || s.house.family)).map(h => buy(HOUSES[h].name, HOUSES[h].price, () => c.ACT.house(h), `${HOUSES[h].text} Here is the key.`)), ["Something else.", () => { t.step = ""; }]];
     const out = []; if (next) out.push(buy(`Terrace ${next + 1} of the hill`, TERRACE[next], () => c.ACT.terrace(next), "Signed and stamped. Room for twelve trees.")); out.push(["A house in the village", () => { t.step = "house"; t.txt = "Houses, yes. Too many are empty since the young ones left."; }]);
-    if (s.market.stalls < 4) out.push(buy("Another place on the market", STALL * s.market.stalls, () => c.ACT.extra("stall"), "It is the one next to yours. Somebody has to stand behind it.")); out.push(["Only saying hello.", c.bye]); return out;
+    if (s.market.stalls < 4) out.push(buy("Another place on the market", STALL * s.market.stalls, () => c.ACT.extra("stall"), "It is the one next to yours. Somebody has to stand behind it.")); out.push(ware(t, "label", plus)); out.push(["Only saying hello.", c.bye]); return out;
   }
   function garage(t, car) {
     const s = S.s, at = car ? [PLACE.stand[0] + 1, PLACE.stand[1] + 7.3, 1.57] : [PLACE.garage[0] + 5.2, PLACE.garage[1] + 5.8, 1.5], plus = t.step === "ride" ? list() : null, buy = (txt, x, fn, no, more = "") => [`${txt}${i(no || eur(x, 0) + more)}`, fn, !!no || !S.can(x)];
@@ -64,13 +67,12 @@ export function keepers(c) {
   }
   /* the near future, in the city */
   function tech(t) {
-    const s = S.s, plus = list(), buy = (txt, x, fn, no, more = "") => [`${txt}${i(no || eur(x, 0) + more)}`, () => { fn(); c.sound("award"); }, !!no || !S.can(x)];
-    return [...["robot", "drone"].map(k => { const n = S.botsOf(k), d = BOT[k]; return buy(`${d.name}${n ? ", one more" : ""}`, d.price, () => { if (S.buyBot(k)) t.txt = `${d.text} It waits for you behind the shed at your quinta.`; }, n >= d.most ? "you have " + n : "", plus(k)); }),
-      buy(GEAR.sensors.name, GEAR.sensors.price, () => { S.buyGear("sensors"); t.txt = GEAR.sensors.text; }, S.owns("sensors") ? "yours already" : "", plus("sensors")), buy("Camera drone", SKY, () => { S.buySky(); t.txt = "You fly it with your smartphone. Press the drone button outside, and you see your whole farm from above. You never have to walk again, if you do not want to."; }, s.sky ? "yours already" : s.phone ? "" : "needs a smartphone"), ["What do they do?", () => { t.txt = `The robot shakes the trees. The carrier drone brings the buckets to the crates. The camera drone carries nothing: it shows you the farm from above. The sensors look after the soil. Electricity is ${eur(BOT.robot.power)} a day for a robot and ${eur(BOT.drone.power)} for a carrier drone.`; }], ["See you in the future.", c.bye]];
+    const shelf = SHELVES[t.step]; if (shelf) { const plus = list(); return [...shelf[1].map(k => ware(t, k, plus)), ["Something else.", () => { t.step = ""; }]]; }
+    return [...Object.entries(SHELVES).map(([k, q]) => [q[0], () => { t.step = k; t.txt = { own: "You still want to do it yourself? Good. Then at least with the best there is.", pick: "They start at five in the morning and never ask for coffee.", fly: "Look up. That is where the future is." }[k]; }]), ["What do they do?", () => { t.txt = `The robot shakes the trees. The carrier drone brings the buckets to the crates. The camera drone carries nothing: it shows you the farm from above. The sensors look after the soil. Electricity is ${eur(BOT.robot.power)} a day for a robot and ${eur(BOT.drone.power)} for a carrier drone.`; }], ["See you in the future.", c.bye]];
   }
   /* the internet café: Vera at the bar, and the computer where you write to WWOOFers */
   function cafe(t) {
-    return [[`A coffee, please.${i(eur(1.5) + ", stamina")}`, () => { S.pay("cafe", 1.5); S.s.stam = Math.min(S.fresh, S.stamina + 25); c.sound("clink"); t.txt = "Um cafezinho. Strong enough to walk home on."; }, !S.can(1.5)],
+    const plus = list(); return [ware(t, "web", plus), ware(t, "world", plus), [`A coffee, please.${i(eur(1.5) + ", stamina")}`, () => { S.pay("cafe", 1.5); S.s.stam = Math.min(S.fresh, S.stamina + 25); c.sound("clink"); t.txt = "Um cafezinho. Strong enough to walk home on."; }, !S.can(1.5)],
       ["How do I find WWOOFers?", () => { t.txt = "Sit down at the free computer. They are from everywhere, they work for food and a bed, and the bed has to be in your house. They stay two weeks."; }],
       ["Does anybody here look for work?", () => { t.txt = "In the city, always. But nobody signs anything with a stranger. Look for them in the garden, at the station or in here, and talk to them yourself."; }], ["Até logo.", c.bye]];
   }

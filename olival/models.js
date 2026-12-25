@@ -1,9 +1,9 @@
 /* Olival: every model, built from simple shapes with a colour on each. What it is made of (plaster, tiles, wood, stone, leaves) comes from real.js. */
-import * as T from "./three.full.js?v=338";
-import { hull as shell, tyre, chrome } from "./cars.js?v=338";
-import { PR, PH, zincMat, pailShape, heapShape, bedShape } from "./harvest/tools.js?h=99"; import { oliveMat } from "./harvest/mats.js?h=99";
-import { h2, height, bend, TER, wallTop } from "./map.js?v=338";
-import { ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=338";
+import * as T from "./three.full.js?v=339";
+import { hull as shell, tyre, chrome } from "./cars.js?v=339";
+import { PR, PH, zincMat, pailShape, heapShape, bedShape } from "./harvest/tools.js?h=100"; import { oliveMat } from "./harvest/mats.js?h=100";
+import { h2, height, bend, TER, wallTop } from "./map.js?v=339";
+import { ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=339";
 
 /* ---- a surface for everything. The graphics card finds out from the place on the object, its colour and its slope what it is made of, and lays the pictures of real.js over it.
    kind 0: things (plaster, tiles, wood, metal, leaves), 1: the ground, 2: rock, 3: clothes and skin, 4: roads (asphalt of the yards), 5: bark, 6: the valley road and the farm track, 7: slabs of schist, 8: painted metal ---- */
@@ -668,12 +668,31 @@ export function robot() {
   p.box(.7, .2, .9, "#8d9698", 0, .42, 0).cyl(.34, .42, .8, 14, W, 0, .92, -.05).cyl(.35, .35, .1, 14, O, 0, 1.2, -.05).box(.5, .34, .4, "#c49a5e", 0, .7, .5).box(.44, .05, .34, "#26202a", 0, .86, .5); g.add(mesh(p, .025));
   const head = new T.Group(); head.position.set(0, 1.5, -.05); head.add(mesh(new Pile().box(.56, .34, .4, W, 0, 0, 0).box(.48, .22, .04, d, 0, 0, .2).cyl(.012, .012, .3, 5, d, .2, .3, 0).ball(.04, O, .2, .46, 0), .02)); const e = new T.Mesh(new Pile().cyl(.055, .055, .03, 12, "#fff", -.11, .01, .225, Math.PI / 2).cyl(.055, .055, .03, 12, "#fff", .11, .01, .225, Math.PI / 2).geo(), new T.MeshBasicMaterial({ color: "#7ef0e0" })); head.add(e); g.add(head);
   const arm = new T.Group(); arm.position.set(.42, 1.12, 0); arm.add(mesh(new Pile().ball(.13, O, 0, 0, 0).cyl(.05, .06, 1.5, 8, "#b9c0c2", 0, .75, 0).cyl(.07, .07, .16, 8, O, 0, 1.5, 0).box(.06, .3, .06, d, -.1, 1.68, 0, 0, 0, .25).box(.06, .3, .06, d, .1, 1.68, 0, 0, 0, -.25), .02)); arm.rotation.x = .25; g.add(arm);
-  g.userData = { head, arm }; return g;
+  /* the root claws (tech.js): two bright half rings on short arms in front, that close around the foot of the trunk */
+  const claws = [-1, 1].map(s => { const c = new T.Group(); c.position.set(s * .3, .34, .72); c.add(mesh(new Pile().ball(.11, O, 0, 0, 0).add(new T.TorusGeometry(.34, .06, 10, 22, 2.5), "#f0b429", -s * .02, 0, .36, Math.PI / 2, 0, s > 0 ? -1.25 : 1.9), .02)); c.visible = false; g.add(c); return c; });
+  g.userData = { head, arm, claws }; return g;
 }
+/* the olive airship (tech.js): a long cream body with olive green bands, four fins, a basket for olives and crates, a propeller on each side */
+export function ship() {
+  const g = new T.Group(), W = "#efe6cf", G = "#66783a", d = "#2c3036", O = "#e2762c", p = new Pile(), R = [[0, -5.2], [.55, -5.0], [1.05, -4.2], [1.45, -2.9], [1.68, -1.2], [1.72, .5], [1.58, 2.1], [1.22, 3.5], [.7, 4.5], [.3, 4.9], [0, 5.0]], cut = (a, b) => { const c = new T.CatmullRomCurve3(R.map(q => new T.Vector3(q[0], q[1], 0))), l = []; for (let i = 0; i <= 14; i++) { const v = c.getPoint(a + (b - a) * i / 14); l.push(new T.Vector2(Math.max(0, v.x), v.y)); } return new T.LatheGeometry(l, 40); };
+  const hull = new T.Group(); for (const [a, b, c] of [[0, .12, G], [.12, .40, W], [.40, .47, G], [.47, .74, W], [.74, .81, G], [.81, 1, W]]) { const m = new T.Mesh(cut(a, b), new T.MeshStandardMaterial({ color: c, roughness: .8, metalness: 0, side: T.DoubleSide })); m.castShadow = m.receiveShadow = true; hull.add(m); } hull.rotation.x = Math.PI / 2; hull.position.y = 3.2; g.add(hull);
+  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2, s = new T.Shape(); s.moveTo(.5, -4.9); s.quadraticCurveTo(2.5, -5.4, 2.45, -4.5); s.quadraticCurveTo(2.3, -3.4, 1.15, -2.9); s.lineTo(.5, -4.9); const f = new T.Mesh(new T.ExtrudeGeometry(s, { depth: .07, bevelEnabled: true, bevelSize: .03, bevelThickness: .03, bevelSegments: 3, curveSegments: 14 }).translate(0, 0, -.035), new T.MeshStandardMaterial({ color: G, roughness: .85 })); f.castShadow = true; const h = new T.Group(); h.rotation.y = a; h.add(f); hull.add(h); }
+  p.box(1.3, .1, 2.9, "#8a6a42", 0, .3, 0).box(.08, .55, 2.9, "#c49a5e", -.62, .6, 0).box(.08, .55, 2.9, "#c49a5e", .62, .6, 0).box(1.3, .55, .08, "#c49a5e", 0, .6, 1.42).box(1.3, .55, .08, "#c49a5e", 0, .6, -1.42).box(1.4, .07, .1, d, 0, .9, 1.42).box(1.4, .07, .1, d, 0, .9, -1.42); for (const x of [-.6, .6]) for (const z of [-1.35, 1.35]) p.cyl(.025, .025, 1.1, 8, d, x, 1.35, z);
+  p.box(.1, .1, 2.6, d, -.9, 1.5, 0).box(2.9, .1, .12, d, 0, 1.5, -.4).cyl(.17, .13, .6, 16, O, -1.45, 1.5, -.4, Math.PI / 2).cyl(.17, .13, .6, 16, O, 1.45, 1.5, -.4, Math.PI / 2); g.add(mesh(p, .02));
+  const rot = [-1.45, 1.45].map(x => { const r = new T.Group(); r.position.set(x, 1.5, -.75); r.add(new T.Mesh(new Pile().box(1.15, .12, .025, "#4a5058", 0, 0, 0).box(.12, 1.15, .025, "#4a5058", 0, 0, 0).cyl(.07, .07, .12, 14, O, 0, 0, 0, Math.PI / 2).geo(), toon)); g.add(r); return r; });
+  const heap = mesh(new Pile().orb(0, .55, 0, .56, .42, 1.3, 3, "#26202a", -.1), 0); const bot = crate(4); bot.position.set(0, .36, 0); heap.visible = bot.visible = false; g.add(heap, bot);
+  g.userData = { rot, heap, bot }; return g;
+}
+/* the bee drones: forty little striped bodies with one rotor each, and the hive they sleep in */
+export function bees(n = 40) {
+  const g = new T.Group(), p = new Pile().orb(0, 0, 0, .085, .08, .12, 2, "#f0b429").orb(0, 0, -.035, .088, .083, .03, 2, "#26262a").orb(0, 0, .04, .086, .081, .026, 2, "#26262a").orb(0, .01, .12, .045, .045, .045, 2, "#26262a"), m = new T.InstancedMesh(p.geo(), toon, n), w = new T.InstancedMesh(new T.CircleGeometry(.15, 18).rotateX(-Math.PI / 2).translate(0, .11, 0), new T.MeshBasicMaterial({ color: "#eef3f2", transparent: true, opacity: .5, side: T.DoubleSide, depthWrite: false }), n), o = new T.InstancedMesh(new T.SphereGeometry(.045, 10, 8).scale(1, 1.3, 1).translate(0, -.13, 0), toon2, n); m.castShadow = true; for (const q of [m, w, o]) { q.frustumCulled = false; g.add(q); } o.material = new T.MeshStandardMaterial({ color: "#26202a", roughness: .5 });
+  g.userData = { m, w, o, n, seed: Array.from({ length: n }, (_, i) => [h2(i, 501), h2(i, 502), h2(i, 503)]) }; return g;
+}
+export const hive = () => { const p = new Pile(); [[.62, .3], [.68, .52], [.64, .76], [.52, .98], [.34, 1.16], [.14, 1.28]].forEach(([r, y], i) => p.orb(0, y, 0, r, .17, r, 3, i % 2 ? "#e3b04b" : "#d39a34")); p.orb(0, .5, .62, .15, .15, .08, 2, "#26262a").box(1.2, .1, 1.2, "#8a6a42", 0, .14, 0); return mesh(p, 0); };
 /* the carrier drone: four rotors, two skids and a hook */
 export function drone() {
   const g = new T.Group(), d = "#2c3036", p = new Pile().box(.62, .2, .8, "#f1f3f1", 0, .42, 0).box(.4, .08, .5, "#2b8a99", 0, .55, 0).box(.16, .1, .06, d, 0, .4, .42), rot = []; for (const s of [-1, 1]) { p.box(.05, .05, .9, d, s * .34, .04, 0).box(.04, .34, .04, d, s * .33, .2, .24).box(.04, .34, .04, d, s * .33, .2, -.24); for (const q of [-1, 1]) { p.box(.07, .06, .75, d, s * .48, .46, q * .48, s * q * .785).cyl(.07, .08, .16, 8, "#e2762c", s * .74, .5, q * .74); const r = new T.Group(); r.position.set(s * .74, .6, q * .74); r.add(new T.Mesh(new Pile().box(.92, .015, .07, "#4a5058", 0, 0, 0).geo(), toon)); g.add(r); rot.push(r); } } g.add(mesh(p, .02));
-  const hang = new T.Group(); hang.add(mesh(new Pile().cyl(.012, .012, .8, 4, d, 0, -.1, 0), 0)); const b = bucket(.27); b.position.y = -1.05; hang.add(b); hang.visible = false; g.add(hang); g.userData = { rot, hang }; return g;
+  const hang = new T.Group(); hang.add(mesh(new Pile().cyl(.012, .012, .8, 4, d, 0, -.1, 0), 0)); const b = bucket(.27); b.position.y = -1.05; hang.add(b); hang.visible = false; g.add(hang); /* the second and third bucket for the strong rotors */ hang.more = [-1, 1].map(s => { const q = bucket(.27); q.position.set(s * .58, -1.05, 0); q.visible = false; hang.add(q); return q; }); g.userData = { rot, hang }; return g;
 }
 /* boxes of bottles that can stand on anything */
 export const bottles = n => crate(n);
