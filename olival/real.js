@@ -1,6 +1,6 @@
 /* Olival: what makes the valley look real. The plain light, leaves, the sky, and the light with its three rings of shadows.
    models.js makes the materials from this, world.js the light and the plants. */
-import * as T from "./three.full.js?v=319";
+import * as T from "./three.full.js?v=320";
 
 /* ---- light. Three directional lights stand in the scene: the first one shines, the other two only bring their shadow map, one ring around the other.
    A dot asks the innermost ring it lies in. Scenes with fewer lights (the harvest, the small pictures) are not touched by this ---- */

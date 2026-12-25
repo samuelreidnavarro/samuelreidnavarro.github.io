@@ -1,7 +1,7 @@
 /* Puts a person together from the sculpted shapes in shapes.js: which parts, whose measures, which colours, and which bone moves what.
    All measures here are centimetres in the pose of the sculptor: arms held out by TA, legs by TL, so that armpits and crotch are one clean surface. BIND in people.js is that pose. */
-import * as T from "./three.full.js?v=319";
-import { LIST, DATA } from "./shapes.js?v=319";
+import * as T from "./three.full.js?v=320";
+import { LIST, DATA } from "./shapes.js?v=320";
 const { sin, cos, abs, max, min, hypot, atan2, exp, floor } = Math, PI2 = Math.PI * 2, clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, lerp = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); }, bell = (d, s) => exp(-d * d / (s * s));
 export const TA = 40 * Math.PI / 180, TL = 8 * Math.PI / 180, SH = [19.8, 145.5, -.8], HI = [9.4, 93.5, 0], ELBOW = 29, WRIST = 56.2, KNEE = 42.8, ANKLE = 84.2, JOINTS = [8.3, 12.4], HAND = [1.09, .92, .98], NARROW = [1, 3.8, 4];
 export const EYE = [3.75, 172.7, 6.0], JAW = [0, 168.6, -.6];
@@ -51,7 +51,7 @@ export function* steps(L, seed, C) {
     if (k > 0) { const [s, u] = onArm(X, y), q = (fem ? .82 : kid ? .84 : .96) * lerp(1, .93, ss(20, 45, s)), m = SH[0] - NARROW[fem ? 1 : kid ? 2 : 0]; bx = lerp(bx, m + s * sA + u * q * cA, k); y = lerp(y, SH[1] - s * cA + u * q * sA, k); bz = lerp(bz, SH[2] + (z - SH[2]) * q, k); }
     bodyAt[0] = bx * sg; bodyAt[1] = y; bodyAt[2] = bz; return bodyAt; };
   /* hands and boots were sculpted hanging straight down: into the pose of the sculptor */
-  const turn = (x, y, z) => { const X = abs(x), h = HAND[fem ? 1 : kid ? 2 : 0], s = SH[1] - y, thin = L.roll ? 1 : lerp(1, .6, ss(89, 99, y)) /* out of sight in a long sleeve */, u = (X - SH[0]) * h * thin, S = s > WRIST ? WRIST + (s - WRIST) * h : s, m = SH[0] - NARROW[fem ? 1 : kid ? 2 : 0]; bodyAt[0] = (m + S * sA + u * cA) * (x < 0 ? -1 : 1); bodyAt[1] = SH[1] - S * cA + u * sA; bodyAt[2] = z * h * thin + SH[2]; return bodyAt; };
+  const turn = (x, y, z) => { const X = abs(x), h = HAND[fem ? 1 : kid ? 2 : 0], s = SH[1] - y, thin = L.roll ? 1 : lerp(1, .4, ss(88, 95, y)) /* out of sight in a long sleeve */, u = (X - SH[0]) * h * thin, S = s > WRIST ? WRIST + (s - WRIST) * h : s, m = SH[0] - NARROW[fem ? 1 : kid ? 2 : 0]; bodyAt[0] = (m + S * sA + u * cA) * (x < 0 ? -1 : 1); bodyAt[1] = SH[1] - S * cA + u * sA; bodyAt[2] = z * h * thin + SH[2]; return bodyAt; };
   /* legs get slimmer towards the ankle, and stand on clear, solid boots */
   const slim = s => lerp(1, fem ? .8 : kid ? .84 : .86, ss(4, 48, s)), warpLeg = (x, y, z) => { const X = abs(x), [s, u] = onLeg(X, y), q = warp(x, y, z); if (s <= 0) return q; const k = ss(0, 16, s), t = slim(s), U = u * t, bx = HI[0] + s * sL + U * cL, by = HI[1] - s * cL + U * sL; q[0] = lerp(q[0], bx * Math.sign(x || 1), k); q[1] = lerp(q[1], by, k); q[2] = lerp(q[2], z * t, k); return q; };
   const fs = fem ? .95 : 1.06, stand = (x, y, z) => { const sm = lerp(1, slim(80) / fs, ss(12, 26, y)), X = (abs(x) - 9.8) * fs * sm, k = ss(9, 17, y), zz = z * fs * sm, s = HI[1] - y, ax = HI[0] + s * sL + X * cL, ay = HI[1] - s * cL + X * sL, bx = HI[0] + ANKLE * sL + X, by = HI[1] - ANKLE * cL + y - 9.5; bodyAt[0] = lerp(bx, ax, k) * (x < 0 ? -1 : 1); bodyAt[1] = lerp(by, ay, k); bodyAt[2] = zz; return bodyAt; };
@@ -94,9 +94,9 @@ export function* steps(L, seed, C) {
   const bootC = C.boot, dirt = (x, y, z, ao, o) => { o.copy(y < 2.7 ? C.sole : bootC).lerp(dust, .42 * ss(9, 0, y)); };
   for (const sg of [1, -1]) {
     const u = sg < 0 ? 4 : 6, e = sg < 0 ? 7 : 10, toe = sg < 0 ? 14 : 15, fist = sg < 0 ? 18 : 19, wrist = sg < 0 ? 21 : 22, tips = sg < 0 ? 23 : 24;
-    add("hand", 1, (x, y, z, ao, o) => { o.copy(skin); const k = ss(82, 76, y); o.r *= 1 + .05 * k; o.g *= 1 - .1 * k; o.b *= 1 - .12 * k; }, (x, y, z) => { const a = ss(97, 88.5, y), thumb = abs(x) < 19 && z > 3.6 && y > 77.5 + (z > 4.4 ? 0 : 4), f = thumb ? 0 : ss(82.4, 79.6, y), t = thumb ? 0 : ss(78.3, 75.7, y); return [[u, 1 - a], [wrist, a * (1 - f)], [fist, f * (1 - t)], [tips, f * t]]; }, turn, { side: sg, flip: 1, cut: (x, y) => y > (L.roll ? 122 : 107) });
+    add("hand", 1, (x, y, z, ao, o) => { o.copy(skin); const k = ss(82, 76, y); o.r *= 1 + .05 * k; o.g *= 1 - .1 * k; o.b *= 1 - .12 * k; }, (x, y, z) => { const a = ss(97, 88.5, y), thumb = abs(x) < 19 && z > 3.6 && y > 77.5 + (z > 4.4 ? 0 : 4), f = thumb ? 0 : ss(82.4, 79.6, y), t = thumb ? 0 : ss(78.3, 75.7, y); return [[u, 1 - a], [wrist, a * (1 - f)], [fist, f * (1 - t)], [tips, f * t]]; }, turn, { side: sg, flip: 1, cut: (x, y) => y > (L.roll ? 122 : 98) });
     const foot = (x, y, z) => { const s = ss(9, 17, y), t = ss(9.5, 13.5, z) * ss(12, 9, y); return [[e + 1, s], [e + 2, (1 - s) * (1 - t)], [toe, (1 - s) * t]]; }; add(L.tall ? "bootT" : "boot", 4, dirt, foot, stand, { side: sg, flip: 1 });
-    const shinW = (x, y) => { const f = ss(58, 43, y); return [[e, 1 - f], [e + 1, f]]; }; if (L.shorts || L.skirt) add("shin", L.skirt ? 0 : 1, L.skirt ? k3("#4a4044") : skin, shinW, stand, { side: sg, flip: 1 }); if (L.shorts) add("sock", 0, cream, shinW, stand, { side: sg, flip: 1 });
+    const shinW = (x, y) => { const f = ss(58, 43, y); return [[e, 1 - f], [e + 1, f]]; }; if (L.shorts || L.skirt) add("shin", L.skirt ? 0 : 1, L.skirt ? k3("#4a4044") : skin, shinW, stand, { side: sg, flip: 1, cut: L.skirt ? (x, y) => y > 56 : null }); if (L.shorts) add("sock", 0, cream, shinW, stand, { side: sg, flip: 1 });
   }
 
   /* ---- the head ---- */
