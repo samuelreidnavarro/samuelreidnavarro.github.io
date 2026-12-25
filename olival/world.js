@@ -1,16 +1,16 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.full.js?v=311";
-import * as D from "./models.js?v=311";
-import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=311";
-import * as M from "./people.js?v=311";
-import { donkey, trot, hold as holdRope } from "./donkey.js?v=311";
-import { Play } from "./kids.js?v=311"; import { Birds, Yard } from "./animals.js?v=311"; import { Room, ROOMS } from "./rooms.js?v=311";
-import { Sight } from "./focus.js?v=311"; import { lagarLight } from "./lagar.js?v=311";
-import { BigTree, N, U } from "./bigtree.js?v=311";
-import { LAMPS, HEADS, horizon } from "./real.js?v=311"; /* the light of the street lamps and the haze */
-import * as Q from "./props.js?v=311";
-import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, broad, BROAD, keep, ground, foot, seen, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=311";
-import { prepare, SKYV, SKYF, SKY, WIND, LEAF, RINGS, inParts, leafDepth, lightsThrough } from "./real.js?v=311"; import { Grove, SUNAT, seedOf } from "./grove.js?v=311"; import { expo, U as HU, rockMat, oliveTint } from "./harvest/mats.js?h=91"; import { Crew } from "./harvest/crew.js?h=91"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=91"; import { stone as pebble, blade } from "./harvest/land.js?h=91"; import { rng } from "./harvest/util.js?h=91";
+import * as T from "./three.full.js?v=312";
+import * as D from "./models.js?v=312";
+import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=312";
+import * as M from "./people.js?v=312";
+import { donkey, trot, hold as holdRope } from "./donkey.js?v=312";
+import { Play } from "./kids.js?v=312"; import { Birds, Yard } from "./animals.js?v=312"; import { Room, ROOMS } from "./rooms.js?v=312";
+import { Sight } from "./focus.js?v=312"; import { lagarLight } from "./lagar.js?v=312";
+import { BigTree, N, U } from "./bigtree.js?v=312";
+import { LAMPS, HEADS, horizon } from "./real.js?v=312"; /* the light of the street lamps and the haze */
+import * as Q from "./props.js?v=312";
+import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, broad, BROAD, keep, ground, foot, seen, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=312";
+import { prepare, SKYV, SKYF, SKY, WIND, LEAF, RINGS, inParts, leafDepth, lightsThrough } from "./real.js?v=312"; import { Grove, SUNAT, seedOf } from "./grove.js?v=312"; import { expo, U as HU, rockMat, oliveTint } from "./harvest/mats.js?h=91"; import { Crew } from "./harvest/crew.js?h=91"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=91"; import { stone as pebble, blade } from "./harvest/land.js?h=91"; import { rng } from "./harvest/util.js?h=91";
 const groundAt = height, PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = matchMedia("(pointer: coarse)").matches ? 360 : 600; /* olives drawn on a full tree: far away, and within the render distance */
 /* There are no settings for the picture (Samuel, 2026-12-23): it has every pixel of the screen and should run at 60 a second. Sun shadows everywhere */
@@ -240,7 +240,7 @@ export class World {
     ribbon(soft, end, s => s < STOP.mill - 28 ? 2 * (1 - ramp(52, 64, s)) : ramp(STOP.mill - 18, STOP.mill - 10, s) + ramp(STOP.city - 22, STOP.city - 14, s), (x, z) => { const h = height(x, z); return Math.max(ground(x, z), h + .1); }, wide);
     /* the street round the middle of the city */
     { const L = [0]; for (let i = 1; i < STREET.length; i++) L.push(L[i - 1] + Math.hypot(STREET[i][0] - STREET[i - 1][0], STREET[i][1] - STREET[i - 1][1])); const len = L[L.length - 1], at = s => { s = (s + len) % len; let i = 1; while (i < L.length - 1 && L[i] < s) i++; const t = (s - L[i - 1]) / (L[i] - L[i - 1]); return [lerp(STREET[i - 1][0], STREET[i][0], t), lerp(STREET[i - 1][1], STREET[i][1], t)]; }; ribbon(at, len - .01, () => 2, (x, z) => height(x, z) + .07, () => 0);
-      const l = VLANE.reduce((a, q, i) => i ? a + Math.hypot(q[0] - VLANE[i - 1][0], q[1] - VLANE[i - 1][1]) : 0, 0); ribbon(s => { let i = 1, d; for (; i < VLANE.length; i++) { d = Math.hypot(VLANE[i][0] - VLANE[i - 1][0], VLANE[i][1] - VLANE[i - 1][1]); if (s <= d || i === VLANE.length - 1) break; s -= d; } const t = Math.min(1, s / d); return [lerp(VLANE[i - 1][0], VLANE[i][0], t), lerp(VLANE[i - 1][1], VLANE[i][1], t)]; }, l, () => 2, (x, z) => height(x, z) + .07, () => 0); }
+      /* the village street begins half a metre under the end of the road, or there is a gap between them */ const V = [[ROAD[0][0] * 1.5 - VLANE[0][0] * .5, ROAD[0][1] * 1.5 - VLANE[0][1] * .5], ...VLANE], l = V.reduce((a, q, i) => i ? a + Math.hypot(q[0] - V[i - 1][0], q[1] - V[i - 1][1]) : 0, 0); ribbon(s => { let i = 1, d; for (; i < V.length; i++) { d = Math.hypot(V[i][0] - V[i - 1][0], V[i][1] - V[i - 1][1]); if (s <= d || i === V.length - 1) break; s -= d; } const t = Math.min(1, s / d); return [lerp(V[i - 1][0], V[i][0], t), lerp(V[i - 1][1], V[i][1], t)]; }, l, () => 2, (x, z) => height(x, z) + .07, () => 0); }
     /* the farm track beside the terraces */
     const z0 = TER.z + 2, l0 = TER.n * TER.step + 9.6; ribbon(s => [LANE + Math.sin(s * .13) * .22, z0 - s], l0, () => 0, (x, z) => height(x, z) + .02, () => 0);
     /* the iron arch bridge over the Douro */
