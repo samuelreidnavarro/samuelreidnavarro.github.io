@@ -1,6 +1,6 @@
 /* Olival: the farm itself, with nothing drawn. Every tree, picker, donkey and litre is followed one by one. */
-import { FOLK, PEOPLE, SPOTS, HOURS, AROUND, TOWN, ONLINE, WEB, YOUTH, newYouth, inTown } from "./folk.js?v=293";
-import { height, bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along, pad, MOVE, LAND, broad, keep } from "./map.js?v=293";
+import { FOLK, PEOPLE, SPOTS, HOURS, AROUND, TOWN, ONLINE, WEB, YOUTH, newYouth, inTown } from "./folk.js?v=294";
+import { height, bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along, pad, MOVE, LAND, broad, keep } from "./map.js?v=294";
 
 export const DAY = 1280;               /* seconds in a day at normal speed. Twice as long since 24 December 2026 (Samuel: "I found the days to be too short"), load() doubles the times of older farms */
 export const KG = 36, CYCLE = 2, GROWN = 1, CARE = 1.5;  /* a grown tree carries 36 kg, ripe after two days; a sapling needs one day to grow up. Until 25 December 2026 it was 3.5 and 3: far too slow, the hitting is the fun. A tree you picked yourself grows back CARE times as fast, until somebody else picks it: so it always pays to hit one */
@@ -727,6 +727,10 @@ export class Sim {
 
   /* ---- what you do yourself ---- */
   /* you take the reins or the wheel; whoever was driving looks for something else */
+  /* somebody drives it. A driver who is still on his way to it has not got it yet: whoever stands beside it comes first */
+  gone(r) { if (!(r.by > 0)) return false; const w = this.s.workers.find(w => w.id === r.by); return !w || w.st !== "toride"; }
+  /* you load or empty it: for a while (see kept) nobody drives off with it */
+  claim(r) { const w = r.by > 0 && this.s.workers.find(w => w.id === r.by); if (w) { w.ride = 0; w.st = "free"; } if (!(r.by < 0)) r.by = 0; r.mine = 1; r.left = this.s.t; }
   takeRide(id) { const s = this.s, r = s.rides.find(r => r.id === id); if (!r) return null; const w = s.workers.find(w => w.ride === id); if (w) { if (w.st === "drive") w.s = r.s; w.ride = 0; w.st = "free"; } Object.assign(r, { by: -7, mine: 1, out: 0, st: "tied", speed: 0, stuck: 0, why: "" }); return r; }
   parkRide(r) { r.by = 0; r.left = this.s.t; r.speed = 0; if (r.free) r.s = along(r.free.x, r.free.z); }
   /* the others may use it again */

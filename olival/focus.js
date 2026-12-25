@@ -1,6 +1,6 @@
 /* Olival: Focus while you walk the orchard (C, LT or the button). The valley turns grey and every tree that is ready to pick glows like gold, also behind a wall or another tree.
    At a tree Focus shows the olives instead (harvest/harvest.js) */
-import * as T from "./three.full.js?v=293";
+import * as T from "./three.full.js?v=294";
 const LAST = 9, MOST = 200, FAR = 30;
 export class Sight {
   constructor(W) { this.W = W; this.on = false; this.k = 0; this.t = 0; this.wait = 0; this.here = false; }
