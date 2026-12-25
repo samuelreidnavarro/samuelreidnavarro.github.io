@@ -1,8 +1,8 @@
 /* Olival: the same farm on several devices. The game always saves on the device first; with a code it also sends the save online (cloud/worker.js).
    One open page at a time plays a farm. When another device opens it, this one stops and offers to take it back.
    Nothing is ever thrown away: a farm that gives way to another one is put aside on the device (`kept`). */
-import { DAY } from "./sim.js?v=269";
-import { slotNow, holdOf, swapTo } from "./story.js?v=269";
+import { DAY } from "./sim.js?v=270";
+import { slotNow, holdOf, swapTo } from "./story.js?v=270";
 
 const HOME = location.hostname === "localhost" ? "http://localhost:8787" : "";
 export const ready = !!HOME;
