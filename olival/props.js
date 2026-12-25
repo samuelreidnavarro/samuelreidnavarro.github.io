@@ -1,8 +1,8 @@
 /* Olival: the things that stand in the streets. Lamps, fountains, benches, flags, awnings: turned, bent and chamfered as a mason, a smith or a tailor would make them */
-import * as T from "./three.full.js?v=333";
-import { WIND, LEAF } from "./real.js?v=333";
-import { h2 } from "./map.js?v=333";
-import { Pile, mesh, toon2, schist } from "./models.js?v=333";
+import * as T from "./three.full.js?v=334";
+import { WIND, LEAF } from "./real.js?v=334";
+import { h2 } from "./map.js?v=334";
+import { Pile, mesh, toon2, schist } from "./models.js?v=334";
 const lathe = (l, n = 20) => new T.LatheGeometry(l.map(q => new T.Vector2(q[0], q[1])), n), IRON = "#26272a", tube = (pts, r, n = 14, m = 6) => new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(q => new T.Vector3(...q))), n, r, m, false);
 
 /* a street lamp of cast iron: a plinth, a fluted post with rings, and a lantern with a little roof. p gets the iron, l the light (a box: its middle is where the light comes from, see lanterns() in world.js) */
@@ -69,7 +69,7 @@ export function avenue(p, x, y, z, s) {
   put(limb([P(0, -.1, 0), P(.01, .22, 0), P(lx * .3, 1.0, lz * .3), P(lx, top, lz)].map(q => q.multiplyScalar(s)), .20 * s, .145 * s, 8, 9)); put(limb([P(0, -.1, 0), P(0, .12, 0), P(0, .34, 0)].map(q => q.multiplyScalar(s)), .31 * s, .17 * s, 3, 9));
   const tips = [], n = 6; for (let i = 0; i < n; i++) { const a = i * 2.39996 + r(4), up = i === 0 ? 1.7 : .85 + r(i + 10) * .75, out = i === 0 ? .15 : .75 + r(i + 20) * .45, h = top - (i === 0 ? .1 : r(i + 30) * .35), A = P(lx * h / top, h, lz * h / top), B = P(A.x + Math.cos(a) * out * .55, h + up * .42, A.z + Math.sin(a) * out * .55), D = P(A.x + Math.cos(a) * out, h + up, A.z + Math.sin(a) * out), k = .088 - .02 * r(i + 40); put(limb([A, B, D].map(q => q.clone().multiplyScalar(s)), k * s, k * .55 * s, 5, 6));
     for (let j = 0; j < 4; j++) { const e = a + (j - 1.5) * .75 + (r(i * 5 + j) - .5) * .5, l = .5 + .4 * r(i * 7 + j + 50), b = j < 2 ? B.clone().lerp(D, .55) : D, t = P(b.x + Math.cos(e) * l, b.y + .15 + .55 * r(i * 9 + j + 70), b.z + Math.sin(e) * l); put(limb([b, b.clone().lerp(t, .5).add(P(0, .06, 0)), t].map(q => q.clone().multiplyScalar(s)), .042 * s, .014 * s, 3, 5)); tips.push(t, b.clone().lerp(t, .45)); } }
-  /* the crown: a few solid lumps where the boughs end */ for (let i = 0; i < tips.length; i += 4) { const t = tips[i], q = k => h2(i * 31 + k, id + 77); p.crown(LEAF.broad, base, x + t.x * s, y + (t.y + .1) * s, z + t.z * s, (.62 + .25 * q(1)) * s, (.52 + .2 * q(2)) * s, (.62 + .25 * q(3)) * s, 40, 0, -.7, id + i); } p.crown(LEAF.broad, base, x + lx * s, y + (top + 1.7) * s, z + lz * s, .95 * s, .80 * s, .95 * s, 40, 0, -.7, id);
+  /* the crown: a few solid lumps where the boughs end */ for (let i = 0; i < tips.length; i += 4) { const t = tips[i], q = k => h2(i * 31 + k, id + 77); p.crown(LEAF.broad, base, x + t.x * s, y + (t.y + .1) * s, z + t.z * s, (.62 + .25 * q(1)) * s, (.52 + .2 * q(2)) * s, (.62 + .25 * q(3)) * s, 34, .62 * s, -.7, id + i); } p.crown(LEAF.broad, base, x + lx * s, y + (top + 1.7) * s, z + lz * s, .95 * s, .80 * s, .95 * s, 40, 0, -.7, id);
 }
 
 /* smoke and dust: n soft puffs that always face you, each a torn cloud of its own. set(i, x, y, z, size, alpha, seed) */

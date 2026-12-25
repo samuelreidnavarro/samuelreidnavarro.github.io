@@ -1,9 +1,9 @@
 /* Olival: every model, built from simple shapes with a colour on each. What it is made of (plaster, tiles, wood, stone, leaves) comes from real.js. */
-import * as T from "./three.full.js?v=333";
-import { hull as shell, tyre, chrome } from "./cars.js?v=333";
+import * as T from "./three.full.js?v=334";
+import { hull as shell, tyre, chrome } from "./cars.js?v=334";
 import { PR, PH, zincMat, pailShape, heapShape, bedShape } from "./harvest/tools.js?h=97"; import { oliveMat } from "./harvest/mats.js?h=97";
-import { h2, height, bend, TER, wallTop } from "./map.js?v=333";
-import { ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=333";
+import { h2, height, bend, TER, wallTop } from "./map.js?v=334";
+import { ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=334";
 
 /* ---- a surface for everything. The graphics card finds out from the place on the object, its colour and its slope what it is made of, and lays the pictures of real.js over it.
    kind 0: things (plaster, tiles, wood, metal, leaves), 1: the ground, 2: rock, 3: clothes and skin, 4: roads (asphalt of the yards), 5: bark, 6: the valley road and the farm track, 7: slabs of schist, 8: painted metal ---- */
@@ -93,18 +93,19 @@ const PICS = { dice: DICE, atlas: ATLAS };
 const THROUGHS = lightsThrough("isLeaf");
 /* the pieces of three.js that listen to what surface() has found out */
 const LISTEN = f => f.replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n normal = normalize( normal + ( viewMatrix * vec4( rW, 0. ) ).xyz );").replace("#include <lights_fragment_begin>", THROUGHS).replace("#include <aomap_fragment>", "reflectedLight.indirectDiffuse*=rA;");
-export function textured(m, kind) {
-  const was = m.onBeforeCompile, leaves = kind === 0; m.onBeforeCompile = (s, r) => { was && was.call(m, s, r); Object.assign(s.uniforms, PICS);
+/* leafy: this one also draws twigs (attribute leaf). Only plants get it: whatever may throw dots away costs more, and houses have no leaves */
+export function textured(m, kind, leafy) {
+  const was = m.onBeforeCompile, leaves = kind === 0; if (leafy) Object.assign(m, { side: T.FrontSide, alphaToCoverage: true, /* the colour simply replaces what was there, but the picture itself must stay solid, or the page shines through the leaves */ blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.ZeroFactor, blendSrcAlpha: T.OneFactor, blendDstAlpha: T.OneFactor }); m.onBeforeCompile = (s, r) => { was && was.call(m, s, r); Object.assign(s.uniforms, PICS);
     s.vertexShader = (leaves ? LEAFV + "\n" : "") + s.vertexShader.replace("void main() {", "varying vec3 sP; varying vec3 sN;\nvoid main() {\n sP = position; sN = normal;" + (leaves ? " vLeaf = leaf;" : ""));
    
-    s.fragmentShader = LISTEN(s.fragmentShader).replace("void main() {", (leaves ? "varying vec3 vLeaf;" : "") + "\nconst bool isLeaf = false;\n" + SURFACE.replace("varying vec3 sP;", "#define CONTOUR " + CONTOUR.toFixed(1) + "\nvarying vec3 sP;") + KIND[kind] + "\n  return c*clamp(k,.3,1.6);\n}\nvoid main() {")
-      .replace("#include <color_fragment>", "#include <color_fragment>\n diffuseColor.rgb = surface(diffuseColor.rgb);"); };
+    s.fragmentShader = LISTEN(s.fragmentShader).replace("void main() {", (leafy ? LEAFF + "\nbool isLeaf = false;\n" : (leaves ? "varying vec3 vLeaf;" : "") + "\nconst bool isLeaf = false;\n") + SURFACE.replace("varying vec3 sP;", "#define CONTOUR " + CONTOUR.toFixed(1) + "\nvarying vec3 sP;") + KIND[kind] + "\n  return c*clamp(k,.3,1.6);\n}\nvoid main() {")
+      .replace("#include <color_fragment>", "#include <color_fragment>\n" + (leafy ? " isLeaf = vLeaf.z > .5; if( isLeaf ) { vec4 lf = leafy(); /* the rim of a leaf is smoothed too (alphaToCoverage) */ float rim = clamp( ( lf.a - .45 ) / max( fwidth( lf.a ), 1e-3 ) + .5, 0., 1. ); if( rim <= 0. ) discard; diffuseColor.a = rim; diffuseColor.rgb *= mix( vec3( dot( lf.rgb, vec3( .3, .59, .11 ) ) ), lf.rgb, .8 ) * ( vLeaf.z < 1.5 ? 2.1 : abs( vLeaf.z - 5. ) < .5 ? 1.7 : 3. ); rA = .85; } else" : "") + " diffuseColor.rgb = surface(diffuseColor.rgb);"); };
   if (kind === 1) { const go = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { go(s, r); s.vertexShader = "attribute float grove; varying float sG;\n" + s.vertexShader.replace("sP = position;", "sP = position; sG = grove;"); s.fragmentShader = "varying float sG;\n" + s.fragmentShader; }; }
   if (kind === 6) { const go = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { go(s, r); s.uniforms.uVerge = VERGE; s.uniforms.uGrass = { value: 1 }; s.vertexShader = "attribute vec4 lane; varying vec4 sR;\n" + s.vertexShader.replace("sP = position;", "sP = position; sR = lane;"); s.fragmentShader = "varying vec4 sR; uniform vec3 uVerge; uniform float uGrass;\n" + s.fragmentShader; }; }
-  const key = m.customProgramCacheKey ? m.customProgramCacheKey.bind(m) : () => ""; m.customProgramCacheKey = () => key() + "|surface" + kind; return m;
+  const key = m.customProgramCacheKey ? m.customProgramCacheKey.bind(m) : () => ""; m.customProgramCacheKey = () => key() + "|surface" + kind + (leafy ? "leafy" : ""); return m;
 }
 export const plain = o => new T.MeshStandardMaterial(Object.assign({ vertexColors: true, roughness: .9 }, o));
-export const toon = textured(plain(), 0), toon2 = textured(plain({ side: T.DoubleSide }), 0), earth = textured(plain(), 1), stone = textured(plain(), 2), schist = textured(plain(), 7), cloth = textured(plain(), 3), lane = textured(plain({ side: T.DoubleSide }), 6), bark = textured(plain(), 5), paint = textured(plain(), 8);
+export const toon = textured(plain(), 0), toon2 = textured(plain({ side: T.DoubleSide }), 0), earth = textured(plain(), 1), stone = textured(plain(), 2), schist = textured(plain(), 7), cloth = textured(plain(), 3), lane = textured(plain({ side: T.DoubleSide }), 6), bark = textured(plain(), 5), foliage = textured(plain(), 0, true), paint = textured(plain(), 8);
 /* ---- dry stone walls. One picture of loose stones is worked out once when the game starts: r = how far a stone stands out, g = which stone,
    b and a = where its face looks. The wall itself is flat; the graphics card looks into the picture at a slant, so the joints are really deep.
    The picture covers STONES[0] metres of wall, STONES[1] high, and repeats. ---- */
@@ -201,8 +202,8 @@ export class Pile {
   box(w, h, d, col, x, y, z, ry = 0, rx = 0, rz = 0) {
     M.makeRotationFromEuler(E.set(rx, ry, rz)); M.setPosition(x, y, z); N.makeRotationY(this.ry); N.setPosition(...this.off); M.premultiply(N); C.set(col); const e = M.elements, p = this.p, c = this.c;
     for (let i = 0; i < 108; i += 3) { const a = BOX[i] * w, b = BOX[i + 1] * h, q = BOX[i + 2] * d; p.push(e[0] * a + e[4] * b + e[8] * q + e[12], e[1] * a + e[5] * b + e[9] * q + e[13], e[2] * a + e[6] * b + e[10] * q + e[14]); c.push(C.r, C.g, C.b); } if (this.l) this.even(); return this; }
-  cyl(a, b, h, n, col, x, y, z, rx = 0, rz = 0) { const k = a + "," + b + "," + h + "," + n; let g = CYL.get(k); if (!g) CYL.set(k, g = new T.CylinderGeometry(a, b, h, n).toNonIndexed()); return this.add(g, col, x, y, z, rx, 0, rz); }
-  ball(r, col, x, y, z, sx = 1, sy = 1, sz = 1, d = 1) { /* a green ball is meant to be leaves */ const q = C1.set(col).getHSL(H1); if (r > .09 && q.h > .16 && q.h < .42 && q.s > .12 && q.l > .1 && q.l < .75) return this.crown(r > .8 ? LEAF.broad : LEAF.shrub, col, x, y, z, r * sx, r * sy, r * sz, r > .5 ? 105 : r > .2 ? 34 : 14, r * (r > .5 ? .62 : .95), -.8, Math.round(x * 9 + z * 7));
+  cyl(a, b, h, n, col, x, y, z, rx = 0, rz = 0) { /* five or six sides would show their edges */ if (n > 4 && n < 8) n = 8; else if (n < 14 && n > 7 && Math.max(a, b) > .3) n = 16; const k = a + "," + b + "," + h + "," + n; let g = CYL.get(k); if (!g) CYL.set(k, g = new T.CylinderGeometry(a, b, h, n).toNonIndexed()); return this.add(g, col, x, y, z, rx, 0, rz); }
+  ball(r, col, x, y, z, sx = 1, sy = 1, sz = 1, d = r > .12 ? 2 : 1) { /* a green ball is meant to be leaves */ const q = C1.set(col).getHSL(H1); if (r > .09 && q.h > .16 && q.h < .42 && q.s > .12 && q.l > .1 && q.l < .75) return this.crown(r > .8 ? LEAF.broad : LEAF.shrub, col, x, y, z, r * sx, r * sy, r * sz, r > .5 ? 105 : r > .2 ? 34 : 14, r * (r > .5 ? .62 : .95), -.8, Math.round(x * 9 + z * 7));
     const g = new T.IcosahedronGeometry(r, d); g.scale(sx, sy, sz); return this.add(g, col, x, y, z); }
   tri(pts, col) { C.set(col); N.makeRotationY(this.ry); N.setPosition(...this.off); for (const p of pts) { V.set(...p).applyMatrix4(N); this.p.push(V.x, V.y, V.z); this.c.push(C.r, C.g, C.b); } if (this.l) this.even(); return this; }
   even() { while (this.l.length < this.p.length) this.l.push(0); while (this.n.length < this.p.length) this.n.push(0); }
@@ -211,11 +212,16 @@ export class Pile {
     if (!this.l) { this.l = []; this.n = []; this.even(); } N.makeRotationY(this.ry); N.setPosition(...this.off); C.set(col); const a = V1.set(...d).normalize(), b = V2.set(...n).cross(a); if (b.lengthSq() < 1e-4) b.set(a.y, a.z, a.x).cross(a); b.normalize().applyAxisAngle(a, roll); const w = s * .5 * wide, q = [[0, -1], [1, -1], [1, 1], [0, 1]].map(([u, v]) => [x + a.x * u * s + b.x * v * w, y + a.y * u * s + b.y * v * w, z + a.z * u * s + b.z * v * w, u, v * .5 + .5]), m = V3.set(...n).normalize().transformDirection(N), nx = m.x, ny = m.y, nz = m.z;
     for (const i of [0, 1, 2, 0, 2, 3, 2, 1, 0, 3, 2, 0]) { const e = q[i]; V.set(e[0], e[1], e[2]).applyMatrix4(N); this.p.push(V.x, V.y, V.z); this.c.push(C.r, C.g, C.b); this.l.push(e[3], e[4], k + 1); this.n.push(nx, ny, nz); } return this;
   }
-  /* a crown or a bush: one solid lump with flat faces, bright on top and dark below, size rx, ry, rz. low: how far down it goes (-1 all round); n: how many twigs it stands for, a big one gets more faces */
+  /* a round, smooth body: every corner knows which way it looks, so no face shows */
+  orb(x, y, z, rx, ry, rz, d, col, low = -1) {
+    if (!this.l) { this.l = []; this.n = []; } this.even(); const a = new T.IcosahedronGeometry(1, d).attributes.position, c = new T.Color(), b = new T.Color(col); N.makeRotationY(this.ry); N.setPosition(...this.off);
+    for (let i = 0; i < a.count; i++) { const X = a.getX(i), Y = Math.max(low, a.getY(i)), Z = a.getZ(i); V.set(x + X * rx, y + Y * ry, z + Z * rz).applyMatrix4(N); this.p.push(V.x, V.y, V.z); c.copy(b).multiplyScalar(.86 + .16 * Y); this.c.push(c.r, c.g, c.b); this.l.push(0, 0, .25); V.set(X / rx, Y / ry, Z / rz).normalize().transformDirection(N); this.n.push(V.x, V.y, V.z); } return this;
+  }
+  /* a crown: a dark round core that keeps its shape clear, and n twigs around it. Size rx, ry, rz; low: how far down it goes (-1 all round) */
   crown(k, col, x, y, z, rx, ry, rz, n, s, low = -.5, seed = 1) {
-    const g = new T.IcosahedronGeometry(1, n > 90 ? 2 : n > 20 ? 1 : 0), a = g.attributes.position, base = new T.Color(col).lerp(C.set(TINT[k] || "#7d8c3c"), .55), c = new T.Color(), P = []; N.makeRotationY(this.ry); N.setPosition(...this.off); rx = rx * .84 + s * .24; ry = ry * .84 + s * .20; rz = rz * .84 + s * .24;
-    for (let i = 0; i < a.count; i++) { let X = a.getX(i), Y = a.getY(i), Z = a.getZ(i); const j = .80 + .40 * h2(Math.round(X * 40) + Math.round(Y * 40) * 83 + seed * 7, Math.round(Z * 40) + 641); if (Y < low) { const f = .55 + .45 * h2(Math.round(X * 40), Math.round(Z * 40) + seed); Y = low - .10 * (1 - f); } P.push(x + X * rx * j, y + Y * ry * (Y > low ? j : 1), z + Z * rz * j); }
-    for (let i = 0; i < P.length; i += 9) { const m = (P[i + 1] + P[i + 4] + P[i + 7]) / 3; c.copy(base).multiplyScalar((.80 + .26 * Math.max(-1, Math.min(1, (m - y) / ry))) * (.86 + .28 * h2(i, seed + 77))); for (let e = 0; e < 9; e += 3) { V.set(P[i + e], P[i + e + 1], P[i + e + 2]).applyMatrix4(N); this.p.push(V.x, V.y, V.z); this.c.push(c.r, c.g, c.b); } } if (this.l) this.even(); return this;
+    const base = new T.Color(col).lerp(C.set(TINT[k] || "#7d8c3c"), .45), c = new T.Color(); if (rx > .16) this.orb(x, y, z, rx * .74, ry * .74, rz * .74, rx > .6 ? 2 : 1, c.copy(base).multiplyScalar(.62), low);
+    for (let i = 0; i < n; i++) { const r = j => h2(i * 7 + j, seed * 31 + 941), v = low + (1 - low) * (i + .5) / n, a = i * 2.39996 + r(1), h = Math.sqrt(Math.max(0, 1 - v * v)), f = .45 + .45 * Math.sqrt(r(2)), X = Math.cos(a) * h, Z = Math.sin(a) * h; c.copy(base).multiplyScalar((.66 + .42 * f + .16 * v) * (.88 + .24 * r(3)));
+      this.leaf(k, c, x + X * rx * f, y + v * ry * f, z + Z * rz * f, [X + (r(4) - .5) * 1.1, v + (r(5) - .5) * .9 + .1, Z + (r(6) - .5) * 1.1], s * (.75 + .5 * r(7)), [X, v + .35, Z], r(8) * 3.14); } return this;
   }
   /* a stretch of vines along x, 2.6 m: a hedge on wires with flat faces, open at the bottom, so that stretches run into one another. First what counts from afar (VINE corners), then what you see beside it: underside, single leaves, the old trunk, the stake, the wire */
   vines(seed = 1) {
@@ -245,8 +251,15 @@ export class Pile {
   /* a roof with two slopes, ridge along x */
   roof(w, h, d, col, x, y, z, ry = 0) { const a = w / 2, b = d / 2, o = this.off, r = this.ry; const s = Math.sin(r), c = Math.cos(r); this.off = [o[0] + x * c + z * s, o[1] + y, o[2] - x * s + z * c]; this.ry = r + ry; const q = (p, k, l, m) => this.tri([p, k, l], col).tri([p, l, m], col);
     q([-a, 0, b], [a, 0, b], [a, h, 0], [-a, h, 0]); q([a, 0, -b], [-a, 0, -b], [-a, h, 0], [a, h, 0]); this.tri([[a, 0, b], [a, 0, -b], [a, h, 0]], "#efe3cf").tri([[-a, 0, -b], [-a, 0, b], [-a, h, 0]], "#efe3cf"); q([-a, 0, -b], [a, 0, -b], [a, 0, b], [-a, 0, b]); this.off = o; this.ry = r; return this; }
-  geo(flat = true) { const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(new Float32Array(this.p), 3)); g.setAttribute("color", new T.BufferAttribute(new Float32Array(this.c), 3)); g.computeVertexNormals(); /* every face is flat, so nothing has to be rounded off */
-    if (this.l) { this.even(); g.setAttribute("leaf", new T.BufferAttribute(new Float32Array(this.l), 3)); const n = g.attributes.normal.array; for (let i = 0; i < this.l.length; i += 3) if (this.l[i + 2] > 0 || this.l[i + 2] < -2.95) { n[i] = this.n[i]; n[i + 1] = this.n[i + 1]; n[i + 2] = this.n[i + 2]; } } return g; }
+  geo(flat = true) { const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(new Float32Array(this.p), 3)); g.setAttribute("color", new T.BufferAttribute(new Float32Array(this.c), 3)); g.computeVertexNormals(); round(g);
+    if (this.l) { this.even(); g.setAttribute("leaf", new T.BufferAttribute(new Float32Array(this.l), 3)); const n = g.attributes.normal.array; for (let i = 0; i < this.l.length; i += 3) if (this.l[i + 2] > 0 || this.l[i + 2] < -2.95) { n[i] = this.n[i]; n[i + 1] = this.n[i + 1]; n[i + 2] = this.n[i + 2]; } for (let i = 2; i < this.l.length; i += 3) if (this.l[i] > .5) { g.userData.leafy = true; break; } } return g; }
+}
+/* round things look round: where two faces of the same shape meet at less than about 48 degrees, the light runs smoothly over the edge */
+function round(g) {
+  const a = g.attributes.position.array, n = g.attributes.normal.array, L = n.length / 3, next = new Int32Array(L).fill(-1), o = new Float32Array(n);
+  /* corners at the same place, found by a table of numbers */ let S = 64; while (S < L * 2) S *= 2; const head = new Int32Array(S).fill(-1), key = new Int32Array(S), all = [];
+  for (let i = 0; i < L; i++) { const k = Math.round(a[i * 3] * 200) * 73856093 ^ Math.round(a[i * 3 + 1] * 200) * 19349663 ^ Math.round(a[i * 3 + 2] * 200) * 83492791; let q = (k ^ k >>> 15) & S - 1; while (head[q] >= 0 && key[q] !== k) q = q + 1 & S - 1; if (head[q] >= 0) next[i] = head[q]; else { key[q] = k; all.push(q); } head[q] = i; }
+  for (const s of all) for (let h = head[s], i = h; i >= 0; i = next[i]) { let x = 0, y = 0, z = 0; const p = i * 3; for (let j = h; j >= 0; j = next[j]) { const q = j * 3; if (o[p] * o[q] + o[p + 1] * o[q + 1] + o[p + 2] * o[q + 2] > .67 && Math.abs(a[p] - a[q]) + Math.abs(a[p + 1] - a[q + 1]) + Math.abs(a[p + 2] - a[q + 2]) < .02) { x += o[q]; y += o[q + 1]; z += o[q + 2]; } } const l = Math.hypot(x, y, z) || 1; n[p] = x / l; n[p + 1] = y / l; n[p + 2] = z / l; }
 }
 /* the ink line: the same shape a little fatter, seen from inside. Switched off at present */
 export function hull(g, w = .06) {
@@ -257,7 +270,7 @@ export function hull(g, w = .06) {
 }
 /* what things are made of that are being built right now: vehicle() turns it to painted metal */
 let stuff = null; const AT = new T.Vector3();
-export function mesh(pile, line = .05, shadow = true, mat = stuff || toon) { const g = pile.geo(), o = new T.Mesh(g, mat); o.castShadow = shadow; o.receiveShadow = true; return o; }
+export function mesh(pile, line = .05, shadow = true, mat = stuff || toon) { const g = pile.geo(), o = new T.Mesh(g, g.userData.leafy && mat === toon ? foliage : mat); if (g.userData.leafy) o.customDepthMaterial = leafDepth; o.castShadow = shadow; o.receiveShadow = true; return o; }
 
 /* the same, but cut into squares of the map, so that only the squares in front of you are drawn */
 export function spread(pile, line = .05, shadow = true, mat = toon, cell = 36) {
@@ -343,13 +356,13 @@ export const pole = () => mesh(new Pile().cyl(.035, .045, 3.2, 5, "#c49a5e", 0, 
 /* a hoe, and wild broom: a sheaf of thin green rods full of yellow flowers */
 export const hoe = () => mesh(new Pile().cyl(.024, .028, 1.25, 6, "#b98a50", 0, .6, 0).box(.2, .035, .3, "#6f757b", 0, 1.2, .14).box(.07, .1, .07, "#4c5157", 0, 1.2, 0), .014);
 /* lite: for further away, a third of the twigs and those thicker */
-export function giesta() { /* broom in winter: five lumps grown together, the same from near and far, so that nothing changes when you come closer */ const p = new Pile(), L = (col, x, y, z, a, b, c, n, seed) => p.crown(LEAF.shrub, col, x, y, z, a, b, c, n, 0, -.75, seed);
-  L("#707b40", 0, .52, 0, .56, .58, .52, 30, 5); L("#7b8646", .44, .34, .24, .40, .42, .38, 10, 8); L("#67723a", -.42, .32, -.18, .42, .38, .40, 10, 11); L("#76813f", -.16, .30, .44, .34, .33, .32, 10, 14); L("#6b7639", .20, .30, -.44, .36, .36, .32, 10, 17); return p.geo(); }
+export function giesta(lite) { const p = new Pile(), n = lite ? 16 : 54; for (let i = 0; i < n; i++) { const a = i * 2.4, q = h2(i, 302), t = .12 + .62 * q, r = .05 + .22 * h2(i, 301), x = Math.cos(a), z = Math.sin(a); p.leaf(LEAF.broom, C.setRGB(.74, .84, .57).multiplyScalar(.85 + .45 * h2(i, 303)).getHex(), x * r, -.04, z * r, [x * Math.sin(t), Math.cos(t), z * Math.sin(t)], (1.05 + .55 * h2(i, 304)) * (lite ? 1.15 : 1), [x, .7, z], h2(i, 305) * 3.14, lite ? .95 : .62); } return p.geo(); }
 /* a wild shrub of the hillside: rock rose, heather, young holm oak */
 /* cistus and rosemary: many slender shoots that rise from the foot and lean outwards, lighter towards their ends */
 export function shrub(p, x, y, z, s, col, n = 84) {
-  const id = lot(x, z), r = i => h2(i, id + 401), k = id % 3 === 1 ? LEAF.shrub : LEAF.olive; p.crown(k, col, x, y + .30 * s, z, .44 * s, .42 * s, .44 * s, n > 50 ? 40 : 12, .2 * s, -.6, id);
-  for (let i = 0; i < 2; i++) { const a = r(i) * 6.28, d = (.36 + .18 * r(i + 2)) * s, q = (.24 + .16 * r(i + 4)) * s; p.crown(k, col, x + Math.cos(a) * d, y + q * .6, z + Math.sin(a) * d, q, q, q, n > 50 ? 30 : 10, .1 * s, -.6, id + i + 3); } return p;
+  const id = lot(x, z), k = id % 3 === 1 ? LEAF.shrub : LEAF.olive, base = new T.Color(col).lerp(C.set("#6e7a48"), .25).multiplyScalar(k ? 1.05 : 1.5), c = new T.Color(), r = (i, j) => h2(i * 5 + j, id + 401);
+  for (let i = 0; i < n; i++) { const a = i * 2.39996 + r(i, 0) * .8, t = .15 + 1.1 * Math.sqrt(r(i, 1)), f = r(i, 2) * .62, X = Math.cos(a), Z = Math.sin(a), d = f * s * .85, lean = .85 + .3 * r(i, 3); c.copy(base).multiplyScalar((.95 + .55 * f) * (.85 + .3 * r(i, 4))); p.leaf(k, c, x + X * Math.sin(t) * d, y + Math.cos(t) * d * lean - .02, z + Z * Math.sin(t) * d, [X * Math.sin(t) * 1.1, Math.cos(t) + .15, Z * Math.sin(t) * 1.1], s * (.34 + .2 * r(i, 3)), [X * .8, .75, Z * .8], r(i, 4) * 3.14, .58); }
+  return p;
 }
 /* a stake with a ribbon: here is room for a tree */
 export const stake = () => new Pile().cyl(.035, .045, 1.25, 5, "#d9b77c", 0, .6, 0).box(.13, .13, .13, "#fffaf0", 0, 1.12, 0).box(.32, .11, .02, "#e0452f", .2, 1.12, 0, .3).geo();
@@ -837,9 +850,8 @@ export function signpost(boards) {
 const lot = (x, z) => Math.floor(h2(Math.round(x * 3), Math.round(z * 3)) * 9999);
 export function cypress(p, x, y, z, s) {
   const id = lot(x, z), H = 6.1 * s, W = .62 * s; p.cyl(.09 * s, .15 * s, 1.1 * s, 6, "#6b5a49", x, y + .5 * s, z);
-  /* four rings of a slim flame, every corner a little off, seven faces around */
-  const R = [[.02, .30], [.16, .86], [.42, 1], [.70, .66], [1, 0]], c = new T.Color(), at = (j, i) => { i = (i + 7) % 7; const a = i / 7 * 6.283 + id + (j % 2) * .45, q = R[j][1] * W * (.84 + .32 * h2(i + j * 9, id + 5)); return [x + Math.cos(a) * q, y + .5 * s + R[j][0] * H * .97 + (j && j < 4 ? (h2(i + j * 9, id + 6) - .5) * .06 * H : 0), z + Math.sin(a) * q]; };
-  for (let j = 0; j < 4; j++) for (let i = 0; i < 7; i++) { c.set("#3f5a26").multiplyScalar(.80 + .40 * h2(i + j * 7, id + 9)); const A = at(j, i), B = at(j, i + 1), D = at(j + 1, i), E = at(j + 1, i + 1); p.tri([A, D, B], c); if (j < 3) p.tri([B, D, E], c); } for (let i = 1; i < 6; i++) p.tri([at(0, 0), at(0, i), at(0, i + 1)], "#26361a");
+  p.cyl(W * .12, W * .55, H * .68, 8, "#26361a", x, y + .5 * s + H * .48, z).cyl(W * .55, W * .10, H * .13, 8, "#26361a", x, y + .5 * s + H * .075, z);
+  for (let i = 0; i < 150; i++) { const f = (i + .5) / 150, a = i * 2.39996 + id, r = W * Math.pow(Math.sin(Math.PI * Math.pow(.06 + f * .94, .62)), .8) * (.72 + .3 * h2(i, id)), X = Math.cos(a), Z = Math.sin(a), v = .6 + .55 * h2(i, id + 3); p.leaf(LEAF.cypress, C.set("#4c6a34").multiplyScalar(v).getHex(), x + X * r * .55, y + .45 * s + f * H * .97, z + Z * r * .55, [X * .42, 1, Z * .42], s * (.62 + .3 * h2(i, id + 5)), [X, .3, Z], (h2(i, id + 7) - .5) * .9, .8); }
 }
 export function pine(p, x, y, z, s) {
   /* a stone pine: bare leaning trunk, a few limbs, a wide flat crown */
@@ -856,6 +868,6 @@ export function bush(p, x, y, z, s, c) {
 }
 export function boulder(p, x, y, z, s) {
   const cols = ["#a89878", "#8d7c5e", "#b8a683"];
-  p.add(new T.IcosahedronGeometry(.75 * s, 1), cols[Math.abs(Math.round(x + z)) % 3], x, y + .28 * s, z, .2, h2(x, z) * 6, .15, .24);
-  if (s > 1.1) p.add(new T.IcosahedronGeometry(.46 * s, 1), cols[(Math.abs(Math.round(x)) + 1) % 3], x + .55 * s, y + .16 * s, z + .32 * s, -.1, h2(z, x) * 6, .2, .22);
+  p.add(new T.IcosahedronGeometry(.75 * s, 2), cols[Math.abs(Math.round(x + z)) % 3], x, y + .28 * s, z, .2, h2(x, z) * 6, .15, .24);
+  if (s > 1.1) p.add(new T.IcosahedronGeometry(.46 * s, 2), cols[(Math.abs(Math.round(x)) + 1) % 3], x + .55 * s, y + .16 * s, z + .32 * s, -.1, h2(z, x) * 6, .2, .22);
 }

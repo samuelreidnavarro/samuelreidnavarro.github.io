@@ -1,6 +1,6 @@
 /* Olival: the bodies of cars. A body is drawn like a boat: from the back to the front the outline of the car is given (how high the bonnet and the roof are,
    how wide it is, where the wheels sit), and a skin is laid over it, round where a real car is round. Windows, pillars and the gaps of the doors are painted on the skin. */
-import * as T from "./three.full.js?v=333";
+import * as T from "./three.full.js?v=334";
 const lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), sm = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 /* a line through points [z, value], z rising */
 const line = l => z => { if (z <= l[0][0]) return l[0][1]; for (let i = 1; i < l.length; i++) if (z <= l[i][0]) { const [a, p] = l[i - 1], [b, q] = l[i]; return lerp(p, q, (z - a) / (b - a || 1)); } return l[l.length - 1][1]; };
@@ -40,7 +40,7 @@ export function hull(o, mat) {
 }
 
 /* a wheel: a tyre with round shoulders, a pressed steel rim with holes, a hub cap. The axle lies along x */
-const RIMS = new Map(), TYRE = new T.MeshStandardMaterial({ vertexColors: true, roughness: .8, flatShading: true });
+const RIMS = new Map(), TYRE = new T.MeshStandardMaterial({ vertexColors: true, roughness: .8 });
 export function tyre(r, w, hub) {
   const key = [r, w, hub].join(); let G = RIMS.get(key); if (!G) {
     const turn = (l, n = 16) => { const g = new T.LatheGeometry(l.map(q => new T.Vector2(...q)), n); g.rotateZ(-Math.PI / 2); return g; }, h = w / 2, R = r * .64, paint = (g, c, f) => { const n = g.attributes.position.count, a = new Float32Array(n * 3), k = new T.Color(c), p = g.attributes.position; for (let i = 0; i < n; i++) { const q = f ? f(p.getX(i), Math.hypot(p.getY(i), p.getZ(i)), Math.atan2(p.getY(i), p.getZ(i))) : 1; a[i * 3] = k.r * q; a[i * 3 + 1] = k.g * q; a[i * 3 + 2] = k.b * q; } g.setAttribute("color", new T.BufferAttribute(a, 3)); return g; };
@@ -55,7 +55,7 @@ export function tyre(r, w, hub) {
 /* the car from the driver's seat. The skin above is for looking at from outside: from within, its roof cut through the view. So through your own eyes the car itself only throws
    its shadow, and this stands in its place, built from the same outline: bonnet, pillars, dashboard, doors and a wheel that turns. Flat facets, one mesh and the wheel.
    It hangs on the eye, not on the car, so nothing trembles in front of you (at() is called after the camera has moved, in sight()). */
-const CAB = new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: .85, side: T.DoubleSide });
+const CAB = new T.MeshStandardMaterial({ vertexColors: true, roughness: .85, side: T.DoubleSide });
 export function cab(o) {
   const top = line(o.top), half = line(o.half), z1 = o.top[o.top.length - 1][0], [zt, zb] = o.screen.reduce((a, b) => b[1] > a[1] ? b : a), by = Math.min(top(zb), line(o.belt)(zb) + .08), hb = half(zb), wide = hb > .62;
   const eye = [wide ? hb * .42 : 0, by + .36, Math.min(zt - .30, zb - .74)], [ex, ey, ez] = eye, pos = [], col = [], c = new T.Color(), quad = (a, b, d, e, k, s = 1) => { c.set(k).multiplyScalar(s); for (const v of [a, b, d, a, d, e]) { pos.push(...v); col.push(c.r, c.g, c.b); } };
