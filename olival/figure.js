@@ -1,7 +1,7 @@
 /* Puts a person together from the sculpted shapes in shapes.js: which parts, whose measures, which colours, and which bone moves what.
    All measures here are centimetres in the pose of the sculptor: arms held out by TA, legs by TL, so that armpits and crotch are one clean surface. BIND in people.js is that pose. */
-import * as T from "./three.full.js?v=317";
-import { LIST, DATA } from "./shapes.js?v=317";
+import * as T from "./three.full.js?v=318";
+import { LIST, DATA } from "./shapes.js?v=318";
 const { sin, cos, abs, max, min, hypot, atan2, exp, floor } = Math, PI2 = Math.PI * 2, clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, lerp = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); }, bell = (d, s) => exp(-d * d / (s * s));
 export const TA = 40 * Math.PI / 180, TL = 8 * Math.PI / 180, SH = [19.8, 145.5, -.8], HI = [9.4, 93.5, 0], ELBOW = 29, WRIST = 56.2, KNEE = 42.8, ANKLE = 84.2, JOINTS = [8.3, 12.4], HAND = [1.09, .92, .98], NARROW = [1, 3.8, 4];
 export const EYE = [3.75, 172.7, 6.0], JAW = [0, 168.6, -.6];
@@ -29,7 +29,6 @@ const one = i => [[i, 1]], headW = () => [[2, 1]];
 /* the squashed lower half of the face of women and children, undone, so that all faces are painted by the same numbers */
 const SQ = { m: 0, o: 0, f: .1, g: .08, k: .24 };
 
-const CUTS = { vest: (x, y, z) => { const X = abs(x), a = atan2(X, z + .5), op = .1 + .62 * Math.pow(clamp((y - 121) / 32), 1.15) + .3 * ss(108, 102.5, y), [s, u] = onArm(X, y); return y > 106 && y < 143 && a > op + .3 && (y < 141 && s > 5 && armOf(X, y) < .5 || hypot(u + .5, z + .8) > 11.5 - 2 * ss(10, 0, s) - 2.6 * ss(5, 12, s) && !(s > 2 && u > -8.6 + 1.6 * ss(5, 12, s))); } };
 
 /* ---- building ---- in small steps, so that nobody notices when a person near you gets the fine body: call next() until done, value is the geometry, for the one material in brush.js */
 export const build = (...a) => { const g = steps(...a); let r; while (!(r = g.next()).done); return r.value; };
@@ -81,7 +80,7 @@ export function* steps(L, seed, C) {
   const { skin, hair, shirt, pant, leather, cream } = C, dust = new T.Color("#7d6748"), k3 = c => new T.Color(c), mulc = (c, k) => c.clone().multiplyScalar(k);
   const leg = L.bib ? C.bib : pant, dusty = (c, top, amount) => (x, y, z, ao, o) => { o.copy(c).lerp(dust, amount * ss(top, 0, y)); };
   const under = (x, y, z) => { /* below a waistcoat the shirt lies closer, or it comes through at the armpit */ const X = abs(x), k = ss(1, .72, armOf(X, y)) * ss(4, 8, onArm(X, y)[0]) * ss(142, 138, y) * ss(104, 108, y), q = warp(x, y, z); q[0] *= 1 - .16 * k; q[2] *= 1 - .24 * k; return q; };
-  add(L.roll ? "shirtR" : "shirt", L.plaid ? 7 : 0, shirt, upper, L.vest ? under : warp, { ...cloth, cut: L.vest ? CUTS.vest : null, back: L.vest || L.bib || L.apron ? (x, y) => y > 98 && y < 144 && armOf(abs(x), y) < (L.vest ? .8 : .5) ? 1 : 0 : null });
+  add(L.roll ? "shirtR" : "shirt", L.plaid ? 7 : 0, shirt, upper, L.vest ? under : warp, { ...cloth, back: L.vest || L.bib || L.apron ? (x, y) => y > 98 && y < 144 && armOf(abs(x), y) < (L.vest ? .8 : .5) ? 1 : 0 : null });
   if (!L.cloth && L.hat !== "scarf") add("collar", L.plaid ? 7 : 0, mulc(shirt, .97), () => [[1, .85], [2, .15]], warp, { uv: cloth.uv, round: cloth.round });
   if (L.cloth && L.hat !== "scarf") add("cloth", 0, C.cloth, () => [[1, .8], [2, .2]], warp);
   /* what goes over the shirt stands a little away from it, or corners of the shirt come through */ const outer = (x, y, z) => { const q = warp(x, y, z), r = hypot(x, z) || 1; q[0] += x / r * 1.1; q[2] += z / r * 1.1; return q; };
