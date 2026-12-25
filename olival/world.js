@@ -1,16 +1,16 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.full.js?v=306";
-import * as D from "./models.js?v=306";
-import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=306";
-import * as M from "./people.js?v=306";
-import { donkey, trot, hold as holdRope } from "./donkey.js?v=306";
-import { Play } from "./kids.js?v=306"; import { Birds, Yard } from "./animals.js?v=306"; import { Room, ROOMS } from "./rooms.js?v=306";
-import { Sight } from "./focus.js?v=306"; import { lagarLight } from "./lagar.js?v=306";
-import { BigTree, N, U } from "./bigtree.js?v=306";
-import { LAMPS, HEADS, horizon } from "./real.js?v=306"; /* the light of the street lamps and the haze */
-import * as Q from "./props.js?v=306";
-import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, broad, BROAD, keep, ground, foot, seen, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=306";
-import { prepare, SKYV, SKYF, SKY, WIND, LEAF, RINGS, inParts, leafDepth, lightsThrough } from "./real.js?v=306"; import { Grove, SUNAT, seedOf } from "./grove.js?v=306"; import { expo, U as HU, rockMat, oliveTint } from "./harvest/mats.js?h=91"; import { Crew } from "./harvest/crew.js?h=91"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=91"; import { stone as pebble, blade } from "./harvest/land.js?h=91"; import { rng } from "./harvest/util.js?h=91";
+import * as T from "./three.full.js?v=307";
+import * as D from "./models.js?v=307";
+import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=307";
+import * as M from "./people.js?v=307";
+import { donkey, trot, hold as holdRope } from "./donkey.js?v=307";
+import { Play } from "./kids.js?v=307"; import { Birds, Yard } from "./animals.js?v=307"; import { Room, ROOMS } from "./rooms.js?v=307";
+import { Sight } from "./focus.js?v=307"; import { lagarLight } from "./lagar.js?v=307";
+import { BigTree, N, U } from "./bigtree.js?v=307";
+import { LAMPS, HEADS, horizon } from "./real.js?v=307"; /* the light of the street lamps and the haze */
+import * as Q from "./props.js?v=307";
+import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, broad, BROAD, keep, ground, foot, seen, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=307";
+import { prepare, SKYV, SKYF, SKY, WIND, LEAF, RINGS, inParts, leafDepth, lightsThrough } from "./real.js?v=307"; import { Grove, SUNAT, seedOf } from "./grove.js?v=307"; import { expo, U as HU, rockMat, oliveTint } from "./harvest/mats.js?h=91"; import { Crew } from "./harvest/crew.js?h=91"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=91"; import { stone as pebble, blade } from "./harvest/land.js?h=91"; import { rng } from "./harvest/util.js?h=91";
 const groundAt = height, PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = matchMedia("(pointer: coarse)").matches ? 360 : 600; /* olives drawn on a full tree: far away, and within the render distance */
 /* There are no settings for the picture (Samuel, 2026-12-23): it has every pixel of the screen and should run at 60 a second. Sun shadows everywhere */
@@ -61,7 +61,7 @@ export class World {
   dots(k) { for (const l of this.rings) { const s = l.shadow, S = Math.round((l.full = l.full || s.mapSize.x) * k); if (s.mapSize.x === S) continue; s.mapSize.set(S, S); if (s.map) { s.map.dispose(); s.map = null; } if (l.parts) l.parts.drop(); l.fresh = 0; } }
   /* walls, streets and other big things that throw shadows, cut into squares, so that neither the picture nor the shadow map has to draw the whole valley */
   pieces() { const l = []; this.scene.traverse(o => { if (!o.isMesh || o.userData.whole || o.isInstancedMesh || o.isSkinnedMesh || !o.castShadow || (o.parent && o.parent.userData.lots)) return; const g = o.geometry; if ((g.index || g.attributes.position).count < 9000) return; g.computeBoundingSphere(); if (g.boundingSphere.radius > 30) l.push(o); }); for (const o of l) D.chop(o);
-    this.scene.traverse(o => { if (o.isMesh && o.castShadow && !o.isInstancedMesh && !o.isSkinnedMesh && !o.userData.whole && !o.userData.bones && o.geometry.attributes.color) D.coarse(o); }); }
+    this.scene.traverse(o => { if (o.isMesh && o.castShadow && !o.isInstancedMesh && !o.isSkinnedMesh && !o.userData.whole && !o.userData.bones && o.geometry.attributes.color) D.coarse(o); }); const all = new Set(); this.scene.traverse(o => { if (o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && !o.userData.whole && !o.userData.bones && !(o.onBeforeRender !== T.Object3D.prototype.onBeforeRender && !o.geometry.userData.big) && o.geometry.attributes.color) all.add(o.geometry); }); for (const g of all) D.pack(g); }
   /* what stands in lots (D.scatter, D.spread) is drawn only as far as you can see it: grass 120 metres, the rest until it is lost in the haze */
   lots() {
     this.lot = []; for (const g of this.scene.children) if (g.userData.lots) for (const c of g.children) { const b = c.isInstancedMesh ? (c.computeBoundingSphere(), c.boundingSphere) : (c.geometry.computeBoundingSphere(), c.geometry.boundingSphere); this.lot.push([c, b.center.x + g.position.x, b.center.z + g.position.z, b.radius, this.plants.includes(c) ? 120 : 0]); }

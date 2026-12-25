@@ -1,9 +1,9 @@
 /* Olival: every model, built from simple shapes with a colour on each. What it is made of (plaster, tiles, wood, stone, leaves) comes from real.js. */
-import * as T from "./three.full.js?v=306";
-import { hull as shell, tyre, chrome } from "./cars.js?v=306";
+import * as T from "./three.full.js?v=307";
+import { hull as shell, tyre, chrome } from "./cars.js?v=307";
 import { PR, PH, zincMat, pailShape, heapShape, bedShape } from "./harvest/tools.js?h=91"; import { oliveMat } from "./harvest/mats.js?h=91";
-import { h2, height, bend, TER, wallTop } from "./map.js?v=306";
-import { ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=306";
+import { h2, height, bend, TER, wallTop } from "./map.js?v=307";
+import { ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=307";
 
 /* ---- a surface for everything. The graphics card finds out from the place on the object, its colour and its slope what it is made of, and lays the pictures of real.js over it.
    kind 0: things (plaster, tiles, wood, metal, leaves), 1: the ground, 2: rock, 3: clothes and skin, 4: roads (asphalt of the yards), 5: bark, 6: the valley road and the farm track, 7: slabs of schist, 8: painted metal ---- */
@@ -277,7 +277,14 @@ export function chop(o, cell = 36) {
 export function coarse(o) {
   const g = o.geometry, p = g.attributes.position.array, L = g.attributes.leaf && g.attributes.leaf.array, old = g.index && g.index.array, n = (old ? old.length : p.length / 3) / 3; if (n < 900 || g.userData.few || g.userData.big) return void (g.userData.big && hook(o));
   const cls = new Uint8Array(n), many = [0, 0, 0, 0, 0], at = (t, k) => old ? old[t * 3 + k] : t * 3 + k; for (let t = 0; t < n; t++) { const a = at(t, 0) * 3, b = at(t, 1) * 3, c = at(t, 2) * 3, ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2], vx = p[c] - p[a], vy = p[c + 1] - p[a + 1], vz = p[c + 2] - p[a + 2], S = .5 * Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx); many[cls[t] = S > .3 || L && L[a + 2] > 0 ? 0 : S > .03 ? 1 : S > .006 ? 2 : S > .0012 ? 3 : 4]++; }
-  if (many[2] + many[3] + many[4] < n * .2) return; const I = new Uint32Array(n * 3), w = [0]; for (let i = 0; i < 4; i++) w.push(w[i] + many[i]); const big = w.slice(1).map(v => v * 3); for (let t = 0; t < n; t++) { const k = w[cls[t]]++ * 3; I[k] = at(t, 0); I[k + 1] = at(t, 1); I[k + 2] = at(t, 2); } g.setIndex(new T.BufferAttribute(I, 1)); g.userData.big = big; hook(o);
+  if (many[2] + many[3] + many[4] < n * .2) return; const I = new Uint32Array(n * 3), w = [0]; for (let i = 0; i < 4; i++) w.push(w[i] + many[i]); const big = w.slice(1).map(v => v * 3); for (let t = 0; t < n; t++) { const k = w[cls[t]]++ * 3; I[k] = at(t, 0); I[k + 1] = at(t, 1); I[k + 2] = at(t, 2); } if (old) g.setIndex(new T.BufferAttribute(I, 1)); else /* without a list of corners: the corners themselves are put in that order */ for (const k in g.attributes) { const q = g.attributes[k], z = q.itemSize, v = q.array, w2 = new v.constructor(I.length * z); for (let i = 0; i < I.length; i++) for (let j = 0; j < z; j++) w2[i * z + j] = v[I[i] * z + j]; const b = new T.BufferAttribute(w2, z, q.normalized); g.setAttribute(k, b); } g.userData.big = big; hook(o);
+}
+/* finished shapes that nobody changes any more: which way a face looks fits into 4 bytes instead of 12, its colour into 8 instead of 12. That is a third less for a phone to hold and to read for every corner it draws */
+const PACKED = new WeakMap();
+export function pack(g) {
+  const n = g.attributes.position.count; if (n < 300) return; const small = (name, Kind, top, low) => { const a = g.attributes[name]; if (!a || a.isInterleavedBufferAttribute || !(a.array instanceof Float32Array) || a.itemSize !== 3 || a.usage !== T.StaticDrawUsage) return; let b = PACKED.get(a);
+    if (!b) { const v = a.array, o = new Kind(n * 4); for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) { const x = v[i * 3 + k]; if (!(x >= low - .001 && x <= 1.001)) return; o[i * 4 + k] = Math.round(Math.max(low, Math.min(1, x)) * top); } b = new T.InterleavedBufferAttribute(new T.InterleavedBuffer(o, 4), 3, 0, true); PACKED.set(a, b); } g.setAttribute(name, b); };
+  small("normal", Int8Array, 127, -1); small("color", Uint16Array, 65535, 0);
 }
 /* the same body for further away: corners closer together than `cell` become one, and whatever collapses is left out. It shares all its data with the full one, only the list of triangles is new */
 const thinned = new WeakMap();
