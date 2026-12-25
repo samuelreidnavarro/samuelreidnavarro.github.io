@@ -1,5 +1,5 @@
 // what stays under the tree when you stop: which olives still hang, where the fallen ones and the leaves lie, how the nets lie. Small enough for the saved farm
-import { rng, clamp } from "./util.js?h=87"; import { top } from "./land.js?h=87"; import { HANG, LOOSE, REST, WAIT, GONE, RAD } from "./bits.js?h=87";
+import { rng, clamp } from "./util.js?h=88"; import { top } from "./land.js?h=88"; import { HANG, LOOSE, REST, WAIT, GONE, RAD } from "./bits.js?h=88";
 const W = 8.5, pack = a => { const b = new Uint8Array(a.buffer, a.byteOffset, a.byteLength); let s = ""; for (let i = 0; i < b.length; i += 4096) s += String.fromCharCode(...b.subarray(i, i + 4096)); return btoa(s); }, open = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), put = v => clamp(Math.round((v + W) / (2 * W) * 255), 0, 255), get = b => b / 255 * 2 * W - W;
 const down = s => s === LOOSE || s === REST || s === WAIT;
 export function keep(B, net) {
