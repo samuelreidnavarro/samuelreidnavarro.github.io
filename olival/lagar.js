@@ -1,6 +1,6 @@
 /* Olival: the machine that makes the oil. It stands in the mill and in your own press and runs whenever there are olives to press. */
-import * as T from "./three.full.js?v=245";
-import * as D from "./models.js?v=245";
+import * as T from "./three.full.js?v=246";
+import * as D from "./models.js?v=246";
 
 const PI = Math.PI, TAU = PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, k) => a + (b - a) * k, rnd = (a, b) => a + Math.random() * (b - a);
 

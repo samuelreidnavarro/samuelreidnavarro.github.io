@@ -1,5 +1,5 @@
 /* Olival: the paint on people and animals. One plain material for a whole body, so that somebody is drawn in one go: what each corner is (skin, hair, chequered cloth ...) stands in the attribute "kind", and patterns are worked out here instead of coming from pictures. Light and shade come from real.js like everywhere else */
-import * as T from "./three.full.js?v=245";
+import * as T from "./three.full.js?v=246";
 export const CLOTH = 0, SKIN = 1, EYE = 2, HAIR = 3, LEATHER = 4, METAL = 5, STRAW = 6, PLAID = 7, WOOL = 8, STRIPES = 9;
 let one = null;
 export function brush() {
