@@ -1,20 +1,20 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.full.js?v=264";
-import * as M from "./people.js?v=264";
-import * as D from "./models.js?v=264";
-import { hold as holdReins } from "./donkey.js?v=264";
-import { keepers } from "./npc.js?v=264";
-import { tapper } from "./tap.js?v=264";
-import { by, both, kb, legend } from "./input.js?v=264";
-import { pad as GP } from "./pad.js?v=264";
-import { hints } from "./hints.js?v=264";
-import { menus } from "./menu.js?v=264";
-import { carried } from "./carry.js?v=264";
-import { pair } from "./harvest/fingers.js?h=74";
-import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=264";
-import { WEB } from "./folk.js?v=264";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, foot as ground, wallAt, wallFoot, along, broad, BROAD, road as roadAt } from "./map.js?v=264";
+import * as T from "./three.full.js?v=265";
+import * as M from "./people.js?v=265";
+import * as D from "./models.js?v=265";
+import { hold as holdReins } from "./donkey.js?v=265";
+import { keepers } from "./npc.js?v=265";
+import { tapper } from "./tap.js?v=265";
+import { by, both, kb, legend } from "./input.js?v=265";
+import { pad as GP } from "./pad.js?v=265";
+import { hints } from "./hints.js?v=265";
+import { menus } from "./menu.js?v=265";
+import { carried } from "./carry.js?v=265";
+import { pair } from "./harvest/fingers.js?h=75";
+import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=265";
+import { WEB } from "./folk.js?v=265";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, foot as ground, wallAt, wallFoot, along, broad, BROAD, road as roadAt } from "./map.js?v=265";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -375,7 +375,7 @@ export function walker(c) {
       if (!l) for (let i = 0; i < SLOTS; i++) { const q = W.slots[i], t = s.trees[i], reach = all ? 60 : 5; if (Math.abs(q.x - me.x) > reach || Math.abs(q.z - me.z) > reach) continue; if (t && !t.by && (t.kg > 4 && t.r > .3 || t.spread)) { add(q.x, q.z, 4.4, .5, { k: "tree", id: i, txt: t.spread ? "Go on with this tree" : "Harvest this tree" }); add(q.x, q.z, 4.4, 2, { k: "see", o: { t: "tree", id: i }, txt: "Look at it" }, two); } else if (t) add(q.x, q.z, 3, 2, { k: "see", o: { t: "tree", id: i }, txt: t.by ? "Look at the tree" : `Not ripe yet, look at it` }); else if (s.terr.includes(q.k)) add(q.x, q.z, 2.6, 1.6, S.bare(i) ? { k: "plant", id: i, txt: `Plant a tree here, ${eur(SAPLING, 0)}` } : { k: "clear", id: i, txt: "Cut down the giestas" }); }
       /* oil that came in a car: one button puts it on the stall, at the car and at the stall */
       if (!l && Math.hypot(me.x - PLACE.market[0], me.z - PLACE.market[1]) < 24 && S.room("market") >= 1) for (const r of s.rides) { const o = W.rides.get(r.id), n = o && r.by <= 0 ? Math.floor(Math.min(S.bottles(r), S.room("market"))) : 0; if (n < 1 || Math.hypot(o.position.x - PLACE.market[0], o.position.z - PLACE.market[1]) > 17) continue; const q = { k: "tostall", id: r.id, txt: `Put ${n} bottles on your stall` }; add(o.position.x, o.position.z, 4.4, -.7, q, two); for (let i = 0; i < s.market.stalls; i++) add(PLACE.market[0] - 6.5 + i * 4.4, PLACE.market[1] - .3, 3.6, -.9, q); break; }
-      const P = { own: 6.5, stable: 4, shed: 5, shop: 4.2, blue: 4.4, school: 4.8, family: 4.8, manor: 5.4 }, N = { own: "a place for your own press", stable: "the stable", shed: "the shed", shop: "the corner shop", blue: "the blue house", school: "the old school", family: "the family house", manor: "the manor" }; for (const k in P) if (k !== "own" || !s.ownPress) add(PLACE[k][0], PLACE[k][1], P[k], 3, { k: "see", o: { t: "place", id: k }, txt: `Look at ${N[k]}` });
+      const P = { own: 6.5, stable: 4, shed: 5, shop: 4.2, blue: 4.4, school: 4.8, family: 4.8, manor: 5.4 }, N = { own: "a place for your own press", stable: "the stable", shed: "the shed", shop: "the corner shop", blue: "the blue house", school: "the old school", family: "the family house", manor: "the manor" }; for (const k in P) if (k !== "own" || !s.ownPress) add(PLACE[k][0], PLACE[k][1], P[k], 6, { k: "see", o: { t: "place", id: k }, txt: `Look at ${N[k]}` });
       const row = rowAt(me.x, me.z); if (!l && row >= 0 && !s.terr.includes(row)) out.push({ k: "see", o: { t: "terrace", id: row }, txt: "Look at this terrace", s: 9 });
     }
     if (how) { more = keep; return out.concat(two); }
@@ -487,7 +487,9 @@ export function walker(c) {
 
   /* ---- buttons, keys and fingers ---- */
   function ui() {
-    if (!me.on || me.paused) return; /* while your hands are busy for a moment the buttons stay where they are, only paler (Samuel, 24 Dec: buttons disappear) */ const wait = !!me.busy && !talk && me.busy.k !== "sleep" && !!$("wdo").firstChild; $("wdo").classList.toggle("wait", wait); if (wait) return; const l = hands(), r = ridden(), quiet = talk || me.busy, txt = quiet ? "" : near ? near.txt : "", two = quiet ? "" : more ? more.txt : "", h = [way(), txt, two, l ? Math.round(l.kg) : box() ? -1 : 0, talk ? 1 : 0, W.golden && !me.ride && (W.golden.on ? 2 : W.golden.here ? 1 : 0), me.told, me.ride, me.tap, by.touch, by.pad, GP.style].join("|"); if (h === shown) return; shown = h;
+    if (!me.on || me.paused) return; /* while your hands are busy for a moment the buttons stay where they are, only paler (Samuel, 24 Dec: buttons disappear) */ const wait = !!me.busy && !talk && me.busy.k !== "sleep" && !!$("wdo").firstChild; $("wdo").classList.toggle("wait", wait); if (wait) return; const l = hands(), r = ridden(), quiet = talk || me.busy, txt = quiet ? "" : near ? near.txt : "", two = quiet ? "" : more ? more.txt : "", h = [way(), txt, two, l ? Math.round(l.kg) : box() ? -1 : 0, talk ? 1 : 0, W.golden && !me.ride && (W.golden.on ? 2 : W.golden.here ? 1 : 0), me.told, me.ride, me.tap, by.touch, by.pad, GP.style].join("|");
+    { /* on the move only what you use on the move; what is for standing still comes back in its place when you stop */ const v = r && r.free ? Math.abs(r.free.v || 0) : 0, C = document.body.classList; C.toggle("rolling", v > (C.contains("rolling") ? 1.2 : 3) && !!near && near.k === "off"); }
+    if (h === shown) return; shown = h;
     document.body.classList.toggle("driving", !!r);
     $("vw").textContent = MODES[way()];
     const kHorn = by.pad ? GP.label("y") : "H", kUse = by.pad ? GP.label("a") : "E", kMore = by.pad ? GP.label("x") : "F", kOff = by.pad ? GP.label("b") : "Q", kDown = by.pad ? GP.label("b") : "Q";

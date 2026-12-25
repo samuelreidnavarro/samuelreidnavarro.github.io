@@ -356,3 +356,6 @@ html[data-by="pad"] body .padlive kbd.on { background-color: #ffd34d !important;
 /* on a phone the round map stands beside the notebook: only the button of the controller fits there */
 @media (max-width: 899px) { [data-by="pad"] .olival #side button svg { display: none; } [data-by="pad"] .olival #side button { padding: 0; justify-content: center; } [data-by="pad"] #whelp { max-width: 44vw; } [data-by="pad"] .driving #whelp { max-width: 260px; } }
 @media (min-width: 900px) { .talking #news { left: 18px; transform: none; bottom: 232px; width: min(420px, 38vw); justify-items: start; } }
+/* driving: get off and the horn stay under your thumb, loading waits until you stand still */
+.driving #wdo [data-w="more"] { order: 10; } .rolling #wdo [data-w="more"] { opacity: 0; pointer-events: none; }
+.rolling #wdo [data-w="use"] { background: var(--paper); border-color: var(--ink); color: var(--ink) !important; }
