@@ -1,7 +1,8 @@
 /* Olival: the map. A clean illustrated photograph of the valley from straight above, with full 2D pan & zoom and uncluttered landmarks. */
-import * as T from "./three.full.js?v=235";
-import { by } from "./input.js?v=235";
-import { height, riverAt, X0, X1, Z0, Z1, PLACE, VIL, ROAD, STREET, VLANE } from "./map.js?v=235";
+import * as T from "./three.full.js?v=236";
+import { chosen, way as wayTo } from "./trail.js?v=236";
+import { by } from "./input.js?v=236";
+import { road, height, riverAt, X0, X1, Z0, Z1, PLACE, VIL, ROAD, STREET, VLANE } from "./map.js?v=236";
 
 const W0 = X1 - X0, H0 = Z1 - Z0, SCALE = matchMedia("(pointer: coarse)").matches ? 2 : 2.6;
 export const NAMES = { house: "Your house", mill: "Mill", coop: "Cooperative", super: "Supermarket", city: "Specialty shop", health: "Pharmacy", garage: "Garage", tools: "Tool shop", stand: "Car dealer", tech: "Robots and drones", cafe: "Internet café", market: "Market", tavern: "Tavern", bank: "Bank", hall: "Mayor" };
@@ -52,6 +53,8 @@ export function chart(c) {
   function mini() {
     const me = c.me(), R = small.width / 2, k = R / (me.ride ? 94 : 56), a = me.yaw, cs = Math.cos(a), sn = Math.sin(a), to = (X, Z) => { const dx = X - me.x, dz = Z - me.z; return [R + (dx * cs - dz * sn) * k, R + (dx * sn + dz * cs) * k]; };
     x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = "#a9b183"; x.fillRect(0, 0, R * 2, R * 2); x.save(); x.translate(R, R); x.rotate(a); x.scale(k / SCALE, k / SCALE); x.drawImage(photo, -(me.x - X0) * SCALE, -(me.z - Z0) * SCALE); x.restore();
+    /* the way along the road while you drive */
+    { const o = me.ride && chosen(c.targets()), q = o && wayTo(me.x, me.z, o); if (q) { const L = Math.abs(q.s1 - q.s0), line = () => { x.beginPath(); for (let d = 0; ; d = Math.min(L, d + 5)) { const r = road(q.s0 + q.w * d), p = to(r.x, r.z); x[d ? "lineTo" : "moveTo"](p[0], p[1]); if (d >= L || d > 260) break; } x.stroke(); }; x.lineJoin = x.lineCap = "round"; x.strokeStyle = "#fff"; x.lineWidth = 6.5 * dpr; line(); x.strokeStyle = o.c; x.lineWidth = 4 * dpr; line(); } }
     for (const i in S.s.trees) { const q = W.slots[i], t = S.s.trees[i], [px, py] = to(q.x, q.z); if (Math.hypot(px - R, py - R) > R) continue; x.fillStyle = "#6d8058"; x.beginPath(); x.arc(px, py, 2.5 * k * (.3 + .5 * t.age), 0, 7); x.fill(); if (t.kg > 4 && t.r > .5) { x.fillStyle = "#2b2230"; x.beginPath(); x.arc(px, py, 1.05 * k, 0, 7); x.fill(); } }
     for (const [X, Z, kind] of things(false)) { const [px, py] = to(X, Z); if (Math.hypot(px - R, py - R) < R - 3) dot(x, px, py, kind, dpr); }
     { let [px, py] = to(...PLACE.house); const d = Math.hypot(px - R, py - R), m = R - 10 * dpr; if (d > m) { px = R + (px - R) / d * m; py = R + (py - R) / d * m; } home(x, px, py, dpr); }

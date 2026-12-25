@@ -174,6 +174,13 @@
   /* your own engine, and the nearest one of somebody else */
   S.motor = engine(); S.traffic = engine();
   S._tumble = tumble;
+  /* tyres that slide: k 0 to 1; hard: on stone they sing, on earth they only scrape */
+  var tyre = null;
+  S.skid = function (k, hard) {
+    if (tyre && tyre.n0 !== born) tyre = null; if (!ac || (!tyre && !(k > 0)) || !S.on) return; var t = ac.currentTime;
+    if (!tyre) { var b = ac.createBuffer(1, ac.sampleRate, ac.sampleRate), d = b.getChannelData(0), s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); for (var i = 0; i < d.length; i++) d[i] = rnd(); s.buffer = b; s.loop = true; f.type = "bandpass"; g.gain.value = 0; s.connect(f); f.connect(g); g.connect(out); s.start(); tyre = { f: f, g: g, n0: born }; }
+    tyre.f.Q.setTargetAtTime(hard ? 7 : .7, t, .05); tyre.f.frequency.setTargetAtTime(hard ? 820 + 260 * k : 420 + 500 * k, t, .08); tyre.g.gain.setTargetAtTime(k > 0 ? (hard ? .5 : .3) * k : 0, t, k > 0 ? .05 : .09);
+  };
 
   /* ---- the open air: wind, water and insects as beds that go round, and birds, bells and animals now and then ---- */
   var RATE = 24000, air = null, sing = {}, whistle = function (list) { /* notes: [start, length, from, to, loudness, trill]. A pure tone that glides, soft at both ends */

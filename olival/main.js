@@ -1,28 +1,29 @@
 /* Olival: the clock, the fingers and the panels. The farm is in sim.js, the picture in world.js. */
-import { World } from "./world.js?v=235"; import { seedOf } from "./grove.js?v=235";
-import { TER, PLACE, STOP, VIL, level, slot, height, riverAt, inCity, inWest, along, onRoad, LANE, LAND, newLand } from "./map.js?v=235";
-import { U } from "./bigtree.js?v=235";
-import * as M from "./people.js?v=235";
-import { donkey } from "./donkey.js?v=235";
-import * as D from "./models.js?v=235";
-import * as T from "./three.full.js?v=235";
-import { walker, moodWord } from "./walk.js?v=235";
-import { chart, NAMES } from "./chart.js?v=235";
-import { music } from "./music.js?v=235";
-import { by, both, kb, legend } from "./input.js?v=235";
-import { pad } from "./pad.js?v=235";
-import { padset, setting } from "./padset.js?v=235";
-import { phone } from "./phone.js?v=235";
-import { report } from "./report.js?v=235";
-import { sky } from "./sky.js?v=235";
-import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, SHAKERS, STAMINA, BOT, OUT } from "./sim.js?v=235";
+import { World } from "./world.js?v=236"; import { seedOf } from "./grove.js?v=236";
+import { TER, PLACE, STOP, VIL, level, slot, height, riverAt, inCity, inWest, along, onRoad, LANE, LAND, newLand } from "./map.js?v=236";
+import { U } from "./bigtree.js?v=236";
+import * as M from "./people.js?v=236";
+import { donkey } from "./donkey.js?v=236";
+import * as D from "./models.js?v=236";
+import * as T from "./three.full.js?v=236";
+import { walker, moodWord } from "./walk.js?v=236";
+import { trail, chosen, way as wayTo } from "./trail.js?v=236"; import { road } from "./map.js?v=236";
+import { chart, NAMES } from "./chart.js?v=236";
+import { music } from "./music.js?v=236";
+import { by, both, kb, legend } from "./input.js?v=236";
+import { pad } from "./pad.js?v=236";
+import { padset, setting } from "./padset.js?v=236";
+import { phone } from "./phone.js?v=236";
+import { report } from "./report.js?v=236";
+import { sky } from "./sky.js?v=236";
+import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, SHAKERS, STAMINA, BOT, OUT } from "./sim.js?v=236";
 
-import { flow, advice, income, kilos, STAGES, total } from "./advice.js?v=235";
-import { farm, hourly } from "./farm.js?v=235"; import { goods, SHOPS } from "./goods.js?v=235"; import { sales, SELLS } from "./sales.js?v=235";
+import { flow, advice, income, kilos, STAGES, total } from "./advice.js?v=236";
+import { farm, hourly } from "./farm.js?v=236"; import { goods, SHOPS } from "./goods.js?v=236"; import { sales, SELLS } from "./sales.js?v=236";
 
-import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=235";
+import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=236";
 
-import * as cloud from "./cloud.js?v=235";
+import * as cloud from "./cloud.js?v=236";
 /* two farms: the free one, and the story of João Ribeiro */ const FARM = slotNow();
 const $ = id => document.getElementById(id), KEY = holdOf(FARM), eur = (x, d) => { const a = Math.abs(x), n = d === undefined ? (a < 100 ? 2 : 0) : d; return (x < 0 ? "−" : "") + "€" + a.toLocaleString("en", { minimumFractionDigits: n, maximumFractionDigits: n }); }, kg = x => Math.round(x) + " kg", li = x => (x < 10 ? x.toFixed(1) : Math.round(x)) + " L", pc = x => Math.round(x * 100) + "%", esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
 await cloud.begin(); /* with a code the farm may come from another device */
@@ -185,14 +186,14 @@ document.addEventListener("pointerup", () => document.querySelectorAll("input[da
 const stick = D.longpole(), comb = D.shaker(); stick.visible = comb.visible = false; W.scene.add(stick, comb); const bigNet = new D.Net(); W.scene.add(bigNet.mesh); let me = null; const vA = new T.Vector3(), vB = new T.Vector3(), vC = new T.Vector3(), UPW = new T.Vector3(0, 1, 0);
 const best = () => { const e = me ? me.position : { x: 0, z: 0 }; return Object.values(S.s.trees).filter(t => !t.by && (t.kg > 6 && t.r > .3 || t.spread) && t.age > .35).sort((a, b) => { const d = t => { const q = slot(t.i); return Math.hypot(q.x - e.x, q.z - e.z) - t.kg * t.r * .2; }; return d(a) - d(b); })[0]; };
 /* picking (harvest/): it happens at the tree itself, in the middle of the valley, and everything else goes on meanwhile */
-const css = new Promise(ok => { const l = document.createElement("link"); l.id = "hvcss"; l.rel = "stylesheet"; l.href = "olival/harvest/harvest.css?h=66"; l.onload = l.onerror = ok; document.head.append(l); });
+const css = new Promise(ok => { const l = document.createElement("link"); l.id = "hvcss"; l.rel = "stylesheet"; l.href = "olival/harvest/harvest.css?h=67"; l.onload = l.onerror = ok; document.head.append(l); });
 let inside = null, owed = false; /* the signs of the farm stay while you pick. Whoever uses one of them simply stops picking */ document.getElementById("game").addEventListener("pointerdown", e => { if (inside && e.target.closest(".topbar, #side, #map")) inside.leave(); }, true); document.querySelector(".site-icon").addEventListener("pointerdown", () => { if (inside) inside.leave(); }, true);
  const STILL = location.hostname === "localhost" && location.hash === "#still";
 let seen = null; async function pick1(t) {
   t.by = -1; join = { k: "own", phase: "own", speed, step(dt) { if (inside) inside.tick(dt); }, draw() { }, end() { }, down() { }, move() { }, up() { } }; pickOut(null); if (open) tab(""); const s = S.s, tale = !!(story && story.on);
   const finish = r => { inside = null; document.body.classList.remove("picking"); W.ease(.35); t.by = 0; t.kg = r.left; t.net = r.net; t.spread = r.spread ? 1 : 0; if (t.kg + t.net < 1.5) { t.kg = t.net = t.r = t.spread = 0; } if (t.spread) { t.lie = r.lie; t.lay = ++s.uid; /* only the last few keep every olive in its place, the farm must stay small enough to save */ Object.values(s.trees).filter(q => q.lie).sort((a, b) => b.lay - a.lay).slice(4).forEach(q => delete q.lie); } else delete t.lie; if (r.kg > .3) { S.leave(t.i, r.kg, [[r.at[0] + W.slots[t.i].x, r.at[1] + W.slots[t.i].z]]); s.tidy = (s.tidy === undefined ? .6 : s.tidy) + (r.clean - (s.tidy === undefined ? .6 : s.tidy)) * Math.min(.7, r.kg / 45); for (const g of ["pick", "carry"]) S.cheer(g, r.kg / KG); } if (r.kg > .5) { s.mine.beat = 1; const up = s.workers.find(w => S.first(w) === "carry") || s.workers.find(w => w.also === "carry" || w.auto) || s.workers.find(w => w.name !== "You" && S.first(w) === "pick"); say(`${Math.round(r.kg)} kg, worth about ${eur(kilos(S, r.kg), 0)}. ${s.story && s.story.on ? "" : up ? `${up.name.split(" ").slice(0, 2).join(" ")} brings them up.` : "Take the buckets up to the farmyard, or hire a carrier."}${r.kg > 5 && !(s.story && s.story.on) ? " This tree now grows back half as fast again." : ""}`); } speed = join.speed || 1; join = null; W.dirty = true; W.beat = 0; last = performance.now(); ui(true); save(); if (owed) { owed = false; snd.onback(); } };
   let G = null, l = null; try {
-    await css; const { harvest } = await import("./harvest/harvest.js?h=66"), view_ = { tilt: walk.tilt, turn: walk.me.turn || 0, d: walk.far() }; G = W.invite(t.i, walk.me, me); G.host.pace = walk.pace; G.host.buckets = () => { const q = W.slots[t.i]; return S.s.buckets.filter(b => Math.hypot(b.x - q.x, b.z - q.z) < 5).map(b => ({ x: b.x - q.x, z: b.z - q.z })); };
+    await css; const { harvest } = await import("./harvest/harvest.js?h=67"), view_ = { tilt: walk.tilt, turn: walk.me.turn || 0, d: walk.far() }; G = W.invite(t.i, walk.me, me); G.host.pace = walk.pace; G.host.buckets = () => { const q = W.slots[t.i]; return S.s.buckets.filter(b => Math.hypot(b.x - q.x, b.z - q.z) < 5).map(b => ({ x: b.x - q.x, z: b.z - q.z })); };
     G.host.over = () => !$("fold").hidden; G.api = await harvest({ host: G.host, pad, seed: seedOf(W.slots[t.i].v), kg: t.kg, net: t.net || 0, lie: t.lie, olives: t.lie ? t.lie.n : Math.max(400, Math.round((tale ? 1500 : 3200) * Math.min(1, (t.kg + (t.net || 0)) / KG))), tale, body: me, pose: M.pose, poses: M, /* a tree always starts through your own eyes, however you came (Samuel, 24 Dec); the view button still changes it, and afterwards you walk on as you did before */ view: "first", look: view_, shaker: S.shaker(), price: s.combs || tale ? "" : eur(SHAKERS[0].price, 0), acid: c => S.acid(S.quality(t.r, .4, c)), onLeave: q => { l = q; if (q.kg > .3) q.stay = []; me.userData.left = [q.x + W.slots[t.i].x, q.z + W.slots[t.i].z]; me.userData.look = q.view === "hold" ? [view_.turn, view_.tilt] : [q.yaw, -q.pitch]; }, still: STILL,
       onDone: r => { W.farewell(G, l, me, r.spread); finish(r); if (walk.me.tap) { walk.lean(view_.tilt); walk.me.turn = Math.abs(Math.sin(view_.turn / 2)) < .1 ? 0 : view_.turn; } else if (l) walk.adopt(l.fingers || []); if (r.take) walk.grab(); } });
     me.userData.bones[2].scale.setScalar(me.userData.head || 1); inside = G.api; { const f = walk.fingers; walk.clear(); document.body.classList.add("picking"); inside.adopt(f); } W.ease(.35);
@@ -322,7 +323,7 @@ function morning(ok) {
   let done = false; const end = () => { if (done) return; done = true; document.body.classList.remove("dawn"); clearTimeout(t); removeEventListener("pointerdown", end, true); removeEventListener("keydown", end, true); e.setAttribute("aria-hidden", "true"); setTimeout(() => { e.innerHTML = ""; }, 700); ok(); }, t = setTimeout(end, STILL ? 4000 : 6000); setTimeout(() => { if (done) return; addEventListener("pointerdown", end, true); addEventListener("keydown", end, true); }, 500);
 }
 let resting = false; function rest(h, bed, nap) { const day0 = S.day; if (resting || join) return; resting = true; walk.keep(); walk.lie(bed, () => { $("dark").classList.add("on"); setTimeout(() => { let n = h / 24 * DAY; const go = () => { S.step(Math.min(n, 40)); n -= 40; if (n > 0) setTimeout(go, 0); else { if (!nap) S.s.slept = { t: S.s.t, bed: bed ? 1 : 0 }; S.refresh(); say(nap ? "You rested. Your stamina is back." : bed ? "You slept in your own bed. You have full stamina and walk faster today." : "You slept on the ground. Your back hurts, and you have less stamina today."); W.beat = 0; W.dirty = true; save(); ui(true); const up = () => { $("dark").classList.remove("on"); resting = false; walk.wake(); }; if (S.day !== day0) morning(up); else up(); } }; go(); }, 700); }); }
-const walk = walker({ goal: () => goalAt(), voice: (...a) => { try { if (sound) snd.voice(...a); } catch (e) { /* silent */ } }, step: (k, v) => { try { if (sound) snd.step(k, v); } catch (e) { /* silent */ } }, motor: (...a) => { try { if (sound && a.length) a[0] = { truck: "tractor", jeep: "pickup", sport: "pickup", banger: "ape" }[a[0]] || a[0]; snd.motor(...(sound ? a : [])); } catch (e) { /* silent */ } },  S, W, $, say, play, begin, pickOut, shut: id => { if (id === "card") pickOut(null); else if (id === "fold") folded(true); else if (id === "phone") cell.show(false); else tab(""); }, face, doing, eur, esc, ACT, rest, sent: () => !!trip, inside: () => !STILL || !!window.FP, looks: () => !!inside && inside.view !== "hold" && inside.mode === "walk", joined: () => !!join || !!story && story.scene > 1, reading: () => cell.open || above.on, hungUp: () => { if (!above.on) cell.show(true); } });
+const walk = walker({ goal: () => goalAt(), voice: (...a) => { try { if (sound) snd.voice(...a); } catch (e) { /* silent */ } }, step: (k, v) => { try { if (sound) snd.step(k, v); } catch (e) { /* silent */ } }, motor: (...a) => { try { if (sound && a.length) a[0] = { truck: "tractor", jeep: "pickup", sport: "pickup", banger: "ape" }[a[0]] || a[0]; snd.motor(...(sound ? a : [])); } catch (e) { /* silent */ } }, skid: (k, hard) => { try { snd.skid(sound ? k : 0, hard); } catch (e) { /* silent */ } },  S, W, $, say, play, begin, pickOut, shut: id => { if (id === "card") pickOut(null); else if (id === "fold") folded(true); else if (id === "phone") cell.show(false); else tab(""); }, face, doing, eur, esc, ACT, rest, sent: () => !!trip, inside: () => !STILL || !!window.FP, looks: () => !!inside && inside.view !== "hold" && inside.mode === "walk", joined: () => !!join || !!story && story.scene > 1, reading: () => cell.open || above.on, hungUp: () => { if (!above.on) cell.show(true); } });
 W.sales = shops.board; const view = report({ S, W, doing });
 const cell = phone({ view, shops, land, S, $, play, face, ridePic, doing, riding, esc, hhmm, call: id => { if (open) tab(""); pickOut(null); walk.call(id); }, blocked: () => !!join || !!walk.talk || resting || !!walk.me.busy || map.open, opened: () => { if (open) tab(""); pickOut(null); walk.free(); walk.clear(); walk.me.v = 0; } });
 const above = sky({ S, W, $, walk, say, play, tap: o => { pickOut(o); if (o) play("up"); }, blocked: () => !!join || !!walk.talk || resting || !!walk.me.busy || !!walk.me.climb, opened: () => { if (open) tab(""); cell.show(false); map.show(false); pickOut(null); } });
@@ -346,7 +347,7 @@ const GREEN = "#5d6b2f", ORANGE = "#e87b0c", PINK = "#d6318a"; let aims = [], ai
   for (const o of l) o.d = Math.hypot(o.x - walk.me.x, o.z - walk.me.z); return aims = l;
 }
 /* a sign over the place itself; when it is out of sight the sign waits at the edge of the picture and points the way */
-const flags = {}, busyAt = { t: -1, l: [] };
+const lead = trail(W), flags = {}, busyAt = { t: -1, l: [] };
 /* the parts of the screen that belong to buttons and words. A sign that would lie on one of them is pushed off it the short way */
 function busyRects() { const now = performance.now(); if (busyAt.t < 0 || now - busyAt.t > 350) { busyAt.t = now; const c = cv.getBoundingClientRect(); busyAt.l = [...document.querySelectorAll("#wdo .btn, #jump, #pedals button, #wheel button, #stick, #map, #goal, #order, #side button, #bar, #fold, #fly button")].map(e => e.getBoundingClientRect()).filter(r => r.width > 4 && r.height > 4).map(r => [r.left - c.left, r.top - c.top, r.right - c.left, r.bottom - c.top]); } return busyAt.l; }
 function clear(x, y, hw, hh) { for (let turn = 0; turn < 4; turn++) { const r = busyRects().find(r => x + hw > r[0] && x - hw < r[2] && y + hh > r[1] && y - hh < r[3]); if (!r) break; const go = [[r[0] - hw - 1, y], [r[2] + hw + 1, y], [x, r[1] - hh - 1], [x, r[3] + hh + 1]].filter(([a, b]) => a > hw && a < W.w - hw && b > hh && b < W.h - hh).sort((a, b) => Math.hypot(a[0] - x, a[1] - y) - Math.hypot(b[0] - x, b[1] - y))[0]; if (!go) break; [x, y] = go; } return [x, y]; }
@@ -354,7 +355,7 @@ function pointers() {
   const on = !join && !open && !cell.open && !map.open && W.eye, l = on ? targets() : []; for (const id of ["goal", "order", "way"]) {
     const o = l.find(o => o.id === id); let n = flags[id]; if (!o) { if (n) n.hidden = true; continue; } if (!n) { n = flags[id] = document.createElement("div"); n.className = "aim"; n.innerHTML = '<b></b><i><svg viewBox="0 0 18 34" width="18" height="34"><path d="M9 32.500L1.500 2 9 8.500 16.500 2z"/></svg></i>'; $("tags").append(n); } n.hidden = false; n.style.setProperty("--c", o.c);
     const y = height(o.x, o.z) + 3.1 + Math.min(9, o.d * .03), p = W.screen(o.x, y, o.z), m = 46, x0 = W.w < 700 ? 40 : 60, top = W.w < 700 ? 262 : 150, low = W.h - (W.w < 700 ? 190 : 90); let x, yy, out = !p || p[0] < x0 || p[0] > W.w - x0 || p[1] < top - 70 || p[1] > low;
-    if (!out) { x = p[0]; yy = p[1]; n.style.setProperty("--r", "0deg"); } else { const dx = o.x - walk.me.x, dz = o.z - walk.me.z, a = Math.atan2(-dx, -dz) - W.eye.yaw, s = -Math.sin(a), c = Math.cos(a), k = Math.min((W.w / 2 - x0) / Math.max(.001, Math.abs(s)), ((low - top) / 2) / Math.max(.001, Math.abs(c))); x = W.w / 2 + s * k; yy = (low + top) / 2 - c * k; if (c < .15) { x = s < 0 ? x0 : W.w - x0; yy = (low + top) / 2; } n.style.setProperty("--r", (Math.atan2(s, c) * 180 / Math.PI + 180) + "deg"); }
+    if (!out) { x = p[0]; yy = p[1]; n.style.setProperty("--r", "0deg"); } else { /* while you drive it points along the road, not through the hill */ const q = walk.me.ride ? wayTo(walk.me.x, walk.me.z, o) : null, v = q ? road(q.s0 + q.w * Math.min(40, Math.abs(q.s1 - q.s0))) : o, dx = v.x - walk.me.x, dz = v.z - walk.me.z, a = Math.atan2(-dx, -dz) - W.eye.yaw, s = -Math.sin(a), c = Math.cos(a), k = Math.min((W.w / 2 - x0) / Math.max(.001, Math.abs(s)), ((low - top) / 2) / Math.max(.001, Math.abs(c))); x = W.w / 2 + s * k; yy = (low + top) / 2 - c * k; if (c < .15) { x = s < 0 ? x0 : W.w - x0; yy = (low + top) / 2; } n.style.setProperty("--r", (Math.atan2(s, c) * 180 / Math.PI + 180) + "deg"); }
     const h = `${id === "goal" ? "" : esc(o.name) + " "}${Math.round(o.d)} m`; if (n.h !== h) { n.h = h; n.firstChild.textContent = h; n.bw = n.firstChild.offsetWidth; }
     { const [a, b] = clear(Math.max(n.bw / 2 + 6, Math.min(W.w - n.bw / 2 - 6, x)), yy, Math.max(40, n.bw / 2), 32), e = Math.hypot(a - x, b - yy); n.q = n.q && e + Math.hypot(...n.q) > .5 ? [n.q[0] + (a - x - n.q[0]) * .25, n.q[1] + (b - yy - n.q[1]) * .25] : [a - x, b - yy]; x += n.q[0]; yy += n.q[1]; }
     n.classList.toggle("out", out); n.classList.toggle("known", id !== "way"); n.style.transform = `translate(${x.toFixed(1)}px,${yy.toFixed(1)}px) translate(-50%,-50%)`; 
@@ -485,7 +486,7 @@ function olivePop() {
 /* numbers hang over a place only while you stand near it on foot. From further away you see the crates, the bottles and the houses themselves. From the camera drone they appear when it is low */
 const nearby = (x, z, d) => above.on ? W.look.d < 75 && Math.hypot(x - W.look.x, z - W.look.z) < 45 : !walk.ride && !walk.talk && Math.hypot(x - walk.me.x, z - walk.me.z) < d;
 let tick = 0; function signs() {
-  pointers(); olivePop(); tick++; const s = S.s, at = (p, h) => [p[0], height(p[0], p[1]) + h, p[1]], sel1 = id => () => pickOut({ t: "place", id }); if (s.pile > .5 && nearby(...PLACE.load, 9)) tag("load", ...at([PLACE.load[0] + 3, PLACE.load[1] - 4.3], 3), `${kg(s.pile)}<small>waiting</small>`, 150, sel1("load")); for (const [k, id, h] of [["miller", "mill", 7.4], ["coop", "coop", 6], ["own", "own", 5]]) { const m = s.press[k]; if ((m.kg > 1 || m.oil > 1) && nearby(...PLACE[id], 14)) tag(id, ...at(PLACE[id], h), `${Math.round(m.kg)} kg<small>${li(m.oil)} oil</small>`, 200, sel1(id)); }
+  pointers(); lead(walk.me, walk.me.ride && !join && !above.on && !(story && story.scene > 1) ? chosen(targets()) : null); olivePop(); tick++; const s = S.s, at = (p, h) => [p[0], height(p[0], p[1]) + h, p[1]], sel1 = id => () => pickOut({ t: "place", id }); if (s.pile > .5 && nearby(...PLACE.load, 9)) tag("load", ...at([PLACE.load[0] + 3, PLACE.load[1] - 4.3], 3), `${kg(s.pile)}<small>waiting</small>`, 150, sel1("load")); for (const [k, id, h] of [["miller", "mill", 7.4], ["coop", "coop", 6], ["own", "own", 5]]) { const m = s.press[k]; if ((m.kg > 1 || m.oil > 1) && nearby(...PLACE[id], 14)) tag(id, ...at(PLACE[id], h), `${Math.round(m.kg)} kg<small>${li(m.oil)} oil</small>`, 200, sel1(id)); }
   /* what stands on the shelf, what the customers want and the price, over every place that sells your oil */
   const sells = k => S.isOpen(k) ? `${n1(S.shelf(k).stock)} on the shelf<small>${SELLS[k]}</small><small>${Math.round(S.demand(k))} wanted a day, ${eur(S.price(k))}</small>` : `Closed<small>${SELLS[k]}</small>`; if (nearby(VIL[0] + 74, VIL[1], 12)) tag("market", VIL[0] + 74, height(VIL[0] + 74, VIL[1]) + 4.2, VIL[1], sells("market"), 200, sel1("market")); if (nearby(...PLACE.super, 14)) tag("super", ...at(PLACE.super, 6), sells("super"), 200, sel1("super")); if (nearby(...PLACE.city, 14)) tag("city", ...at([PLACE.city[0], PLACE.city[1] + 1], 9), sells("city"), 200, sel1("city"));
   /* where somebody who drives past is going */
