@@ -1,10 +1,10 @@
 /* Olival: all olive trees of the valley. They grow by the same rules as the tree you pick (harvest/tree.js), a few kinds of them.
    Close by every leaf is a leaf, further away twigs are little pictures, far away a tree is some forty of them. */
-import * as T from "./three.full.js?v=261";
+import * as T from "./three.full.js?v=262";
 import { made, wood, sprig } from "./harvest/tree.js?h=73"; import { barkMat, leafMat, swaying } from "./harvest/mats.js?h=73";
-import { LEAF, WIND, lightsThrough, leafDepth } from "./real.js?v=261"; import { Pile, toon, textured, plain } from "./models.js?v=261";
+import { LEAF, WIND, lightsThrough, leafDepth } from "./real.js?v=262"; import { Pile, toon, textured, plain } from "./models.js?v=262";
 
-export const ALL = 16, NEAR = 26;
+export const ALL = 16, NEAR = 20;
 export const seedOf = v => v * 13 + 7;
 function kind(v, small) {
   const { t, D: all } = made(seedOf(v)), D = { ...all, M: all.M.slice(0, 2600), list: all.list.slice(0, 2600) }, V = new T.Vector3(), Nn = new T.Matrix3(), P = [], N = [], K = [], A = [], I = [];
@@ -36,7 +36,7 @@ function photograph(r, k, bark, leaf, S) {
 }
 const this_ = y => new T.Vector3(0, y, 0);
 /* where the sun or the moon stands (world.js) */ export const SUNAT = { value: new T.Vector3(0, 1, 0) };
-export const CARD = { value: new T.Vector4(.86, .98, .98, .35) };
+export const CARD = { value: new T.Vector4(.75, .85, .87, .33) };
 export const OPEN = { value: new T.Vector2(.10, .75) };
 function likeness(pic) {
   const m = new T.MeshStandardMaterial({ roughness: .9 }); Object.assign(m, { alphaToCoverage: true, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.ZeroFactor, blendSrcAlpha: T.OneFactor, blendDstAlpha: T.OneFactor }); 
@@ -48,14 +48,14 @@ function likeness(pic) {
       /* whether another thing's shadow lies on it is asked once, a little in front of the crown: its own shadow is not meant */ .replace("#include <shadowmap_vertex>", "#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0\n worldPosition = vec4(ce + uSunAt * uAt.y * is * 1.15, 1.);\n#endif\n#include <shadowmap_vertex>");
     s.fragmentShader = `uniform sampler2D uPic; uniform vec4 uCard; uniform vec2 uOpen; varying vec2 vU; varying vec4 vWay; varying vec3 vX, vY, vZ;\nvec4 side(float i, float j){ return texture2D(uPic, (vec2(mod(i, ${ROUND.toFixed(1)}), j) + clamp(vU, .004, .996)) / vec2(${ROUND.toFixed(1)}, 4.), -.6); }\n` + s.fragmentShader.replace("#include <color_fragment>", `#include <color_fragment>
  vec4 vw = floor(vWay * vec4(1., 0., 1., 0.) + .5); float fa = smoothstep(.25, .75, vWay.y), fb = smoothstep(.2, .8, vWay.w); vec4 pc = mix(mix(side(vw.x, vw.z), side(vw.x + 1., vw.z), fa), mix(side(vw.x, vw.z + 1.), side(vw.x + 1., vw.z + 1.), fa), fb);
- /* as much of the sky shows between the leaves as in the real tree */ float rim = clamp((pc.a - uOpen.x) / uOpen.y, 0., 1.); if (rim <= 0.) discard; vec3 al = pc.rgb / ${BRIGHT.toFixed(1)}; /* leaves shade each other */ al *= pow(clamp(dot(al, vec3(.3, .59, .11)) / .16, .12, 2.2), .35) * uCard.rgb;
+ /* as much of the sky shows between the leaves as in the real tree */ float rim = clamp((pc.a - uOpen.x) / uOpen.y, 0., 1.); if (rim <= 0.) discard; vec3 al = pc.rgb / ${BRIGHT.toFixed(1)}; /* leaves shade each other */ al *= pow(clamp(dot(al, vec3(.3, .59, .11)) / .16, .12, 1.8), .55) * uCard.rgb;
 #if NUM_DIR_LIGHTS > 0
- /* with the sun behind it the crown glows yellow and green */ al *= mix(vec3(1.), vec3(.84, .92, .55), smoothstep(-.5, .9, -dot(vZ, directionalLights[ 0 ].direction)));
+ /* with the sun behind it the edge of the crown glows yellow and green, most where the sun stands, and the middle is dark */ { vec2 e = vU * 2. - 1.; vec3 L = directionalLights[ 0 ].direction; float ba = smoothstep(-.35, .7, -dot(vZ, L)), ed = smoothstep(.15, .85, length(e) + .25 * dot(e, vec2(dot(vX, L), dot(vY, L)))) * step(.32, vU.y); al *= mix(vec3(1.), mix(vec3(.86, .86, .76) * mix(.62, 1., smoothstep(.22, .34, vU.y)), vec3(1.58, 1.50, .62), ed), ba); }
 #endif
  diffuseColor = vec4(al, rim);`)
       .replace("#include <normal_fragment_begin>", `vec2 cu = vU * 2. - 1.; vec3 normal = normalize(vX * cu.x + vY * cu.y + vZ * sqrt(max(.05, 1. - dot(cu, cu))));
 #if NUM_DIR_LIGHTS > 0
- { vec3 L = directionalLights[ 0 ].direction; float a = dot(normal, L); normal = normalize((normal - L * a) + L * uCard.w * max(.32, .60 + .34 * a + .10 * dot(vZ, L))); }
+ { vec3 L = directionalLights[ 0 ].direction; float a = dot(normal, L); normal = normalize((normal - L * a) + L * uCard.w * max(.32, .60 + .22 * a + .10 * dot(vZ, L))); }
 #endif
  vec3 nonPerturbedNormal = normal; float faceDirection = 1.;`); }; m.customProgramCacheKey = () => "likeness"; return m;
 }
@@ -86,7 +86,7 @@ export class Grove {
   draw(cam, live, changed) {
     const p = cam.position, f = cam.getWorldDirection(this.f), a = this.at, far_ = a ? Math.hypot(p.x - a[0], p.z - a[2]) + Math.abs(p.y - a[1]) : 99; if (!changed && !this.soft && a && far_ < 1.5 && f.x * a[3] + f.y * a[4] + f.z * a[5] > .996) return; this.at = [p.x, p.y, p.z, f.x, f.y, f.z];
     /* what you cannot see is left out: the leaves right away, and further away the coarsest tree does: it has to stay, or its shadow would be missing for a moment when you turn round */ const half = Math.atan(Math.tan(cam.fov * Math.PI / 360) * Math.hypot(1, cam.aspect)) + .16, O = this.O, n = this.parts.map(q => { const c = {}; for (const k in q) c[k] = 0; return c; });
-    /* while you pick, all other trees are simpler: this is the moment when you need every picture there is */ const near = NEAR * (this.busy ? this.small ? .22 : .33 : this.thin ? .6 : this.small ? .5 : 1);
+    /* while you pick, all other trees are simpler: this is the moment when you need every picture there is */ const near = NEAR * (this.busy ? this.small ? .28 : .42 : this.thin ? .7 : this.small ? .65 : 1);
     const now = performance.now() / 1000, turn = this.turn = (this.turn || 0) + 1, /* you are somewhere else all at once */ leap = far_ > 9; this.soft = false;
     if (turn === 9) { for (const o of this.warm) this.scene.remove(o); this.warm = []; }
     /* who stands closest */
