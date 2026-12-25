@@ -1,9 +1,9 @@
 /* Olival: everything that makes the farm bigger, in one list: what it costs, what it brings and where to get it. The notebook and the phone show it
    and lead you there; you buy in the shops and hire by talking (Samuel, 25 December 2026: "buying from the menu kind of defeats the purpose of having a 3D world").
    Tia Albertina picks her advice from it. Every line belongs to a step from the tree to the customer. gain: what it brings a day, wages and upkeep already taken off. */
-import { TER } from "./map.js?v=238";
-import { SAPLING, TERRACE, STALL, SHAKERS, GEAR, BOT, RIDE, PRESS, HOUSES, FOLK, LAB, SHOP, MACH } from "./sim.js?v=238";
-import { flow, makes, income } from "./advice.js?v=238";
+import { TER } from "./map.js?v=239";
+import { SAPLING, TERRACE, STALL, SHAKERS, GEAR, BOT, RIDE, PRESS, HOUSES, FOLK, LAB, SHOP, MACH } from "./sim.js?v=239";
+import { flow, makes, income } from "./advice.js?v=239";
 
 const here = w => w.name !== "You", SHED = 550, STABLE = 320;
 const next = S => [1, 2, 3, 4, 5, 6, 7, 8, 9].find(k => !S.s.terr.includes(k));
@@ -48,6 +48,10 @@ export function goods(S) {
 }
 /* the best thing to buy now: the one that pays for itself soonest. A better shaker for your own hands comes first as soon as it costs less than
    the farm makes in a day: hitting faster is the fun, and no sum of bottles says that */
+/* how many days until it has paid for itself */
+const back = q => q.gain > .5 && !q.no && q.price !== null ? (q.price + (q.also || 0) + 12) / q.gain : 1e9;
 export function best(S, l = goods(S)) {
-  const h = l.find(q => q.id === "shaker" && q.kind > S.shaker(0)); if (h && S.s.mine.beat && h.price < 24 * income(S)) return h;
-  const v = q => q.gain > .5 && !q.no && q.price !== null ? (q.price + (q.also || 0) + 12) / q.gain : 1e9, q = l.slice().sort((a, b) => v(a) - v(b))[0]; return q && v(q) < 1e9 ? q : null; }
+  const h = l.find(q => q.id === "shaker" && q.kind > S.shaker(0)); if (h && S.s.mine.beat && (h.can ? h.price < 24 * income(S) : h.price < 8 * income(S))) return h;
+  const q = l.slice().sort((a, b) => back(a) - back(b))[0]; return q && back(q) < 1e9 ? q : null; }
+/* the same order for the one you ask for advice, so that she never says anything else than the notebook */
+export const ranked = (S, l = goods(S)) => { const b = best(S, l); return b ? [b, ...l.filter(q => q !== b && back(q) < 1e9).sort((a, c) => back(a) - back(c))] : []; };

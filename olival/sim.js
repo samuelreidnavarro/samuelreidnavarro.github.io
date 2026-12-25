@@ -1,6 +1,6 @@
 /* Olival: the farm itself, with nothing drawn. Every tree, picker, donkey and litre is followed one by one. */
-import { FOLK, PEOPLE, SPOTS, HOURS, AROUND, TOWN, ONLINE, WEB, YOUTH, newYouth, inTown } from "./folk.js?v=238";
-import { height, bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along, pad, MOVE, LAND, broad, keep } from "./map.js?v=238";
+import { FOLK, PEOPLE, SPOTS, HOURS, AROUND, TOWN, ONLINE, WEB, YOUTH, newYouth, inTown } from "./folk.js?v=239";
+import { height, bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along, pad, MOVE, LAND, broad, keep } from "./map.js?v=239";
 
 export const DAY = 1280;               /* seconds in a day at normal speed. Twice as long since 24 December 2026 (Samuel: "I found the days to be too short"), load() doubles the times of older farms */
 export const KG = 36, CYCLE = 2, GROWN = 1, CARE = 1.5;  /* a grown tree carries 36 kg, ripe after two days; a sapling needs one day to grow up. Until 25 December 2026 it was 3.5 and 3: far too slow, the hitting is the fun. A tree you picked yourself grows back CARE times as fast, until somebody else picks it: so it always pays to hit one */
@@ -15,8 +15,8 @@ const BUSY = [1, 1.1, .75, 1, 1.3, .9, 1];
 /* shakers: a long pole with a rubber hook that grabs a limb and shakes all of it. Real investments (Samuel). x: how much faster a picker beats with it */
 export const SHAKERS = [
   { name: "Cheap shaker", price: 240, x: 2.1, text: "It is loud and it is heavy, but it beats any stick." },
-  { name: "Medium shaker", price: 750, x: 2.9, text: "This one shakes a wider piece of the tree, and harder." },
-  { name: "Good shaker", price: 1500, x: 4, text: "Carbon pole, the strongest motor I have. Hook it in and stand back." }
+  { name: "Medium shaker", price: 480, x: 2.9, text: "This one shakes a wider piece of the tree, and harder." },
+  { name: "Good shaker", price: 1200, x: 4, text: "Carbon pole, the strongest motor I have. Hook it in and stand back." }
 ];
 /* things you buy once, and that go on helping */
 export const GEAR = {
@@ -707,7 +707,7 @@ export class Sim {
   /* wild broom, giesta, grows on every place that nobody has worked; it has to be cut down before a tree can go there */
   bare(i) { return !!(this.s.clear && this.s.clear[i]); }
   clear(i) { if (this.s.trees[i] || !this.s.terr.includes(Math.floor(i / TER.per))) return false; (this.s.clear || (this.s.clear = {}))[i] = 1; return true; }
-  plant(i) { const k = Math.floor(i / TER.per); if (this.s.trees[i] || !this.s.terr.includes(k) || !this.bare(i) || !this.can(SAPLING)) return false; this.pay("invest", SAPLING, "Young trees"); this.s.trees[i] = { i, age: .02, kg: 0, r: 0, net: 0 }; return true; }
+  plant(i) { const k = Math.floor(i / TER.per); if (this.s.trees[i] || !this.s.terr.includes(k) || !this.bare(i) || !this.can(SAPLING)) return false; this.pay("invest", SAPLING, "Young trees"); this.s.trees[i] = { i, age: .02, kg: 0, r: 0, net: 0, first: 1 }; return true; }
   fell(i) { const t = this.s.trees[i]; if (!t) return false; if (t.net > .3) this.leave(i, t.net); delete this.s.trees[i]; (this.s.clear || (this.s.clear = {}))[i] = 1; for (const w of this.s.workers) if (w.tree === i) { w.tree = -1; if (w.st !== "nap") w.st = "seek"; } return true; }
   buyTerrace(k) { if (this.s.terr.includes(k) || !this.can(TERRACE[k])) return false; this.pay("invest", TERRACE[k], "Terrace " + (k + 1)); this.s.terr.push(k); return true; }
   buyHouse(h) { if (this.s.house[h] || !this.can(HOUSES[h].price)) return false; this.pay("invest", HOUSES[h].price, HOUSES[h].name); this.s.house[h] = 1; return true; }
@@ -768,7 +768,7 @@ export class Sim {
   step(dt) { while (dt > 0) { const d = Math.min(.1, dt); this.tick(d); dt -= d; } }
   tick(dt) {
     const s = this.s, d0 = this.day; s.t += dt; /* as long as João is a boy, the afternoon waits for him */ if (s.story && s.story.on && this.hour >= 15) s.t -= dt; const part = dt / DAY, grow = this.ripening() * CYCLE;
-    for (const i in s.trees) { const t = s.trees[i]; if (t.age < 1) t.age = Math.min(1, t.age + part / GROWN * (.5 + .5 * s.soil)); if (t.age < .35 || t.by) continue; if (t.r < 1) { const d = Math.min(1 - t.r, part / CYCLE * grow * (t.care ? CARE : 1)); t.r += d; t.kg += KG * d * t.age; } }
+    for (const i in s.trees) { const t = s.trees[i]; if (t.age < 1) t.age = Math.min(1, t.age + part / GROWN * (.5 + .5 * s.soil)); if (t.age < .35 || t.by) continue; if (t.r < 1) { const d = Math.min(1 - t.r, part / CYCLE * grow * (t.care ? CARE : 1)); t.r += d; t.kg += KG * d * t.age; } if (t.first && t.r >= .6) delete t.first; }
     s.soil = clamp(s.soil + (.35 - s.set.spray / 100) * .035 * part, .25, 1.25); s.pileAge += s.pile > 0 ? part : -s.pileAge; for (const k in s.press) { const m = s.press[k]; m.age += m.kg > 0 ? part : -m.age; }
     for (const w of s.workers) { this.person(w, dt); /* how much of the working day somebody only stands around */ if (this.working) { if (w.slackDay !== d0) { w.slack = w.lazy || 0; w.lazy = 0; w.slackDay = d0; } if (this.waits(w)) w.lazy += dt / DAY * 24 / s.set.hours; } } if (s.bots) for (const b of s.bots) this.bot(b, dt); for (const r of s.rides) if (!r.by) { r.speed = 0; r.why = this.kept(r) ? r.lock ? "only for you" : "waits for you" : r.load > 1 || this.need(r) > 0 ? "waits for a driver" : ""; } this.press(dt); this.square(dt); this.trade(dt); if (s.keep > 0) { const p = s.press; s.keep = Math.min(s.keep, p.miller.oil + p.coop.oil + p.own.oil); }
     this.orders(); if (Math.floor(s.t / 2) !== Math.floor((s.t - dt) / 2)) { this.unclaim(); this.arrive(); } if (Math.floor(s.t / DAY * 24) !== Math.floor((s.t - dt) / DAY * 24)) { this.autoSell(); if (!(this.s.story && this.s.story.on)) this.offers(); /* whoever you hired leaves a free chair, and an hour later somebody else sits there */ } if (this.day !== d0) this.night();

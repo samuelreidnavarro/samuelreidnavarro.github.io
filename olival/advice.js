@@ -1,16 +1,16 @@
 /* Olival: how the farm runs as a whole. Every step of the line from the tree to the customer gets one number, how many bottles
    a day it can handle; the smallest one holds up all the others. What Tia Albertina says and the first page of the notebook come
    from here (Samuel, 24 December 2026: "see which part of the process is the slowest"). It only counts, nothing here changes the farm. */
-import { STOP, LANE, TER, slot } from "./map.js?v=238";
-import { goods } from "./goods.js?v=238";
-import { DAY, KG, YOKE, BUCKETS, RIDE, PRESS, SHAKERS, MACH, OUT, BOTTLE, CARE } from "./sim.js?v=238";
+import { STOP, LANE, TER, slot } from "./map.js?v=239";
+import { goods, ranked } from "./goods.js?v=239";
+import { DAY, KG, YOKE, BUCKETS, RIDE, PRESS, SHAKERS, MACH, OUT, BOTTLE, CARE } from "./sim.js?v=239";
 
 const sum = (l, f) => l.reduce((a, x) => a + f(x), 0), here = w => w.name !== "You", HOUR = DAY / 24;
 export const STAGES = { trees: "Trees", pick: "Picking", carry: "Carrying", drive: "Driving", press: "Pressing", sell: "Selling" };
 
 /* all steps of the line. m: what would be different, to find out what helps ({ trees: 4, pick: 1, shaker: 1, ... }) */
 export function flow(S, m = {}) {
-  const s = S.s, set = s.set, trees = Object.values(s.trees), grown = m.soon ? trees.map(t => ({ ...t, age: 1 })) : trees.filter(t => t.age >= .35), l = s.workers.filter(here), at = j => l.filter(w => w.job === j), press = m.press || set.press, cut = Math.max(0, S.cut(press) - (press === "miller" && m.helper && !S.s.workers.some(w => w.job === "press") ? .04 : 0)), up = m.mach && MACH[(s.press[press].up || 0)], oil = (.145 + .07 * .75) * (1 - cut) * S.mach(press, "oil") * (up ? up.oil : 1), out = [], add = (id, kg, o) => out.push({ id, name: STAGES[id], kg, cap: kg * oil, ...o });
+  const s = S.s, set = s.set, trees = Object.values(s.trees), /* a young tree counts for as much as its first olives are ripe, so the number goes up while you watch it grow */ grown = m.soon ? trees.map(t => ({ ...t, age: 1 })) : trees.filter(t => t.age >= .35).map(t => t.first ? { ...t, age: Math.min(t.age, t.r / .6) } : t), l = s.workers.filter(here), at = j => l.filter(w => w.job === j), press = m.press || set.press, cut = Math.max(0, S.cut(press) - (press === "miller" && m.helper && !S.s.workers.some(w => w.job === "press") ? .04 : 0)), up = m.mach && MACH[(s.press[press].up || 0)], oil = (.145 + .07 * .75) * (1 - cut) * S.mach(press, "oil") * (up ? up.oil : 1), out = [], add = (id, kg, o) => out.push({ id, name: STAGES[id], kg, cap: kg * oil, ...o });
   /* your own part: the average of the last days and today, as far as you did something */
   const pages = s.books.slice(-4), mine = k => { const d = pages.map(p => p.you && p.you[k] || 0), n = Math.max(1, Math.min(d.length - 1 + Math.max(.2, Math.min(1, (S.hour - 6) / 12)), 3.6)); return sum(d, x => x) / n; };
   add("trees", (sum(grown, t => t.age * (t.care ? CARE : 1)) + (m.trees || 0)) * KG * .88 * S.ripening() * (m.sensors && !S.owns("sensors") ? 1.125 : 1), { n: grown.length, young: trees.length - grown.length });
@@ -51,9 +51,6 @@ export function makes(S, m = {}, f = flow(S, m)) { const n = Math.min(...f.l.fil
 export const kilos = (S, kg) => kg * flow(S).oil * worth(S);
 /* the number beside your money: what comes in an hour, wages and upkeep already taken off */
 export const income = S => (makes(S) - bills(S)) / 24;
-/* everything you could buy, for the advice: what it costs once and what it brings a day */
-export const ideas = S => goods(S).filter(q => q.price !== null && !q.no).map(q => ({ id: q.id, stage: q.step, txt: q.txt, once: q.price, gain: q.gain, more: q.more, can: q.can })).sort((a, b) => b.gain - a.gain);
-
 /* the money: average of the last days, without things bought to keep and without loans */
 export const KEEP = { invest: 1, loan: 1, repay: 1 };
 export const total = q => Object.entries(q).reduce((a, e) => a + (KEEP[e[0]] ? 0 : e[1]), 0);
@@ -72,8 +69,7 @@ export function advice(S, eur, skip = 0) {
   /* only for those who set the prices themselves */
   const p0 = s.set.price, p1 = S.best4(Math.min(...f.l.filter(q => q.id !== "sell").map(q => q.cap))).p.market || p0, price = () => { if (!s.set.auto && m.days && S.isOpen("market") && Math.abs(p1 - p0) >= .75) out.push({ id: "price", txt: `${p1 > p0 ? "You have few bottles, so they may cost more." : "You have more bottles than buyers, so make them cheaper."} Try ${eur(p1)} each on the square, or let your people set the prices.` }); };
   if (f.low.id === "sell") price();
-  const l = ideas(S).filter(q => q.stage === f.low.id && q.gain > 1), good = l.filter(q => q.can && s.money - q.once > m.bills); for (const q of good.sort((a, b) => a.once / a.gain - b.once / b.gain)) out.push({ id: q.id, txt: `${q.txt} ${q.once ? `It costs ${eur(q.once, 0)} and brings` : "That brings"} about ${n0(q.more)} more ${n0(q.more) === "1" ? "bottle" : "bottles"} and ${eur(q.gain, 0)} a day.` });
-  if (!good.length && l.length) { const q = l.sort((a, b) => a.once - b.once)[0]; out.push({ id: "save", txt: `Save ${eur(q.once + m.bills, 0)} for the next step. ${q.txt}` }); }
+  for (const q of ranked(S).slice(0, 4)) { const h = Math.round(q.gain / 24 * 10) / 10, price = q.price ? `It costs ${eur(q.price, 0)}${h > 0 ? ` and brings about ${eur(h, 1)} an hour` : ""}.` : h > 0 ? `That brings about ${eur(h, 1)} an hour.` : ""; out.push({ id: q.id, go: q.id, txt: `${q.can ? "" : `Save ${eur(q.price, 0)} for the next step. `}${q.txt} ${q.can ? price : h > 0 ? `That brings about ${eur(h, 1)} an hour.` : ""}`.trim() }); }
   if (f.low.id !== "sell") price();
   if (!out.some(o => o.id === "debt")) back();
   if (!out.length) out.push({ id: "fine", txt: "I would change nothing today. Pick, press and sell, and save some money." }); return out[skip % out.length];

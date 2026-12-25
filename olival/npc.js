@@ -1,9 +1,9 @@
 /* Olival: what you can say to the people behind the counters, and what you can do with a cart, a donkey or a bed.
    Every option is [text, what happens, disabled]. */
-import { ORDERS, PRESS, RIDE, HOUSES, TERRACE, STALL, SHAKERS, LOANS, GEAR, MACH, LAB, PHONE, SKY, BOT, FOLK } from "./sim.js?v=238";
-import { WEB, letter } from "./folk.js?v=238";
-import { PLACE } from "./map.js?v=238";
-import { goods, room as shed } from "./goods.js?v=238"; import { hourly } from "./farm.js?v=238"; import { flow, waiting, why, advice, money, STAGES } from "./advice.js?v=238";
+import { ORDERS, PRESS, RIDE, HOUSES, TERRACE, STALL, SHAKERS, LOANS, GEAR, MACH, LAB, PHONE, SKY, BOT, FOLK } from "./sim.js?v=239";
+import { WEB, letter } from "./folk.js?v=239";
+import { PLACE } from "./map.js?v=239";
+import { goods, room as shed } from "./goods.js?v=239"; import { hourly } from "./farm.js?v=239"; import { flow, waiting, why, advice, money, STAGES } from "./advice.js?v=239";
 
 const pick = l => l[Math.floor(Math.random() * l.length)], sum = (l, f) => l.reduce((a, x) => a + f(x), 0), n0 = x => Math.floor(x + .01);
 const NO = ["Not today. Ask me again tomorrow.", "I have a family too, you know.", "Hm. No. But I like that you ask."], YES = ["You bargain like your grandmother. Fine.", "All right. But do not tell the others.", "Because it is you."], WORSE = ["That much? Now I feel insulted. It just got worse for you.", "Ha! For that joke you pay extra."], MAX = ["Lower than this I cannot go. Really.", "This is my last word, for good."], AGAIN = ["We talked about that today. Tomorrow is another day."];
@@ -116,7 +116,7 @@ export function keepers(c) {
   /* Tia Albertina kept the books of the cooperative for thirty years. She says what holds the farm up, what to do next, and where the money goes */
   function counsel(t) {
     const s = S.s, m = money(S), up = f => () => { f(); s.mine.advice = 1; };
-    return [["What should I do next?", up(() => { t.n = t.n === undefined ? 0 : t.n + 1; t.txt = advice(S, eur, t.n).txt; })], ["What slows us down?", up(() => { const f = flow(S); t.txt = `${STAGES[f.low.id]}. ${why(S, f)} Right now ${waiting(S, f.low.id)}. After that comes ${STAGES[f.next.id].toLowerCase()}, with about ${Math.round(f.next.cap)} bottles.`; })],
+    return [["What should I do next?", up(() => { t.n = t.n === undefined ? 0 : t.n + 1; const a = advice(S, eur, t.n); t.txt = a.txt; t.go = a.go || ""; })], ["Show me the way there.", () => { const id = t.go; c.bye(); c.ACT.go(id); }, !t.go], ["What slows us down?", up(() => { const f = flow(S); t.txt = `${STAGES[f.low.id]}. ${why(S, f)} Right now ${waiting(S, f.low.id)}. After that comes ${STAGES[f.next.id].toLowerCase()}, with about ${Math.round(f.next.cap)} bottles.`; })],
       ["Where does my money go?", up(() => { const l = {}, N = { wages: "wages", feed: "the donkeys", upkeep: "vehicles, houses and the stall", interest: "interest", power: "electricity", care: "spray" }; for (const c of S.dailyCosts()) l[c.k] = (l[c.k] || 0) + c.x; const q = Object.entries(l).sort((a, b) => b[1] - a[1]).slice(0, 3).map(e => `${eur(e[1], 0)} for ${N[e[0]] || e[0]}`); t.txt = `Every night you pay ${eur(m.bills, 0)}: ${q.join(", ")}.${m.days ? ` Lately ${eur(m.in, 0)} a day comes in and ${eur(m.out, 0)} goes out. ${m.in >= m.out ? `That leaves ${eur(m.in - m.out, 0)}.` : `You lose ${eur(m.out - m.in, 0)} a day.`}` : " Ask me again tomorrow, then I can tell you what comes in."}${S.tough() < 1 ? " People are kind to a small farm. They will ask more once your oil is known." : ""}`; })], ["Thank you, Tia.", c.bye]];
   }
   const JOBG = { pick: "picker", carry: "carrier", drive: "driver", sell: "seller" };
