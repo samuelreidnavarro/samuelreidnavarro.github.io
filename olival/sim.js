@@ -1,6 +1,6 @@
 /* Olival: the farm itself, with nothing drawn. Every tree, picker, donkey and litre is followed one by one. */
-import { FOLK, PEOPLE, SPOTS, HOURS, AROUND, TOWN, ONLINE, WEB, YOUTH, newYouth, inTown } from "./folk.js?v=276";
-import { height, bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along, pad, MOVE, LAND, broad, keep } from "./map.js?v=276";
+import { FOLK, PEOPLE, SPOTS, HOURS, AROUND, TOWN, ONLINE, WEB, YOUTH, newYouth, inTown } from "./folk.js?v=277";
+import { height, bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along, pad, MOVE, LAND, broad, keep } from "./map.js?v=277";
 
 export const DAY = 1280;               /* seconds in a day at normal speed. Twice as long since 24 December 2026 (Samuel: "I found the days to be too short"), load() doubles the times of older farms */
 export const KG = 36, CYCLE = 2, GROWN = 1, CARE = 1.5;  /* a grown tree carries 36 kg, ripe after two days; a sapling needs one day to grow up. Until 25 December 2026 it was 3.5 and 3: far too slow, the hitting is the fun. A tree you picked yourself grows back CARE times as fast, until somebody else picks it: so it always pays to hit one */
@@ -438,7 +438,8 @@ export class Sim {
   /* somebody waits by the road for oil. A driver goes when you said so: for this one (send), or for all of them (set.always) */
   orderFor(r) {
     const s = this.s, o = s.order; if (!o || o.done || !o.send || s.rides.some(q => q !== r && q.by > 0 && q.to === "order" && q.task === "oil")) return null;
-    const d = RIDE[r.kind], n = Math.min(o.n, d.oil), oil = (r.at ? s.press[r.at].oil : this.fullest().oil) + (r.ob || 0), at = along(o.x, o.z), from = STOP[PRESS[this.fullest().at].stop], far = r.ob >= n - .01 ? Math.abs(at - r.s) : Math.abs(r.s - from) + Math.abs(at - from);
+    const d = RIDE[r.kind]; let n = Math.min(o.n, d.oil); const oil = (r.at ? s.press[r.at].oil : this.fullest().oil) + (r.ob || 0), at = along(o.x, o.z), from = STOP[PRESS[this.fullest().at].stop], far = r.ob >= n - .01 ? Math.abs(at - r.s) : Math.abs(r.s - from) + Math.abs(at - from);
+    /* time is running out: better bring what there is than nothing, every bottle is paid */ if (oil < n && oil >= 4 && s.t + far / d.speed * 1.15 + DAY * 2.5 / 24 > o.end) n = Math.floor(oil);
     return oil >= n && s.t + far / d.speed * 1.15 + 6 < o.end ? { o, at, n } : null;
   }
   sendOrder(on = 1) { const o = this.s.order; if (!o || o.done) return false; o.send = on ? 1 : 0; if (on) this.lend(); return true; }
@@ -460,8 +461,8 @@ export class Sim {
   /* how full it has to be before it leaves with olives */
   least(r) { const x = this.s.set[r.kind]; return (x === undefined ? this.s.set.pickup : x) / 100; }
   fullest() { const p = this.s.press; let b = "miller"; for (const k in p) if (p[k].oil > p[b].oil) b = k; return { at: b, oil: p[b].oil, out: this.free4(b) }; }
-  /* bottles at this press that may go to the shops: the reserve for special orders stays */
-  free4(k) { const p = this.s.press; let all = 0; for (const j in p) if (j !== k) all += p[j].oil; return Math.max(0, p[k].oil - Math.max(0, this.s.keep - all)); }
+  /* bottles at this press that may go to the shops: the reserve for special orders stays, and while an order waits for its driver every bottle it needs: it pays more than any shop */
+  free4(k) { const s = this.s, p = s.press, o = s.order, held = o && o.send && !o.done && !s.rides.some(r => r.by > 0 && r.to === "order" && r.task === "oil") ? Math.max(o.n, s.keep) : s.keep; let all = 0; for (const j in p) if (j !== k) all += p[j].oil; return Math.max(0, p[k].oil - Math.max(0, held - all)); }
   driver(w, dt, on, v) {
     const s = this.s; if (w.st === "free") {
       let b = null, bv = 0; if (!w.also && !w.auto || this.has(w, "drive")) for (const r of s.rides) { const n = this.need(r), k = n > 0 ? n - Math.min(.5, Math.abs(r.s - w.s) * .004) - (r.mine ? .3 : 0) : -1; if (k > bv) { bv = k; b = r; } }
@@ -758,13 +759,13 @@ export class Sim {
   get me() { return this.s.workers.find(w => w.name === "You"); }
   /* once a day somebody needs oil quickly and pays well for it, if it is there in time. s.fame grows with every delivery */
   orders() {
-    const s = this.s, o = s.order; if (s.story && s.story.on) return; if (o) { if (o.done ? s.t > o.done + 14 : s.t > o.end) { s.order = null; if (!o.done) this.on("late", o); } return; } const h = this.hour; if (h < 7.5 || h > 14 || s.orderDay === this.day || !s.mine.pressed && !s.mine.sold && this.day < 1) return;
+    const s = this.s, o = s.order; if (s.story && s.story.on) return; if (o) { if (o.done ? s.t > o.done + 14 : s.t > o.end) { s.order = null; if (!o.done && !o.got) this.on("late", o); } return; } const h = this.hour; if (h < 7.5 || h > 14 || s.orderDay === this.day || !s.mine.pressed && !s.mine.sold && this.day < 1) return;
     const have = s.market.stock * .5 + Object.values(s.press).reduce((a, m) => a + m.oil, 0) + s.rides.reduce((a, r) => a + this.bottles(r), 0); if (have < 4 && s.keep < 4) return; s.orderDay = this.day; let i = Math.floor(Math.random() * ORDERS.length); if (i === s.lastOrder) i = (i + 1) % ORDERS.length; s.lastOrder = i; const q = ORDERS[i], p = this.sums(3), n = Math.round(clamp(Math.max(have, p.litres / p.n) * (.35 + Math.random() * .4), 4, 12 + 4 * (s.fame || 0)));
     s.order = { id: ++s.uid, i, name: q[0], x: q[2], z: q[3], n: Math.min(48, n), price: Math.round(9.3 * this.mult(.8) * (1.3 + Math.random() * .25 + Math.min(.3, (s.fame || 0) * .02)) * 2) / 2, from: s.t, end: s.t + DAY * (7 + Math.random() * 3) / 24, done: 0, send: s.set.always ? 1 : 0 }; this.on("order", s.order);
   }
   /* what the order still brings now: a fifth more if you are there in the first half of the time */
   tip(o) { return this.s.t < (o.from + o.end) / 2 ? 1.2 : 1; }
-  bring(l) { const s = this.s, o = s.order; if (!o || o.done) return 0; let left = o.n, q = 0; for (const r of l) { const x = this.takeB(r, left); q += (r.q || .8) * x; left -= x; } const x = o.n - left; if (x < .5) return 0; if (l.some(r => r.by === undefined || r.by <= 0)) s.keep = Math.max(0, s.keep - x); const b = this.page.by || (this.page.by = {}); b.orders = (b.orders || 0) + x; const e = x * o.price * this.tip(o) * (q / x < .5 ? .7 : 1); this.earn("orders", e); this.pay("bottles", x * BOTTLE); this.page.sold += x; s.st.sold += x; if (left < 1) { o.done = s.t; s.fame = (s.fame || 0) + 1; } else o.n = left; return e; }
+  bring(l) { const s = this.s, o = s.order; if (!o || o.done) return 0; let left = o.n, q = 0; for (const r of l) { const x = this.takeB(r, left); q += (r.q || .8) * x; left -= x; } const x = o.n - left; if (x < .5) return 0; o.got = 1; if (l.some(r => r.by === undefined || r.by <= 0)) s.keep = Math.max(0, s.keep - x); const b = this.page.by || (this.page.by = {}); b.orders = (b.orders || 0) + x; const e = x * o.price * this.tip(o) * (q / x < .5 ? .7 : 1); this.earn("orders", e); this.pay("bottles", x * BOTTLE); this.page.sold += x; s.st.sold += x; if (left < 1) { o.done = s.t; s.fame = (s.fame || 0) + 1; } else o.n = left; return e; }
 
   /* ---- one step ---- */
   step(dt) { while (dt > 0) { const d = Math.min(.1, dt); this.tick(d); dt -= d; } }
