@@ -1,7 +1,7 @@
 /* Olival: the animals of the farm. A dog that knows João, hens in the yard, a cat that sleeps in the sun. Shapes in olival/sculpt/animals.mjs, in centimetres. */
-import * as T from "./three.full.js?v=273";
-import { along, limb } from "./people.js?v=273";
-import { shape } from "./figure.js?v=273";
+import * as T from "./three.full.js?v=274";
+import { along, limb } from "./people.js?v=274";
+import { shape } from "./figure.js?v=274";
 const V = (x, y, z) => new T.Vector3(x, y, z), { sin, cos, abs, max, min, hypot, atan2, PI } = Math, clamp = (x, a, b) => max(a, min(b, x)), lerp = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, wrap = a => atan2(sin(a), cos(a)), C3 = h => new T.Color(h);
 const hash = (x, y, z) => { const n = sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return n - Math.floor(n); }, noise = (x, y, z) => { const X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z), a = ss(0, 1, x - X), b = ss(0, 1, y - Y), c = ss(0, 1, z - Z), h = (i, j, k) => hash(X + i, Y + j, Z + k); return lerp(lerp(lerp(h(0, 0, 0), h(1, 0, 0), a), lerp(h(0, 1, 0), h(1, 1, 0), a), b), lerp(lerp(h(0, 0, 1), h(1, 0, 1), a), lerp(h(0, 1, 1), h(1, 1, 1), a), b), c) * 2 - 1; };
 let MAT = null; const mat = () => MAT = MAT || new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true });
@@ -105,15 +105,17 @@ export class Birds {
 }
 
 /* ---- the yard: who is where and what they do ---- */
+/* The dog is out of the game since 25 Dec (Samuel: "really very unnecessary"). true brings it back as it was; nothing about it is saved in a farm. */
+const WITH_DOG = false;
 export class Yard {
   /* door: where the dog sleeps; run: the middle of the hens' ground; sun: where the cat lies, [x, z, turn] */
   constructor(scene, { door, run: hens, sun, small }, ground, clear) {
-    this.ground = ground; this.clear = clear; this.door = door; this.dog = dog(); this.d = { x: door[0], z: door[1], a: door[2] || 0, y: ground(door[0], door[1]), v: 0, st: "home", w: 0, trail: [] }; this.hens = new Hens(scene, small ? 5 : 6, hens, ground, clear); this.cat = cat(); this.cat.position.set(sun[0], sun[3] === undefined ? ground(sun[0], sun[1]) : sun[3], sun[1]); this.cat.rotation.y = sun[2] || 0; scene.add(this.dog, this.cat); this.at = hens;
+    this.ground = ground; this.clear = clear; this.door = door; this.dog = WITH_DOG ? dog() : null; this.d = { x: door[0], z: door[1], a: door[2] || 0, y: ground(door[0], door[1]), v: 0, st: "home", w: 0, trail: [] }; this.hens = new Hens(scene, small ? 5 : 6, hens, ground, clear); this.cat = cat(); this.cat.position.set(sun[0], sun[3] === undefined ? ground(sun[0], sun[1]) : sun[3], sun[1]); this.cat.rotation.y = sun[2] || 0; scene.add(this.cat); if (this.dog) scene.add(this.dog); this.at = hens;
   }
   /* me: João (x, z, v, room, ride, busy). cam: the camera's place. on: false while a film plays */
   tick(dt, t, me, cam, on, night) {
     const far = (x, z) => hypot(x - cam.x, z - cam.z), hen = on && !night && far(...this.at) < 60; this.hens.show(hen); const c = this.cat; c.visible = on && far(c.position.x, c.position.z) < 40; if (c.visible) c.scale.set(1, 1 + .022 * sin(t * 1.9), 1);
-    const d = this.d, away = far(d.x, d.z), o = this.dog; if (hen) this.hens.tick(dt, t, me && me.y !== undefined ? [me, ...(d.v > .5 ? [d] : [])] : []);
+    const d = this.d, away = far(d.x, d.z), o = this.dog; if (hen) this.hens.tick(dt, t, me && me.y !== undefined ? [me, ...(d.v > .5 ? [d] : [])] : []); if (!o) return;
     /* the way of João, in steps of forty centimetres: the dog walks in it and never needs to find one */
     const T_ = d.trail, on2 = me && !me.ride && !me.room, dist = me ? hypot(me.x - d.x, me.z - d.z) : 99, home = hypot(d.x - this.door[0], d.z - this.door[1]);
     if (d.st === "home") { if (on2 && dist < 9 && !night) { d.st = "with"; T_.length = 0; T_.push([me.x, me.z]); d.glad = 5; } }
