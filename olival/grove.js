@@ -1,8 +1,8 @@
 /* Olival: all olive trees of the valley. They grow by the same rules as the tree you pick (harvest/tree.js), a few kinds of them.
    Close by every leaf is a leaf, further away twigs are little pictures, far away a tree is some forty of them. */
-import * as T from "./three.full.js?v=302";
+import * as T from "./three.full.js?v=303";
 import { made, wood, sprig } from "./harvest/tree.js?h=90"; import { barkMat, leafMat, swaying } from "./harvest/mats.js?h=90";
-import { LEAF, WIND, lightsThrough, leafDepth } from "./real.js?v=302"; import { Pile, toon, textured, plain } from "./models.js?v=302";
+import { LEAF, WIND, lightsThrough, leafDepth } from "./real.js?v=303"; import { Pile, toon, textured, plain } from "./models.js?v=303";
 
 export const ALL = 16, NEAR = 20;
 export const seedOf = v => v * 13 + 7;
@@ -29,10 +29,12 @@ function photograph(r, k, bark, leaf, S) {
   const V = new T.Vector3(), mid = (k.t.tall + 1.4) / 2; let R = 0; const box = new T.Box3(); for (const g of [k.wood[0], k.leaf]) { g.computeBoundingBox(); box.union(g.boundingBox); } const y = (box.min.y + box.max.y) / 2; for (const g of [k.wood[0], k.leaf]) { const p = g.attributes.position; for (let i = 0; i < p.count; i += 3) R = Math.max(R, V.fromBufferAttribute(p, i).sub(this_(y)).length()); } R *= 1.01;
   const t = new T.WebGLRenderTarget(S * ROUND, S * UP.length, { samples: 4, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, magFilter: T.LinearFilter, anisotropy: 1 }), scene = new T.Scene(), cam = new T.OrthographicCamera(-R, R, R, -R, .1, 60), off = new T.DirectionalLight(0xffffff, 0); scene.add(new T.AmbientLight(0xffffff, Math.PI * BRIGHT), off);
   const w = new T.Mesh(k.wood[0], bark), l = new T.Mesh(k.leaf, leaf); w.frustumCulled = l.frustumCulled = false; scene.add(w, l);
+  /* takes the pictures; again when the graphics memory was lost */ const shoot = () => {
   const was = [r.getRenderTarget(), r.getClearColor(new T.Color()), r.getClearAlpha(), r.autoClear, r.shadowMap.enabled]; r.shadowMap.enabled = false; r.setClearColor(new T.Color().setRGB(.115 * BRIGHT, .13 * BRIGHT, .08 * BRIGHT), 0); r.autoClear = false; t.scissorTest = true;
   t.scissor.set(0, 0, t.width, t.height); t.viewport.set(0, 0, t.width, t.height); r.setRenderTarget(t); r.clear();
   UP.forEach((e, j) => { for (let i = 0; i < ROUND; i++) { const a = i / ROUND * 2 * Math.PI, b = e * Math.PI / 180; cam.position.set(Math.sin(a) * Math.cos(b) * 25, y + Math.sin(b) * 25, Math.cos(a) * Math.cos(b) * 25); cam.lookAt(0, y, 0); t.viewport.set(i * S, j * S, S, S); t.scissor.set(i * S, j * S, S, S); r.setRenderTarget(t); r.render(scene, cam); } });
-  r.setRenderTarget(was[0]); r.setClearColor(was[1], was[2]); r.autoClear = was[3]; r.shadowMap.enabled = was[4]; return { map: t.texture, R, y };
+  r.setRenderTarget(was[0]); r.setClearColor(was[1], was[2]); r.autoClear = was[3]; r.shadowMap.enabled = was[4];
+  }; shoot(); return { map: t.texture, R, y, shoot };
 }
 const this_ = y => new T.Vector3(0, y, 0);
 /* where the sun or the moon stands (world.js) */ export const SUNAT = { value: new T.Vector3(0, 1, 0) };

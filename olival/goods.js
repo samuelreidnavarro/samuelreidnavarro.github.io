@@ -1,9 +1,9 @@
 /* Olival: everything that makes the farm bigger, in one list: what it costs, what it brings and where to get it. The notebook and the phone show it
    and lead you there; you buy in the shops and hire by talking (Samuel, 25 December 2026: "buying from the menu kind of defeats the purpose of having a 3D world").
    Tia Albertina picks her advice from it. Every line belongs to a step from the tree to the customer. gain: what it brings a day, wages and upkeep already taken off. */
-import { TER } from "./map.js?v=302";
-import { SAPLING, TERRACE, STALL, SHAKERS, GEAR, BOT, RIDE, PRESS, HOUSES, FOLK, LAB, SHOP, MACH } from "./sim.js?v=302";
-import { flow, makes, income } from "./advice.js?v=302";
+import { TER } from "./map.js?v=303";
+import { SAPLING, TERRACE, STALL, SHAKERS, GEAR, BOT, RIDE, PRESS, HOUSES, FOLK, LAB, SHOP, MACH } from "./sim.js?v=303";
+import { flow, makes, income } from "./advice.js?v=303";
 
 const here = w => w.name !== "You", SHED = 550, STABLE = 320;
 const next = S => [1, 2, 3, 4, 5, 6, 7, 8, 9].find(k => !S.s.terr.includes(k));

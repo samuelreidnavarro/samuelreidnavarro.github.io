@@ -1,16 +1,16 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.full.js?v=302";
-import * as D from "./models.js?v=302";
-import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=302";
-import * as M from "./people.js?v=302";
-import { donkey, trot, hold as holdRope } from "./donkey.js?v=302";
-import { Play } from "./kids.js?v=302"; import { Birds, Yard } from "./animals.js?v=302"; import { Room, ROOMS } from "./rooms.js?v=302";
-import { Sight } from "./focus.js?v=302"; import { lagarLight } from "./lagar.js?v=302";
-import { BigTree, N, U } from "./bigtree.js?v=302";
-import { LAMPS, HEADS, horizon } from "./real.js?v=302"; /* the light of the street lamps and the haze */
-import * as Q from "./props.js?v=302";
-import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, broad, BROAD, keep, ground, foot, seen, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=302";
-import { prepare, SKYV, SKYF, SKY, WIND, LEAF, RINGS, inParts, leafDepth, lightsThrough } from "./real.js?v=302"; import { Grove, SUNAT, seedOf } from "./grove.js?v=302"; import { expo, U as HU, rockMat, oliveTint } from "./harvest/mats.js?h=90"; import { Crew } from "./harvest/crew.js?h=90"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=90"; import { stone as pebble, blade } from "./harvest/land.js?h=90"; import { rng } from "./harvest/util.js?h=90";
+import * as T from "./three.full.js?v=303";
+import * as D from "./models.js?v=303";
+import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=303";
+import * as M from "./people.js?v=303";
+import { donkey, trot, hold as holdRope } from "./donkey.js?v=303";
+import { Play } from "./kids.js?v=303"; import { Birds, Yard } from "./animals.js?v=303"; import { Room, ROOMS } from "./rooms.js?v=303";
+import { Sight } from "./focus.js?v=303"; import { lagarLight } from "./lagar.js?v=303";
+import { BigTree, N, U } from "./bigtree.js?v=303";
+import { LAMPS, HEADS, horizon } from "./real.js?v=303"; /* the light of the street lamps and the haze */
+import * as Q from "./props.js?v=303";
+import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, broad, BROAD, keep, ground, foot, seen, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=303";
+import { prepare, SKYV, SKYF, SKY, WIND, LEAF, RINGS, inParts, leafDepth, lightsThrough } from "./real.js?v=303"; import { Grove, SUNAT, seedOf } from "./grove.js?v=303"; import { expo, U as HU, rockMat, oliveTint } from "./harvest/mats.js?h=90"; import { Crew } from "./harvest/crew.js?h=90"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=90"; import { stone as pebble, blade } from "./harvest/land.js?h=90"; import { rng } from "./harvest/util.js?h=90";
 const groundAt = height, PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = matchMedia("(pointer: coarse)").matches ? 360 : 600; /* olives drawn on a full tree: far away, and within the render distance */
 /* There are no settings for the picture (Samuel, 2026-12-23): it has every pixel of the screen and should run at 60 a second. Sun shadows everywhere */
@@ -517,7 +517,7 @@ export class World {
   }
   grove() {
     const O = new T.Object3D(); this.O = O; this.slots = []; for (let i = 0; i < SLOTS; i++) { const q = slot(i); q.y = height(q.x, q.z); q.v = i % 3; q.ry = h2(i, 44) * 6.28; this.slots.push(q); } { let lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (const q of this.slots) [q.x, q.y, q.z].forEach((v, i) => { lo[i] = Math.min(lo[i], v); hi[i] = Math.max(hi[i], v); }); this.farm = new T.Sphere(new T.Vector3((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2), Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2 + 9); }
-    this.olives = new Grove(this.scene, FINGERS, this.r); this.olives.eyes = [0, 1].map(i => this.rings[i].shadow.camera); this.kinds = this.olives.kinds.map((k, v) => ({ t: { spots: k.spots }, all: v ? [] : this.olives.meshes })); for (const q of this.slots) q.v = (q.i === undefined ? this.slots.indexOf(q) : q.i) % this.kinds.length;
+    this.olives = new Grove(this.scene, FINGERS, this.r); /* a phone may take the graphics memory away while the game waits in the background. Shapes come back by themselves; what was drawn once and kept must be drawn again, or the shade is black and the far trees are gone */ this.r.domElement.addEventListener("webglcontextrestored", () => { for (const k of this.olives.kinds) k.pic.shoot(); this.envSun = null; for (const l of this.rings) { const s = l.shadow; if (s.map) { s.map.dispose(); s.map = null; } if (l.parts) l.parts.drop(); l.fresh = 0; } }); this.olives.eyes = [0, 1].map(i => this.rings[i].shadow.camera); this.kinds = this.olives.kinds.map((k, v) => ({ t: { spots: k.spots }, all: v ? [] : this.olives.meshes })); for (const q of this.slots) q.v = (q.i === undefined ? this.slots.indexOf(q) : q.i) % this.kinds.length;
     /* old olive trees that belong to nobody, and the groves of the neighbours */
     const wild = [[], [], []]; for (let i = 0, n = 0; i < 1600 && n < (this.small ? 42 : 82); i++) { const x = lerp(X0 + 10, 186, h2(i, 171)), z = lerp(Z0 + 10, Z1 - 8, h2(i, 172)); if (noise(x * .026 + 20, z * .026) < .52 || riverAt(x, z) < 30 || inWest(x, z, 1.1) || onRoad(x, z).d < 8 || (x > TER.x0 - 10 && x < LANE + 6 && flatZ(x, z) > TER.z - TER.n * TER.step - 7 && flatZ(x, z) < TER.z + 10) || Math.hypot(x - 8 - YARD[0], z + 11 - YARD[1]) < 30 || Math.hypot(x - PLACE.mill[0], z - PLACE.mill[1]) < 16 || Math.hypot((x - PLACE.coop[0]) / 1.3, z - PLACE.coop[1]) < 16 || Math.hypot((x - PLACE.super[0]) / 1.3, z - PLACE.super[1]) < 18 || Math.hypot((x - TOP[0]) / 1.18, z - TOP[1]) < 56 || SOUTH.some(f => Math.hypot(x - f[0], z - f[1]) < f[2] + 4) || (x > 84 + MOVE.vine[0] && x < 136 + MOVE.vine[0] && z > -76 && z < -24) || Math.hypot(x - QUINTA[0] + 3, z - QUINTA[1] - 2) < 18) continue; wild[n++ % 3].push([x, z, 1 + h2(i, 9) * .45, h2(i, 10) * 6.28]); this.under0.push([x, z, 2.3]); }
     this.olives.plant(wild.flat().map(e => [e[0], height(e[0], e[1]) - .08, e[1], e[2] * .85, e[3]])); this.olives.plant(this.wildOlives || []);
