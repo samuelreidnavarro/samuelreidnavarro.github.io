@@ -1,15 +1,15 @@
 /* Olival: the story. João Ribeiro is a boy, and his father Francisco teaches him the whole line of the farm in about five
    minutes: pick, carry, drive, press, sell, hire, plant. Then a truck of a Spanish oil company kills the father, and the
    real game begins ten years later. The childhood is a small farm of its own in the same simulation; STEPS is the list. */
-import * as T from "./three.full.js?v=304";
-import { by } from "./input.js?v=304";
-import { pad } from "./pad.js?v=304";
-import * as D from "./models.js?v=304";
-import * as M from "./people.js?v=304";
-import { lastMorning } from "./film.js?v=304";
-import { slotNow, holdOf } from "./land.js?v=304";
-import { Sim, DAY } from "./sim.js?v=304";
-import { PLACE, STOP, SLOTS, LANE, TER, slot, road, along, foot as ground } from "./map.js?v=304";
+import * as T from "./three.full.js?v=305";
+import { by } from "./input.js?v=305";
+import { pad } from "./pad.js?v=305";
+import * as D from "./models.js?v=305";
+import * as M from "./people.js?v=305";
+import { lastMorning } from "./film.js?v=305";
+import { slotNow, holdOf } from "./land.js?v=305";
+import { Sim, DAY } from "./sim.js?v=305";
+import { PLACE, STOP, SLOTS, LANE, TER, slot, road, along, foot as ground } from "./map.js?v=305";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* no room */ } };
@@ -133,7 +133,7 @@ export function tale(c) {
   }
   /* the donkey stands on the road near the house, on its way to the village */
   const byHouse = back => { const d = W.rooms.house.doorAt, p = road(along(...d) - back); return { x: p.x, z: p.z, a: Math.atan2(-p.dx, -p.dz), v: 0 }; };
-  const drop = m => { if (m) W.scene.remove(m.g || m); return null; };
+  const drop = m => { if (m) W.dismiss(m.g || m); return null; };
 
   /* ---- the last morning: film.js shows it, here is only what comes before and after ---- */
   function finale() {
@@ -145,7 +145,7 @@ export function tale(c) {
     page("Francisco Ribeiro", ["He died on the road in front of his own house, killed by a truck with a black raven on its side: Aceites Cuervo Negro, olive oil from Spain.", "He had refused to sell them his trees. They called it an accident. Nobody in the village believed it."], [["Go on", () => page("Ten years later", ["Now Cuervo Negro sells its oil in every shop from here to the city, and people say the company belongs to the mafia.", "You are João Ribeiro. You still have the land, your grandparents, and everything your father taught you.", "You will not forgive them. You will make better oil than they do, and sell more of it, until nobody needs theirs."], [["Begin", adult]])]]);
   }
   function adult() {
-    grown(S); for (const m of [W.people, W.rides, W.seekers, W.crowd, W.hosts || new Map()]) { for (const o of m.values()) W.scene.remove(o); m.clear(); }
+    grown(S); for (const m of [W.people, W.rides, W.seekers, W.crowd, W.hosts || new Map()]) { for (const o of m.values()) W.dismiss(o); m.clear(); }
     W.npc = W.npc.filter(n => n !== pai && n !== avo); cart = drop(cart); if (truck) truck = drop(truck); W.rooms.house.cover.visible = false; W.shot = null; if (cut && cut.clear) cut.clear(); cut = null; pai.pose = null; document.body.classList.remove("film", "grief"); told = {}; walk.reborn(); W.paint(); W.dirty = true; W.beat = 0; c.fresh(); stepAt = -1; c.save(); clear();
     tell("João|My tree. It has become a real one, father.", "João|Cuervo Negro sells 200 bottles a day in this valley. I will sell more."); 
   }
