@@ -1,9 +1,9 @@
 /* Olival: every model, built from simple shapes with a colour on each. What it is made of (plaster, tiles, wood, stone, leaves) comes from real.js. */
-import * as T from "./three.full.js?v=242";
-import { hull as shell, tyre, chrome } from "./cars.js?v=242";
-import { TX, ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=242";
+import * as T from "./three.full.js?v=243";
+import { hull as shell, tyre, chrome } from "./cars.js?v=243";
 import { PR, PH, zincMat, pailShape, heapShape, bedShape } from "./harvest/tools.js?h=68"; import { oliveMat } from "./harvest/mats.js?h=68";
-import { h2, height, bend, TER, wallTop } from "./map.js?v=242";
+import { h2, height, bend, TER, wallTop } from "./map.js?v=243";
+import { ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=243";
 
 /* ---- a surface for everything. The graphics card finds out from the place on the object, its colour and its slope what it is made of, and lays the pictures of real.js over it.
    kind 0: things (plaster, tiles, wood, metal, leaves), 1: the ground, 2: rock, 3: clothes and skin, 4: roads (asphalt of the yards), 5: bark, 6: the valley road and the farm track, 7: slabs of schist, 8: painted metal ---- */
@@ -18,7 +18,7 @@ float far(float f,float w){ return 1.-smoothstep(.22,.75,f*w); }
 /* what the surface tells the light: which way this facet leans (in the valley's own directions), and how much of the sky it sees */
 vec3 rW=vec3(0.); float rA=1.;
 /* the plane is cut into triangles with sides of about one: which one this dot lies in (tI), and where its middle is (tC). One triangle, one colour */
-vec2 tI,tC; void tri(vec2 p){ vec2 i=floor(p+(p.x+p.y)*.36603), o=i-(i.x+i.y)*.21132, f=p-o; float u=step(f.x,f.y); tI=vec2(i.x*2.+u,i.y); tC=o+(mix(vec2(.78868,-.21132),vec2(-.21132,.78868),u)+.57735)/3.; }
+vec2 tI,tC; vec2 bow(vec2 p){ return .75*sin(p.yx*.43+vec2(1.,4.)); } void tri(vec2 p){ p+=bow(p); /* no edge runs straight across the whole land */ vec2 i=floor(p+(p.x+p.y)*.36603), o=i-(i.x+i.y)*.21132, f=p-o; float u=step(f.x,f.y); tI=vec2(i.x*2.+u,i.y); tC=o+(mix(vec2(.78868,-.21132),vec2(-.21132,.78868),u)+.57735)/3.; tC-=bow(tC); }
 vec3 surface(vec3 c){
   vec3 n=normalize(sN), a=abs(n), dX=dFdx(sP), dY=dFdy(sP); bool fy=a.y>.72, fx=a.x>a.z; vec2 q=fy?sP.xz:(fx?sP.zy:sP.xy); float w=max(length(dX),length(dY)); vec3 s=pow(max(c,0.),vec3(.4545)); float hi=max(s.r,max(s.g,s.b)),lo=min(s.r,min(s.g,s.b)),sat=(hi-lo)/max(hi,.01),k=1.;
 `, KIND = [
@@ -50,7 +50,7 @@ vec3 surface(vec3 c){
   vec3 earth=mix(mix(vec3(.300,.185,.092),vec3(.345,.215,.110),r),vec3(.41,.275,.15),smoothstep(.70-e_,.70+e_,n1*.5+n2*.5)*.6), straw=mix(vec3(.400,.295,.108),vec3(.450,.335,.130),r2), grass=mix(vec3(.200,.215,.055),vec3(.245,.255,.068),r2);
   float G=smoothstep(.52-e_,.52+e_,n1*.55+n2*.45+.05+.42*(green-.5)+.06*(r-.5)); vec3 land=mix(earth,mix(straw,grass,G),smoothstep(.46-e_,.46+e_,S)); land=mix(land,c*1.12,.22); rW=vec3(r-.5,0.,r2-.5)*.20*fine;
   /* rock comes out where it is steep */
-  float ro=smoothstep(.76,.72,clamp(n.y,gn.y-.10,gn.y+.12)+.12*(n3-.5)); /* on the terraces the only steep strip is the soil behind the top of a wall */ if(sP.x>-140.&&sP.x<-8.&&sP.z>-80.&&sP.z<42.) ro=0.; if(ro>.01){ bool ax=gn.x>gn.z; vec2 s0=ax?sP.zy:sP.xy; s0.y+=.30*s0.x; tri(s0*vec2(.55,1.15)); float f=mix(.5,s1(tI),fine), g=mix(.5,s1(tI+5.),fine); vec3 rc=mix(vec3(.300,.235,.160),vec3(.46,.365,.235),f); rc=mix(rc,vec3(.33,.175,.085),step(.86,g)); land=mix(land,rc,ro); rW=mix(rW,vec3(ax?0.:f-.5,(g-.5)*1.2,ax?f-.5:0.)*.9*fine,ro); }
+  float ro=smoothstep(.76,.72,clamp(n.y,gn.y-.10,gn.y+.12)+.12*(n3-.5)+.34*(n2-.5)); /* on the terraces the only steep strip is the soil behind the top of a wall */ if(sP.x>-140.&&sP.x<-8.&&sP.z>-80.&&sP.z<42.) ro=0.; if(ro>.01){ bool ax=gn.x>gn.z; vec2 s0=ax?sP.zy:sP.xy; s0.y+=.30*s0.x; tri(s0*vec2(.11,.26)); float f0=s1(tI); /* large faces that still show from across the river */ tri(s0*vec2(.55,1.15)); float f=mix(f0,s1(tI)*.7+f0*.3,fine), g=mix(.5,s1(tI+5.),fine); vec3 rc=mix(vec3(.340,.262,.170),vec3(.54,.425,.27),f); rc=mix(rc,vec3(.33,.175,.085),step(.86,g)); land=mix(land,rc,ro); rW=mix(rW,vec3(ax?0.:f-.5,(g-.5)*1.2,ax?f-.5:0.)*.9*fine,ro); }
   if(cob>.01){ vec2 p=q*3.6; float row=floor(p.y); p.x+=mod(row,2.)*.5; vec2 id=floor(p), f=abs(fract(p)-.5); float g=far(3.6,w); vec3 cc=mix(vec3(.40,.365,.30),vec3(.55,.50,.41),s1(id)); cc=mix(vec3(.42,.38,.31),mix(cc,vec3(.25,.21,.155),step(.44,max(f.x,f.y))),g); land=mix(land,cc,cob); rW*=1.-cob; }
   land*=mix(1.,.62,wet); c=land;
   /* old groves: narrow tracks along the contours, bare earth with a darker bank above it */
@@ -87,7 +87,7 @@ vec3 surface(vec3 c){
   c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,1.05)*.85;`];
 export const CONTOUR = 2.4;
 export const VERGE = { value: new T.Color("#8da158") }; /* the grass on the road follows the season */
-const PICS = { dice: DICE, atlas: ATLAS }; for (const [k, v] of Object.entries(TX)) PICS["t" + k[0].toUpperCase() + k.slice(1)] = v;
+const PICS = { dice: DICE, atlas: ATLAS };
 const THROUGHS = lightsThrough("isLeaf");
 /* the pieces of three.js that listen to what surface() has found out */
 const LISTEN = f => f.replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n normal = normalize( normal + ( viewMatrix * vec4( rW, 0. ) ).xyz );").replace("#include <lights_fragment_begin>", THROUGHS).replace("#include <aomap_fragment>", "reflectedLight.indirectDiffuse*=rA;");
@@ -308,7 +308,7 @@ export const manyOlives = (key, make) => { if (!heaps.has(key)) heaps.set(key, m
 export const fill = (r, h) => { const g = new T.Group(); g.add(manyOlives("f" + r, () => heapShape(r * .96, 0, 1.45)), mesh(new Pile().cyl(r * .96, r * .96, .02, 14, "#1d1920", 0, -.012, 0), 0, false)); g.children.forEach(c => { c.position.y = h; }); return g; };
 export const bed = (w, d, h, most = 1200) => manyOlives([w, d, h, most].join(), () => bedShape(w, d, h, Math.max(1.3, Math.sqrt(w * d / most) / .0225)));
 export function bucket(r = .24) { /* the same zinc bucket you pick into (harvest/tools.js). In the hand and on the yoke its handle stands up */
-  if (!zinc) { const m = zincMat(TX.rockN && TX.rockN.value), o = oliveSkin(); zinc = { m, o, body: pailShape(28), arc: new T.TorusGeometry(PR + .004, .004, 6, 24, Math.PI), heap: heapShape(), floor: new T.CircleGeometry(PR - .012, 20).rotateX(-Math.PI / 2), dark: new T.MeshStandardMaterial({ color: 0x120d10, roughness: 1 }) }; }
+  if (!zinc) { const m = zincMat(), o = oliveSkin(); zinc = { m, o, body: pailShape(28), arc: new T.TorusGeometry(PR + .004, .004, 6, 24, Math.PI), heap: heapShape(), floor: new T.CircleGeometry(PR - .012, 20).rotateX(-Math.PI / 2), dark: new T.MeshStandardMaterial({ color: 0x120d10, roughness: 1 }) }; }
   const g = new T.Group(), s = 1.16, up = r < .215, put = (a, m, p = g) => { const q = new T.Mesh(a, m); q.castShadow = q.receiveShadow = true; p.add(q); return q; }, body = put(zinc.body, zinc.m), arc = put(zinc.arc, zinc.m), f = new T.Group(); body.scale.setScalar(s); arc.position.y = (PH - .02) * s; arc.scale.set(s, up ? 1.45 : s, s); if (!up) arc.rotation.x = Math.PI / 2 - .25; put(zinc.heap, zinc.o, f).scale.setScalar(s); const d = put(zinc.floor, zinc.dark, f); d.scale.setScalar(s); d.position.y = (PH - .045) * s; g.add(f); g.userData.fill = f; return g; }
 let zinc = null;
 /* how full it is, 0 to 1; a bucket is narrower further down */

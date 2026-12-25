@@ -1,9 +1,8 @@
 /* through your own eyes: one or two buckets in your fists, in front of you to the left and right, and the full bucket while you empty it. Everybody else sees the figure from people.js; this only shows while you look out of it */
-import * as T from "./three.full.js?v=242";
-import * as D from "./models.js?v=242";
+import * as T from "./three.full.js?v=243";
+import * as D from "./models.js?v=243";
 import { Hands, worn } from "./harvest/hands.js?h=68";
-import { TX } from "./real.js?v=242";
-import { wearing } from "./people.js?v=242";
+import { wearing } from "./people.js?v=243";
 const V = () => new T.Vector3(), UP = new T.Vector3(0, 1, 0), F = V(), R = V(), E = V(), P = V(), Q = V(), L = V();
 /* your own hands and sleeves look like those of the figure */ wearing.tell = w => { Object.assign(worn, w); worn.n++; };
 export function carried(W) {
@@ -11,7 +10,7 @@ export function carried(W) {
   const make = () => { g = new T.Group(); hands = new Hands(g); pails = [0, 1, 2, 3].map(() => { const p = new T.Group(), b = D.bucket(.2); b.rotation.y = Math.PI / 2; b.position.y = -.535; p.add(b); p.fill = b.userData.fill; b.traverse(q => { q.castShadow = false; }); g.add(p); return p; }); ropes = [0, 1, 2, 3].map(() => { const r = new T.Mesh(new T.CylinderGeometry(.009, .009, 1, 7).translate(0, .5, 0), new T.MeshStandardMaterial({ color: 0xa8905f, roughness: .95 })); r.receiveShadow = true; r.visible = false; g.add(r); return r; }); W.scene.add(g); };
   /* twelve bottles in a crate of slats, held by its short sides */
   let twelve = null; const pack = () => {
-    const G = new T.Group(), wood = new T.MeshStandardMaterial({ color: 0xa9824e, roughness: .85, map: TX.wood.value, normalMap: TX.woodN.value }), slat = (w, h, d, x, y, z) => { const m = new T.Mesh(new T.BoxGeometry(w, h, d), wood); m.position.set(x, y, z); m.receiveShadow = true; G.add(m); };
+    const G = new T.Group(), wood = new T.MeshStandardMaterial({ color: 0xa9824e, roughness: .85 }), slat = (w, h, d, x, y, z) => { const m = new T.Mesh(new T.BoxGeometry(w, h, d), wood); m.position.set(x, y, z); m.receiveShadow = true; G.add(m); };
     for (const s of [-1, 1]) { for (const y of [.035, .105, .175]) slat(.50, .055, .012, 0, y, s * .175); for (const y of [.035, .105]) slat(.012, .055, .34, s * .244, y, 0); slat(.014, .035, .34, s * .244, .185, 0); for (const z of [-1, 1]) slat(.028, .20, .028, s * .224, .10, z * .156); } slat(.48, .012, .34, 0, .006, 0);
     const line = [[0, 0], [.034, 0], [.037, .006], [.037, .165], [.034, .185], [.022, .212], [.0145, .228], [.0135, .275], [.0165, .277], [.0165, .286], [.012, .288]].map(q => new T.Vector2(...q)), glass = new T.InstancedMesh(new T.LatheGeometry(line, 22), new T.MeshStandardMaterial({ color: 0x2c3c12, roughness: .13, metalness: .1, envMapIntensity: 1.4 }), 12), cork = new T.InstancedMesh(new T.CylinderGeometry(.0118, .0108, .024, 16).translate(0, .294, 0), new T.MeshStandardMaterial({ color: 0xb98f5c, roughness: .9 }), 12), label = new T.InstancedMesh(new T.CylinderGeometry(.0376, .0376, .075, 22, 1, true).translate(0, .095, 0), new T.MeshStandardMaterial({ color: 0xe9dfc4, roughness: .8 }), 12), M = new T.Matrix4();
     for (let i = 0; i < 12; i++) { M.makeRotationY(i * 1.7).setPosition((i % 4 - 1.5) * .108 + Math.sin(i * 5) * .004, .012, ((i / 4 | 0) - 1) * .104 + Math.cos(i * 7) * .004); for (const m of [glass, cork, label]) m.setMatrixAt(i, M); } for (const m of [glass, cork, label]) { m.receiveShadow = true; m.frustumCulled = false; G.add(m); } G.fill = n => { for (const m of [glass, cork, label]) { m.count = n; m.visible = n > 0; } }; g.add(G); return G;

@@ -1,7 +1,6 @@
-/* Olival: what makes the valley look real. Surfaces worked out once at the start, leaves, the sky, and the light with its three rings of shadows.
-   models.js makes the materials from this, world.js the light and the plants. The surfaces of the harvest (harvest/tex.js) are used here too. */
-import * as T from "./three.full.js?v=242";
-import { surface as made, litter, pass } from "./harvest/tex.js?h=68";
+/* Olival: what makes the valley look real. The plain light, leaves, the sky, and the light with its three rings of shadows.
+   models.js makes the materials from this, world.js the light and the plants. */
+import * as T from "./three.full.js?v=243";
 
 /* ---- light. Three directional lights stand in the scene: the first one shines, the other two only bring their shadow map, one ring around the other.
    A dot asks the innermost ring it lies in. Scenes with fewer lights (the harvest, the small pictures) are not touched by this ---- */
@@ -54,44 +53,11 @@ gl_FragColor = vec4( outgoingLight, diffuseColor.a );`);
   C.fog_fragment = "#if defined( USE_FOG ) && defined( FOG_EXP2 )\n float fogFactor = 1.0 - exp( - fogDensity * fogDensity * vFogDepth * vFogDepth ); gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );\n#endif";
 }
 
-/* ---- surfaces. Each is a pair: colour with the height in alpha, and the direction of the little bumps. They are read back from the graphics chip, because the small pictures of people and things are drawn by other canvases ---- */
+/* ---- the leaves drawn on one sheet: only the shadows of the trees still ask which part of a card is leaf ---- */
 const slot = () => ({ value: null }), blank = (r, g, b, a) => { const t = new T.DataTexture(new Uint8Array([r, g, b, a]), 1, 1); t.needsUpdate = true; return t; };
-export const TX = {}; for (const k of ["dirt", "turf", "rock", "bark", "wood", "bush", "plaster", "sett"]) { TX[k] = slot(); TX[k].value = blank(90, 80, 60, 128); TX[k + "N"] = slot(); TX[k + "N"].value = blank(128, 128, 255, 128); }
-export const ATLAS = slot(); ATLAS.value = blank(128, 128, 128, 255);
-const LIB = `varying vec2 vUv; uniform vec2 px;
-float h1(vec2 p){ p = fract(p * vec2(.1031,.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 7.13); }
-vec2 h22(vec2 p){ vec3 q = fract(vec3(p.xyx) * vec3(.1031,.1030,.0973)); q += dot(q, q.yzx + 33.33); return fract((q.xx + q.yz) * q.zy); }
-float n(vec2 p, vec2 P){ vec2 i = floor(p), f = fract(p); f = f*f*f*(f*(f*6.-15.)+10.); return mix(mix(h1(mod(i,P)),h1(mod(i+vec2(1,0),P)),f.x),mix(h1(mod(i+vec2(0,1),P)),h1(mod(i+vec2(1,1),P)),f.x),f.y); }
-float fb(vec2 p, vec2 P){ float s=0.,a=.5; for(int i=0;i<6;i++){ s+=a*n(p,P); p*=2.; P*=2.; a*=.5; } return s; }
-float rg(vec2 p, vec2 P){ float s=0.,a=.5; for(int i=0;i<5;i++){ s+=a*(1.-abs(2.*n(p,P)-1.)); p*=2.; P*=2.; a*=.5; } return s; }
-vec4 cell(vec2 p, vec2 P){ vec2 i=floor(p), f=fract(p); float a=9., b=9.; vec2 id=vec2(0); for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 g=vec2(x,y), k=mod(i+g,P), o=.5+.62*(h22(k)-.5); float d=length(g+o-f); if(d<a){ b=a; a=d; id=k; } else if(d<b) b=d; } return vec4(a,b,h1(id+7.7),h1(id+3.1)); }
-`;
-const MADE = {
-  /* lime plaster, painted over many times: the brush, patches where it has come off, fine cracks, rain. Grey in the middle, the paint comes from the thing itself */
-  plaster: `void main(){ vec2 u=vUv; float a=fb(u*4.,vec2(4)), b=fb(u*17.+3.,vec2(17)), f=fb(u*70.,vec2(70)), t=fb(vec2(u.x*22.,u.y*3.),vec2(22,3)); float cr=smoothstep(.90,.965,rg(u*4.+a*.8,vec2(4)))*smoothstep(.45,.6,fb(u*3.+9.,vec2(3)));
-    float off=smoothstep(.675,.70,a*.62+b*.30+f*.10); float h=.6+.16*b+.10*f-.30*cr-.34*off+.1*off*f; float v=.50+.10*(a-.5)+.07*(b-.5)+.05*(f-.5)-.035*smoothstep(.45,.75,t); vec3 c=vec3(v); c*=mix(vec3(1.),vec3(.98,.965,.93),smoothstep(.4,.7,t)); c=mix(c,vec3(.40,.345,.27)*(.8+.5*f),off*.75); c*=1.-.45*cr; gl_FragColor=vec4(c,h); }`,
-  /* granite setts: hand-cut, no two alike, sand and a little moss between them */
-  sett: `void main(){ vec2 u=vUv, p=u*vec2(12.); float row=floor(p.y); p.x+=mod(row,2.)*.5+.12*(h1(vec2(row,4.))-.5); vec2 id=vec2(mod(floor(p.x),12.),row), f=fract(p)-.5; vec2 r=h22(id+3.); f=mat2(1.,(r.x-.5)*.16,-(r.x-.5)*.16,1.)*f; vec2 hs=vec2(.445-.05*r.y,.44-.05*r.x); float wob=(n(u*96.,vec2(96))-.5)*.055+(n(u*40.,vec2(40))-.5)*.05; vec2 e=abs(f)-hs+.13; float d=length(max(e,0.))+min(max(e.x,e.y),0.)-.13+wob;
-    float top=smoothstep(.035,-.05,d), g=fb(u*60.,vec2(60)), g2=n(u*260.,vec2(260)); float k=h1(id+9.); vec3 st=mix(vec3(.225,.215,.20),vec3(.40,.375,.33),k); st=mix(st,vec3(.34,.27,.19),step(.82,h1(id+5.))*.6); st*=.72+.35*g+.28*g2; vec3 jo=mix(vec3(.13,.105,.07),vec3(.085,.10,.04),smoothstep(.45,.62,fb(u*5.,vec2(5)))); jo*=.7+.6*n(u*200.,vec2(200)); float h=mix(.12+.1*g,.62+.12*h1(id+1.)+.10*g+.06*g2+(f.x*(r.x-.5)+f.y*(r.y-.5))*.5,top); gl_FragColor=vec4(mix(jo,st,top),h); }`
-};
-const NRM = `varying vec2 vUv; uniform sampler2D t; uniform vec2 px; uniform float k; void main(){ vec2 g=vec2(0); for(int i=1;i<=2;i++){ vec2 e=px*float(i); g+=vec2(texture2D(t,vUv-vec2(e.x,0)).a-texture2D(t,vUv+vec2(e.x,0)).a, texture2D(t,vUv-vec2(0,e.y)).a-texture2D(t,vUv+vec2(0,e.y)).a)/float(i); } vec3 m=normalize(vec3(g*k,1.)); gl_FragColor=vec4(m*.5+.5, texture2D(t,vUv).a); }`;
-/* the brush (Samuel, 24 Dec: no longer as real as possible, but "stylized realistic"). A dot takes the mean of that quarter around it which is the calmest: grain and noise melt into patches of one colour, and the edges between them stay clear, as in a painting */
-const PAINT = `varying vec2 vUv; uniform sampler2D t; uniform vec2 px; void main(){ vec4 best=vec4(0.); float low=1e9; for(int q=0;q<4;q++){ vec2 s=vec2(q==1||q==3?1.:-1.,q>1?1.:-1.); vec4 m=vec4(0.); vec3 v=vec3(0.); for(int j=0;j<=RR;j++) for(int i=0;i<=RR;i++){ vec4 c=texture2D(t,vUv+px*s*vec2(float(i),float(j)),0.); m+=c; v+=c.rgb*c.rgb; } float n=float((RR+1)*(RR+1)); m/=n; v=abs(v/n-m.rgb*m.rgb); float e=dot(v,vec3(1.))/(dot(m.rgb,m.rgb)+.002); if(e<low){ low=e; best=m; } } float l=dot(best.rgb,vec3(.3,.59,.11)); gl_FragColor=vec4(max(vec3(0.),mix(vec3(l),best.rgb,1.12)),best.a); }`;
-let ready = false;
-/* works all surfaces out. Has to run once before the first picture */
-export function prepare(R, small) {
-  if (ready) return; ready = true; const S = small ? 512 : 1024;
-  const back = (rt, w, h) => { const d = new Uint8Array(w * h * 4); R.readRenderTargetPixels(rt, 0, 0, w, h, d); const t = new T.DataTexture(d, w, h); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = small ? 4 : 8; t.needsUpdate = true; return t; };
-  const own = (kind, w, k) => { const px = new T.Vector2(1 / w, 1 / w), a = pass(R, LIB + MADE[kind], { px: { value: px } }, w, w), b = pass(R, NRM, { t: { value: a.texture }, px: { value: px }, k: { value: k } }, w, w); return [a, b]; };
-  const keep = (k, a, b, w, h = w) => { TX[k].value = back(a, w, h); TX[k + "N"].value = back(b, w, h); a.dispose(); b.dispose(); };
-  /* tex.js gives textures, not the targets they were drawn on: copy them */
-  const copy = (t, w, h) => pass(R, "varying vec2 vUv; uniform sampler2D t; void main(){ gl_FragColor=texture2D(t,vUv); }", { t: { value: t } }, w, h);
-  /* and paint them over, as with a broad brush: PAINT below. The bumps are worked out anew from what is left */
-  const painted = (t, w, h, k, more = 1) => { const px = new T.Vector2(1 / w, 1 / h), a = pass(R, PAINT.replaceAll("RR", String(Math.round((small ? 3 : 6) * more))), { t: { value: t }, px: { value: px } }, w, h), b = pass(R, NRM, { t: { value: a.texture }, px: { value: px }, k: { value: k } }, w, h); return [a, b]; };
-  for (const [k, w, h, b] of [["dirt", S, S, 4.5], ["rock", S, S, 6], ["bark", 512, S, 7], ["wood", 512, 512, 4], ["bush", S, S, 5]]) { const m = made(R, k, w, h, b); keep(k, ...painted(m.map, w, h, b * .8), w, h); m.free(); }
-  { const m = litter(R, S); keep("turf", painted(m.map, S, S, 1, .67)[0], copy(m.normalMap, S, S), S); m.free(); } for (const [k, b] of [["plaster", 3.2], ["sett", 5.5]]) { const q = own(k, S, b); keep(k, ...painted(q[0].texture, S, S, b), S); q.forEach(t => t.dispose()); }
-  ATLAS.value = atlas(small ? 256 : 512);
-}
+export const ATLAS = slot(); ATLAS.value = blank(128, 128, 128, 255); let ready = false;
+/* has to run once before the first picture */
+export function prepare(R, small) { if (ready) return; ready = true; ATLAS.value = atlas(small ? 256 : 512); }
 
 /* ---- the look (Samuel's picture of 24 December 2026): everything is made of flat facets in plain colours, lit by one warm sun and the cool light of the sky. No photographs on the surfaces, no bumps, nothing shines.
    It holds for every material of three.js by itself, and it costs a fraction of the light there was before. defines.SMOOTH: round things stay round (eyes). defines.GLOSS, or a MeshPhysicalMaterial: glass, water ---- */
