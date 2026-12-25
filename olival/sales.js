@@ -1,7 +1,7 @@
 /* Olival: the page where you see where the oil goes. By itself it runs alone: your people set the prices and share the bottles out (sim.js, autoSell).
    Whoever wants to decide presses "I decide" and gets a price and a slider for every place (Samuel, 24 and 25 December 2026:
    "I think having the sliders is gonna work", but "very simple"). The notebook, the board on the farm and the smartphone show the same page. */
-import { OUT, DAY, KEEP, SLIDERS } from "./sim.js?v=241";
+import { OUT, DAY, KEEP, SLIDERS } from "./sim.js?v=242";
 
 export const SELLS = { market: "Market stall", super: "Supermarket", city: "Specialty shop", health: "Pharmacy" };
 export const WHERE = { market: "On the village square", super: "By the river, before the bridge", city: "In the city, over the bridge", health: "In the city. Makes creams and capsules of your oil" };
@@ -27,7 +27,7 @@ export function sales({ S, eur, esc }) {
     h += `<div class="seg two">${[[1, "My people decide"], [0, "I decide"]].map(([v, t]) => `<button data-a="sale:auto:${v}" class="${auto === !!v ? "on" : ""}" aria-pressed="${auto === !!v}">${t}</button>`).join("")}</div><p class="q">${auto ? "They set the prices and share out the bottles so that you earn the most." : "You set the price and the share of every place."}${S.known() > 1.1 ? ` Your oil has a name now: the shops want ${Math.round(S.known() * 100 - 100)}% more than at the beginning.` : ""}</p>`;
     for (const k of OUT) {
       const m = S.shelf(k), on = S.isOpen(k), met = k === "market" || (s.met || {})[k] || k === "health" && s.lab, where = `<small class="where">${WHERE[k]}<button data-a="find:place:${k}">Map</button></small>`;
-      if (!on && !met) { const soon = k === "city" ? !s.st.sold : k === "health" && s.st.sold <= 400; h += `<div class="sale off"><div class="sh"><b>${SELLS[k]}</b>${soon ? `<em class="q">${k === "health" ? `after 400 bottles, ${Math.floor(s.st.sold)} so far` : "after your first sale"}</em>` : `<button class="btn go" data-a="go:${k}">Lead me there</button>`}</div>${where}${k === "health" && !s.label ? `<p class="bad">Only for oil without spray.</p>` : ""}</div>`; continue; }
+      if (!on && !met) { const soon = k === "city" ? !s.st.sold : k === "health" && s.st.sold <= 400; h += `<div class="sale off"><div class="sh"><b>${SELLS[k]}</b>${soon ? `<em class="q">${k === "health" ? `after 400 bottles, ${Math.floor(s.st.sold)} so far` : "after your first sale"}</em>` : `<button class="btn go" data-a="go:${k}">Show me the way</button>`}</div>${where}${k === "health" && !s.label ? `<p class="bad">Only for oil without spray.</p>` : ""}</div>`; continue; }
       const want = Math.round(S.demand(k)), f = Math.min(1, m.stock / Math.max(1, S.aim(k))), [txt, c] = needs(k), b = S.busy(k), p = S.price(k), [lo, hi] = SLIDERS.price, u = S.usual(k);
       h += `<div class="sale ${on ? "" : "off"}"><div class="sh"><b>${SELLS[k]}</b>${on && b > 1.2 ? "<em>Busy today</em>" : on && b < .8 ? "<em class=\"q\">Quiet today</em>" : ""}<button class="sw" data-a="sale:open:${k}" role="switch" aria-checked="${on}" aria-label="${SELLS[k]} open"><i></i>${on ? "Open" : "Closed"}</button></div>${where}`;
       if (on || m.stock >= 1) h += `<i class="bar ${f < .15 ? "low" : ""}"><u style="width:${(f * 100).toFixed(0)}%"></u></i><div class="nums"><span><b>${n0(m.stock)}</b> on the shelf</span>${on ? `<span>people want <b>${want}</b> a day</span>` : ""}</div>`; if (!auto || c === "bad" || !on) h += `<p class="${c}">${txt}</p>`;
