@@ -1,16 +1,16 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.full.js?v=335";
-import * as D from "./models.js?v=335";
-import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=335";
-import * as M from "./people.js?v=335";
-import { donkey, trot, hold as holdRope } from "./donkey.js?v=335";
-import { Play } from "./kids.js?v=335"; import { Birds, Yard } from "./animals.js?v=335"; import { Room, ROOMS } from "./rooms.js?v=335";
-import { Sight } from "./focus.js?v=335"; import { lagarLight } from "./lagar.js?v=335";
-import { BigTree, N, U } from "./bigtree.js?v=335";
-import { LAMPS, HEADS, horizon } from "./real.js?v=335"; /* the light of the street lamps and the haze */
-import * as Q from "./props.js?v=335";
-import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, broad, BROAD, keep, ground, foot, seen, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=335";
-import { prepare, SKYV, SKYF, SKY, WIND, LEAF, RINGS, inParts, leafDepth, lightsThrough } from "./real.js?v=335"; import { Grove, SUNAT, seedOf } from "./grove.js?v=335"; import { expo, U as HU, rockMat, oliveTint } from "./harvest/mats.js?h=98"; import { Crew } from "./harvest/crew.js?h=98"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=98"; import { stone as pebble, blade } from "./harvest/land.js?h=98"; import { rng } from "./harvest/util.js?h=98";
+import * as T from "./three.full.js?v=336";
+import * as D from "./models.js?v=336";
+import { RIDE, HOUSES, KID, KG, HOE, DIG, SOIL } from "./sim.js?v=336";
+import * as M from "./people.js?v=336";
+import { donkey, trot, hold as holdRope } from "./donkey.js?v=336";
+import { Play } from "./kids.js?v=336"; import { Birds, Yard } from "./animals.js?v=336"; import { Room, ROOMS } from "./rooms.js?v=336";
+import { Sight } from "./focus.js?v=336"; import { lagarLight } from "./lagar.js?v=336";
+import { BigTree, N, U } from "./bigtree.js?v=336";
+import { LAMPS, HEADS, horizon } from "./real.js?v=336"; /* the light of the street lamps and the haze */
+import * as Q from "./props.js?v=336";
+import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, broad, BROAD, keep, ground, foot, seen, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=336";
+import { prepare, SKYV, SKYF, SKY, WIND, LEAF, RINGS, inParts, leafDepth, lightsThrough } from "./real.js?v=336"; import { Grove, SUNAT, seedOf } from "./grove.js?v=336"; import { expo, U as HU, rockMat, oliveTint } from "./harvest/mats.js?h=98"; import { Crew } from "./harvest/crew.js?h=98"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=98"; import { stone as pebble, blade } from "./harvest/land.js?h=98"; import { rng } from "./harvest/util.js?h=98";
 const groundAt = height, PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = matchMedia("(pointer: coarse)").matches ? 360 : 600; /* olives drawn on a full tree: far away, and within the render distance */
 /* There are no settings for the picture (Samuel, 2026-12-23): it has every pixel of the screen and should run at 60 a second. Sun shadows everywhere */
@@ -98,7 +98,7 @@ export class World {
     const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(p, 3)); { const gr = new Float32Array(p.length / 3); for (let i = 0; i < gr.length; i++) gr[i] = this.contours(p[i * 3], p[i * 3 + 2], p[i * 3 + 1]); g.setAttribute("grove", new T.BufferAttribute(gr, 1)); g.setAttribute("sunlit", new T.BufferAttribute(new Float32Array(p.length / 3).fill(1), 1)); } g.setAttribute("color", new T.BufferAttribute(new Float32Array(p.length), 3)); g.setIndex(new T.BufferAttribute(new Uint32Array(tri), 1)); g.computeVertexNormals(); this.ground = new T.Mesh(g, D.earth);
     /* drawn in squares that share their points, so that what lies behind you costs nothing */
     { const C = 54, m = new Map(); for (let i = 0; i < tri.length; i += 3) { const a = tri[i], k = Math.floor((a % (nx + 1)) / C) * 99 + Math.floor(Math.floor(a / (nx + 1)) / C); let l = m.get(k); if (!l) m.set(k, l = []); l.push(a, tri[i + 1], tri[i + 2]); }
-      for (const l of m.values()) { const q = new T.BufferGeometry(); for (const n of ["position", "normal", "color", "grove", "sunlit"]) q.setAttribute(n, g.attributes[n]); q.setIndex(new T.BufferAttribute(new Uint32Array(l), 1)); const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (const i of l) for (let n = 0; n < 3; n++) { const v = p[i * 3 + n]; if (v < lo[n]) lo[n] = v; if (v > hi[n]) hi[n] = v; } const c = new T.Vector3((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2); q.boundingSphere = new T.Sphere(c, Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2); const o = new T.Mesh(q, D.earth); o.receiveShadow = o.castShadow = true; o.userData.whole = 1; this.scene.add(o); } }
+      for (const l of m.values()) { const q = new T.BufferGeometry(); for (const n of ["position", "normal", "color", "grove", "sunlit"]) q.setAttribute(n, g.attributes[n]); q.setIndex(new T.BufferAttribute(new Uint32Array(l), 1)); const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (const i of l) for (let n = 0; n < 3; n++) { const v = p[i * 3 + n]; if (v < lo[n]) lo[n] = v; if (v > hi[n]) hi[n] = v; } const c = new T.Vector3((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2); q.boundingSphere = new T.Sphere(c, Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2); const o = new T.Mesh(q, D.earth); o.receiveShadow = o.castShadow = true; o.renderOrder = 2; o.userData.whole = 1; this.scene.add(o); } }
     this.paint(); seen.y = (x, z) => this.paved(x, z) ? NaN : this.lay_(x, z);
   }
   /* the height of the ground exactly as it is drawn, triangle by triangle: for things as small as an olive */
@@ -161,7 +161,7 @@ export class World {
       /* rows on the terraces */ float hy=vP.y/(3.6+1.8*tint)+m2*.3, wy=fwidth(hy); c*=1.-.24*smoothstep(.62-wy,.62+wy,fract(hy))*(1.-smoothstep(.3,.7,wy))*step(kind,.72)*smoothstep(.992,.97,up);
       c*=1.-.35*(1.-smoothstep(.03,.05+w*.02,sqrt(f2)-sqrt(f1)))*step(kind,.88); c=mix(c,vec3(.085,.115,.038)*(.9+.3*m2),smoothstep(.53-e_,.53+e_,m3*.55+m1*.30+m2*.15)); c=mix(c,mix(vec3(.30,.245,.175),vec3(.37,.30,.215),m2),smoothstep(.73,.71,up+.08*(m2-.5)));
       diffuseColor.rgb=c;`); }; m.customProgramCacheKey = () => "farland";
-    const o = new T.Mesh(g, m); o.receiveShadow = true; o.userData.whole = 1; this.scene.add(o); this.hills = [o];
+    const o = new T.Mesh(g, m); o.receiveShadow = true; o.userData.whole = 1; o.renderOrder = 3; /* the ground is drawn after what stands on it (2), then the hills, the river (4), the sky (5): whatever is hidden costs nothing */ this.scene.add(o); this.hills = [o];
   }
   paint() {
     const g = this.ground.geometry, p = g.attributes.position, n = g.attributes.normal, c = g.attributes.color, k = new T.Color(), m = new T.Color(), own = this.sim.s.terr, se = this.sim.season || 0;
@@ -201,18 +201,17 @@ export class World {
       uniforms: { t: { value: 0 }, day: { value: 1 }, low: { value: 0 }, fx: { value: 1 }, fogc: { value: new T.Color("#c5dce2") }, fogs: { value: new T.Vector2(80, 900) }, sun: { value: new T.Vector3(.5, .6, .4) }, shine: { value: new T.Vector3(.5, .6, .4) }, glow: { value: new T.Color(1, 1, 1) }, land: { value: this.relief() }, box: { value: new T.Vector4(X0, Z0, 1 / (X1 - X0), 1 / (Z1 - Z0)) } },
       vertexShader: "attribute float aDepth; varying vec3 w; varying float dep; void main(){ dep = aDepth; w = (modelMatrix * vec4(position, 1.)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }",
       fragmentShader: `uniform float t, day, low, fx; uniform vec3 fogc, sun, shine, glow; uniform vec2 fogs; uniform sampler2D land; uniform vec4 box; varying vec3 w; varying float dep; ${SKY}
-        float s1(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
-        /* the river is made of facets like the land (tri() in models.js): each one tilts slowly this way and that, and is one plain colour */
-        vec2 tI,tC; void tri(vec2 p){ vec2 i=floor(p+(p.x+p.y)*.36603), o=i-(i.x+i.y)*.21132, f=p-o; float u=step(f.x,f.y); tI=vec2(i.x*2.+u,i.y); tC=o+(mix(vec2(.78868,-.21132),vec2(-.21132,.78868),u)+.57735)/3.; }
+        /* long, soft waves that run into each other: x and z say how far the water leans */
+        vec2 wave(vec2 p, vec2 d, float k, float v){ return d*cos(dot(p,d)*k+t*v); }
         void main(){
-          vec3 V=normalize(cameraPosition-w); float d=distance(cameraPosition,w); vec2 p=w.xz*vec2(.58,.90)+vec2(t*.06,0.); p+=.35*sin(p.yx*.7+vec2(1.,4.)+t*.13); float px=max(length(dFdx(p)),length(dFdy(p))), fine=1.-smoothstep(.22,.75,px); tri(p); float r=s1(tI), a=r*6.283+t*(.35+.5*s1(tI+7.));
-          vec3 N=normalize(vec3(cos(a)*.042*fine,1.,sin(a)*.042*fine)), R=reflect(-V,N); R.y=abs(R.y)+.02; float f=.04+.80*pow(1.-max(dot(N,V),0.),4.);
+          vec3 V=normalize(cameraPosition-w); float d=distance(cameraPosition,w); vec2 p=w.xz+1.9*sin(w.zx*.23+vec2(1.,4.)+t*.11)+.8*sin(w.zx*vec2(.61,.53)+3.); float px=max(length(dFdx(p)),length(dFdy(p))), fine=1.-smoothstep(.25,.9,px), mid=1.-smoothstep(.9,3.5,px); vec2 le=(wave(p,vec2(.96,.28),.9,.8)+wave(p,vec2(-.55,.83),1.25,.9))*.5*mid+(wave(p,vec2(.72,.69),2.7,1.5)+wave(p,vec2(-.26,.97),3.4,1.7))*.35*fine;
+          vec3 N=normalize(vec3(le.x*.026,1.,le.y*.026)), R=reflect(-V,N); R.y=abs(R.y)+.02; float f=.04+.80*pow(1.-max(dot(N,V),0.),4.);
           vec3 up=skyc(normalize(vec3(0.,1.,.3)),sun), far=pow(fogc,vec3(2.2)), lit=up*.9+glow*max(shine.y,0.)*.16; float D=max(dep,0.);
-          vec3 under=mix(vec3(.20,.165,.11)*lit,vec3(.040,.085,.095)*lit*(1.45+.5*(sin(a)*.5+.5)*fine),1.-exp(-D*3.4));
+          vec3 under=mix(vec3(.20,.165,.11)*lit,vec3(.040,.085,.095)*lit*(1.70+.22*le.x),1.-exp(-D*3.4));
           /* the sky in it, and the dark of the bank: three looks along the mirrored ray at how high the land is there */
           vec3 sky=mix(far*.80,mix(up,far*.8,.22),smoothstep(.02,.60,R.y)); float bank=0.; for(int i=0;i<3;i++){ float b=i==0?7.:i==1?20.:48.; vec3 q=w+R*b; bank=max(bank,smoothstep(-.03,.10,(texture2D(land,(q.xz-box.xy)*box.zw).r-q.y)/b)*(1.-.22*float(i))); }
           sky=mix(sky,vec3(.115,.105,.062)*lit*1.5,bank*.85); vec3 c=mix(under,sky,f);
-          /* facets that catch the sun */ vec3 H=normalize(shine+V); float h=max(dot(N,H),0.); c+=glow*fx*(smoothstep(.9972,.9984,h)*.75*fine+pow(h,240.)*.55*(1.-fine)+pow(h,40.)*.05);
+          /* crests that catch the sun */ vec3 H=normalize(shine+V); float h=max(dot(N,H),0.); c+=glow*fx*(smoothstep(.9972,.9984,h)*.75*fine+pow(h,240.)*.55*(1.-fine)+pow(h,40.)*.05);
           /* a clear light edge where it touches the land */ float lap=.05+.018*sin(t*1.1+w.x*.35+w.z*.2); c=mix(c,vec3(.62,.66,.62)*lit*1.7,(1.-smoothstep(lap,lap+.012+fwidth(D),D))*.55);
           float hz=1.-exp(-pow(max(0.,d-fogs.x)/fogs.y,1.25)); c=mix(c,far,hz); gl_FragColor=vec4(c,1.);
           #include <tonemapping_fragment>
@@ -550,11 +549,14 @@ export class World {
   }
   broom() {
     const cuts = this.cutting(), s = this.sim.s, px = this.cam.position.x, pz = this.cam.position.z, /* the full bush only near you */ sig = Math.round(px / 6) + "," + Math.round(pz / 6) + "|" + s.terr.length + "|" + Object.keys(s.trees).join() + "|" + Object.keys(s.clear || {}).join() + "|" + (this.cut ? this.cut.i + this.cut.k.toFixed(3) + this.cut.w.toFixed(2) : "") + [...cuts].map(c => c[0] + ":" + c[1].k + c[1].w.toFixed(2)).join(); if (sig === this.broomed) return; this.broomed = sig;
-    if (!this.gi) { const g = D.giesta(), st = D.stake(), mk = (a, m) => { const q = new T.InstancedMesh(a, m, SLOTS * 3); q.boundingSphere = this.farm; if (a.attributes.leaf) q.customDepthMaterial = leafDepth; this.scene.add(q); return q; }; this.gi = mk(g, D.foliage); this.gi2 = mk(D.giesta(true), D.foliage); for (const o of [this.gi, this.gi2]) o.castShadow = o.receiveShadow = true; this.st = [mk(st, D.toon)]; this.st[0].castShadow = true; }
+    if (!this.gi) { const g = D.giesta(), st = D.stake(), mk = (a, m) => { const q = new T.InstancedMesh(a, m, SLOTS * 3); q.boundingSphere = this.farm; if (a.attributes.leaf) q.customDepthMaterial = leafDepth; this.scene.add(q); return q; }; this.gi = mk(g, D.foliage); this.gi2 = mk(D.giesta(true), D.foliage); this.gi.castShadow = this.gi.receiveShadow = this.gi2.receiveShadow = true;
+      /* rod by rod only the sharp shadow map draws them. In the wider ones, and for bushes further off, a plain round body throws the shadow: that was a fifth of the whole picture */
+      { const only = (o, near) => { let all = 0; o.onBeforeShadow = (r, q, c, eye) => { all = o.count; if (near === (eye.right > 40)) o.count = 0; }; o.onAfterShadow = () => { o.count = all; }; }; only(this.gi, true); this.gi3 = mk(new D.Pile().orb(0, .62, 0, .62, .66, .62, 1, "#445522").geo(), D.toon); this.gi4 = mk(this.gi3.geometry, D.toon); only(this.gi3, false);
+        for (const o of [this.gi3, this.gi4]) { o.castShadow = true; o.customDepthMaterial = undefined; let all = 0; o.onBeforeRender = () => { all = o.count; o.count = 0; }; o.onAfterRender = () => { o.count = all; }; } } this.st = [mk(st, D.toon)]; this.st[0].castShadow = true; }
     const O = this.O; let n = 0, n2 = 0, m = 0; for (let i = 0; i < SLOTS; i++) { if (s.trees[i]) continue; const q = this.slots[i], own = s.terr.includes(q.k), c = this.cut && this.cut.i === i ? this.cut : cuts.get(i) || null;
-      if (!(s.clear && s.clear[i])) for (let j = 0; j < (own ? 3 : 1); j++) { const a = q.ry + j * 2.1, r = j ? .75 : .1, x = q.x + Math.cos(a) * r, z = q.z + Math.sin(a) * r, f = c ? clamp(1 - (c.k * 3 - j) , 0, 1) : 1; if (f <= 0) continue; O.position.set(x, height(x, z) - .04, z); O.rotation.set(c ? c.w * .16 : 0, a * 3, c ? (1 - f) * 1.1 + c.w * .1 : 0); O.scale.setScalar((own ? .72 : 1.05) * (1 + h2(i, 310 + j) * .5) * (.35 + .65 * f)); O.updateMatrix(); if (Math.hypot(q.x - px, q.z - pz) < 24) this.gi.setMatrixAt(n++, O.matrix); else this.gi2.setMatrixAt(n2++, O.matrix); }
+      if (!(s.clear && s.clear[i])) for (let j = 0; j < (own ? 3 : 1); j++) { const a = q.ry + j * 2.1, r = j ? .75 : .1, x = q.x + Math.cos(a) * r, z = q.z + Math.sin(a) * r, f = c ? clamp(1 - (c.k * 3 - j) , 0, 1) : 1; if (f <= 0) continue; O.position.set(x, height(x, z) - .04, z); O.rotation.set(c ? c.w * .16 : 0, a * 3, c ? (1 - f) * 1.1 + c.w * .1 : 0); O.scale.setScalar((own ? .72 : 1.05) * (1 + h2(i, 310 + j) * .5) * (.35 + .65 * f)); O.updateMatrix(); { const fine = Math.hypot(q.x - px, q.z - pz) < 24; for (const e of fine ? [this.gi, this.gi3] : [this.gi2, this.gi4]) e.setMatrixAt(fine ? n : n2, O.matrix); fine ? n++ : n2++; } }
       if (own) { const x = q.x + 1.25, z = q.z + .7; O.position.set(x, height(x, z) - .03, z); O.rotation.set(.04, q.ry, -.05); O.scale.setScalar(1); O.updateMatrix(); for (const e of this.st) e.setMatrixAt(m, O.matrix); m++; } }
-    this.gi.count = n; this.gi2.count = n2; for (const e of this.st) e.count = m; for (const e of [this.gi, this.gi2, ...this.st]) e.instanceMatrix.needsUpdate = true;
+    this.gi.count = this.gi3.count = n; this.gi2.count = this.gi4.count = n2; for (const e of this.st) e.count = m; for (const e of [this.gi, this.gi2, this.gi3, this.gi4, ...this.st]) e.instanceMatrix.needsUpdate = true;
   }
   spot(i, k, out) { const q = this.slots[i], t = this.sim.s.trees[i], s = this.scale(t), p = this.kinds[q.v % this.kinds.length].t.spots[k % this.kinds[q.v % this.kinds.length].t.spots.length], c = Math.cos(q.ry), n = Math.sin(q.ry); out = out || new T.Vector3(); return out.set(q.x + (p[0] * c + p[2] * n) * s, q.y + p[1] * s, q.z + (-p[0] * n + p[2] * c) * s); }
   scale(t) { return .26 + .74 * Math.pow(t.age, .8); }
