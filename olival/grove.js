@@ -1,8 +1,8 @@
 /* Olival: all olive trees of the valley. They grow by the same rules as the tree you pick (harvest/tree.js), a few kinds of them.
    Close by every leaf is a leaf, further away twigs are little pictures, far away a tree is some forty of them. */
-import * as T from "./three.full.js?v=339";
-import { made, wood, sprig } from "./harvest/tree.js?h=100"; import { barkMat, leafMat, swaying } from "./harvest/mats.js?h=100";
-import { LEAF, WIND, lightsThrough, leafDepth } from "./real.js?v=339"; import { Pile, toon, textured, plain } from "./models.js?v=339";
+import * as T from "./three.full.js?v=340";
+import { made, wood, sprig } from "./harvest/tree.js?h=101"; import { barkMat, leafMat, swaying } from "./harvest/mats.js?h=101";
+import { LEAF, WIND, lightsThrough, leafDepth } from "./real.js?v=340"; import { Pile, toon, textured, plain } from "./models.js?v=340";
 
 export const ALL = 16, NEAR = 20;
 export const seedOf = v => v * 13 + 7;
