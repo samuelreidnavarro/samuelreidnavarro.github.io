@@ -1,12 +1,12 @@
 // materials: physically based, with the few extra lines that leaves, ground and net need
-import * as T from "./three.js?v=3"; import { clamp } from "./util.js?h=71";
+import * as T from "./three.js?v=3"; import { clamp } from "./util.js?h=72";
 export const SUN = new T.Vector3(-.74, .50, .42).normalize();
 export const expo = (e, f) => e + 10 * Math.round(f * 100);
 /* uClear: how close to your eyes twigs and hanging olives give way, in metres */ export const U = { uClear: { value: 0 }, uT: { value: 0 }, uHit: { value: [0, 1, 2, 3].map(() => new T.Vector4(0, -99, 0, 0)) }, uDir: { value: [0, 1, 2, 3].map(() => new T.Vector4(0, 0, 0, 99)) }, uNet: { value: null }, uShake: { value: new T.Vector4(0, -99, 0, 0) }, uFocus: { value: 0 }, /* the branch you would hit or hold: eight places along it, and how much it glows */ uLimb: { value: Array.from({ length: 8 }, () => new T.Vector3(0, -99, 0)) }, uGlow: { value: 0 } };
 // focus: everything turns black and white, only olives shine like gold. It rides on the exposure, a number that every material knows already: tens are the focus (100 of them is all of it), the rest is the exposure itself
 T.ShaderChunk.tonemapping_pars_fragment = T.ShaderChunk.tonemapping_pars_fragment.replace("vec3 CustomToneMapping( vec3 color ) { return color; }", `vec3 CustomToneMapping( vec3 color ) { float k = floor( toneMappingExposure * .1 ), f = k * .01; vec3 c = ACESFilmicToneMapping( color * ( toneMappingExposure - 10. * k ) / toneMappingExposure ); float l = dot( c, vec3( .3, .59, .11 ) ); /* colours a little fuller than in a photograph, the shade a little bluer */ c = mix( vec3( l ), c, 1.16 ); c += vec3( -.006, .0, .016 ) * ( 1. - smoothstep( .0, .35, l ) ) * smoothstep( .0, .05, l ); c = max( c, 0. );
 #ifdef OLIVE
- return mix( c, vec3( 1., .62, .09 ) * ( .75 + 1.6 * l ) + l * .25, f );
+ return mix( c, vec3( 1., .62, .09 ) * ( .55 + min( 3.2 * l, .75 ) ) + l * .25, f );
 #else
  return mix( c, vec3( l * l * .55 + l * .22 ), f );
 #endif
