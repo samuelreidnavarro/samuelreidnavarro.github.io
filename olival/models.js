@@ -1,9 +1,9 @@
 /* Olival: every model, built from simple shapes with a colour on each. What it is made of (plaster, tiles, wood, stone, leaves) comes from real.js. */
-import * as T from "./three.full.js?v=296";
-import { hull as shell, tyre, chrome } from "./cars.js?v=296";
+import * as T from "./three.full.js?v=297";
+import { hull as shell, tyre, chrome } from "./cars.js?v=297";
 import { PR, PH, zincMat, pailShape, heapShape, bedShape } from "./harvest/tools.js?h=89"; import { oliveMat } from "./harvest/mats.js?h=89";
-import { h2, height, bend, TER, wallTop } from "./map.js?v=296";
-import { ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=296";
+import { h2, height, bend, TER, wallTop } from "./map.js?v=297";
+import { ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=297";
 
 /* ---- a surface for everything. The graphics card finds out from the place on the object, its colour and its slope what it is made of, and lays the pictures of real.js over it.
    kind 0: things (plaster, tiles, wood, metal, leaves), 1: the ground, 2: rock, 3: clothes and skin, 4: roads (asphalt of the yards), 5: bark, 6: the valley road and the farm track, 7: slabs of schist, 8: painted metal ---- */
@@ -530,7 +530,7 @@ export function tractor() {
   const t = new T.Group(); t.position.set(0, 0, -3); t.add(mesh(new Pile().box(1.7, .12, 2.5, "#8a6a42", 0, .86, 0).box(.1, .62, 2.5, "#3f6d9a", -.84, 1.2, 0).box(.1, .62, 2.5, "#3f6d9a", .84, 1.2, 0).box(1.7, .62, .1, "#3f6d9a", 0, 1.2, 1.22).box(1.7, .62, .1, "#3f6d9a", 0, 1.2, -1.22), .05)); const h = heap(1.5, 2.2, .3); h.position.y = .95; t.add(h); g.add(t); W(.46, .24, -.86, -3.1); W(.46, .24, .86, -3.1);
   /* 80 exact individual olive oil bottles in 8 wooden crates inside the tractor trailer */
   const bRack = gridRack(2, 4, 5, 2, .68, .54, .93, -3, .74); g.add(bRack.g);
-  g.userData = { wheels: wh, steer: st, heap: h, bottles: bRack, lift: [.92, 1.38], seat: [0, .72, -.5] }; return g;
+  g.userData = { wheels: wh, steer: st, heap: h, bottles: bRack, lift: [.92, 1.38], seat: [0, .72, -.5] }; g.lights = { x: .42, y: 1.24, z: 1.55, bx: .62, by: 1.15, b: -4.29 }; return g;
 }
 /* one bottle of olive oil, turned on a lathe: dark glass that shines, a paper label with two gold lines, a gold cap */
 const GLASS = new T.MeshStandardMaterial({ vertexColors: true, roughness: .24, metalness: .02 }), BOT = (() => {

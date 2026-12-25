@@ -1,8 +1,8 @@
 /* Olival: the map. A clean illustrated photograph of the valley from straight above, with full 2D pan & zoom and uncluttered landmarks. */
-import * as T from "./three.full.js?v=296";
-import { chosen, way as wayTo } from "./trail.js?v=296";
-import { by } from "./input.js?v=296";
-import { road, height, riverAt, X0, X1, Z0, Z1, PLACE, VIL, ROAD, STREET, VLANE } from "./map.js?v=296";
+import * as T from "./three.full.js?v=297";
+import { chosen, way as wayTo } from "./trail.js?v=297";
+import { by } from "./input.js?v=297";
+import { road, height, riverAt, X0, X1, Z0, Z1, PLACE, VIL, ROAD, STREET, VLANE } from "./map.js?v=297";
 
 const W0 = X1 - X0, H0 = Z1 - Z0, SCALE = matchMedia("(pointer: coarse)").matches ? 2 : 2.6;
 export const NAMES = { house: "Your house", mill: "Mill", coop: "Cooperative", super: "Supermarket", city: "Specialty shop", health: "Pharmacy", garage: "Garage", tools: "Tool shop", stand: "Car dealer", tech: "Robots and drones", cafe: "Internet café", market: "Market", tavern: "Tavern", bank: "Bank", hall: "Mayor" };

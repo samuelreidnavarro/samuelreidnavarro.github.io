@@ -1,20 +1,21 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.full.js?v=296";
-import * as M from "./people.js?v=296";
-import * as D from "./models.js?v=296";
-import { hold as holdReins } from "./donkey.js?v=296";
-import { keepers } from "./npc.js?v=296";
-import { tapper } from "./tap.js?v=296";
-import { by, both, kb, legend } from "./input.js?v=296";
-import { pad as GP } from "./pad.js?v=296";
-import { hints } from "./hints.js?v=296";
-import { menus } from "./menu.js?v=296";
-import { carried } from "./carry.js?v=296";
+import * as T from "./three.full.js?v=297";
+import * as M from "./people.js?v=297";
+import * as D from "./models.js?v=297";
+import { hold as holdReins } from "./donkey.js?v=297";
+import { keepers } from "./npc.js?v=297";
+import { tapper } from "./tap.js?v=297";
+import { by, both, kb, legend } from "./input.js?v=297";
+import { pad as GP } from "./pad.js?v=297";
+import { hints } from "./hints.js?v=297";
+import { menus } from "./menu.js?v=297";
+import { carried } from "./carry.js?v=297";
 import { pair } from "./harvest/fingers.js?h=89";
-import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=296";
-import { WEB } from "./folk.js?v=296";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, foot as ground, wallAt, wallFoot, along, broad, BROAD, road as roadAt } from "./map.js?v=296";
+import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=297";
+import { WEB } from "./folk.js?v=297";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, foot as ground, wallAt, wallFoot, along, broad, BROAD, road as roadAt } from "./map.js?v=297";
+import { cab } from "./cars.js?v=297";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -92,11 +93,17 @@ export function walker(c) {
       return; }
     /* whoever walks on is followed */ s.at = face.slice(); s.from[0] = face[0] + s.dx; s.from[2] = face[2] + s.dz;
   }
+  /* the car as its driver sees it (cab() in cars.js): only through your own eyes; the car itself then just throws its shadow */
+  const CABS = new Map(); let inCab = null;
+  function cabin(r) {
+    const o = r && me.first && !talk && !(W.mix && W.mix.t < W.mix.s * .7) && W.rides.get(r.id); let C = o && CABS.get(o); if (o && C === undefined) { let h = null; o.traverse(q => { h = h || q.userData.hull; }); C = h && h.screen ? cab(h) : null; CABS.set(o, C); if (C) W.scene.add(C.g); }
+    if (inCab && inCab.o !== o) { C_.ghost(inCab.o, false); inCab.C.g.visible = false; inCab = null; } if (C && !inCab) { inCab = { o, C }; C.g.visible = true; C_.ghost(o, true); } return C || null;
+  }
   function eye(now) {
     const o = talk && who(), at = o ? o.position : talk && !me.first && !me.ride ? me : null; /* at the mirror or on the phone you look at yourself */
     const e = W.eye || (W.eye = {}), was = e.first, r = ridden(), q = r && EYES[r.kind]; Object.assign(e, { x: me.x, y: me.y - (me.low || 0), z: me.z, yaw: me.yaw, pitch: me.pitch, d: talk ? Math.min(me.d, o && o.userData && o.userData.face ? 2.5 : (talk.top < W.h * .45 || talk.left) && !me.ride ? 3.3 : 5) : r && me.hold ? far() * (r.kind === "donkey" ? 1 : 1.12) + Math.abs(me.v) * .5 : r && r.kind !== "donkey" ? me.d * 1.45 + Math.abs(me.v) * .09 : me.tap ? far() : me.d, talk: !!talk, ahead: r && me.hold ? me.v * .3 : 0, dir: me.a, tap: !!me.tap && !talk && (!r || me.hold) && (!me.busy || me.busy.k !== "sleep"), face: at ? [at.x, (at.y === undefined ? ground(at.x, at.z) : at.y) + (o && o.userData && o.userData.face || 1.75), at.z] : null, top: talk ? talk.top : 0, left: talk ? talk.left : 0, first: me.first, room: me.room, drive: r ? 1.9 : 0, fovBoost: r && r.kind !== "donkey" ? clamp(Math.abs(me.v) / 30, 0, 1) * 9 : 0, h: r ? q[0] : (1.83 + (body.userData.p[1] - .935)) * body.userData.size });
     nearby(o, e.face);
-    if (r && me.first) { e.x += Math.sin(r.free.a) * q[1]; e.z += Math.cos(r.free.a) * q[1]; e.y = r.free.y; } if (now || was !== me.first) { W.size(); W.dirty = true; } body.userData.bones[2].scale.setScalar(me.first && !(W.mix && W.mix.t < W.mix.s * .7) ? .001 : body.userData.head || 1); body.visible = r && !SEAT[r.kind] ? false : me.first ? !r : (e.now || 9) > 1.25;
+    const C = cabin(r); if (r && me.first) { const E = C ? C.eye : [0, ...q], S = Math.sin(r.free.a), K = Math.cos(r.free.a); e.x += S * E[2] + K * E[0]; e.z += K * E[2] - S * E[0]; e.y = r.free.y; if (C) e.h = E[1]; } e.cab = C && { C, a: r.free.a, tilt: (r.free.tilt || 0) * .6, roll: (r.free.roll || 0) * .6, wheel: me.wheel || 0 }; if (now || was !== me.first) { W.size(); W.dirty = true; } body.userData.bones[2].scale.setScalar(me.first && !(W.mix && W.mix.t < W.mix.s * .7) ? .001 : body.userData.head || 1); body.visible = r && !SEAT[r.kind] ? false : me.first ? !r : (e.now || 9) > 1.25;
   }
   function view(f) { me.first = f; if (!f) me.pitch = clamp(me.pitch, -.2, 1.1); shown = ""; ui(); }
   const jump = () => { if (me.climb || me.ride || talk || me.busy || me.vy || count() > 2 || me.y > floor(me.x, me.z) + .1) return; me.vy = count() || S.winded ? 4.4 : 6.6; S.tire(STAMINA.jump); c.step("land", 5); };
@@ -415,7 +422,7 @@ export function walker(c) {
   function gatherUp() { lift(() => { hold(); if (count() < 4 && beside() > 0) { gatherUp(); me.busy.len = .6; } }); }
   function hold() { const l = S.grab(me.x, me.z), h = hands(), s = S.s; if (l) s.hands = h ? { kg: Math.min(40, h.kg + l.kg), r: (h.r * h.kg + l.r * l.kg) / (h.kg + l.kg) } : l; }
   function play_(k, x) { kept = hands_(); if (hands() || box()) putDown(); me.v = 0; me.paused = true; if (k === "tree" && c.inside()) { /* you pick where you stand: nothing moves, and the mouse goes on looking around */ letGo(); c.motor(); begin(k, x, body); if (!c.joined()) back(); return; } free(); outside(k); $("walk").hidden = true; W.prop(body, ""); begin(k, x, body); if (!c.joined()) back(); }
-  function outside(k = "tree") { if (k === "tree") W.ease(1); /* here you see yourself, with your head on */ body.userData.bones[2].scale.setScalar(body.userData.head || 1); W.eye = null; W.beam(0, 0, 0, ""); c.motor(); c.skid(0); W.size(); }
+  function outside(k = "tree") { if (k === "tree") W.ease(1); /* here you see yourself, with your head on */ body.userData.bones[2].scale.setScalar(body.userData.head || 1); W.eye = null; c.motor(); c.skid(0); W.size(); }
   function back() { me.paused = false; W.shot = null; S.boss(true); if (body.userData.left) { [me.x, me.z] = body.userData.left; body.userData.left = null; me.y = floor(me.x, me.z); me.a = body.rotation.y; me.yaw = angle(me.a + Math.PI); if (body.userData.look) { [me.yaw, me.pitch] = body.userData.look; body.userData.look = null; } } me.room = inRoom(); body.visible = true; W.prop(body, ""); $("walk").hidden = false; shown = ""; eye(true); if (me.all) { me.all = 0; lift(() => { for (let k = 0; k < 4 && count() < 4; k++) hold(); }); } }
 
   /* ---- talking ---- */
@@ -547,7 +554,7 @@ export function walker(c) {
     wheel(e) { if (me.tap && (!me.ride || me.hold)) zoom(Math.exp(e.deltaY * .0012)); else if (!me.first) { zoom(Math.exp(e.deltaY * .0012)); if (me.d < 2.7 && e.deltaY < 0) { view(true); me.d = 3.4; keepView(); } } else if (e.deltaY > 0) { view(false); keepView(); } },
     key(e, down) { const k = e.key.toLowerCase(); if (!down) { delete key[k]; return false; } if (talk) { if (k === "escape") { bye(); return true; } if (/^[0-9]$/.test(k)) { if (!e.repeat) choose((+k + 9) % 10); return true; } return X_.key(e); } if ((!$("card").hidden || !$("fold").hidden) && X_.key(e)) return true; if (wants() && k !== "escape" && !/^(meta|control|alt)/.test(k)) X_.grab(); if (k === "e") { if (!e.repeat && !(near && near.k === "off")) use(); return true; } if (k === "f") { if (!e.repeat) use(true); return true; } /* Q goes back everywhere: put down, get off */ if (k === "q") { if (e.repeat) return true; if (near && near.k === "off") use(); else if ((hands() || box()) && !me.busy) putDown(); return true; } if (k === "c" && !me.ride) { if (!e.repeat) focus(); return true; } if (k === " ") { if (me.ride) { key[" "] = 1; return true; } if (!e.repeat) jump(); return true; } if (k === "h" && me.ride) { if (!e.repeat) horn(); return true; } if (k === "v") { this.next(); return true; } if (k === "r" && me.tap) { north(); return true; } if (k === "escape" && !$("card").hidden) { pickOut(null); return true; } if (me.tap && (k === "z" || k === "x")) { key[k] = 1; return true; } if (/^(arrow|[wasd]$|shift)/.test(k)) { key[k] = 1; if (!me.told) { me.told = 1; shown = ""; } return true; } return false; }, clear() { for (const k in key) delete key[k]; for (const f of handsOff) f(); letGo(); fingers.clear(); looking = null; },
     /* for the story: stand somewhere else, give the picture away for a film, and begin again as a grown man */
-    put(x, z, a) { me.x = x; me.z = z; me.a = a; me.yaw = angle(a + Math.PI); me.y = floor(x, z); me.v = me.vy = 0; me.room = inRoom(); if (body) body.rotation.y = a; }, off() { getOff(); }, hold() { if (me.ride) getOff(); if (talk) bye(true); free(); me.v = 0; me.busy = null; me.paused = true; W.eye = null; W.beam(0, 0, 0, ""); c.motor(); c.skid(0); W.size(); $("walk").hidden = true; W.prop(body, ""); M.pose(body, M.stand(W.t, body), 1); body.position.set(me.x, me.y, me.z); },
+    put(x, z, a) { me.x = x; me.z = z; me.a = a; me.yaw = angle(a + Math.PI); me.y = floor(x, z); me.v = me.vy = 0; me.room = inRoom(); if (body) body.rotation.y = a; }, off() { getOff(); }, hold() { if (me.ride) getOff(); if (talk) bye(true); free(); me.v = 0; me.busy = null; me.paused = true; W.eye = null; c.motor(); c.skid(0); W.size(); $("walk").hidden = true; W.prop(body, ""); M.pose(body, M.stand(W.t, body), 1); body.position.set(me.x, me.y, me.z); },
     reborn() { me.ride = 0; me.busy = null; me.climb = null; me.paused = false; talk = null; S.talking = 0; near = more = null; S.s.look = S.s.look || { hat: 0 }; M.dress(body, S.s.look); W.shot = null; start(); },
     play: (k, x) => play_(k, x), takeAll() { me.all = 1; }, drop(e) { fingers.delete(e.pointerId); looking = null; },
     lie, wake() { if (me.busy && me.busy.k === "sleep") me.busy.up = 0; },
@@ -583,7 +590,7 @@ export function walker(c) {
       if (me.tap && !talk && (key.z || key.x)) { lean(tilt + ((key.x ? 1 : 0) - (key.z ? 1 : 0)) * dt * .7); H_.did("tilt", dt * 2); }
       if (me.tap && !talk && (!me.ride || me.hold) && !me.busy) { const k = Math.min(1, dt * 4); me.yaw = angle(me.yaw + angle((me.turn || 0) - me.yaw) * k); me.pitch += (tilt - me.pitch) * k; } else if (me.tap && me.ride) me.pitch += (.26 - me.pitch) * Math.min(1, dt * 4);
       if (me.ride) drive(dt); else { me.ra = undefined; move(dt); me.room = inRoom(); }
-      const rd = ridden(); W.beam(rd ? rd.free.x : me.x, rd ? rd.free.z : me.z, me.a, rd && rd.kind !== "donkey" ? "car" : ""); show(dt); if (me.sky) return ui(); eye(); nearAt -= dt; if (nearAt < 0) { nearAt = .12; { const was = near, two = more; near = look(); /* at the edge of its reach a button does not flicker */ if (near) nearGone = 0; else if (was && !me.busy && !me.climb && (nearGone += .12) < .4) { near = was; more = two; } } W.keep = near && near.k === "tree" ? near.id : -1; ui(); }
+      show(dt); if (me.sky) return ui(); eye(); nearAt -= dt; if (nearAt < 0) { nearAt = .12; { const was = near, two = more; near = look(); /* at the edge of its reach a button does not flicker */ if (near) nearGone = 0; else if (was && !me.busy && !me.climb && (nearGone += .12) < .4) { near = was; more = two; } } W.keep = near && near.k === "tree" ? near.id : -1; ui(); }
     }
   };
   /* closer (1) or further (-1), through all three views in one line: from above, third person, first person. At the end of a view a new press goes on into the next one, and so does holding on for a moment */

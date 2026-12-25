@@ -1,6 +1,6 @@
 /* Olival: what makes the valley look real. The plain light, leaves, the sky, and the light with its three rings of shadows.
    models.js makes the materials from this, world.js the light and the plants. */
-import * as T from "./three.full.js?v=296";
+import * as T from "./three.full.js?v=297";
 
 /* ---- light. Three directional lights stand in the scene: the first one shines, the other two only bring their shadow map, one ring around the other.
    A dot asks the innermost ring it lies in. Scenes with fewer lights (the harvest, the small pictures) are not touched by this ---- */
@@ -78,7 +78,7 @@ T.ShaderChunk.lights_fragment_end += `
 if( uLamps[ 0 ].w > 0. ) for( int i = 0; i < ${MANY}; i ++ ) { vec3 l = uLamps[ i ].xyz - geometryPosition; float d2 = dot( l, l ), a = uLamps[ i ].w * max( 0., 1. - d2 / 300. ); if( a > 0. ) { l *= inversesqrt( d2 ); float n = saturate( dot( geometryNormal, l ) * .85 + .15 ), h = saturate( dot( geometryNormal, normalize( l + geometryViewDir ) ) ); a *= a / uLamps[ i ].w / ( d2 + 1.2 ); reflectedLight.directDiffuse += vec3( 1., .60, .27 ) * a * n * ( material.diffuseColor + ( 1. - material.roughness ) * .6 * pow( h, 40. ) ); } }
 for( int i = 0; i < 3; i ++ ) if( uHeads[ i * 2 ].w > 0. ) { vec3 v = geometryPosition - uHeads[ i * 2 ].xyz, dir = uHeads[ i * 2 + 1 ].xyz, up = viewMatrix[ 1 ].xyz; float f = dot( v, dir ); if( f > 0. && f < 46. ) {
  /* dipped light: wide and low, cut off just above the height of the lamps */
- float y = dot( v, up ), s = length( v - dir * f - up * y ), e = s / ( .75 + .30 * f ), t = y / ( f + .4 ), a = exp( - e * e * 1.6 ) * ( .05 + .95 * smoothstep( .035, - .012, t ) ) * smoothstep( - 1.6, - .12, t ) * smoothstep( 46., 18., f ) * smoothstep( .0, 1.6, f ) / ( 1. + .012 * f * f );
+ float y = dot( v, up ), s = length( v - dir * f - up * y ), e = s / ( .75 + .30 * f ), t = y / ( f + .4 ), a = exp( - e * e * 1.6 ) * ( .05 + .95 * smoothstep( .035, - .012, t ) ) * smoothstep( - 1.6, - .12, t ) * smoothstep( 46., 18., f ) * ( .12 * smoothstep( .0, 1.6, f ) + .88 * smoothstep( 1., 13., f ) ) / ( 1. + .006 * f * f );
  reflectedLight.directDiffuse += vec3( 1., .88, .68 ) * uHeads[ i * 2 ].w * a * saturate( dot( geometryNormal, - normalize( v ) ) * .75 + .16 ) * ( material.diffuseColor + ( 1. - material.roughness ) * .05 ); } }
 #endif
 `;
