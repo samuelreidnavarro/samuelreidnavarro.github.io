@@ -1,7 +1,7 @@
 /* Puts a person together from the sculpted shapes in shapes.js: which parts, whose measures, which colours, and which bone moves what.
    All measures here are centimetres in the pose of the sculptor: arms held out by TA, legs by TL, so that armpits and crotch are one clean surface. BIND in people.js is that pose. */
-import * as T from "./three.full.js?v=243";
-import { LIST, DATA } from "./shapes.js?v=243";
+import * as T from "./three.full.js?v=244";
+import { LIST, DATA } from "./shapes.js?v=244";
 const { sin, cos, abs, max, min, hypot, atan2, exp, floor } = Math, PI2 = Math.PI * 2, clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, lerp = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); }, bell = (d, s) => exp(-d * d / (s * s));
 export const TA = 40 * Math.PI / 180, TL = 8 * Math.PI / 180, SH = [19.8, 145.5, -.8], HI = [9.4, 93.5, 0], ELBOW = 29, WRIST = 56.2, KNEE = 42.8, ANKLE = 84.2, JOINTS = [8.3, 12.4], HAND = [1.09, .92, .98], NARROW = [1, 3.8, 4];
 export const EYE = [3.75, 172.7, 6.0], JAW = [0, 168.6, -.6];
@@ -67,7 +67,7 @@ export function* steps(L, seed, C) {
       let q = wp(x, y, z); a3[0] = q[0]; a3[1] = q[1]; a3[2] = q[2]; const e = .25; let tx = abs(ny) < .8 ? nz : 0, ty = abs(ny) < .8 ? 0 : -nz, tz = abs(ny) < .8 ? -nx : ny; const tl = hypot(tx, ty, tz) || 1; tx /= tl; ty /= tl; tz /= tl; const bx = ny * tz - nz * ty, by = nz * tx - nx * tz, bz = nx * ty - ny * tx;
       q = wp(x + tx * e, y + ty * e, z + tz * e); b3[0] = q[0] - a3[0]; b3[1] = q[1] - a3[1]; b3[2] = q[2] - a3[2]; q = wp(x + bx * e, y + by * e, z + bz * e); c3[0] = q[0] - a3[0]; c3[1] = q[1] - a3[1]; c3[2] = q[2] - a3[2]; let ux = b3[1] * c3[2] - b3[2] * c3[1], uy = b3[2] * c3[0] - b3[0] * c3[2], uz = b3[0] * c3[1] - b3[1] * c3[0]; const ul = hypot(ux, uy, uz) || 1;
       P.push(a3[0] / 100, a3[1] / 100, a3[2] / 100); N.push(ux / ul, uy / ul, uz / ul);
-      const ao = m.a[i]; if (base) col.copy(base); else colour(x, y, z, ao, col, nx, ny, nz); if (o.raw) { /* painted already */ } else if (skinny) { const d = 1 - ao; col.r *= 1 - .22 * d; col.g *= 1 - .3 * d; col.b *= 1 - .32 * d; } else { col.multiplyScalar(.74 + .26 * ao); } K.push(col.r, col.g, col.b); BK.push(o.back && o.back(x, y) ? 100 : 0);
+      const ao = m.a[i]; if (base) col.copy(base); else colour(x, y, z, ao, col, nx, ny, nz); if (o.raw) { /* painted already */ } else if (skinny) { const d = 1 - ao; col.r *= 1 - .22 * d; col.g *= 1 - .3 * d; col.b *= 1 - .32 * d; } else { col.multiplyScalar(.74 + .26 * ao); } K.push(col.r, col.g, col.b); BK.push(o.back ? 100 * o.back(x, y, z) : 0);
       const w = skin(x, y, z).filter(q => q[1] > .004).sort((p, q) => q[1] - p[1]).slice(0, 4), t = w.reduce((s, q) => s + q[1], 0) || 1; for (let j = 0; j < 4; j++) { SI.push(w[j] ? w[j][0] : 0); SW.push(w[j] ? w[j][1] / t : 0); }
       const c = o.uv ? o.uv(x, y, z, chart) : [x * .12 + z * .05, y * .12]; UV.push(c[0] + (shift === 1 ? o.round[chart] : 0), c[1]); if (key < 0) at[i] = n0; else more.set(key, n0); return n0++; };
     const I = m.ix, out = IX[mat]; for (let t = 0; t < I.length; t += 3) { if (t % 600 === 0) yield; const i = I[t], j = I[t + 1], k = I[t + 2], x = (m.p[i * 3] + m.p[j * 3] + m.p[k * 3]) / 3 * sg, y = (m.p[i * 3 + 1] + m.p[j * 3 + 1] + m.p[k * 3 + 1]) / 3, z = (m.p[i * 3 + 2] + m.p[j * 3 + 2] + m.p[k * 3 + 2]) / 3; if (o.cut && o.cut(x, y, z)) continue;
@@ -81,14 +81,15 @@ export function* steps(L, seed, C) {
   const { skin, hair, shirt, pant, leather, cream } = C, dust = new T.Color("#7d6748"), k3 = c => new T.Color(c), mulc = (c, k) => c.clone().multiplyScalar(k);
   const leg = L.bib ? C.bib : pant, dusty = (c, top, amount) => (x, y, z, ao, o) => { o.copy(c).lerp(dust, amount * ss(top, 0, y)); };
   const under = (x, y, z) => { /* below a waistcoat the shirt lies closer, or it comes through at the armpit */ const X = abs(x), k = ss(1, .72, armOf(X, y)) * ss(4, 8, onArm(X, y)[0]) * ss(142, 138, y) * ss(104, 108, y), q = warp(x, y, z); q[0] *= 1 - .16 * k; q[2] *= 1 - .24 * k; return q; };
-  add(L.roll ? "shirtR" : "shirt", L.plaid ? 7 : 0, shirt, upper, L.vest ? under : warp, { ...cloth, cut: L.vest ? CUTS.vest : null, back: L.vest ? (x, y) => y > 98 && y < 144 && armOf(abs(x), y) < .5 : null });
+  add(L.roll ? "shirtR" : "shirt", L.plaid ? 7 : 0, shirt, upper, L.vest ? under : warp, { ...cloth, cut: L.vest ? CUTS.vest : null, back: L.vest || L.bib || L.apron ? (x, y) => y > 98 && y < 144 && armOf(abs(x), y) < (L.vest ? .8 : .5) ? 1 : 0 : null });
   if (!L.cloth && L.hat !== "scarf") add("collar", L.plaid ? 7 : 0, mulc(shirt, .97), () => [[1, .85], [2, .15]], warp, { uv: cloth.uv, round: cloth.round });
   if (L.cloth && L.hat !== "scarf") add("cloth", 0, C.cloth, () => [[1, .8], [2, .2]], warp);
   /* what goes over the shirt stands a little away from it, or corners of the shirt come through */ const outer = (x, y, z) => { const q = warp(x, y, z), r = hypot(x, z) || 1; q[0] += x / r * 1.1; q[2] += z / r * 1.1; return q; };
   if (L.vest) add("vest", 0, C.vest, upper, outer, wool);
   if (L.wool) add("fleece", 8, C.wool, (x, y) => { const c = ss(103, 126, y), h = ss(152, 159, y) * .3; return [[0, 1 - c], [1, c * (1 - h)], [2, h]]; }, (x, y, z) => { /* the collar lies against the neck */ const k = ss(147, 154, y) * ss(2, -5, z); return outer(x, y - 1.2 * k, z * (1 - .16 * k)); }, wool);
-  if (L.skirt) add("skirt", 0, dusty(C.skirt, 60, .25), hangs, (x, y, z) => { /* the waistband goes up under the shirt */ const k = ss(97.5, 101, y), q = warp(x, y, z); q[0] *= 1 - .1 * k; q[1] += 2.4 * k; q[2] *= 1 - .17 * k; return q; }, wool);
-  else if (L.shorts) add("shorts", 0, leg, legs, warpLeg, pants); else add(L.tall ? "trousersT" : "trousers", 0, dusty(leg, 55, .5), legs, (x, y, z) => { const k = 1 - .07 * ss(101.5, 104, y); return warpLeg(x * k, y, z * k); }, pants);
+  const front = L.apron ? (x, y, z) => z > 1 && y > 45 && y < 106 ? 2 : 0 : null; /* what lies below an apron: a knee must not come through it */
+  if (L.skirt) add("skirt", 0, dusty(C.skirt, 60, .25), hangs, (x, y, z) => { /* the waistband goes up under the shirt */ const k = ss(97.5, 101, y), q = warp(x, y, z); q[0] *= 1 - .1 * k; q[1] += 2.4 * k; q[2] *= 1 - .17 * k; return q; }, { ...wool, back: front });
+  else if (L.shorts) add("shorts", 0, leg, legs, warpLeg, { ...pants, back: front }); else add(L.tall ? "trousersT" : "trousers", 0, dusty(leg, 55, .5), legs, (x, y, z) => { const k = 1 - .07 * ss(101.5, 104, y); return warpLeg(x * k, y, z * k); }, { ...pants, back: front });
   if (!L.skirt && !L.bib) { add("belt", 4, leather, () => [[0, .9], [1, .1]], warp); }
   if (L.bib) add("bib", 0, C.bib, upper, outer, wool); if (L.apron) add("apron", 0, C.apron, (x, y, z) => y < 106 ? hangs(x, y) : upper(x, y, z), (x, y, z) => { const q = outer(x, y, z); q[2] += (3.4 * ss(106, 84, y) + 3 * belly * ss(127, 118, y) * ss(100, 106, y)) * ss(0, 6, z); if (y < 100) q[0] *= 1 + .05 * ss(100, 80, y); return q; }, wool);
   const bootC = C.boot, dirt = (x, y, z, ao, o) => { o.copy(y < 2.7 ? C.sole : bootC).lerp(dust, .42 * ss(9, 0, y)); };

@@ -1,11 +1,11 @@
 /* Olival: the paint on people and animals. One plain material for a whole body, so that somebody is drawn in one go: what each corner is (skin, hair, chequered cloth ...) stands in the attribute "kind", and patterns are worked out here instead of coming from pictures. Light and shade come from real.js like everywhere else */
-import * as T from "./three.full.js?v=243";
+import * as T from "./three.full.js?v=244";
 export const CLOTH = 0, SKIN = 1, EYE = 2, HAIR = 3, LEATHER = 4, METAL = 5, STRAW = 6, PLAID = 7, WOOL = 8, STRIPES = 9;
 let one = null;
 export function brush() {
   if (one) return one; const m = one = new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, side: T.DoubleSide, flatShading: true });
   m.onBeforeCompile = s => {
-    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute float kind; varying float vKind; varying vec2 vOn; varying vec3 vRound;").replace("#include <defaultnormal_vertex>", "#include <defaultnormal_vertex>\n vRound = transformedNormal;").replace("#include <begin_vertex>", "#include <begin_vertex>\n float back = step(50., kind); vKind = kind - 100. * back; vOn = uv;").replace("#include <project_vertex>", "#include <project_vertex>\n if(back>.5){ vec4 q = projectionMatrix * (mvPosition - vec4(0., 0., .02, 0.)); gl_Position.z = q.z * gl_Position.w / q.w; } /* a shirt under a waistcoat never comes through it */");
+    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute float kind; varying float vKind; varying vec2 vOn; varying vec3 vRound;").replace("#include <defaultnormal_vertex>", "#include <defaultnormal_vertex>\n vRound = transformedNormal;").replace("#include <begin_vertex>", "#include <begin_vertex>\n float back = floor((kind + .5) / 100.); vKind = kind - 100. * back; vOn = uv;").replace("#include <project_vertex>", "#include <project_vertex>\n if(back>.5){ vec4 q = projectionMatrix * (mvPosition - vec4(0., 0., back > 1.5 ? .075 : .02, 0.)); gl_Position.z = q.z * gl_Position.w / q.w; } /* a shirt never comes through the waistcoat over it, nor a knee through an apron */");
     s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>
 varying float vKind; varying vec2 vOn; varying vec3 vRound;
 /* a stripe from a to b in a pattern that repeats, soft when it is far away */
