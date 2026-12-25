@@ -1,6 +1,6 @@
 /* Olival: the shape of the land, with no drawing in it. One unit is about a metre and a half.
    x runs east, z runs south (towards the river and the viewer), heights go up. The simulation and the pictures both use this file. */
-import { plan, flow, slotNow, holdOf } from "./land.js?v=260";
+import { plan, flow, slotNow, holdOf } from "./land.js?v=261";
 export const X0 = -245, X1 = 430, Z0 = -195, Z1 = 185;
 
 export function h2(i, j) { const n = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return n - Math.floor(n); }
@@ -140,6 +140,9 @@ export const wide = s => .85 * ramp(M0, M0 + 14, s) * (1 - ramp(M1, M1 + 9, s)) 
 export const keep = (s, d = .75) => d + .95 * broad(s);
 /* what you stand on: the ground, or the road where there is one */
 export function ground(x, z) { const q = nearRoad(x, z), h = height(x, z); const w = q.d > 4.1 ? 0 : wide(LEN[q.k] + (LEN[q.k + 1] - LEN[q.k]) * q.t); if (q.d > 2.4 + w) return q.d > 3.2 && streetD(x, z) < 2.4 ? h + .08 : h; const a = ROAD[q.k], b = ROAD[q.k + 1]; return Math.max(h, a[2] + (b[2] - a[2]) * q.t + .1); }
+/* where feet and wheels stand: ground(), but beside the roads exactly as the land is drawn. Its triangles are a metre and a half wide, so that on a bumpy slope they lie up to 15 cm beside height(): boots sank in or stood in the air. world.js puts in seen.y */
+export const seen = { y: null };
+export function foot(x, z) { const g = ground(x, z); if (!seen.y) return g; const d = seen.y(x, z) - g, a = Math.abs(d); if (!(a > .004 && a < .5)) return g; const q = onRoad(x, z), w = q.street || q.d > 4.6 + BROAD ? 0 : wide(along(x, z)); let k = (1 - ramp(.25, .5, a)) * ramp(2.7 + w, 3.4 + w, q.d); if (z < TER.z + 2) k *= ramp(2.4, 3, Math.abs(x - LANE)); return g + d * k; }
 
 /* ---- flat places: centre, size, height. The second one is where the mill used to stand, now a meadow by the river; the last one is the mill's yard, cut into the foot of the hill.
    It only shapes the ground on the spot and is left out of the grid of a grown valley, so that valleys people already play in stay as they are ---- */

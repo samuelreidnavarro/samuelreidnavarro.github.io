@@ -1,20 +1,20 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.full.js?v=260";
-import * as M from "./people.js?v=260";
-import * as D from "./models.js?v=260";
-import { hold as holdReins } from "./donkey.js?v=260";
-import { keepers } from "./npc.js?v=260";
-import { tapper } from "./tap.js?v=260";
-import { by, both, kb, legend } from "./input.js?v=260";
-import { pad as GP } from "./pad.js?v=260";
-import { hints } from "./hints.js?v=260";
-import { menus } from "./menu.js?v=260";
-import { carried } from "./carry.js?v=260";
+import * as T from "./three.full.js?v=261";
+import * as M from "./people.js?v=261";
+import * as D from "./models.js?v=261";
+import { hold as holdReins } from "./donkey.js?v=261";
+import { keepers } from "./npc.js?v=261";
+import { tapper } from "./tap.js?v=261";
+import { by, both, kb, legend } from "./input.js?v=261";
+import { pad as GP } from "./pad.js?v=261";
+import { hints } from "./hints.js?v=261";
+import { menus } from "./menu.js?v=261";
+import { carried } from "./carry.js?v=261";
 import { pair } from "./harvest/fingers.js?h=73";
-import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=260";
-import { WEB } from "./folk.js?v=260";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, wallAt, wallFoot, along, broad, BROAD, road as roadAt } from "./map.js?v=260";
+import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=261";
+import { WEB } from "./folk.js?v=261";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, foot as ground, wallAt, wallFoot, along, broad, BROAD, road as roadAt } from "./map.js?v=261";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
