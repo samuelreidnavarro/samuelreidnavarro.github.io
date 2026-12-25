@@ -1,7 +1,7 @@
 /* The way to where you want to go, while you drive: arrows lying on the road in front of you, and the same way as a line on the round map.
    It works for everything in targets() in main.js: your waypoint first, then the mission, then a special order. */
-import * as T from "./three.full.js?v=282";
-import { road, along, keep, END } from "./map.js?v=282";
+import * as T from "./three.full.js?v=283";
+import { road, along, keep, END } from "./map.js?v=283";
 
 const STEP = 9, SEE = 90, N = Math.ceil(SEE / STEP) + 1, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 /* which of the signs the road leads to */

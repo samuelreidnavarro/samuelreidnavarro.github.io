@@ -1,9 +1,9 @@
 /* Olival: every model, built from simple shapes with a colour on each. What it is made of (plaster, tiles, wood, stone, leaves) comes from real.js. */
-import * as T from "./three.full.js?v=282";
-import { hull as shell, tyre, chrome } from "./cars.js?v=282";
+import * as T from "./three.full.js?v=283";
+import { hull as shell, tyre, chrome } from "./cars.js?v=283";
 import { PR, PH, zincMat, pailShape, heapShape, bedShape } from "./harvest/tools.js?h=81"; import { oliveMat } from "./harvest/mats.js?h=81";
-import { h2, height, bend, TER, wallTop } from "./map.js?v=282";
-import { ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=282";
+import { h2, height, bend, TER, wallTop } from "./map.js?v=283";
+import { ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=283";
 
 /* ---- a surface for everything. The graphics card finds out from the place on the object, its colour and its slope what it is made of, and lays the pictures of real.js over it.
    kind 0: things (plaster, tiles, wood, metal, leaves), 1: the ground, 2: rock, 3: clothes and skin, 4: roads (asphalt of the yards), 5: bark, 6: the valley road and the farm track, 7: slabs of schist, 8: painted metal ---- */
@@ -51,7 +51,9 @@ vec3 surface(vec3 c){
   float G=smoothstep(.52-e_,.52+e_,n1*.55+n2*.45+.05+.42*(green-.5)+.06*(r-.5)); vec3 land=mix(earth,mix(straw,grass,G),smoothstep(.46-e_,.46+e_,S)); land=mix(land,c*1.12,.22); rW=vec3(r-.5,0.,r2-.5)*.20*fine;
   /* rock comes out where it is steep */
   float ro=smoothstep(.76,.72,clamp(n.y,gn.y-.10,gn.y+.12)+.12*(n3-.5)+.34*(n2-.5)); /* on the terraces the only steep strip is the soil behind the top of a wall */ if(sP.x>-140.&&sP.x<-8.&&sP.z>-80.&&sP.z<42.) ro=0.; if(ro>.01){ bool ax=gn.x>gn.z; vec2 s0=ax?sP.zy:sP.xy; s0.y+=.30*s0.x; tri(s0*vec2(.11,.26)); float f0=s1(tI); /* large faces that still show from across the river */ tri(s0*vec2(.55,1.15)); float f=mix(f0,s1(tI)*.7+f0*.3,fine), g=mix(.5,s1(tI+5.),fine); vec3 rc=mix(vec3(.355,.275,.180),vec3(.475,.375,.245),f); rc=mix(rc,vec3(.36,.225,.125),.7*step(.90,g)); land=mix(land,rc,ro); rW=mix(rW,vec3(ax?0.:f-.5,(g-.5)*1.2,ax?f-.5:0.)*.9*fine,ro); }
-  if(cob>.01){ vec2 p=q*3.6; float row=floor(p.y); p.x+=mod(row,2.)*.5; vec2 id=floor(p), f=abs(fract(p)-.5); float g=far(3.6,w); vec3 cc=mix(vec3(.40,.365,.30),vec3(.55,.50,.41),s1(id)); cc=mix(vec3(.42,.38,.31),mix(cc,vec3(.25,.21,.155),step(.44,max(f.x,f.y))),g); land=mix(land,cc,cob); rW*=1.-cob; }
+  /* where the paving ends, whole stones are there or not: it does not melt into the grass */
+  vec2 qx=dFdx(q), qy=dFdy(q); float jd=qx.x*qy.y-qx.y*qy.x; vec2 cg=vec2(dFdx(cob)*qy.y-dFdy(cob)*qx.y,dFdy(cob)*qx.x-dFdx(cob)*qy.x)/(abs(jd)<1e-12?1e-12:jd);
+  if(cob>.01){ vec2 p=q*3.6; float row=floor(p.y); p.x+=mod(row,2.)*.5; vec2 id=floor(p), f0=fract(p)-.5, f=abs(f0); float g=far(3.6,w); cob=mix(smoothstep(.44,.56,cob),step(.25+.4*s1(id+9.),clamp(cob-dot(cg,f0)/3.6,cob-.4,cob+.4)),g); vec3 cc=mix(vec3(.40,.365,.30),vec3(.55,.50,.41),s1(id)); cc=mix(vec3(.42,.38,.31),mix(cc,vec3(.25,.21,.155),step(.44,max(f.x,f.y))),g); land=mix(land,cc,cob); rW*=1.-cob; }
   land*=mix(1.,.62,wet); c=land;
   /* old groves: narrow tracks along the contours, bare earth with a darker bank above it */
   if(sG>.02){ float cy=(sP.y+(s2(q*.23)-.5)*.5)/CONTOUR, t2=fract(cy), wy=max(fwidth(cy),1e-4), fade=(1.-smoothstep(.12,.45,wy))*sG*smoothstep(.998,.985,a.y)*step(.18,s2(vec2(floor(cy)*7.3,q.x*.05+q.y*.03)));
