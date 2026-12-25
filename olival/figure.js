@@ -1,7 +1,7 @@
 /* Puts a person together from the sculpted shapes in shapes.js: which parts, whose measures, which colours, and which bone moves what.
    All measures here are centimetres in the pose of the sculptor: arms held out by TA, legs by TL, so that armpits and crotch are one clean surface. BIND in people.js is that pose. */
-import * as T from "./three.full.js?v=324";
-import { LIST, DATA } from "./shapes.js?v=324";
+import * as T from "./three.full.js?v=325";
+import { LIST, DATA } from "./shapes.js?v=325";
 const { sin, cos, abs, max, min, hypot, atan2, exp, floor } = Math, PI2 = Math.PI * 2, clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, lerp = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); }, bell = (d, s) => exp(-d * d / (s * s));
 export const TA = 40 * Math.PI / 180, TL = 8 * Math.PI / 180, SH = [19.8, 145.5, -.8], HI = [9.4, 93.5, 0], ELBOW = 29, WRIST = 56.2, KNEE = 42.8, ANKLE = 84.2, JOINTS = [8.3, 12.4], HAND = [1.09, .92, .98], NARROW = [1, 3.8, 4];
 export const EYE = [3.75, 172.7, 6.0], JAW = [0, 168.6, -.6];
@@ -90,7 +90,7 @@ export function* steps(L, seed, C) {
   if (L.skirt) add("skirt", 0, dusty(C.skirt, 60, .25), hangs, (x, y, z) => { /* the waistband goes up under the shirt */ const k = ss(97.5, 101, y), q = warp(x, y, z); q[0] *= 1 - .1 * k; q[1] += 2.4 * k; q[2] *= 1 - .17 * k; return q; }, { ...wool, back: front });
   else if (L.shorts) add("shorts", 0, leg, legs, warpLeg, { ...pants, back: front }); else add(L.tall ? "trousersT" : "trousers", 0, dusty(leg, 55, .5), legs, (x, y, z) => { const k = 1 - .07 * ss(101.5, 104, y); return warpLeg(x * k, y, z * k); }, { ...pants, back: front });
   if (!L.skirt && !L.bib) { add("belt", 4, leather, () => [[0, .9], [1, .1]], warp); }
-  if (L.bib) { add("bib", 0, C.bib, upper, outer, wool); add("strapB", 0, C.bib, upper, outer, wool); } if (L.apron) add("strapA", 0, C.apron, upper, outer, wool); if (L.apron) add("apron", 0, C.apron, (x, y, z) => y < 106 ? hangs(x, y) : upper(x, y, z), (x, y, z) => { const q = outer(x, y, z); q[2] += (3.4 * ss(106, 84, y) + 3 * belly * ss(127, 118, y) * ss(100, 106, y)) * ss(0, 6, z); if (y < 100) q[0] *= 1 + .05 * ss(100, 80, y); return q; }, wool);
+  if (L.bib) { add("bib", 0, C.bib, upper, outer, wool); add("strapB", 0, C.bib, upper, outer, wool); } if (L.apron) for (const n of ["strapA", "bibA"]) add(n, 0, C.apron, upper, (x, y, z) => { const q = outer(x, y, z); q[2] += 3 * belly * ss(127, 118, y) * ss(100, 106, y) * ss(0, 6, z); return q; }, wool); if (L.apron) add("apron", 0, C.apron, (x, y, z) => y < 106 ? hangs(x, y) : upper(x, y, z), (x, y, z) => { const q = outer(x, y, z); q[2] += (3.4 * ss(106, 84, y) + 3 * belly * ss(127, 118, y) * ss(100, 106, y)) * ss(0, 6, z); if (y < 100) q[0] *= 1 + .05 * ss(100, 80, y); return q; }, wool);
   const bootC = C.boot, dirt = (x, y, z, ao, o) => { o.copy(y < 2.7 ? C.sole : bootC).lerp(dust, .42 * ss(9, 0, y)); };
   for (const sg of [1, -1]) {
     const u = sg < 0 ? 4 : 6, e = sg < 0 ? 7 : 10, toe = sg < 0 ? 14 : 15, fist = sg < 0 ? 18 : 19, wrist = sg < 0 ? 21 : 22, tips = sg < 0 ? 23 : 24;
