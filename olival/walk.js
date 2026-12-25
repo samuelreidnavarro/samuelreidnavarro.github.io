@@ -1,20 +1,20 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.full.js?v=295";
-import * as M from "./people.js?v=295";
-import * as D from "./models.js?v=295";
-import { hold as holdReins } from "./donkey.js?v=295";
-import { keepers } from "./npc.js?v=295";
-import { tapper } from "./tap.js?v=295";
-import { by, both, kb, legend } from "./input.js?v=295";
-import { pad as GP } from "./pad.js?v=295";
-import { hints } from "./hints.js?v=295";
-import { menus } from "./menu.js?v=295";
-import { carried } from "./carry.js?v=295";
-import { pair } from "./harvest/fingers.js?h=88";
-import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=295";
-import { WEB } from "./folk.js?v=295";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, foot as ground, wallAt, wallFoot, along, broad, BROAD, road as roadAt } from "./map.js?v=295";
+import * as T from "./three.full.js?v=296";
+import * as M from "./people.js?v=296";
+import * as D from "./models.js?v=296";
+import { hold as holdReins } from "./donkey.js?v=296";
+import { keepers } from "./npc.js?v=296";
+import { tapper } from "./tap.js?v=296";
+import { by, both, kb, legend } from "./input.js?v=296";
+import { pad as GP } from "./pad.js?v=296";
+import { hints } from "./hints.js?v=296";
+import { menus } from "./menu.js?v=296";
+import { carried } from "./carry.js?v=296";
+import { pair } from "./harvest/fingers.js?h=89";
+import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=296";
+import { WEB } from "./folk.js?v=296";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, foot as ground, wallAt, wallFoot, along, broad, BROAD, road as roadAt } from "./map.js?v=296";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -489,7 +489,7 @@ export function walker(c) {
   /* ---- buttons, keys and fingers ---- */
   function ui() {
     if (!me.on || me.paused) return; /* while your hands are busy for a moment the buttons stay where they are, only paler (Samuel, 24 Dec: buttons disappear) */ const wait = !!me.busy && !talk && me.busy.k !== "sleep" && !!$("wdo").firstChild; $("wdo").classList.toggle("wait", wait); if (wait) return; const l = hands(), r = ridden(), quiet = talk || me.busy, txt = quiet ? "" : near ? near.txt : "", two = quiet ? "" : more ? more.txt : "", h = [way(), txt, two, l ? Math.round(l.kg) : box() ? -1 : 0, talk ? 1 : 0, W.golden && !me.ride && (W.golden.on ? 2 : W.golden.here ? 1 : 0), me.told, me.ride, me.tap, by.touch, by.pad, GP.style].join("|");
-    { /* on the move only what you use on the move; what is for standing still comes back in its place when you stop */ const v = r && r.free ? Math.abs(r.free.v || 0) : 0, C = document.body.classList; C.toggle("rolling", v > (C.contains("rolling") ? 1.2 : 3) && !!near && near.k === "off"); }
+    { /* on the move only what you use on the move; what is for standing still comes back in its place when you stop */ const v = r && r.free ? Math.abs(r.free.v || 0) : 0, C = document.body.classList; C.toggle("rolling", v > (C.contains("rolling") ? 1.2 : 3) && !!near && near.k === "off"); /* just got on: driving off is the next thing, not getting off again */ if (!r) me.drove = 0; else if (v > 3) me.drove = 1; C.toggle("seated", !!r && !me.drove); }
     if (h === shown) return; shown = h;
     document.body.classList.toggle("driving", !!r);
     $("vw").textContent = MODES[way()];

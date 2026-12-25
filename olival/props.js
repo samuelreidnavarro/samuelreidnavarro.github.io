@@ -1,8 +1,8 @@
 /* Olival: the things that stand in the streets. Lamps, fountains, benches, flags, awnings: turned, bent and chamfered as a mason, a smith or a tailor would make them */
-import * as T from "./three.full.js?v=295";
-import { WIND, LEAF } from "./real.js?v=295";
-import { h2 } from "./map.js?v=295";
-import { Pile, mesh, toon2, schist } from "./models.js?v=295";
+import * as T from "./three.full.js?v=296";
+import { WIND, LEAF } from "./real.js?v=296";
+import { h2 } from "./map.js?v=296";
+import { Pile, mesh, toon2, schist } from "./models.js?v=296";
 const lathe = (l, n = 20) => new T.LatheGeometry(l.map(q => new T.Vector2(q[0], q[1])), n), IRON = "#26272a", tube = (pts, r, n = 14, m = 6) => new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(q => new T.Vector3(...q))), n, r, m, false);
 
 /* a street lamp of cast iron: a plinth, a fluted post with rings, and a lantern with a little roof. p gets the iron, l the light (a box: its middle is where the light comes from, see lanterns() in world.js) */
