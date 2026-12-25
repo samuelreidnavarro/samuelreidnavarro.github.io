@@ -1,20 +1,20 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.full.js?v=249";
-import * as M from "./people.js?v=249";
-import * as D from "./models.js?v=249";
-import { hold as holdReins } from "./donkey.js?v=249";
-import { keepers } from "./npc.js?v=249";
-import { tapper } from "./tap.js?v=249";
-import { by, both, kb, legend } from "./input.js?v=249";
-import { pad as GP } from "./pad.js?v=249";
-import { hints } from "./hints.js?v=249";
-import { menus } from "./menu.js?v=249";
-import { carried } from "./carry.js?v=249";
+import * as T from "./three.full.js?v=250";
+import * as M from "./people.js?v=250";
+import * as D from "./models.js?v=250";
+import { hold as holdReins } from "./donkey.js?v=250";
+import { keepers } from "./npc.js?v=250";
+import { tapper } from "./tap.js?v=250";
+import { by, both, kb, legend } from "./input.js?v=250";
+import { pad as GP } from "./pad.js?v=250";
+import { hints } from "./hints.js?v=250";
+import { menus } from "./menu.js?v=250";
+import { carried } from "./carry.js?v=250";
 import { pair } from "./harvest/fingers.js?h=71";
-import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=249";
-import { WEB } from "./folk.js?v=249";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, wallAt, wallFoot, along, broad, BROAD, road as roadAt } from "./map.js?v=249";
+import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=250";
+import { WEB } from "./folk.js?v=250";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, wallAt, wallFoot, along, broad, BROAD, road as roadAt } from "./map.js?v=250";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -327,7 +327,7 @@ export function walker(c) {
       const puffed = me.v < 1.2 && !n ? clamp(1 - S.stamina / 30, 0, 1) : 0; if (puffed) { p[3] += puffed * (.2 + Math.sin(t * 7) * .035); p[6] += puffed * .12; }
       if (!talk && me.v < 1.2 && near && near.x !== undefined) { const da = clamp(angle(Math.atan2(near.x - me.x, near.z - me.z) - me.a), -.65, .65); p[9] = p[9] * .3 + da * .7; }
     }
-    const hop = hopping(dt, o, r); if (hop && hop.p) p = hop.p; W.hero = r ? null : o.position; S.hero = me; if (W.rooms.house.swing(dt, me.x, me.z)) play("creak"); u.nap = me.busy && me.busy.k === "sleep"; M.pose(o, p, Math.min(1, dt * 11)); o.position.set(me.x, me.y + (r && r.kind === "donkey" && W.rides.get(r.id) ? W.rides.get(r.id).userData.bob : 0), me.z); if (r) { o.rotation.set(r.free.tilt || 0, me.a, r.free.roll || 0, "YXZ"); } else { o.rotation.x = o.rotation.z = 0; o.rotation.y += angle(me.a - o.rotation.y) * Math.min(1, dt * 14); } if (hop) { o.position.set(hop.x, hop.y, hop.z); if (hop.a !== undefined) o.rotation.set(0, hop.a, 0); } if (r && r.kind === "donkey" && (!hop || hop.k > .75) && W.rides.get(r.id)) { o.updateMatrixWorld(); holdReins(W.rides.get(r.id), [0, 1].map(i => o.localToWorld(REIN[i].copy(u.hands[i])))); } if (me.first && !me.v && !talk && !me.busy && !r) me.a += angle(me.yaw + Math.PI - me.a) * Math.min(1, dt * 6);
+    const hop = hopping(dt, o, r); if (hop && hop.p) p = hop.p; W.hero = r ? null : o.position; S.hero = me; if (W.rooms.house.swing(dt, me.x, me.z)) play("creak"); u.nap = me.busy && me.busy.k === "sleep"; M.pose(o, p, Math.min(1, dt * 11)); o.position.set(me.x, me.y + (r && r.kind === "donkey" && W.rides.get(r.id) ? W.rides.get(r.id).userData.bob : 0), me.z); if (r) { const f = r.free, q = SEAT[r.kind]; o.rotation.set(f.tilt || 0, me.a, f.roll || 0, "YXZ"); if (q) { /* the seat leans with the vehicle: on a slope it is not straight above the ground point */ const up = o.position.y - (f.y || 0); o.position.set(0, up, q[2]).applyEuler(o.rotation); o.position.x += f.x; o.position.y += f.y || 0; o.position.z += f.z; } } else { o.rotation.x = o.rotation.z = 0; o.rotation.y += angle(me.a - o.rotation.y) * Math.min(1, dt * 14); } if (hop) { o.position.set(hop.x, hop.y, hop.z); if (hop.a !== undefined) o.rotation.set(0, hop.a, 0); } if (r && r.kind === "donkey" && (!hop || hop.k > .75) && W.rides.get(r.id)) { o.updateMatrixWorld(); holdReins(W.rides.get(r.id), [0, 1].map(i => o.localToWorld(REIN[i].copy(u.hands[i])))); } if (me.first && !me.v && !talk && !me.busy && !r) me.a += angle(me.yaw + Math.PI - me.a) * Math.min(1, dt * 6);
     /* the same buckets, as your own eyes see them */ if (me.first && !r && !talk && !me.climb && prop === "twelve") { C_.ghost(u.props.twelve, true); C_.crate(box().ob, { v: me.v, step: u.step }, dt); } else if (me.first && !r && !talk && !me.climb && (prop === "hands" && n || prop === "tip" && me.busy)) { const b = me.busy, tip = prop === "tip" ? clamp(b.t / b.len, 0, 1) : undefined; C_.ghost(u.props[n > 2 && prop === "hands" ? "yoke" : prop], true); C_.show(n, tip === undefined ? load.kg / 20 : clamp(b.kg / FULL * (1 - (tip - .3) / .5), 0, 1), { v: me.v, step: u.step, yaw: me.a + Math.PI }, dt, tip); } else { C_.hide(); for (const k of ["hands", "tip", "yoke", "twelve"]) C_.ghost(u.props[k], false); }
   }
   /* olives run out of the bucket: into the crates, or into a basket */
