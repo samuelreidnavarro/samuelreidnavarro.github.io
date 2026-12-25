@@ -1,21 +1,21 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.full.js?v=325";
-import * as M from "./people.js?v=325";
-import * as D from "./models.js?v=325";
-import { hold as holdReins } from "./donkey.js?v=325";
-import { keepers } from "./npc.js?v=325";
-import { tapper } from "./tap.js?v=325";
-import { by, both, kb, legend } from "./input.js?v=325";
-import { pad as GP } from "./pad.js?v=325";
-import { hints } from "./hints.js?v=325";
-import { menus } from "./menu.js?v=325";
-import { carried } from "./carry.js?v=325";
-import { pair } from "./harvest/fingers.js?h=93";
-import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=325";
-import { WEB } from "./folk.js?v=325";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, foot as ground, wallAt, wallFoot, along, broad, BROAD, road as roadAt } from "./map.js?v=325";
-import { cab } from "./cars.js?v=325";
+import * as T from "./three.full.js?v=326";
+import * as M from "./people.js?v=326";
+import * as D from "./models.js?v=326";
+import { hold as holdReins } from "./donkey.js?v=326";
+import { keepers } from "./npc.js?v=326";
+import { tapper } from "./tap.js?v=326";
+import { by, both, kb, legend } from "./input.js?v=326";
+import { pad as GP } from "./pad.js?v=326";
+import { hints } from "./hints.js?v=326";
+import { menus } from "./menu.js?v=326";
+import { carried } from "./carry.js?v=326";
+import { pair } from "./harvest/fingers.js?h=94";
+import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=326";
+import { WEB } from "./folk.js?v=326";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, foot as ground, wallAt, wallFoot, along, broad, BROAD, road as roadAt } from "./map.js?v=326";
+import { cab } from "./cars.js?v=326";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -243,7 +243,7 @@ export function walker(c) {
       /* small corrections do not switch this off (keys and the buttons on a phone know no small ones), turning out does */
       for (const o of W.cars || []) if (!o.userData.thin) behind(o, o.userData.now || 0); for (const v of S.s.rides) { const o = v.id !== r.id && W.rides.get(v.id); if (o) behind(o, v.speed || 0); }
     }
-    const prevV = f.v; if (f.hit > 0) f.hit -= dt;
+    const prevV = f.v; if (f.hit > 0) f.hit -= dt; if (f.v > 4) f.nose = 0;
     /* the old hatchback coughs and stops for a moment, then it starts again */
     if (r.kind === "banger") { if (f.dead > 0) { f.dead -= dt; g = 0; if ((me.fume = (me.fume || 0) - dt) < 0) { me.fume = .16; W.smoke(f.x + Math.sin(f.a) * 1.5, f.y + 1, f.z + Math.cos(f.a) * 1.5, .3); } if (f.dead <= 0) play("drive"); } else if (f.v > 5 && (f.cough = (f.cough === undefined ? 14 : f.cough) - dt) < 0) { f.cough = 18 + Math.random() * 30; f.dead = 1.5; play("whack"); if (!me.toldCough) { me.toldCough = 1; say("It coughed and stopped. Give it a moment, it starts again."); } } }
     if (g > 0 && f.v > -.1) f.v += f.v > most * g ? -Math.min((f.v - most * g) * 7, acc * 2.4) * dt : Math.min(most * g - f.v, acc) * dt * .95; else if (g < 0 && f.v > .3) f.v -= acc * 2.6 * dt; else if (g < 0) f.v += (Math.max(-top * .3, -4) - f.v) * dt * 2; else if (g > 0) f.v += acc * 2.4 * dt; else f.v *= Math.pow(r.kind === "donkey" ? .08 : .34, dt); if (!g && Math.abs(f.v) < .12) f.v = 0;
@@ -273,7 +273,9 @@ export function walker(c) {
         /* slide smoothly along walls/guardrails on glancing hits, only brake hard on head-on impacts */
         const nx = px / push, nz = pz / push, headOn = Math.max(0, -(dx * w * nx + dz * w * nz));
         if (headOn > .55 && push > .08 && Math.abs(f.v) > 5.5) { play("whack"); GP.rumble(85, .5, .65); }
-        const side = w * (dx * nz - dz * nx), wall = [.5, -.45].some(q => { const X = vx + dx * w * n * q, Z = vz + dz * w * n * q, [a, b] = solid(X, Z, rad, .3, true); return Math.hypot(a - X, b - Z) > .01; }); /* only what stands still turns the car, not somebody in front of it */ if (wall && headOn < .97) graze(f, Math.asin(headOn) * (side > 0 ? -1 : 1), dt); else if (wall && Math.abs(s) > .15 && w > 0) { /* straight into it: you choose the side with the wheel */ graze(f, -Math.sign(s) * 1.3, dt); f.v = Math.max(f.v, 1.2); }
+        const side = w * (dx * nz - dz * nx), wall = [.5, -.45].some(q => { const X = vx + dx * w * n * q, Z = vz + dz * w * n * q, [a, b] = solid(X, Z, rad, .3, true); return Math.hypot(a - X, b - Z) > .01; }); /* only what stands still turns the car, not somebody in front of it */ if (wall && headOn < .97) graze(f, Math.asin(headOn) * (side > 0 ? -1 : 1), dt); else if (wall && w > 0 && (Math.abs(s) > .15 || g > 0 && (f.nose = (f.nose || 0) + dt * 4) > .35)) { /* straight into it: you choose the side with the wheel, and with your foot down it turns to the side of the road after a moment */
+          const q = roadAt(along(f.x, f.z)); graze(f, 1.3 * (Math.abs(s) > .15 ? -Math.sign(s) : Math.sign(angle(Math.atan2(q.x - f.x, q.z - f.z) - f.a)) || 1), dt); f.v = Math.max(f.v, 1.2);
+        }
         else f.v *= Math.max(0, 1 - headOn * .65) * Math.pow(.45, dt * 3);
       }
       x = clamp(x, X0 + 4, X1 - 4); z = clamp(z, Z0 + 4, Z1 - 4);

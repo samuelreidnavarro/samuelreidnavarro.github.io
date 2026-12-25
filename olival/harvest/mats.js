@@ -1,5 +1,5 @@
 // materials: physically based, with the few extra lines that leaves, ground and net need
-import * as T from "./three.js?v=3"; import { clamp } from "./util.js?h=93";
+import * as T from "./three.js?v=3"; import { clamp } from "./util.js?h=94";
 export const SUN = new T.Vector3(-.74, .50, .42).normalize();
 export const expo = (e, f) => e + 10 * Math.round(f * 100);
 /* uClear: how close to your eyes twigs and hanging olives give way, in metres */ export const U = { uClear: { value: 0 }, uT: { value: 0 }, uHit: { value: [0, 1, 2, 3].map(() => new T.Vector4(0, -99, 0, 0)) }, uDir: { value: [0, 1, 2, 3].map(() => new T.Vector4(0, 0, 0, 99)) }, uNet: { value: null }, uShake: { value: new T.Vector4(0, -99, 0, 0) }, uFocus: { value: 0 }, /* the branch you would hit or hold: eight places along it, and how much it glows */ uLimb: { value: Array.from({ length: 8 }, () => new T.Vector3(0, -99, 0)) }, uGlow: { value: 0 } };
