@@ -16,6 +16,8 @@
   addEventListener("pageshow", function (e) { if (e.persisted) { away = away || APPLE; back(); } });
   /* for music.js: the sound system of now (a new number after it was made anew) and a way in */
   S.desk = function () { return ac ? { ac: ac, out: out, n: born } : null; };
+  /* is there really sound? A browser only gives it after a touch, a click or a key; a button on a controller does not count, and after another app was in front an iPhone needs a new touch */
+  S.live = function () { return !!ac && ac.state === "running" && !away; };
   function ready() {
     if (!ac) { var K = root.AudioContext || root.webkitAudioContext; if (!K) return false; ac = new K(); born++; out = ac.createGain(); out.gain.value = .5;
       /* many sounds at once must never go over the top: a limiter catches the peaks, the gain after it undoes its own boost */

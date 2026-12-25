@@ -1,20 +1,20 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.full.js?v=231";
-import * as M from "./people.js?v=231";
-import * as D from "./models.js?v=231";
-import { hold as holdReins } from "./donkey.js?v=231";
-import { keepers } from "./npc.js?v=231";
-import { tapper } from "./tap.js?v=231";
-import { by, both, kb, legend } from "./input.js?v=231";
-import { pad as GP } from "./pad.js?v=231";
-import { hints } from "./hints.js?v=231";
-import { menus } from "./menu.js?v=231";
-import { carried } from "./carry.js?v=231";
-import { pair } from "./harvest/fingers.js?h=63";
-import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=231";
-import { WEB } from "./folk.js?v=231";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, wallAt, wallFoot, along, broad, BROAD, road as roadAt } from "./map.js?v=231";
+import * as T from "./three.full.js?v=232";
+import * as M from "./people.js?v=232";
+import * as D from "./models.js?v=232";
+import { hold as holdReins } from "./donkey.js?v=232";
+import { keepers } from "./npc.js?v=232";
+import { tapper } from "./tap.js?v=232";
+import { by, both, kb, legend } from "./input.js?v=232";
+import { pad as GP } from "./pad.js?v=232";
+import { hints } from "./hints.js?v=232";
+import { menus } from "./menu.js?v=232";
+import { carried } from "./carry.js?v=232";
+import { pair } from "./harvest/fingers.js?h=64";
+import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=232";
+import { WEB } from "./folk.js?v=232";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, wallAt, wallFoot, along, broad, BROAD, road as roadAt } from "./map.js?v=232";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -197,7 +197,7 @@ export function walker(c) {
   /* ---- riding and driving ---- */
   function mount(r) {
     if (hands() || box()) return say(`Put the ${box() ? "bottles" : "buckets"} down first, or load them.`); const o = W.rides.get(r.id); if (!o) return; if (!r.free) r.free = { x: o.position.x, z: o.position.z, a: o.rotation.y, v: 0 }; S.takeRide(r.id); Object.assign(r.free, { v: 0, y: o.position.y }); me.hop = { t: 0, len: r.kind === "donkey" ? .85 : .7, on: 1, x: me.x, y: me.y, z: me.z, a: body.rotation.y }; W.ease(.6); me.ride = r.id; me.v = 0; me.still = 9; me.room = ""; play("drive"); shown = "";
-    letGo(); me.wheel = 0; me.halt = 0; if (!me.toldDrive) { me.toldDrive = 1; say(by.pad ? `${GP.label("rt")} to go, ${GP.label("lt")} to brake, ${GP.label("ls")} to steer, ${GP.label("b")} to get off.` : !by.touch ? "W to go, S to brake, A and D to turn, Space for the handbrake, Q to get off." : me.hold ? "Hold your finger where you want to go. Further away is faster, just behind you is backward." : "Left and right on the left side, forward and backward on the right side."); }
+    letGo(); me.wheel = 0; me.halt = 0; me.swing = 0; me.ra = undefined; if (!me.toldDrive) { me.toldDrive = 1; say(by.pad ? `${GP.label("rt")} to go, ${GP.label("lt")} to brake, ${GP.label("ls")} to steer, ${GP.label("b")} to get off.` : !by.touch ? "W to go, S to brake, A and D to turn, Space for the handbrake, Q to get off." : me.hold ? "Hold your finger where you want to go. Further away is faster, just behind you is backward." : "Left and right on the left side, forward and backward on the right side."); }
   }
   const horn = () => { const r = ridden(); if (!r) return; play(r.kind === "donkey" ? "bray" : "horn"); GP.rumble(r.kind === "donkey" ? 65 : 40, .25, .2); if (r.kind === "donkey") r.brayAt = W.t; for (const w of S.s.workers) if (w.st === "nap" && Math.hypot(w.x - me.x, w.z - me.z) < 18) { S.wake(w.id); say(`${w.name} is awake again.`); } };
   function getOff() {
@@ -261,9 +261,13 @@ export function walker(c) {
       if (Math.abs(f.v) > .3) { const w = { tractor: .86, ape: .6, van: .7 }[r.kind] || .68, back = r.kind === "tractor" ? 3.1 : 1.15, sx = Math.sin(f.a), cx = Math.cos(f.a); me.tr = (me.tr || 0) + Math.abs(f.v) * dt; for (; me.tr > .75; me.tr -= .75) for (const q of [-1, 1]) W.stepPrint(f.x - sx * (back + Math.sign(f.v) * me.tr), f.z - cx * (back + Math.sign(f.v) * me.tr), f.a, q * w / .68, "tire"); }
       if (Math.abs(f.v) > 3 && !road && (me.dust = (me.dust || 0) - dt * Math.abs(f.v)) < 0) { me.dust = .9; for (const s of [-.7, .7]) W.puff(f.x - Math.sin(f.a) * 1.5 + Math.cos(f.a) * s, f.y + .25, f.z - Math.cos(f.a) * 1.5 - Math.sin(f.a) * s, .22 + Math.min(18, Math.abs(f.v)) * .016); }
     }
-    const h = (a, b) => ground(f.x + Math.sin(f.a) * a + Math.cos(f.a) * b, f.z + Math.cos(f.a) * a - Math.sin(f.a) * b), k = Math.min(1, dt * 10), y = ground(f.x, f.z) + .02; f.y = f.y === undefined ? y : f.y + (y - f.y) * Math.min(1, dt * 16); f.tilt = (f.tilt || 0) + (-Math.atan2(h(1.2, 0) - h(-1.2, 0), 2.4) + (f.pitchDyn || 0) - (f.tilt || 0)) * k; f.roll = (f.roll || 0) + (Math.atan2(h(0, .7) - h(0, -.7), 1.4) + (f.rollDyn || 0) - (f.roll || 0)) * k; r.speed = f.v; r.s = 0; if (r.kind === "donkey" && f.v) f.y += Math.abs(Math.sin(W.t * 8)) * .008;
+    const h = (a, b) => ground(f.x + Math.sin(f.a) * a + Math.cos(f.a) * b, f.z + Math.cos(f.a) * a - Math.sin(f.a) * b), k = Math.min(1, dt * 10), y = ground(f.x, f.z) + .02; f.y = f.y === undefined ? y : f.y + (y - f.y) * Math.min(1, dt * 16); f.tilt = (f.tilt || 0) + (-Math.atan2(h(1.2, 0) - h(-1.2, 0), 2.4) + (f.pitchDyn || 0) - (f.tilt || 0)) * k; f.roll = (f.roll || 0) + (Math.atan2(h(0, .7) - h(0, -.7), 1.4) + (f.rollDyn || 0) - (f.roll || 0)) * k; r.speed = f.v; r.s = 0;
     const q = SEAT[r.kind] || [0, .5, 0]; me.x = f.x + Math.sin(f.a) * q[2]; me.z = f.z + Math.cos(f.a) * q[2]; me.y = f.y + q[1]; me.a = f.a; me.v = f.v; body.rotation.y = f.a;
-    me.still += dt; if (me.hold) { /* the view from above does not turn */ } else if (me.still > 1.1 && Math.abs(f.v) > .8) me.yaw += angle(f.a + (f.v < -1 ? 0 : Math.PI) - me.yaw) * Math.min(1, dt * 3.4); else if (me.first) me.yaw += angle(f.a - (me.ra === undefined ? f.a : me.ra)); me.ra = f.a;
+    me.still += dt; if (me.hold) { /* the view from above does not turn */ } else {
+      /* the camera swings in behind you like something with weight: it starts and stops softly, and a bump or going backwards never turns it round. Through your own eyes you also turn along with the ride */
+      if (me.first) me.yaw += angle(f.a - (me.ra === undefined ? f.a : me.ra)); const go = me.still > 1.1 && Math.abs(f.v) > .8 ? clamp(angle(f.a + Math.PI - me.yaw) * (me.first ? 2.2 : 3.6), -2.6, 2.6) : 0;
+      me.swing = me.still < .1 ? 0 : (me.swing || 0) + (go - (me.swing || 0)) * (1 - Math.exp(-dt * 9)); me.yaw += me.swing * dt;
+    } me.ra = f.a;
   }
 
   /* ---- four blows with the hoe, and the giestas are gone ---- */

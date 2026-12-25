@@ -329,9 +329,12 @@ h3.slow em { font: 700 13px "Alegreya Sans"; background: #c8452e; color: #fff; b
 #sheet button, #sheet input { scroll-margin: 74px 0 60px; }
 /* a phone held sideways: the notebook stands on the right with its full height, and the farm stays in sight beside it */
 @media (max-width: 899px) and (max-height: 520px) { #sheet { left: auto; right: 0; top: 0; bottom: 0; width: calc(min(500px, 60vw) + env(safe-area-inset-right)); height: auto; max-height: none; padding-right: calc(14px + env(safe-area-inset-right)); padding-bottom: 20px; border-width: 0 0 0 2px; border-radius: 16px 0 0 16px; } .sheeted #news { top: 104px; bottom: auto; left: calc(14px + var(--sl)); width: min(300px, 36vw); } }
+<<<<<<< MINE
+#hear { position: absolute; left: 50%; top: calc(max(10px, env(safe-area-inset-top)) + 58px); transform: translateX(-50%); z-index: 20; min-height: 48px; padding: 8px 20px; background: var(--olive); color: #fff; border: 2px solid var(--ink); border-radius: 24px; font-size: 17px !important; font-weight: 700; white-space: nowrap; } #hear[hidden] { display: none; =======
 /* the button that leads you to a shop or a person, and the price beside the name */
 .buyrow strong { margin-left: 8px; font-size: 16px; font-variant-numeric: tabular-nums; } .buyrow strong.dear { color: var(--soft); font-weight: 500; } .buyrow > div small { text-align: center; }
 .olival .btn.go, #phone .btn.go { width: auto; min-width: 104px; min-height: 44px; margin: 0; padding: 0 11px; gap: 7px; display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; font-size: 15px; background: var(--paper); color: var(--ink) !important; } .olival .btn.go.send, #phone .btn.go.send, .olival .top .btn.go, #phone .top .btn.go { background: var(--olive); color: #fff !important; } .buyrow.top .btn.go svg { color: #fff; } .buyrow > div { min-width: 126px; } .olival .btn.go svg { flex: none; color: #d6318a; } .olival .btn.go.on, #phone .btn.go.on, .olival .top .btn.go.on { background: #d6318a; color: #fff !important; } .olival .btn.go.on svg { color: #fff; }
 #talk .jobs small.plus { color: #2c6e36; font-weight: 700; opacity: 1; }
 /* messages stand beside the open notebook, never on it */
-@media (min-width: 900px) { .sheeted #news { left: calc((100% - 440px) / 2); width: min(520px, calc(100% - 480px)); } }
+@media (min-width: 900px) { .sheeted #news { left: calc((100% - 440px) / 2); width: min(520px, calc(100% - 480px)); } >>>>>>> UP
+}

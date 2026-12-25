@@ -16,12 +16,16 @@ export function menus({ $, view, wants, close }) {
     return b;
   }
   /* left and right stay in the row; up and down go to the next row, to what lies nearest to the column you came from */
+  const paper = () => box.id === "phone" ? box.querySelector(".pb") : box.id === "talk" ? box.querySelector(".top") : box;
   let col = null; function go([dx, dy]) {
     const l = list(); if (!sel || !l.includes(sel)) return mark(l, at); const box_ = e => { const q = e.getBoundingClientRect(); return { t: q.top, b: q.bottom, l: q.left, r: q.right, x: q.left + q.width / 2, y: q.top + q.height / 2 }; }, r = box_(sel); let best = -1, bd = 1e9;
     if (dx) { col = null; l.forEach((e, i) => { const q = box_(e), along = (q.x - r.x) * dx, over = Math.min(q.b, r.b) - Math.max(q.t, r.t); if (e === sel || along < 4 || over < Math.min(q.b - q.t, r.b - r.t) * .35) return; if (along < bd) { bd = along; best = i; } }); }
     else {
       const c = col && col.e === sel ? col.x : r.x, l2 = l.map((e, i) => ({ i, q: box_(e) })).map(o => ({ ...o, gap: dy > 0 ? o.q.t - r.b : r.t - o.q.b, along: (o.q.y - r.y) * dy })).filter(o => l[o.i] !== sel && o.along > 4 && o.gap > -Math.min(o.q.b - o.q.t, r.b - r.t) * .35); const near = Math.min(...l2.map(o => o.gap));
-      for (const o of l2) if (o.gap < near + 14) { const d = c < o.q.l ? o.q.l - c : c > o.q.r ? c - o.q.r : 0, m = d * 10 + Math.abs(o.q.x - c); if (m < bd) { bd = m; best = o.i; } } if (best >= 0) col = { e: l[best], x: c };
+      for (const o of l2) if (o.gap < near + 14) { const d = c < o.q.l ? o.q.l - c : c > o.q.r ? c - o.q.r : 0, m = d * 10 + Math.abs(o.q.x - c); if (m < bd) { bd = m; best = o.i; } } 
+      /* a long way to the next button: the page scrolls first, so that you can read what lies between */
+      const sc = paper(); if (sc && sc.contains(sel) && (best < 0 || sc.contains(l[best]))) { const v = sc.getBoundingClientRect(), q = best >= 0 && box_(l[best]), out = !q || (dy > 0 ? q.b > v.bottom : q.t < v.top), y = sc.scrollTop; if (out && (!q || near > v.height * .35)) { sc.scrollTop += dy * v.height * .45; if (Math.abs(sc.scrollTop - y) > 2) return; } }
+      if (best >= 0) col = { e: l[best], x: c };
     }
     if (best >= 0) { mark(l, best); sel.scrollIntoView({ block: "nearest" }); }
   }
@@ -64,7 +68,7 @@ export function menus({ $, view, wants, close }) {
         else go(mv);
       }
       if (Math.abs(P.ry) > .12) {
-        const sc = box.id === "phone" ? box.querySelector(".pb") : box.id === "talk" ? box.querySelector(".top") : box;
+        const sc = paper();
         if (sc) sc.scrollTop += P.ry * 480 * dt;
       }
       if (P.down(4)) stepTab(-1);
