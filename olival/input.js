@@ -1,6 +1,6 @@
 /* Olival: what you play with right now — fingers, keyboard and mouse, or a Bluetooth controller. The last thing you used counts, so that
    every button and hint names the key, controller button or gesture that works for you at this moment. The style sheet shows .bk/<kbd> (keys/pad) or .bt (touch) */
-const root = document.documentElement;
+const root = document.documentElement; root.dataset.pad = "xbox";
 export const by = { touch: matchMedia("(pointer: coarse)").matches, pad: false };
 const set = (t, p = false) => {
   const mode = p ? "pad" : t ? "touch" : "keys";
@@ -17,5 +17,8 @@ addEventListener("keydown", () => set(false, false), true);
 /* a sentence in two versions, and the key on a button */
 export const both = (touch, keys) => `<span class="bt">${touch}</span><span class="bk">${keys}</span>`;
 export const kb = k => `<kbd>${k}</kbd>`;
+/* with a controller in your hands every button looks like the one on it: the four letters in their colours, sticks, triggers and the cross (olival.css). They are told apart by what is written on them */
+let dressing = 0; const looks = () => { dressing = 0; if (!by.pad) return; const l = document.getElementsByTagName("kbd"); for (let i = 0; i < l.length; i++) { const t = l[i].textContent; if (l[i].dataset.k !== t) l[i].dataset.k = t; } dressing = requestAnimationFrame(looks); };
+addEventListener("byinput", () => { if (by.pad && !dressing) looks(); });
 /* the row of keys in the corner: [["W A S D", "walk"], ...] */
 export const legend = l => l.map(([k, t]) => `<span>${k.split(" ").map(kb).join("")}${t}</span>`).join("");
