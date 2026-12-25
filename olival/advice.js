@@ -1,16 +1,16 @@
 /* Olival: how the farm runs as a whole. Every step of the line from the tree to the customer gets one number, how many bottles
    a day it can handle; the smallest one holds up all the others. What Tia Albertina says and the first page of the notebook come
    from here (Samuel, 24 December 2026: "see which part of the process is the slowest"). It only counts, nothing here changes the farm. */
-import { STOP, LANE, TER, slot } from "./map.js?v=246";
-import { goods, ranked } from "./goods.js?v=246";
-import { DAY, KG, YOKE, BUCKETS, RIDE, PRESS, SHAKERS, MACH, OUT, BOTTLE, CARE } from "./sim.js?v=246";
+import { STOP, LANE, TER, slot } from "./map.js?v=247";
+import { goods, ranked } from "./goods.js?v=247";
+import { DAY, KG, YOKE, BUCKETS, RIDE, PRESS, SHAKERS, MACH, OUT, BOTTLE, CARE } from "./sim.js?v=247";
 
 const sum = (l, f) => l.reduce((a, x) => a + f(x), 0), here = w => w.name !== "You", HOUR = DAY / 24;
 export const STAGES = { trees: "Trees", pick: "Picking", carry: "Carrying", drive: "Driving", press: "Pressing", sell: "Selling" };
 
 /* all steps of the line. m: what would be different, to find out what helps ({ trees: 4, pick: 1, shaker: 1, ... }) */
 export function flow(S, m = {}) {
-  const s = S.s, set = s.set, trees = Object.values(s.trees), /* a young tree counts for as much as its first olives are ripe, so the number goes up while you watch it grow */ grown = m.soon ? trees.map(t => ({ ...t, age: 1 })) : trees.filter(t => t.age >= .35).map(t => t.first ? { ...t, age: Math.min(t.age, t.r / .6) } : t), l = s.workers.filter(here), at = j => l.filter(w => w.job === j), press = m.press || set.press, cut = Math.max(0, S.cut(press) - (press === "miller" && m.helper && !S.s.workers.some(w => w.job === "press") ? .04 : 0)), up = m.mach && MACH[(s.press[press].up || 0)], oil = (.145 + .07 * .75) * (1 - cut) * S.mach(press, "oil") * (up ? up.oil : 1), out = [], add = (id, kg, o) => out.push({ id, name: STAGES[id], kg, cap: kg * oil, ...o });
+  const s = S.s, set = s.set, trees = Object.values(s.trees), /* a young tree counts for as much as its first olives are ripe, so the number goes up while you watch it grow */ grown = m.soon ? trees.map(t => ({ ...t, age: 1 })) : trees.filter(t => t.age >= .35).map(t => t.first ? { ...t, age: Math.min(t.age, t.r / .6) } : t), l = s.workers.filter(here), at = j => l.filter(w => (w.back || S.first(w)) === j), press = m.press || set.press, cut = Math.max(0, S.cut(press) - (press === "miller" && m.helper && !S.s.workers.some(w => S.first(w) === "press") ? .04 : 0)), up = m.mach && MACH[(s.press[press].up || 0)], oil = (.145 + .07 * .75) * (1 - cut) * S.mach(press, "oil") * (up ? up.oil : 1), out = [], add = (id, kg, o) => out.push({ id, name: STAGES[id], kg, cap: kg * oil, ...o });
   /* your own part: the average of the last days and today, as far as you did something */
   const pages = s.books.slice(-4), mine = k => { const d = pages.map(p => p.you && p.you[k] || 0), n = Math.max(1, Math.min(d.length - 1 + Math.max(.2, Math.min(1, (S.hour - 6) / 12)), 3.6)); return sum(d, x => x) / n; };
   add("trees", (sum(grown, t => t.age * (t.care ? CARE : 1)) + (m.trees || 0)) * KG * .88 * S.ripening() * (m.sensors && !S.owns("sensors") ? 1.125 : 1), { n: grown.length, young: trees.length - grown.length });
@@ -25,7 +25,7 @@ export function flow(S, m = {}) {
   const each = r => { const d = RIDE[r.kind], full = Math.max(.6, S.least(r)); return { ol: (2 * down / d.speed + d.cap * full * (1 / d.rate + 1 / d.rate / 1.4) + 8) / (d.cap * full), oi: (2 * far / d.speed + d.oil * .6 * 2 / d.rate + 6) / (d.oil * .6) }; };
   const R = [...s.rides.filter(r => !r.lock && r.by !== -7), ...(m.ride ? [{ kind: m.ride }] : [])].map(each), per = R.map(a => a.ol + oil * Math.min(...R.map(b => b.oi))).sort((a, b) => a - b), dsecs = Math.max(4, S.dusk - S.start - .5) * HOUR * .8;
   add("drive", sum(D.map((w, i) => per[i] ? dsecs * (.82 + .06 * w.skill.road) / per[i] : 0), x => x) + mine("drive"), { n: D.length, you: mine("drive") });
-  const helper = m.helper || S.s.workers.some(w => w.job === "press") ? 1.5 : 1, own = at("press"); add("press", S.mach(press, "x") * (up ? up.x : 1) * (press === "own" ? own.length || m.helper ? PRESS.own.cap * 13 / 11 * Math.max(.8, own.map(w => S.speed(w)).concat(m.helper ? .93 : []).reduce((a, v, i) => a + v * (i ? .45 : 1), 0)) : 0 : PRESS[press].cap * (press === "miller" && !s.ownPress ? helper : 1)) + mine("press"), { you: mine("press") });
+  const helper = m.helper || S.s.workers.some(w => S.first(w) === "press") ? 1.5 : 1, own = at("press"); add("press", S.mach(press, "x") * (up ? up.x : 1) * (press === "own" ? own.length || m.helper ? PRESS.own.cap * 13 / 11 * Math.max(.8, own.map(w => S.speed(w)).concat(m.helper ? .93 : []).reduce((a, v, i) => a + v * (i ? .45 : 1), 0)) : 0 : PRESS[press].cap * (press === "miller" && !s.ownPress ? helper : 1)) + mine("press"), { you: mine("press") });
   /* what the open places would buy at the prices that bring the most, or at the prices you set yourself */
   const sellers = at("sell").length + (m.sell || 0), auto = !!set.auto && !(s.story && s.story.on), market = S.isOpen("market") ? S.wanted("market", set.price, m) : 0, bottles = (auto ? S.best4(1e9, m).most : sum(OUT, k => S.isOpen(k) || m[k] ? S.wanted(k, S.price(k), m) : 0)) + mine("sell"); add("sell", bottles / oil, { n: sellers, you: mine("sell"), market });
   const low = out.reduce((a, b) => b.cap < a.cap ? b : a), next = out.filter(o => o !== low).reduce((a, b) => b.cap < a.cap ? b : a); return { l: out, low, next, now: low.cap, oil, market };

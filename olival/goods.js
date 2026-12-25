@@ -1,9 +1,9 @@
 /* Olival: everything that makes the farm bigger, in one list: what it costs, what it brings and where to get it. The notebook and the phone show it
    and lead you there; you buy in the shops and hire by talking (Samuel, 25 December 2026: "buying from the menu kind of defeats the purpose of having a 3D world").
    Tia Albertina picks her advice from it. Every line belongs to a step from the tree to the customer. gain: what it brings a day, wages and upkeep already taken off. */
-import { TER } from "./map.js?v=246";
-import { SAPLING, TERRACE, STALL, SHAKERS, GEAR, BOT, RIDE, PRESS, HOUSES, FOLK, LAB, SHOP, MACH } from "./sim.js?v=246";
-import { flow, makes, income } from "./advice.js?v=246";
+import { TER } from "./map.js?v=247";
+import { SAPLING, TERRACE, STALL, SHAKERS, GEAR, BOT, RIDE, PRESS, HOUSES, FOLK, LAB, SHOP, MACH } from "./sim.js?v=247";
+import { flow, makes, income } from "./advice.js?v=247";
 
 const here = w => w.name !== "You", SHED = 550, STABLE = 320;
 const next = S => [1, 2, 3, 4, 5, 6, 7, 8, 9].find(k => !S.s.terr.includes(k));
@@ -16,7 +16,7 @@ export function goods(S) {
   const s = S.s, e = S.tough(), l = [], n = Object.keys(s.trees).length, free = S.places0(), base = makes(S, { soon: 1 }), f0 = flow(S, { soon: 1 }).now, at = j => s.workers.filter(w => here(w) && S.first(w) === j).length;
   /* m: how the farm would be with it; day: what it costs every day from then on */
   const add = (id, step, name, have, price, m, day, txt, o = {}) => { const g = flow(S, { soon: 1, ...m }), gain = makes(S, { soon: 1, ...m }, g) - base - day; l.push({ id, step, name, have, price, day, gain, more: g.now - f0, txt, can: price !== null && s.money >= price && !o.no, ...o }); };
-  const man = (id, step, job, name, m, txt) => { const c = S.looks(job), w = c ? c.wage * e : FOLK.local.wage * e, fee = c ? FOLK[c.kind].fee || 0 : 0; add(id, step, name, at(job), fee, m, w, txt, { who: c, no: c ? "" : "Nobody looks for work today" }); };
+  const man = (id, step, job, name, m, txt) => { const c = S.looks(job), w = c ? c.wage * e : FOLK.local.wage * e, fee = c ? FOLK[c.kind].fee || 0 : 0; add(id, step, name, at(job), fee, m, w, txt, { job, who: c, no: c ? "" : "Nobody looks for work today" }); };
   /* trees */
   if (free) add("tree", "trees", "Olive tree", n, SAPLING, { trees: 1 }, 0, `Plant ${free === 1 ? "a tree on your last free place" : `trees on your ${free} free places`}. Your people cut the giestas there.`, { left: free, all: free > 1 ? free : 0, unit: SAPLING });
   const k = next(S); if (k) add("terrace", "trees", "Terrace " + (k + 1), s.terr.length, TERRACE[k], { trees: free ? 0 : TER.per }, 0, `Buy terrace ${k + 1}. It has room for ${TER.per} trees.`, { also: free ? 0 : TER.per * SAPLING });
@@ -48,6 +48,13 @@ export function goods(S) {
 }
 /* the best thing to buy now: the one that pays for itself soonest. A better shaker for your own hands comes first as soon as it costs less than
    the farm makes in a day: hitting faster is the fun, and no sum of bottles says that */
+/* somebody who already works for you and would bring more in this job than where they are now: { w, gain a day }, or null */
+export const called = w => /^(Av|Tia|Dona|Senhor)/.test(w.name) ? w.name : w.name.split(" ")[0];
+export function spare(S, job) {
+  const l = S.s.workers.filter(here).sort((a, b) => (a.kind === "family") - (b.kind === "family")), v = () => makes(S, { soon: 1 }), v0 = v(), tried = {}; let b = null;
+  for (const w of l) { const j = S.first(w); if (j === job || w.auto || w.kid || w.back || j === "plant" || (tried[j] = (tried[j] || 0) + 1) > 3) continue; const m = w.main; w.main = job; const g = v() - v0; w.main = m; if (g > 6 && (!b || g > b.gain)) b = { w, gain: g }; }
+  return b;
+}
 /* how many days until it has paid for itself */
 const back = q => q.gain > .5 && !q.no && q.price !== null ? (q.price + (q.also || 0) + 12) / q.gain : 1e9;
 export function best(S, l = goods(S)) {

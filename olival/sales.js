@@ -1,7 +1,7 @@
 /* Olival: the page where you see where the oil goes. By itself it runs alone: your people set the prices and share the bottles out (sim.js, autoSell).
    Whoever wants to decide presses "I decide" and gets a price and a slider for every place (Samuel, 24 and 25 December 2026:
    "I think having the sliders is gonna work", but "very simple"). The notebook, the board on the farm and the smartphone show the same page. */
-import { OUT, DAY, KEEP, SLIDERS } from "./sim.js?v=246";
+import { OUT, DAY, KEEP, SLIDERS } from "./sim.js?v=247";
 
 export const SELLS = { market: "Market stall", super: "Supermarket", city: "Specialty shop", health: "Pharmacy" };
 export const WHERE = { market: "On the village square", super: "By the river, before the bridge", city: "In the city, over the bridge", health: "In the city. Makes creams and capsules of your oil" };
