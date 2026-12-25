@@ -1,9 +1,9 @@
 /* Olival: everything that makes the farm bigger, in one list: what it costs, what it brings and where to get it. The notebook and the phone show it
    and lead you there; you buy in the shops and hire by talking (Samuel, 25 December 2026: "buying from the menu kind of defeats the purpose of having a 3D world").
    Tia Albertina picks her advice from it. Every line belongs to a step from the tree to the customer. gain: what it brings a day, wages and upkeep already taken off. */
-import { TER } from "./map.js?v=254";
-import { SAPLING, TERRACE, STALL, SHAKERS, GEAR, BOT, RIDE, PRESS, HOUSES, FOLK, LAB, SHOP, MACH } from "./sim.js?v=254";
-import { flow, makes, income } from "./advice.js?v=254";
+import { TER } from "./map.js?v=255";
+import { SAPLING, TERRACE, STALL, SHAKERS, GEAR, BOT, RIDE, PRESS, HOUSES, FOLK, LAB, SHOP, MACH } from "./sim.js?v=255";
+import { flow, makes, income } from "./advice.js?v=255";
 
 const here = w => w.name !== "You", SHED = 550, STABLE = 320;
 const next = S => [1, 2, 3, 4, 5, 6, 7, 8, 9].find(k => !S.s.terr.includes(k));
@@ -37,7 +37,7 @@ export function goods(S) {
     if (s.set.press === "miller" && !at("press")) man("helper", "press", "press", "Help for the miller", { helper: 1 }, "Let somebody help Senhor Albano at the mill. He then works half as fast again."); 
     if (s.set.press === "miller" && n >= 20) add("coop", "press", "The cooperative", 0, 0, { press: "coop" }, 0, "Join the cooperative. It keeps more, but it takes all you bring.");
     if (n >= 20) { const c = S.looks("press"); add("press", "press", PRESS.own.name, 0, PRESS.own.price, { press: "own", helper: 1 }, PRESS.own.keep * e + (at("press") ? 0 : c ? c.wage * e : 5), "Build your own press at the quinta, with somebody who runs it. You keep all the oil."); }
-  } else if (at("press") < 4) man("presser", "press", "press", at("press") ? "One more at your press" : "Somebody at your press", { helper: 1 }, at("press") ? "Put one more person at your press." : "Put somebody at your press. It stands still.");
+  } else if (at("press") < 4) man("presser", "press", "press", at("press") ? "One more at your press" : "Somebody at your press", { press: "own", helper: 1 }, at("press") ? "Put one more person at your press." : "Put somebody at your press. It stands still.");
   { const k = s.set.press, d = MACH[s.press[k].up || 0]; if (k !== "coop" && d && n >= 12) add("mach", "press", d.name[2].toUpperCase() + d.name.slice(3), 0, d.price, { mach: 1 }, 0, `Buy ${d.name} for the press. ${d.text}`, { mill: k === "own" ? "own" : "mill" }); }
   /* selling */
   const st = s.market.stalls; if (S.isOpen("market") && at("sell") < st) man("seller", "sell", "sell", "Seller", { sell: 1 }, "Put somebody behind your stall. Without a seller it is shut."); else if (S.isOpen("market") && st < 4) { const c = S.looks("sell"); add("stall", "sell", "Market stall and seller", st, STALL * st, { stall: 1, sell: 1 }, 2.5 * e + (c ? c.wage * e : 5), "Buy another place on the market, with a seller.", { who: c, no: c ? "" : "Nobody looks for work today" }); }

@@ -1,29 +1,29 @@
 /* Olival: the clock, the fingers and the panels. The farm is in sim.js, the picture in world.js. */
-import { World } from "./world.js?v=254"; import { seedOf } from "./grove.js?v=254";
-import { TER, PLACE, STOP, VIL, level, slot, height, riverAt, inCity, inWest, along, onRoad, LANE, LAND, newLand } from "./map.js?v=254";
-import { U } from "./bigtree.js?v=254";
-import * as M from "./people.js?v=254";
-import { donkey } from "./donkey.js?v=254";
-import * as D from "./models.js?v=254";
-import * as T from "./three.full.js?v=254";
-import { walker, moodWord } from "./walk.js?v=254";
-import { trail, chosen, way as wayTo } from "./trail.js?v=254"; import { road } from "./map.js?v=254";
-import { chart, NAMES } from "./chart.js?v=254";
-import { music } from "./music.js?v=254";
-import { by, both, kb, legend } from "./input.js?v=254";
-import { pad } from "./pad.js?v=254";
-import { padset, setting } from "./padset.js?v=254";
-import { phone } from "./phone.js?v=254";
-import { report } from "./report.js?v=254";
-import { sky } from "./sky.js?v=254";
-import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, SHAKERS, STAMINA, BOT, OUT } from "./sim.js?v=254";
+import { World } from "./world.js?v=255"; import { seedOf } from "./grove.js?v=255";
+import { TER, PLACE, STOP, VIL, level, slot, height, riverAt, inCity, inWest, along, onRoad, LANE, LAND, newLand } from "./map.js?v=255";
+import { U } from "./bigtree.js?v=255";
+import * as M from "./people.js?v=255";
+import { donkey } from "./donkey.js?v=255";
+import * as D from "./models.js?v=255";
+import * as T from "./three.full.js?v=255";
+import { walker, moodWord } from "./walk.js?v=255";
+import { trail, chosen, way as wayTo } from "./trail.js?v=255"; import { road } from "./map.js?v=255";
+import { chart, NAMES } from "./chart.js?v=255";
+import { music } from "./music.js?v=255";
+import { by, both, kb, legend } from "./input.js?v=255";
+import { pad } from "./pad.js?v=255";
+import { padset, setting } from "./padset.js?v=255";
+import { phone } from "./phone.js?v=255";
+import { report } from "./report.js?v=255";
+import { sky } from "./sky.js?v=255";
+import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, SHAKERS, STAMINA, BOT, OUT } from "./sim.js?v=255";
 
-import { flow, advice, income, kilos, STAGES, total } from "./advice.js?v=254";
-import { farm, hourly } from "./farm.js?v=254"; import { goods, spare, SHOPS } from "./goods.js?v=254"; import { sales, SELLS } from "./sales.js?v=254";
+import { flow, advice, income, kilos, STAGES, total } from "./advice.js?v=255";
+import { farm, hourly } from "./farm.js?v=255"; import { goods, spare, SHOPS } from "./goods.js?v=255"; import { sales, SELLS } from "./sales.js?v=255";
 
-import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=254";
+import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=255";
 
-import * as cloud from "./cloud.js?v=254";
+import * as cloud from "./cloud.js?v=255";
 /* two farms: the free one, and the story of João Ribeiro */ const FARM = slotNow();
 const $ = id => document.getElementById(id), KEY = holdOf(FARM), eur = (x, d) => { const a = Math.abs(x), n = d === undefined ? (a < 100 ? 2 : 0) : d; return (x < 0 ? "−" : "") + "€" + a.toLocaleString("en", { minimumFractionDigits: n, maximumFractionDigits: n }); }, kg = x => Math.round(x) + " kg", li = x => (x < 10 ? x.toFixed(1) : Math.round(x)) + " L", pc = x => Math.round(x * 100) + "%", esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
 await cloud.begin(); /* with a code the farm may come from another device */
@@ -50,7 +50,7 @@ function float(txt, x, y, z, c = "") { const p = W.screen(x, y, z); if (!p) retu
 const near = (x, z) => W.look.d < 75 && Math.hypot(W.look.x - x, W.look.z - z) < W.look.d * .7;
 S.on = (k, x) => {
   if (k === "beat") { W.drop(x.t.i, Math.round(x.x * 3)); if (sound) hear("branch", x.w.x, x.w.z, 34, .8); if (sound && near(x.w.x, x.w.z)) setTimeout(() => hear("olive", x.w.x, x.w.z, 14, .7), 240); } else if (k === "buy") { float(x.say, x.x, height(x.x, x.z) + 2.6, x.z, "in"); if (near(x.x, x.z)) play("sell"); } else if (k === "dear") float(x.say, x.x, height(x.x, x.z) + 2.6, x.z, "no");
-  else if (k === "stocked") { if (near(x.r.free ? x.r.free.x : PLACE[x.o][0], PLACE[x.o][1])) play("clink"); } else if (k === "quit") { say(`${x.name} has had enough and left in the night. You pushed too hard.`); play("no"); } else if (k === "nap") say(S.s.phone ? `${x.name} fell asleep under a tree. ${by.pad ? "D-Pad ← opens your phone, call them." : `${by.touch ? "Tap" : "Click"} here to call them.`}` : `${x.name} fell asleep under a tree. Go and wake them.`, () => S.s.phone ? cell.call(x.id) : mark([x.x, x.z]));
+  else if (k === "stocked") { if (near(x.r.free ? x.r.free.x : PLACE[x.o][0], PLACE[x.o][1])) play("clink"); } else if (k === "ownpress") say("Your own press runs now. From today all olives are pressed there."); else if (k === "quit") { say(`${x.name} has had enough and left in the night. You pushed too hard.`); play("no"); } else if (k === "nap") say(S.s.phone ? `${x.name} fell asleep under a tree. ${by.pad ? "D-Pad ← opens your phone, call them." : `${by.touch ? "Tap" : "Click"} here to call them.`}` : `${x.name} fell asleep under a tree. Go and wake them.`, () => S.s.phone ? cell.call(x.id) : mark([x.x, x.z]));
   else if (k === "hoe") { if (sound) hear("branch", x.x, x.z, 34, .8); } else if (k === "planted") { W.shake[x.spot] = 1; W.dirty = true; if (sound) hear("grass", x.x, x.z, 20, .9, 3); }
   else if (k === "brought") { say(`${x.r.name} brought ${x.o.name} ${Math.round(x.n)} bottles: ${eur(x.x, 0)}`); play("sell"); }
   else if (k === "order") play("award"); /* the orange sign says it */ else if (k === "planted all") say(`Every place has a tree now. ${x.name} goes back to the old job.`); else if (k === "follow") say(`${x.n.name} takes over from ${x.w.name}.`); else if (k === "late") say(`${x.name} could not wait and bought oil somewhere else.`); else if (k === "skip") say(`${x.name} did not turn up for work and sits at the tavern. Go and fetch them.`, () => mark(PLACE.tavern)); else if (k === "ran") { say(`${x.w.name} is gone, and so are ${eur(x.x, 0)} from the chest.`); play("no"); } else if (k === "soon") say(`${x.name} talks about nothing but the city and leaves in two days.`); else if (k === "moved") say(`${x.name} is ${x.age} now and moved to the city. Maybe you meet there again.`); else if (k === "came") { say(`${x.name} from ${x.from} has arrived and sleeps in ${x.bed === "quinta" ? "your guest room" : HOUSES[x.bed].name.replace("The", "the")}. They look for work alone until you give them a job.`, () => pickOut({ t: "person", id: x.id }, true)); play("award"); } else if (k === "ditch") say(`${x.name} drove into the ditch and is pushing.`); else if (k === "grown") { say(`${x.name} is sixteen now and wants to help.`, () => pickOut({ t: "person", id: x.id }, true)); play("award"); } else if (k === "bye") say(`${x.name}'s time is up. ${x.name} went on to the next farm.`); else if (k === "cheer") say(`${x.w.name} worked along: everybody who ${JOBS[x.job].name.toLowerCase()} is faster for a while.`);
@@ -169,7 +169,7 @@ const ACT = {
   /* the land is worked out when the page opens, so moving means: note the new valley, save, and open the page again */
   valley: k => { if (story && story.on || join) return; if (sureV !== k || Date.now() - sure > 4000) { sure = Date.now(); sureV = k; say("Press it once more to move. Everybody starts again from home."); return; } save(); S.moveTo(k === "new" ? newLand() : 0); gone = true; try { localStorage.setItem(KEY, S.save()); } catch (e) { /* no room */ } location.reload(); },
   farm: k => { if (k === FARM) return; save(); swapTo(k); gone = true; location.reload(); }, skiptale: () => { tab(""); if (join) endJoin(); story.skip(); },
-  control: k => { walk.mode(k); drawn.sheet = ""; ui(true); play("up"); }, call: id => cell.call(+id), tab: k => tab(k), shut: () => tab(""), close: () => pickOut(null), book: k => { bookDay = k; ui(true); }, buypress: () => { if (done(S.buyPress())) { say("Your press stands. Somebody has to run it: hire them, or give one of your people the job."); pickOut(null); map.shoot(); } }, kid: () => done(!!S.haveKid(), "award"),
+  control: k => { walk.mode(k); drawn.sheet = ""; ui(true); play("up"); }, call: id => cell.call(+id), tab: k => tab(k), shut: () => tab(""), close: () => pickOut(null), book: k => { bookDay = k; ui(true); }, buypress: () => { if (done(S.buyPress())) { say(`Your press stands.${S.s.press.own.up ? " Your better machines came along from the mill." : ""} Until somebody runs it, your olives still go to the old one. Hire somebody to press, or send one of your people.`); pickOut(null); map.shoot(); } }, kid: () => done(!!S.haveKid(), "award"),
   plantat: i => { if (done(S.plant(+i))) { W.shake[i] = 1; play("up"); } }, askfell: () => { if (sel) { sel.ask = 1; pickOut(sel); } }, spare: () => { if (sel) { sel.ask = 0; pickOut(sel); } }, fell: i => { done(S.fell(+i), "branch"); pickOut(null); }, terrace: k => { if (done(S.buyTerrace(+k))) { W.paint(); map.shoot(); pickOut(null); } }, house: k => done(S.buyHouse(k)), extra: k => done(S.extra(k)), see: (t, id) => pickOut({ t, id: +id }), join: (k, i) => { pickOut(null); above.show(false); walk.play(k, i); },
   find: (t, id) => { tab(""); cell.show(false); pickOut(null); if (above.on) { const o = { t, id: t === "place" ? id : +id }, p = where(o); if (p) { above.to(p[0], p[1]); if (t !== "place") pickOut(o); } return; } way = trip = null; find = { t, id: t === "place" ? id : +id }; map.show(true); }, comb: k => { if (done(S.buyComb(+k || 1)) && join) joinUI(); }, speed: n => { speed = +n; ui(true); }, order: () => { if (S.s.phone && !join) { cell.page("sales"); cell.show(true); } else unfold("order"); }, goal: () => unfold("goal"), hag: (a, v) => join && join.act && join.act(a, v),
   newgame: () => { folded(true); if (join || resting) return; cloud.fresh(() => { save(); return S.save(); }); }
@@ -338,7 +338,7 @@ const free1 = () => { const s = S.s; let q0 = null, bd = 1e9; for (let i = 0; i 
 const into = k => { const R = W.rooms[k], d = R.doorAt; return walk.me.room !== k && Math.hypot(d[0] - walk.me.x, d[1] - walk.me.z) > 1.3 ? d : R.host ? [R.host.x, R.host.z] : R.world(-1, -1); };
 const tripAt = () => { const s = S.s; if (trip.who) { const q = s.seek.find(q => q.id === trip.who); return q ? S.spot(q) || PLACE.tavern : null; } if (trip.id === "tree") return free1(); const k = trip.mill || SHOPS[trip.id][0]; return W.rooms[k] && (k !== "own" || s.ownPress) ? into(k) : PLACE[k]; };
 /* the line in a talk that you came for: what the arrow led to, or what the task asks */
-const WANT = { picker: /^Pick/, carrier: /^Carry/, driver: /^Drive/, helper: /^Press/, seller: /^Sell/, super: /regularly/, city: /regularly/, health: /laboratory/, coop: /join/, stall: /place on the market/, mach: /^Buy a/, terrace: /^Terrace/ }, ASKS = { hire: "picker", carry: "carrier", drive: "driver", terr: "terrace", super: "super", city: "city", health: "health", mach: "mach", shaker: "shaker", tractor: "tractor" };
+const WANT = { picker: /^Pick/, carrier: /^Carry/, driver: /^Drive/, helper: /^Press/, seller: /^Sell/, super: /regularly/, city: /regularly/, health: /laboratory/, coop: /join/, shop: /^A house in|corner shop/i, stall: /place on the market/, mach: /^Buy a/, terrace: /^Terrace/ }, ASKS = { hire: "picker", carry: "carrier", drive: "driver", terr: "terrace", super: "super", city: "city", health: "health", mach: "mach", shaker: "shaker", tractor: "tractor" };
 const want = () => { const l = goods(S), q = came && l.find(q => q.id === came.id && q.name === came.name), g = q ? null : S.goal(), id = q ? q.id : g && ASKS[g.id]; if (!q) came = null; if (!id) return null; const w = q || l.find(q => q.id === id); return WANT[id] || (w ? new RegExp(`^${w.name}|^Show me what`, "i") : null); };
 /* it is over when you talk to them, when you have it, or when they found other work */
 const trips = () => { if (!trip) return null; const p = tripAt(), t = walk.talk, d = p ? Math.hypot(p[0] - walk.me.x, p[1] - walk.me.z) : 0; if (!p || t && !t.call && d < 14 || d < 3 && !W.rooms[trip.mill || (SHOPS[trip.id] || [])[0]] && !trip.who) { trip = null; led(); return null; } return p; };

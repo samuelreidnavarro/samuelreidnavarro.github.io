@@ -1,6 +1,6 @@
 /* Olival: the farm itself, with nothing drawn. Every tree, picker, donkey and litre is followed one by one. */
-import { FOLK, PEOPLE, SPOTS, HOURS, AROUND, TOWN, ONLINE, WEB, YOUTH, newYouth, inTown } from "./folk.js?v=254";
-import { height, bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along, pad, MOVE, LAND, broad, keep } from "./map.js?v=254";
+import { FOLK, PEOPLE, SPOTS, HOURS, AROUND, TOWN, ONLINE, WEB, YOUTH, newYouth, inTown } from "./folk.js?v=255";
+import { height, bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along, pad, MOVE, LAND, broad, keep } from "./map.js?v=255";
 
 export const DAY = 1280;               /* seconds in a day at normal speed. Twice as long since 24 December 2026 (Samuel: "I found the days to be too short"), load() doubles the times of older farms */
 export const KG = 36, CYCLE = 2, GROWN = 1, CARE = 1.5;  /* a grown tree carries 36 kg, ripe after two days; a sapling needs one day to grow up. Until 25 December 2026 it was 3.5 and 3: far too slow, the hitting is the fun. A tree you picked yourself grows back CARE times as fast, until somebody else picks it: so it always pays to hit one */
@@ -701,8 +701,8 @@ export class Sim {
   }
   /* a part of the new oil is put aside for special orders. It stays at the press until somebody brings it */
   save4(l) { const s = this.s; if (!(s.story && s.story.on)) s.keep = Math.min(KEEP, s.keep + l * this.shares().keep); }
-  buyPress() { if (this.s.ownPress || !this.can(PRESS.own.price)) return false; this.pay("invest", PRESS.own.price, PRESS.own.name); this.s.ownPress = 1; this.s.set.press = "own"; for (const w of this.s.workers) if (w.job === "press" && w.st !== "home" && w.st !== "boss") { w.car = 0; if (w.hop) this.pour(w); w.path = []; w.lane = "road"; w.st = "start"; } return true; }
-  usePress(k) { if (k === "own" && !this.s.ownPress) return false; this.s.set.press = k; return true; }
+  buyPress() { if (this.s.ownPress || !this.can(PRESS.own.price)) return false; this.pay("invest", PRESS.own.price, PRESS.own.name); this.s.ownPress = 1; /* the better machines you paid for at the mill come along */ this.s.press.own.up = Math.max(this.s.press.own.up || 0, this.s.press.miller.up || 0); /* until somebody runs it the olives go where they went before */ if (this.s.workers.some(w => this.first(w) === "press")) this.s.set.press = "own"; else this.s.newPress = 1; for (const w of this.s.workers) if (w.job === "press" && w.st !== "home" && w.st !== "boss") { w.car = 0; if (w.hop) this.pour(w); w.path = []; w.lane = "road"; w.st = "start"; } return true; }
+  usePress(k) { if (k === "own" && !this.s.ownPress) return false; delete this.s.newPress; this.s.set.press = k; return true; }
   /* ---- buying land, trees and houses ---- */
   /* wild broom, giesta, grows on every place that nobody has worked; it has to be cut down before a tree can go there */
   bare(i) { return !!(this.s.clear && this.s.clear[i]); }
@@ -771,7 +771,7 @@ export class Sim {
     for (const i in s.trees) { const t = s.trees[i]; if (t.age < 1) t.age = Math.min(1, t.age + part / GROWN * (.5 + .5 * s.soil)); if (t.age < .35 || t.by) continue; if (t.r < 1) { const d = Math.min(1 - t.r, part / CYCLE * grow * (t.care ? CARE : 1)); t.r += d; t.kg += KG * d * t.age; } if (t.first && t.r >= .6) delete t.first; }
     s.soil = clamp(s.soil + (.35 - s.set.spray / 100) * .035 * part, .25, 1.25); s.pileAge += s.pile > 0 ? part : -s.pileAge; for (const k in s.press) { const m = s.press[k]; m.age += m.kg > 0 ? part : -m.age; }
     for (const w of s.workers) { this.person(w, dt); /* how much of the working day somebody only stands around */ if (this.working) { if (w.slackDay !== d0) { w.slack = w.lazy || 0; w.lazy = 0; w.slackDay = d0; } if (this.waits(w)) w.lazy += dt / DAY * 24 / s.set.hours; } } if (s.bots) for (const b of s.bots) this.bot(b, dt); for (const r of s.rides) if (!r.by) { r.speed = 0; r.why = this.kept(r) ? r.lock ? "only for you" : "waits for you" : r.load > 1 || this.need(r) > 0 ? "waits for a driver" : ""; } this.press(dt); this.square(dt); this.trade(dt); if (s.keep > 0) { const p = s.press; s.keep = Math.min(s.keep, p.miller.oil + p.coop.oil + p.own.oil); }
-    this.orders(); if (Math.floor(s.t / 2) !== Math.floor((s.t - dt) / 2)) { this.unclaim(); this.arrive(); } if (Math.floor(s.t / DAY * 24) !== Math.floor((s.t - dt) / DAY * 24)) { this.autoSell(); if (!(this.s.story && this.s.story.on)) this.offers(); /* whoever you hired leaves a free chair, and an hour later somebody else sits there */ } if (this.day !== d0) this.night();
+    this.orders(); if (Math.floor(s.t / 2) !== Math.floor((s.t - dt) / 2)) { this.unclaim(); this.arrive(); if (s.newPress && s.workers.some(w => this.first(w) === "press")) { this.usePress("own"); this.on("ownpress"); } } if (Math.floor(s.t / DAY * 24) !== Math.floor((s.t - dt) / DAY * 24)) { this.autoSell(); if (!(this.s.story && this.s.story.on)) this.offers(); /* whoever you hired leaves a free chair, and an hour later somebody else sits there */ } if (this.day !== d0) this.night();
   }
   /* the boss calls people over: somebody strolls across the square, and comes to the stall when asked */
   stroll() { const s = this.s, l = Math.random() < .5 ? 1 : -1, z = VIL[1] + 4.5 + Math.random() * 4.5, X = VIL[0] + 74, c = { id: ++s.uid, x: X - l * 17, z, hx: X + l * 17, hz: z + Math.random() * 3, n: Math.floor(Math.random() * s.market.stalls), st: "stroll", t: 0, a: 0, path: [[X + l * 17, z]], to: -1, k: -1 }; s.folk.push(c); return c; }

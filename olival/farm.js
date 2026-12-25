@@ -2,9 +2,9 @@
    under every step what would make it bigger, what it costs and where to get it. Nothing is bought here: a press leads you to the shop or to the person,
    because the farm is a place and not a menu (Samuel, 25 December 2026). Only people who already work for you can be sent from here.
    What there is and what it brings stands in goods.js, how the farm runs in advice.js. */
-import { flow, waiting, why, income } from "./advice.js?v=254";
-import { goods, best, spare, called, SHOPS } from "./goods.js?v=254";
-import { SHAKERS, FOLK, MACH } from "./sim.js?v=254";
+import { flow, waiting, why, income } from "./advice.js?v=255";
+import { goods, best, spare, called, SHOPS } from "./goods.js?v=255";
+import { SHAKERS, FOLK, MACH } from "./sim.js?v=255";
 
 /* money an hour: small sums with ten cents, so that every new tree shows. A farm that has not begun to earn stands at 0, not in the red */
 export const hourly = x => x > -1 && x < .05 ? "€0" : `${x < -.05 ? "−" : "+"}€${Math.abs(x) < 9.95 ? Math.abs(x).toFixed(1) : Math.round(Math.abs(x)).toLocaleString("en")}`;
@@ -16,7 +16,7 @@ export function farm({ S, eur, esc, go }) {
   function row(q, top) {
     const s = S.s, w = q.who, wage = w ? w.wage * S.tough() : 0, dear = q.price > s.money, on = go() === q.id;
     const what = q.no ? q.no : w && !SHOPS[q.id] ? `${esc(w.name)}, ${FOLK[w.kind].name.toLowerCase()}, ${eur(wage)} a day` : q.id === "tree" ? `${q.left} free ${q.left === 1 ? "place" : "places"}` : q.id === "terrace" ? "Room for 12 trees" : q.id === "shaker" ? `You hit ${SHAKERS[q.kind - 1].x} times faster` : q.cap ? `${q.cap} kg in one trip` : q.crowd ? `About ${q.crowd} bottles a day` : q.mill ? MACH[S.s.press[s.set.press].up || 0].text : NOTE[q.id] || "";
-    const gain = q.gain / 24, g = gain >= .05 ? `<em>${hourly(gain)} an hour</em>` : q.no || q.price === null || q.step === "trees" || q.id === "shaker" || q.crowd ? "" : `<em class="q">Not needed yet</em>`;
+    const gain = q.gain / 24, g = gain >= .05 ? `<em>${hourly(gain)} an hour</em>` : q.no || q.price === null || q.step === "trees" || q.id === "shaker" || q.crowd ? "" : `<em class="q">${q.id === "presser" && !q.have ? "Your press waits for somebody" : "Not needed yet"}</em>`;
     const place = q.id === "tree" ? "Free place" : q.mill ? q.mill === "own" ? "Your press" : "The mill" : SHOPS[q.id] ? SHOPS[q.id][1] : w ? w.town ? "In the city" : "Village" : "";
     const btn = q.no || !place ? "" : `<button class="btn go ${on ? "on" : ""}" data-a="go:${q.id}" aria-pressed="${on}">${PIN}${on ? "On my way" : place}</button>`;
     let send = ""; if (q.id === "tree") { const p = S.planter(), b = p ? null : S.sender(); send = p ? `<small>${esc(p.name)} plants them</small>` : b ? `<button class="btn go send" data-a="plantall:${b.id}">Send ${esc(called(b))}</button>` : ""; }
