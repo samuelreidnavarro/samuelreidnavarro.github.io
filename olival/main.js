@@ -1,29 +1,29 @@
 /* Olival: the clock, the fingers and the panels. The farm is in sim.js, the picture in world.js. */
-import { World } from "./world.js?v=236"; import { seedOf } from "./grove.js?v=236";
-import { TER, PLACE, STOP, VIL, level, slot, height, riverAt, inCity, inWest, along, onRoad, LANE, LAND, newLand } from "./map.js?v=236";
-import { U } from "./bigtree.js?v=236";
-import * as M from "./people.js?v=236";
-import { donkey } from "./donkey.js?v=236";
-import * as D from "./models.js?v=236";
-import * as T from "./three.full.js?v=236";
-import { walker, moodWord } from "./walk.js?v=236";
-import { trail, chosen, way as wayTo } from "./trail.js?v=236"; import { road } from "./map.js?v=236";
-import { chart, NAMES } from "./chart.js?v=236";
-import { music } from "./music.js?v=236";
-import { by, both, kb, legend } from "./input.js?v=236";
-import { pad } from "./pad.js?v=236";
-import { padset, setting } from "./padset.js?v=236";
-import { phone } from "./phone.js?v=236";
-import { report } from "./report.js?v=236";
-import { sky } from "./sky.js?v=236";
-import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, SHAKERS, STAMINA, BOT, OUT } from "./sim.js?v=236";
+import { World } from "./world.js?v=237"; import { seedOf } from "./grove.js?v=237";
+import { TER, PLACE, STOP, VIL, level, slot, height, riverAt, inCity, inWest, along, onRoad, LANE, LAND, newLand } from "./map.js?v=237";
+import { U } from "./bigtree.js?v=237";
+import * as M from "./people.js?v=237";
+import { donkey } from "./donkey.js?v=237";
+import * as D from "./models.js?v=237";
+import * as T from "./three.full.js?v=237";
+import { walker, moodWord } from "./walk.js?v=237";
+import { trail, chosen, way as wayTo } from "./trail.js?v=237"; import { road } from "./map.js?v=237";
+import { chart, NAMES } from "./chart.js?v=237";
+import { music } from "./music.js?v=237";
+import { by, both, kb, legend } from "./input.js?v=237";
+import { pad } from "./pad.js?v=237";
+import { padset, setting } from "./padset.js?v=237";
+import { phone } from "./phone.js?v=237";
+import { report } from "./report.js?v=237";
+import { sky } from "./sky.js?v=237";
+import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, KG, SHAKERS, STAMINA, BOT, OUT } from "./sim.js?v=237";
 
-import { flow, advice, income, kilos, STAGES, total } from "./advice.js?v=236";
-import { farm, hourly } from "./farm.js?v=236"; import { goods, SHOPS } from "./goods.js?v=236"; import { sales, SELLS } from "./sales.js?v=236";
+import { flow, advice, income, kilos, STAGES, total } from "./advice.js?v=237";
+import { farm, hourly } from "./farm.js?v=237"; import { goods, SHOPS } from "./goods.js?v=237"; import { sales, SELLS } from "./sales.js?v=237";
 
-import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=236";
+import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=237";
 
-import * as cloud from "./cloud.js?v=236";
+import * as cloud from "./cloud.js?v=237";
 /* two farms: the free one, and the story of João Ribeiro */ const FARM = slotNow();
 const $ = id => document.getElementById(id), KEY = holdOf(FARM), eur = (x, d) => { const a = Math.abs(x), n = d === undefined ? (a < 100 ? 2 : 0) : d; return (x < 0 ? "−" : "") + "€" + a.toLocaleString("en", { minimumFractionDigits: n, maximumFractionDigits: n }); }, kg = x => Math.round(x) + " kg", li = x => (x < 10 ? x.toFixed(1) : Math.round(x)) + " L", pc = x => Math.round(x * 100) + "%", esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
 await cloud.begin(); /* with a code the farm may come from another device */
@@ -43,7 +43,9 @@ const face = w => photo("p" + w.name, () => M.person(w.name), 1.72, 2.1, .35), r
 const img = (src, c = "pic") => `<img class="${c}" src="${src}" alt="">`;
 
 /* ---- news ---- */
-function say(txt, act) { if (story && story.on && /farmyard|crates inside/.test(txt)) return; /* the father says it */ const n = document.createElement(act ? "button" : "div"); n.className = "note"; n.textContent = txt; if (act) n.onclick = act; $("news").append(n); while ($("news").children.length > 2) $("news").firstChild.remove(); setTimeout(() => n.remove(), 7000); }
+/* the line about where you are going: only the newest, and gone as soon as you are there */
+const led = () => { for (const n of document.querySelectorAll("#news .led")) n.remove(); };
+function say(txt, act) { if (story && story.on && /farmyard|crates inside/.test(txt)) return; /* the father says it */ const n = document.createElement(act ? "button" : "div"); n.className = "note"; n.textContent = txt; if (act) n.onclick = act; $("news").append(n); while ($("news").children.length > 2) $("news").firstChild.remove(); setTimeout(() => n.remove(), 7000); return n; }
 function float(txt, x, y, z, c = "") { const p = W.screen(x, y, z); if (!p) return; const n = document.createElement("div"); n.className = "float " + c; n.textContent = txt; n.style.left = p[0] + "px"; n.style.top = p[1] + "px"; $("tags").append(n); setTimeout(() => n.remove(), 1500); }
 const near = (x, z) => W.look.d < 75 && Math.hypot(W.look.x - x, W.look.z - z) < W.look.d * .7;
 S.on = (k, x) => {
@@ -153,13 +155,13 @@ function where(o) { const s = S.s; if (o.t === "person") { const w = s.workers.f
 const shops = sales({ S, eur, esc }), land = farm({ S, eur, esc, go: () => trip ? trip.id : "" }); const book = () => `<header>${`<div class="seg">${Object.keys(TABS).map(k => `<button data-a="tab:${k}" class="${open === k || k === "farm" && open === "run" ? "on" : ""}">${TABS[k]}</button>`).join("")}</div>`}<button class="x" data-a="shut" aria-label="Close">×</button></header>` + PANEL[open]();
 function tab(k) { calm(); open = k; if (k) { cell.show(false); folded(true); } $("sheet").hidden = !open; document.body.classList.toggle("sheeted", !!open); if (open) { walk.free(); walk.clear(); pickOut(null); drawn.sheet = ""; put($("sheet"), book()); $("sheet").scrollTop = 0; view.live($("sheet")); } }
 /* a place you marked on the map: the arrow in the corner points there until you arrive */
-let way = null, find = null, trip = null; const mark = p => { way = p; find = trip = null; };
+let way = null, find = null, trip = null, came = null; const mark = p => { way = p; find = trip = null; };
 
 /* ---- buttons ---- */
 let sure = 0, sureV = ""; function done(ok, s = "buy") { play(ok ? s : "no"); W.dirty = true; W.beat = 0; ui(true); return ok; }
 const ACT = {
   /* the Farm page leads you to the shop or to the person: a second press on the same line forgets it */
-  go: id => { if (trip && trip.id === id) { trip = null; aimsAt = 0; play("up"); drawn.sheet = ""; return void ui(true); } const q = goods(S).find(g => g.id === id); if (!q) return; const w = q.who && !SHOPS[id] ? q.who : null; trip = { id, who: w ? w.id : 0, mill: q.mill || "", name: w ? w.name : id === "tree" ? "Free place" : q.mill ? "Better machines" : SHOPS[id][1] }; way = find = null; aimsAt = 0; tab(""); cell.show(false); pickOut(null); play("up"); const p = tripAt(); if (!p) { trip = null; return say("There is no way there now."); } if (above.on) return above.to(p[0], p[1]); const d = Math.round(Math.hypot(p[0] - walk.me.x, p[1] - walk.me.z) / 10) * 10; say(w && !S.spot(w) ? "Nobody looks for work at this hour. In the morning they sit outside the tavern." : `${w ? w.name + " waits" : q.name + ": " + trip.name}, ${d} m from here. Follow the pink arrow.`); },
+  go: id => { if (trip && trip.id === id) { trip = null; aimsAt = 0; play("up"); drawn.sheet = ""; return void ui(true); } const q = goods(S).find(g => g.id === id); if (!q) return; const w = q.who && !SHOPS[id] ? q.who : null; trip = { id, who: w ? w.id : 0, mill: q.mill || "", name: w ? w.name : id === "tree" ? "Free place" : q.mill ? "Better machines" : SHOPS[id][1] }; way = find = null; came = { id, name: q.name }; aimsAt = 0; tab(""); cell.show(false); pickOut(null); play("up"); const p = tripAt(); if (!p) { trip = null; return say("There is no way there now."); } led(); if (above.on) return above.to(p[0], p[1]); const d = Math.round(Math.hypot(p[0] - walk.me.x, p[1] - walk.me.z) / 10) * 10; say(w && !S.spot(w) ? "Nobody looks for work at this hour. In the morning they sit outside the tavern." : `${w ? w.name + " waits" : q.name + ": " + trip.name}, ${d} m from here. Follow the pink arrow.`)?.classList.add("led"); },
   plantall: id => { const w = S.sendPlant(+id); if (!w) return done(false); play("up"); say(`${w.name} plants every free place and buys the young trees from your money. After that ${w.name.split(" ")[0]} goes back to the old job.`); drawn.sheet = ""; ui(true); },
   sale: (k, o) => { const ok = shops.act(k, o); play(ok ? "up" : "no"); calm(); drawn.sheet = ""; ui(true); },
   /* the land is worked out when the page opens, so moving means: note the new valley, save, and open the page again */
@@ -323,7 +325,7 @@ function morning(ok) {
   let done = false; const end = () => { if (done) return; done = true; document.body.classList.remove("dawn"); clearTimeout(t); removeEventListener("pointerdown", end, true); removeEventListener("keydown", end, true); e.setAttribute("aria-hidden", "true"); setTimeout(() => { e.innerHTML = ""; }, 700); ok(); }, t = setTimeout(end, STILL ? 4000 : 6000); setTimeout(() => { if (done) return; addEventListener("pointerdown", end, true); addEventListener("keydown", end, true); }, 500);
 }
 let resting = false; function rest(h, bed, nap) { const day0 = S.day; if (resting || join) return; resting = true; walk.keep(); walk.lie(bed, () => { $("dark").classList.add("on"); setTimeout(() => { let n = h / 24 * DAY; const go = () => { S.step(Math.min(n, 40)); n -= 40; if (n > 0) setTimeout(go, 0); else { if (!nap) S.s.slept = { t: S.s.t, bed: bed ? 1 : 0 }; S.refresh(); say(nap ? "You rested. Your stamina is back." : bed ? "You slept in your own bed. You have full stamina and walk faster today." : "You slept on the ground. Your back hurts, and you have less stamina today."); W.beat = 0; W.dirty = true; save(); ui(true); const up = () => { $("dark").classList.remove("on"); resting = false; walk.wake(); }; if (S.day !== day0) morning(up); else up(); } }; go(); }, 700); }); }
-const walk = walker({ goal: () => goalAt(), voice: (...a) => { try { if (sound) snd.voice(...a); } catch (e) { /* silent */ } }, step: (k, v) => { try { if (sound) snd.step(k, v); } catch (e) { /* silent */ } }, motor: (...a) => { try { if (sound && a.length) a[0] = { truck: "tractor", jeep: "pickup", sport: "pickup", banger: "ape" }[a[0]] || a[0]; snd.motor(...(sound ? a : [])); } catch (e) { /* silent */ } }, skid: (k, hard) => { try { snd.skid(sound ? k : 0, hard); } catch (e) { /* silent */ } },  S, W, $, say, play, begin, pickOut, shut: id => { if (id === "card") pickOut(null); else if (id === "fold") folded(true); else if (id === "phone") cell.show(false); else tab(""); }, face, doing, eur, esc, ACT, rest, sent: () => !!trip, inside: () => !STILL || !!window.FP, looks: () => !!inside && inside.view !== "hold" && inside.mode === "walk", joined: () => !!join || !!story && story.scene > 1, reading: () => cell.open || above.on, hungUp: () => { if (!above.on) cell.show(true); } });
+const walk = walker({ goal: () => goalAt(), voice: (...a) => { try { if (sound) snd.voice(...a); } catch (e) { /* silent */ } }, step: (k, v) => { try { if (sound) snd.step(k, v); } catch (e) { /* silent */ } }, motor: (...a) => { try { if (sound && a.length) a[0] = { truck: "tractor", jeep: "pickup", sport: "pickup", banger: "ape" }[a[0]] || a[0]; snd.motor(...(sound ? a : [])); } catch (e) { /* silent */ } }, skid: (k, hard) => { try { snd.skid(sound ? k : 0, hard); } catch (e) { /* silent */ } },  S, W, $, say, play, begin, pickOut, shut: id => { if (id === "card") pickOut(null); else if (id === "fold") folded(true); else if (id === "phone") cell.show(false); else tab(""); }, face, doing, eur, esc, ACT, rest, sent: () => !!trip, want: () => want(), got: () => { came = null; }, inside: () => !STILL || !!window.FP, looks: () => !!inside && inside.view !== "hold" && inside.mode === "walk", joined: () => !!join || !!story && story.scene > 1, reading: () => cell.open || above.on, hungUp: () => { if (!above.on) cell.show(true); } });
 W.sales = shops.board; const view = report({ S, W, doing });
 const cell = phone({ view, shops, land, S, $, play, face, ridePic, doing, riding, esc, hhmm, call: id => { if (open) tab(""); pickOut(null); walk.call(id); }, blocked: () => !!join || !!walk.talk || resting || !!walk.me.busy || map.open, opened: () => { if (open) tab(""); pickOut(null); walk.free(); walk.clear(); walk.me.v = 0; } });
 const above = sky({ S, W, $, walk, say, play, tap: o => { pickOut(o); if (o) play("up"); }, blocked: () => !!join || !!walk.talk || resting || !!walk.me.busy || !!walk.me.climb, opened: () => { if (open) tab(""); cell.show(false); map.show(false); pickOut(null); } });
@@ -333,8 +335,11 @@ story = tale({ S, W, $, play, fx: (n, ...a) => { try { if (!sound) return; if (s
 const free1 = () => { const s = S.s; let q0 = null, bd = 1e9; for (let i = 0; i < SLOTS; i++) { const q = slot(i); if (!s.trees[i] && s.terr.includes(q.k)) { const d = Math.hypot(q.x - walk.me.x, q.z - walk.me.z); if (d < bd) { bd = d; q0 = [q.x, q.z]; } } } return q0; };
 const into = k => { const R = W.rooms[k], d = R.doorAt; return walk.me.room !== k && Math.hypot(d[0] - walk.me.x, d[1] - walk.me.z) > 1.3 ? d : R.host ? [R.host.x, R.host.z] : R.world(-1, -1); };
 const tripAt = () => { const s = S.s; if (trip.who) { const q = s.seek.find(q => q.id === trip.who); return q ? S.spot(q) || PLACE.tavern : null; } if (trip.id === "tree") return free1(); const k = trip.mill || SHOPS[trip.id][0]; return W.rooms[k] && (k !== "own" || s.ownPress) ? into(k) : PLACE[k]; };
+/* the line in a talk that you came for: what the arrow led to, or what the task asks */
+const WANT = { picker: /^Pick/, carrier: /^Carry/, driver: /^Drive/, helper: /^Press/, seller: /^Sell/, super: /regularly/, city: /regularly/, health: /laboratory/, coop: /join/, stall: /place on the market/, mach: /^Buy a/, terrace: /^Terrace/ }, ASKS = { hire: "picker", carry: "carrier", drive: "driver", terr: "terrace", super: "super", city: "city", health: "health", mach: "mach", shaker: "shaker", tractor: "tractor" };
+const want = () => { const l = goods(S), q = came && l.find(q => q.id === came.id && q.name === came.name), g = q ? null : S.goal(), id = q ? q.id : g && ASKS[g.id]; if (!q) came = null; if (!id) return null; const w = q || l.find(q => q.id === id); return WANT[id] || (w ? new RegExp(`^${w.name}|^Show me what`, "i") : null); };
 /* it is over when you talk to them, when you have it, or when they found other work */
-const trips = () => { if (!trip) return null; const p = tripAt(), t = walk.talk, d = p ? Math.hypot(p[0] - walk.me.x, p[1] - walk.me.z) : 0; if (!p || t && !t.call && d < 7 || d < 3 && !W.rooms[trip.mill || (SHOPS[trip.id] || [])[0]] && !trip.who) { trip = null; return null; } return p; };
+const trips = () => { if (!trip) return null; const p = tripAt(), t = walk.talk, d = p ? Math.hypot(p[0] - walk.me.x, p[1] - walk.me.z) : 0; if (!p || t && !t.call && d < 14 || d < 3 && !W.rooms[trip.mill || (SHOPS[trip.id] || [])[0]] && !trip.who) { trip = null; led(); return null; } return p; };
 const goalAt = () => { const g = S.goal(), p = PLACE, s = S.s; if (!g) return null; if (g.id === "tale") { /* inside a house: first to its door */ const q = story.stage === "hire" ? looking() : story.at(); if (q) for (const k in W.rooms) { const R = W.rooms[k]; if (R.holds(q[0], q[1]) && walk.me.room !== k && Math.hypot(R.doorAt[0] - walk.me.x, R.doorAt[1] - walk.me.z) > 1.3) return R.doorAt; } return q; } const pick = s.rides.find(r => r.kind === "pickup"), ride = r => { const o = r && W.rides.get(r.id); return o ? [o.position.x, o.position.z] : p.load; }, /* at the door the arrow goes on inside: to whoever serves you, or to the bottles */ inside = (k, what) => { const R = W.rooms[k], d = R.doorAt; if (what === "door" || walk.me.room !== k && Math.hypot(d[0] - walk.me.x, d[1] - walk.me.z) > 1.3) return d; return what === "oil" && R.spots ? R.world(...R.spots.oil) : R.host ? [R.host.x, R.host.z] : d; }, by = s.set.press === "miller" ? "mill" : s.set.press, t = best(), oil = Object.keys(s.press).find(k => s.press[k].oil >= 1), stall = [p.market[0] - 6.5, p.market[1] - .3];
   const freeSlot = () => { let bestS = null, bd = 1e9; for (let i = 0; i < SLOTS; i++) { const q = slot(i); if (!s.trees[i] && s.terr.includes(q.k)) { const d = Math.hypot(q.x - walk.me.x, q.z - walk.me.z); if (d < bd) { bd = d; bestS = [q.x, q.z]; } } } return bestS || p.hall; };
   return { advice: () => { const n = W.npc.find(n => n.room === "advice"), d = inside("house"); return n ? [n.x, n.z] : d; }, mach: () => inside("mill"), day: () => null, whole: freeSlot, health: () => p.health, drive: looking, beat: () => { if (!t) return null; const q = slot(t.i); return [q.x, q.z]; }, up: () => s.hands || !s.buckets.length ? [p.load[0] + 3.2, p.load[1] - 2.2] : [s.buckets[0].x, s.buckets[0].z], mill: () => { const kg = pick ? pick.load : 0; if (kg > 20 || kg > .5 && s.pile < 5) return by !== "own" ? inside(by, "door") : ride(pick); if (s.pile >= 5) return pick && walk.me.ride === pick.id ? p.load : ride(pick); /* nothing to load yet: buckets, or a tree */ if (s.hands) return p.load; if (s.buckets.length) return [s.buckets[0].x, s.buckets[0].z]; const q = t && slot(t.i); return q ? [q.x, q.z] : p.load; }, pressed: () => inside("mill"), stall: () => s.box || s.rides.some(r => S.bottles(r) >= 1) ? stall : oil ? inside(oil === "miller" ? "mill" : oil, "oil") : inside("mill"), sell: () => stall, hire: looking, plant: freeSlot, carry: looking, terr: () => p.hall, donkey: () => inside("garage"), phone: () => inside("tools"), shaker: () => inside("tools"), super: () => inside("super"), house: () => p.hall, city: () => inside("city"), woof: () => inside("cafe"), tractor: () => inside("garage"), forty: freeSlot, kid: () => p.hall, press: () => p.own, all: freeSlot, rival: () => stall }[g.id]?.() || null; };
@@ -352,7 +357,7 @@ const lead = trail(W), flags = {}, busyAt = { t: -1, l: [] };
 function busyRects() { const now = performance.now(); if (busyAt.t < 0 || now - busyAt.t > 350) { busyAt.t = now; const c = cv.getBoundingClientRect(); busyAt.l = [...document.querySelectorAll("#wdo .btn, #jump, #pedals button, #wheel button, #stick, #map, #goal, #order, #side button, #bar, #fold, #fly button")].map(e => e.getBoundingClientRect()).filter(r => r.width > 4 && r.height > 4).map(r => [r.left - c.left, r.top - c.top, r.right - c.left, r.bottom - c.top]); } return busyAt.l; }
 function clear(x, y, hw, hh) { for (let turn = 0; turn < 4; turn++) { const r = busyRects().find(r => x + hw > r[0] && x - hw < r[2] && y + hh > r[1] && y - hh < r[3]); if (!r) break; const go = [[r[0] - hw - 1, y], [r[2] + hw + 1, y], [x, r[1] - hh - 1], [x, r[3] + hh + 1]].filter(([a, b]) => a > hw && a < W.w - hw && b > hh && b < W.h - hh).sort((a, b) => Math.hypot(a[0] - x, a[1] - y) - Math.hypot(b[0] - x, b[1] - y))[0]; if (!go) break; [x, y] = go; } return [x, y]; }
 function pointers() {
-  const on = !join && !open && !cell.open && !map.open && W.eye, l = on ? targets() : []; for (const id of ["goal", "order", "way"]) {
+  const on = !join && !open && !cell.open && !map.open && W.eye, l = on ? targets().filter((o, i, a) => o.id !== "goal" || !a.some(q => q.id === "way")) : []; for (const id of ["goal", "order", "way"]) {
     const o = l.find(o => o.id === id); let n = flags[id]; if (!o) { if (n) n.hidden = true; continue; } if (!n) { n = flags[id] = document.createElement("div"); n.className = "aim"; n.innerHTML = '<b></b><i><svg viewBox="0 0 18 34" width="18" height="34"><path d="M9 32.500L1.500 2 9 8.500 16.500 2z"/></svg></i>'; $("tags").append(n); } n.hidden = false; n.style.setProperty("--c", o.c);
     const y = height(o.x, o.z) + 3.1 + Math.min(9, o.d * .03), p = W.screen(o.x, y, o.z), m = 46, x0 = W.w < 700 ? 40 : 60, top = W.w < 700 ? 262 : 150, low = W.h - (W.w < 700 ? 190 : 90); let x, yy, out = !p || p[0] < x0 || p[0] > W.w - x0 || p[1] < top - 70 || p[1] > low;
     if (!out) { x = p[0]; yy = p[1]; n.style.setProperty("--r", "0deg"); } else { /* while you drive it points along the road, not through the hill */ const q = walk.me.ride ? wayTo(walk.me.x, walk.me.z, o) : null, v = q ? road(q.s0 + q.w * Math.min(40, Math.abs(q.s1 - q.s0))) : o, dx = v.x - walk.me.x, dz = v.z - walk.me.z, a = Math.atan2(-dx, -dz) - W.eye.yaw, s = -Math.sin(a), c = Math.cos(a), k = Math.min((W.w / 2 - x0) / Math.max(.001, Math.abs(s)), ((low - top) / 2) / Math.max(.001, Math.abs(c))); x = W.w / 2 + s * k; yy = (low + top) / 2 - c * k; if (c < .15) { x = s < 0 ? x0 : W.w - x0; yy = (low + top) / 2; } n.style.setProperty("--r", (Math.atan2(s, c) * 180 / Math.PI + 180) + "deg"); }

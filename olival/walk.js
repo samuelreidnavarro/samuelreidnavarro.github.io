@@ -1,20 +1,20 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.full.js?v=236";
-import * as M from "./people.js?v=236";
-import * as D from "./models.js?v=236";
-import { hold as holdReins } from "./donkey.js?v=236";
-import { keepers } from "./npc.js?v=236";
-import { tapper } from "./tap.js?v=236";
-import { by, both, kb, legend } from "./input.js?v=236";
-import { pad as GP } from "./pad.js?v=236";
-import { hints } from "./hints.js?v=236";
-import { menus } from "./menu.js?v=236";
-import { carried } from "./carry.js?v=236";
+import * as T from "./three.full.js?v=237";
+import * as M from "./people.js?v=237";
+import * as D from "./models.js?v=237";
+import { hold as holdReins } from "./donkey.js?v=237";
+import { keepers } from "./npc.js?v=237";
+import { tapper } from "./tap.js?v=237";
+import { by, both, kb, legend } from "./input.js?v=237";
+import { pad as GP } from "./pad.js?v=237";
+import { hints } from "./hints.js?v=237";
+import { menus } from "./menu.js?v=237";
+import { carried } from "./carry.js?v=237";
 import { pair } from "./harvest/fingers.js?h=67";
-import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=236";
-import { WEB } from "./folk.js?v=236";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, wallAt, wallFoot, along, broad, BROAD, road as roadAt } from "./map.js?v=236";
+import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=237";
+import { WEB } from "./folk.js?v=237";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, wallAt, wallFoot, along, broad, BROAD, road as roadAt } from "./map.js?v=237";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -471,14 +471,15 @@ export function walker(c) {
     ];
   }
   const say2 = t => { if (talk) { talk.txt = t; talk.step = ""; } };
-  function take(j) { const q = S.hire(talk.w.id, j); if (!q) return say2("Something is in the way."); play("buy"); talk = { w: q, k: "worker", step: "", fresh: 1, txt: pick(["Then I start right away.", "You will see, I am worth it.", "Good. Where are the nets?"]) }; S.talking = q.id; say(`${q.name} works for you now and ${q.auto ? "looks for work alone" : JOBS[j].name.toLowerCase()}.`); }
+  function take(j) { const q = S.hire(talk.w.id, j); if (!q) return say2("Something is in the way."); c.got(); play("buy"); talk = { w: q, k: "worker", step: "", fresh: 1, txt: pick(["Then I start right away.", "You will see, I am worth it.", "Good. Where are the nets?"]) }; S.talking = q.id; say(`${q.name} works for you now and ${q.auto ? "looks for work alone" : JOBS[j].name.toLowerCase()}.`); }
   function choose(i) { if (!talk) return; const o = talk.o[i]; if (!o || o[2]) return; const t = talk; o[1](); if (talk === t || talk) draw(); }
   function draw() {
     const el = $("talk"); if (!talk) { el.hidden = true; return; } const { w, k, step } = talk; if (talk.txt !== talk.told) { talk.told = talk.txt; if (speaks()) { const q = talk.pic || talk.w; c.voice(q.name || "v" + q.id, talk.txt, { fem: k === "npc" && !q.name ? undefined : !!M.looks(q.name || "v" + q.id).fem, kid: k === "kid", age: q.age, phone: !!talk.call }); } S.saying = performance.now() + clamp(talk.txt.length * 62, 700, 4500); } talk.o = options(); const known = k === "worker" || k === "seek" || (k === "npc" && w.id !== "own" && w.id !== "pc") || !!talk.pic, P = talk.pic || w, mine = k === "worker" && step !== "gone", m = mine ? S.mood(w) : 0;
     /* the last option is always the way out and always lies at the bottom; everything is measured from the bottom, so a long answer never moves a button */
     const low = {}, last = talk.o.length - 1; talk.o.forEach((o, i) => { if (i < last) (low[o[3] || ""] = low[o[3] || ""] || []).push(i); });
     const btn = (i, cls = "") => { const o = talk.o[i]; return `<button data-t="${i}" class="${cls} ${o[4] || ""}" ${o[4] === "on" ? 'aria-pressed="true"' : ""} ${o[2] ? "disabled" : ""}>${i > 9 || by.pad ? "" : `<kbd>${(i + 1) % 10}</kbd>`}<span>${o[0]}</span></button>`; }, row = (g, cls) => low[g] ? `<div class="${cls}">${low[g].map(i => btn(i)).join("")}</div>` : "";
-    el.classList.toggle("work", !!low.a); el.innerHTML = `<div class="top"><header>${known ? `<img class="pic" src="${face(P)}" alt="">` : ""}<div><b>${esc(k === "folk" ? "Somebody from the village" : P.name)}</b><span>${mine ? `${talk.call ? "On the phone. " : ""}<u id="tdo">${doing(w)}</u> ${w.kid ? "Your child" : `${eur(S.wage(w))} a day`}, ${moodWord(m)}${w.push > S.s.t ? ", hurrying" : ""}.` : k === "seek" ? `${FOLK[w.kind].name}, ${w.age}` : k === "kid" ? S.kidAge(w) + " years old" : talk.pic ? `WWOOFer, ${P.age}, from ${P.from}` : k === "npc" ? w.sub || K.sub(w.room) : k === "ride" ? RIDE[w.r.kind].name : ""}</span>${mine ? `<i class="bar ${m < .42 ? "out" : ""}"><u style="width:${m * 100}%"></u></i>` : ""}</div><button class="x" data-t="x" aria-label="Close">×</button></header><p>${esc(talk.txt)}</p>${low.a ? `${row("x", "opts")}</div><div class="fix">${row("c", "opts say")}<div class="jobs"><div class="jh"><h4>${k === "seek" ? S.why(w) || `Hire them. First job${FOLK[w.kind].fee ? ` <i>${eur(FOLK[w.kind].fee, 0)} to start</i>` : ""}` : "First job"}</h4>${low.h ? btn(low.h[0], "auto") : ""}</div>${row("a", "five")}<h4>Second job <i>${k === "seek" ? "once they work for you" : w.auto ? "not needed with Auto" : w.also ? `${by.touch ? "tap" : "press"} again for none` : "when the first is done"}</i></h4>${row("b", "five")}</div>` : `${row("", "opts")}</div><div class="fix">`}${btn(talk.o.length - 1, "leave").replace(/<kbd>.*?<.kbd>|(?=<span>)/, `<kbd>${by.pad ? GP.label("b") : "Q"}</kbd>`)}</div>`; el.hidden = false; document.body.classList.add("talking"); room(); if (seen !== talk.w) { seen = talk.w; el.firstChild.scrollTop = 0; }
+    el.classList.toggle("work", !!low.a); el.innerHTML = `<div class="top"><header>${known ? `<img class="pic" src="${face(P)}" alt="">` : ""}<div><b>${esc(k === "folk" ? "Somebody from the village" : P.name)}</b><span>${mine ? `${talk.call ? "On the phone. " : ""}<u id="tdo">${doing(w)}</u> ${w.kid ? "Your child" : `${eur(S.wage(w))} a day`}, ${moodWord(m)}${w.push > S.s.t ? ", hurrying" : ""}.` : k === "seek" ? `${FOLK[w.kind].name}, ${w.age}` : k === "kid" ? S.kidAge(w) + " years old" : talk.pic ? `WWOOFer, ${P.age}, from ${P.from}` : k === "npc" ? w.sub || K.sub(w.room) : k === "ride" ? RIDE[w.r.kind].name : ""}</span>${mine ? `<i class="bar ${m < .42 ? "out" : ""}"><u style="width:${m * 100}%"></u></i>` : ""}</div><button class="x" data-t="x" aria-label="Close">×</button></header><p>${esc(talk.txt)}</p>${low.a ? `${row("x", "opts")}</div><div class="fix">${row("c", "opts say")}<div class="jobs"><div class="jh"><h4>${k === "seek" ? S.why(w) || `Hire them. First job${FOLK[w.kind].fee ? ` <i>${eur(FOLK[w.kind].fee, 0)} to start</i>` : ""}` : "First job"}</h4>${low.h ? btn(low.h[0], "auto") : ""}</div>${row("a", "five")}<h4>Second job <i>${k === "seek" ? "once they work for you" : w.auto ? "not needed with Auto" : w.also ? `${by.touch ? "tap" : "press"} again for none` : "when the first is done"}</i></h4>${row("b", "five")}</div>` : `${row("", "opts")}</div><div class="fix">`}${btn(talk.o.length - 1, "leave").replace(/<kbd>.*?<.kbd>|(?=<span>)/, `<kbd>${by.pad ? GP.label("b") : "Q"}</kbd>`)}</div>`; { /* what you came for stands out, and is the first choice for keys and controller */ const re = (k === "seek" || k === "npc") && !el.querySelector(".on") && c.want(); if (re) { const b = [...el.querySelectorAll(".opts button, .five button")].find(b => { const q = b.cloneNode(true); for (const x of q.querySelectorAll("kbd")) x.remove(); return !b.disabled && re.test(q.textContent.trim()); }); if (b) b.classList.add("on", "came"); } }
+    el.hidden = false; document.body.classList.add("talking"); room(); if (seen !== talk.w) { seen = talk.w; el.firstChild.scrollTop = 0; }
   }
   /* the part of the picture that stays open beside the words: talk.top is its lower edge, talk.left its right edge (0: the whole width) */
   function room() { const el = $("talk"), side = getComputedStyle(el).transform === "none", o = el.offsetParent.getBoundingClientRect(), [r, a, b] = [el, ...el.children].map(n => n.getBoundingClientRect()), two = b.left > a.left + 40; talk.top = two ? a.top - o.top : side ? W.h : r.top - o.top; talk.left = two ? b.left - o.left : side ? r.left - o.left : 0; }
