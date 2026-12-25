@@ -1,20 +1,20 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.full.js?v=263";
-import * as M from "./people.js?v=263";
-import * as D from "./models.js?v=263";
-import { hold as holdReins } from "./donkey.js?v=263";
-import { keepers } from "./npc.js?v=263";
-import { tapper } from "./tap.js?v=263";
-import { by, both, kb, legend } from "./input.js?v=263";
-import { pad as GP } from "./pad.js?v=263";
-import { hints } from "./hints.js?v=263";
-import { menus } from "./menu.js?v=263";
-import { carried } from "./carry.js?v=263";
+import * as T from "./three.full.js?v=264";
+import * as M from "./people.js?v=264";
+import * as D from "./models.js?v=264";
+import { hold as holdReins } from "./donkey.js?v=264";
+import { keepers } from "./npc.js?v=264";
+import { tapper } from "./tap.js?v=264";
+import { by, both, kb, legend } from "./input.js?v=264";
+import { pad as GP } from "./pad.js?v=264";
+import { hints } from "./hints.js?v=264";
+import { menus } from "./menu.js?v=264";
+import { carried } from "./carry.js?v=264";
 import { pair } from "./harvest/fingers.js?h=74";
-import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=263";
-import { WEB } from "./folk.js?v=263";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, foot as ground, wallAt, wallFoot, along, broad, BROAD, road as roadAt } from "./map.js?v=263";
+import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=264";
+import { WEB } from "./folk.js?v=264";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, foot as ground, wallAt, wallFoot, along, broad, BROAD, road as roadAt } from "./map.js?v=264";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -472,7 +472,7 @@ export function walker(c) {
   }
   const say2 = t => { if (talk) { talk.txt = t; talk.step = ""; } };
   function take(j) { const q = S.hire(talk.w.id, j); if (!q) return say2("Something is in the way."); c.got(); play("buy"); talk = { w: q, k: "worker", step: "", fresh: 1, txt: pick(["Then I start right away.", "You will see, I am worth it.", "Good. Where are the nets?"]) }; S.talking = q.id; say(`${q.name} works for you now and ${q.auto ? "looks for work alone" : JOBS[j].name.toLowerCase()}.`); }
-  function choose(i) { if (!talk) return; const o = talk.o[i]; if (!o || o[2]) return; const t = talk; o[1](); if (talk === t || talk) draw(); }
+  let paidAt = 0; function choose(i) { if (!talk || performance.now() - paidAt < 350) return; const o = talk.o[i]; if (!o || o[2]) return; const t = talk, had = S.s.money; o[1](); const paid = S.s.money < had - .5; if (paid) { c.got(); paidAt = performance.now(); } if (talk === t || talk) { $("talk").classList.toggle("paid", paid); draw(); } }
   function draw() {
     const el = $("talk"); if (!talk) { el.hidden = true; return; } const { w, k, step } = talk; if (talk.txt !== talk.told) { talk.told = talk.txt; if (speaks()) { const q = talk.pic || talk.w; c.voice(q.name || "v" + q.id, talk.txt, { fem: k === "npc" && !q.name ? undefined : !!M.looks(q.name || "v" + q.id).fem, kid: k === "kid", age: q.age, phone: !!talk.call }); } S.saying = performance.now() + clamp(talk.txt.length * 62, 700, 4500); } talk.o = options(); const known = k === "worker" || k === "seek" || (k === "npc" && w.id !== "own" && w.id !== "pc") || !!talk.pic, P = talk.pic || w, mine = k === "worker" && step !== "gone", m = mine ? S.mood(w) : 0;
     /* the last option is always the way out and always lies at the bottom; everything is measured from the bottom, so a long answer never moves a button */

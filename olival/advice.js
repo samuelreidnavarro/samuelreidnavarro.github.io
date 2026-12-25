@@ -1,9 +1,9 @@
 /* Olival: how the farm runs as a whole. Every step of the line from the tree to the customer gets one number, how many bottles
    a day it can handle; the smallest one holds up all the others. What Tia Albertina says and the first page of the notebook come
    from here (Samuel, 24 December 2026: "see which part of the process is the slowest"). It only counts, nothing here changes the farm. */
-import { STOP, LANE, TER, slot } from "./map.js?v=263";
-import { goods, ranked } from "./goods.js?v=263";
-import { DAY, KG, YOKE, BUCKETS, RIDE, PRESS, SHAKERS, MACH, OUT, BOTTLE, CARE } from "./sim.js?v=263";
+import { STOP, LANE, TER, slot } from "./map.js?v=264";
+import { goods, ranked } from "./goods.js?v=264";
+import { DAY, KG, YOKE, BUCKETS, RIDE, PRESS, SHAKERS, MACH, OUT, BOTTLE, CARE } from "./sim.js?v=264";
 
 const sum = (l, f) => l.reduce((a, x) => a + f(x), 0), here = w => w.name !== "You", HOUR = DAY / 24;
 export const STAGES = { trees: "Trees", pick: "Picking", carry: "Carrying", drive: "Driving", press: "Pressing", sell: "Selling" };
