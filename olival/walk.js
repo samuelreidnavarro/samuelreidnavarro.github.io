@@ -1,20 +1,20 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.full.js?v=248";
-import * as M from "./people.js?v=248";
-import * as D from "./models.js?v=248";
-import { hold as holdReins } from "./donkey.js?v=248";
-import { keepers } from "./npc.js?v=248";
-import { tapper } from "./tap.js?v=248";
-import { by, both, kb, legend } from "./input.js?v=248";
-import { pad as GP } from "./pad.js?v=248";
-import { hints } from "./hints.js?v=248";
-import { menus } from "./menu.js?v=248";
-import { carried } from "./carry.js?v=248";
-import { pair } from "./harvest/fingers.js?h=70";
-import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=248";
-import { WEB } from "./folk.js?v=248";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, wallAt, wallFoot, along, broad, BROAD, road as roadAt } from "./map.js?v=248";
+import * as T from "./three.full.js?v=249";
+import * as M from "./people.js?v=249";
+import * as D from "./models.js?v=249";
+import { hold as holdReins } from "./donkey.js?v=249";
+import { keepers } from "./npc.js?v=249";
+import { tapper } from "./tap.js?v=249";
+import { by, both, kb, legend } from "./input.js?v=249";
+import { pad as GP } from "./pad.js?v=249";
+import { hints } from "./hints.js?v=249";
+import { menus } from "./menu.js?v=249";
+import { carried } from "./carry.js?v=249";
+import { pair } from "./harvest/fingers.js?h=71";
+import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=249";
+import { WEB } from "./folk.js?v=249";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, ground, wallAt, wallFoot, along, broad, BROAD, road as roadAt } from "./map.js?v=249";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -123,7 +123,7 @@ export function walker(c) {
     if (stick) { f = -stick.y; s = stick.x; }
     if (!f && !s && T_.held) return [T_.held.f, T_.held.s];
     if (me.ride) {
-      if (pedal.gas) f = Math.max(f, 1); if (pedal.brake) f = -1; s += pedal.right - pedal.left;
+      if (pedal.gas) f = Math.max(f, 1); if (pedal.brake) f = pedal.gas ? 1 : -1; /* both thumbs of the right side at once: the handbrake */ s += pedal.right - pedal.left;
       if (GP.on) {
         const trig = GP.rt - GP.lt;
         if (Math.abs(trig) > .01) f = trig;
@@ -219,7 +219,7 @@ export function walker(c) {
     me.wheel = me.wheel || 0; { const to = s * (r.kind === "donkey" ? 1 : 1 - .4 * clamp(Math.abs(f.v) / 30, 0, 1)), go = (Math.abs(to) < Math.abs(me.wheel) || to * me.wheel < 0 ? 7 : 3.6) * dt; me.wheel += clamp(to - me.wheel, -go, go); s = me.wheel; }
     /* backward: a moving car stops first, stands for a blink and then goes backwards */
     if (g < 0) { if (f.v > .3) me.halt = .15; else if (me.halt > 0) { me.halt -= dt; f.v = 0; g = 0; } } else me.halt = 0;
-    /* the handbrake: straight on it stops you, in a bend the back swings out and you slide round */ const car = r.kind !== "donkey", hand = (key[" "] || GP.held(0)) && Math.abs(f.v) > .1, slide = hand && car && Math.abs(s) > .15 && f.v > 6, fly = car && f.airT > .12; if (hand && !fly) { f.v *= Math.pow(slide ? .5 : .04, dt); if (!slide) g = 0; }
+    /* the handbrake: straight on it stops you, in a bend the back swings out and you slide round */ const car = r.kind !== "donkey", hand = (key[" "] || GP.held(0) || pedal.gas && pedal.brake) && Math.abs(f.v) > .1, slide = hand && car && Math.abs(s) > .15 && f.v > 6, fly = car && f.airT > .12; if (hand && !fly) { f.v *= Math.pow(slide ? .5 : .04, dt); if (!slide) g = 0; }
     const on = onRoad(f.x, f.z), s0 = along(f.x, f.z), road = on.d < 3.4 + broad(s0) * BROAD, fx = Math.sin(f.a), fz = Math.cos(f.a), y0 = ground(f.x, f.z), hill = (ground(f.x + fx * 1.2, f.z + fz * 1.2) - y0) / 1.2, load = r.load / RIDE[r.kind].cap, max = top * (road ? 1 : rough) * (1 - .14 * load) * clamp(1 - hill * .55, .35, 1.12);
     /* on the road and heading along it: with your hands off the wheel it follows the bends on your side of the road, and with your foot down it slows for a bend in time. As soon as you steer it is all yours */
     let pull = 0, most = max; if (road && !on.street && f.v > 2.5 && !me.busy && !hand && !fly) {

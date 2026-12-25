@@ -1,8 +1,8 @@
 /* Olival: the map. A clean illustrated photograph of the valley from straight above, with full 2D pan & zoom and uncluttered landmarks. */
-import * as T from "./three.full.js?v=248";
-import { chosen, way as wayTo } from "./trail.js?v=248";
-import { by } from "./input.js?v=248";
-import { road, height, riverAt, X0, X1, Z0, Z1, PLACE, VIL, ROAD, STREET, VLANE } from "./map.js?v=248";
+import * as T from "./three.full.js?v=249";
+import { chosen, way as wayTo } from "./trail.js?v=249";
+import { by } from "./input.js?v=249";
+import { road, height, riverAt, X0, X1, Z0, Z1, PLACE, VIL, ROAD, STREET, VLANE } from "./map.js?v=249";
 
 const W0 = X1 - X0, H0 = Z1 - Z0, SCALE = matchMedia("(pointer: coarse)").matches ? 2 : 2.6;
 export const NAMES = { house: "Your house", mill: "Mill", coop: "Cooperative", super: "Supermarket", city: "Specialty shop", health: "Pharmacy", garage: "Garage", tools: "Tool shop", stand: "Car dealer", tech: "Robots and drones", cafe: "Internet café", market: "Market", tavern: "Tavern", bank: "Bank", hall: "Mayor" };
@@ -100,19 +100,19 @@ export function chart(c) {
       g.strokeStyle = "#fbf5e6"; g.lineWidth = 1.7 * dpr; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.moveTo(cx - r * 1.6, cy); g.lineTo(cx + r * 1.6, cy); g.moveTo(cx, cy - r * 1.6); g.lineTo(cx, cy + r * 1.6); g.stroke();
     }
   }
-  const pts = new Map(); let drag = null, pinch = 0;
+  const pts = new Map(); let drag = null, pinch = 0, pinchAt = [0, 0];
   big.addEventListener("pointerdown", e => { pts.set(e.pointerId, [e.offsetX, e.offsetY]); if (pts.size > 1) { pinch = 0; drag = null; return; } drag = { x: e.offsetX, y: e.offsetY, m: 0 }; try { big.setPointerCapture(e.pointerId); } catch (q) { /* fine */ } });
   big.addEventListener("pointermove", e => {
     if (pts.has(e.pointerId)) pts.set(e.pointerId, [e.offsetX, e.offsetY]);
-    if (pts.size > 1) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) { view.z = Math.max(1, Math.min(3.4, view.z * d / pinch)); whole(); } pinch = d; return; }
+    if (pts.size > 1) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2; /* what lies between your fingers stays there */ if (pinch) { const at = [X0 + (pinchAt[0] * dpr - view.ox) / scale, Z0 + (pinchAt[1] * dpr - view.oy) / scale], z = Math.max(1, Math.min(4.6, view.z * d / pinch)), s = scale / view.z * z; view.z = z; view.cx = at[0] + (big.width / 2 - mx * dpr) / s; view.cz = at[1] + (big.height / 2 - my * dpr) / s; whole(); } pinch = d; pinchAt = [mx, my]; return; }
     if (!drag) return; const dx = e.offsetX - drag.x, dy = e.offsetY - drag.y; drag.m += Math.hypot(dx, dy); drag.x = e.offsetX; drag.y = e.offsetY;
     if (view.z > 1.01) { view.cx -= dx * dpr / scale; view.cz -= dy * dpr / scale; whole(); }
   });
   const endPtr = e => { pts.delete(e.pointerId); pinch = 0; const d = drag; drag = null; if (!d || d.m > 8 || e.type !== "pointerup") return; const X = X0 + (e.offsetX * dpr - view.ox) / scale, Z = Z0 + (e.offsetY * dpr - view.oy) / scale; let b = [X, Z], bd = 15; for (const [a, q, k] of things(true)) { const l = Math.hypot(a - X, q - Z); if (l < bd) { bd = l; b = [a, q]; } } c.mark(b); whole(); };
   big.addEventListener("pointerup", endPtr); big.addEventListener("pointercancel", endPtr);
-  big.addEventListener("wheel", e => { e.preventDefault(); view.z = Math.max(1, Math.min(3.4, view.z * Math.exp(-e.deltaY * .0016))); whole(); }, { passive: false });
-  const zoomBtn = f => { view.z = Math.max(1, Math.min(3.4, view.z * f)); whole(); };
-  const show = on => { open = on; $("mapbox").hidden = !on; if (on) { const me = c.me(); view.cx = me.x; view.cz = me.z; view.z = innerHeight > innerWidth ? 1.5 : 1.15; c.free(); whole(); } };
+  big.addEventListener("wheel", e => { e.preventDefault(); view.z = Math.max(1, Math.min(4.6, view.z * Math.exp(-e.deltaY * .0016))); whole(); }, { passive: false });
+  const zoomBtn = f => { view.z = Math.max(1, Math.min(4.6, view.z * f)); whole(); };
+  const show = on => { open = on; $("mapbox").hidden = !on; if (on) { const me = c.me(); view.cx = me.x; view.cz = me.z; view.z = innerHeight > innerWidth ? 2.3 : 1.15; c.free(); whole(); } };
   small.addEventListener("click", () => show(true)); $("mapx").onclick = () => show(false); $("mapoff").onclick = () => { c.mark(null); whole(); };
   if ($("mapin")) $("mapin").onclick = () => zoomBtn(1.35); if ($("mapout")) $("mapout").onclick = () => zoomBtn(1 / 1.35);
   return {
@@ -123,7 +123,7 @@ export function chart(c) {
       const sp = 210 / Math.max(1, view.z);
       if (Math.hypot(P.lx, P.ly) > .01) { view.cx = Math.max(X0, Math.min(X1, view.cx + P.lx * sp * dt)); view.cz = Math.max(Z0, Math.min(Z1, view.cz + P.ly * sp * dt)); moved = true; }
       const z = (P.held(12) ? .9 : 0) - (P.held(13) ? .9 : 0) - (Math.abs(P.ry) > .25 ? P.ry : 0);
-      if (Math.abs(z) > .02) { view.z = Math.max(1, Math.min(3.4, view.z * Math.exp(z * 1.35 * dt))); moved = true; }
+      if (Math.abs(z) > .02) { view.z = Math.max(1, Math.min(4.6, view.z * Math.exp(z * 1.35 * dt))); moved = true; }
       if (P.down(0)) {
         let b = [view.cx, view.cz], bd = 16;
         for (const [a, q] of things(true)) { const l = Math.hypot(a - view.cx, q - view.cz); if (l < bd) { bd = l; b = [a, q]; } }
