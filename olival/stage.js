@@ -2,7 +2,7 @@
    from the tree into a cube and laid as a soft picture on a rough copy of the land (Samuel, 26 December 2026: "we need 60 FPS across all devices. And we only need the
    tree to be rendered in full detail", "a 2D placeholder", "a depth of field"). The camera then only looks at layer L. The picture is taken again, one side in a picture,
    when the light has changed. Nothing in the valley is hidden or moved for this, so leaving a tree only means looking at everything again. */
-import * as T from "./three.full.js?v=361";
+import * as T from "./three.full.js?v=362";
 const L = 3, FINGERS = matchMedia("(pointer: coarse)").matches, V = new T.Vector3();
 export const NEAR = FINGERS ? 17 : 21; /* metres around the tree that are real */
 
@@ -40,7 +40,7 @@ export class Stage {
   }
   /* what is near the tree gets the second layer, or a small copy of it does */
   gather(c) {
-    const W = this.W, skip = new Set([this.g, W.guest.g, W.dome, W.ol, W.lay, W.halo, W.glows, W.soft, W.ring]), S = new T.Sphere(), all = []; for (const m of [W.people, W.rides, W.crowd, W.seekers || new Map(), W.hosts || new Map()]) for (const o of m.values()) skip.add(o); for (const o of W.cars || []) skip.add(o); for (const l of W.locals || []) skip.add(l.o); for (const o of W.kids || []) skip.add(o);
+    const W = this.W, skip = new Set([this.g, W.guest.g, W.dome, W.ol, W.lay, W.halo, W.glows, W.soft, W.ring, W.units && W.units.g]), S = new T.Sphere(), all = []; for (const m of [W.people, W.rides, W.crowd, W.seekers || new Map(), W.hosts || new Map()]) for (const o of m.values()) skip.add(o); for (const o of W.cars || []) skip.add(o); for (const l of W.locals || []) skip.add(l.o); for (const o of W.kids || []) skip.add(o);
     W.scene.updateMatrixWorld(); const near = o => { const g = o.geometry; let b = o.isInstancedMesh ? (o.boundingSphere || (o.computeBoundingSphere(), o.boundingSphere)) : (g.boundingSphere || (g.computeBoundingSphere(), g.boundingSphere)); S.copy(b).applyMatrix4(o.matrixWorld); return Math.hypot(S.center.x - c.x, S.center.z - c.z) < NEAR + S.radius; };
     const live = new Set([...(W.mead ? [...W.mead.mesh, ...W.mead.fan.flat()] : []), ...W.olives.meshes, W.fl, W.lost, W.flutter]); const go = o => {
       if (skip.has(o) || !o.visible && !live.has(o)) return; if (o.isLight) { o.layers.enable(L); this.mine.push(o); return; }

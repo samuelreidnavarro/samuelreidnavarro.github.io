@@ -1,16 +1,16 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.full.js?v=361";
-import * as D from "./models.js?v=361";
-import { RIDE, HOUSES, KID, HOE, DIG, SOIL } from "./sim.js?v=361";
-import * as M from "./people.js?v=361";
-import { donkey, trot, hold as holdRope } from "./donkey.js?v=361";
-import { Play } from "./kids.js?v=361"; import { Birds, Yard } from "./animals.js?v=361"; import { Room, ROOMS } from "./rooms.js?v=361";
-import { Stage, NEAR as REAL } from "./stage.js?v=361"; import { Sight } from "./focus.js?v=361"; import { lagarLight } from "./lagar.js?v=361";
-import { BigTree, N, U } from "./bigtree.js?v=361";
-import { LAMPS, HEADS, horizon } from "./real.js?v=361"; /* the light of the street lamps and the haze */
-import * as Q from "./props.js?v=361";
-import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, broad, BROAD, keep, ground, foot, seen, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=361";
-import { prepare, SKYV, SKYF, SKY, WIND, LEAF, RINGS, inParts, leafDepth, lightsThrough, TX } from "./real.js?v=361"; import { Grove, SUNAT, seedOf } from "./grove.js?v=361"; import { expo, U as HU, rockMat, oliveTint } from "./harvest/mats.js?h=118"; import { Crew } from "./harvest/crew.js?h=118"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=118"; import { stone as pebble, blade } from "./harvest/land.js?h=118"; import { rng } from "./harvest/util.js?h=118";
+import * as T from "./three.full.js?v=362";
+import * as D from "./models.js?v=362";
+import { RIDE, HOUSES, KID, HOE, DIG, SOIL } from "./sim.js?v=362";
+import * as M from "./people.js?v=362";
+import { donkey, trot, hold as holdRope } from "./donkey.js?v=362";
+import { Play } from "./kids.js?v=362"; import { Birds, Yard } from "./animals.js?v=362"; import { Room, ROOMS } from "./rooms.js?v=362";
+import { Units } from "./units.js?v=362"; import { Stage, NEAR as REAL } from "./stage.js?v=362"; import { Sight } from "./focus.js?v=362"; import { lagarLight } from "./lagar.js?v=362";
+import { BigTree, N, U } from "./bigtree.js?v=362";
+import { LAMPS, HEADS, horizon } from "./real.js?v=362"; /* the light of the street lamps and the haze */
+import * as Q from "./props.js?v=362";
+import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, broad, BROAD, keep, ground, foot, seen, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=362";
+import { prepare, SKYV, SKYF, SKY, WIND, LEAF, RINGS, inParts, leafDepth, lightsThrough, TX } from "./real.js?v=362"; import { Grove, SUNAT, seedOf } from "./grove.js?v=362"; import { expo, U as HU, rockMat, oliveTint } from "./harvest/mats.js?h=119"; import { Crew } from "./harvest/crew.js?h=119"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=119"; import { stone as pebble, blade } from "./harvest/land.js?h=119"; import { rng } from "./harvest/util.js?h=119";
 const groundAt = height, PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = matchMedia("(pointer: coarse)").matches ? 360 : 600; /* olives drawn on a full tree: far away, and within the render distance */
 /* There are no settings for the picture (Samuel, 2026-12-23): it has every pixel of the screen and should run at 60 a second. Sun shadows everywhere */
@@ -36,25 +36,21 @@ export class World {
     for (const [k, f] of l) { f(); n += k; await tell(n / all); }
   }
   /* the first picture, without drawing it: then the chip prepares all materials side by side, while the bar still moves */
-  /* a big screen starts with four million dots; when there is time for more they come (pace) */ async ready() { this.soften = Math.min(1, Math.sqrt(4e6 / Math.max(1, this.w * this.h)) / Math.min(2, devicePixelRatio || 1)); this.size(); this.dry = true; this.frameAt(1 / 60, 1); this.dry = false; this.asked = true; const c = this.r.compileAsync && this.r.compileAsync(this.scene, this.cam).catch(() => {}); if (c) await Promise.race([c, new Promise(ok => setTimeout(ok, 12000))]); }
+  async ready() { this.size(); this.dry = true; this.frameAt(1 / 60, 1); this.dry = false; this.asked = true; const c = this.r.compileAsync && this.r.compileAsync(this.scene, this.cam).catch(() => {}); if (c) await Promise.race([c, new Promise(ok => setTimeout(ok, 12000))]); }
   /* real shadows from the sun, or soft spots */
   shadows(sun) { this.r.shadowMap.enabled = sun; this.soft.visible = !sun; }
-  /* The frame rate comes first, then the resolution (Samuel). Twice a second it looks how many pictures there were. Under 53 the picture gets fewer dots at once, as many fewer as it takes, down to
-     about half. If that does not help, dots were not the reason (or the device itself shows fewer pictures, like an iPhone in Low Power Mode with 30): they come back, and grass and shadow maps get coarser instead.
-     When all is well for a while it tries more dots again, and waits longer each time that was too much. The shadows never go (Samuel: "shadows are unmissable") and are never renewed less often than the picture */
+  /* The resolution never changes (Samuel, 26 December 2026: "no resolution scaling"). Twice a second it looks how many pictures there were. When there are too few for a while, first the grass gets thinner,
+     then the shadow maps get coarser; when all is well for long it tries the full ones again. A browser that saves energy and draws 30 is left alone */
   pace(dt) {
     if (dt > .09 || dt <= 0) return; this.fps = (this.fps || 60) * .97 + .03 / Math.max(dt, .004); if (this.t < (this.paceAt || (this.paceAt = this.t + 1.5))) return;
-    const P = this.even || (this.even = { n: 0, s: 0, good: 0, wait: 6, bad: 0, from: 0, k: 1, thin: 0 }); P.n++; P.s += dt; if (P.s < .5) return; const f = P.n / P.s; P.n = P.s = 0; const low = Math.max(.5, .95 / Math.min(2, devicePixelRatio || 1)), set = k => { this.soften = k; this.size(); this.paceAt = this.t + .25; };
-    if (f >= 53) { P.bad = 0; P.good += .5; P.from = 0; P.idle = P.stuck = false; if (P.good > P.wait && this.soften < P.k && f > 57) { P.good = 0; P.up = this.soften; set(Math.min(P.k, this.soften * 1.1)); } else if (P.up && P.good > 4) P.up = 0; return; }
-    P.good = 0; if (++P.bad < 2) return; P.bad = 0;
-    if (P.up) { set(P.up); P.up = 0; P.wait = Math.min(90, P.wait * 2); return; }
-    if (P.stuck) return; if (P.from && P.tries >= 2 && f < P.from * 1.08 && f > 28.5 && f < 31.5) { /* a browser that saves energy draws 30 and no more, whatever the game does: keep the full picture */ set(P.was); P.from = 0; P.stuck = true; return; } if (P.from && P.tries >= 2 && f < P.from * 1.08) { /* fewer dots changed nothing */ set(P.was); P.from = 0; P.idle = true; if (P.thin < 2) this.lighter(++P.thin); else { this.lighter(0); P.stuck = true; } return; }
-    if (!P.idle && this.soften > low + .01) { if (!P.from) { P.from = f; P.tries = 0; P.was = this.soften; } P.tries++; set(Math.max(low, this.soften * Math.min(.93, Math.max(.76, Math.sqrt(f / 60))))); } else if (P.thin < 2) this.lighter(++P.thin); else if (P.idle) P.stuck = true;
+    const P = this.even || (this.even = { n: 0, s: 0, bad: 0, good: 0, thin: 0, wait: 40 }); P.n++; P.s += dt; if (P.s < .5) return; const f = P.n / P.s; P.n = P.s = 0;
+    if (f >= 53) { P.bad = 0; P.good += .5; if (P.thin && P.good > P.wait) { P.good = 0; P.wait = Math.min(600, P.wait * 2); this.lighter(--P.thin); } return; }
+    P.good = 0; if (++P.bad < 3 || P.thin > 1) return; if (P.thin && f > 28.5 && f < 31.5) return; P.bad = 0; this.lighter(++P.thin); this.paceAt = this.t + .5;
   }
   lighter(n) {
     const thin = k => { this.thin = k; if (this.mead) this.mead.key = "-"; };
     if (n === 0) { thin(1); this.dim = 1; this.dots(1); this.olives.thin = false; }
-    if (n === 1) { thin(.5); this.olives.thin = true; this.olives.at = null; }
+    if (n === 1) { this.dim = 1; this.dots(1); thin(.5); this.olives.thin = true; this.olives.at = null; }
     if (n === 2) { this.dim = .7; this.dots(.7); }
   }
   /* finer or coarser shadow maps */
@@ -72,7 +68,7 @@ export class World {
     const NX = 1400, g = this.grid2 || (this.grid2 = new Float32Array(NX * 800).fill(NaN)), u = clamp((x - X0) * 2, 0, NX - 2), v = clamp((z - Z0) * 2, 0, 798), i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, at = (i, j) => { const k = j * NX + i, h = g[k]; return h === h ? h : g[k] = this.lie(X0 + i / 2, Z0 + j / 2); };
     return (at(i, j) * (1 - a) + at(i + 1, j) * a) * (1 - b) + (at(i, j + 1) * (1 - a) + at(i + 1, j + 1) * a) * b;
   }
-  size() { const e = this.eye; const w = this.cv.clientWidth || innerWidth, h = this.cv.clientHeight || innerHeight; this.w = w; this.h = h; this.r.setPixelRatio(Math.min(2, devicePixelRatio || 1) * (this.soften || 1)); this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.fov = e ? e.tap ? (w < h ? 46 : 38) : (e.first ? (w < h ? 78 : 64) : w < h ? 62 : 48) : w < h ? 44 : 34; this.cam.updateProjectionMatrix(); }
+  size() { const e = this.eye; const w = this.cv.clientWidth || innerWidth, h = this.cv.clientHeight || innerHeight; this.w = w; this.h = h; /* every dot of the screen, always: no smaller picture that is blown up again (Samuel, 26 December 2026) */ this.r.setPixelRatio(devicePixelRatio || 1); this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.fov = e ? e.tap ? (w < h ? 46 : 38) : (e.first ? (w < h ? 78 : 64) : w < h ? 62 : 48) : w < h ? 44 : 34; this.cam.updateProjectionMatrix(); }
 
   /* ---- the sky: cel-shaded Douro gradient, moving sun & moon, stars and painterly stepped clouds ---- */
   skyDome() {
@@ -1052,5 +1048,5 @@ lagarLight(day);
   blend(dt) { const m = this.mix, c = this.cam; m.t += dt; const k = Math.min(1, m.t / m.s), e = k * k * (3 - 2 * k); m.b = c.fov; if (k >= 1) { this.mix = null; c.updateProjectionMatrix(); return; } c.position.lerpVectors(m.p, c.position, e); c.quaternion.copy(m.q.clone().slerp(c.quaternion, e)); c.fov = m.f + (m.b - m.f) * e; const g = height(clamp(c.position.x, X0, X1), clamp(c.position.z, Z0, Z1)) + .5; if (c.position.y < g) c.position.y = g; c.updateProjectionMatrix(); c.updateMatrixWorld(); }
   /* a prepared shader stays prepared, also when the tree, the net or the person it was made for is gone: making it again at the next tree would stop the picture for a moment */
   hold() { for (const q of this.r.info.programs) if (!q.held) { q.held = true; q.usedTimes++; } }
-  frameAt(dt, run) { this.frame = (this.frame || 0) + 1; if (this.frame % 30 === 1) this.hold(); this.t += dt; U.time.value = this.t; if (!this.guest) HU.uT.value = this.t; if (this.mix && this.mix.b) this.cam.fov = this.mix.b; let fault = null; try { this.camera(dt); if (this.mix) this.blend(dt); this.light(); if (this.guest && this.guest.focus) this.r.toneMappingExposure = expo(this.r.toneMappingExposure, this.guest.focus); else { const k = (this.golden = this.golden || new Sight(this)).step(dt, !!this.guest || !this.eye); if (k) this.r.toneMappingExposure = expo(this.r.toneMappingExposure, k); } this.closeup(dt * (run ? 1 : .0001)); if (this.look.pitch < .6 || (this.eye && this.eye.tap) || this.only !== undefined) { const m = Object.keys(this.sim.s.trees).filter(i => this.blocks(i)).join(); if (m !== this.hid) { this.hid = m; this.dirty = true; } } this.trees(dt); if (run) this.fall(dt); this.dusty(dt); this.lifeTick(dt); this.wheels(dt * (run || 0), run > 0); this.machines(dt * (run || 0), run > 0); this.trainGo(dt * (run || 0)); this.folk(dt, run || 0); this.beat = (this.beat || 0) - dt; if (this.beat < 0) { this.beat = .25; this.heaps(); } this.pace(dt); this.staging(dt); this.lotTick(); this.meadow(); this.softTick(); /* the first picture: ask for all materials at once, so that the chip can prepare them side by side */ this.lampLight(); this.headLights(); } catch (e) { fault = e; /* whatever went wrong on the way, the picture is still drawn (Samuel: it froze while the game went on) */ } if (this.dry) { if (fault) throw fault; return; } if (!this.asked) { this.asked = true; this.r.compile(this.scene, this.cam); } if (this.r.getRenderTarget()) this.r.setRenderTarget(null); /* a fault must not leave the picture going somewhere you cannot see it */ this.r.render(this.scene, this.cam); if (fault) throw fault; }
+  frameAt(dt, run) { this.frame = (this.frame || 0) + 1; if (this.frame % 30 === 1) this.hold(); this.t += dt; U.time.value = this.t; if (!this.guest) HU.uT.value = this.t; if (this.mix && this.mix.b) this.cam.fov = this.mix.b; let fault = null; try { this.camera(dt); if (this.mix) this.blend(dt); this.light(); if (this.guest && this.guest.focus) this.r.toneMappingExposure = expo(this.r.toneMappingExposure, this.guest.focus); else { const k = (this.golden = this.golden || new Sight(this)).step(dt, !!this.guest || !this.eye); if (k) this.r.toneMappingExposure = expo(this.r.toneMappingExposure, k); } this.closeup(dt * (run ? 1 : .0001)); if (this.look.pitch < .6 || (this.eye && this.eye.tap) || this.only !== undefined) { const m = Object.keys(this.sim.s.trees).filter(i => this.blocks(i)).join(); if (m !== this.hid) { this.hid = m; this.dirty = true; } } this.trees(dt); if (run) this.fall(dt); this.dusty(dt); this.lifeTick(dt); this.wheels(dt * (run || 0), run > 0); this.machines(dt * (run || 0), run > 0); if (this.sim.s.click) { (this.units || (this.units = new Units(this))).step(dt * (run ? 1 : 0)); this.site.visible = false; } if (this.sim.s.click && this.sim.s.click.n.train) for (const o of this.train) o.visible = false; else this.trainGo(dt * (run || 0)); this.folk(dt, run || 0); this.beat = (this.beat || 0) - dt; if (this.beat < 0) { this.beat = .25; this.heaps(); } this.pace(dt); this.staging(dt); this.lotTick(); this.meadow(); this.softTick(); /* the first picture: ask for all materials at once, so that the chip can prepare them side by side */ this.lampLight(); this.headLights(); } catch (e) { fault = e; /* whatever went wrong on the way, the picture is still drawn (Samuel: it froze while the game went on) */ } if (this.dry) { if (fault) throw fault; return; } if (!this.asked) { this.asked = true; this.r.compile(this.scene, this.cam); } if (this.r.getRenderTarget()) this.r.setRenderTarget(null); /* a fault must not leave the picture going somewhere you cannot see it */ this.r.render(this.scene, this.cam); if (fault) throw fault; }
 }

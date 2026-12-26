@@ -1,7 +1,8 @@
 /* Olival: the farm itself, with nothing drawn. Every tree, picker, donkey and litre is followed one by one. */
-import { FOLK, PEOPLE, SPOTS, HOURS, AROUND, TOWN, ONLINE, WEB, YOUTH, newYouth, inTown } from "./folk.js?v=361";
-import { TECH } from "./tech.js?v=361"; export { TECH };
-import { height, bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along, pad, MOVE, LAND, broad, keep } from "./map.js?v=361";
+import { tick as clickTick, goal as clickGoal } from "./clicker.js?v=362";
+import { FOLK, PEOPLE, SPOTS, HOURS, AROUND, TOWN, ONLINE, WEB, YOUTH, newYouth, inTown } from "./folk.js?v=362";
+import { TECH } from "./tech.js?v=362"; export { TECH };
+import { height, bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along, pad, MOVE, LAND, broad, keep } from "./map.js?v=362";
 
 export const DAY = 1280;               /* seconds in a day at normal speed. Twice as long since 24 December 2026 (Samuel: "I found the days to be too short"), load() doubles the times of older farms */
 export const KG = 36, CYCLE = 2, GROWN = 1, CARE = 1.5;  /* a grown tree carries 36 kg, ripe after two days; a sapling needs one day to grow up. Until 25 December 2026 it was 3.5 and 3: far too slow, the hitting is the fun. A tree you picked yourself grows back CARE times as fast, until somebody else picks it: so it always pays to hit one */
@@ -126,11 +127,11 @@ export class Sim {
   get working() { return this.hour >= this.start && this.hour < this.stop; }
   /* ---- your stamina ---- */
   /* the last night: in your bed, outside, none yet on the first day, or no sleep for more than a day */
-  get lastNight() { const q = this.s.slept, d = (this.s.t - (q ? q.t : 0)) / DAY; return d > 1.1 ? "none" : !q ? "start" : q.bed ? "bed" : "out"; }
+  get lastNight() { if (this.s.click) return "bed"; const q = this.s.slept, d = (this.s.t - (q ? q.t : 0)) / DAY; return d > 1.1 ? "none" : !q ? "start" : q.bed ? "bed" : "out"; }
   get fresh() { return STAMINA[this.lastNight] + (this.s.ate === this.day ? STAMINA.meal : 0); }
-  get stamina() { const x = this.s.stam; return Number.isFinite(x) ? clamp(x, 0, this.fresh) : this.fresh; }
+  get stamina() { if (this.s.click) return this.fresh; const x = this.s.stam; return Number.isFinite(x) ? clamp(x, 0, this.fresh) : this.fresh; }
   /* out of breath at nothing, and only good for running again after a short rest */
-  tire(x) { this.s.stam = Math.max(0, this.stamina - x); this.breath = STAMINA.pause; if (this.s.stam <= 0) this.winded = true; }
+  tire(x) { if (this.s.click) return; /* nobody gets tired any more */ this.s.stam = Math.max(0, this.stamina - x); this.breath = STAMINA.pause; if (this.s.stam <= 0) this.winded = true; }
   recover(rate, dt) { if (this.breath > 0) { this.breath -= dt; return; } this.s.stam = Math.min(this.fresh, this.stamina + rate * dt); if (this.s.stam >= STAMINA.winded) this.winded = false; }
   refresh() { this.s.stam = this.fresh; this.winded = false; this.breath = 0; }
   /* ---- the books: one page a day ---- */
@@ -315,7 +316,7 @@ export class Sim {
     for (const i in s.trees) { const t = s.trees[i]; if (t.by || !t.spread && (t.kg < 3 || t.r < low)) continue; const q = slot(t.i), d = (w.k === q.k ? 0 : w.k < 0 ? q.k * 9 - q.x - 8 : 30 + Math.abs(q.k - w.k) * 9 - q.x - w.x) + (w.k === q.k ? Math.abs(q.x - w.x) : 0) + (t.spread ? -25 : t.r < need ? 500 - t.r * 200 : 0); if (d < bd) { bd = d; best = t; } } return best;
   }
   /* a small farm is picked clean by noon. Nothing is left to hit until the trees have grown again: then you may go to bed early */
-  pickedClean() { return this.hour > 8 && !(this.s.story && this.s.story.on) && !Object.values(this.s.trees).some(t => t.age > .35 && (t.spread || t.kg > 6 && t.r > .3)); }
+  pickedClean() { return !this.s.click && this.hour > 8 && !(this.s.story && this.s.story.on) && !Object.values(this.s.trees).some(t => t.age > .35 && (t.spread || t.kg > 6 && t.r > .3)); }
   /* where somebody could plant next: the nearest free place of yours that nobody else works at. Without money they only cut the giestas */
   spotFor(w) {
     const s = this.s, rich = this.spare(), taken = s.workers.filter(q => q !== w && q.job === "plant" && q.spot >= 0).map(q => q.spot); let best = -1, bd = 1e9;
@@ -837,6 +838,7 @@ export class Sim {
   /* ---- one step ---- */
   step(dt) { while (dt > 0) { const d = Math.min(.1, dt); this.tick(d); dt -= d; } }
   tick(dt) {
+    if (this.s.click) return clickTick(this, dt); /* the clicker (clicker.js); what follows is the older farm with its people and errands, which still helps to read old farms */
     const s = this.s, d0 = this.day; s.t += dt; /* as long as João is a boy, the afternoon waits for him */ if (s.story && s.story.on && this.hour >= 15) s.t -= dt; const part = dt / DAY, full = this.full, grow = this.ripening() * CYCLE;
     for (const i in s.trees) { const t = s.trees[i]; if (t.age < 1) t.age = Math.min(1, t.age + part / GROWN * (.5 + .5 * s.soil)); if (t.age < .35 || t.by) continue; if (t.r < 1) { const d = Math.min(1 - t.r, part / CYCLE * grow * (t.care ? CARE : 1)); t.r += d; t.kg += full * d * t.age; } if (t.first && t.r >= .6) delete t.first; }
     s.soil = clamp(s.soil + (.35 - s.set.spray / 100) * .035 * part, .25, 1.25); s.pileAge += s.pile > 0 ? part : -s.pileAge; for (const k in s.press) { const m = s.press[k]; m.age += m.kg > 0 ? part : -m.age; }
@@ -858,6 +860,7 @@ export class Sim {
   }
   /* what to do next, in the order a new farmer needs it */
   goal() {
+    if (this.s.click && !(this.s.story && this.s.story.on)) return clickGoal(this);
     if (this.s.story && this.s.story.on) return this.tale ? this.tale() : null;
     const s = this.s, n = Object.keys(s.trees).length, has = j => s.workers.some(w => w.name !== "You" && this.first(w) === j), g = [
       ["beat", "Walk to a ripe tree and hit it until it is empty", s.mine.beat], ["hire", "Talk to somebody outside the tavern and hire them to pick", has("pick")], ["shaker", s.money >= SHAKERS[0].price ? "Buy the cheap shaker in the tool shop. You hit twice as fast with it" : `Save €${SHAKERS[0].price} for the cheap shaker in the tool shop`, s.combs > 0], ["plant", this.sender() ? "Fill your terrace with trees. Plant them yourself, or send somebody from the notebook" : "Plant young trees on the free places of your terrace", n >= 12],

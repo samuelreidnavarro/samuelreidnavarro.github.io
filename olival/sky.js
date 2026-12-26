@@ -1,8 +1,8 @@
 /* Olival: the view from above, the usual way to look at the farm (Samuel, 26 December 2026: "you're going to be in God mode with the free cam, being able to look all over").
    One finger or the left mouse button moves over the land, two fingers or the wheel come closer, two fingers or the right button turn and tilt, down to the grass and out until
    the whole valley is in the picture. A tap shows what is there; a tap on a ripe tree begins picking (main.js). The camera is the free one in world.js (W.to), used while W.eye is empty. */
-import { by } from "./input.js?v=361";
-import { X0, X1, Z0, Z1 } from "./map.js?v=361";
+import { by } from "./input.js?v=362";
+import { X0, X1, Z0, Z1 } from "./map.js?v=362";
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), LOW = 5;
 export function sky(c) {
   const { S, W, $, walk, tap, play, blocked } = c, pts = new Map(), keys = {}; let on = false, m = 0, t0 = 0, last = null, lean = 0, vx = 0, vy = 0, vt = 0;
@@ -19,6 +19,7 @@ export function sky(c) {
   const pair = () => { const [a, b] = [...pts.values()]; return [Math.hypot(a[0] - b[0], a[1] - b[1]), Math.atan2(b[1] - a[1], b[0] - a[0]), (a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; };
   return {
     get on() { return on; }, show, get far() { return W.to.d; },
+    lean() { lean = 0; tilt(); },
     /* fly to a place, a bit lower than now if you are high up */
     to(x, z, d = 38) { W.fly(x, z, Math.min(W.to.d, d)); tilt(); },
     down(e) { pts.set(e.pointerId, [e.offsetX, e.offsetY]); vx = vy = 0; if (pts.size === 1) { m = 0; t0 = e.timeStamp; } else m = 99; last = pts.size === 2 ? pair() : null; },

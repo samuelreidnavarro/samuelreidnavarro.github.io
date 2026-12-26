@@ -1,8 +1,8 @@
 /* Olival: all olive trees of the valley. They grow by the same rules as the tree you pick (harvest/tree.js), a few kinds of them.
    Close by every leaf is a leaf, further away twigs are little pictures, far away a tree is some forty of them. */
-import * as T from "./three.full.js?v=361";
-import { made, wood, sprig, leafy, share } from "./harvest/tree.js?h=118"; import { barkMat, leafMat, swaying } from "./harvest/mats.js?h=118";
-import { TX, LEAF, WIND, lightsThrough, leafDepth } from "./real.js?v=361"; import { Pile, toon, textured, plain } from "./models.js?v=361";
+import * as T from "./three.full.js?v=362";
+import { made, wood, sprig, leafy, share } from "./harvest/tree.js?h=119"; import { barkMat, leafMat, swaying } from "./harvest/mats.js?h=119";
+import { TX, LEAF, WIND, lightsThrough, leafDepth } from "./real.js?v=362"; import { Pile, toon, textured, plain } from "./models.js?v=362";
 
 export const ALL = 16, NEAR = 20;
 export const seedOf = v => v * 13 + 7;
@@ -90,7 +90,7 @@ export class Grove {
   draw(cam, live, changed) {
     const p = cam.position, f = cam.getWorldDirection(this.f), a = this.at, far_ = a ? Math.hypot(p.x - a[0], p.z - a[2]) + Math.abs(p.y - a[1]) : 99; const E = this.eyes, e0 = this.eye0 || (this.eye0 = new T.Vector3(1e9)), sun = !E || e0.distanceTo(E[0].position) < 3 && Math.abs(E[0].right - this.reach) < 2; if (!changed && sun && !this.soft && a && far_ < 1.5 && f.x * a[3] + f.y * a[4] + f.z * a[5] > .996) return; this.at = [p.x, p.y, p.z, f.x, f.y, f.z];
     /* what you cannot see is left out: the leaves right away, and further away the coarsest tree does: it has to stay, or its shadow would be missing for a moment when you turn round */ const half = Math.atan(Math.tan(cam.fov * Math.PI / 360) * Math.hypot(1, cam.aspect)) + .16, O = this.O, n = this.parts.map(q => { const c = {}; for (const k in q) c[k] = 0; return c; });
-    /* while you pick, all other trees are simpler: this is the moment when you need every picture there is */ const zone = this.zone, near = zone ? 0 : NEAR * (this.busy ? this.small ? .45 : .56 : this.thin ? .7 : this.small ? .65 : 1);
+    /* while you pick, all other trees are simpler: this is the moment when you need every picture there is */ const zone = this.zone, /* the trees round the one you pick are models with fewer leaves, never cards; in the picture of the valley behind them, taken once, too, up to 75 m */ near = zone ? zone.out ? 75 : 1e3 : NEAR * (this.busy ? this.small ? .45 : .56 : this.thin ? .7 : this.small ? .65 : 1);
     if (E) { e0.copy(E[0].position); this.reach = E[0].right; } const now = performance.now() / 1000, turn = this.turn = (this.turn || 0) + 1, /* you are somewhere else all at once */ leap = far_ > 9; this.soft = false;
     if (turn === 9) { for (const o of this.warm) this.scene.remove(o); this.warm = []; }
     /* who stands closest */

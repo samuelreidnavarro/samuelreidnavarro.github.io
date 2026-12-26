@@ -1,21 +1,21 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.full.js?v=361";
-import * as M from "./people.js?v=361";
-import * as D from "./models.js?v=361";
-import { hold as holdReins } from "./donkey.js?v=361";
-import { keepers } from "./npc.js?v=361";
-import { tapper } from "./tap.js?v=361";
-import { by, both, kb, legend } from "./input.js?v=361";
-import { pad as GP } from "./pad.js?v=361";
-import { hints } from "./hints.js?v=361";
-import { menus } from "./menu.js?v=361";
-import { carried } from "./carry.js?v=361";
-import { pair } from "./harvest/fingers.js?h=118";
-import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=361";
-import { WEB } from "./folk.js?v=361";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, foot as ground, wallAt, wallFoot, along, broad, BROAD, road as roadAt } from "./map.js?v=361";
-import { cab } from "./cars.js?v=361";
+import * as T from "./three.full.js?v=362";
+import * as M from "./people.js?v=362";
+import * as D from "./models.js?v=362";
+import { hold as holdReins } from "./donkey.js?v=362";
+import { keepers } from "./npc.js?v=362";
+import { tapper } from "./tap.js?v=362";
+import { by, both, kb, legend } from "./input.js?v=362";
+import { pad as GP } from "./pad.js?v=362";
+import { hints } from "./hints.js?v=362";
+import { menus } from "./menu.js?v=362";
+import { carried } from "./carry.js?v=362";
+import { pair } from "./harvest/fingers.js?h=119";
+import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=362";
+import { WEB } from "./folk.js?v=362";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, foot as ground, wallAt, wallFoot, along, broad, BROAD, road as roadAt } from "./map.js?v=362";
+import { cab } from "./cars.js?v=362";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -365,7 +365,7 @@ export function walker(c) {
 
   /* ---- what is in front of you: one thing for E, and one for F ---- */
   function look(how) {
-    const keep = more, all = how === true;
+    if (S.s.click) { /* everything else happens on the phone */ more = null; if (me.ride || me.busy || me.climb) return how ? [] : null; const l = []; for (let i = 0; i < SLOTS; i++) { const q = W.slots[i], t = S.s.trees[i], d = Math.hypot(q.x - me.x, q.z - me.z); if (t && !t.by && (t.kg > 1.5 && t.r > .3 || t.spread) && (how === true || d < 4.4)) l.push({ k: "tree", id: i, txt: "Harvest this tree", x: q.x, z: q.z, r: 4.4, s: d }); } l.sort((a, b) => a.s - b.s); return how ? l : l[0] || null; } const keep = more, all = how === true;
     const s = S.s, held = hands() || box(), l = hands(), out = [], two = [], fx = -Math.sin(me.yaw), fz = -Math.cos(me.yaw), add = (x, z, r, w, o, to = out) => { if (all) return void to.push({ ...o, x, z, r, s: w }); const dx = x - me.x, dz = z - me.z, d = Math.hypot(dx, dz); if (d > r) return; const f = d < .5 || me.tap ? 1 : (dx * fx + dz * fz) / d; /* right behind you still counts: after getting off, the cart you got off from */ if (f < -.1 && d > 2.2) return; to.push({ ...o, x, z, r, s: d * (1.6 - .6 * f) + w }); }, best = q => q.sort((a, b) => a.s - b.s)[0] || null; more = null;
     if (me.ride) { const r = ridden(); if (r && Math.abs(r.free.v) < (more && more.k === "ridemenu" ? 2.4 : .7)) more = { k: "ridemenu", id: r.id, txt: "Load and unload" }; return { k: "off", txt: "Get off" }; } if (me.busy) return how ? [] : null; if (me.climb) return how ? [] : null;
     for (const w of s.workers) { const o = W.people.get(w.id); if (o && o.visible) add(o.position.x, o.position.z, w.st === "drive" ? 3.6 : REACH, 0, { k: "person", id: w.id, txt: w.st === "nap" ? `Wake ${w.name}` : `Talk to ${w.name}` }); }
@@ -558,7 +558,7 @@ export function walker(c) {
   return {
     get on() { return !!me.on && !me.paused; }, me, outside() { free(); outside(); $("walk").hidden = true; W.prop(body, ""); }, get body() { return body; }, grab() { gatherUp(); }, start, use, view, mode, pace, far, north, adopt, get fingers() { return kept; }, menu: X_, get tilt() { return tilt; }, lean, tapper: T_, MODES, get way() { return way(); }, next() { const l = Object.keys(MODES); mode(l[(l.indexOf(way()) + 1) % l.length]); }, call,
     /* the camera drone is in the air (sky.js): you stand where you are and look at your phone, and the picture no longer follows you */
-    aloft(on) { me.sky = on; T_.stop(); this.clear(); free(); me.v = 0; near = more = null; shown = ""; if (on) { W.eye = null; body.visible = true; body.userData.bones[2].scale.setScalar(body.userData.head || 1); W.size(); W.dirty = true; ui(); } else eye(true); }, choose, look, bye, free, mount, get talk() { return talk; }, get near() { return near; }, get more() { return more; }, get ride() { return ridden(); },
+    aloft(on) { me.sky = on; T_.stop(); this.clear(); free(); me.v = 0; near = more = null; shown = ""; if (on) { W.eye = null; body.visible = false; body.userData.bones[2].scale.setScalar(body.userData.head || 1); W.size(); W.dirty = true; ui(); } else eye(true); }, choose, look, bye, free, mount, get talk() { return talk; }, get near() { return near; }, get more() { return more; }, get ride() { return ridden(); },
     /* a finger or the mouse on the picture; two fingers come closer or go further away */
     down(e) { fingers.set(e.pointerId, [e.offsetX, e.offsetY]); if (fingers.size > 1) { gap = 0; duo.reset(); looking = null; return; } looking = { spin: me.tap && e.button === 2, id: e.pointerId, x: e.offsetX, y: e.offsetY, m: 0, t: e.timeStamp, at: performance.now() }; },
     move(e) { if (e.pointerId === stickId) return lever(e); if (fingers.has(e.pointerId)) fingers.set(e.pointerId, [e.offsetX, e.offsetY]); if (fingers.size > 1) { const [a, b] = [...fingers.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (!me.tap) { if (gap) zoom(gap / d); gap = d; return; } const g = duo.move(e.pointerId, a, b); if (g.zoom) zoom(Math.exp(g.zoom)); if (g.turn) { me.turn = angle((me.turn || 0) + g.turn); me.yaw = angle(me.yaw + g.turn); H_.did("turn", Math.abs(g.turn) * 2); } if (g.tilt) { lean(tilt + g.tilt * .0055); me.pitch = tilt; H_.did("tilt", Math.abs(g.tilt) * .012); } return; } if (!looking || looking.id !== e.pointerId || locked) return; const dx = e.offsetX - looking.x, dy = e.offsetY - looking.y; looking.m += Math.hypot(dx, dy); looking.x = e.offsetX; looking.y = e.offsetY; if (looking.spin) { me.turn = angle((me.turn || 0) - dx * .007); H_.did("turn", Math.abs(dx) * .014); me.yaw = angle(me.yaw - dx * .007); lean(tilt + dy * .005); me.pitch = tilt; H_.did("tilt", Math.abs(dy) * .012); return; } { const t = e.pointerType !== "mouse"; turn(dx * (t ? 1.5 : 1.2), dy * (t ? 1.4 : 1.2)); } },

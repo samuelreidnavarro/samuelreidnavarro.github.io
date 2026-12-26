@@ -2,6 +2,17 @@
 
 Several AIs work on this game, one at a time. Before editing: `git pull`, then `git log -10 --stat -- olival oliveiro/sound.js` and read what changed. Commit small, say in the message what changed for the player, push to `main` (that publishes).
 
+
+## 26 December 2026: Oliveiro in 3D (read this first, it overrides what stands below)
+Samuel: "GTA Olive is done". The game is Oliveiro as a 3D world. Hitting the tree is the only thing you do by hand, everything else is bought.
+- `clicker.js`: the numbers. Five steps in a row (harvest, to press, press, to shops, shops), 7 units each, 20 places a step, the slowest step is the income. State in `s.click`. `begin(S)` turns an older farm into units once; its old text stays in localStorage under `<key>:before-clicker`.
+- `shop.js`: the page to buy from, six tabs with planting first. Phone: from side to side, name on top, tabs at the bottom. iPad and computer: floating phone on the right (Samuel's drawing). `only`/`lesson` is the page of the childhood. The switch at the end of a page tries buying in the valley (`olival:buy`).
+- `units.js`: what you bought, in the valley, as instances. `spot(k)` is where the camera goes for a page or a thing (`lookAt` in main.js).
+- No figure to walk with outside picking: always from above (`sky.js`). João only stands at the tree, and only there the camera button changes the view.
+- At a tree: always full detail and full resolution. Neighbours may be simpler models, never pictures; pictures only far away (`grove.js`, `stage.js`).
+- `story.js`: seven steps, harvest twice, buy three times, then the film. `C.begin` for the childhood starts with nothing.
+- What stands below about walking, driving, errands, the notebook, wages, workers and selling is only for old saves and dead code.
+
 ## Files
 - A start that fails or hangs shows the fault with "Try again" and "Open without my saved farm" (inline script in olival.html; `?aside` neither reads nor writes the save, no cloud). Reload-on-fault happens only after the start and at most every 3 minutes.
 - `land.js` a new valley from a number (`plan(seed)`). `map.js` land, terraces, road, places. `sim.js` all rules, no drawing, runs in Node.

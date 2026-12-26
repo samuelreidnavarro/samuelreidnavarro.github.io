@@ -1,0 +1,80 @@
+/* Olival: the phone. Everything is hired, bought, improved and sold here, and from nowhere else (Samuel, 26 December 2026: "the only way to interact with the world is through your phone").
+   Six pages: planting, harvest, to the press, press, to the shops and shops, with the slowest one marked. The numbers are in clicker.js, what you bought stands in the valley (units.js). */
+import * as C from "./clicker.js?v=362";
+import { by } from "./input.js?v=362";
+/* big numbers, as in Oliveiro */
+const WORD = ["", "k", "M", "B", "T", "Qa", "Qi"]; export const big = (x, d = 0) => { const a = Math.abs(x); if (a < 1e4) return x.toLocaleString("en", { maximumFractionDigits: a < 10 ? d : 0 }); const k = Math.min(WORD.length - 1, Math.floor(Math.log10(a * 1.0005) / 3)), v = x / 1000 ** k; return v.toFixed(Math.abs(v) < 10 ? 2 : Math.abs(v) < 100 ? 1 : 0) + WORD[k]; };
+export const euro = (x, d = 0) => (x < 0 ? "−" : "") + "€" + big(Math.abs(x), d);
+const TIMES = ["", "", "one", "two", "three", "four", "five", "six"], some = n => TIMES[n + 1] || String(n);
+/* an experiment (Samuel, 26 December 2026): either everything is bought on the phone, or you fly to the press, the road, the market and the trees and buy it there */
+let way = "phone"; try { way = localStorage.getItem("olival:buy") || "phone"; } catch (e) { /* private window */ }
+export const inValley = () => way === "valley";
+/* the things Oliveiro has no picture of */
+const WH = (...l) => l.map(x => `<circle cx="${x}" cy="29" r="3.6" fill="#2c3036"/><circle cx="${x}" cy="29" r="1.2" fill="#efe6cf" stroke="none"/>`).join("");
+const DRAWN = {
+  bike: `<circle cx="10" cy="27" r="7"/><circle cx="30" cy="27" r="7"/><path d="M10 27l6-12h11l3 12M16 15l5 12h-11M27 15l-6 12M14 12h5M26 10h5"/><path d="M27 9h9v6h-9z" fill="#b9822f"/>`,
+  van: `<path d="M4 11h20l8 8 4 2v8H4z" fill="#efe6cf"/><path d="M24 11l8 8h-8z" fill="#a9d3dc"/><path d="M4 21h18" stroke="#66783a" stroke-width="4"/>${WH(11, 29)}`,
+  trailer: `<path d="M2 9h24v18H2z" fill="#66783a"/><path d="M27 14h7l4 6v7H27z" fill="#efe6cf"/><path d="M31 16h3l2.500 4H31z" fill="#a9d3dc"/>${WH(7, 14, 32)}`,
+  cable: `<path d="M2 9l36-5M20 7v7"/><path d="M8 14h24v14q0 4-4 4H12q-4 0-4-4z" fill="#c9382b"/><path d="M11 17h8v7h-8zM21 17h8v7h-8z" fill="#efe6cf"/>`,
+  plane: `<path d="M3 20q14-8 32-2 3 2 0 4-18 5-28 2z" fill="#efe6cf"/><path d="M17 19l-7 13h5l11-12z" fill="#66783a"/><path d="M19 15l-5-8h4l8 8z" fill="#66783a"/><path d="M4 20L2 11h4l5 6z" fill="#c9382b"/>`,
+  rocket: `<path d="M20 3q9 9 6 22H14Q11 12 20 3z" fill="#efe6cf"/><path d="M14 19l-6 9 7-2M26 19l6 9-7-2" fill="#c9382b"/><circle cx="20" cy="15" r="3" fill="#a9d3dc"/><path d="M16 27q4 11 4 11t4-11z" fill="#f4a72e"/>`
+};
+export function phone(c) {
+  const { S, $, play, blocked, look } = c, el = $("phone"), OWN = Object.fromEntries(Object.entries(DRAWN).map(([k, v]) => [k, `<svg viewBox="0 0 40 40" stroke="#2c3036" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" fill="none" aria-hidden="true">${v}</svg>`])), icon = id => OWN[id] || (window.OlvIcon ? `<img decoding="sync" src="${window.OlvIcon(id)}" alt="">` : "<img alt>");
+  let lesson = null, open = true, tab = "you", shown = "", down = false, more = "", only = null;
+  const PIC = { swarm: "cargo", drones: "cargo", ape: "pickup", compost: "leaf", prune: "leaf", water: "alqueva", graft: "ancient", fungus: "leaf", giant: "gold", shaker1: "rake", shaker2: "rake", shaker3: "shaker", nets: "nets", fold: "nets", blast: "sun", root: "ancient" }, pic = id => icon(PIC[id] || id);
+  const can = x => S.s.money >= x, cost = (x, act, on, word = "Buy", note = "") => `<button class="btn buy ${on && can(x) ? "" : "far"}" data-p="${act}" ${on ? "" : "disabled"} style="--f:${Math.min(100, Math.floor(S.s.money / x * 20) * 5)}%"><span>${word}</span><b>${euro(x)}</b>${note ? `<small>${note}</small>` : ""}</button>`;
+  /* one thing for yourself or your trees */
+  const thing = (q, act, extra = "") => `<div class="un"><span class="ic">${pic(q.id)}</span><span class="tx"><b>${q.name}</b><small>${q.note}${extra}</small></span>${cost(q.cost, act, true)}</div>`;
+  /* what goes when all places are taken, in words */
+  const gone = d => { const n = {}; for (const o of d.out) n[o] = (n[o] || 0) + 1; const l = Object.entries(n).map(([k, x]) => `${x} × ${C.UNIT[k].name.toLowerCase()}`); return l.join(", "); };
+  function unit(u) {
+    const n = C.count(S, u.id), l = C.lvl(S, u.id), d = C.deal(S, u.id), new_ = !C.bought(S, u.id), next = l < 4 ? C.NEED[l] - C.bought(S, u.id) : 0, sel = more === u.id;
+    return `<div class="un ${sel ? "sel" : ""} ${new_ ? "new" : ""}"><button class="ic" data-p="more:${u.id}" aria-label="More about ${u.name}" aria-expanded="${sel}">${pic(u.id)}${n ? `<i>${n}</i>` : ""}</button><button class="tx" data-p="more:${u.id}" tabindex="-1"><b>${u.name}</b><small>${big(C.each(S, u.id), 1)} kg/s each${l ? `, <u>${"★".repeat(l)}</u>` : ""}</small>${d && d.out.length ? `<small class="tr">Trades in ${gone(d)}</small>` : ""}</button>${d ? cost(d.cost, "buy:" + u.id, true) : `<span class="full">All places<br>are taken</span>`}${sel ? `<p>${u.note}${u.size > 1 ? ` Takes ${u.size} places.` : ""} ${next > 0 ? `Next upgrade after ${next} more.` : ""}</p>${n ? `<button class="btn quiet" data-p="sell:${u.id}">Sell one, ${euro(C.back(S, u.id))}</button>` : ""}` : ""}</div>`;
+  }
+  const upsOf = st => C.UNITS.filter(u => u.st === st && C.count(S, u.id) && C.upReady(S, u.id));
+  const ups = st => { const l = upsOf(st); return l.length ? `<h3>Upgrades</h3>` + l.map(u => { const k = C.lvl(S, u.id); return `<div class="un upg"><span class="ic">${pic(u.id)}<i>★</i></span><span class="tx"><b>${u.ups[k]}</b><small>${u.name}: works twice as fast</small></span>${cost(C.upPrice(S, u.id), "up:" + u.id, true)}</div>`; }).join("") : ""; };
+  function step(st) {
+    const r = C.rates(S), slow = C.slowest(S) === st, n = C.used(S, st), q = C.STEPS[st], min = Math.min(...r), l = C.UNITS.filter(u => u.st === st && C.known(S, u) && (C.count(S, u.id) || C.room(S, u.id))).reverse();
+    return `<div class="sum ${slow ? "slow" : ""}"><b>${big(r[st], 1)} kg/s ${q.verb}</b><span>${slow ? `The slowest step. More here brings more money.` : `Fast enough for now. What holds you up is ${C.STEPS[C.slowest(S)].at}.`}</span><div class="pl" role="img" aria-label="${n} of ${C.PLACES} places taken">${Array.from({ length: C.PLACES }, (_, i) => `<i class="${i < n ? "on" : ""}"></i>`).join("")}</div><small>${n} of ${C.PLACES} places</small></div>` + ups(st) + `<h3>${st ? "Add" : "Hire"}</h3>` + l.map(unit).join("");
+  }
+  function you() {
+    const t = C.nextTool(S), o = C.nextSoil(S), free = C.spots(S).length, k = C.nextLand(S), n = C.trees(S), have = C.TOOLS.filter(q => C.has(S, q.id)).concat(C.SOIL.filter(q => C.has(S, q.id)));
+    return `<div class="sum"><b>${n} trees, ${Math.round(S.full)} kg on each</b><span>A full tree that you pick yourself brings about ${euro(C.worth(S, S.full))}. Every tree also makes the harvest 2% faster.</span></div>` + `<h3>For your hands</h3>${t ? thing(t, "tool:" + t.id) : `<p>You have every tool there is.</p>`}<h3>Your trees</h3>`
+      + (free ? thing({ id: "picker2", name: "Plant a tree", note: `${free} free ${free === 1 ? "place" : "places"}`, cost: C.treePrice(S) }, "plant") : `<p>Every place has a tree. A new terrace has room for 12 more.</p>`).replace(pic("picker2"), icon("leaf")) + (k >= 0 ? thing({ id: "k00", name: "A new terrace", note: "Room for 12 more trees", cost: C.landPrice(S) }, "land").replace(pic("k00"), icon("ancient")) : "") + (o ? thing(o, "tool:" + o.id) : "") + (have.length ? `<h3>You have</h3><p>${have.map(q => q.name).join(", ")}</p>` : "");
+  }
+  /* Samuel's drawing of 26 December 2026: on a phone the page fills the lower part of the screen from side to side, with its name on top and six small pictures at the bottom:
+     tree, olive, wheel, drop, wheel, euro. On an iPad or a computer the same page floats on the right as a phone. Folded away, only the six pictures stay */
+  const PAGES = ["you", 0, 1, 2, 3, 4], line = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`, wheel = line(`<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="1.600" fill="currentColor"/><path d="M12 3.500v17M4.600 7.700l14.800 8.600M19.400 7.700L4.600 16.300"/>`);
+  const IC = [line(`<path d="M12 21v-9M12 15l-4-3.500M12 13l3.500-3"/><path d="M7.500 14.500A4.500 4.500 0 0 1 5.500 6.800 5.500 5.500 0 0 1 15.800 4.800 4.800 4.800 0 0 1 17 14.300"/>`), line(`<ellipse cx="11" cy="14.500" rx="5" ry="6.300" fill="currentColor"/><path d="M12 8q1-4 3-5M14 6q4-3 7 0-4 3-7 0z"/>`), wheel, line(`<path d="M12 3q6.500 8 6.500 12a6.500 6.500 0 0 1-13 0Q5.500 11 12 3z"/>`), wheel, line(`<path d="M18 6.500A7 7 0 1 0 18 17.500M4 10.500h9M4 13.800h8"/>`)];
+  const named = k => k === "you" ? "Planting" : C.STEPS[k].name, page = () => only ? only() : (tab === "you" ? you() : step(tab)) + `<button class="btn quiet way" data-p="way">${inValley() ? "Buy on this page instead" : "Try it without this page: buy in the valley"}</button>`;
+  function draw(fresh) {
+    if (el.hidden || down && !fresh) return; const h = open ? page() : "", slow = C.slowest(S), r = C.rates(S), nav = PAGES.map((k, i) => `<button data-p="tab:${k}" class="${k === tab && open && !only ? "on" : ""} ${k === slow && !only ? "slow" : ""}" aria-label="${named(k)}" title="${named(k)}" ${only ? "disabled" : ""}>${IC[i]}<small>${k === "you" ? C.trees(S) : big(r[k], 1)}</small></button>`).join(""), key = tab + open + h + nav; if (key === shown) return;
+    shown = key; const b = el.querySelector(".pb"), y = b && !fresh ? b.scrollTop : 0; el.innerHTML = (open ? `<header data-p="off"><h2>${only ? "Your phone" : named(tab)}</h2><button class="x" data-p="off" aria-label="Fold away"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l7 7 7-7"/></svg></button></header><div class="pb">${h}</div>` : "") + (inValley() && !only ? "" : `<nav>${nav}</nav>`); if (open) el.querySelector(".pb").scrollTop = y;
+  }
+  /* open: the page is there. held: keys and controller move through the page and not over the valley */
+  let held = false; const kid = () => !!(S.s.story && S.s.story.on);
+  function there() { const on = !blocked() && !(kid() && !only) && !(inValley() && !only && !open); if (el.hidden === on) { el.hidden = !on; shown = ""; } const b = document.body.classList; b.toggle("phoning", on && held); b.toggle("paged", on && open); b.toggle("tabbed", on && !open); }
+  function free() { held = false; there(); }
+  function show(on, quiet) {
+    if (on && blocked()) return; held = on && !by.touch && !quiet; if (on === open) return there(); open = on; down = false; shown = ""; there(); if (on) c.opened(); draw(true); if (!quiet) play(on ? "up" : "knock"); if (on && !only) look(tab);
+  }
+  const no = x => { play("knock"); }, bump = () => { shown = ""; draw(true); };
+  const DO = {
+    kid: id => lesson && lesson(id),
+    way: () => { way = inValley() ? "phone" : "valley"; try { localStorage.setItem("olival:buy", way); } catch (e) { /* private window */ } show(false); if (inValley()) c.tell("Now fly to a sign and tap it."); else show(true); },
+    off: () => show(false), tab: k => { k = k === "you" ? k : +k; if (open && k === tab) return show(false); tab = k; more = ""; if (!open) return show(true); draw(true); play("up"); look(tab); }, more: id => { more = more === id ? "" : id; if (more && C.count(S, id)) look(id); draw(); },
+    buy: id => { const d = C.buy(S, id); if (!d) return no(); play("sell"); look(id); bump(); }, sell: id => { if (C.sell(S, id)) play("sell"); if (!C.count(S, id)) more = ""; bump(); }, up: id => { if (!C.upgrade(S, id)) return no(); play("award"); look(id); bump(); },
+    tool: id => { if (!C.tool(S, id)) return no(); play("award"); c.got && c.got(id); bump(); }, plant: () => { const i = C.plant(S); if (i < 0) return no(); play("rustle"); c.look("tree", i); bump(); }, land: () => { const k = C.land(S); if (k < 0) return no(); play("award"); c.look("land", k); bump(); }
+  };
+  el.addEventListener("click", e => { down = false; const b = e.target.closest("[data-p]"); if (!b || b.disabled) return; const [k, a, o] = b.dataset.p.split(":"); DO[k](a, o); });
+  el.addEventListener("pointerdown", () => { down = true; }); for (const n of ["pointerup", "pointercancel"]) addEventListener(n, () => { setTimeout(() => { down = false; }, 60); });
+
+  return {
+    get open() { return open && held; }, get up() { return open && !el.hidden; }, free, get tab() { return tab; }, show, page: k => { tab = k; shown = ""; }, call: () => {}, draw: () => bump(), /* the story: a page with only what you can buy now. l: [{ id, name, note, cost }], got(id) when one is bought */
+    lesson(title, l, got) { if (!l) { only = null; shown = ""; there(); return; } const own = {}; tab = "you"; shown = ""; only = () => `<div class="sum"><b>${title}</b><span>You have ${euro(S.s.money)}</span></div>` + l.map(q => `<div class="un"><span class="ic">${pic(q.pic || q.id)}</span><span class="tx"><b>${q.name}</b><small>${q.note}</small></span>${own[q.id] ? `<span class="full">Yours</span>` : cost(q.cost, "kid:" + q.id, true)}</div>`).join(""); lesson = id => { const q = l.find(q => q.id === id); if (!q || own[id] || !can(q.cost)) return no(); own[id] = 1; S.pay("invest", q.cost, q.name); if (C.UNIT[id]) { const c_ = S.s.click; c_.n[id] = C.count(S, id) + 1; c_.b[id] = C.bought(S, id) + 1; S.on("unit", { id }); } play("sell"); got(id, l.every(q => own[q.id])); look(q.at || id); bump(); }; open = true; there(); draw(true); play("note"); },
+    /* the signs in the valley: what a step does, and how much you could buy there */ sign: k => { const st = k === "you" ? -1 : k, n = st < 0 ? 0 : C.UNITS.filter(u => u.st === st && C.known(S, u)).filter(u => { const d = C.deal(S, u.id); return d && can(d.cost); }).length + upsOf(st).filter(u => can(C.upPrice(S, u.id))).length; return `${st < 0 ? "Planting" : C.STEPS[st].name}<small>${st < 0 ? C.trees(S) + " trees" : big(C.rate(S, st), 1) + " kg/s"}</small>${C.slowest(S) === st ? "<small class='slowest'>slowest</small>" : n ? "<small class='can'>something to buy</small>" : ""}`; },
+    /* a few times a second */
+    step() { there(); draw(); }
+  };
+}
