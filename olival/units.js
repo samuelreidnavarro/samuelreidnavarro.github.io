@@ -1,13 +1,13 @@
 /* Olival: everything you bought on the phone, standing and moving in the valley (Samuel, 26 December 2026: "these upgrades will be reflected in the 3D world").
    People work at the trees, carts drive from the farm to the mill, boats and trains follow the river, presses and shops stand where the ground is flat. The numbers are in clicker.js.
    Machines are baked into one light shape per kind and drawn all at once, so that twenty of them cost no more than one. */
-import * as T from "./three.full.js?v=363";
-import * as D from "./models.js?v=363";
-import * as M from "./people.js?v=363";
-import { donkey, trot } from "./donkey.js?v=363";
-import { SHAKERS } from "./sim.js?v=363";
-import { UNITS, UNIT, PLACES } from "./clicker.js?v=363";
-import { TER, X0, height, ground, road, slot, STOP, PLACE, LANE, VIL, onRoad, keep, riverZ, EAST } from "./map.js?v=363";
+import * as T from "./three.full.js?v=364";
+import * as D from "./models.js?v=364";
+import * as M from "./people.js?v=364";
+import { donkey, trot } from "./donkey.js?v=364";
+import { SHAKERS } from "./sim.js?v=364";
+import { UNITS, UNIT, PLACES } from "./clicker.js?v=364";
+import { TER, X0, height, ground, road, slot, STOP, PLACE, LANE, VIL, onRoad, keep, riverZ, EAST } from "./map.js?v=364";
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), angle = a => Math.atan2(Math.sin(a), Math.cos(a)), PI = Math.PI, OLIVE = "#66783a", WOOD = "#a5753f", DARK = "#2c3036", STEEL = "#c3cacb", STONE = "#b7ab93", RED = "#c9382b", CREAM = "#efe6cf";
 
 /* one shape out of a whole model, with the colours in its corners. Corners closer together than `cell` become one */

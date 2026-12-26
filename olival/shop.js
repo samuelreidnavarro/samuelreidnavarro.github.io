@@ -1,7 +1,7 @@
 /* Olival: the phone. Everything is hired, bought, improved and sold here, and from nowhere else (Samuel, 26 December 2026: "the only way to interact with the world is through your phone").
    Six pages: planting, harvest, to the press, press, to the shops and shops, with the slowest one marked. The numbers are in clicker.js, what you bought stands in the valley (units.js). */
-import * as C from "./clicker.js?v=363";
-import { by } from "./input.js?v=363";
+import * as C from "./clicker.js?v=364";
+import { by } from "./input.js?v=364";
 /* big numbers, as in Oliveiro */
 const WORD = ["", "k", "M", "B", "T", "Qa", "Qi"]; export const big = (x, d = 0) => { const a = Math.abs(x); if (a < 1e4) return x.toLocaleString("en", { maximumFractionDigits: a < 10 ? d : 0 }); const k = Math.min(WORD.length - 1, Math.floor(Math.log10(a * 1.0005) / 3)), v = x / 1000 ** k; return v.toFixed(Math.abs(v) < 10 ? 2 : Math.abs(v) < 100 ? 1 : 0) + WORD[k]; };
 export const euro = (x, d = 0) => (x < 0 ? "−" : "") + "€" + big(Math.abs(x), d);
@@ -55,7 +55,7 @@ export function phone(c) {
   const named = k => k === "you" ? "Planting" : C.STEPS[k].name, page = () => only ? only() : (tab === "you" ? you() : step(tab));
   function draw(fresh) {
     if (el.hidden) return; const h = open ? page() : "", slow = C.slowest(S), r = C.rates(S), nav = PAGES.map((k, i) => `<button data-p="tab:${k}" class="${k === tab && open && !only ? "on" : ""} ${k === slow && !only ? "slow" : ""}" aria-label="${named(k)}" title="${named(k)}" ${only ? "disabled" : ""}>${IC[i]}<small>${k === "you" ? C.trees(S) : big(r[k], 1)}</small></button>`).join(""), key = tab + open + h + nav; if (key === shown) return;
-    shown = key; next.innerHTML = (open ? `<header data-p="off"><h2>${only ? "Your phone" : named(tab)}</h2><button class="x" data-p="off" aria-label="Fold away"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l7 7 7-7"/></svg></button></header><div class="pb">${h}</div>` : "") + `<nav>${nav}</nav>`; same(el, next.content); if (fresh === "top" && open) el.querySelector(".pb").scrollTop = 0;
+    shown = key; next.innerHTML = (open ? `<header data-p="off"><h2>${only ? "Your phone" : named(tab)}</h2><button class="x" data-p="off" aria-label="Fold away"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l7 7 7-7"/></svg></button></header><div class="pb">${h}</div>` : "") + (only ? "" : `<nav>${nav}</nav>`); same(el, next.content); if (fresh === "top" && open) el.querySelector(".pb").scrollTop = 0;
   }
   /* open: the page is there. held: keys and controller move through the page and not over the valley */
   let held = false; const kid = () => !!(S.s.story && S.s.story.on);
@@ -71,7 +71,13 @@ export function phone(c) {
     buy: id => { const d = C.buy(S, id); if (!d) return no(); play("sell"); look(tab); bump(); }, sell: id => { if (C.sell(S, id)) play("sell"); if (!C.count(S, id)) more = ""; bump(); }, up: id => { if (!C.upgrade(S, id)) return no(); play("award"); look(tab); bump(); },
     tool: id => { if (!C.tool(S, id)) return no(); play("award"); c.got && c.got(id); bump(); }, plant: () => { const i = C.plant(S); if (i < 0) return no(); play("rustle"); look("you"); bump(); }, land: () => { const k = C.land(S); if (k < 0) return no(); play("award"); look("you"); bump(); }
   };
-  el.addEventListener("click", e => { const b = e.target.closest("[data-p]"); if (!b || b.disabled) return; hit = b; const [k, a, o] = b.dataset.p.split(":"); DO[k](a, o); });
+  const act = b => { if (!b || b.disabled) return; hit = b; const [k, a, o] = b.dataset.p.split(":"); DO[k](a, o); };
+  /* fingers: a tab answers the moment it is touched, a button when the finger leaves it without having scrolled. Safari on the iPhone leaves the click out when something on the page changes between touch and lift,
+     and here the numbers change all the time (Samuel, 26 December 2026: "tapping on the tab bar doesn't work"). So the click only counts for the mouse and the keyboard */
+  let tip = null, tipped = -1e9; el.addEventListener("pointerdown", e => { if (e.pointerType === "mouse") return; const b = e.target.closest("[data-p]"); tip = null; tipped = e.timeStamp; if (!b) return; if (b.closest("nav")) return act(b); tip = { id: e.pointerId, p: b.dataset.p, x: e.clientX, y: e.clientY }; });
+  addEventListener("pointerup", e => { if (!tip || tip.id !== e.pointerId) return; const t = tip; tip = null; tipped = e.timeStamp; if (Math.hypot(e.clientX - t.x, e.clientY - t.y) < 14) act([...el.querySelectorAll("[data-p]")].find(b => b.dataset.p === t.p)); });
+  addEventListener("pointercancel", () => { tip = null; });
+  el.addEventListener("click", e => { if (e.detail && e.timeStamp - tipped < 900) return; act(e.target.closest("[data-p]")); });
 
   return {
     get open() { return open && held; }, get up() { return open && !el.hidden; }, free, get tab() { return tab; }, show, page: k => { tab = k; shown = ""; }, call: () => {}, draw: () => bump(), /* the story: a page with only what you can buy now. l: [{ id, name, note, cost }], got(id) when one is bought */
