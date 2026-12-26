@@ -3,6 +3,7 @@
 Several AIs work on this game, one at a time. Before editing: `git pull`, then `git log -10 --stat -- olival oliveiro/sound.js` and read what changed. Commit small, say in the message what changed for the player, push to `main` (that publishes).
 
 ## Files
+- A start that fails or hangs shows the fault with "Try again" and "Open without my saved farm" (inline script in olival.html; `?aside` neither reads nor writes the save, no cloud). Reload-on-fault happens only after the start and at most every 3 minutes.
 - `land.js` a new valley from a number (`plan(seed)`). `map.js` land, terraces, road, places. `sim.js` all rules, no drawing, runs in Node.
 - `models.js` things, materials (`textured()` = surfaces). `people.js` bodies and poses: one function per movement, each returns a pose array. `bigtree.js` the detailed tree.
 - `world.js` scene, drawing of people, trees, giestas. `rooms.js` interiors. `chart.js` maps.
