@@ -41,3 +41,5 @@
 #hv .x i { font-style: normal; } #hv .x span { font-size: 16px; font-weight: 700; } #hv[data-by="touch"] .x span, #hv:not([data-by="touch"]) .x i { display: none; } #hv.folded .x kbd { display: none; }
 /* a held blow fills the Hit button from the middle, full after two seconds (Samuel, 26 Dec) */
 #hv .act.charge, #hv .act.next.charge, #hv .act.next.full.charge { background: radial-gradient(circle closest-side, #f08c14 calc(var(--k) * 100%), #0000 0), conic-gradient(#ffd45a calc(var(--k) * 1turn), #0000 0), #1c1d14d0; color: #fff; text-shadow: 0 1px 3px #000b; box-shadow: 0 0 0 4px #ffd45a, 0 0 calc(var(--k) * 26px) #ffb21e; animation: none; }
+#hv .chg { position: absolute; width: 116px; height: 116px; margin: -58px; border-radius: 50%; pointer-events: none; background: conic-gradient(#ffc62e calc(var(--k) * 1turn), #ffffff55 0); -webkit-mask: radial-gradient(circle closest-side, #0000 74%, #000 76%); mask: radial-gradient(circle closest-side, #0000 74%, #000 76%); filter: drop-shadow(0 0 3px #000c); }
+#hv .chg[hidden] { display: none; }

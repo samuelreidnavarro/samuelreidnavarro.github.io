@@ -1,5 +1,5 @@
 // an olive tree grown from a number: limbs reach for free places in the crown, every leaf and every olive is a thing of its own
-import * as T from "./three.js?v=3"; import { rng, noise, clamp, mix, smooth } from "./util.js?h=111";
+import * as T from "./three.js?v=3"; import { rng, noise, clamp, mix, smooth } from "./util.js?h=112";
 const V = (x, y, z) => new T.Vector3(x, y, z);
 export function grow(seed, o = {}) {
   const r = rng(seed * 7919 + 13), S = o.size || 1, nodes = [], add = (p, par) => { nodes.push({ p, par, kids: [], n: 0 }); if (par >= 0) nodes[par].kids.push(nodes.length - 1); return nodes.length - 1; };
@@ -46,6 +46,7 @@ export function sprig(seed, leaves = 14, big = 1, coarse = false, round = true, 
 /* ---- dev mode (Samuel, 26 Dec): how many leaves, how long and how wide, changed while you look at the tree. 1 = as the game has it ---- */
 export const DEV = { n: 1, len: 1, wid: 1 };
 try { const q = JSON.parse(localStorage.getItem("olival:dev")); if (q && q.on) for (const k in DEV) if (q[k] > 0) DEV[k] = q[k]; } catch (e) { /* private window */ }
+export const devOn = () => { try { return !!JSON.parse(localStorage.getItem("olival:dev")).on; } catch (e) { return false; } };
 const LIVE = new Set(); let remaking = false;
 export function leafy(...a) { while (a.length < 5) a.push([, 14, 1, false, true][a.length]); const g = sprig(...a, DEV), q = { g, a, also: [] }; LIVE.add(q); g.addEventListener("dispose", () => { if (!remaking) LIVE.delete(q); }); g.userData.live = q; return g; }
 export function share(from, copy) { if (from.userData.live) from.userData.live.also.push(copy); }

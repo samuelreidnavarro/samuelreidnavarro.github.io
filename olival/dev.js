@@ -1,7 +1,7 @@
 // dev mode (Samuel, 26 Dec): Settings, "Dev mode on", password 67. A small panel over the game with sliders for the leaves; they change while you look.
-import { DEV, remake } from "./harvest/tree.js?h=111";
+import { DEV, remake } from "./harvest/tree.js?h=112";
 const KEY = "olival:dev", SLIDERS = [["n", "Leaves", 10, 250], ["len", "Leaf length", 30, 250], ["wid", "Leaf width", 30, 400]];
-const save = on => { try { localStorage.setItem(KEY, JSON.stringify({ on, ...DEV })); } catch (e) { /* private window */ } };
+const save = on => { try { localStorage.setItem(KEY, JSON.stringify({ on, ...DEV })); } catch (e) { /* private window */ } dispatchEvent(new Event("olivaldev")); };
 const read = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 let box = null, due = 0;
 const later = () => { if (!due) due = setTimeout(() => { due = 0; remake(); }, 60); };
