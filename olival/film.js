@@ -3,11 +3,11 @@
    happens in every picture (`run`, with k from 0 to 1). Nothing cruel is shown: dark at the blow, then the hat in the air.
    All places come from the road in front of the house, so it works in every valley. P(a, h, b): a metres along the road away from
    the coming truck, h above the road, b away from the house; 0, 0, 0 is where he stands. */
-import * as T from "./three.full.js?v=354";
-import { by } from "./input.js?v=354";
-import { pad } from "./pad.js?v=354";
-import * as M from "./people.js?v=354";
-import { along, road, foot as ground } from "./map.js?v=354";
+import * as T from "./three.full.js?v=355";
+import { by } from "./input.js?v=355";
+import { pad } from "./pad.js?v=355";
+import * as M from "./people.js?v=355";
+import { along, road, foot as ground } from "./map.js?v=355";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, ease = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); }, angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const LANE = 1.1 /* metres from the middle of the road */, NOSE = 3.3 /* from the middle of the truck to its front */;
@@ -63,9 +63,8 @@ export function lastMorning(c) {
     /* 6. from the truck: he turns his head */
     { len: 1.25, go() { s = s1 + 36; truck.visible = false; boy.cry = 0; boy.pose = null; }, run(k, dt) { drive(22, dt); father(P(0, 0, 0), head(P(0, 0, 0), k < .35 ? boy.at : P(-9, 0, 0)), null); pai.pose = (o, w) => M.stand(w, o, 0); runs(stand0, near, k * .3, 5); const T_ = front(); cam([T_[0], T_[1] + 1.75, T_[2]], P(2, 1.15, .4), 50); shake = .05; fx("lorry", .7 + .2 * k, 0); } },
     /* 7. the boy runs, everything is slow */
-    { len: 1.9, go() { s = s1 + 15.5; truck.visible = true; fx("heart"); }, run(k, dt) { drive(3.6, dt); runs(stand0, near, .3 + .3 * k, 3); father(P(0, 0, 0), head(P(0, 0, 0), P(-9, 0, .5)), (o, w) => { const p = M.stand(w, o, 0); const r = ease(k * 1.6); p[10] = lerp(-.3, -.2, r); p[11] = lerp(.92, 1.66, r); p[12] = lerp(.07, .46, r); p[3] = -.1 * r; p[2] = -.06 * r; return p; }); cam(mix(P(6.6, 1.25, 5.4), P(5.6, 1.2, 4.9), k), mix(P(-1.6, 1.25, 1.3), P(-.8, 1.25, tall() ? 1.9 : 1), k), tall() ? 68 : 44); shake = .012; fx("lorry", .9, -.2); } },
     /* 8. the light on his face, and dark */
-    { len: 1.05, go() { s = s1 + 9.6; fx("heart"); }, run(k, dt) { drive(4.6, dt); father(P(0, 0, 0), head(P(0, 0, 0), P(-9, 0, .5)), pai.pose); cam(mix(P(2.5, 1.35, 1.1), P(2, 1.45, .8), k), P(-1.4, 1.62, -.1), 44); shake = .02 + .05 * k; fx("lorry", 1, 0); } },
+    { len: 1.05, go() { s = s1 + 9.6; truck.visible = true; boy.v = 0; fx("heart"); }, run(k, dt) { drive(4.6, dt); father(P(0, 0, 0), head(P(0, 0, 0), P(-9, 0, .5)), (o, w) => { const p = M.stand(w, o, 0), r = ease(k * 2); p[10] = lerp(-.3, -.2, r); p[11] = lerp(.92, 1.66, r); p[12] = lerp(.07, .46, r); p[3] = -.1 * r; p[2] = -.06 * r; return p; }); cam(mix(P(2.5, 1.35, 1.1), P(2, 1.45, .8), k), P(-1.4, 1.62, -.1), 44); shake = .02 + .05 * k; fx("lorry", 1, 0); } },
     /* 9. */
     { len: 2.3, go() { hush(); shake = 0; fx("lorry", 0); fx("mood", "none"); fx("calm", 0); fx("crash"); setTimeout(() => fx("ringing"), 250); dark(true); pai.off = 1; truck.visible = false; for (const w of [1100, 1900]) setTimeout(() => fx("heart"), w); }, run() { cam(P(2, 1.4, 2), P(-3, 1.4, 0), 44); } },
     /* 10. his hat in the air, behind it the truck, which does not brake */
