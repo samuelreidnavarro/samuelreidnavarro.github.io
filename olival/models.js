@@ -1,9 +1,9 @@
 /* Olival: every model, built from simple shapes with a colour on each. What it is made of (plaster, tiles, wood, stone, leaves) comes from real.js. */
-import * as T from "./three.full.js?v=362";
-import { hull as shell, tyre, chrome } from "./cars.js?v=362";
-import { PR, PH, tubMat, handles, litter, litterMat, pailShape, heapShape, bedShape } from "./harvest/tools.js?h=119"; import { oliveMat } from "./harvest/mats.js?h=119";
-import { h2, height, bend, TER, wallTop } from "./map.js?v=362";
-import { TX, ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=362";
+import * as T from "./three.full.js?v=363";
+import { hull as shell, tyre, chrome } from "./cars.js?v=363";
+import { PR, PH, tubMat, handles, litter, litterMat, pailShape, heapShape, bedShape } from "./harvest/tools.js?h=120"; import { oliveMat } from "./harvest/mats.js?h=120";
+import { h2, height, bend, TER, wallTop } from "./map.js?v=363";
+import { TX, ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=363";
 
 /* ---- a surface for everything. The graphics card finds out from the place on the object, its colour and its slope what it is made of, and lays the pictures of real.js over it.
    kind 0: things (plaster, tiles, wood, metal, leaves), 1: the ground, 2: rock, 3: clothes and skin, 4: roads (asphalt of the yards), 5: bark, 6: the valley road and the farm track, 7: slabs of schist, 8: painted metal ---- */
@@ -55,8 +55,8 @@ vec3 surface(vec3 c){
   /* ground: earth, dry and green grass and rock, mixed by the colour of the land, by chance and by the slope; setts on the squares */ `
   vec3 gn=abs(normalize(cross(dX,dY)+1e-9)); /* where the ground really drops, whatever the soft normal says, the pictures lie on the side */ bool dropp=gn.y<.60; q=sP.xz; if(dropp){ bool ax=gn.x>gn.z; gQ=ax?sP.zy:sP.xy; gX=ax?dX.zy:dX.xy; gY=ax?dY.zy:dY.xy; } else { gQ=q; gX=dX.xz; gY=dY.xz; } float cob=smoothstep(.24,.17,sat)*smoothstep(.62,.70,hi)*smoothstep(.90,.96,a.y); k=1.;
   float n1=s2(q*.071+3.),n2=s2(q*.31),n3=s2(q*1.3+9.),n4=s2(q*4.7);
-  vec4 d1=tx(tDirt,.62),d2=turned(tDirt,.17),g1=tx(tTurf,.95),g2=turned(tTurf,.27); float lum=max(.02,dot(c,vec3(.3,.59,.11)));
-  /* the blotches that would show the repeat are taken out of the earth, its grain stays */ { float lo=log2(float(textureSize(tDirt,0).x))-3.5; vec3 dm=vec3(.115,.075,.047); d1.rgb*=dm/max(textureLod(tDirt,q*.62,lo).rgb,vec3(.01)); d2.rgb=mix(d2.rgb,dm*1.4,.6); }
+  vec4 d1=tx(tDirt,.62),d2=vec4(vec3(.115,.075,.047)*1.35*(.75+.5*n3),.45),g1=tx(tTurf,.95),g2=vec4(g1.rgb*(.80+.40*n4),g1.a); float lum=max(.02,dot(c,vec3(.3,.59,.11)));
+  /* the blotches that would show the repeat are taken out of the earth, its grain stays */ { float lo=log2(float(textureSize(tDirt,0).x))-3.5; vec3 dm=vec3(.115,.075,.047); d1.rgb*=dm/max(textureLod(tDirt,q*.62,lo).rgb,vec3(.01)); }
   /* the land is painted roughly in world.js: green, straw or bare. That decides how much grows here, and its tint */
   float grow=smoothstep(-.085,.035,s.g-s.r), green=smoothstep(-.02,.075,s.g-s.r);
   vec3 dc=d1.rgb*vec3(1.72,2.05,2.35)*(.55+1.1*d2.rgb/vec3(.19,.13,.085)*.45)*(.8+.45*n2), gc=mix(g1.rgb,g2.rgb,.42); float gl=dot(gc,vec3(.33)); gc=mix(mix(gc,vec3(gl)*vec3(1.25,1.08,.72),.6)*1.12,gl*vec3(.80,1.02,.42),smoothstep(.35,.75,n1*.5+n2*.35+n3*.15)*(.25+.65*green));
@@ -333,7 +333,8 @@ export function chop(o, cell = 36) {
 }
 /* roof tiles, slats and the like are too small for the coarser shadow maps. So the corners are put in order, big faces and leaves first, and those maps stop after them */
 export function coarse(o) {
-  const g = o.geometry, p = g.attributes.position.array, L = g.attributes.leaf && g.attributes.leaf.array, old = g.index && g.index.array, n = (old ? old.length : p.length / 3) / 3; if (n < 900 || g.userData.few || g.userData.big) return void (g.userData.big && hook(o));
+  const g = o.geometry, p = g.attributes.position.array, L = g.attributes.leaf && g.attributes.leaf.array, old = g.index && g.index.array, n = (old ? old.length : p.length / 3) / 3; if (g.userData.lod) return void hook(o); if (n < 500 || g.userData.few || g.userData.big) return void (g.userData.big && hook(o));
+  if (!old && !g.groups.length) g.setIndex(new T.BufferAttribute(Uint32Array.from({ length: n * 3 }, (_, i) => i), 1)); if (levels(g)) return void hook(o);
   const cls = new Uint8Array(n), many = [0, 0, 0, 0, 0], at = (t, k) => old ? old[t * 3 + k] : t * 3 + k; for (let t = 0; t < n; t++) { const a = at(t, 0) * 3, b = at(t, 1) * 3, c = at(t, 2) * 3, ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2], vx = p[c] - p[a], vy = p[c + 1] - p[a + 1], vz = p[c + 2] - p[a + 2], S = .5 * Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx); many[cls[t] = S > .3 || L && L[a + 2] > 0 ? 0 : S > .03 ? 1 : S > .006 ? 2 : S > .0012 ? 3 : 4]++; }
   if (many[2] + many[3] + many[4] < n * .2) return; const I = new Uint32Array(n * 3), w = [0]; for (let i = 0; i < 4; i++) w.push(w[i] + many[i]); const big = w.slice(1).map(v => v * 3); for (let t = 0; t < n; t++) { const k = w[cls[t]]++ * 3; I[k] = at(t, 0); I[k + 1] = at(t, 1); I[k + 2] = at(t, 2); } if (old) g.setIndex(new T.BufferAttribute(I, 1)); else /* without a list of corners: the corners themselves are put in that order */ for (const k in g.attributes) { const q = g.attributes[k], z = q.itemSize, v = q.array, w2 = new v.constructor(I.length * z); for (let i = 0; i < I.length; i++) for (let j = 0; j < z; j++) w2[i * z + j] = v[I[i] * z + j]; const b = new T.BufferAttribute(w2, z, q.normalized); g.setAttribute(k, b); } g.userData.big = big; hook(o);
 }
@@ -347,7 +348,7 @@ export function pack(g) {
 /* the same body for further away: corners closer together than `cell` become one, and whatever collapses is left out. It shares all its data with the full one, only the list of triangles is new */
 const thinned = new WeakMap();
 export function thin(g, cell = .06) {
-  if (thinned.has(g)) return thinned.get(g); const p = g.attributes.position, ix = g.index && g.index.array, n = ix ? ix.length : p.count, first = new Map(), rep = new Uint32Array(p.count), I = [], L = new T.BufferGeometry();
+  if (thinned.has(g)) return thinned.get(g); const p = g.attributes.position, ix = g.index && g.index.array, n = g.userData.lod ? g.userData.lod[0][1] : ix ? ix.length : p.count, first = new Map(), rep = new Uint32Array(p.count), I = [], L = new T.BufferGeometry();
   for (let i = 0; i < p.count; i++) { const k = Math.round(p.getX(i) / cell) + "," + Math.round(p.getY(i) / cell) + "," + Math.round(p.getZ(i) / cell); if (!first.has(k)) first.set(k, i); rep[i] = first.get(k); }
   const part = (from, to) => { const at = I.length; for (let i = from; i < to; i += 3) { const a = rep[ix ? ix[i] : i], b = rep[ix ? ix[i + 1] : i + 1], c = rep[ix ? ix[i + 2] : i + 2]; if (a !== b && b !== c && a !== c) I.push(a, b, c); } return [at, I.length - at]; };
   for (const k in g.attributes) L.setAttribute(k, g.attributes[k]); if (g.groups.length) for (const q of g.groups) L.addGroup(...part(q.start, q.start + q.count), q.materialIndex); else part(0, n);
@@ -357,8 +358,35 @@ export function thin(g, cell = .06) {
 export function near(o, dist, d = 26) {
   const u = o.userData, far = dist > (u.thinned ? d - 3 : d); if (far === !!u.thinned) return; u.thinned = far; o.traverse(m => { if (!m.isMesh || m.isInstancedMesh) return; const g = m.userData.full || m.geometry; if ((g.index || g.attributes.position).count < 4500) return; m.userData.full = g; m.geometry = far ? thin(g) : g; });
 }
+/* the same body in three simpler models: corners of one colour that look the same way and stand closer together than a cell become one, and what collapses is left out. All four share their corners; the lists of
+   triangles stand one after the other in one index, so changing the model only means drawing another part of it */
+const CELL = [.1, .26, .65];
+export function levels(g) {
+  if (g.userData.lod) return true; if (g.groups.length || !g.index) return false; const p = g.attributes.position, N = g.attributes.normal, C = g.attributes.color, L = g.attributes.leaf, ix = g.index.array, n = ix.length, out = [ix], lod = [[0, n]]; let at = n, last = n, prev = ix;
+  const V = p.count, size = 1 << Math.ceil(Math.log2(V * 1.6 + 2)), slot = new Int32Array(size), h1 = new Int32Array(V), h2_ = new Int32Array(V), rep = new Int32Array(V), same = new Int32Array(V);
+  /* what must be alike for two corners to become one, apart from the place: which way they look and their colour */
+  for (let i = 0; i < V; i++) same[i] = L && L.getZ(i) > 0 ? -1 : (N ? (Math.round(N.getX(i) * 2.4) + 3) * 49 + (Math.round(N.getY(i) * 2.4) + 3) * 7 + Math.round(N.getZ(i) * 2.4) + 3 : 0) + 343 * (C ? Math.round(C.getX(i) * 12) * 400 + Math.round(C.getY(i) * 12) * 20 + Math.round(C.getZ(i) * 12) : 0);
+  for (const cell of CELL) {
+    const I = []; slot.fill(-1); for (let i = 0; i < V; i++) {
+      rep[i] = i; if (same[i] < 0) continue; const x = Math.round(p.getX(i) / cell), y = Math.round(p.getY(i) / cell), z = Math.round(p.getZ(i) / cell); h1[i] = Math.imul(x, 73856093) ^ Math.imul(y, 19349663) ^ Math.imul(z, 83492791) ^ Math.imul(same[i], 2654435761); h2_[i] = Math.imul(x, 15485863) + Math.imul(y, 32452843) + Math.imul(z, 49979687) + same[i] | 0;
+      for (let k = (h1[i] ^ h1[i] >>> 15) & size - 1; ; k = k + 1 & size - 1) { const q = slot[k]; if (q < 0) { slot[k] = i; break; } if (h1[q] === h1[i] && h2_[q] === h2_[i]) { rep[i] = q; break; } }
+    }
+    for (let i = 0; i < n; i += 3) { const a = rep[ix[i]], b = rep[ix[i + 1]], c = rep[ix[i + 2]]; if (a !== b && b !== c && a !== c) I.push(a, b, c); }
+    if (I.length > last * .85) { lod.push(lod[lod.length - 1]); continue; } out.push(I); lod.push([at, I.length]); at += I.length; last = I.length;
+  }
+  if (out.length < 2) return false; const all = p.count < 65536 ? new Uint16Array(at) : new Uint32Array(at); let k = 0; for (const l of out) { all.set(l, k); k += l.length; } g.setIndex(new T.BufferAttribute(all, 1)); g.userData.lod = lod; g.setDrawRange(...lod[0]); return true;
+}
+/* which model: the shadow maps by the size of their dots, the picture by how large a cell is on the screen, about two points at most. o.userData.dist: how far the nearest of many copies is */
+export function hookLevels(o) {
+  const use = (g, i) => { const q = g.userData.lod[i]; g.drawRange.start = q[0]; g.drawRange.count = q[1]; };
+  o.onBeforeShadow = (r, q, c, eye, g) => { if (g.userData.lod) use(g, eye.right > 200 ? 3 : eye.right > 40 ? 2 : 1); }; o.onAfterShadow = (r, q, c, eye, g) => { if (g.userData.lod) use(g, 0); };
+  o.onBeforeRender = (r, q, c, g) => { if (!g.userData.lod || !c.isPerspectiveCamera) return; let d = o.userData.dist, k = 1; if (d === undefined) { if (!g.boundingSphere) g.computeBoundingSphere(); const b = g.boundingSphere, m = o.matrixWorld; k = m.getMaxScaleOnAxis(); d = AT.copy(b.center).applyMatrix4(m).distanceTo(c.position) - b.radius * k; }
+    const dot = d / (r.domElement.height / r.getPixelRatio() * .5 * c.projectionMatrix.elements[5]) * 2.6 / k; use(g, dot > CELL[2] ? 3 : dot > CELL[1] ? 2 : dot > CELL[0] ? 1 : 0); };
+  o.onAfterRender = (r, q, c, g) => { if (g.userData.lod) use(g, 0); };
+}
 /* how long the sides of the left out faces are at most, from the last class to the first */ const SIDE = [.05, .11, .245];
 function hook(o) {
+  if (o.geometry.userData.lod) return hookLevels(o);
   o.onBeforeShadow = (r, q, c, eye, g) => { if (eye.right > 40 && g.userData.big) g.drawRange.count = g.userData.big[eye.right > 200 ? 0 : 1]; }; o.onAfterShadow = (r, q, c, eye, g) => { g.drawRange.count = Infinity; };
   /* and in the picture, whatever would be smaller than a dot from here is left out: from the road to the city that is most of the roof tiles and window frames */
   o.onBeforeRender = (r, q, c, g) => { const big = g.userData.big; if (!big || !c.isPerspectiveCamera) return; if (!g.boundingSphere) g.computeBoundingSphere(); const b = g.boundingSphere, m = o.matrixWorld, k = m.getMaxScaleOnAxis(), d = AT.copy(b.center).applyMatrix4(m).distanceTo(c.position) - b.radius * k, dot = d / (r.domElement.height * .5 * c.projectionMatrix.elements[5]) * 1.2 / k; if (dot > SIDE[0]) g.drawRange.count = big[dot > SIDE[2] ? 1 : dot > SIDE[1] ? 2 : 3]; };

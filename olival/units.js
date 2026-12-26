@@ -1,13 +1,13 @@
 /* Olival: everything you bought on the phone, standing and moving in the valley (Samuel, 26 December 2026: "these upgrades will be reflected in the 3D world").
    People work at the trees, carts drive from the farm to the mill, boats and trains follow the river, presses and shops stand where the ground is flat. The numbers are in clicker.js.
    Machines are baked into one light shape per kind and drawn all at once, so that twenty of them cost no more than one. */
-import * as T from "./three.full.js?v=362";
-import * as D from "./models.js?v=362";
-import * as M from "./people.js?v=362";
-import { donkey, trot } from "./donkey.js?v=362";
-import { SHAKERS } from "./sim.js?v=362";
-import { UNITS, UNIT, PLACES } from "./clicker.js?v=362";
-import { TER, X0, height, ground, road, slot, STOP, PLACE, VIL, onRoad, keep, riverZ, EAST } from "./map.js?v=362";
+import * as T from "./three.full.js?v=363";
+import * as D from "./models.js?v=363";
+import * as M from "./people.js?v=363";
+import { donkey, trot } from "./donkey.js?v=363";
+import { SHAKERS } from "./sim.js?v=363";
+import { UNITS, UNIT, PLACES } from "./clicker.js?v=363";
+import { TER, X0, height, ground, road, slot, STOP, PLACE, LANE, VIL, onRoad, keep, riverZ, EAST } from "./map.js?v=363";
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), angle = a => Math.atan2(Math.sin(a), Math.cos(a)), PI = Math.PI, OLIVE = "#66783a", WOOD = "#a5753f", DARK = "#2c3036", STEEL = "#c3cacb", STONE = "#b7ab93", RED = "#c9382b", CREAM = "#efe6cf";
 
 /* one shape out of a whole model, with the colours in its corners. Corners closer together than `cell` become one */
@@ -23,7 +23,7 @@ function bake(o, cell = .04) {
       }
     }
   }; go(o);
-  const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(P, 3)); g.setAttribute("color", new T.Float32BufferAttribute(C, 3)); g.computeVertexNormals(); return g;
+  const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(P, 3)); g.setAttribute("color", new T.Float32BufferAttribute(C, 3)); g.computeVertexNormals(); g.setIndex(Array.from({ length: P.length / 3 }, (_, i) => i)); D.levels(g); return g;
 }
 const pile = f => () => { const p = new D.Pile(); f(p); return D.mesh(p, 0); }, legs = (p, w, d, h, col = WOOD, r = .06) => { for (const x of [-w, w]) for (const z of [-d, d]) p.box(r * 2, h, r * 2, col, x, h / 2, z); };
 const group = (...l) => { const g = new T.Group(); for (const q of l) g.add(q); return g; }, at = (o, x, y, z, r = 0, s = 1) => { o.position.set(x, y, z); o.rotation.y = r; o.scale.setScalar(s); return o; };
@@ -71,7 +71,7 @@ const NAMES = ["Rosa", "Zé", "Amélia", "Tó", "Lurdes", "Manuel", "Graça", "Q
 export class Units {
   constructor(W) { this.W = W; this.S = W.sim; this.g = new T.Group(); W.scene.add(this.g); this.kinds = new Map(); this.list = []; this.men = []; this.beasts = []; this.swarms = []; this.key = ""; this.mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: .82 }); this.o = new T.Object3D(); this.c = new T.Color();
     const f = new T.BufferGeometry(); { const p = new D.Pile().cyl(.025, .025, 1.1, 6, "#fff", 0, .55, 0).box(.02, .34, .55, "#fff", 0, .9, .3); this.flag = new T.InstancedMesh(bake(D.mesh(p, 0), .001), new T.MeshStandardMaterial({ roughness: .8 }), PLACES * 4); } this.flag.count = 0; this.flag.frustumCulled = false; this.g.add(this.flag); this.used = []; }
-  mesh(id) { let m = this.kinds.get(id); if (!m) { m = new T.InstancedMesh(id === "donkey" ? this.ass() : bake(SHAPE[id](), id === "lorry" || id === "trailer" || id === "van" || id === "ape" || id === "tractor" || id === "shaker" ? .07 : .02), this.mat, PLACES); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.count = 0; this.kinds.set(id, m); this.g.add(m); } return m; }
+  mesh(id) { let m = this.kinds.get(id); if (!m) { m = new T.InstancedMesh(id === "donkey" ? this.ass() : bake(SHAPE[id](), id === "lorry" || id === "trailer" || id === "van" || id === "ape" || id === "tractor" || id === "shaker" ? .07 : .02), this.mat, PLACES); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.count = 0; D.hookLevels(m); this.kinds.set(id, m); this.g.add(m); } return m; }
   ass() { const d = donkey(); trot(d, { v: 1.5, go: .3, dt: .2, t: 1 }); return bake(d, .05); }
   /* a flat free place, the nearest to (x, z) */
   place(x, z, r) {
@@ -94,7 +94,7 @@ export class Units {
     if (u.st === 0) this.home(q); if (id === "picker" || id === "pole" || id === "rake") { q.man = this.men.pop() || M.person(NAMES[(i + u.t * 7) % NAMES.length]); q.man.userData.ph = i * 1.3; this.g.add(q.man); }
     if (id === "swarm") { q.fly = D.bees(28); this.g.add(q.fly); } if (id === "train") q.cars = this.wagons();
     if (u.st === 1 || u.st === 3) { q.d = i % 2 ? -1 : 1; q.s = q.ph; }
-    if (u.st === 2 || u.st === 4 && id !== "ship" && id !== "moon" || id === "rocket") { const [x, z] = u.st === 2 ? [PLACE.own[0] + 2, PLACE.own[1] + 2] : id === "rocket" ? [PLACE.mill[0] + 14, PLACE.mill[1] + 14] : id === "door" ? [PLACE.house[0] - 4, PLACE.house[1] + 7] : [PLACE.market[0] + 4, PLACE.market[1] + 4], s = 1; q.at = this.place(x, z, FOOT[id]); if (q.at) { this.used.push(q.at); [q.x, q.z] = q.at; q.y = height(q.x, q.z); const e = onRoad(q.x, q.z); q.a = id === "beam" || id === "decanter" ? Math.round(q.ph * 2) * PI / 2 : u.st === 4 ? Math.atan2((e.x || PLACE.market[0]) - q.x, (e.z || PLACE.market[1]) - q.z) : q.ph * .6 - .3; } else q.gone = true; }
+    if (u.st === 2 || u.st === 4 && id !== "ship" && id !== "moon" || id === "rocket") { const [x, z] = u.st === 2 ? [PLACE.own[0] + 2, PLACE.own[1] + 2] : id === "rocket" ? [PLACE.own[0] + 24, PLACE.own[1] + 6] : [PLACE.super[0] - 14, PLACE.super[1] - 12], s = 1; q.at = this.place(x, z, FOOT[id]); if (q.at) { this.used.push(q.at); [q.x, q.z] = q.at; q.y = height(q.x, q.z); const e = onRoad(q.x, q.z); q.a = id === "beam" || id === "decanter" ? Math.round(q.ph * 2) * PI / 2 : u.st === 4 ? Math.atan2((e.x || PLACE.super[0]) - q.x, (e.z || PLACE.super[1]) - q.z) : q.ph * .6 - .3; } else q.gone = true; }
   }
   /* own trees with something to do, and a free one near the last */
   home(q) {
@@ -111,14 +111,22 @@ export class Units {
   }
   hang(u) { const P = this.line.p, k = clamp(u, 0, 1) * (P.length - 1), i = Math.min(P.length - 2, Math.floor(k)), f = k - i, a = P[i], b = P[i + 1]; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f - 4 * f * (1 - f) * 1.4, a[2] + (b[2] - a[2]) * f]; }
   wagons() { const make = k => { const p = new D.Pile(); if (!k) p.box(6, 1.7, 1.8, OLIVE, 0, 1.6, 0).box(6.04, .3, 1.84, CREAM, 0, 1.3, 0).box(2, 1, 1.7, OLIVE, -1.6, 2.7, 0).box(2.04, .5, 1.74, "#2d3e4a", -1.6, 2.8, 0).cyl(.22, .26, .8, 12, DARK, 1.9, 2.8, 0).box(.12, .24, .3, "#ffe9a6", 3.02, 1.5, 0); else p.box(5.6, .9, 1.8, WOOD, 0, 1.3, 0).box(5.66, .1, 1.86, "#7a5634", 0, 1.76, 0).orb(0, 1.7, 0, 2.6, .5, .8, 3, "#26202a", -.1); p.box(5.8, .25, 1.3, DARK, 0, .7, 0); for (const x of [-2, -1.2, 1.2, 2]) p.cyl(.36, .36, 1.5, 12, "#26262a", x, .4, 0, PI / 2); return D.mesh(p, 0); }; return Array.from({ length: 5 }, (_, k) => { const m = make(k); this.g.add(m); return m; }); }
-  /* where the camera should look for a page of the phone, or for one thing: [x, z, how far away] */
-  spot(k) {
-    const l = this.list.filter(q => (typeof k === "number" ? q.st === k : q.id === k) && !q.gone), q = l[l.length - 1]; if (typeof k === "string" && q) return [q.x, q.z, q.id === "cathedral" || q.id === "ship" || q.id === "airship" || q.id === "moon" || q.id === "train" || q.id === "rabelo" || q.id === "cable" || q.id === "plane" || q.id === "rocket" || q.id === "drones" ? 60 : q.id === "super" || q.id === "straddle" ? 38 : 24];
-    if (k === 1) return [PLACE.load[0] + 8, PLACE.load[1], 80]; if (k === 3) return [PLACE.mill[0], PLACE.mill[1], 95]; const a = l.filter(q => q.id !== "door" && q.id !== "ship" && q.id !== "moon"), b = a.length ? a : l; if (!b.length) return null; const last = b[b.length - 1]; return [last.x, last.z, k ? 38 : 34];
+  /* the two ways of the farm. From the trees to the press: up the track beside the terraces and along the yard. From the press to the shops: the one road down the mountain (Samuel, 26 December 2026) */
+  way(st) {
+    const W = this.ways || (this.ways = {}); if (W[st]) return W[st]; if (st === 3) return W[3] = { a: STOP.own, b: STOP.super, side: m => keep(m, 1.55), at: road };
+    const P = []; for (let z = TER.z - 1; z > -70; z -= 3) P.push([LANE, z]); const e = road(STOP.load + 5); for (const f of [.3, .6, .85]) P.push([LANE + (e.x - LANE) * f * f, -70 + (e.z + 70) * Math.sin(f * PI / 2)]); for (let m = STOP.load + 5; m <= STOP.own; m += 3) { const r = road(m); P.push([r.x, r.z]); }
+    const L = [0]; for (let i = 1; i < P.length; i++) L.push(L[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+    return W[1] = { a: 0, b: L[L.length - 1], side: () => 1, at: m => { m = clamp(m, 0, L[L.length - 1] - .01); let i = 1; while (L[i] < m) i++; const l = L[i] - L[i - 1], f = (m - L[i - 1]) / l, dx = (P[i][0] - P[i - 1][0]) / l, dz = (P[i][1] - P[i - 1][1]) / l; return { x: P[i - 1][0] + dx * l * f, z: P[i - 1][1] + dz * l * f, dx, dz }; } };
+  }
+  /* what a page of the phone shows: always its whole place or its whole way, never one single thing. A list of [x, z, how high] */
+  view(k) {
+    if (k === 1 || k === 3) { const w = this.way(k), l = []; for (let i = 0; i <= 16; i++) { const r = w.at(w.a + (w.b - w.a) * i / 16); l.push([r.x, r.z, 3]); } return l; }
+    if (k === 2 || k === 4) { const c = k === 2 ? PLACE.own : [PLACE.super[0] - 14, PLACE.super[1] - 6], l = []; for (const x of [-15, 15]) for (const z of [-11, 11]) l.push([c[0] + x, c[1] + z, 2]); for (const q of this.list) if (q.st === k && q.at) { const r = q.at[2]; l.push([q.x - r, q.z - r, 1], [q.x + r, q.z + r, TALL[q.id] || 3], [q.x + r, q.z - r, 1], [q.x - r, q.z + r, 1]); } return l; }
+    const l = [], T_ = this.S.s.terr.length ? this.S.s.terr : [0]; for (const t of T_) for (const i of [0, TER.per - 1]) { const q = slot(t * TER.per + i); l.push([q.x + (i ? 5 : -5), q.z - 4, 5], [q.x + (i ? 5 : -5), q.z + 4, 0]); } return l;
   }
   step(dt) {
     this.sync(); if (!this.list.length) return; if (this.mast) this.mast.visible = !!this.S.s.click.n.cable; const W = this.W, s = this.S.s, G = W.guest, staged = !!W.staged, t = W.t, o = this.o, n = {}, cam = W.cam.position, far = W.look.d > 170 && !W.eye, E = 1 - Math.exp(-dt * 10); let flags = 0;
-    if (staged && (this.odd = !this.odd)) return; const put = (q, x, y, z, a, k = 1, rx = 0, rz = 0) => { const m = this.mesh(q.id), l = s.click.up[q.id] || 0, pop = q.new > 0 ? 1 + Math.sin(q.new * 9) * q.new * .25 : 1, z_ = k * pop * (1 + .05 * l); o.position.set(x, y, z); o.rotation.set(rx, a, rz, "YXZ"); o.scale.setScalar(z_); o.updateMatrix(); m.setMatrixAt(n[q.id] = (n[q.id] === undefined ? -1 : n[q.id]) + 1, o.matrix); };
+    if (staged && (this.odd = !this.odd)) return; const put = (q, x, y, z, a, k = 1, rx = 0, rz = 0) => { const m = this.mesh(q.id), l = s.click.up[q.id] || 0, pop = q.new > 0 ? 1 + Math.sin(q.new * 9) * q.new * .25 : 1, z_ = k * pop * (1 + .05 * l); o.position.set(x, y, z); o.rotation.set(rx, a, rz, "YXZ"); o.scale.setScalar(z_); o.updateMatrix(); { const e = Math.hypot(cam.x - x, cam.y - y, cam.z - z); if (n[q.id] === undefined || e < m.userData.dist) m.userData.dist = e; } m.setMatrixAt(n[q.id] = (n[q.id] === undefined ? -1 : n[q.id]) + 1, o.matrix); };
     for (const q of this.list) {
       if (q.new > 0) q.new -= dt; q.t += dt; const l = s.click.up[q.id] || 0, id = q.id; if (q.gone) continue;
       if (q.st === 0) {
@@ -135,7 +143,7 @@ export class Units {
         else if (id === "airship") { const p = (q.s + t * SPEED.airship / 700) % 1, A = PLACE.load, B = PLACE.mill, C = PLACE.market, w = p * PI * 2, cx = (A[0] + B[0] + C[0]) / 3 + 10, cz = (A[1] + B[1] + C[1]) / 3 + 10; q.x = cx + Math.cos(w) * 95; q.z = cz + Math.sin(w) * 60; q.a = Math.atan2(-Math.sin(w) * 95, Math.cos(w) * 60); { const y = Math.max(height(q.x, q.z), height(q.x + Math.sin(q.a) * 14, q.z + Math.cos(q.a) * 14)) + 24 + q.i * 3; q.y += (q.y ? 1 - Math.exp(-dt * .4) : 1) * (y - q.y); } if (Math.hypot(q.x - cam.x, q.y - cam.y, q.z - cam.z) < 26) continue; put(q, q.x, q.y + Math.sin(t * .6 + q.i) * .5, q.z, q.a); }
         else if (id === "train") { const L = EAST - X0 - 16, p = ((q.s + t * SPEED.train / (L * 1.4)) % 1) * (L + 60); q.cars.forEach((o, k) => { const x = X0 + 6 + p - k * 6.4; o.visible = x > X0 + 4 && x < EAST - 6; if (o.visible) { const z = W.track(x), d = W.track(x + 1.5) - W.track(x - 1.5); o.position.set(x, 3.6, z); o.rotation.y = -Math.atan2(d, 3); if (!k) { q.x = x; q.z = z; } } }); }
         else if (id === "rabelo") { const L = EAST - X0 - 50; q.p = ((q.p === undefined ? q.s : q.p) + SPEED.rabelo * dt * q.d / L); if (q.p > 1 || q.p < 0) { q.p = clamp(q.p, 0, 1); q.d *= -1; } q.x = X0 + 25 + q.p * L; q.z = riverZ(q.x) + (q.d > 0 ? 2.6 : -2.6) + (q.i % 3 - 1); const k = (riverZ(q.x + 3) - riverZ(q.x - 3)) / 6; const want = Math.atan2(q.d, k * q.d); q.a += angle(want - q.a) * Math.min(1, dt * .8); q.y = .5; put(q, q.x, q.y + Math.sin(t * 1.2 + q.i) * .06, q.z, q.a, 1, 0, Math.sin(t * .9 + q.i) * .03); }
-        else { const far_ = q.i % 2 ? STOP.market : STOP.super, A = q.st === 1 ? STOP.load : Math.min(STOP.mill, far_), B = q.st === 1 ? STOP.mill : Math.max(STOP.mill, far_), v = SPEED[id] * (.9 + .2 * q.ph); if (q.m === undefined) q.m = A + (B - A) * q.ph; if (q.wait > 0) q.wait -= dt; else { q.m += q.d * v * dt; if (q.m > B || q.m < A) { q.m = clamp(q.m, A, B); q.d *= -1; q.wait = 1.5 + q.ph * 2; } } const r = road(q.m), off = keep(q.m, 1.55) * q.d; const X = r.x - r.dz * off, Z = r.z + r.dx * off, f = Math.min(1, dt * 6); if (!q.x) { q.x = X; q.z = Z; } q.x += (X - q.x) * f; q.z += (Z - q.z) * f; q.a += angle(Math.atan2(r.dx * q.d, r.dz * q.d) - q.a) * Math.min(1, dt * 3.5); q.y = ground(q.x, q.z); const e = road(q.m + q.d * 2), g = ground(e.x, e.z), sl = clamp((g - ground(r.x, r.z)) / 2, -.3, .3), go = !(q.wait > 0); put(q, q.x, q.y + (go && id === "donkey" ? Math.abs(Math.sin(q.t * 5)) * .045 : 0), q.z, q.a, 1, -Math.atan(sl), go && id === "donkey" ? Math.sin(q.t * 5) * .02 : 0); }
+        else { const w = this.way(q.st), A = w.a, B = w.b, v = SPEED[id] * (.9 + .2 * q.ph); if (q.m === undefined) q.m = A + (B - A) * q.ph; if (q.wait > 0) q.wait -= dt; else { q.m += q.d * v * dt; if (q.m > B || q.m < A) { q.m = clamp(q.m, A, B); q.d *= -1; q.wait = 1.5 + q.ph * 2; } } const r = w.at(q.m), off = w.side(q.m) * q.d; const X = r.x - r.dz * off, Z = r.z + r.dx * off, f = Math.min(1, dt * 6); if (!q.x) { q.x = X; q.z = Z; } q.x += (X - q.x) * f; q.z += (Z - q.z) * f; q.a += angle(Math.atan2(r.dx * q.d, r.dz * q.d) - q.a) * Math.min(1, dt * 3.5); q.y = ground(q.x, q.z); const e = w.at(q.m + q.d * 2), g = ground(e.x, e.z), sl = clamp((g - ground(r.x, r.z)) / 2, -.3, .3), go = !(q.wait > 0); put(q, q.x, q.y + (go && id === "donkey" ? Math.abs(Math.sin(q.t * 5)) * .045 : 0), q.z, q.a, 1, -Math.atan(sl), go && id === "donkey" ? Math.sin(q.t * 5) * .02 : 0); }
       } else if (id === "rocket") { /* it stands a while, goes up and comes back down */ const u = (t / 46 + q.i * .27) % 1, k = u < .55 ? 0 : u < .75 ? (u - .55) / .2 : u < .8 ? 1 : (1 - u) / .2, h = k * k * 260; if (h > .2 && h < 40 && !staged && Math.random() < dt * 14) W.puff(q.x + Math.random() * 2 - 1, q.y + Math.max(.4, h - 1), q.z + Math.random() * 2 - 1, 1.6); put(q, q.x, q.y + h, q.z, q.a); if (h) continue; }
       else if (id === "ship") { const L = 150; q.p = (q.p === undefined ? q.ph : q.p) + SPEED.ship * dt * (q.d || (q.d = 1)) / L; if (q.p > 1 || q.p < 0) { q.p = clamp(q.p, 0, 1); q.d *= -1; } q.x = X0 + 30 + q.i * 45 + q.p * L; q.z = riverZ(q.x) - .5; const k = (riverZ(q.x + 6) - riverZ(q.x - 6)) / 12; q.a += angle(Math.atan2(q.d, k * q.d) - q.a) * Math.min(1, dt * .5); q.y = .3; put(q, q.x, q.y + Math.sin(t * .8 + q.i) * .05, q.z, q.a); }
       else if (id === "moon") { const w = t * .02 + q.i * 1.6; [q.x, q.z] = [[VIL[0] - 50, VIL[1] + 34], [VIL[0] - 48, VIL[1] + 62], [VIL[0] - 40, VIL[1] + 90], [VIL[0] - 66, VIL[1] + 8]][q.i % 4]; q.x += Math.cos(w) * 2; q.z += Math.sin(w) * 2; q.y = height(q.x, q.z) + 9 + Math.sin(t * .4 + q.i) * .8; q.a = .9 + Math.sin(w) * .3; put(q, q.x, q.y, q.z, q.a); }

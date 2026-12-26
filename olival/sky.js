@@ -1,8 +1,8 @@
 /* Olival: the view from above, the usual way to look at the farm (Samuel, 26 December 2026: "you're going to be in God mode with the free cam, being able to look all over").
    One finger or the left mouse button moves over the land, two fingers or the wheel come closer, two fingers or the right button turn and tilt, down to the grass and out until
    the whole valley is in the picture. A tap shows what is there; a tap on a ripe tree begins picking (main.js). The camera is the free one in world.js (W.to), used while W.eye is empty. */
-import { by } from "./input.js?v=362";
-import { X0, X1, Z0, Z1 } from "./map.js?v=362";
+import { by } from "./input.js?v=363";
+import { X0, X1, Z0, Z1, height } from "./map.js?v=363";
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), LOW = 5;
 export function sky(c) {
   const { S, W, $, walk, tap, play, blocked } = c, pts = new Map(), keys = {}; let on = false, m = 0, t0 = 0, last = null, lean = 0, vx = 0, vy = 0, vt = 0;
@@ -20,6 +20,18 @@ export function sky(c) {
   return {
     get on() { return on; }, show, get far() { return W.to.d; },
     lean() { lean = 0; tilt(); },
+    /* a whole place or a whole way in the part of the screen that the phone leaves free. l: [x, z, how high above the ground], free: [left, top, right, bottom] in points */
+    frame(l, free) {
+      const f = 1 / Math.tan(W.cam.fov * Math.PI / 360), H = W.h, P = l.map(q => [q[0], height(q[0], q[1]) + q[2], q[1]]), fw = free[2] - free[0], fh = free[3] - free[1], X = (free[0] + free[2]) / 2 - W.w / 2, Y = (free[1] + free[3]) / 2 - H / 2; let best = null; lean = 0;
+      for (let yaw = -.5; yaw < 1.15; yaw += .2) {
+        const at = d => { const p = clamp(.5 + .62 * clamp(Math.log(d / 9) / Math.log(30), 0, 1), .04, 1.5), sy = Math.sin(yaw), cy = Math.cos(yaw), sp = Math.sin(p), cp = Math.cos(p); let x = 0, z = 0, fit = 9; for (const q of P) { x += q[0] / P.length; z += q[2] / P.length; }
+          for (let n = 0; n < 9; n++) { const y = Math.max(1, height(x, z)) + 1; let a = 1e9, b = -1e9, c = 1e9, e = -1e9, near = false; for (const q of P) { const dx = q[0] - x, dy = q[1] - y, dz = q[2] - z, u = dx * sy + dz * cy, D = d - (u * cp + dy * sp); if (D < 3) { near = true; break; } const sx = (dx * cy - dz * sy) / D * f * H / 2, v = -(dy * cp - u * sp) / D * f * H / 2; a = Math.min(a, sx); b = Math.max(b, sx); c = Math.min(c, v); e = Math.max(e, v); }
+            if (near) return null; fit = Math.max((b - a) / fw, (e - c) / fh); const k = d / f / H * 2, mx = ((a + b) / 2 - X) * k, mz = ((c + e) / 2 - Y) * k / Math.max(.35, sp); x += mx * cy + mz * sy; z += -mx * sy + mz * cy; }
+          return { x, z, d, yaw, fit }; };
+        let lo = 24, hi = 420; for (let i = 0; i < 9; i++) { const m = Math.sqrt(lo * hi), q = at(m); if (q && q.fit < 1) hi = m; else lo = m; } const q = at(hi); if (q && (!best || q.d < best.d * .97)) best = q;
+      }
+      if (best) { W.fly(best.x, best.z, best.d, W.to.yaw + Math.atan2(Math.sin(best.yaw - W.to.yaw), Math.cos(best.yaw - W.to.yaw))); tilt(); }
+    },
     /* fly to a place, a bit lower than now if you are high up */
     to(x, z, d = 38) { W.fly(x, z, Math.min(W.to.d, d)); tilt(); },
     down(e) { pts.set(e.pointerId, [e.offsetX, e.offsetY]); vx = vy = 0; if (pts.size === 1) { m = 0; t0 = e.timeStamp; } else m = 99; last = pts.size === 2 ? pair() : null; },

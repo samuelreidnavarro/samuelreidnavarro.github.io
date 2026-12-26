@@ -2,13 +2,13 @@
    from the tree into a cube and laid as a soft picture on a rough copy of the land (Samuel, 26 December 2026: "we need 60 FPS across all devices. And we only need the
    tree to be rendered in full detail", "a 2D placeholder", "a depth of field"). The camera then only looks at layer L. The picture is taken again, one side in a picture,
    when the light has changed. Nothing in the valley is hidden or moved for this, so leaving a tree only means looking at everything again. */
-import * as T from "./three.full.js?v=362";
+import * as T from "./three.full.js?v=363";
 const L = 3, FINGERS = matchMedia("(pointer: coarse)").matches, V = new T.Vector3();
 export const NEAR = FINGERS ? 17 : 21; /* metres around the tree that are real */
 
 /* only the triangles of a big mesh that come within r of a place; it shares all corners with the big one */
 function cut(o, c, r) {
-  const g = o.geometry, p = g.attributes.position, ix = g.index && g.index.array, n = ix ? ix.length : p.count, m = o.matrixWorld.elements, R = r * r, I = [], on = new Uint8Array(p.count);
+  const g = o.geometry, p = g.attributes.position, ix = g.index && g.index.array, n = g.userData.lod ? g.userData.lod[0][1] : ix ? ix.length : p.count, m = o.matrixWorld.elements, R = r * r, I = [], on = new Uint8Array(p.count);
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), dx = m[0] * x + m[4] * y + m[8] * z + m[12] - c.x, dz = m[2] * x + m[6] * y + m[10] * z + m[14] - c.z; on[i] = dx * dx + dz * dz < R ? 1 : 0; }
   for (let i = 0; i < n; i += 3) { const a = ix ? ix[i] : i, b = ix ? ix[i + 1] : i + 1, d = ix ? ix[i + 2] : i + 2; if (on[a] || on[b] || on[d]) I.push(a, b, d); }
   if (!I.length) return null; const q = new T.BufferGeometry(); for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); q.setIndex(new T.BufferAttribute(p.count < 65536 ? new Uint16Array(I) : new Uint32Array(I), 1)); q.boundingSphere = new T.Sphere(V.set(c.x, c.y, c.z).clone().applyMatrix4(o.matrixWorld.clone().invert()), r + 14);
@@ -17,7 +17,7 @@ function cut(o, c, r) {
 /* only the copies of an instanced mesh that stand within r */
 function few(o, c, r) {
   const M = new T.Matrix4(), l = []; if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); const b = o.geometry.boundingSphere.radius; for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, M); M.premultiply(o.matrixWorld); const e = M.elements; if (Math.hypot(e[12] - c.x, e[14] - c.z) < r + Math.min(6, b * M.getMaxScaleOnAxis())) l.push(i); }
-  if (!l.length) return null; if (l.length > o.count * .7) return o; const g = new T.BufferGeometry(), G = o.geometry, own = []; for (const k in G.attributes) { const a = G.attributes[k]; if (a.isInstancedBufferAttribute) own.push([k, a]); else g.setAttribute(k, a); } g.setIndex(G.index); g.boundingSphere = G.boundingSphere; for (const [k, a] of own) { const z = a.itemSize, w = new a.array.constructor(l.length * z); l.forEach((i, j) => w.set(a.array.subarray(i * z, (i + 1) * z), j * z)); g.setAttribute(k, new T.InstancedBufferAttribute(w, z, a.normalized)); }
+  if (!l.length) return null; if (l.length > o.count * .7) return o; const g = new T.BufferGeometry(), G = o.geometry, own = []; for (const k in G.attributes) { const a = G.attributes[k]; if (a.isInstancedBufferAttribute) own.push([k, a]); else g.setAttribute(k, a); } g.setIndex(G.index); if (G.userData.lod) g.setDrawRange(...G.userData.lod[0]); g.boundingSphere = G.boundingSphere; for (const [k, a] of own) { const z = a.itemSize, w = new a.array.constructor(l.length * z); l.forEach((i, j) => w.set(a.array.subarray(i * z, (i + 1) * z), j * z)); g.setAttribute(k, new T.InstancedBufferAttribute(w, z, a.normalized)); }
   const e = new T.InstancedMesh(g, o.material, l.length), C = o.instanceColor; l.forEach((i, j) => { e.instanceMatrix.array.set(o.instanceMatrix.array.subarray(i * 16, i * 16 + 16), j * 16); }); if (C) { e.instanceColor = new T.InstancedBufferAttribute(new Float32Array(l.length * 3), 3); l.forEach((i, j) => e.instanceColor.array.set(C.array.subarray(i * 3, i * 3 + 3), j * 3)); }
   e.matrixAutoUpdate = false; e.matrix.copy(o.matrixWorld); e.castShadow = o.castShadow; e.receiveShadow = o.receiveShadow; e.customDepthMaterial = o.customDepthMaterial; return e;
 }
@@ -46,7 +46,7 @@ export class Stage {
       if (skip.has(o) || !o.visible && !live.has(o)) return; if (o.isLight) { o.layers.enable(L); this.mine.push(o); return; }
       if (o.isMesh && !o.isSkinnedMesh) { if (live.has(o) || o.isInstancedMesh && !o.frustumCulled && o.count < 1000) { o.layers.enable(L); this.mine.push(o); } else if (near(o)) all.push(o); } for (const q of o.children) go(q);
     }; for (const o of W.scene.children) go(o); for (const r of W.rests.values()) r.traverse(o => { if (!o.layers.isEnabled(L)) { o.layers.enable(L); this.mine.push(o); } });
-    for (const o of all) { const n = (o.geometry.index || o.geometry.attributes.position).count, e = o.isInstancedMesh ? few(o, c, NEAR) : n > 2400 && !Array.isArray(o.material) ? cut(o, c, NEAR) : o; if (!e) continue; e.layers.enable(L); if (e === o) this.mine.push(o); else { e.layers.disable(0); this.copies.push(e); this.g.add(e); } }
+    for (const o of all) { const n = o.geometry.userData.lod ? o.geometry.userData.lod[0][1] : (o.geometry.index || o.geometry.attributes.position).count, e = o.isInstancedMesh ? few(o, c, NEAR) : n > 2400 && !Array.isArray(o.material) ? cut(o, c, NEAR) : o; if (!e) continue; e.layers.enable(L); if (e === o) this.mine.push(o); else { e.layers.disable(0); this.copies.push(e); this.g.add(e); } }
   }
   /* one side of the picture. The trees near by are left out, they stand there for real */
   side(i, k) {

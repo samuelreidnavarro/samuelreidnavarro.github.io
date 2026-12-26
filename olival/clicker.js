@@ -1,8 +1,8 @@
 /* Olival: the clicker (Samuel, 26 December 2026: "Oliveiro, but in 3D"). Five steps in a row (Samuel: "harvesting, transport to press, press, transport to retail, retail", and planting before them). Everything is bought on the phone
    (shop.js) and stands in the valley (units.js). The slowest step decides what comes in. Here are only the numbers: no picture, no buttons.
    Everything lives in s.click of the save: n how many of each unit you have, b how many you ever bought, up its upgrades. The older parts of the save stay as they are. */
-import { TER, slot } from "./map.js?v=362";
-import { TECH } from "./tech.js?v=362";
+import { TER, slot } from "./map.js?v=363";
+import { TECH } from "./tech.js?v=363";
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
 /* every step has twenty places, and big things take more than one */
@@ -113,7 +113,7 @@ export function tool(S, id) {
 /* ---- the farm works ---- */
 export function tick(S, dt) {
   const s = S.s, d0 = S.day, kid = s.story && s.story.on, h = S.hour, x = income(S) * dt;
-  /* nobody sleeps any more: the night flies by. As long as João is a boy, the afternoon waits for him */ s.t += dt * (h > 21 || h < 6 ? 14 : 1.6); if (kid && S.hour >= 15) s.t -= dt * 1.6;
+  /* no clock and no working hours (Samuel, 26 December 2026): the sun only wanders slowly round the sky, half an hour from morning to evening, and the dark is short. As long as João is a boy it stays light */ const go = h > 20.5 || h < 6 ? 4 : .4; if (!kid || h < 15) s.t += dt * go;
   const ripe = S.ripening ? Math.max(.6, S.ripening()) * S.times("ripe") : 1; for (const i in s.trees) { const t = s.trees[i]; if (t.age < 1) t.age = Math.min(1, t.age + dt / GROW); if (t.age < .35 || t.by || kid) continue; if (t.r < 1) { const d = Math.min(1 - t.r, dt / RIPE * ripe); t.r += d; t.kg += S.full * d * t.age; } if (t.first && t.r >= .6) delete t.first; }
   if (x) { S.earn("oil", x); s.click.sum = (s.click.sum || 0) + x; } if (S.day !== d0) S.book();
 }

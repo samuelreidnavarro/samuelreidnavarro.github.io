@@ -6,10 +6,13 @@ Several AIs work on this game, one at a time. Before editing: `git pull`, then `
 ## 26 December 2026: Oliveiro in 3D (read this first, it overrides what stands below)
 Samuel: "GTA Olive is done". The game is Oliveiro as a 3D world. Hitting the tree is the only thing you do by hand, everything else is bought.
 - `clicker.js`: the numbers. Five steps in a row (harvest, to press, press, to shops, shops), 7 units each, 20 places a step, the slowest step is the income. State in `s.click`. `begin(S)` turns an older farm into units once; its old text stays in localStorage under `<key>:before-clicker`.
-- `shop.js`: the page to buy from, six tabs with planting first. Phone: from side to side, name on top, tabs at the bottom. iPad and computer: floating phone on the right (Samuel's drawing). `only`/`lesson` is the page of the childhood. The switch at the end of a page tries buying in the valley (`olival:buy`).
-- `units.js`: what you bought, in the valley, as instances. `spot(k)` is where the camera goes for a page or a thing (`lookAt` in main.js).
+- `shop.js`: the page to buy from, six tabs with planting first. Phone: from side to side, name on top, tabs at the bottom. iPad and computer: floating phone on the right (Samuel's drawing). `only`/`lesson` is the page of the childhood. The page is patched in place (`same()`), never rebuilt, so a tap that has begun always arrives. Tapping the valley only picks a tree, everything else is on the phone.
+- `units.js`: what you bought, in the valley, as instances. `view(k)` lists what a page shows, always the whole place or the whole way, never one thing (Samuel, 19:53); `frame()` in sky.js fits it beside or above the phone. `way(1)`: track beside the terraces to the press at the farmhouse, `way(3)`: the road down the mountain to the shops by the supermarket.
+- No time of day in the game: units always work, the sun only wanders slowly (`tick` in clicker.js). "Done" after sorting the leaves leads back to the valley.
+- Models for further away (Samuel: "replace with lod"): `levels()`/`hookLevels()` in models.js put three simpler lists of triangles behind the full one in the same index and draw one part by distance and shadow ring (buildings, units). Whoever reads `geometry.index` must stop at `userData.lod[0]`. Trees: `some`, `low`, `far` in grove.js, no pictures of trees any more.
+- Speed from above: the shadow rings take turns (`shadowRings`), only the first of the lamps is worked out (`/*SUN*/` in real.js).
 - No figure to walk with outside picking: always from above (`sky.js`). João only stands at the tree, and only there the camera button changes the view.
-- At a tree: always full detail and full resolution. Neighbours may be simpler models, never pictures; pictures only far away (`grove.js`, `stage.js`).
+- At a tree: always full detail and full resolution. Neighbours may be simpler models, never pictures. Only the soft valley behind them is a picture (`stage.js`).
 - `story.js`: seven steps, harvest twice, buy three times, then the film. `C.begin` for the childhood starts with nothing.
 - What stands below about walking, driving, errands, the notebook, wages, workers and selling is only for old saves and dead code.
 
