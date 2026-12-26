@@ -1,28 +1,28 @@
 /* Olival: the clock, the fingers and the panels. The farm is in sim.js, the picture in world.js. */
-import { devAsk } from "./dev.js?v=368"; import { World } from "./world.js?v=368"; import { seedOf } from "./grove.js?v=368";
-import { TER, PLACE, STOP, VIL, level, slot, height, riverAt, inCity, inWest, along, onRoad, LANE } from "./map.js?v=368";
-import { U } from "./bigtree.js?v=368";
-import * as M from "./people.js?v=368";
-import { donkey } from "./donkey.js?v=368";
-import * as D from "./models.js?v=368";
-import * as T from "./three.full.js?v=368";
-import { walker, moodWord } from "./walk.js?v=368";
-import { trail, chosen, way as wayTo } from "./trail.js?v=368"; import { road } from "./map.js?v=368";
-import { music } from "./music.js?v=368";
-import { by, both, kb, legend } from "./input.js?v=368";
-import { pad } from "./pad.js?v=368";
-import { padset, setting } from "./padset.js?v=368";
-import { report } from "./report.js?v=368";
-import { sky } from "./sky.js?v=368";
-import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, SHAKERS, STAMINA, BOT, OUT } from "./sim.js?v=368";
+import { devAsk } from "./dev.js?v=369"; import { World } from "./world.js?v=369"; import { seedOf } from "./grove.js?v=369";
+import { TER, PLACE, STOP, VIL, level, slot, height, riverAt, inCity, inWest, along, onRoad, LANE } from "./map.js?v=369";
+import { U } from "./bigtree.js?v=369";
+import * as M from "./people.js?v=369";
+import { donkey } from "./donkey.js?v=369";
+import * as D from "./models.js?v=369";
+import * as T from "./three.full.js?v=369";
+import { walker, moodWord } from "./walk.js?v=369";
+import { trail, chosen, way as wayTo } from "./trail.js?v=369"; import { road } from "./map.js?v=369";
+import { music } from "./music.js?v=369";
+import { by, both, kb, legend } from "./input.js?v=369";
+import { pad } from "./pad.js?v=369";
+import { padset, setting } from "./padset.js?v=369";
+import { report } from "./report.js?v=369";
+import { sky } from "./sky.js?v=369";
+import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, SHAKERS, STAMINA, BOT, OUT } from "./sim.js?v=369";
 
-import { flow, advice, income, kilos, STAGES, total } from "./advice.js?v=368";
-import { farm, hourly } from "./farm.js?v=368"; import { askFor } from "./tech.js?v=368"; import { upgrades } from "./upgrades.js?v=368"; import { goods, spare, SHOPS, title, cost } from "./goods.js?v=368"; import { sales, SELLS } from "./sales.js?v=368";
+import { flow, advice, income, kilos, STAGES, total } from "./advice.js?v=369";
+import { farm, hourly } from "./farm.js?v=369"; import { askFor } from "./tech.js?v=369"; import { upgrades } from "./upgrades.js?v=369"; import { goods, spare, SHOPS, title, cost } from "./goods.js?v=369"; import { sales, SELLS } from "./sales.js?v=369";
 
-import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=368";
+import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=369";
 
-import * as C from "./clicker.js?v=368"; import { phone, big, euro } from "./shop.js?v=368";
-import * as cloud from "./cloud.js?v=368";
+import { gazette } from "./news.js?v=369"; import * as C from "./clicker.js?v=369"; import { phone, big, euro } from "./shop.js?v=369";
+import * as cloud from "./cloud.js?v=369";
 /* two farms: the free one, and the story of João Ribeiro */ const FARM = slotNow();
 const $ = id => document.getElementById(id), KEY = holdOf(FARM), ASIDE = /[?&]aside\b/.test(location.search) /* the saved farm is left alone: not read, not written */, eur = (x, d) => { if (Math.abs(x) >= 1e5) return euro(x); const a = Math.abs(x), n = d === undefined ? (a < 100 ? 2 : 0) : d; return (x < 0 ? "−" : "") + "€" + a.toLocaleString("en", { minimumFractionDigits: n, maximumFractionDigits: n }); }, kg = x => Math.round(x) + " kg", li = x => (x < 10 ? x.toFixed(1) : Math.round(x)) + " L", pc = x => Math.round(x * 100) + "%", esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
 if (!ASIDE) await cloud.begin(); /* with a code the farm may come from another device */
@@ -536,13 +536,13 @@ let pressing_ = false; $("sheet").addEventListener("pointerdown", () => { pressi
 let had0 = null, sumUp = 0, sumAt = 0; function purse(x) {
   if (had0 === null || resting) { had0 = x; sumUp = 0; return; } sumUp += x - had0; had0 = x; const t = performance.now(), e = $("purse"); if (Math.abs(sumUp) < 1 || t < sumAt) return; /* what comes in by itself is already there as a sum per second */ if (S.s.click && sumUp > 0 && sumUp < C.income(S) * 8) { sumUp = 0; sumAt = t + 1300; return; } sumAt = t + 1300; e.textContent = (sumUp > 0 ? "+" : "") + eur(sumUp, 0); e.className = sumUp > 0 ? "in" : "out"; void e.offsetWidth; e.classList.add("on"); sumUp = 0;
 }
-let sheetAt = 0, incWas = null; function ui(now) {
+let sheetAt = 0, incWas = null; const paper = gazette({ get S() { return S; }, $, play, still: () => !!join || !!open || resting }); function ui(now) {
   const s = S.s, o = S.sums(6), t = q => Object.entries(q).reduce((a, e) => a + (e[0] === "invest" || e[0] === "loan" || e[0] === "repay" ? 0 : e[1]), 0); $("money").textContent = eur(s.money, 0); purse(s.money); $("money").classList.toggle("bad", s.money < 0); $("net").textContent = s.books.length > 1 ? `${eur((t(o.in) - t(o.out)) / o.n, 0)} a day` : "";  { const p = speed === 1 ? "" : speed ? speed + "×" : "❚❚"; if ($("pace").textContent !== p) { $("pace").textContent = p; $("pace").hidden = !p; } } { const kid = s.story && s.story.on, x = C.income(S), h = kid && !x ? "" : euro(x, 1) + "/s", e = $("inc"); if (e.textContent !== h) { const up = x > (incWas === null ? x : incWas) + .2; e.textContent = h; e.classList.toggle("bad", x < -1); if (up) { e.classList.remove("up"); void e.offsetWidth; e.classList.add("up"); } incWas = x; } } for (const b of $("speed").children) b.classList.toggle("on", b.dataset.a === "speed:" + speed);
   /* the order of the day, with the person who waits for it */
   if (s.click) { $("order").hidden = true; W.npc = W.npc.filter(n => n.room !== "order" && n.room !== "advice"); } const q = s.order; W.npc = W.npc.filter(n => n.room !== "order" || (q && n.id === "q" + q.id)); if (q && !W.npc.some(n => n.room === "order")) W.npc.push({ id: "q" + q.id, room: "order", name: q.name, x: q.x, z: q.z, a: Math.atan2(PLACE.mill[0] - q.x, PLACE.mill[1] - q.z) }); const qo = !!q && !q.done && !join && !open; $("order").hidden = !qo; if (qo) { const left = (q.end - s.t) / DAY * 24, h = `<small>${left > 1 ? Math.floor(left) + " h" : Math.max(1, Math.round(left * 60)) + " min"} left${S.tip(q) > 1 ? ", 20% more if you hurry" : ""}<em></em></small>${Math.floor(q.n)} bottles for ${esc(q.name)}, ${eur(q.price)} each<small>${q.send ? esc(shops.news()) : s.phone ? "Bring them, or send a driver with your phone" : "Bring them, or tell a driver to go"}</small>`, short = left > 1 ? Math.floor(left) + " h" : Math.max(1, Math.round(left * 60)) + " min"; fold("order", q.id, h, short); }
   /* Tia Albertina stands before your house by day and knows how the farm is doing */
   const aunt = !s.click && !(s.story && s.story.on) && S.hour > 6.5 && S.hour < 21.5, there = W.npc.some(n => n.room === "advice"); if (aunt && !there) { const d = W.rooms.house.doorAt; W.npc.push({ id: "aunt", room: "advice", here: 1, name: "Tia Albertina", x: d[0] - 2.9, z: d[1] - .5, a: .35 }); } else if (!aunt && there && S.talking !== "aunt") W.npc = W.npc.filter(n => n.room !== "advice");
-  const g = S.goal(); $("goal").hidden = !g || !!join || !!open; if (g) { const h = `<small>${g.n} of ${g.of}<em></em></small>${g.text}`; fold("goal", g.text, h, `${g.n}/${g.of}`); } if (sel) { const h = card(); if (h) put($("card"), h); else pickOut(null); } if (open && (now || performance.now() > sheetAt)) { sheetAt = performance.now() + 1500; if (!pressing_) put($("sheet"), book()); view.live($("sheet")); }
+  const g = S.goal(); $("goal").hidden = !g || !!join || !!open; if (g) { const h = `<small>${g.n} of ${g.of}<em></em></small>${g.text}`; fold("goal", g.text, h, `${g.n}/${g.of}`); } paper.tick(played, !$("goal").hidden && !$("goal").classList.contains("small") && innerWidth < 900); if (sel) { const h = card(); if (h) put($("card"), h); else pickOut(null); } if (open && (now || performance.now() > sheetAt)) { sheetAt = performance.now() + 1500; if (!pressing_) put($("sheet"), book()); view.live($("sheet")); }
 }
 /* your stamina: a circle in the corner, and under the panel while you beat a tree. It appears when you use some and goes away once it is full. A thin grey line is what a bad night took away */
 const stam = $("stam"); let stamH = "", stamFull = 9; function stamina(dt) {

@@ -1,6 +1,6 @@
 /* Olival: the shape of the land, with no drawing in it. One unit is about a metre and a half.
    x runs east, z runs south (towards the river and the viewer), heights go up. The simulation and the pictures both use this file. */
-import { valley, flow } from "./land.js?v=368";
+import { valley, flow } from "./land.js?v=369";
 export const X0 = -190, X1 = 262, Z0 = -160, Z1 = 140;
 
 export function h2(i, j) { const n = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return n - Math.floor(n); }

@@ -1,8 +1,8 @@
 /* Olival: the view from above, the usual way to look at the farm (Samuel, 26 December 2026: "you're going to be in God mode with the free cam, being able to look all over").
    One finger or the left mouse button moves over the land, two fingers or the wheel come closer, two fingers up and down or the right button tilt, down to the grass and out until
    the whole valley is in the picture. North is always up (Samuel, 26 December 2026). A tap shows what is there; a tap on a ripe tree begins picking (main.js). The camera is the free one in world.js (W.to), used while W.eye is empty. */
-import { by } from "./input.js?v=368";
-import { X0, X1, Z0, Z1, height } from "./map.js?v=368";
+import { by } from "./input.js?v=369";
+import { X0, X1, Z0, Z1, height } from "./map.js?v=369";
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), LOW = 5;
 export function sky(c) {
   const { S, W, $, walk, tap, play, blocked } = c, pts = new Map(), keys = {}; let on = false, m = 0, t0 = 0, last = null, lean = 0, vx = 0, vy = 0, vt = 0;
