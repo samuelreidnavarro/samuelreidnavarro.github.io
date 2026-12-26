@@ -15,7 +15,7 @@ export class Sfx {
   swing() { this.hiss("bandpass", 500, 1.2, .16, .2, 0, 1500); }
   hit() { const r = .9 + Math.random() * .25; this.tone(310 * r, .32, .09, 0, 190 * r, "triangle"); this.tone(840 * r, .10, .05); this.hiss("bandpass", 1500 * r, 1.4, .5, .06); this.hiss("highpass", 3200, .5, .22, .42, .02); this.hiss("bandpass", 5200, .8, .15, .6, .08); }
   leaves(v = .08) { this.hiss("highpass", 3600, .6, v, .3); }
-  drop() { const n = this.c && this.c.currentTime; if (!n || n - this.last < .011) return; this.last = n; const r = .8 + Math.random() * .6; this.tone(230 * r, .055, .035, 0, 120 * r); this.hiss("bandpass", 1300 * r, 2, .075, .025); }
+  drop() { const n = this.c && this.c.currentTime; if (!n || n - this.last < .011) return; this.last = n; const r = .8 + Math.random() * .6; this.tone(230 * r, .13, .045, 0, 120 * r); this.hiss("bandpass", 1300 * r, 2, .19, .032); }
   pail(full) { const r = .9 + Math.random() * .3; if (full < .12) { this.tone(720 * r, .06, .12); this.tone(1690 * r, .03, .09); } this.hiss("bandpass", 900 * r, 2, .13, .03); }
   step() { const r = .8 + Math.random() * .5; this.hiss("lowpass", 520 * r, .7, .16, .10); this.hiss("bandpass", 2600 * r, .7, .055, .15, .02); }
   cloth(v) { this.hiss("bandpass", 1900 + Math.random() * 900, .6, v, .22); }
