@@ -1,8 +1,8 @@
 /* Olival: the map. A clean illustrated photograph of the valley from straight above, with full 2D pan & zoom and uncluttered landmarks. */
-import * as T from "./three.full.js?v=346";
-import { chosen, way as wayTo } from "./trail.js?v=346";
-import { by } from "./input.js?v=346";
-import { road, height, riverAt, X0, X1, Z0, Z1, PLACE, VIL, ROAD, STREET, VLANE } from "./map.js?v=346";
+import * as T from "./three.full.js?v=347";
+import { chosen, way as wayTo } from "./trail.js?v=347";
+import { by } from "./input.js?v=347";
+import { road, height, riverAt, X0, X1, Z0, Z1, PLACE, VIL, ROAD, STREET, VLANE } from "./map.js?v=347";
 
 const W0 = X1 - X0, H0 = Z1 - Z0, SCALE = matchMedia("(pointer: coarse)").matches ? 2 : 2.6;
 export const NAMES = { house: "Your house", mill: "Mill", coop: "Cooperative", super: "Supermarket", city: "Specialty shop", health: "Pharmacy", garage: "Garage", tools: "Tool shop", stand: "Car dealer", tech: "Robots and drones", cafe: "Internet café", market: "Market", tavern: "Tavern", bank: "Bank", hall: "Mayor" };
@@ -21,8 +21,12 @@ export function chart(c) {
     /* crisp Douro river & warm illustrated road */
     g.fillStyle = "#69a0b4"; for (let i = 0; i < w; i += 3) for (let j = 0; j < h; j += 3) { const X = X0 + i / SCALE, Z = Z0 + j / SCALE; if (riverAt(X, Z) < 20 && height(X, Z) < .15) g.fillRect(i, j, 3, 3); }
     g.lineJoin = g.lineCap = "round"; for (const [col, lw] of [["rgba(70,52,34,.55)", 5.6], ["#f3e2bb", 3.6]]) { g.strokeStyle = col; g.lineWidth = lw * SCALE; g.beginPath(); for (const l of [STREET, VLANE, ROAD]) l.forEach((q, i) => g[i ? "lineTo" : "moveTo"]((q[0] - X0) * SCALE, (q[1] - Z0) * SCALE)); g.stroke(); }
-    photo = cv; W.dirty = true;
+    photo = cv; W.dirty = true; keep();
   }
+  /* the photograph costs a good part of the start, so it is kept for the next one: same game version, same valley, same buildings */
+  const kept = () => [new URL(import.meta.url).search, S.s.land, !!S.s.ownPress, SCALE].join(), shelf = () => self.caches && caches.open("olival-map");
+  async function recall() { try { const r = await (await shelf())?.match("photo"); if (!r || r.headers.get("tag") !== kept()) return; const i = await createImageBitmap(await r.blob()), cv = document.createElement("canvas"); cv.width = i.width; cv.height = i.height; cv.getContext("2d").drawImage(i, 0, 0); photo = cv; } catch (e) { /* no room or not allowed: it is taken anew */ } }
+  function keep() { const tag = kept(); photo.toBlob(async b => { try { await (await shelf())?.put("photo", new Response(b, { headers: { tag } })); } catch (e) { /* the same */ } }, "image/jpeg", .9); }
   function things(full) {
     const s = S.s, l = []; for (const k in NAMES) l.push([PLACE[k][0], PLACE[k][1], "place", NAMES[k]]); if (s.ownPress) l.push([...PLACE.own, "place", "Your press"]);
     if (!full) for (const b of s.buckets) l.push([b.x, b.z, "bucket"]);
@@ -122,7 +126,7 @@ export function chart(c) {
   small.addEventListener("click", () => show(true)); $("mapx").onclick = () => show(false); $("mapoff").onclick = () => { c.mark(null); whole(); };
   if ($("mapin")) $("mapin").onclick = () => zoomBtn(1.35); if ($("mapout")) $("mapout").onclick = () => zoomBtn(1 / 1.35);
   return {
-    shoot() { photo && shoot(); }, get open() { return open; }, show,
+    recall, shoot() { photo && shoot(); }, get open() { return open; }, show,
     pad(dt, P) {
       if (!open || !P || !P.on) return;
       let moved = false;
