@@ -1,16 +1,16 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.full.js?v=353";
-import * as D from "./models.js?v=353";
-import { RIDE, HOUSES, KID, HOE, DIG, SOIL } from "./sim.js?v=353";
-import * as M from "./people.js?v=353";
-import { donkey, trot, hold as holdRope } from "./donkey.js?v=353";
-import { Play } from "./kids.js?v=353"; import { Birds, Yard } from "./animals.js?v=353"; import { Room, ROOMS } from "./rooms.js?v=353";
-import { Sight } from "./focus.js?v=353"; import { lagarLight } from "./lagar.js?v=353";
-import { BigTree, N, U } from "./bigtree.js?v=353";
-import { LAMPS, HEADS, horizon } from "./real.js?v=353"; /* the light of the street lamps and the haze */
-import * as Q from "./props.js?v=353";
-import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, broad, BROAD, keep, ground, foot, seen, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=353";
-import { prepare, SKYV, SKYF, SKY, WIND, LEAF, RINGS, inParts, leafDepth, lightsThrough, TX } from "./real.js?v=353"; import { Grove, SUNAT, seedOf } from "./grove.js?v=353"; import { expo, U as HU, rockMat, oliveTint } from "./harvest/mats.js?h=113"; import { Crew } from "./harvest/crew.js?h=113"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=113"; import { stone as pebble, blade } from "./harvest/land.js?h=113"; import { rng } from "./harvest/util.js?h=113";
+import * as T from "./three.full.js?v=354";
+import * as D from "./models.js?v=354";
+import { RIDE, HOUSES, KID, HOE, DIG, SOIL } from "./sim.js?v=354";
+import * as M from "./people.js?v=354";
+import { donkey, trot, hold as holdRope } from "./donkey.js?v=354";
+import { Play } from "./kids.js?v=354"; import { Birds, Yard } from "./animals.js?v=354"; import { Room, ROOMS } from "./rooms.js?v=354";
+import { Sight } from "./focus.js?v=354"; import { lagarLight } from "./lagar.js?v=354";
+import { BigTree, N, U } from "./bigtree.js?v=354";
+import { LAMPS, HEADS, horizon } from "./real.js?v=354"; /* the light of the street lamps and the haze */
+import * as Q from "./props.js?v=354";
+import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, broad, BROAD, keep, ground, foot, seen, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=354";
+import { prepare, SKYV, SKYF, SKY, WIND, LEAF, RINGS, inParts, leafDepth, lightsThrough, TX } from "./real.js?v=354"; import { Grove, SUNAT, seedOf } from "./grove.js?v=354"; import { expo, U as HU, rockMat, oliveTint } from "./harvest/mats.js?h=113"; import { Crew } from "./harvest/crew.js?h=113"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=113"; import { stone as pebble, blade } from "./harvest/land.js?h=113"; import { rng } from "./harvest/util.js?h=113";
 const groundAt = height, PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = matchMedia("(pointer: coarse)").matches ? 360 : 600; /* olives drawn on a full tree: far away, and within the render distance */
 /* There are no settings for the picture (Samuel, 2026-12-23): it has every pixel of the screen and should run at 60 a second. Sun shadows everywhere */
@@ -734,7 +734,7 @@ export class World {
   folk(dt, run) {
     this.crewsAt(dt, run || 0); const s = this.sim.s, t = this.t, go = dt * (run || 0), W = this.v, E = Math.min(1, dt * (8 + 3 * run)); let ln = 0, gripping = false;
     for (const w of s.workers) {
-      const o = this.someone(this.people, w.id, w.name, w.kid && w.age < 17 ? .92 : 1), u = o.userData, home = w.st === "home" || w.st === "boss"; o.visible = !home; u.mood = this.sim.mood(w) * 1.8 - (w.push > s.t ? 1.4 : .85); if (home) { u.pos = null; u.nap = false; const q = this.sim.leisure(w); if (q && !this.away(q)) this.idle(o, w, q, E); continue; }
+      const o = this.someone(this.people, w.id, w.name, w.kid && w.age < 17 ? .92 : 1), u = o.userData, home = w.st === "home" || w.st === "boss"; o.visible = !home; if (w.stay && this.sim.talking !== w.id) delete w.stay; u.mood = this.sim.mood(w) * 1.8 - (w.push > s.t ? 1.4 : .85); if (home) { u.pos = null; u.nap = false; const q = w.stay || this.sim.leisure(w); if (q && !this.away(q)) this.idle(o, w, q, E); continue; }
       let x = w.x, z = w.z, y, ang = w.a, prop = "", p = null, fast = 9, flat = false, ride = null; const tree = w.tree >= 0 && s.trees[w.tree] ? s.trees[w.tree] : null, q = tree && this.slots[w.tree], busy = tree && (w.st === "net" || w.st === "beat" || w.st === "gather" || w.st === "nap"), k_ = busy && this.crews.get(w.tree), crew = k_ && k_.ready ? k_ : null, net = busy && !k_ ? this.netOf(w.tree) : null, bike = (w.lane === "road" && (w.st === "start" || w.st === "leave")) || w.st === "toride";
       if (w.st === "drive") { const r = s.rides.find(r => r.id === w.ride), m = r && this.rides.get(r.id); if (m) { const a = m.rotation.y; if (r.kind !== "donkey" && r.kind !== "tractor" && r.st !== "load" && r.st !== "sell" && r.st !== "unload") { o.visible = false; u.pos = null; continue; } ang = a; if (r.kind === "tractor") { x = m.position.x - Math.sin(a) * .5; z = m.position.z - Math.cos(a) * .5; y = m.position.y + .92; ride = "sit"; } else { x = m.position.x + Math.sin(a) * 1.35 + Math.cos(a) * 1.02; z = m.position.z + Math.cos(a) * 1.35 - Math.sin(a) * 1.02; ride = r.kind; } } }
       /* where the work happens around the tree */

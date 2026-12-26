@@ -1,21 +1,21 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.full.js?v=353";
-import * as M from "./people.js?v=353";
-import * as D from "./models.js?v=353";
-import { hold as holdReins } from "./donkey.js?v=353";
-import { keepers } from "./npc.js?v=353";
-import { tapper } from "./tap.js?v=353";
-import { by, both, kb, legend } from "./input.js?v=353";
-import { pad as GP } from "./pad.js?v=353";
-import { hints } from "./hints.js?v=353";
-import { menus } from "./menu.js?v=353";
-import { carried } from "./carry.js?v=353";
+import * as T from "./three.full.js?v=354";
+import * as M from "./people.js?v=354";
+import * as D from "./models.js?v=354";
+import { hold as holdReins } from "./donkey.js?v=354";
+import { keepers } from "./npc.js?v=354";
+import { tapper } from "./tap.js?v=354";
+import { by, both, kb, legend } from "./input.js?v=354";
+import { pad as GP } from "./pad.js?v=354";
+import { hints } from "./hints.js?v=354";
+import { menus } from "./menu.js?v=354";
+import { carried } from "./carry.js?v=354";
 import { pair } from "./harvest/fingers.js?h=113";
-import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=353";
-import { WEB } from "./folk.js?v=353";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, foot as ground, wallAt, wallFoot, along, broad, BROAD, road as roadAt } from "./map.js?v=353";
-import { cab } from "./cars.js?v=353";
+import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=354";
+import { WEB } from "./folk.js?v=354";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, foot as ground, wallAt, wallFoot, along, broad, BROAD, road as roadAt } from "./map.js?v=354";
+import { cab } from "./cars.js?v=354";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -83,7 +83,7 @@ export function walker(c) {
   /* João is a boy in the first part of the story */ const size = () => { const k = S.s.story && S.s.story.on ? .76 : 1; body.scale.setScalar(k); body.userData.size = k; };
   /* the mouse belongs to the camera in first and third person, as long as nothing is open that needs a pointer */
   const wants = () => $("fold").hidden && (c.looks() || !!me.on && !me.paused && !me.sky && !me.tap && !by.touch && !by.pad && !document.body.matches(".sheeted, .joined, .phoning, .flying, .film") && $("scene").hidden && $("mapbox").hidden && !$("cloudbox"));
-  const X_ = menus({ $, view: $("view"), wants, close: id => { if (id === "talk") bye(true); else c.shut(id); } }), free = () => X_.free();
+  const X_ = menus({ $, view: $("view"), wants, close: id => { /* Q does what the button marked Q says, not only shut the words */ if (id === "talk") { if (talk && talk.o) choose(talk.o.length - 1); else bye(true); } else c.shut(id); } }), free = () => X_.free();
   /* in a talk you see the face of the other one from near, past João. Not where leaves would hang in the picture */
   function nearby(o, face) {
     const s = W.shot; if (!o || !face || me.first || me.ride || me.paused || document.body.matches(".film") || s && !s.talk) { if (s && s.talk) { W.shot = null; W.ease(.55); } return; } if (!s || s.id !== talk.w.id) {
@@ -443,7 +443,7 @@ export function walker(c) {
   }
   /* a person, not a bed, a cart, a mirror or a computer */
   const speaks = () => /^(worker|seek|folk|kid)$/.test(talk.k) || talk.k === "npc" && talk.w.id !== "own" && talk.w.id !== "pc";
-  const who = () => talk.call ? null : ({ worker: () => W.people.get(talk.w.id), seek: () => W.seekers.get(talk.w.id), folk: () => W.crowd.get(talk.w.id), npc: () => ({ position: talk.w }) }[talk.k] || (() => null))();
+  const who = () => talk.call ? null : ({ worker: () => W.people.get(talk.w.id) || talk.prev, seek: () => W.seekers.get(talk.w.id), folk: () => W.crowd.get(talk.w.id), npc: () => ({ position: talk.w }) }[talk.k] || (() => null))();
   function bye(off) { if (!talk) return; const call = talk.call && !off; talk = null; S.talking = 0; $("talk").hidden = true; document.body.classList.remove("talking"); me.aim = undefined; shown = ""; if (call) c.hungUp(); }
   /* the same talk over the phone: wherever they are, whatever they do */
   function call(id) {
@@ -491,7 +491,7 @@ export function walker(c) {
     ];
   }
   const say2 = t => { if (talk) { talk.txt = t; talk.step = ""; } };
-  function take(j) { const q = S.hire(talk.w.id, j); if (!q) return say2("Something is in the way."); c.got(); play("buy"); talk = { w: q, k: "worker", step: "", fresh: 1, txt: pick(["Then I start right away.", "You will see, I am worth it.", { pick: "Good. Where are the nets?", carry: "Good. Where are the buckets?", drive: "Good. Where are the keys?", press: "Good. I like the smell of a press.", sell: "Good. I like talking to people.", plant: "Good. Where is the hoe?" }[j] || "Good. I will find something to do."]) }; S.talking = q.id; say(`${q.name} works for you now and ${q.auto ? "looks for work alone" : JOBS[j].name.toLowerCase()}.`); }
+  function take(j) { /* whoever you hire stays where you met them until you have finished talking: home, where they now belong, would take the picture away */ const there = who(), spot = S.spot(talk.w), q = S.hire(talk.w.id, j); if (!q) return say2("Something is in the way."); if (spot) q.stay = spot; c.got(); play("buy"); talk = { w: q, k: "worker", step: "", fresh: 1, txt: pick(["Then I start right away.", "You will see, I am worth it.", { pick: "Good. Where are the nets?", carry: "Good. Where are the buckets?", drive: "Good. Where are the keys?", press: "Good. I like the smell of a press.", sell: "Good. I like talking to people.", plant: "Good. Where is the hoe?" }[j] || "Good. I will find something to do."]) }; S.talking = q.id; say(`${q.name} works for you now and ${q.auto ? "looks for work alone" : JOBS[j].name.toLowerCase()}.`); talk.prev = there; }
   let paidAt = 0; function choose(i) { if (!talk || performance.now() - paidAt < 350) return; const o = talk.o[i]; if (!o || o[2]) return; const t = talk, had = S.s.money; o[1](); const paid = S.s.money < had - .5; if (paid) { c.got(); paidAt = performance.now(); } if (talk === t || talk) { $("talk").classList.toggle("paid", paid); draw(); } }
   function draw() {
     const el = $("talk"); if (!talk) { el.hidden = true; return; } const { w, k, step } = talk; if (talk.txt !== talk.told) { talk.told = talk.txt; if (speaks()) { const q = talk.pic || talk.w; c.voice(q.name || "v" + q.id, talk.txt, { fem: k === "npc" && !q.name ? undefined : !!M.looks(q.name || "v" + q.id).fem, kid: k === "kid", age: q.age, phone: !!talk.call }); } S.saying = performance.now() + clamp(talk.txt.length * 62, 700, 4500); } talk.o = options(); const known = k === "worker" || k === "seek" || (k === "npc" && w.id !== "own" && w.id !== "pc") || !!talk.pic, P = talk.pic || w, mine = k === "worker" && step !== "gone", m = mine ? S.mood(w) : 0;
