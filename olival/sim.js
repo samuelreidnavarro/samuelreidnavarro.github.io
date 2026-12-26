@@ -1,7 +1,7 @@
 /* Olival: the farm itself, with nothing drawn. Every tree, picker, donkey and litre is followed one by one. */
-import { FOLK, PEOPLE, SPOTS, HOURS, AROUND, TOWN, ONLINE, WEB, YOUTH, newYouth, inTown } from "./folk.js?v=359";
-import { TECH } from "./tech.js?v=359"; export { TECH };
-import { height, bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along, pad, MOVE, LAND, broad, keep } from "./map.js?v=359";
+import { FOLK, PEOPLE, SPOTS, HOURS, AROUND, TOWN, ONLINE, WEB, YOUTH, newYouth, inTown } from "./folk.js?v=360";
+import { TECH } from "./tech.js?v=360"; export { TECH };
+import { height, bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along, pad, MOVE, LAND, broad, keep } from "./map.js?v=360";
 
 export const DAY = 1280;               /* seconds in a day at normal speed. Twice as long since 24 December 2026 (Samuel: "I found the days to be too short"), load() doubles the times of older farms */
 export const KG = 36, CYCLE = 2, GROWN = 1, CARE = 1.5;  /* a grown tree carries 36 kg, ripe after two days; a sapling needs one day to grow up. Until 25 December 2026 it was 3.5 and 3: far too slow, the hitting is the fun. A tree you picked yourself grows back CARE times as fast, until somebody else picks it: so it always pays to hit one */
@@ -759,6 +759,15 @@ export class Sim {
   /* a part of the new oil is put aside for special orders. It stays at the press until somebody brings it */
   save4(l) { const s = this.s; if (!(s.story && s.story.on)) s.keep = Math.min(KEEP, s.keep + l * this.shares().keep); }
   buyPress() { if (this.s.ownPress || !this.can(PRESS.own.price)) return false; this.pay("invest", PRESS.own.price, PRESS.own.name); this.s.ownPress = 1; /* the better machines you paid for at the mill come along */ this.s.press.own.up = Math.max(this.s.press.own.up || 0, this.s.press.miller.up || 0); /* until somebody runs it the olives go where they went before */ if (this.s.workers.some(w => this.first(w) === "press")) this.s.set.press = "own"; else this.s.newPress = 1; for (const w of this.s.workers) if (w.job === "press" && w.st !== "home" && w.st !== "boss") { w.car = 0; if (w.hop) this.pour(w); w.path = []; w.lane = "road"; w.st = "start"; } return true; }
+  /* why your own press stands still, or what it is doing: it needs a person (Samuel, 26 December: "I don't see why not") */
+  pressNews() {
+    const s = this.s, kg = Math.round(s.press.own.kg), l = s.workers.filter(w => this.first(w) === "press"), wait = kg > 0 ? ` ${kg} kg of olives are waiting.` : "", away = s.set.press !== "own";
+    if (!l.length) return `Nothing is pressed here: the press needs a person.${wait} Send one of your people, or hire somebody outside the tavern.${away ? ` Until then your olives go to ${s.set.press === "coop" ? "the cooperative" : "the mill"}.` : ""}`;
+    if (away && !kg) return `The press is ready, but your olives go to ${s.set.press === "coop" ? "the cooperative" : "the mill"}. Choose "Send all olives here".`;
+    if (this.hour < 7 || this.hour > 22) return `The press rests until 7 in the morning.${wait}`;
+    if (!l.some(w => w.st === "work")) return `${l[0].name} runs this press and is not here yet.${wait}`;
+    return kg > 0 ? `Pressing. ${kg} kg of olives to go.` : "The press is ready and waits for olives.";
+  }
   usePress(k) { if (k === "own" && !this.s.ownPress) return false; delete this.s.newPress; this.s.set.press = k; return true; }
   /* ---- buying land, trees and houses ---- */
   /* wild broom, giesta, grows on every place that nobody has worked; it has to be cut down before a tree can go there */

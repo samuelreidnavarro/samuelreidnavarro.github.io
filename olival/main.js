@@ -1,29 +1,29 @@
 /* Olival: the clock, the fingers and the panels. The farm is in sim.js, the picture in world.js. */
-import { devAsk } from "./dev.js?v=359"; import { World } from "./world.js?v=359"; import { seedOf } from "./grove.js?v=359";
-import { TER, PLACE, STOP, VIL, level, slot, height, riverAt, inCity, inWest, along, onRoad, LANE, LAND, newLand } from "./map.js?v=359";
-import { U } from "./bigtree.js?v=359";
-import * as M from "./people.js?v=359";
-import { donkey } from "./donkey.js?v=359";
-import * as D from "./models.js?v=359";
-import * as T from "./three.full.js?v=359";
-import { walker, moodWord } from "./walk.js?v=359";
-import { trail, chosen, way as wayTo } from "./trail.js?v=359"; import { road, MB } from "./map.js?v=359";
-import { chart, NAMES } from "./chart.js?v=359";
-import { music } from "./music.js?v=359";
-import { by, both, kb, legend } from "./input.js?v=359";
-import { pad } from "./pad.js?v=359";
-import { padset, setting } from "./padset.js?v=359";
-import { phone } from "./phone.js?v=359";
-import { report } from "./report.js?v=359";
-import { sky } from "./sky.js?v=359";
-import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, SHAKERS, STAMINA, BOT, OUT } from "./sim.js?v=359";
+import { devAsk } from "./dev.js?v=360"; import { World } from "./world.js?v=360"; import { seedOf } from "./grove.js?v=360";
+import { TER, PLACE, STOP, VIL, level, slot, height, riverAt, inCity, inWest, along, onRoad, LANE, LAND, newLand } from "./map.js?v=360";
+import { U } from "./bigtree.js?v=360";
+import * as M from "./people.js?v=360";
+import { donkey } from "./donkey.js?v=360";
+import * as D from "./models.js?v=360";
+import * as T from "./three.full.js?v=360";
+import { walker, moodWord } from "./walk.js?v=360";
+import { trail, chosen, way as wayTo } from "./trail.js?v=360"; import { road, MB } from "./map.js?v=360";
+import { chart, NAMES } from "./chart.js?v=360";
+import { music } from "./music.js?v=360";
+import { by, both, kb, legend } from "./input.js?v=360";
+import { pad } from "./pad.js?v=360";
+import { padset, setting } from "./padset.js?v=360";
+import { phone } from "./phone.js?v=360";
+import { report } from "./report.js?v=360";
+import { sky } from "./sky.js?v=360";
+import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, SHAKERS, STAMINA, BOT, OUT } from "./sim.js?v=360";
 
-import { flow, advice, income, kilos, STAGES, total } from "./advice.js?v=359";
-import { farm, hourly } from "./farm.js?v=359"; import { askFor } from "./tech.js?v=359"; import { upgrades } from "./upgrades.js?v=359"; import { goods, spare, SHOPS, title, cost } from "./goods.js?v=359"; import { sales, SELLS } from "./sales.js?v=359";
+import { flow, advice, income, kilos, STAGES, total } from "./advice.js?v=360";
+import { farm, hourly } from "./farm.js?v=360"; import { askFor } from "./tech.js?v=360"; import { upgrades } from "./upgrades.js?v=360"; import { goods, spare, SHOPS, title, cost } from "./goods.js?v=360"; import { sales, SELLS } from "./sales.js?v=360";
 
-import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=359";
+import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=360";
 
-import * as cloud from "./cloud.js?v=359";
+import * as cloud from "./cloud.js?v=360";
 /* two farms: the free one, and the story of João Ribeiro */ const FARM = slotNow();
 const $ = id => document.getElementById(id), KEY = holdOf(FARM), ASIDE = /[?&]aside\b/.test(location.search) /* the saved farm is left alone: not read, not written */, eur = (x, d) => { const a = Math.abs(x), n = d === undefined ? (a < 100 ? 2 : 0) : d; return (x < 0 ? "−" : "") + "€" + a.toLocaleString("en", { minimumFractionDigits: n, maximumFractionDigits: n }); }, kg = x => Math.round(x) + " kg", li = x => (x < 10 ? x.toFixed(1) : Math.round(x)) + " L", pc = x => Math.round(x * 100) + "%", esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
 if (!ASIDE) await cloud.begin(); /* with a code the farm may come from another device */
