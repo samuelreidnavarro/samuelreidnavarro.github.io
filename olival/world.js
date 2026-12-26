@@ -1,16 +1,16 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.full.js?v=366";
-import * as D from "./models.js?v=366";
-import { RIDE, HOUSES, KID, HOE, DIG, SOIL } from "./sim.js?v=366";
-import * as M from "./people.js?v=366";
-import { donkey, trot, hold as holdRope } from "./donkey.js?v=366";
-import { Play } from "./kids.js?v=366"; import { Birds, Yard } from "./animals.js?v=366"; import { Room, ROOMS } from "./rooms.js?v=366";
-import { Units } from "./units.js?v=366"; import { Stage, NEAR as REAL } from "./stage.js?v=366"; import { Sight } from "./focus.js?v=366"; import { lagarLight } from "./lagar.js?v=366";
-import { BigTree, N, U } from "./bigtree.js?v=366";
-import { LAMPS, HEADS, horizon } from "./real.js?v=366"; /* the light of the street lamps and the haze */
-import * as Q from "./props.js?v=366";
-import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, broad, BROAD, keep, ground, foot, seen, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=366";
-import { prepare, SKYV, SKYF, SKY, WIND, LEAF, RINGS, inParts, leafDepth, lightsThrough, TX } from "./real.js?v=366"; import { Grove, SUNAT, seedOf } from "./grove.js?v=366"; import { expo, U as HU, rockMat, oliveTint } from "./harvest/mats.js?h=121"; import { Crew } from "./harvest/crew.js?h=121"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=121"; import { stone as pebble, blade } from "./harvest/land.js?h=121"; import { rng } from "./harvest/util.js?h=121";
+import * as T from "./three.full.js?v=367";
+import * as D from "./models.js?v=367";
+import { RIDE, HOUSES, KID, HOE, DIG, SOIL } from "./sim.js?v=367";
+import * as M from "./people.js?v=367";
+import { donkey, trot, hold as holdRope } from "./donkey.js?v=367";
+import { Play } from "./kids.js?v=367"; import { Birds, Yard } from "./animals.js?v=367"; import { Room, ROOMS } from "./rooms.js?v=367";
+import { Units } from "./units.js?v=367"; import { Stage, NEAR as REAL } from "./stage.js?v=367"; import { Sight } from "./focus.js?v=367"; import { lagarLight } from "./lagar.js?v=367";
+import { BigTree, N, U } from "./bigtree.js?v=367";
+import { LAMPS, HEADS, horizon } from "./real.js?v=367"; /* the light of the street lamps and the haze */
+import * as Q from "./props.js?v=367";
+import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, SHOPS, PRESSES, EAST, height, riverZ, RAIL, VIL, YARD, level, along, wide, broad, BROAD, keep, ground, foot, seen, WALL, wallFoot, wallAt, wallZ, END, pad, flatZ } from "./map.js?v=367";
+import { prepare, SKYV, SKYF, SKY, WIND, LEAF, RINGS, inParts, leafDepth, lightsThrough, TX } from "./real.js?v=367"; import { Grove, SUNAT, seedOf } from "./grove.js?v=367"; import { expo, U as HU, rockMat, oliveTint } from "./harvest/mats.js?h=121"; import { Crew } from "./harvest/crew.js?h=121"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=121"; import { stone as pebble, blade } from "./harvest/land.js?h=121"; import { rng } from "./harvest/util.js?h=121";
 const groundAt = height, PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = matchMedia("(pointer: coarse)").matches ? 360 : 600; /* olives drawn on a full tree: far away, and within the render distance */
 /* There are no settings for the picture (Samuel, 2026-12-23): it has every pixel of the screen and should run at 60 a second. Sun shadows everywhere */
@@ -29,11 +29,11 @@ export class World {
     this.scene = new T.Scene(); this.scene.background = new T.Color("#c5dce2"); this.scene.fog = new T.Fog("#c5dce2", 180, 640); this.cam = new T.PerspectiveCamera(34, 1, .2, 5200);
     const W = this; this.sky = new T.HemisphereLight("#e6f2ff", "#727858", 0); /* three lights for one sun, each with the shadows of its own ring (real.js) */ this.rings = Array.from({ length: RINGS }, (_, i) => { const l = new T.DirectionalLight("#fff3dc", i ? 0 : 4.6), S = FINGERS ? [1536, 1024, 1024][i] : [4096, 2048, 2048][i]; l.castShadow = true; l.shadow.mapSize.set(S, S); /* only the depth of a shadow map is looked at. The coloured picture that three.js always makes with it gets one channel instead of four: less to hold, and less to write in every picture */ { let map = null; Object.defineProperty(l.shadow, "map", { get: () => map, set(m) { map = m; if (m && !m.thinColour) { m.thinColour = 1; m.texture.format = T.RedFormat; } } }); } l.shadow.autoUpdate = false; l.shadow.needsUpdate = true; l.shadow.bias = [-.00025, -.0005, -.0009][i]; l.shadow.normalBias = [.02, .08, .35][i]; l.at = new T.Vector3(); /* what is smaller than about two dots of the map leaves no shadow on it */ if (i) { const f = l.shadow.getFrustum(), was = f.intersectsObject, least = i === 1 ? .5 : 1.6; l.tiny = o => { const b = o.boundingSphere || o.geometry.boundingSphere; return !o.isInstancedMesh && !!b && b.radius * o.matrixWorld.getMaxScaleOnAxis() <= least * (W.guest ? 1.4 : 1); }; f.intersectsObject = function (o) { if (o.userData.close) return false; /* the tree you pick throws its own shadow only in the sharp ring; further out a simple one stands in for it (Grove.stand) */ if (W.guest && !o.userData.outer && (o.parent === W.guest.g || o.parent && o.parent.parent === W.guest.g)) return false; return was.call(this, o) && !l.tiny(o); }; } else { const f = l.shadow.getFrustum(), was = f.intersectsObject; f.intersectsObject = function (o) { return !o.userData.outer && was.call(this, o); }; } return l; }); this.sun = this.rings[0]; this.rings[2].parts = inParts(this.r, this.scene, this.rings[2].shadow, 26, this.rings[2].tiny);
     this.fill = new T.DirectionalLight("#9ec4ee", .34); this.scene.add(this.sky, ...this.rings, ...this.rings.map(l => l.target), this.fill);
-    this.look = { x: this.small ? -42 : -38, z: this.small ? -50 : -53, d: this.small ? 50 : 54, yaw: .32, pitch: .74, lift: 1 }; this.to = { ...this.look }; this.t = 0; this.col = new T.Color(); this.col2 = new T.Color(); this.v = new T.Vector3(); this.sunDir = new T.Vector3(.5, .7, .4).normalize(); this.moonDir = new T.Vector3(-.5, .5, .3).normalize(); this.people = new Map(); this.rides = new Map(); this.crowd = new Map(); this.shake = new Float32Array(SLOTS); this.dirty = true; this.spin = 0;
+    this.look = { x: this.small ? -42 : -38, z: this.small ? -50 : -53, d: this.small ? 50 : 54, yaw: 0, pitch: .74, lift: 1 }; this.to = { ...this.look }; this.t = 0; this.col = new T.Color(); this.col2 = new T.Color(); this.v = new T.Vector3(); this.sunDir = new T.Vector3(.5, .7, .4).normalize(); this.moonDir = new T.Vector3(-.5, .5, .3).normalize(); this.people = new Map(); this.rides = new Map(); this.crowd = new Map(); this.shake = new Float32Array(SLOTS); this.dirty = true; this.spin = 0;
     this.solid = []; this.rests = new Map(); this.hung = new Map(); this.guest = null; }
   /* builds the valley piece by piece. After every piece tell(0 to 1) shows how far it is; the numbers are the share of the time each one takes */
   async build(tell) {
-    const l = [[21, () => prepare(this.r, FINGERS)], [2, () => this.skyDome()], [15, () => this.land()], [5, () => this.far()], [2, () => this.water()], [4, () => this.roads()], [14, () => this.walls()], [20, () => this.town()], [2, () => this.across()], [8, () => this.green()], [8, () => this.grove()], [7, () => this.things()], [2, () => { this.wildlife(); this.softShadows(); this.shadows(this.sunny); }], [6, () => { this.pieces(); this.lots(); this.size(); this.lanterns(); }]], all = l.reduce((a, q) => a + q[0], 0); let n = 0;
+    const l = [[21, () => prepare(this.r, FINGERS)], [2, () => this.skyDome()], [15, () => this.land()], [5, () => this.far()], [2, () => this.water()], [4, () => this.roads()], [14, () => this.walls()], [20, () => this.town()], [8, () => this.green()], [8, () => this.grove()], [7, () => this.things()], [2, () => { this.wildlife(); this.softShadows(); this.shadows(this.sunny); }], [6, () => { this.pieces(); this.lots(); this.size(); this.lanterns(); }]], all = l.reduce((a, q) => a + q[0], 0); let n = 0;
     for (const [k, f] of l) { f(); n += k; await tell(n / all); }
   }
   /* the first picture, without drawing it: then the chip prepares all materials side by side, while the bar still moves */
@@ -130,10 +130,11 @@ export class World {
     c.up.set(0, 1, 0); c.position.copy(l.position).add(p); c.quaternion.copy(l.quaternion); c.fov = l.fov; c.near = hold ? .2 : .06; this.slide(0, dt); c.updateProjectionMatrix(); c.updateMatrixWorld();
     Object.assign(this.guest.you, { x: at.x, z: at.z, y: m.y + p.y, yaw: at.yaw }); /* the map and what you hear go along */ Object.assign(e, at, { y: m.y + p.y, h: m.eye, first: a.view === "first", tap: hold, d: hold ? a.look.d : this.guest.you.d, now: this.guest.now || 3, room: "", face: null, talk: false, drive: 0, ahead: 0 }); Object.assign(this.look, at, { y0: e.y, d: 8, lift: 1 }); Object.assign(this.to, at, { d: 8, lift: 1 });
   }
+  /* the flat places where presses and shops stand, and m metres around them */
+  yards(x, z, m = 0) { return Math.hypot(x - PRESSES[0], z - PRESSES[1]) < 27 + m || Math.hypot((x - SHOPS[0] - 6) / 1.35, z - SHOPS[1] - 4) < 25 + m; }
   /* how much of an old olive grove with tracks along the contours is here, 0 to 1 */
   contours(x, z, y) {
-    if (y < 3 || (x > TER.x0 - 9 && x < LANE + 6 && flatZ(x, z) > TER.z - TER.n * TER.step - 8 && flatZ(x, z) < TER.z + 10) || Math.hypot(x - 8 - YARD[0], z + 11 - YARD[1]) < 30 || Math.hypot((x - TOP[0]) / 1.18, z - TOP[1]) < 52 || inCity(x, z, 1.12) || inWest(x, z, 1.2)) return 0;
-    if (x > 86 + MOVE.vine[0] && x < 134 + MOVE.vine[0] && z > -76 && z < -24 || southern(x, z) && this.vines(x, z)) return 0;
+    if (y < 3 || (x > TER.x0 - 9 && x < LANE + 6 && flatZ(x, z) > TER.z - TER.n * TER.step - 8 && flatZ(x, z) < TER.z + 10) || Math.hypot(x - 8 - YARD[0], z + 11 - YARD[1]) < 30 || this.yards(x, z, 6)) return 0;
     return ramp(.36, .5, noise(x * .015 + 70, z * .015 + 20)) * ramp(3.6, 7, onRoad(x, z).d);
   }
   /* the land goes on beyond the valley you can walk in: hills with scrub and old terraces, the river between them, mountains behind */
@@ -183,7 +184,7 @@ export class World {
       ["#84a048", "#aead5a", "#5f8040", "#b08c5c", "#97a452", "#75944a", "#9aa854"], /* Spring */
       ["#a89a5a", "#cdb06e", "#7c7d48", "#b88f60", "#b8a05e", "#98905a", "#bda566"]  /* Summer: straw */
     ][se];
-    D.VERGE.value.set(PAL[0]); const yard = (n, a, b, c2, d, q) => [a + MOVE[n][0], b + MOVE[n][1], c2 + MOVE[n][0], d + MOVE[n][1], q];
+    D.VERGE.value.set(PAL[0]);
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i), y = p.getY(i), z = p.getZ(i), up = n.getY(i), v = noise(x * .08, z * .08), f = h2(Math.round(x * 3), Math.round(z * 3)); k.set(PAL[0]).lerp(m.set(PAL[1]), ramp(.35, .75, v)).lerp(m.set(PAL[2]), ramp(.58, .9, noise(x * .025 + 5, z * .025)));
       /* dry, pale soil shows through between the trees of the groves */
@@ -193,14 +194,8 @@ export class World {
       if (x > TER.x0 - 2 && x < LANE - 3 && flatZ(x, z) < TER.z + 3 && flatZ(x, z) > TER.z - TER.n * TER.step - 1) { const u = (TER.z - (z - bend(x))) / TER.step, t = Math.floor(u), frac = u - t; if (t >= 0 && t < TER.n) { if (own.includes(level(t))) k.set(PAL[3]).lerp(m.set(PAL[4]), .45 + .55 * ramp(.2, .6, v)); else k.set(PAL[5]).lerp(m.set(PAL[6]), v); if (frac > .72 && frac < .95) ao *= .86; } }
       if (Math.abs(x - LANE) < 2.4 && z < TER.z + 2 && z > TER.z - TER.n * TER.step - 3) k.set("#bd9d6c");
       if (Math.hypot(x - 8 - YARD[0], z + 11 - YARD[1]) < 21 && x > LANE + 1) k.lerp(m.set("#c0a577"), .74);
-      if (Math.hypot((x - 74 - VIL[0]) / 38, (z + 6 - VIL[1]) / 26) < 1) k.lerp(m.set("#bdb092"), .72);
-      if (Math.hypot((x - 76 - VIL[0]) / 22, (z + 3 - VIL[1]) / 14) < 1) k.set("#d4c9b0");
-      if (inWest(x, z, .92) && z < -107 + MOVE.village[1] && z > -138 + MOVE.village[1]) k.lerp(m.set("#bdb092"), .75);
-      const cx = x - MOVE.city[0], cz = z - MOVE.city[1]; if (cx > 192 && !LAND && (Math.hypot(cx - 210, cz - 10) < 26 || inCity(x, z, .97))) k.lerp(m.set("#c8bda7"), .8);
-      /* no ruler was used here: the paving ends where the last houses stand, sometimes sooner, sometimes later */
-      if (LAND && cx > 180) { const e = 5 * (noise(x * .13, z * .13) - .5) + 9 * (noise(x * .04 + 9, z * .04) - .5), box = (x0, z0, x1, z1) => Math.max(x0 - cx, cx - x1, z0 - cz, cz - z1), q = Math.min(box(186, -20, 262, 37), box(250, -44, 350, 60), box(340, -4, 391, 32)); k.lerp(m.set("#c8bda7"), .8 * (1 - ramp(1, 5, q + e))); } if (cx > 293 && cx < 311 && cz > 17 && cz < 45 || cx > 262 && cx < 338 && cz > -31 && cz < -14) k.lerp(m.set(PAL[2]), .75);
-      /* paved yards in front of the places you drive to */
-      for (const [a, b, c2, d, q] of [yard("mill", 49, 11, 68, 32, "#c8b58c"), yard("coop", 73, 6, 102, 13, "#b8b0a0"), yard("super", 124, 5, 150, 10, "#b8b0a0"), [PLACE.garage[0] - 5, PLACE.garage[1] + 1, PLACE.garage[0] + 8, PLACE.garage[1] + 9, "#c8b58c"], [PLACE.stable[0] - 5, PLACE.stable[1] - 6, PLACE.own[0] + 5, PLACE.stable[1] + 5, "#cfbb8f"]]) if (x > a && x < c2 && z > b && z < d) k.lerp(m.set(q), .85);
+      /* trodden earth where the presses stand, pale paving round the shops. No ruler was used: the edge wanders */
+      { const e = 7 * (noise(x * .13, z * .13) - .5) + 8 * (noise(x * .04 + 9, z * .04) - .5), a = Math.hypot(x - PRESSES[0], z - PRESSES[1]) + e, b = Math.hypot((x - SHOPS[0] - 4) / 1.35, z - SHOPS[1] - 4) + e; k.lerp(m.set("#c0a577"), .74 * (1 - ramp(20, 27, a))).lerp(m.set("#c8bda7"), .8 * (1 - ramp(17, 23, b))); }
       const j = (.94 + f * .11) * ao; c.setXYZ(i, k.r * j, k.g * j, k.b * j);
     } c.needsUpdate = true;
   }
@@ -232,41 +227,27 @@ export class World {
           #include <colorspace_fragment>
         }`
     });
-    const wg = new T.PlaneGeometry(X1 - X0, Z1 - Z0, 140, 96); wg.rotateX(-Math.PI / 2);
+    const wg = new T.PlaneGeometry(X1 - X0, Z1 - Z0, 136, 120); wg.rotateX(-Math.PI / 2);
     const wp = wg.attributes.position, dep = new Float32Array(wp.count), cx = (X0 + X1) / 2, cz = (Z0 + Z1) / 2;
     for (let i = 0; i < wp.count; i++) dep[i] = Math.max(0, .35 - height(wp.getX(i) + cx, wp.getZ(i) + cz));
     wg.setAttribute("aDepth", new T.BufferAttribute(dep, 1));
     const m = new T.Mesh(wg, this.wm); m.position.set(cx, .35, cz); /* after the land: every dot of the river costs a lot, and most of it lies behind a hill */ m.renderOrder = 4; this.scene.add(m);
     /* and the river outside the valley */ { const g = new T.PlaneGeometry(9000, 9000, 1, 1); g.rotateX(-Math.PI / 2); const o = new T.Mesh(g, this.wm); g.setAttribute("aDepth", new T.BufferAttribute(new Float32Array(4).fill(3), 1)); o.position.set(cx, .30, cz); o.renderOrder = 4; this.scene.add(o); this.sea = o; }
-    this.boats = [[-60, LAND ? riverZ(-60) : 66, .1], [55, LAND ? riverZ(55) : 68, -.1], [BRIDGE[0] - (LAND ? 0 : 2), BRIDGE[1] - (LAND ? 22 : 40), 1.6]].map(b => { const o = Q.boat(); o.position.set(b[0], .35, b[1]); o.rotation.y = b[2]; this.scene.add(o); return o; });
+    this.boats = [[-95, riverZ(-95), .1], [20, riverZ(20) + 2, -.1]].map(b => { const o = Q.boat(); o.position.set(b[0], .35, b[1]); o.rotation.y = b[2]; this.scene.add(o); return o; });
   }
   roads() {
     /* a ribbon laid over the ground. The surface itself (wheel tracks, setts, ragged edges) is drawn by D.lane from metres across, metres along and paving */
     const ribbon = (at, len, pave, up, grow, thin = () => 0) => { /* thin: how much of the width the way has lost, where it runs out into the ground */
       const O = [-2.6, -2, -1, 0, 1, 2, 2.6], W = O.length, /* the last number: how much wider than the valley road */ n = Math.ceil(len / .7), pos = [], lane = [], col = [], id = [], c = new T.Color("#c4a678");
-      for (let i = 0; i <= n; i++) { const s = i / n * len, a = at(Math.max(0, s - .4)), b = at(Math.min(len, s + .4)), q = at(s), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, dx = (b[0] - a[0]) / l, dz = (b[1] - a[1]) / l, over = Math.abs(q[0] - BRIDGE[0]) < 17, w = grow(s);
-        for (let k = 0; k < W; k++) { const o = over ? clamp(O[k] + w * Math.sign(O[k]) * (Math.abs(O[k]) > 1.5), -2.1 - BROAD, 2.1 + BROAD) : O[k] + w * Math.sign(O[k]) * (Math.abs(O[k]) > 1.5), x = q[0] - dz * o, z = q[1] + dx * o; pos.push(x, up(x, z) - (Math.abs(O[k]) > 2.3 && !over ? .05 : 0), z); lane.push(o, s, pave(s), w - thin(s)); col.push(c.r, c.g, c.b); if (i < n && k < W - 1) { const v = i * W + k; id.push(v, v + 1, v + W, v + 1, v + W + 1, v + W); } } }
+      for (let i = 0; i <= n; i++) { const s = i / n * len, a = at(Math.max(0, s - .4)), b = at(Math.min(len, s + .4)), q = at(s), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, dx = (b[0] - a[0]) / l, dz = (b[1] - a[1]) / l, w = grow(s);
+        for (let k = 0; k < W; k++) { const o = O[k] + w * Math.sign(O[k]) * (Math.abs(O[k]) > 1.5), x = q[0] - dz * o, z = q[1] + dx * o; pos.push(x, up(x, z) - (Math.abs(O[k]) > 2.3 ? .05 : 0), z); lane.push(o, s, pave(s), w - thin(s)); col.push(c.r, c.g, c.b); if (i < n && k < W - 1) { const v = i * W + k; id.push(v, v + 1, v + W, v + 1, v + W + 1, v + W); } } }
       const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute("lane", new T.BufferAttribute(new Float32Array(lane), 4)); g.setAttribute("color", new T.BufferAttribute(new Float32Array(col), 3)); g.setIndex(new T.BufferAttribute(new Uint32Array(id), 1)); g.computeVertexNormals(); const m = new T.Mesh(g, D.lane); m.receiveShadow = true; this.scene.add(m);
     };
-    /* the valley road, with its corners rounded: setts in the village and from the mill to the city, dirt in between */
+    /* the valley road, with its corners rounded: dirt on the hill, setts along the shops */
     const end = END, soft = s => { let x = 0, z = 0, w = Math.min(3, s, end - s); for (let k = -3; k <= 3; k++) { const q = road(s + k / 3 * w); x += q.x / 7; z += q.z / 7; } return [x, z]; };
-    ribbon(soft, end, s => s < STOP.mill - 28 ? 2 * (1 - ramp(52, 64, s)) : ramp(STOP.mill - 18, STOP.mill - 10, s) + ramp(STOP.city - 22, STOP.city - 14, s), (x, z) => { const h = height(x, z); return Math.max(ground(x, z), h + .1); }, wide);
-    /* the street round the middle of the city */
-    { const L = [0]; for (let i = 1; i < STREET.length; i++) L.push(L[i - 1] + Math.hypot(STREET[i][0] - STREET[i - 1][0], STREET[i][1] - STREET[i - 1][1])); const len = L[L.length - 1], at = s => { s = (s + len) % len; let i = 1; while (i < L.length - 1 && L[i] < s) i++; const t = (s - L[i - 1]) / (L[i] - L[i - 1]); return [lerp(STREET[i - 1][0], STREET[i][0], t), lerp(STREET[i - 1][1], STREET[i][1], t)]; }; ribbon(at, len - .01, () => 2, (x, z) => height(x, z) + .07, () => 0);
-      /* the village street begins half a metre under the end of the road, or there is a gap between them */ const V = [[ROAD[0][0] * 1.5 - VLANE[0][0] * .5, ROAD[0][1] * 1.5 - VLANE[0][1] * .5], ...VLANE], l = V.reduce((a, q, i) => i ? a + Math.hypot(q[0] - V[i - 1][0], q[1] - V[i - 1][1]) : 0, 0); ribbon(s => { let i = 1, d; for (; i < V.length; i++) { d = Math.hypot(V[i][0] - V[i - 1][0], V[i][1] - V[i - 1][1]); if (s <= d || i === V.length - 1) break; s -= d; } const t = Math.min(1, s / d); return [lerp(V[i - 1][0], V[i][0], t), lerp(V[i - 1][1], V[i][1], t)]; }, l, s => 2 * (1 - ramp(l - 13, l - 5, s)), (x, z) => height(x, z) + .07, () => 0, s => 2.6 * ramp(l - 7, l, s)); }
+    ribbon(soft, end, s => ramp(STOP.mill - 18, STOP.mill - 10, s), (x, z) => { const h = height(x, z); return Math.max(ground(x, z), h + .1); }, wide);
     /* the farm track beside the terraces */
     const z0 = TER.z + 2, l0 = TER.n * TER.step + 9.6; ribbon(s => [LANE + Math.sin(s * .13) * .22, z0 - s], l0, () => 0, (x, z) => height(x, z) + .02, () => 0, s => 2.6 * (1 - ramp(0, 6, s)));
-    /* the iron arch bridge over the Douro */
-    const b = new D.Pile(), I = "#5f7480", s0 = along(...BRIDGE), R = 12.6, R2 = 16.4 /* so far the deck goes on, over the stone piers to the banks */, n = 22;
-    /* it follows the road: at(d, o) is a point d metres past the middle and o to the side, with the height of the road there. The piece between two such points is a beam */
-    const at = (d, o) => { const q = road(s0 + d); return [q.x - q.dz * o, q.h, q.z + q.dx * o]; }, beam = (p, q, h, w, y, c = I, more = .06) => { const dx = q[0] - p[0], dy = q[1] - p[1], dz = q[2] - p[2], l = Math.hypot(dx, dz); b.box(Math.hypot(l, dy) + more, h, w, c, (p[0] + q[0]) / 2, (p[1] + q[1]) / 2 + y, (p[2] + q[2]) / 2, -Math.atan2(dz, dx), 0, Math.atan2(dy, l)); };
-    for (let i = 0; i < n; i++) beam(at(-R2 + i * 2 * R2 / n, 0), at(-R2 + (i + 1) * 2 * R2 / n, 0), .5, 4.7 + 2 * BROAD, -.33, I, .2);
-    /* girders across, under the deck, from arch to arch */ for (let i = 1; i < 12; i++) { const d = -R + i * 2 * R / 12; beam(at(d, -2.2 - BROAD), at(d, 2.2 + BROAD), .34, .16, -.7); }
-    for (const o of [-2.25 - BROAD, 2.25 + BROAD]) {
-      for (let i = 0; i <= n; i++) { const p = at(-R2 + i * 2 * R2 / n, o); b.box(.1, 1.3, .1, I, p[0], p[1] + .5, p[2]); if (i < n) { const q = at(-R2 + (i + 1) * 2 * R2 / n, o); beam(p, q, .1, .1, 1.15); this.solid.push([(p[0] + q[0]) / 2, (p[2] + q[2]) / 2, -Math.atan2(q[2] - p[2], q[0] - p[0]), R2 / n + .1, .22, 10]); } }
-      let l = null; for (let i = 0; i <= 14; i++) { const a = i / 14 * Math.PI, d = -Math.cos(a) * 10.5, top = at(d, o), q = [top[0], .2 + Math.sin(a) * 7.6, top[2]]; if (l) { beam(l, q, .5, .4, 0, I, .15); if (i < 14) b.box(.16, top[1] - .4 - q[1], .16, I, q[0], (top[1] - .4 + q[1]) / 2, q[2]); } l = q; }
-    }
-    for (const d of [-15.7, -13.55, -11.4, 11.4, 13.55, 15.7]) { const p = at(d - 1.2, 0), q = at(d + 1.2, 0), y = Math.min(p[1], q[1]) - (Math.abs(d) < 12 ? .2 : .62); b.box(Math.abs(d) < 12 ? 2.4 : 2.1, y + .7, 5.4 + 2 * BROAD, "#cdbfa6", (p[0] + q[0]) / 2, (y - .7) / 2, (p[2] + q[2]) / 2, -Math.atan2(q[2] - p[2], q[0] - p[0])); } this.scene.add(D.mesh(b, .05));
   }
   walls() { /* dry stone walls: a face of loose stones (D.wallFace), heavy slabs along the top, and stones that have come down at the foot */
     const piles = {}, pos = [], nor = [], col = [], along = [], id = [], tint = ["#8f8369", "#7d725c", "#a2926f", "#857963", "#b39c70", "#96704a", "#77694f", "#a58a5e"], H = WALL + .17;
@@ -359,7 +340,7 @@ export class World {
     const O = new T.Object3D(), c = new T.Color(), h = (x, z, n) => h2(Math.round(x * 10) + n * 17, Math.round(z * 10) - n * 31);
     const GRASS = [["#5f6b2c", "#7d7a3c", "#a08d55", "#4c5a24", "#b39f66"], ["#5a6a2a", "#74763a", "#978652", "#4a5b24", "#a89662"], ["#527226", "#6d7d32", "#8f8a48", "#446420", "#a0965a"], ["#857a42", "#9c8850", "#b09c62", "#6c6a36", "#bda86e"]], ROCK = ["#9c8d6e", "#8a7a5c", "#7a6f58", "#ab9670", "#80694f"], BUSH = ["#95a474", "#a3ae82", "#8a9a6e", "#adae86", "#b3a78a"];
     const REST = 24, plant = function* (i, j, E) { const L = mesh.map(() => ({ m: [], c: [], n: 0 })), put = (n, col, x, z, s, sy, lift) => { O.position.set(x, this.lie(x, z) + lift, z); O.rotation.set(0, h(x, z, 5) * 6.28, 0); O.scale.set(s, sy, s); O.updateMatrix(); L[n].m.push(...O.matrix.elements); c.set(col).multiplyScalar(.9 + .2 * h(x, z, 6)); L[n].c.push(c.r, c.g, c.b); L[n].n++; }, G = GRASS[this.sim.season || 0];
-      const paved = (x, z) => Math.hypot((x - 74 - VIL[0]) / 38, (z + 6 - VIL[1]) / 26) < .95;
+      const paved = (x, z) => this.yards(x, z, -7);
       const farm = x => x > TER.x0 - 3 && x < LANE, bare = (x, z, R = 3.4) => farm(x) && this.slots.some(q => (this.sim.s.trees[q.i === undefined ? this.slots.indexOf(q) : q.i]) && Math.abs(q.x - x) < R && Math.abs(q.z - z) < R);
       for (let k = 0; k < (FINGERS ? 260 : 700); k++) { if (k % REST === 0) yield; const x = (i + h2(i * 91 + k, j * 7 + 905)) * E, z = (j + h2(i * 13 + k, j * 87 + 906)) * E, wild = noise(x * .13 + 60, z * .13), dry = noise(x * .06 + 5, z * .06 + 80); if (k > ((farm(x) ? 110 : 60) + 400 * ramp(.2, .7, wild)) * (FINGERS ? .46 : 1.15) || !this.okGrass(x, z) || paved(x, z)) continue; const near = bare(x, z), t = h(x, z, 1) * .5 + dry * .8; put(0, G[t > .82 ? 4 : t > .62 ? 2 : t > .45 ? 1 : t > .25 ? 0 : 3], x, z, .8 + h(x, z, 2) * .7, near ? .45 : .55 + h(x, z, 3) * .7 + .6 * ramp(.5, .8, wild), -.015); }
       for (let k = 0; k < 16; k++) { const x = (i + h2(i * 37 + k, j * 11 + 907)) * E, z = (j + h2(i * 19 + k, j * 53 + 908)) * E, heap = noise(x * .11 + 30, z * .11 + 9); if (k > 14 * ramp(.42, .75, heap) + (farm(x) ? 3 : .6) || !this.okGrass(x, z) || paved(x, z) || bare(x, z, 5.4)) continue; put(1, ROCK[Math.floor(h(x, z, 1) * 5)], x, z, .2 + h(x, z, 2) ** 3 * 1.5, .22 + h(x, z, 2) ** 3 * (.6 + h(x, z, 3)), -.01); }
@@ -380,132 +361,43 @@ export class World {
   /* what you cannot walk through */
   block(o, m = .3) { o.updateMatrixWorld(true); const b = new T.Box3().setFromObject(o); this.solid.push([(b.min.x + b.max.x) / 2, (b.min.z + b.max.z) / 2, 0, (b.max.x - b.min.x) / 2 - m, (b.max.z - b.min.z) / 2 - m, 7]); return o; }
   put(o, x, z, ry = 0, dy = 0) { const [mx, mz] = this.moving || [0, 0]; o.position.set(x, height(x + mx, z + mz) + dy, z); o.rotation.y = ry; this.scene.add(o); return o; }
-  /* build something with the numbers of the first valley and then move all of it to where it stands in this one */
-  moved(k, build) { const [dx, dz] = MOVE[k], a = this.scene.children.length, b = this.solid.length; this.moving = MOVE[k]; build(); this.moving = null; for (const o of this.scene.children.slice(a)) { o.position.x += dx; o.position.z += dz; } for (const q of this.solid.slice(b)) { q[0] += dx; q[1] += dz; } }
+  /* the house of the family and what the presses begin with. Nothing else was built by hand: everything more comes from the phone (units.js) */
   town() {
-    const L = PLACE; this.put(D.quinta(), ...L.house); this.put(Q.stable(), ...L.stable); this.put(Q.shed(), ...L.shed); this.site = this.put(D.site(), ...L.own); this.rooms = {}; for (const k in ROOMS) this.rooms[k] = new Room(k, this.scene, this.solid); this.own = this.rooms.own.g;
-    /* solid walls for farmyard structures, open on the front so you can walk and drive right in */
-    this.solid.push([L.stable[0], L.stable[1] - 1.55, 0, 3.05, .18, 3], [L.stable[0] - 2.95, L.stable[1], 0, .18, 1.55, 3], [L.stable[0] + 2.95, L.stable[1], 0, .18, 1.55, 3]);
-    this.solid.push([L.shed[0], L.shed[1] - 1.7, 0, 2.75, .18, 2.8], [L.shed[0] - 2.7, L.shed[1], 0, .18, 1.75, 2.8], [L.shed[0] + 2.7, L.shed[1], 0, .18, 1.75, 2.8]);
-    this.solid.push([L.house[0] - 5.7, L.house[1] + 1, 0, .9, .55, 1.4]); /* quinta pergola table */
-    /* iron bridge guardrails so you never fall into the river */
-    this.npc = Object.values(this.rooms).filter(r => r.host).map(r => r.host); this.npc.push({ id: "hhall", room: "hall", name: "Dona Amélia", x: L.hall[0], z: L.hall[1], a: .3 }, { id: "hhealth", room: "health", name: "Doutora Teresa", x: L.health[0], z: L.health[1] + .5, a: 0 });
-    const V = (x, z) => [x + VIL[0], z + VIL[1]]; this.block(this.put(D.church(), ...V(73, -23)), .5);
-    const t = new D.Town(), col = ["#f5ede0", "#f0e1c4", "#f7f1e4", "#ebd9c5", "#f1d6c6", "#f2dfa6", "#dce5dc", "#e8c4b4"], trim = ["#3f6d9a", "#d9a441", "#a8432f", "#5e8a5a", "#5c6a72"], H = (x, z, ry, w, h, d, o) => { this.solid.push([x, z, ry, w / 2, d / 2, h]); t.house(x, height(x, z), z, ry, w, h, d, o); };
-    H(...L.tavern, 0, 6.6, 3.6, 4.8, { trim: "#a8432f", wall: "#f3e2c0", awning: 1 }); H(L.shop[0], L.shop[1], 0, 4.8, 4.8, 4.2, { trim: "#d9a441", wall: "#f6e9c8", awning: 1 }); H(...L.blue, 0, 5.2, 4.6, 4.5, { trim: "#2f5d92", wall: "#8db4cc" }); H(...L.school, 0, 8.2, 3.8, 5.2, { trim: "#d9a441", wall: "#f2dfae" }); H(...L.family, -.3, 6.0, 5.0, 5.2, { trim: "#a8432f", wall: "#f0c9b4" }); H(...L.manor, 0, 9.4, 5.8, 6.2, { trim: "#5e8a5a", wall: "#f7f0e0" });
-    /* expansive hilltop Portuguese village: West Quarter, North Alto da Igreja, East Terraced Lane & South Rim */
-    [
-      /* West Quarter */ [45, -16, .42], [35, -10, .68], [32, 1, 1.35], [38, 17, 2.72], [46, 20.5, 3.05], [38, -25, .32], [48, -27, .22], [27, -18, .55],
-      /* North Alto da Igreja */ [58, -32, .12], [67, -37, -.05], [76, -42, 0], [98, -34, -.18], [109, -28, -.35], [96, -24, -.12], [45, -37, .26], [108, -39, -.25],
-      /* East Terraced Lane */ [114, -15, -.62], [119, -5, -1.1], [122, 4, -1.35], [114, 19.5, 3.2], [124, 23.8, 3.3],
-      /* South Village Rim */ [68, 20, 3.1], [79, 20.5, 3.15], [90, 20, 3.08], [101, 20, 3.2], [73, 29, 3.1], [86, 29, 3.15], [57, 20, 3.12]
-    ].forEach((q, i) => H(...V(q[0], q[1]), q[2], 4.4 + h2(i, 2) * 1.8, 3.1 + (h2(i, 4) > .42 ? 2.1 : 0), 4.1 + h2(i, 6) * 1.1, { wall: col[i % col.length], trim: trim[(i * 3 + 1) % 5], chimney: i % 3 ? 1 : 0, awning: i % 7 === 0 ? 1 : 0 }));
-    /* a few well-spaced riverside quintas along the approach to the bridge */
-    [[112, -3, .1], [122, -6, -.05], [150, -3, .08], [108, 24, 3.1], [122, 26, 3.15], [140, 25, 3.05]].forEach((q, i) => H(q[0] + MOVE.super[0], q[1] + MOVE.super[1], q[2], 4.4, 3.8 + (i % 2) * 2.1, 4.4, { wall: ["#f3ebdc", "#f1d58c", "#e9b0a0", "#a9c4c9", "#f6efe2", "#e8c9a4"][i % 6], trim: trim[i % 5], chimney: i % 2 }));
-    /* the city across the bridge: tiered Porto-style pastel townhouses climbing the far bank with open streets */
-    const cc = ["#e9b0a0", "#f1d58c", "#a9c4c9", "#f3ebdc", "#d9926e", "#b9c79a", "#e8c9a4"]; let i = 0; for (const row of [[4, 196, 6, 0], [-6, 194, 7, 0], [-16, 198, 6, 0], [23, 196, 6, 3.14], [33, 200, 5, 3.14]]) for (let k = 0; k < row[2]; k++, i++) { const x = row[1] + k * 5.6 + MOVE.city[0], z = row[0] + h2(i, 9) * 1.8 + MOVE.city[1]; if (row[0] === 4 && k > 0 && k < 4) continue; H(x, z, row[3], 4, 4.4 + Math.floor(h2(i, 11) * 3) * 2.1, 4.2, { wall: cc[i % 7], trim: trim[i % 5], chimney: i % 2 }); }
-    t.a.at(234 + MOVE.city[0], height(234 + MOVE.city[0], -10 + MOVE.city[1]) - 1, -10 + MOVE.city[1]).box(4.8, 19, 4.8, "#cfc0a2", 0, 9.5, 0).box(5.4, .5, 5.4, "#e9dfca", 0, 15, 0).box(3.6, 5.2, 3.6, "#cfc0a2", 0, 21, 0).add(new T.ConeGeometry(2.4, 4.2, 8), "#b9a98a", 0, 25.6, 0).at(0, 0, 0);
-    this.scene.add(t.meshes(.06, 1)); this.moved("city", () => this.city(cc, trim)); this.moved("village", () => this.west(col, trim));
-    /* village fountain, stone benches, potted shrubs, wrought-iron streetlamps, festive bunting & painted signs */
-    this.stalls = [0, 1, 2, 3].map(i => { const p = V(69.5 + i * 4.4, -.3); this.solid.push([p[0], p[1] + .3, 0, 1.78, .6, 2.6, "stall" + i]); return this.put(D.stall(Q.stand(i)), ...p); }); this.put(Q.fountain(), ...V(76, -9.5)); this.solid.push([...V(76, -9.5), 0, 2.2, 2.2, 2.4]);
-    const vp = new D.Pile(), vl = new D.Pile();
-    /* stone benches & terracotta olive/citrus planters framing the village square */
-    for (const [bx, bz, bry] of [[71.5, -11.8, .4], [80.5, -11.8, -.4], [69.5, -6.5, 1.57], [83, -6.5, -1.57]]) { const p = V(bx, bz), y = height(...p); Q.bench(vp, p[0], y, p[1], bry); this.solid.push([p[0], p[1], bry, .88, .3, .7]); }
-    for (const [px, pz] of [[67, -14.5], [84, -14.5], [64.8, 1.5], [85.5, 1.5], [56, -9.5], [94, -10.5]]) { const p = V(px, pz), y = height(...p); vp.at(p[0], y, p[1], 0); Q.pot(vp, 0, 0, 0, .36); vp.ball(.42, "#5b7d42", 0, .92, 0, 1, 1.15, 1, 1); }
-    /* wrought-iron streetlamps glowing warmly at dusk/night across the village & farmyard */
-    for (const p of [V(67, -3.5), V(84, -3.5), V(66, -15.5), V(84, -15.5), V(54, 4), V(76, 4), V(98, 4), V(44, -8), [PLACE.house[0] - 4, PLACE.house[1] + 8.5], [PLACE.load[0] + 6, PLACE.load[1] + 5.4]]) {
-      const y = height(...p); vp.at(0, 0, 0); vl.at(0, 0, 0); Q.lamppost(vp, vl, p[0], y, p[1]);
-    }
-    /* festive village bunting strung high above the square */
-    this.scene.add(Q.bunting([[V(62.5, -10.5), V(71, -18)], [V(75, -18), V(86, -13)], [V(64, -1.5), V(86, -13)]].map(([A, B]) => [[A[0], height(...A) + 4.3, A[1]], [B[0], height(...B) + 4.5, B[1]]])));
-    vp.at(0, 0, 0); vl.at(0, 0, 0); this.scene.add(D.mesh(vp, .025), new T.Mesh(vl.geo(), D.lamp));
-    /* painted shop & landmark signs */
-    for (const [txt, p, dy, ry, w, h, bg, fg] of [
-      ["TABERNA", [L.tavern[0], L.tavern[1] + 2.48], 2.95, 0, 2.4, .52, "#7a2c24", "#f7ecd4"] /* the shops you can walk into carry their own sign, see rooms.js: it goes away with the front wall */
-    ]) { const sg = D.sign(txt, w, h, bg, fg); sg.position.set(p[0], height(...p) + dy, p[1]); sg.rotation.y = ry; this.scene.add(sg); }
-    /* rustic stone water well beside the quinta & wooden crossroads signposts + kilometer stones along the valley road */
-    const wp = [L.house[0] + 7.2, L.house[1] + 5.8]; this.put(Q.well(), ...wp); this.solid.push([wp[0], wp[1], 0, .95, .95, 2.8]);
-    for (const [p, b] of [
-      [[L.load[0] - 4.2, L.load[1] + 3.2], [["← VILA", 2.38, .2], ["LAGAR →", 1.95, -.25]]],
-      [[48.6 + MOVE.mill[0], 21.4 + MOVE.mill[1]], [["← QUINTA", 2.38, -.6], ["CIDADE →", 1.95, .25]]],
-      [[154 + MOVE.bridge[0], 17.4 + MOVE.bridge[1]], [["← VALE", 2.38, .1], ["PORTO →", 1.95, 0]]]
-    ]) { this.put(D.signpost(b), ...p); this.solid.push([p[0], p[1], 0, .25, .25, 2.7]); }
-    const km = new D.Pile(); for (let s = 35; s < STOP.city - 10; s += 46) { const q = road(s), x = q.x - q.dz * (2.6 + wide(s)), z = q.z + q.dx * (2.6 + wide(s)); if (Math.abs(x - BRIDGE[0]) < 15) continue; km.at(x, height(x, z), z, Math.atan2(q.dx, q.dz)).box(.28, .66, .18, "#f0e8d6", 0, .33, 0).box(.3, .16, .2, "#b2452f", 0, .6, 0); } km.at(0, 0, 0); this.scene.add(D.mesh(km, .018));
-    const spin = (l, n = 20) => new T.LatheGeometry(l.map(p => new T.Vector2(...p)), n).toNonIndexed(), TOPT = spin([[0, .945], [.72, .945], [.75, .952], [.758, .966], [.75, .98], [.72, .985], [0, .985]], 32), FOOT = spin([[.34, 0], [.34, .02], [.27, .045], [.09, .075], [.045, .13], [.036, .4], [.036, .8], [.06, .9], [.2, .945]], 18), WINE = spin([[0, 0], [.038, 0], [.041, .01], [.041, .19], [.034, .222], [.017, .25], [.0155, .3], [0, .3]], 14), CUP = spin([[0, 0], [.028, 0], [.036, .092], [.033, .092], [.026, .008], [0, .008]], 12), BOWL = spin([[0, 0], [.05, 0], [.1, .045], [.095, .047], [.048, .008], [0, .008]], 16); const tb = new D.Pile(); for (const q of [V(58, -7.2), V(62, -6.8), V(66, -7.8)]) { const y = height(...q); tb.at(q[0], y, q[1]).add(TOPT, "#a8322a", 0, 0, 0).add(FOOT, "#3b3a3a", 0, 0, 0).add(WINE, "#33451f", .1, .985, .1).cyl(.017, .017, .02, 8, "#c9b48a", .1, 1.292, .1).add(CUP, "#c9d3cf", -.25, .985, -.12).cyl(.031, .026, .05, 10, "#6d1424", -.25, 1.012, -.12).add(CUP, "#c9d3cf", .3, .985, -.24).add(BOWL, "#d9cdb4", -.12, .985, .3).cyl(.07, .05, .02, 10, "#4c5226", -.12, 1.02, .3); this.solid.push([q[0], q[1], 0, .78, .78, 1.2]); } tb.at(0, 0, 0); this.scene.add(D.mesh(tb, .03));
-    this.cars = [0, 1, 2, 3, 4, 5, 6, 7].map(i => { const c = D.car(i); this.scene.add(c); c.userData.s = STOP.mill + 8 + i * 32; c.userData.d = i % 2 ? 1 : -1; c.userData.v = 5.4 + i * .7; return c; }); for (const q of [[128 + MOVE.super[0], 7.5 + MOVE.super[1], 0], [147 + MOVE.super[0], 7.5 + MOVE.super[1], 3]]) { this.put(D.car(q[2]), q[0], q[1], 1.57); this.solid.push([q[0], q[1], 1.57, .65, 1.25, 1.5]); }
+    const L = PLACE; this.put(D.quinta(), ...L.house); this.site = this.put(D.site(), ...L.own);
+    /* the insides of the old shops are still asked for by the rules of old farms: they hang on nothing and are never drawn */
+    const nowhere = new T.Group(); this.rooms = {}; for (const k in ROOMS) { const on = k === "house" || k === "own"; this.rooms[k] = new Room(k, on ? this.scene : nowhere, on ? this.solid : []); } this.own = this.rooms.own.g;
+    this.solid.push([L.house[0] - 5.7, L.house[1] + 1, 0, .9, .55, 1.4]); /* the table under the pergola */
+    this.npc = []; this.stalls = []; this.cars = []; this.far2 = []; this.graze = [];
+    const p = new D.Pile(), lamp = new D.Pile(); for (const q of [[L.house[0] - 4, L.house[1] + 8.5], [L.load[0] + 6, L.load[1] + 5.4]]) Q.lamppost(p, lamp, q[0], height(...q), q[1]);
+    p.at(0, 0, 0); lamp.at(0, 0, 0); this.scene.add(D.mesh(p, .025), new T.Mesh(lamp.geo(), D.lamp));
+    const well = [L.house[0] + 7.2, L.house[1] + 5.8]; this.put(Q.well(), ...well); this.solid.push([...well, 0, .95, .95, 2.8]);
   }
-  /* the west end of the village: tool shop, a few houses, and the paddock where the garage man's cousin keeps his donkeys */
-  west(col, trim) {
-    const [VX, VZ] = MOVE.village, height = (x, z) => groundAt(x + VX, z + VZ), t = new D.Town(), F = WEST[4], p = new D.Pile(), lamp = new D.Pile(); [[-156, -129, .06], [-181, -130.5, 0], [-190, -131, .05], [-199, -129.5, .3], [-209, -121, 1.45], [-155, -105.5, 3.1], [-203, -107.5, 2.7], [-172, -141, .05], [-184, -142, -.05]].forEach(([x, z, r], i) => { const w = 4.6 + h2(i, 31) * 1.4, h = 3.1 + (i % 3 === 1 ? 2.1 : 0); this.solid.push([x, z, r, w / 2, 2.25, h]); t.house(x, height(x, z), z, r, w, h, 4.5, { wall: col[(i * 3 + 2) % col.length], trim: trim[(i * 2) % 5], chimney: i % 2, awning: i === 1 ? 1 : 0 }); });
-    /* the fence */ const [x0, z0, x1, z1] = [-192, -110, -164, -96]; for (const [ax, az, bx, bz] of [[x0, z0, x1, z0], [x1, z0, x1, z1], [x1, z1, x0, z1], [x0, z1, x0, z0]]) { const l = Math.hypot(bx - ax, bz - az), n = Math.round(l / 2), ry = -Math.atan2(bz - az, bx - ax); for (let i = 0; i < n; i++) { const a = [lerp(ax, bx, i / n), lerp(az, bz, i / n)], b = [lerp(ax, bx, (i + 1) / n), lerp(az, bz, (i + 1) / n)], ya = height(...a), yb = height(...b), q = Math.atan2(yb - ya, l / n); p.box(.14, 1.2, .14, "#7a5634", a[0], ya + .55, a[1]); for (const y of [.5, .95]) p.box(l / n + .05, .09, .06, "#a5753f", (a[0] + b[0]) / 2, (ya + yb) / 2 + y, (a[1] + b[1]) / 2, ry, 0, q); } this.solid.push([(ax + bx) / 2, (az + bz) / 2, 0, Math.abs(bx - ax) / 2 + .1, Math.abs(bz - az) / 2 + .1, 1.2]); }
-    { const y = height(-168, -99.5); p.ball(.9, "#e0c25a", -168, y + .5, -99.5, 1.2, .8, 1).box(2.2, .5, .7, "#8a6a42", -187, height(-187, -107.5) + .35, -107.5).box(2, .06, .5, "#72a6b8", -187, height(-187, -107.5) + .58, -107.5); }
-    /* barrels, tools and buckets before the shop */ const S = [PLACE.tools[0] - VX, PLACE.tools[1] - VZ]; p.cyl(.36, .36, .95, 10, "#a5753f", S[0] + 2.9, F + .47, S[1] + 3.5).cyl(.2, .15, .34, 9, "#9fb0b5", S[0] + 2, F + .18, S[1] + 3.5).cyl(.2, .15, .34, 9, "#9fb0b5", S[0] + 1.5, F + .18, S[1] + 3.7); for (let i = 0; i < 4; i++) p.cyl(.025, .025, 1.5, 5, "#a5753f", S[0] + 2.8 + i * .08, F + 1.3, S[1] + 3.4 + (i % 2) * .16, .06, (i - 1.5) * .08); this.solid.push([S[0] + 2.9, S[1] + 3.5, 0, .4, .4, 1.4]);
-    for (const [x, z] of [[-146, -118.6], [-176, -122.4], [-196, -116.2]]) { Q.lamppost(p, lamp, x, F, z); this.solid.push([x, z, 0, .2, .2, 4]); }
-    this.scene.add(t.meshes(.06), D.mesh(p, .025), new T.Mesh(lamp.geo(), D.lamp)); this.graze = [[-183, -103, .7], [-173, -101, 2.6], [-178, -106.5, -1.2]].map(([x, z, a]) => { const o = donkey(); this.put(o, x, z, a); return o; });
+  /* the railway on the other bank: it lies there once you have a train (units.js) */
+  track(x) { return riverZ(x) + RAIL; }
+  rails() {
+    const p = new D.Pile(), n = 180, X = i => X0 + 1 + i * (EAST - 2 - X0) / n, Y = 3.52; for (let i = 0; i < n; i++) { const a = X(i), b = X(i + 1), za = this.track(a), zb = this.track(b); p.tri([[a, Y, za + 1.3], [b, Y, zb + 1.3], [b, Y, zb - 1.3]], "#9b9184").tri([[a, Y, za + 1.3], [b, Y, zb - 1.3], [a, Y, za - 1.3]], "#9b9184"); const l = Math.hypot(b - a, zb - za), r = -Math.atan2(zb - za, b - a); for (const s of [-.5, .5]) p.box(l, .1, .08, "#5f5750", (a + b) / 2, Y + .14, (za + zb) / 2 + s, r); for (let k = 0; k < 2; k++) p.box(.22, .08, 1.7, "#6d5a45", a + (b - a) * (k + .5) / 2, Y + .06, za + (zb - za) * (k + .5) / 2, r); } const m = new T.Mesh(p.geo(), D.toon2);
+    m.receiveShadow = true; this.scene.add(m); return m;
   }
-  /* the new part of the city: an avenue with shops, a garden in the middle, houses round it and the station at the end */
-  city(cc, trim) {
-    const t = new D.Town(), a = t.a, F = CITY[4]; let i = 0; const H = (x, z, ry, big = 0) => { const w = 4.7 + h2(i, 21) * .7, d = 4.4, h = 4.4 + Math.floor(h2(i, 22) * 3 + big) * 2.1; this.solid.push([x, z, ry, w / 2, d / 2, h]); t.house(x, F, z, ry, w, h, d, { wall: cc[(i * 3 + 1) % 7], trim: trim[(i * 2) % 5], chimney: i % 2, awning: i % 3 === 0 ? 1 : 0, balcony: i % 2 }); i++; };
-    /* along the avenue, before and behind the middle blocks */
-    for (let x = 237; x < 256; x += 6) { H(x, 3.6, 0, 1); H(x, 24.4, PI, 1); } for (let x = 347; x < 368; x += 6) { H(x, 3.6, 0, 1); H(x, 24.4, PI, 1); }
-    /* the pharmacy behind the first houses of the avenue: a sign and a green cross */
-    { const s = D.sign("FARMÁCIA", 3.4, .6, "#f7f0e0", "#2c7a4b"); s.position.set(243, F + 3.05, 5.98); const c = new D.Pile(); c.box(.95, .3, .1, "#2c9a55", 245, F + 4.3, 6).box(.3, .95, .1, "#2c9a55", 245, F + 4.3, 6); this.scene.add(s, c.mesh ? c.mesh() : D.spread(c, .02, true, D.toon, 110)); }
-    /* round the street */
-    for (let z = -30; z < -4; z += 6) { H(254.6, z, PI / 2); H(345.4, z, -PI / 2); } for (let z = 32; z < 48; z += 6) { H(254.6, z, PI / 2); H(345.4, z, -PI / 2); }
-    for (let x = 270; x < 332; x += 6) { H(x, -41.6, 0, 1); H(x, 57.6, PI, 1); }
-    /* the middle, south of the avenue: houses left and right of the garden */
-    for (const x of [270, 276, 282, 288, 316, 322, 328]) { H(x, 24.4, PI, 1); H(x, 41, 0); }
-    /* the station closes the avenue */
-    { const x = 384, z = 14; a.at(x, F, z, -PI / 2).box(22, 6.4, 7, "#efe6d2", 0, 3.2, 0).box(22.3, .6, 7.3, "#2f5d92", 0, .3, 0).roof(23, 2.6, 8, "#c4643f", 0, 6.4, 0).box(6.4, 9, 7.6, "#f5eede", 0, 4.5, .2).roof(7, 2.2, 8.6, "#c4643f", 0, 9, .2).box(6.8, .3, 8, "#cfc4ae", 0, 7, .2).cyl(1, 1, .2, 18, "#fffaf0", 0, 7.9, 4.02, PI / 2).box(.1, .75, .06, "#26262a", 0, 8.2, 4.16).box(.5, .1, .06, "#26262a", .2, 7.9, 4.16); for (const k of [-1, 0, 1]) a.box(1.5, 3, .16, "#2d3e4a", k * 1.95, 1.7, 4); for (const s of [-1, 1]) for (let k = 0; k < 3; k++) { a.box(1.5, 2.6, .14, "#3f6d9a", s * (4.6 + k * 2.4), 2.2, 3.5); t.win(s * (4.6 + k * 2.4), 5, 3.53, .9, 1.1, 0, "", 1, 0); } this.solid.push([x, z, 0, 3.8, 11, 9]); const sg = D.sign("ESTAÇÃO", 5, .9, "#f7f0e0", "#2f5d92"); sg.position.set(x - 4.35, F + 6.2, z); sg.rotation.y = -PI / 2; this.scene.add(sg); }
-    a.at(0, 0, 0); this.scene.add(t.meshes(.06, 1));
-    /* the garden: a round basin, trees, benches; trees and lamps along the avenue */
-    const g = new D.Pile(), lamp = new D.Pile(), tree = (x, z, s) => { Q.avenue(g, x, F, z, s); this.solid.push([x, z, 0, .25, .25, 3]); };
-    { const o = Q.fountain(1.3); o.position.set(302, F, 31); this.scene.add(o); } this.solid.push([302, 31, 0, 2.9, 2.9, 1]);
-    for (const [x, z] of [[295, 21], [309, 21], [295, 31], [309, 31], [295, 41], [309, 41], [302, 42]]) tree(x, z, 1 + h2(x, z) * .25); for (const [x, z] of [[298, 26], [306, 26], [298, 36.5], [306, 36.5]]) { g.box(1.8, .12, .5, "#a5753f", x, F + .5, z).box(.2, .46, .46, "#4a4a4a", x - .65, F + .23, z).box(.2, .46, .46, "#4a4a4a", x + .65, F + .23, z); this.solid.push([x, z, 0, .95, .3, .7]); }
-    for (const [x, z] of [[272, -20], [284, -23], [296, -18], [308, -24], [320, -19], [331, -23]]) tree(x, z, 1.25);
-    for (let x = 232; x < 376; x += 12) { if (Math.abs(x - 262) < 6 || Math.abs(x - 338) < 6) continue; for (const z of [9.7, 18.3]) { if (z < 10 && x > 270 && x < 332) continue; (x / 12) % 2 < 1 ? tree(x, z, .8) : (Q.lamppost(g, lamp, x, F, z, 4.1), this.solid.push([x, z, 0, .2, .2, 4])); } }
-    this.scene.add(D.spread(g, .03, true, D.toon, 110), new T.Mesh(lamp.geo(), D.lamp));
-    /* what the dealer has standing outside */
-    for (const [k, x, z, r] of [["truck", 296, .5, .3], ["jeep", 272, 1.4, .5], ["van", 267.6, 1.4, .5]]) { (this.far2 || (this.far2 = [])).push(this.put(D.vehicle(k), x, z, r)); this.solid.push([x, z, r, 1, k === "truck" ? 3 : 2.1, 2]); }
-  }
-  /* which slopes across the river carry vines */
-  vines(x, z) { return noise(x * .024 + 3, z * .03 + 8) > .35; }
-  /* the other bank: white hilltop hamlets, a chapel, a Port wine quinta, and the riverside train */
-  across() {
-    const t = new D.Town(), wall = ["#f3ebdc", "#f6efe2", "#efe0c4", "#f0dcd0", "#e9d9c6"], trim = ["#3f6d9a", "#d9a441", "#a8432f", "#5e8a5a"], H = (x, z, r, w, h, d, o) => { this.solid.push([x, z, r, w / 2, d / 2, h]); t.house(x, height(x, z), z, r, w, h, d, o); }; let i = 0;
-    for (const [cx, cz, n, r0] of [[SOUTH[1][0], SOUTH[1][1], 13, 16], [SOUTH[0][0], SOUTH[0][1], 8, 13], [SOUTH[2][0], SOUTH[2][1], 6, 11]]) for (let k = 0; k < n; k++, i++) { const a = k * 2.4 + .4, r = 5 + r0 * Math.sqrt(k / n), x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r * .75; H(x, z, 3.14 + (h2(i, 5) - .5) * .7, 4 + h2(i, 2) * 2.2, 2.9 + (h2(i, 4) > .55 ? 2.1 : 0), 4 + h2(i, 6), { wall: wall[i % 5], trim: trim[i % 4], chimney: i % 2 }); }
-    const [QX, QZ] = QUINTA; H(QX, QZ, 3.14, 12, 5.2, 6.4, { trim: "#a8432f", wall: "#f7f0e0" }); H(QX - 10, QZ + 4, 3, 7.5, 3.4, 5.2, { trim: "#a8432f", wall: "#efe0c4" }); this.scene.add(t.meshes(.06)); const c = this.put(D.church(), SOUTH[1][0], SOUTH[1][1] - 2, 3.14); c.scale.setScalar(.92);
-    const sg = D.sign("VINHO DO PORTO", 10, 1.4, "#f7f0e0", "#7a2f2a"); sg.position.set(QX, height(QX, QZ) + 7.6, QZ - 3.6); sg.rotation.y = 3.14; this.scene.add(sg);
-    /* the line and its train */
-    const p = new D.Pile(), n = 180, X = i => X0 + 1 + i * (EAST - 2 - X0) / n, Y = 3.52; this.track = x => riverZ(x) + RAIL; for (let i = 0; i < n; i++) { const a = X(i), b = X(i + 1), za = this.track(a), zb = this.track(b); p.tri([[a, Y, za + 1.3], [b, Y, zb + 1.3], [b, Y, zb - 1.3]], "#9b9184").tri([[a, Y, za + 1.3], [b, Y, zb - 1.3], [a, Y, za - 1.3]], "#9b9184"); const l = Math.hypot(b - a, zb - za), r = -Math.atan2(zb - za, b - a); for (const s of [-.5, .5]) p.box(l, .1, .08, "#5f5750", (a + b) / 2, Y + .14, (za + zb) / 2 + s, r); for (let k = 0; k < 2; k++) p.box(.22, .08, 1.7, "#6d5a45", a + (b - a) * (k + .5) / 2, Y + .06, za + (zb - za) * (k + .5) / 2, r); } const m = new T.Mesh(p.geo(), D.toon2); m.receiveShadow = true; this.scene.add(m);
-    this.train = [0, 1, 2, 3].map(k => { const q = new D.Pile(), e = !k, c = e ? "#d9a441" : "#e9e2d2"; q.box(6.2, 1.5, 1.7, c, 0, 1.5, 0).box(6.24, .4, 1.74, "#3f6d9a", 0, 1, 0).box(6.3, .16, 1.8, "#8c8a88", 0, 2.32, 0).box(5.6, .3, 1.3, "#33343a", 0, .58, 0); for (let i = 0; i < 5; i++) q.box(.7, .55, 1.76, "#2d3e4a", -2.2 + i * 1.1, 1.75, 0); for (const x of [-2, -1.2, 1.2, 2]) q.cyl(.34, .34, 1.5, 10, "#26262a", x, .36, 0, Math.PI / 2); if (e) q.box(.1, .6, 1.3, "#2d3e4a", 3.1, 1.75, 0).box(.1, .18, .24, "#ffe9a6", 3.12, 1.15, .5).box(.1, .18, .24, "#ffe9a6", 3.12, 1.15, -.5); const o = D.mesh(q, .045); o.visible = false; this.scene.add(o); return o; }); this.rail = -40;
-  }
-  trainGo(dt) { this.rail += dt * 11.5; if (this.rail > 540) this.rail = -70; this.train.forEach((o, k) => { const x = X0 + 6 + this.rail - k * 6.6; o.visible = x > X0 + 4 && x < EAST - 6; if (o.visible) { const z = this.track(x), d = this.track(x + 1.5) - this.track(x - 1.5); o.position.set(x, 3.6, z); o.rotation.y = -Math.atan2(d, 3); } }); }
   green() { const low = this.under0 = []; /* where soft shadows go */ /* pines, cypresses, Mediterranean shrubs and the neighbours' vines — airy & uncluttered */
-    const p = new D.Pile(), b = new D.Pile(), clear = (x, z) => riverAt(x, z) > 17 && onRoad(x, z).d > 6.5 && !(x > TER.x0 - 8 && x < LANE + 5 && flatZ(x, z) > TER.z - TER.n * TER.step - 6 && flatZ(x, z) < TER.z + 9) && Math.hypot(x - 8 - YARD[0], z + 11 - YARD[1]) > 26 && Math.hypot(x - PLACE.mill[0], z - PLACE.mill[1]) > 15 && Math.hypot((x - PLACE.coop[0]) / 1.3, z - PLACE.coop[1]) > 14 && Math.hypot((x - PLACE.super[0]) / 1.3, z - PLACE.super[1]) > 16 && Math.hypot((x - TOP[0]) / 1.18, z - TOP[1]) > 54 && Math.hypot(x - PLACE.city[0], z - PLACE.city[1] - 5) > 34 && !inCity(x, z, 1.06) && !inWest(x, z, 1.08) && !(southern(x, z) && (riverAt(x, z) < 28 || this.vines(x, z) || SOUTH.some(f => Math.hypot(x - f[0], z - f[1]) < f[2] * 1.05)));
-    const VX = MOVE.vine[0], vine = (x, z) => x > 86 + VX && x < 134 + VX && z > -74 && z < -26; let n = 0; for (let i = 0; i < 5000 && n < (this.small ? 250 : 430); i++) { const x = lerp(X0 + 4, X1 - 4, h2(i, 71)), z = lerp(Z0 + 4, Z1 - 4, h2(i, 72)); if (!clear(x, z) || vine(x, z)) continue; const y = height(x, z), k = h2(i, 73), s = .85 + h2(i, 74) * .6; n++; low.push([x, z, (k < .44 ? 1.9 : k < .58 ? 1 : 1.25) * s]); if (k < .44) D.pine(p, x, y, z, s); else if (k < .58) D.cypress(p, x, y, z, s); else D.bush(p, x, y, z, s * 1.15, ["#7d8a50", "#8c8a56", "#66764a"][i % 3]); }
+    const p = new D.Pile(), b = new D.Pile(), clear = (x, z) => riverAt(x, z) > 17 && onRoad(x, z).d > 6.5 && !(x > TER.x0 - 8 && x < LANE + 5 && flatZ(x, z) > TER.z - TER.n * TER.step - 6 && flatZ(x, z) < TER.z + 9) && Math.hypot(x - 8 - YARD[0], z + 11 - YARD[1]) > 26 && !this.yards(x, z, 3);
+    let n = 0; for (let i = 0; i < 5000 && n < (this.small ? 100 : 170); i++) { const x = lerp(X0 + 4, X1 - 4, h2(i, 71)), z = lerp(Z0 + 4, Z1 - 4, h2(i, 72)); if (!clear(x, z)) continue; const y = height(x, z), k = h2(i, 73), s = .85 + h2(i, 74) * .6; n++; low.push([x, z, (k < .44 ? 1.9 : k < .58 ? 1 : 1.25) * s]); if (k < .44) D.pine(p, x, y, z, s); else if (k < .58) D.cypress(p, x, y, z, s); else D.bush(p, x, y, z, s * 1.15, ["#7d8a50", "#8c8a56", "#66764a"][i % 3]); }
     /* the nearest place beside q where a tree can stand: never on a road, the farm track or in a building, wherever this valley has put them */
     const stand = q => { const ok = (x, z) => onRoad(x, z).d > 5.2 && Math.abs(x - LANE) > 4 && riverAt(x, z) > 14 && !this.solid.some(b => Math.hypot(x - b[0], z - b[1]) < Math.hypot(b[3], b[4]) + 1.3); for (let r = 0; r < 14; r += .8) for (let i = 0; i < 16; i++) { const x = q[0] + Math.cos(i * .3927) * r, z = q[1] + Math.sin(i * .3927) * r; if (ok(x, z)) return [x, z]; } return null; };
-    /* sculptural cypress landmarks framing the quinta, the lane and the hilltop village */
-    for (const q of [[-12, -23], [16, -26], [30, -13], [-32, -18], [-54, -29]].map(q => [q[0] + YARD[0], q[1] + YARD[1]]).concat([[64, -29], [82, -29], [27, -8], [46, -11], [96, 15]].map(q => [q[0] + VIL[0], q[1] + VIL[1]])).map(stand)) if (q) D.cypress(p, q[0], height(...q), q[1], 1.25);
+    /* sculptural cypress landmarks framing the house and the lane */
+    for (const q of [[-12, -23], [16, -26], [30, -13], [-32, -18], [-54, -29]].map(q => [q[0] + YARD[0], q[1] + YARD[1]]).map(stand)) if (q) D.cypress(p, q[0], height(...q), q[1], 1.25);
     /* old olive groves on the hills: round dark trees standing along the contour tracks (CONTOUR metres of height apart) */
-    { const at = [], most = this.small ? 900 : 1900, C = D.CONTOUR; for (let i = 0; i < 12000 && at.length < most; i++) {
+    { const at = [], most = this.small ? 340 : 700, C = D.CONTOUR; for (let i = 0; i < 12000 && at.length < most; i++) {
         let x = lerp(X0 + 6, X1 - 6, h2(i, 611)), z = lerp(Z0 + 6, Z1 - 6, h2(i, 612)), y = height(x, z); if (this.contours(x, z, y) < .6) continue;
         const gx = height(x + .8, z) - height(x - .8, z), gz = height(x, z + .8) - height(x, z - .8), g2 = (gx * gx + gz * gz) / 2.56; if (g2 > .01) { const to = (Math.floor(y / C) + .55) * C - y, t = clamp(to / g2 / 1.6, -5, 5); x += gx * t; z += gz * t; y = height(x, z); }
         if (!clear(x, z) || at.some(q => Math.abs(q[0] - x) < 3 && Math.abs(q[2] - z) < 3)) continue; at.push([x, y, z, i]); }
       this.wildOlives = at.map(q => [q[0], q[1] - .08, q[2], .62 + h2(q[3], 614) * .55, h2(q[3], 613) * 6.28]); }
-    /* vineyards on the other bank, in rows that follow the hill */
-    const at = []; for (let r = 0; r < 28; r++) for (let x = X0 + 8; x < EAST - 8; x += 2.6) { const z = riverZ(x) + 30 + r * 3.4; if (z > Z1 - 4 || !this.vines(x, z) || SOUTH.some(f => Math.hypot(x - f[0], z - f[1]) < f[2])) continue; at.push([x, z, riverZ(x + 1) - riverZ(x - 1), h2(r * 31 + x, 3)]); }
-    /* and the neighbours' vineyard on this side */ for (let r = 0; r < 14; r++) for (let k = 0; k < 17; k++) { const x = 88 + VX + k * 2.6, z = -72 + r * 3.1 + Math.sin(x * .08) * 1.8; if (onRoad(x, z).d < 6 || riverAt(x, z) < 19) continue; at.push([x, z, Math.cos(x * .08) * .288, 0]); }
-    const VC = ["#8c8450", "#9a7d44", "#9a683a", "#854f30"].map(q => new T.Color(q)), tone = q => { q = clamp(q, 0, .999) * 3; return vc.copy(VC[Math.floor(q)]).lerp(VC[Math.floor(q) + 1], q % 1); }, vg = new D.Pile().cyl(.03, .05, 1.1, 4, "#6b5a45", 0, .55, 0).crown(LEAF.vine, "#ffffff", 0, .77, 0, 1.25, .42, .38, 16, .66, -.7, 3).geo(), O = new T.Object3D(), vc = new T.Color(), X = new T.Vector3(), Y = new T.Vector3(0, 1, 0), Z = new T.Vector3(), vm = D.scatter(vg, D.toon, at, (m, i, j) => { const [x, z, s] = at[i], d = s / 2; /* along the row and along the slope, the stakes upright */ X.set(1, (height(x + 1.3, z + d * 1.3) - height(x - 1.3, z - d * 1.3)) / 2.6, d); Z.set(-d, 0, 1).normalize(); if (h2(i, 6) > .5) { X.negate(); Z.negate(); } O.matrix.makeBasis(X, Y, Z).setPosition(x, height(x, z) - .03, z); m.setMatrixAt(j, O.matrix); m.setColorAt(j, tone(noise(x * .05, z * .05) * 1.5 - .25 + (h2(i, 8) - .5) * .25).multiplyScalar(.92 + .16 * h2(i, 9))); });
-    for (const c of vm.children) { c.castShadow = c.receiveShadow = true; c.customDepthMaterial = leafDepth; } this.scene.add(vm);
     /* granite Douro boulders along hillsides & riverbanks */
     const rk = new D.Pile();
-    for (let i = 0, rn = 0; i < 1200 && rn < (this.small ? 65 : 130); i++) {
+    for (let i = 0, rn = 0; i < 1200 && rn < (this.small ? 35 : 70); i++) {
       const x = lerp(X0 + 8, X1 - 8, h2(i, 411)), z = lerp(Z0 + 8, Z1 - 8, h2(i, 412));
       const rv = riverAt(x, z), nearBank = rv > 11.5 && rv < 18.5;
       if (!nearBank && !clear(x, z)) continue;
-      if (onRoad(x, z).d < 5 || Math.hypot(x - PLACE.mill[0], z - PLACE.mill[1]) < 14 || Math.hypot(x - BRIDGE[0], z - BRIDGE[1]) < 16) continue;
+      if (onRoad(x, z).d < 5) continue;
       if (!nearBank && noise(x * .06, z * .06) < .58) continue;
       D.boulder(rk, x, height(x, z) - .06, z, (nearBank ? .75 : .65) + h2(i, 415) * 1.1); rn++;
     }
@@ -518,11 +410,9 @@ export class World {
     const okGrass = this.okGrass = (x, z) => {
       if (Math.abs(x - LANE) < 3.2 || riverAt(x, z) < 12.2 || onRoad(x, z).d < 3.6) return false;
       if (Math.hypot(x - 8 - YARD[0], z + 11 - YARD[1]) < 15) return false;
-      if (Math.hypot((x - 76 - VIL[0]) / 26, (z + 3 - VIL[1]) / 16) < 1) return false;
-      if (Math.hypot(x - PLACE.mill[0], z - PLACE.mill[1]) < 11 || Math.hypot(x - PLACE.coop[0], z - PLACE.coop[1]) < 14 || Math.hypot(x - PLACE.super[0], z - PLACE.super[1]) < 14 || Math.hypot(x - PLACE.city[0], z - PLACE.city[1] - 4) < 25 || inCity(x, z) || (inWest(x, z, .9) && z < -108 + MOVE.village[1])) return false;
+      if (this.yards(x, z, -5)) return false;
       /* the crates of olives stand here */ if (Math.abs(x - PLACE.load[0] - 3.28) < 2.7 && Math.abs(z - PLACE.load[1] + 4.32) < 1.15 || Math.abs(x - PLACE.own[0] - 7.5) < 2.7 && Math.abs(z - PLACE.own[1] - .6) < 2.8) return false;
-      if (Math.abs(x - PLACE.shed[0]) < 3 && Math.abs(z - PLACE.shed[1]) < 2 || Math.abs(x - PLACE.stable[0]) < 3.2 && Math.abs(z - PLACE.stable[1]) < 1.9) return false;
-      /* no grass through the floor of the garage and of your own press */ if (this.rooms) for (const k of ["garage", "own"]) { const R = this.rooms[k]; if (!R) continue; const [a, b] = R.local(x, z); if (Math.abs(a) < R.o.w / 2 + .35 && b > -R.o.d / 2 - .35 && b < R.o.d / 2 + 1.1) return false; }
+      /* no grass through the floor of the garage and of your own press */ if (this.rooms) for (const k of ["own"]) { const R = this.rooms[k]; if (!R) continue; const [a, b] = R.local(x, z); if (Math.abs(a) < R.o.w / 2 + .35 && b > -R.o.d / 2 - .35 && b < R.o.d / 2 + 1.1) return false; }
       const u = (TER.z - (z - bend(x))) / TER.step, f = u - Math.floor(u);
       if (x > TER.x0 - 3 && x < LANE && u > -1 && u < TER.n && f > .855 - .62 / TER.step && f < .855 + .34 / TER.step) return false;
       return true;
@@ -533,7 +423,7 @@ export class World {
     const O = new T.Object3D(); this.O = O; this.slots = []; for (let i = 0; i < SLOTS; i++) { const q = slot(i); q.y = height(q.x, q.z); q.v = i % 3; q.ry = h2(i, 44) * 6.28; this.slots.push(q); } { let lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (const q of this.slots) [q.x, q.y, q.z].forEach((v, i) => { lo[i] = Math.min(lo[i], v); hi[i] = Math.max(hi[i], v); }); this.farm = new T.Sphere(new T.Vector3((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2), Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2 + 9); }
     this.olives = new Grove(this.scene, FINGERS, this.r); /* a phone may take the graphics memory away while the game waits in the background. Shapes come back by themselves; what was drawn once and kept must be drawn again, or the shade is black and the far trees are gone */ this.r.domElement.addEventListener("webglcontextrestored", () => { this.envSun = null; for (const l of this.rings) { const s = l.shadow; if (s.map) { s.map.dispose(); s.map = null; } if (l.parts) l.parts.drop(); l.fresh = 0; } }); this.olives.eyes = [0, 1].map(i => this.rings[i].shadow.camera); this.kinds = this.olives.kinds.map((k, v) => ({ t: { spots: k.spots }, all: v ? [] : this.olives.meshes })); for (const q of this.slots) q.v = (q.i === undefined ? this.slots.indexOf(q) : q.i) % this.kinds.length;
     /* old olive trees that belong to nobody, and the groves of the neighbours */
-    const wild = [[], [], []]; for (let i = 0, n = 0; i < 1600 && n < (this.small ? 42 : 82); i++) { const x = lerp(X0 + 10, 186, h2(i, 171)), z = lerp(Z0 + 10, Z1 - 8, h2(i, 172)); if (noise(x * .026 + 20, z * .026) < .52 || riverAt(x, z) < 30 || inWest(x, z, 1.1) || onRoad(x, z).d < 8 || (x > TER.x0 - 10 && x < LANE + 6 && flatZ(x, z) > TER.z - TER.n * TER.step - 7 && flatZ(x, z) < TER.z + 10) || Math.hypot(x - 8 - YARD[0], z + 11 - YARD[1]) < 30 || Math.hypot(x - PLACE.mill[0], z - PLACE.mill[1]) < 16 || Math.hypot((x - PLACE.coop[0]) / 1.3, z - PLACE.coop[1]) < 16 || Math.hypot((x - PLACE.super[0]) / 1.3, z - PLACE.super[1]) < 18 || Math.hypot((x - TOP[0]) / 1.18, z - TOP[1]) < 56 || SOUTH.some(f => Math.hypot(x - f[0], z - f[1]) < f[2] + 4) || (x > 84 + MOVE.vine[0] && x < 136 + MOVE.vine[0] && z > -76 && z < -24) || Math.hypot(x - QUINTA[0] + 3, z - QUINTA[1] - 2) < 18) continue; wild[n++ % 3].push([x, z, 1 + h2(i, 9) * .45, h2(i, 10) * 6.28]); this.under0.push([x, z, 2.3]); }
+    const wild = [[], [], []]; for (let i = 0, n = 0; i < 1600 && n < (this.small ? 18 : 34); i++) { const x = lerp(X0 + 10, X1 - 8, h2(i, 171)), z = lerp(Z0 + 10, Z1 - 8, h2(i, 172)); if (noise(x * .026 + 20, z * .026) < .52 || riverAt(x, z) < 30 || onRoad(x, z).d < 8 || (x > TER.x0 - 10 && x < LANE + 6 && flatZ(x, z) > TER.z - TER.n * TER.step - 7 && flatZ(x, z) < TER.z + 10) || Math.hypot(x - 8 - YARD[0], z + 11 - YARD[1]) < 30 || this.yards(x, z, 5)) continue; wild[n++ % 3].push([x, z, 1 + h2(i, 9) * .45, h2(i, 10) * 6.28]); this.under0.push([x, z, 2.3]); }
     this.olives.plant(wild.flat().map(e => [e[0], height(e[0], e[1]) - .08, e[1], e[2] * .85, e[3]])); this.olives.plant(this.wildOlives || []);
     this.ol = new T.InstancedMesh(new T.SphereGeometry(.036, 5, 3).scale(1, 1.3, 1), new T.MeshStandardMaterial({ roughness: .32 }), SLOTS * FULL); this.ol.material.defines.OLIVE = ""; /* gold in the focus */ this.ol.material.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n if(length(instanceMatrix[1].xyz)>50.) transformed*=clamp(.19+.012*distance(cameraPosition,instanceMatrix[3].xyz),.22,.62)*.01;"); }; this.ol.boundingSphere = this.farm; this.ol.setColorAt(0, new T.Color("#fff")); this.scene.add(this.ol);
     this.fl = new T.InstancedMesh(D.olive(), this.ol.material, 900); this.fl.frustumCulled = false; this.fl.setColorAt(0, new T.Color("#fff")); this.scene.add(this.fl); this.drops = []; this.bigs = []; this.big = null; this.lay = new T.InstancedMesh(D.olive(), this.ol.material, 20 * 70); this.lay.frustumCulled = false; this.lay.setColorAt(0, new T.Color("#fff")); this.lay.count = 0; this.scene.add(this.lay);
@@ -607,19 +497,6 @@ export class World {
       this.flies.push({ g, wl, wr, cx, cz, r: 2.2 + h2(i, 533) * 3.8, sp: .55 + h2(i, 534) * .55, ph: h2(i, 535) * 6.28 });
     }
     { const [hx, hz] = PLACE.house, [sx, sz] = PLACE.stable; this.pets = new Yard(this.scene, { door: [hx + 3.4, hz + 6.2, .5], run: [sx - 6, sz + 8], sun: [hx + 4.3, hz + 4.8, .5], small: this.small }, foot, (x, z) => this.clear ? this.clear(x, z) : [x, z]); }
-    /* friendly village locals strolling gently around the hilltop square & fountain by day */
-    this.locals = [];
-    const V = (x, z) => [x + VIL[0], z + VIL[1]];
-    [
-      ["Beatriz", V(76, -9.5), 7.2, 5.2, .16, 0],
-      ["Manuel", V(66, -4), 8.5, 4.4, -.13, 1.8],
-      ["Carmo", V(86, -6), 7.8, 5.5, .14, 3.1],
-      ["Tiago", V(56, 3), 9.5, 4.0, .15, 4.5],
-      ["Isabel", V(76, -16), 9.0, 4.2, -.12, 5.4]
-    ].forEach(([name, c, rx, rz, sp, ph]) => {
-      const o = M.person(name, .96, true); o.visible = false; this.scene.add(o);
-      this.locals.push({ o, cx: c[0], cz: c[1], rx, rz, sp, ph });
-    });
   }
   lifeTick(dt) {
     const day = this.wm.uniforms.day.value > .45, t = this.t, h = this.sim.hour;
@@ -637,26 +514,6 @@ export class World {
       const fl = Math.sin(t * 18 + f.ph) * 1.05;
       f.wl.rotation.z = fl; f.wr.rotation.z = -fl;
     }
-    if (this.locals && !this.rounds) { /* everybody gets a round that leads past houses, stalls and the fountain, not through them */
-      const free = (x, z) => !this.solid.some(b => { if (b[7] === "camera") return false; const dx = x - b[0], dz = z - b[1]; if (Math.abs(dx) > 14 || Math.abs(dz) > 14) return false; const q = Math.cos(b[2]), s = Math.sin(b[2]); return Math.abs(dx * q - dz * s) < b[3] + .5 && Math.abs(dx * s + dz * q) < b[4] + .5; }) && !Object.values(this.rooms).some(r => r.holds(x, z, .5));
-      this.rounds = this.locals.map((l, i) => { const { cx, cz, rx, rz } = l; for (let k = 0; k < 900; k++) { const far = Math.min(9, k * .012), X = cx + (h2(k, i * 3) * 2 - 1) * far, Z = cz + (h2(k, i * 3 + 1) * 2 - 1) * far, m = 1 - h2(k, i * 3 + 2) * Math.min(.62, k * .003), A = k ? rx * m : rx, B = k ? rz * (.55 + .45 * m) : rz; let ok = 1; for (let q = 0; q < 64 && ok; q++) if (!free(X + Math.cos(q * .09817) * A, Z + Math.sin(q * .09817) * B)) ok = 0; if (ok) { Object.assign(l, { cx: X, cz: Z, rx: A, rz: B, sp: l.sp * Math.min(2, rx / A) }); return 1; } } l.off = 1; return 0; });
-    }
-    /* whoever meets somebody on the square stops for a chat, then they pass each other on the right; and everybody looks at João when he comes by */
-    if (this.locals) { const L = this.locals, me = this.mate; for (const l of L) { if (l.off) continue; const o = l.o, u = o.userData; u.seen = this.frame;
-      const show = h > 8 && h < 20.5 && Math.hypot(l.cx - this.cam.position.x, l.cz - this.cam.position.z) < 120;
-      o.visible = show; if (!show) { l.chat = null; continue; }
-      let other = null, od = 1e9; for (const q of L) if (q !== l && !q.off && q.x !== undefined && l.x !== undefined) { const d = Math.hypot(q.x - l.x, q.z - l.z); if (d < od) { od = d; other = q; } }
-      if (l.chat && (t > l.chat.end || !l.chat.w.chat)) { l.cool = l.chat.w.cool = t + 40; l.chat.w.chat = null; l.chat = null; }
-      if (!l.chat && other && !other.chat && od < 1.9 && od > .9 && t > (l.cool || 0) && t > (other.cool || 0)) { const end = t + 7 + h2(Math.floor(t), 77) * 8; l.chat = { w: other, end, first: 1 }; other.chat = { w: l, end }; }
-      const shy = me && !me.ride ? Math.hypot(me.x - o.position.x, me.z - o.position.z) : 99, stop = l.chat || shy < 1.3 || Math.sin(t * .22 + l.ph * 2) > .72; l.go = (l.go === undefined ? 1 : l.go) + ((stop ? 0 : 1) - (l.go === undefined ? 1 : l.go)) * Math.min(1, dt * 5);
-      l.at = (l.at || l.ph) + dt * l.sp * l.go; const a = l.at, vx = -Math.sin(a) * l.rx * l.sp, vz = Math.cos(a) * l.rz * l.sp, v = Math.hypot(vx, vz) || 1, spd = v * l.go;
-      if (!l.chat) l.side = (l.side || 0) + ((od < 2.4 ? .62 : 0) - (l.side || 0)) * Math.min(1, dt * 2.5); const sd = l.side || 0;
-      l.x = l.cx + Math.cos(a) * l.rx - vz / v * sd; l.z = l.cz + Math.sin(a) * l.rz + vx / v * sd; o.position.set(l.x, height(l.x, l.z), l.z);
-      const face = l.chat ? Math.atan2(l.chat.w.x - l.x, l.chat.w.z - l.z) : Math.atan2(vx, vz), da = Math.atan2(Math.sin(face - o.rotation.y), Math.cos(face - o.rotation.y)); if (l.chat || spd > .2) o.rotation.y += da * Math.min(1, dt * 6); if (spd > .2) u.step += M.paces(Math.min(2.6, spd)) * dt;
-      const says = l.chat && (Math.sin(t * .9 + (l.chat.first ? 0 : 3.14)) > 0) && l.go < .3; u.say = says ? 1 : 0; const p = spd > .2 ? M.walk(o, Math.min(2.6, spd)) : l.chat ? says ? M.talk(o, t, true) : M.stand(t, o) : M.stand(t, o);
-      if (shy < 5 && !l.chat) { const q = Math.atan2(me.x - l.x, me.z - l.z) - o.rotation.y, w = Math.atan2(Math.sin(q), Math.cos(q)); if (Math.abs(w) < 1.9) p[9] += clamp(w, -.9, .9) * ramp(5, 3, shy); }
-      M.pose(o, p, Math.min(1, dt * 8));
-    } }
   }
   /* ---- things that come and go ---- */
   pool(make, n) { return Array.from({ length: n }, () => { const o = make(); o.visible = false; this.scene.add(o); return o; }); }
@@ -670,7 +527,7 @@ export class World {
   /* crates and cans outside are as solid as walls, as far as they reach */
   inYard(k, a, b) { const y = this.yard[k], [x, z, cx, cz] = this.yardAt(k), set = (o, x, z, n, w, dx, dz, hw, hd) => { const c = Math.min(n, w) - 1, r = n > w ? 1 : 0; o[0] = x + c * dx / 2; o[1] = z + r * dz / 2; o[3] = n ? hw + c * dx / 2 : -9; o[4] = hd + r * dz / 2; }; if (!y.solid) { y.solid = [0, 1].map(() => [0, 0, 0, -9, 0, 1, "crates"]); this.solid.push(...y.solid); } set(y.solid[0], x, z, Math.min(a, 14), 4, 1.25, .95, .55, .38); set(y.solid[1], cx, cz, Math.min(b, 12), 6, .72, .8, .32, .32); }
   heaps() {
-    this.board.visible = !(this.sim.s.story && this.sim.s.story.on); if (this.sales) this.board.userData.set(this.sales());
+    this.board.visible = !this.sim.s.click && !(this.sim.s.story && this.sim.s.story.on); if (this.sales) this.board.userData.set(this.sales());
     const s = this.sim.s, lay = (l, n, x, z, w, dx, dz, dy, m = 0) => l.forEach((o, i) => { o.visible = i < Math.max(n, m); /* a crate with another one on it has no olives above its rim */ if (o.children[1]) o.children[1].visible = i < n && i + w * 2 >= Math.max(n, m); if (o.visible) { const c = i % w, r = Math.floor(i / w) % 2, y = Math.floor(i / (w * 2)); o.position.set(x + c * dx, height(x, z) + y * dy, z + r * dz); } }); lay(this.pile, Math.ceil(s.pile / 20), PLACE.load[0] + 1.4, PLACE.load[1] - 4.8, 4, 1.25, .95, .5, 8);
     for (const k in this.yard) { const m = s.press[k], [x, z, cx, cz] = this.yardAt(k), R = this.rooms[k === "miller" ? "mill" : k], [kg, oil] = R.stock(m.kg, m.oil); R.st.visible = Math.hypot(R.x - this.cam.position.x, R.z - this.cam.position.z) < 50; lay(this.yard[k].box, Math.ceil(kg / 20), x, z, 4, 1.25, .95, .5); this.inYard(k, Math.ceil(kg / 20), Math.ceil(oil / 6)); lay(this.yard[k].can, Math.ceil(oil / 6), cx, cz, 6, .72, .8, 0); }
     /* the bottles you brought to the shops */ for (const k of ["super", "city"]) { const R = this.rooms[k]; R.stock(0, s.shelf[k].stock); R.st.visible = Math.hypot(R.x - this.cam.position.x, R.z - this.cam.position.z) < 50; }
@@ -689,12 +546,6 @@ export class World {
     if (hr && hr.cert) hr.cert.visible = !!s.label;
   }
 
-  /* a free piece of the square for a game of ball, away from the road, the walls, the fountain and the stalls */
-  pitch() {
-    if (!this.clear) return null; const ok = (x, z) => { for (let q = 0; q < 16; q++) for (const r of [1.8, 3.6]) { const X = x + Math.cos(q * .3927) * r, Z = z + Math.sin(q * .3927) * r, [a, b] = this.clear(X, Z); if (Math.hypot(a - X, b - Z) > .01 || onRoad(X, Z).d < 4.4 || Math.abs(height(X, Z) - height(x, z)) > .7) return false; } return Math.hypot(x - PLACE.market[0], z - PLACE.market[1]) > 6; };
-    let c = null; for (let k = 0; k < 700 && !c; k++) { const x = VIL[0] + 76 + (h2(k, 881) * 2 - 1) * (8 + k * .05), z = VIL[1] - 9 + (h2(k, 882) * 2 - 1) * (6 + k * .03); if (ok(x, z)) c = [x, z]; } if (!c) return { l: [], c: [1e6, 1e6], p: { hide() {} } };
-    const l = (this.small ? [2, 3] : [2, 3, 8]).map((n, i) => { const o = M.person("kid" + n, [.66, .6, .71][i], true); o.visible = false; this.scene.add(o); return o; }); return { l, c, p: new Play(this.scene, c, foot, (x, z) => this.clear(x, z)) };
-  }
   /* ---- people ---- */
   away(q) { const e = this.eye || this.look; return Math.hypot(e.x - q[0], e.z - q[1]) > 95; }
   /* somebody who has time: at a table with a glass, looking at a phone, at a computer. q comes from spot() or leisure() in sim.js */
@@ -777,8 +628,7 @@ export class World {
     for (const c of s.seek) { const q = this.sim.spot(c); if (q && !this.away(q)) this.idle(this.someone(this.seekers, c.id, c.name, c.kind === "young" ? .97 : 1), c, q, E); }
     for (const c of this.npc) { const e = this.eye; if (e && Math.hypot(e.x - c.x, e.z - c.z) > 80) continue; const o = this.someone(this.hosts || (this.hosts = new Map()), c.id, c.name, 1), tk = this.sim.talking === c.id, d = (tk && c.look !== undefined ? c.look : c.a) - o.rotation.y; o.position.set(c.x, c.y === undefined ? foot(c.x, c.z) : c.y, c.z); if (c.play) { c.play(o, dt, E); continue; } o.rotation.y += Math.atan2(Math.sin(d), Math.cos(d)) * E; M.slope(o, dt, foot, c.y === undefined); M.pose(o, tk ? M.talk(o, t) : M.stand(t, o), E); }
     { const day = this.sim.hour > 8 && this.sim.hour < 20, out = []; this.kids.forEach((o, i) => { const k = s.kids[i]; o.visible = !!k && k.day >= KID.born && day; if (!o.visible) return; o.userData.seen = this.frame; o.scale.setScalar(.4 + .035 * this.sim.kidAge(k)); out.push(o); }); if (out.length || this.mine) { this.mine = this.mine || new Play(this.scene, [PLACE.family[0] - 4, PLACE.family[1] + 6], height, (x, z) => this.clear ? this.clear(x, z) : [x, z]); if (out.length) { this.mine.tick(run ? dt : 0, this.t, out, this.mate); out.forEach(o => { const k = s.kids[this.kids.indexOf(o)]; k.x = o.position.x; k.z = o.position.z; }); } else this.mine.hide(); }
-      /* three children of the village on the square, whenever you are near */
-      const G = this.game = this.game || this.pitch(); if (G) { const on = day && !this.shot?.lens && Math.hypot(G.c[0] - this.cam.position.x, G.c[1] - this.cam.position.z) < 95; for (const o of G.l) { o.visible = on; o.userData.seen = this.frame; } if (on) G.p.tick(run ? dt : 0, this.t, G.l, this.mate); else G.p.hide(); } }
+    }
     this.apart(dt);
     for (const m of [this.people, this.crowd, this.seekers, this.hosts || new Map()]) for (const [id, o] of m) if (o.userData.seen !== this.frame) { this.dismiss(o); m.delete(id); }
   }
@@ -927,7 +777,7 @@ lagarLight(day);
   }
   lie(x, z) { return ground(x, z); }
   /* setts or plaster under your feet: the square, the city and the road in and near them */
-  paved(x, z) { if (inCity(x, z)) return true; const q = onRoad(x, z); if (q.d < 4.2) { const s = along(x, z); if (q.d < 2.6 + broad(s) * BROAD) return s < 58 || s > STOP.mill - 14; } return Math.hypot((x - TOP[0]) / 1.18, z - TOP[1]) < TOP[2] * .52; }
+  paved(x, z) { return onRoad(x, z).d < 2.6 && along(x, z) > STOP.mill - 14; }
   /* clouds of dust behind the wheels, soft chimney smoke, fluttering olive leaves, and footprints/tracks */
   /* boot: x, z is the body, and the foot has just come down `ahead` metres in front of it. side: 1 left, -1 right */
   stepPrint(x, z, ang, side = 1, kind = "boot", ahead = 0) {
@@ -1051,5 +901,5 @@ lagarLight(day);
   blend(dt) { const m = this.mix, c = this.cam; m.t += dt; const k = Math.min(1, m.t / m.s), e = k * k * (3 - 2 * k); m.b = c.fov; if (k >= 1) { this.mix = null; c.updateProjectionMatrix(); return; } c.position.lerpVectors(m.p, c.position, e); c.quaternion.copy(m.q.clone().slerp(c.quaternion, e)); c.fov = m.f + (m.b - m.f) * e; const g = height(clamp(c.position.x, X0, X1), clamp(c.position.z, Z0, Z1)) + .5; if (c.position.y < g) c.position.y = g; c.updateProjectionMatrix(); c.updateMatrixWorld(); }
   /* a prepared shader stays prepared, also when the tree, the net or the person it was made for is gone: making it again at the next tree would stop the picture for a moment */
   hold() { for (const q of this.r.info.programs) if (!q.held) { q.held = true; q.usedTimes++; } }
-  frameAt(dt, run) { this.frame = (this.frame || 0) + 1; if (this.frame % 30 === 1) this.hold(); this.t += dt; U.time.value = this.t; if (!this.guest) HU.uT.value = this.t; if (this.mix && this.mix.b) this.cam.fov = this.mix.b; let fault = null; try { this.camera(dt); if (this.mix) this.blend(dt); this.light(); if (this.guest && this.guest.focus) this.r.toneMappingExposure = expo(this.r.toneMappingExposure, this.guest.focus); else { const k = (this.golden = this.golden || new Sight(this)).step(dt, !!this.guest || !this.eye); if (k) this.r.toneMappingExposure = expo(this.r.toneMappingExposure, k); } this.closeup(dt * (run ? 1 : .0001)); if (this.look.pitch < .6 || (this.eye && this.eye.tap) || this.only !== undefined) { const m = Object.keys(this.sim.s.trees).filter(i => this.blocks(i)).join(); if (m !== this.hid) { this.hid = m; this.dirty = true; } } this.trees(dt); if (run) this.fall(dt); this.dusty(dt); this.lifeTick(dt); this.wheels(dt * (run || 0), run > 0); this.machines(dt * (run || 0), run > 0); if (this.sim.s.click) { (this.units || (this.units = new Units(this))).step(dt * (run ? 1 : 0)); this.site.visible = false; } if (this.sim.s.click && this.sim.s.click.n.train) for (const o of this.train) o.visible = false; else this.trainGo(dt * (run || 0)); this.folk(dt, run || 0); this.beat = (this.beat || 0) - dt; if (this.beat < 0) { this.beat = .25; this.heaps(); } this.pace(dt); this.staging(dt); this.lotTick(); this.meadow(); this.softTick(); /* the first picture: ask for all materials at once, so that the chip can prepare them side by side */ this.lampLight(); this.headLights(); } catch (e) { fault = e; /* whatever went wrong on the way, the picture is still drawn (Samuel: it froze while the game went on) */ } if (this.dry) { if (fault) throw fault; return; } if (!this.asked) { this.asked = true; this.r.compile(this.scene, this.cam); } if (this.r.getRenderTarget()) this.r.setRenderTarget(null); /* a fault must not leave the picture going somewhere you cannot see it */ this.r.render(this.scene, this.cam); if (fault) throw fault; }
+  frameAt(dt, run) { this.frame = (this.frame || 0) + 1; if (this.frame % 30 === 1) this.hold(); this.t += dt; U.time.value = this.t; if (!this.guest) HU.uT.value = this.t; if (this.mix && this.mix.b) this.cam.fov = this.mix.b; let fault = null; try { this.camera(dt); if (this.mix) this.blend(dt); this.light(); if (this.guest && this.guest.focus) this.r.toneMappingExposure = expo(this.r.toneMappingExposure, this.guest.focus); else { const k = (this.golden = this.golden || new Sight(this)).step(dt, !!this.guest || !this.eye); if (k) this.r.toneMappingExposure = expo(this.r.toneMappingExposure, k); } this.closeup(dt * (run ? 1 : .0001)); if (this.look.pitch < .6 || (this.eye && this.eye.tap) || this.only !== undefined) { const m = Object.keys(this.sim.s.trees).filter(i => this.blocks(i)).join(); if (m !== this.hid) { this.hid = m; this.dirty = true; } } this.trees(dt); if (run) this.fall(dt); this.dusty(dt); this.lifeTick(dt); this.wheels(dt * (run || 0), run > 0); this.machines(dt * (run || 0), run > 0); if (this.sim.s.click) { (this.units || (this.units = new Units(this))).step(dt * (run ? 1 : 0)); this.site.visible = false; } this.folk(dt, run || 0); this.beat = (this.beat || 0) - dt; if (this.beat < 0) { this.beat = .25; this.heaps(); } this.pace(dt); this.staging(dt); this.lotTick(); this.meadow(); this.softTick(); /* the first picture: ask for all materials at once, so that the chip can prepare them side by side */ this.lampLight(); this.headLights(); } catch (e) { fault = e; /* whatever went wrong on the way, the picture is still drawn (Samuel: it froze while the game went on) */ } if (this.dry) { if (fault) throw fault; return; } if (!this.asked) { this.asked = true; this.r.compile(this.scene, this.cam); } if (this.r.getRenderTarget()) this.r.setRenderTarget(null); /* a fault must not leave the picture going somewhere you cannot see it */ this.r.render(this.scene, this.cam); if (fault) throw fault; }
 }

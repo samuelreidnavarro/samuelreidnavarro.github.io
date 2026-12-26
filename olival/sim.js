@@ -1,8 +1,8 @@
 /* Olival: the farm itself, with nothing drawn. Every tree, picker, donkey and litre is followed one by one. */
-import { tick as clickTick, goal as clickGoal } from "./clicker.js?v=366";
-import { FOLK, PEOPLE, SPOTS, HOURS, AROUND, TOWN, ONLINE, WEB, YOUTH, newYouth, inTown } from "./folk.js?v=366";
-import { TECH } from "./tech.js?v=366"; export { TECH };
-import { height, bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along, pad, MOVE, LAND, broad, keep } from "./map.js?v=366";
+import { tick as clickTick, goal as clickGoal } from "./clicker.js?v=367";
+import { FOLK, PEOPLE, SPOTS, HOURS, AROUND, TOWN, ONLINE, WEB, YOUTH, newYouth, inTown } from "./folk.js?v=367";
+import { TECH } from "./tech.js?v=367"; export { TECH };
+import { height, bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along, pad, MOVE, LAND, broad, keep } from "./map.js?v=367";
 
 export const DAY = 1280;               /* seconds in a day at normal speed. Twice as long since 24 December 2026 (Samuel: "I found the days to be too short"), load() doubles the times of older farms */
 export const KG = 36, CYCLE = 2, GROWN = 1, CARE = 1.5;  /* a grown tree carries 36 kg, ripe after two days; a sapling needs one day to grow up. Until 25 December 2026 it was 3.5 and 3: far too slow, the hitting is the fun. A tree you picked yourself grows back CARE times as fast, until somebody else picks it: so it always pays to hit one */
@@ -98,7 +98,7 @@ const HOMES = { quinta: [PLACE.house[0], PLACE.house[1] + 4], village: [0, 0] };
 
 const spotBy = (k, x, z) => [x + MOVE[k][0], z + MOVE[k][1]];
 /* beside the mountain road, part of the way from the house to the mill */
-const bank = (t, x, z) => { if (!LAND) return [x, z]; const q = road(STOP.own + (STOP.mill - STOP.own) * t); return [q.x - q.dz * 4.2, q.z + q.dx * 4.2]; };
+const bank = (t, x, z) => { const q = road(STOP.own + (STOP.mill - STOP.own) * t); return [q.x - q.dz * 4.2, q.z + q.dx * 4.2]; };
 /* people who order oil and wait for it by the road: name, what for, x, z, the way they talk */
 export const ORDERS = [
   ["Padre Anselmo", "for the church lamps and the kitchen", ...spotBy("village", -104, -118), "The Lord provides, but today it is you."], ["Dona Olímpia", "for her daughter's wedding", ...spotBy("village", -66, -117), "Two hundred guests, and my sister forgot the oil!"], ["Vasco Fontes", "for his picnic for forty cyclists", ...bank(.36, 72, -48), "They eat like horses, these cyclists."], ["Irmã Benedita", "for the pilgrims on the road", ...bank(.86, 42, -8), "Hungry feet, hungry people."],
@@ -108,11 +108,11 @@ export class Sim {
   constructor() {
     this.on = () => {}; this.shut = -1;
     const s = this.s = {
-      v: 2, meet: 1, coming: [], movers: [], wide: 1, high: 1, real: 1, curve: 1, soft: 1, mix: 1, open: 1, south: 1, north: 1, land: LAND, long: 1, t: DAY * 1.5 / 24, money: 350, uid: 0, trees: {}, terr: [0], combs: 0, workers: [], seek: [], rides: [], folk: [], buckets: [], boxes: [], box: null, pile: 0, pileAge: 0, soil: .9, clean: 6, label: true,
+      v: 2, meet: 1, coming: [], movers: [], wide: 1, high: 1, real: 1, curve: 1, soft: 1, mix: 1, open: 1, south: 1, north: 1, land: LAND, long: 1, t: DAY * 1.5 / 24, money: 50, uid: 0, trees: {}, terr: [0], combs: 0, workers: [], seek: [], rides: [], folk: [], buckets: [], boxes: [], box: null, pile: 0, pileAge: 0, soil: .9, clean: 6, label: true,
       press: { miller: { kg: 0, age: 0, ripe: .9, oil: 18, q: .85 }, coop: { kg: 0, age: 0, ripe: .9, oil: 0, q: .74 }, own: { kg: 0, age: 0, ripe: .9, oil: 0, q: .85 } }, ownPress: 0, morale: {}, kids: [], market: { stock: 12, q: .85, stalls: 1 }, sent: { market: 0, super: 0, city: 0, health: 0 }, shelf: { super: { stock: 0, q: .85 }, city: { stock: 0, q: .85 }, health: { stock: 0, q: .85 } }, off: { super: 1, city: 1, health: 1 }, keep: 0, come: {}, rush: "", sales: 1, house: {}, stable: 2, shed: 3, deal: {}, asked: {}, mine: {}, loan: { debt: 0, rate: .012, borrowed: 0, paid: 0 },
       set: { hours: 9, ripe: 60, donkey: 75, pickup: 60, truck: 30, jeep: 60, tractor: 60, oil: 50, price: 9, psuper: 7, pcity: 9.5, phealth: 17, market: 90, super: 0, city: 0, health: 0, keep: 10, always: 1, auto: 1, spray: 0, press: "miller" }, books: [], done: {}, st: { kg: 0, litres: 0, sold: 0, refused: 0, trips: 0 }
     };
-    this.book(); [[8, 1], [9, .95], [10, .85], [7, .75], [6, .65], [5, .5], [4, .9], [3, .7]].forEach(([i, r]) => { s.trees[i] = { i, age: 1, kg: KG * r, r, net: 0 }; });
+    this.book(); /* one tree to begin with: the one your grandfather planted for your father (Samuel, 26 December 2026) */ s.trees[10] = { i: 10, age: 1, kg: KG, r: 1, net: 0 };
     this.addRide("donkey"); this.addRide("ape"); this.addRide("pickup");
     this.addWorker(["You", "family", 30, "Came home from the city to try this.", 3, 3, 3, 3], "pick"); Object.assign(this.addWorker(["Avô António", "family", 74, "Raised the donkey. The donkey knows the way.", 2, 1, 4, 3], "drive"), { main: "drive", also: "carry" }); this.addWorker(["Avó Maria", "family", 71, "Has had the same place on the market since 1983.", 2, 1, 1, 4], "sell"); this.offers();
   }
@@ -871,8 +871,6 @@ export class Sim {
     ]; const o = g.find(q => !q[2] && !s.done[q[0]]); for (const q of g) if (q[2]) s.done[q[0]] = 1; return o ? { id: o[0], text: o[1], n: g.indexOf(o) + 1, of: g.length } : null;
   }
   save() { return JSON.stringify(this.s); }
-  /* the farm goes to another valley. Only the save changes here: load() sends everybody home (o.open), and bottles that stand around somewhere go to the stall */
-  moveTo(land) { const s = this.s; for (const b of [...s.boxes || [], ...s.box ? [s.box] : []]) { const n = s.market.stock + b.ob; if (n > 0) s.market.q = (s.market.q * s.market.stock + b.q * b.ob) / n; s.market.stock = n; } s.boxes = []; s.box = null; s.land = land; s.open = 0; }
 
 
   load(txt) { const o = JSON.parse(txt); if (!o || o.v !== 2 || !isFinite(o.money)) throw new Error("not a save"); const f = this.s;
@@ -890,6 +888,7 @@ export class Sim {
     }
     if (!o.curve) { /* the mountain road got longer bends: what stood beyond them moves along with the places */ o.curve = 1; for (const q of [...o.rides || [], ...o.workers || []]) if (q.s > 163) q.s += 12.5 * Math.min(1, (q.s - 163) / 141); }
     if (!o.real) { /* everybody gets grandfather's pickup, and a place to park it */ o.shed = (o.shed || 2) + 1; o.real = 1; o.uid++; o.rides.push({ id: o.uid, kind: "pickup", name: "Grandfather's pickup", s: STOP.stable, dir: 1, st: "tied", by: 0, load: 0, q: .8, ripe: .8, age: 0, trips: 0, today: 0, fuel: 0, to: "", why: "" }); }
+    /* a farm from another valley: everybody starts again from home in this one */ if (o.land !== LAND) { o.land = LAND; o.open = 0; o.boxes = []; o.box = null; }
     if (!o.open) { /* the valley opened up: place everyone cleanly on the new spacious roads & courtyard without losing any progress */
       for (const w of o.workers || []) { if (w.load > .1) o.pile = (o.pile || 0) + w.load; Object.assign(w, { st: "home", load: 0, k: -1, tree: -1, path: [], ride: 0, lane: "road", s: w.home === "quinta" ? STOP.load : STOP.market + 3 }); this.place(w); }
       for (const t of Object.values(o.trees || {})) { t.by = 0; o.pile = (o.pile || 0) + (t.net || 0); t.net = 0; }

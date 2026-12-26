@@ -1,8 +1,8 @@
 /* Olival: the clicker (Samuel, 26 December 2026: "Oliveiro, but in 3D"). Five steps in a row (Samuel: "harvesting, transport to press, press, transport to retail, retail", and planting before them). Everything is bought on the phone
    (shop.js) and stands in the valley (units.js). The slowest step decides what comes in. Here are only the numbers: no picture, no buttons.
    Everything lives in s.click of the save: n how many of each unit you have, b how many you ever bought, up its upgrades. The older parts of the save stay as they are. */
-import { TER, slot } from "./map.js?v=366";
-import { TECH } from "./tech.js?v=366";
+import { TER, slot } from "./map.js?v=367";
+import { TECH } from "./tech.js?v=367";
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
 /* every step has twenty places, and big things take more than one */
@@ -57,7 +57,8 @@ export const SOIL = [["compost", 300], ["prune", 3500], ["water", 4e4], ["graft"
 const LAND = [0, 250, 1500, 9e3, 6e4, 4e5, 3e6, 2.5e7, 2e8, 2e9];
 
 export const PRICE = .8, SPELL = 120; /* euros for a kilo that went all the way, and how many seconds of the farm's work a full tree picked by hand is worth on top */
-const GROW = 150, RIPE = 210; /* seconds until a young tree is grown, and until an empty one is ripe again */
+const GROW = 150, RIPE = 210; /* seconds until a young tree is grown, and until an empty one is ripe again. A farm begins with one tree: as long as there are few, they are ripe again much sooner, so that there is always something to hit */
+const soon = S => clamp(6 / Math.max(1, trees(S)), 1, 5);
 export const RIVAL = 1000;    /* what the Spanish company earns a second: with more you have won */
 
 const C = S => S.s.click, N = (S, id) => C(S).n[id] || 0;
@@ -96,7 +97,7 @@ export const upReady = (S, id) => { const l = lvl(S, id); return l < 4 && bought
 export function upgrade(S, id) { if (!upReady(S, id) || S.s.money < upPrice(S, id)) return false; const x = upPrice(S, id); C(S).up[id] = lvl(S, id) + 1; spend(S, x, UNIT[id].ups[lvl(S, id) - 1]); S.on("unit", { id, up: 1 }); return true; }
 
 /* ---- trees, terraces and tools ---- */
-export const treePrice = S => Math.ceil(30 * 1.085 ** Math.max(0, trees(S) - 4));
+export const treePrice = S => { const n = trees(S); return n < 5 ? [10, 10, 14, 19, 25][n] : Math.ceil(30 * 1.085 ** (n - 4)); };
 export const spots = S => { const l = []; for (const k of S.s.terr) for (let i = (k + 1) * TER.per - 1; i >= k * TER.per; i--) if (!S.s.trees[i]) l.push(i); return l; };
 export function plant(S) { const i = spots(S)[0], x = treePrice(S); if (i === undefined || S.s.money < x) return -1; spend(S, x, "Young trees"); (S.s.clear || (S.s.clear = {}))[i] = 1; S.s.trees[i] = { i, age: .06, kg: 0, r: 0, net: 0, first: 1 }; S.on("planted", { spot: i, ...slot(i) }); return i; }
 export const nextLand = S => { for (let k = 0; k < TER.n; k++) if (!S.s.terr.includes(k)) return k; return -1; };
@@ -115,7 +116,7 @@ export function tool(S, id) {
 export function tick(S, dt) {
   const s = S.s, d0 = S.day, kid = s.story && s.story.on, h = S.hour, x = income(S) * dt;
   /* no clock and no working hours (Samuel, 26 December 2026): the sun only wanders slowly round the sky, half an hour from morning to evening, and the dark is short. As long as João is a boy it stays light */ const go = h > 20.5 || h < 6 ? 4 : .4; if (!kid || h < 15) s.t += dt * go;
-  const ripe = S.ripening ? Math.max(.6, S.ripening()) * S.times("ripe") : 1; for (const i in s.trees) { const t = s.trees[i]; if (t.age < 1) t.age = Math.min(1, t.age + dt / GROW); if (t.age < .35 || t.by || kid) continue; if (t.r < 1) { const d = Math.min(1 - t.r, dt / RIPE * ripe); t.r += d; t.kg += S.full * d * t.age; } if (t.first && t.r >= .6) delete t.first; }
+  const ripe = S.ripening ? Math.max(.6, S.ripening()) * S.times("ripe") : 1; for (const i in s.trees) { const t = s.trees[i]; if (t.age < 1) t.age = Math.min(1, t.age + dt / GROW); if (t.age < .35 || t.by || kid) continue; if (t.r < 1) { const d = Math.min(1 - t.r, dt / RIPE * ripe * soon(S)); t.r += d; t.kg += S.full * d * t.age; } if (t.first && t.r >= .6) delete t.first; }
   if (x) { S.earn("oil", x); s.click.sum = (s.click.sum || 0) + x; } if (S.day !== d0) S.book();
 }
 /* what came in while nobody looked: half of it, for eight hours at most */
@@ -123,7 +124,7 @@ export function away(S, now = Date.now()) { const c = C(S), t = c.seen; c.seen =
 
 /* ---- the next goal, in the order somebody new needs it ---- */
 const GOALS = [
-  ["tree", "Tap a ripe tree and hit it until it is empty", S => S.s.mine.beat], ["buy", "Hire a second harvester: the page Harvest", S => bought(S, "picker") >= 2],
+  ["tree", "Tap a ripe tree and hit it until it is empty", S => S.s.mine.beat], ["t4", "Plant trees until you have 4: the page Planting", S => trees(S) >= 4], ["buy", "Hire a second harvester: the page Harvest", S => bought(S, "picker") >= 2],
   ["line", "Buy one more for each step from the tree to the shops", S => [1, 2, 3, 4].every(i => rate(S, i) > 1)], ["shaker", "Buy a vibrator, for you and your pickers: the page Harvest", S => S.shaker(0) > 0], ["pole", "Hire a WWOOFer", S => bought(S, "pole") > 0],
   ["trees", "Let 12 trees grow", S => trees(S) >= 12], ["i10", "Earn €10 a second", S => income(S) >= 10], ["up", "Buy the first upgrade for one of your units", S => Object.keys(C(S).up).length > 0], ["terr", "Buy a second terrace", S => S.s.terr.length >= 2], ["i100", "Earn €100 a second", S => income(S) >= 100],
   ["lorry", "Put a lorry on the road", S => bought(S, "lorry") > 0], ["t32", "Let 32 trees grow", S => trees(S) >= 32], ["raven", "Earn €1,000 a second, more than Cuervo Negro", S => income(S) >= RIVAL], ["boat", "Send a boat down the river", S => bought(S, "rabelo") > 0], ["i1e4", "Earn €10,000 a second", S => income(S) >= 1e4],
