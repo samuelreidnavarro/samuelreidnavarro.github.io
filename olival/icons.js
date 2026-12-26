@@ -1,8 +1,8 @@
 /* Olival: the pictures on the phone. Each one is taken of the very model that stands in the valley or lies in your hands, so picture and thing are always the same
    (Samuel, 26 December 2026: "the icon for the shaker ... is not what it's like in game at all"). One is taken at a time, when a page needs it, and then kept. */
-import * as T from "./three.full.js?v=365";
-import * as D from "./models.js?v=365";
-import * as U from "./units.js?v=365"; import { shaker } from "./harvest/tools.js?h=121";
+import * as T from "./three.full.js?v=366";
+import * as D from "./models.js?v=366";
+import * as U from "./units.js?v=366"; import { shaker } from "./harvest/tools.js?h=121";
 const PX = 160, PI = Math.PI, WOOD = "#8a6a4a", LEAF = ["#5f7a3c", "#7b9450", "#4d6632", "#93a868"];
 /* an olive tree of round tufts. k: how big, n: how many olives show */
 const tree = (p, x, y, z, k, n = 0) => { p.cyl(.09 * k, .17 * k, .9 * k, 12, WOOD, x, y + .45 * k, z, .06, .1).cyl(.05 * k, .08 * k, .7 * k, 10, WOOD, x - .22 * k, y + 1.05 * k, z, 0, .55).cyl(.05 * k, .08 * k, .7 * k, 10, WOOD, x + .2 * k, y + 1.05 * k, z, 0, -.5); for (let i = 0; i < 15; i++) { const a = i * 2.4, r = (.25 + .5 * ((i * 7) % 5) / 5) * k; p.orb(x + Math.cos(a) * r, y + (1.45 + .75 * ((i * 11) % 7) / 7) * k, z + Math.sin(a) * r * .8, .36 * k, .27 * k, .34 * k, 3, LEAF[i % 4]); } for (let i = 0; i < n; i++) { const a = i * 2.4 + 1; p.orb(x + Math.cos(a) * .8 * k, y + (1.3 + .8 * ((i * 5) % 9) / 9) * k, z + Math.abs(Math.sin(a)) * .5 * k + .38 * k, .05 * k, .068 * k, .05 * k, 2, "#2b2028"); } return p; };
@@ -25,7 +25,7 @@ const THING = {
 };
 /* from where: turn, tilt, and which part of the height. Tools lie across the picture */
 const LYING = { stick: 1, shaker1: 1, shaker2: 1, shaker3: 1, blast: 1, ray: 1, root: 1 }, TURN = { swarm: .7, cable: .9, prune: .15, graft: .2, giant: .3, picker: -.35, pole: -.35, rake: -.35, rosa: .3, bike: 1.1, rabelo: 1, ship: .9, airship: .9, plane: .7, stones: .5, decanter: .5, super: .35, fair: .35, door: .3, grocer: .35, tasca: .4 };
-const PEOPLE = { picker: ["Zé da Adega", "stick"], pole: ["Finn", "stick"], rake: ["Helena Matos", "shaker2"] };
+const PEOPLE = { picker: ["Zé da Adega", "stick"], pole: ["Finn", "stick"], rake: ["Helena Matos", "stick"] };
 /* the vibrator with its rubber C on a branch */
 const hooked = k => { const g = new T.Group(), o = shaker(k, .26), b = U.pile(p => { p.cyl(.036, .036, .2, 16, WOOD, 0, .378, 0, PI / 2).cyl(.03, .03, .204, 16, "#d9c9a0", 0, .378, 0, PI / 2); })(); g.add(o, b); return U.bake(g, .002); };
 const geo = id => PEOPLE[id] ? U.figure(...PEOPLE[id]) : /^shaker\d/.test(id) ? hooked(+id.slice(-1)) : id === "rosa" ? U.rosa() : THING[id] ? U.bake(U.pile(THING[id])(), .002) : U.shape(id);

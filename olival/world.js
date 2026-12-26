@@ -1,16 +1,16 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.full.js?v=365";
-import * as D from "./models.js?v=365";
-import { RIDE, HOUSES, KID, HOE, DIG, SOIL } from "./sim.js?v=365";
-import * as M from "./people.js?v=365";
-import { donkey, trot, hold as holdRope } from "./donkey.js?v=365";
-import { Play } from "./kids.js?v=365"; import { Birds, Yard } from "./animals.js?v=365"; import { Room, ROOMS } from "./rooms.js?v=365";
-import { Units } from "./units.js?v=365"; import { Stage, NEAR as REAL } from "./stage.js?v=365"; import { Sight } from "./focus.js?v=365"; import { lagarLight } from "./lagar.js?v=365";
-import { BigTree, N, U } from "./bigtree.js?v=365";
-import { LAMPS, HEADS, horizon } from "./real.js?v=365"; /* the light of the street lamps and the haze */
-import * as Q from "./props.js?v=365";
-import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, broad, BROAD, keep, ground, foot, seen, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=365";
-import { prepare, SKYV, SKYF, SKY, WIND, LEAF, RINGS, inParts, leafDepth, lightsThrough, TX } from "./real.js?v=365"; import { Grove, SUNAT, seedOf } from "./grove.js?v=365"; import { expo, U as HU, rockMat, oliveTint } from "./harvest/mats.js?h=121"; import { Crew } from "./harvest/crew.js?h=121"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=121"; import { stone as pebble, blade } from "./harvest/land.js?h=121"; import { rng } from "./harvest/util.js?h=121";
+import * as T from "./three.full.js?v=366";
+import * as D from "./models.js?v=366";
+import { RIDE, HOUSES, KID, HOE, DIG, SOIL } from "./sim.js?v=366";
+import * as M from "./people.js?v=366";
+import { donkey, trot, hold as holdRope } from "./donkey.js?v=366";
+import { Play } from "./kids.js?v=366"; import { Birds, Yard } from "./animals.js?v=366"; import { Room, ROOMS } from "./rooms.js?v=366";
+import { Units } from "./units.js?v=366"; import { Stage, NEAR as REAL } from "./stage.js?v=366"; import { Sight } from "./focus.js?v=366"; import { lagarLight } from "./lagar.js?v=366";
+import { BigTree, N, U } from "./bigtree.js?v=366";
+import { LAMPS, HEADS, horizon } from "./real.js?v=366"; /* the light of the street lamps and the haze */
+import * as Q from "./props.js?v=366";
+import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, broad, BROAD, keep, ground, foot, seen, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=366";
+import { prepare, SKYV, SKYF, SKY, WIND, LEAF, RINGS, inParts, leafDepth, lightsThrough, TX } from "./real.js?v=366"; import { Grove, SUNAT, seedOf } from "./grove.js?v=366"; import { expo, U as HU, rockMat, oliveTint } from "./harvest/mats.js?h=121"; import { Crew } from "./harvest/crew.js?h=121"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=121"; import { stone as pebble, blade } from "./harvest/land.js?h=121"; import { rng } from "./harvest/util.js?h=121";
 const groundAt = height, PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = matchMedia("(pointer: coarse)").matches ? 360 : 600; /* olives drawn on a full tree: far away, and within the render distance */
 /* There are no settings for the picture (Samuel, 2026-12-23): it has every pixel of the screen and should run at 60 a second. Sun shadows everywhere */
@@ -25,6 +25,7 @@ export class World {
     this.cv = canvas; this.sim = sim; this.small = Math.min(innerWidth, innerHeight) < 600;
     this.sunny = true; try { localStorage.removeItem("olival:gfx"); } catch (e) { /* private */ }
     const r = this.r = new T.WebGLRenderer({ canvas, /* smooth edges on every screen: a phone gets two dots for every point, not three, and then steps would show */ antialias: true, powerPreference: "high-performance" }); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; r.toneMapping = T.CustomToneMapping; /* ACES, with the black and white of the focus in it (harvest/mats.js) */ r.toneMappingExposure = 1; r.shadowMap.autoUpdate = true;
+    /* leaves last: they are full of holes, and the graphics chip can only leave out what lies behind them if the solid things are already there */ const holes = o => o.material.alphaToCoverage || o.material.alphaTest > 0 ? 1 : 0; r.setOpaqueSort((a, b) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || holes(a) - holes(b) || a.material.id - b.material.id || a.z - b.z || a.id - b.id);
     this.scene = new T.Scene(); this.scene.background = new T.Color("#c5dce2"); this.scene.fog = new T.Fog("#c5dce2", 180, 640); this.cam = new T.PerspectiveCamera(34, 1, .2, 5200);
     const W = this; this.sky = new T.HemisphereLight("#e6f2ff", "#727858", 0); /* three lights for one sun, each with the shadows of its own ring (real.js) */ this.rings = Array.from({ length: RINGS }, (_, i) => { const l = new T.DirectionalLight("#fff3dc", i ? 0 : 4.6), S = FINGERS ? [1536, 1024, 1024][i] : [4096, 2048, 2048][i]; l.castShadow = true; l.shadow.mapSize.set(S, S); /* only the depth of a shadow map is looked at. The coloured picture that three.js always makes with it gets one channel instead of four: less to hold, and less to write in every picture */ { let map = null; Object.defineProperty(l.shadow, "map", { get: () => map, set(m) { map = m; if (m && !m.thinColour) { m.thinColour = 1; m.texture.format = T.RedFormat; } } }); } l.shadow.autoUpdate = false; l.shadow.needsUpdate = true; l.shadow.bias = [-.00025, -.0005, -.0009][i]; l.shadow.normalBias = [.02, .08, .35][i]; l.at = new T.Vector3(); /* what is smaller than about two dots of the map leaves no shadow on it */ if (i) { const f = l.shadow.getFrustum(), was = f.intersectsObject, least = i === 1 ? .5 : 1.6; l.tiny = o => { const b = o.boundingSphere || o.geometry.boundingSphere; return !o.isInstancedMesh && !!b && b.radius * o.matrixWorld.getMaxScaleOnAxis() <= least * (W.guest ? 1.4 : 1); }; f.intersectsObject = function (o) { if (o.userData.close) return false; /* the tree you pick throws its own shadow only in the sharp ring; further out a simple one stands in for it (Grove.stand) */ if (W.guest && !o.userData.outer && (o.parent === W.guest.g || o.parent && o.parent.parent === W.guest.g)) return false; return was.call(this, o) && !l.tiny(o); }; } else { const f = l.shadow.getFrustum(), was = f.intersectsObject; f.intersectsObject = function (o) { return !o.userData.outer && was.call(this, o); }; } return l; }); this.sun = this.rings[0]; this.rings[2].parts = inParts(this.r, this.scene, this.rings[2].shadow, 26, this.rings[2].tiny);
     this.fill = new T.DirectionalLight("#9ec4ee", .34); this.scene.add(this.sky, ...this.rings, ...this.rings.map(l => l.target), this.fill);
@@ -887,6 +888,8 @@ lagarLight(day);
       D.SIGN.setScalar(1); this.sky.color.set("#dfe8f2").lerp(b.set(warm), .30 + .5 * night); this.sky.groundColor.set("#7a6a52"); this.sky.intensity = lerp(1.5, 1.1, day) * flk; this.r.toneMappingExposure = 1.15; if (night < .5) { D.glow.emissive.set("#cfe2f5"); D.glow.emissiveIntensity = 1.1 * day; }
       this.fill.color.lerp(b.set(warm), .35 + .55 * night); this.fill.intensity = (.7 + .9 * night) * flk;
     }
+    /* from high above a tuft is three points wide: three or two of its five broad blades are enough, and the short grass and the pebbles around a walker's feet are not there at all */
+    if (this.mead && this.mead.fan) { const d = this.guest || this.eye || this.staged ? 0 : this.look.d, few = d < 60 ? 45 : d < 95 ? 27 : 18; if (this.fewer !== few) { this.fewer = few; for (const q of this.mead.fan) q[1].geometry.setDrawRange(0, few); } const at = d < 45; for (const m of this.mead.mesh.slice(3)) m.visible = at; }
     this.shadowRings(active);
   }
   /* where the street lamps are, read from the scene; and the halo each of them has in the evening */

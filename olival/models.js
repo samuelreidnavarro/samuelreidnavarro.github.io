@@ -1,9 +1,9 @@
 /* Olival: every model, built from simple shapes with a colour on each. What it is made of (plaster, tiles, wood, stone, leaves) comes from real.js. */
-import * as T from "./three.full.js?v=365";
-import { hull as shell, tyre, chrome } from "./cars.js?v=365";
+import * as T from "./three.full.js?v=366";
+import { hull as shell, tyre, chrome } from "./cars.js?v=366";
 import { PR, PH, tubMat, handles, litter, litterMat, pailShape, heapShape, bedShape } from "./harvest/tools.js?h=121"; import { oliveMat } from "./harvest/mats.js?h=121";
-import { h2, height, bend, TER, wallTop } from "./map.js?v=365";
-import { TX, ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=365";
+import { h2, height, bend, TER, wallTop } from "./map.js?v=366";
+import { TX, ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=366";
 
 /* ---- a surface for everything. The graphics card finds out from the place on the object, its colour and its slope what it is made of, and lays the pictures of real.js over it.
    kind 0: things (plaster, tiles, wood, metal, leaves), 1: the ground, 2: rock, 3: clothes and skin, 4: roads (asphalt of the yards), 5: bark, 6: the valley road and the farm track, 7: slabs of schist, 8: painted metal ---- */
@@ -381,7 +381,7 @@ export function hookLevels(o) {
   const use = (g, i) => { const q = g.userData.lod[i]; g.drawRange.start = q[0]; g.drawRange.count = q[1]; };
   o.onBeforeShadow = (r, q, c, eye, g) => { if (g.userData.lod) use(g, eye.right > 200 ? 3 : eye.right > 40 ? 2 : 1); }; o.onAfterShadow = (r, q, c, eye, g) => { if (g.userData.lod) use(g, 0); };
   o.onBeforeRender = (r, q, c, g) => { if (!g.userData.lod || !c.isPerspectiveCamera) return; let d = o.userData.dist, k = 1; if (d === undefined) { if (!g.boundingSphere) g.computeBoundingSphere(); const b = g.boundingSphere, m = o.matrixWorld; k = m.getMaxScaleOnAxis(); d = AT.copy(b.center).applyMatrix4(m).distanceTo(c.position) - b.radius * k; }
-    const dot = d / (r.domElement.height / r.getPixelRatio() * .5 * c.projectionMatrix.elements[5]) * 2.6 / k; use(g, dot > CELL[2] ? 3 : dot > CELL[1] ? 2 : dot > CELL[0] ? 1 : 0); };
+    const dot = d / (r.domElement.height / r.getPixelRatio() * .5 * c.projectionMatrix.elements[5]) * (o.userData.ease || 2.6) / k; use(g, dot > CELL[2] ? 3 : dot > CELL[1] ? 2 : dot > CELL[0] ? 1 : 0); };
   o.onAfterRender = (r, q, c, g) => { if (g.userData.lod) use(g, 0); };
 }
 /* how long the sides of the left out faces are at most, from the last class to the first */ const SIDE = [.05, .11, .245];

@@ -1,8 +1,8 @@
 /* Olival: the clicker (Samuel, 26 December 2026: "Oliveiro, but in 3D"). Five steps in a row (Samuel: "harvesting, transport to press, press, transport to retail, retail", and planting before them). Everything is bought on the phone
    (shop.js) and stands in the valley (units.js). The slowest step decides what comes in. Here are only the numbers: no picture, no buttons.
    Everything lives in s.click of the save: n how many of each unit you have, b how many you ever bought, up its upgrades. The older parts of the save stay as they are. */
-import { TER, slot } from "./map.js?v=365";
-import { TECH } from "./tech.js?v=365";
+import { TER, slot } from "./map.js?v=366";
+import { TECH } from "./tech.js?v=366";
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
 /* every step has twenty places, and big things take more than one */
@@ -11,9 +11,9 @@ export const STEPS = [{ id: "grove", name: "Harvest", verb: "picked", at: "the h
 const COST = [40, 420, 4500, 5e4, 6e5, 8e6, 1.1e8], RATE = [1, 7, 50, 360, 2700, 2e4, 1.6e5], DEAR = [.85, .75, .95, .75, .9], SIZE = [1, 1, 1, 1, 2, 4, 5];
 /* id (an old one, the saved farms know it), name, a line about it, four upgrades. Each doubles what all of them do */
 const LIST = [
-  [["picker", "Drunkard", "Paid in wine. Hits most of the trees.", ["Vibrators for the drunkards", "Air guns for the drunkards", "Ray guns for the drunkards", "Root shakers for the drunkards"]],
-    ["pole", "WWOOFer", "Works for soup, a bed and a sunset.", ["Vibrators for the WWOOFers", "Air guns for the WWOOFers", "Ray guns for the WWOOFers", "Root shakers for the WWOOFers"]],
-    ["rake", "Professional", "Sends an invoice, and it is worth it.", ["Carbon vibrators for the professionals", "Air guns for the professionals", "Ray guns for the professionals", "Root shakers for the professionals"]],
+  [["picker", "Drunkard", "Paid in wine. Hits most of the trees.", ["Better wine", "Even better wine", "A barrel under the tree", "The key to the cellar"]],
+    ["pole", "WWOOFer", "Works for soup, a bed and a sunset.", ["A second soup", "A hammock each", "Wi-Fi in the olive grove", "A certificate with a stamp"]],
+    ["rake", "Professional", "Sends an invoice, and it is worth it.", ["Their own gloves", "A company car", "A bonus in olive oil", "An office up in the tree"]],
     ["shaker", "Shaker tractor", "Grabs the trunk and says good morning.", ["Rubber jaws", "Umbrella catcher", "Second gear", "Earthquake permit"]],
     ["straddle", "Harvesting machine", "Drives over the whole tree, politely.", ["Night lights", "Wider arches", "Row memory", "It hums fado"]],
     ["robots", "Robot team", "Each one has a name. They insisted.", ["Softer fingers", "Night vision", "Self-repair", "They hum in thirds"]],
@@ -51,9 +51,7 @@ export const NEED = [3, 8, 14, 20], UPCOST = [12, 150, 3000, 6e4];
 export const UNITS = [], UNIT = {};
 LIST.forEach((l, st) => l.forEach(([id, name, note, ups], t) => { const u = { id, name, note, ups, st, t, cost: Math.round(COST[t] * DEAR[st]), rate: RATE[t], size: SIZE[t] }; UNITS.push(u); UNIT[id] = u; }));
 
-/* what the people hold in their hands, before the first upgrade and after each of the four: the same tools that you can buy for yourself (Samuel, 26 December 2026) */
-export const HANDS = { picker: ["stick", "shaker1", "blast", "ray", "root"], pole: ["stick", "shaker1", "blast", "ray", "root"], rake: ["shaker2", "shaker3", "blast", "ray", "root"] };
-/* your own tools: what you hit the tree with, and the net below it. And what makes the trees bigger (tech.js has the words) */
+/* tools: whoever picks has them in the hands, you and everybody you hired (Samuel, 26 December 2026: "it's just tools, and workers"). Every tool makes the people half as fast again. And the net below the tree. And what makes the trees bigger (tech.js has the words) */
 export const TOOLS = [["shaker1", "Vibrator", "Hooks on to a branch and shakes it.", 250], ["nets", "Lighter net", "You fold it in half the time.", 1500], ["shaker2", "Strong vibrator", "Twice as many olives with every shake.", 9e3], ["fold", "", "", 6e4], ["shaker3", "Carbon vibrator", "The branch gives up at once.", 4e5], ["blast", "", "", 6e6], ["ray", "", "", 3e7], ["root", "", "", 1.5e8]].map(([id, name, note, cost]) => ({ id, name: name || TECH[id].name, note: note || TECH[id].note, cost, net: id === "nets" || id === "fold" }));
 export const SOIL = [["compost", 300], ["prune", 3500], ["water", 4e4], ["graft", 5e5], ["fungus", 9e6], ["giant", 2.5e8]].map(([id, cost]) => ({ id, name: TECH[id].name, note: TECH[id].note, cost }));
 const LAND = [0, 250, 1500, 9e3, 6e4, 4e5, 3e6, 2.5e7, 2e8, 2e9];
@@ -65,7 +63,7 @@ export const RIVAL = 1000;    /* what the Spanish company earns a second: with m
 const C = S => S.s.click, N = (S, id) => C(S).n[id] || 0;
 export const count = N, lvl = (S, id) => C(S).up[id] || 0, bought = (S, id) => C(S).b[id] || 0;
 export const used = (S, st) => UNITS.reduce((a, u) => a + (u.st === st ? N(S, u.id) * u.size : 0), 0);
-export const each = (S, id) => UNIT[id].rate * 2 ** lvl(S, id) * (UNIT[id].st ? 1 : leafy(S));
+export const each = (S, id) => UNIT[id].rate * 2 ** lvl(S, id) * (UNIT[id].st ? 1 : leafy(S) * (PEOPLE.includes(id) ? 1.5 ** hands(S) : 1));
 /* every tree makes the grove two per cent better, and better trees do too */
 export const trees = S => Object.keys(S.s.trees).length, leafy = S => (1 + .02 * trees(S)) * Math.sqrt(S.yields);
 export const rate = (S, st) => UNITS.reduce((a, u) => a + (u.st === st ? N(S, u.id) * each(S, u.id) : 0), 0);
@@ -105,7 +103,8 @@ export const nextLand = S => { for (let k = 0; k < TER.n; k++) if (!S.s.terr.inc
 export const landPrice = S => LAND[Math.min(LAND.length - 1, S.s.terr.length)];
 export function land(S) { const k = nextLand(S), x = landPrice(S); if (k < 0 || S.s.money < x) return -1; spend(S, x, "Terrace"); S.s.terr.push(k); return k; }
 export const has = (S, id) => id === "nets" ? S.owns("nets") : /^shaker/.test(id) ? S.shaker(0) >= +id.slice(-1) : S.tech(id);
-/* the next one for your hands and the next net */ export const nextTools = S => [TOOLS.find(t => !t.net && !has(S, t.id)), TOOLS.find(t => t.net && !has(S, t.id))].filter(Boolean), nextSoil = S => SOIL.find(t => !has(S, t.id));
+/* who picks by hand, how many tools there are for them, and the best one */ export const PEOPLE = ["picker", "pole", "rake"], hands = S => TOOLS.filter(t => !t.net && has(S, t.id)).length, inHand = S => { const l = TOOLS.filter(t => !t.net && has(S, t.id)); return l.length ? l[l.length - 1].id : "stick"; };
+/* the next one for the hands and the next net */ export const nextTools = S => [TOOLS.find(t => !t.net && !has(S, t.id)), TOOLS.find(t => t.net && !has(S, t.id))].filter(Boolean), nextSoil = S => SOIL.find(t => !has(S, t.id));
 export function tool(S, id) {
   const q = TOOLS.find(t => t.id === id) || SOIL.find(t => t.id === id), s = S.s; if (!q || has(S, id) || s.money < q.cost) return false; spend(S, q.cost, q.name);
   if (id === "nets") (s.gear || (s.gear = {})).nets = 1; else if (/^shaker/.test(id)) { const n = +id.slice(-1); s.combs = (s.combs || 0) + 1; if (n > 1) s["comb" + n] = (s["comb" + n] || 0) + 1; }
@@ -125,7 +124,7 @@ export function away(S, now = Date.now()) { const c = C(S), t = c.seen; c.seen =
 /* ---- the next goal, in the order somebody new needs it ---- */
 const GOALS = [
   ["tree", "Tap a ripe tree and hit it until it is empty", S => S.s.mine.beat], ["buy", "Hire a second harvester: the page Harvest", S => bought(S, "picker") >= 2],
-  ["line", "Buy one more for each step from the tree to the shops", S => [1, 2, 3, 4].every(i => rate(S, i) > 1)], ["shaker", "Buy a vibrator for yourself: the page Harvest", S => S.shaker(0) > 0], ["pole", "Hire a WWOOFer", S => bought(S, "pole") > 0],
+  ["line", "Buy one more for each step from the tree to the shops", S => [1, 2, 3, 4].every(i => rate(S, i) > 1)], ["shaker", "Buy a vibrator, for you and your pickers: the page Harvest", S => S.shaker(0) > 0], ["pole", "Hire a WWOOFer", S => bought(S, "pole") > 0],
   ["trees", "Let 12 trees grow", S => trees(S) >= 12], ["i10", "Earn €10 a second", S => income(S) >= 10], ["up", "Buy the first upgrade for one of your units", S => Object.keys(C(S).up).length > 0], ["terr", "Buy a second terrace", S => S.s.terr.length >= 2], ["i100", "Earn €100 a second", S => income(S) >= 100],
   ["lorry", "Put a lorry on the road", S => bought(S, "lorry") > 0], ["t32", "Let 32 trees grow", S => trees(S) >= 32], ["raven", "Earn €1,000 a second, more than Cuervo Negro", S => income(S) >= RIVAL], ["boat", "Send a boat down the river", S => bought(S, "rabelo") > 0], ["i1e4", "Earn €10,000 a second", S => income(S) >= 1e4],
   ["train", "Get your own olive train", S => bought(S, "train") > 0], ["t64", "Let 64 trees grow", S => trees(S) >= 64], ["i1e5", "Earn €100,000 a second", S => income(S) >= 1e5], ["cathedral", "Switch on the black hole press", S => bought(S, "cathedral") > 0], ["moon", "Open a tasca on the moon", S => bought(S, "moon") > 0], ["i1e6", "Earn a million a second", S => income(S) >= 1e6], ["all", "Fill the whole hill with 120 trees", S => trees(S) >= 120]
