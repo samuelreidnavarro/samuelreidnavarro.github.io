@@ -1,21 +1,21 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.full.js?v=360";
-import * as M from "./people.js?v=360";
-import * as D from "./models.js?v=360";
-import { hold as holdReins } from "./donkey.js?v=360";
-import { keepers } from "./npc.js?v=360";
-import { tapper } from "./tap.js?v=360";
-import { by, both, kb, legend } from "./input.js?v=360";
-import { pad as GP } from "./pad.js?v=360";
-import { hints } from "./hints.js?v=360";
-import { menus } from "./menu.js?v=360";
-import { carried } from "./carry.js?v=360";
-import { pair } from "./harvest/fingers.js?h=117";
-import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=360";
-import { WEB } from "./folk.js?v=360";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, foot as ground, wallAt, wallFoot, along, broad, BROAD, road as roadAt } from "./map.js?v=360";
-import { cab } from "./cars.js?v=360";
+import * as T from "./three.full.js?v=361";
+import * as M from "./people.js?v=361";
+import * as D from "./models.js?v=361";
+import { hold as holdReins } from "./donkey.js?v=361";
+import { keepers } from "./npc.js?v=361";
+import { tapper } from "./tap.js?v=361";
+import { by, both, kb, legend } from "./input.js?v=361";
+import { pad as GP } from "./pad.js?v=361";
+import { hints } from "./hints.js?v=361";
+import { menus } from "./menu.js?v=361";
+import { carried } from "./carry.js?v=361";
+import { pair } from "./harvest/fingers.js?h=118";
+import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=361";
+import { WEB } from "./folk.js?v=361";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, foot as ground, wallAt, wallFoot, along, broad, BROAD, road as roadAt } from "./map.js?v=361";
+import { cab } from "./cars.js?v=361";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -511,7 +511,7 @@ export function walker(c) {
     { /* on the move only what you use on the move; what is for standing still comes back in its place when you stop */ const v = r && r.free ? Math.abs(r.free.v || 0) : 0, C = document.body.classList; C.toggle("rolling", v > (C.contains("rolling") ? 1.2 : 3) && !!near && near.k === "off"); /* just got on: driving off is the next thing, not getting off again */ if (!r) me.drove = 0; else if (v > 3) me.drove = 1; C.toggle("seated", !!r && !me.drove); }
     if (h === shown) return; shown = h;
     document.body.classList.toggle("driving", !!r);
-    $("vw").textContent = MODES[way()];
+    
     const kHorn = by.pad ? GP.label("y") : "H", kUse = by.pad ? GP.label("a") : "E", kMore = by.pad ? GP.label("x") : "F", kOff = by.pad ? GP.label("b") : "Q", kDown = by.pad ? GP.label("b") : "Q";
     const list = [me.ride && !quiet && ["horn", kb(kHorn) + (ridden() && ridden().kind === "donkey" ? "Hee-haw" : "Horn")], txt && ["use", kb(near.k === "off" ? kOff : kUse) + esc(txt)], two && ["more", kb(kMore) + esc(two)], !me.ride && !quiet && W.golden && (W.golden.here || W.golden.on) && ["focus", kb(by.pad ? GP.label("lt") : "C") + "Focus"], (l || box()) && !quiet && ["down", `${kb(kDown)}Put down ${!l ? "the bottles" : count() === 1 ? "the bucket" : count() + " buckets"}`]].filter(Boolean);
     /* a button that stays is the same button: a finger on it is never lost because a number in it changed */
