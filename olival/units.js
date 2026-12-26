@@ -1,14 +1,13 @@
 /* Olival: everything you bought on the phone, standing and moving in the valley (Samuel, 26 December 2026: "these upgrades will be reflected in the 3D world").
    People work at the trees, carts drive from the farm to the mill, boats and trains follow the river, presses and shops stand where the ground is flat. The numbers are in clicker.js.
    Machines are baked into one light shape per kind and drawn all at once, so that twenty of them cost no more than one. */
-import * as T from "./three.full.js?v=364";
-import * as D from "./models.js?v=364";
-import * as M from "./people.js?v=364";
-import { donkey, trot } from "./donkey.js?v=364";
-import { SHAKERS } from "./sim.js?v=364";
-import { UNITS, UNIT, PLACES } from "./clicker.js?v=364";
-import { TER, X0, height, ground, road, slot, STOP, PLACE, LANE, VIL, onRoad, keep, riverZ, EAST } from "./map.js?v=364";
-const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), angle = a => Math.atan2(Math.sin(a), Math.cos(a)), PI = Math.PI, OLIVE = "#66783a", WOOD = "#a5753f", DARK = "#2c3036", STEEL = "#c3cacb", STONE = "#b7ab93", RED = "#c9382b", CREAM = "#efe6cf";
+import * as T from "./three.full.js?v=365";
+import * as D from "./models.js?v=365";
+import * as M from "./people.js?v=365"; import * as H from "./harvest/tools.js?h=121";
+import { donkey, trot } from "./donkey.js?v=365";
+import { UNITS, UNIT, PLACES, HANDS } from "./clicker.js?v=365";
+import { TER, X0, height, ground, road, slot, STOP, PLACE, LANE, VIL, onRoad, keep, riverZ, EAST } from "./map.js?v=365";
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), angle = a => Math.atan2(Math.sin(a), Math.cos(a)), PI = Math.PI, OLIVE = "#66783a", WOOD = "#a5753f", DARK = "#2c3036", STEEL = "#c3cacb", UP = new T.Vector3(0, 1, 0), STONE = "#b7ab93", RED = "#c9382b", CREAM = "#efe6cf";
 
 /* one shape out of a whole model, with the colours in its corners. Corners closer together than `cell` become one */
 function bake(o, cell = .04) {
@@ -23,7 +22,14 @@ function bake(o, cell = .04) {
       }
     }
   }; go(o);
-  const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(P, 3)); g.setAttribute("color", new T.Float32BufferAttribute(C, 3)); g.computeVertexNormals(); g.setIndex(Array.from({ length: P.length / 3 }, (_, i) => i)); D.levels(g); return g;
+  const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(P, 3)); g.setAttribute("color", new T.Float32BufferAttribute(C, 3)); soft(g); g.setIndex(Array.from({ length: P.length / 3 }, (_, i) => i)); D.levels(g); return g;
+}
+/* round things look round: faces that meet at less than 40 degrees share their light, sharper edges stay edges */
+function soft(g) {
+  const p = g.attributes.position.array, n = p.length / 3, F = new Float32Array(n), at = new Map(), N = new Float32Array(n * 3), a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3();
+  for (let i = 0; i < n; i += 3) { a.fromArray(p, i * 3); b.fromArray(p, i * 3 + 3).sub(a); c.fromArray(p, i * 3 + 6).sub(a); b.cross(c); const l = b.length() || 1; for (let j = 0; j < 3; j++) { b.toArray(N, (i + j) * 3); F[i + j] = l; const k = `${Math.round(p[(i + j) * 3] * 500)},${Math.round(p[(i + j) * 3 + 1] * 500)},${Math.round(p[(i + j) * 3 + 2] * 500)}`, q = at.get(k); if (q) q.push(i + j); else at.set(k, [i + j]); } }
+  const O = new Float32Array(n * 3); for (const l of at.values()) for (const i of l) { let x = 0, y = 0, z = 0; const X = N[i * 3], Y = N[i * 3 + 1], Z = N[i * 3 + 2]; for (const j of l) { const u = N[j * 3], v = N[j * 3 + 1], w = N[j * 3 + 2]; if (X * u + Y * v + Z * w > .766 * F[i] * F[j]) { x += u; y += v; z += w; } } const e = Math.hypot(x, y, z) || 1; O[i * 3] = x / e; O[i * 3 + 1] = y / e; O[i * 3 + 2] = z / e; }
+  g.setAttribute("normal", new T.BufferAttribute(O, 3));
 }
 const pile = f => () => { const p = new D.Pile(); f(p); return D.mesh(p, 0); }, legs = (p, w, d, h, col = WOOD, r = .06) => { for (const x of [-w, w]) for (const z of [-d, d]) p.box(r * 2, h, r * 2, col, x, h / 2, z); };
 const group = (...l) => { const g = new T.Group(); for (const q of l) g.add(q); return g; }, at = (o, x, y, z, r = 0, s = 1) => { o.position.set(x, y, z); o.rotation.y = r; o.scale.setScalar(s); return o; };
@@ -49,10 +55,22 @@ const SHAPE = {
   stones: pile(p => { p.cyl(1.35, 1.45, .7, 22, STONE, 0, .35, 0).cyl(1.15, 1.15, .06, 22, "#5a4a2e", 0, .72, 0).cyl(.1, .1, 2, 8, WOOD, 0, 1.5, 0).box(2.6, .12, .12, WOOD, .3, 1.35, 0); for (const s of [-1, 1]) p.cyl(.62, .62, .32, 20, "#cfc6b2", s * .6, 1.3, 0, 0, PI / 2).cyl(.12, .12, .36, 10, DARK, s * .6, 1.3, 0, 0, PI / 2); }),
   beam: pile(p => { p.box(.6, .55, 6, "#7a5634", 0, 2.1, .4, 0, .06); legs(p, .55, 0, 2.9, "#8a6a42", .1); p.cyl(.7, .7, 1.5, 18, "#c9b58a", 0, .95, 0); for (let i = 0; i < 6; i++) p.cyl(.74, .74, .05, 18, "#8f7c50", 0, .35 + i * .24, 0); p.cyl(.95, 1.05, .22, 20, STONE, 0, .11, 0).cyl(.5, .55, .9, 14, STONE, 0, .5, 3).cyl(.08, .08, 1.6, 8, WOOD, 0, 1.4, 3); p.cyl(.3, .24, .5, 12, "#a8552f", 1.2, .25, .4); }),
   hydraulic: pile(p => { p.box(1.9, .3, 1.5, DARK, 0, .15, 0); for (const s of [-1, 1]) p.cyl(.09, .09, 2.9, 10, STEEL, s * .75, 1.7, 0); p.box(1.9, .4, 1.2, OLIVE, 0, 3.2, 0).cyl(.25, .25, .7, 14, STEEL, 0, 2.75, 0); for (let i = 0; i < 9; i++) p.cyl(.58, .58, .16, 18, i % 2 ? "#5a4a2e" : "#c9b58a", 0, .5 + i * .2, 0); p.box(.6, 1.1, .5, OLIVE, 1.5, .55, .1).cyl(.14, .14, .04, 14, "#fff", 1.5, .95, .36, PI / 2); }),
-  decanter: pile(p => { p.box(1.5, .5, 5.2, DARK, 0, .25, 0).cyl(.75, .75, 2.9, 22, STEEL, 0, 1.35, -.4, PI / 2).cyl(.35, .75, 1.3, 22, STEEL, 0, 1.35, 1.7, PI / 2).cyl(.78, .78, .2, 22, OLIVE, 0, 1.35, -1.4, PI / 2).cyl(.78, .78, .2, 22, OLIVE, 0, 1.35, .6, PI / 2).box(1, 1, .8, OLIVE, 0, 1, -2.4).cyl(.1, .1, 1.3, 10, "#d9a441", .5, 2.3, -.4).cyl(.8, .8, 2.6, 20, STEEL, 2, 1.5, -.8).cyl(.1, .8, .5, 20, STEEL, 2, 3.05, -.8); }),
+  /* a hall with one long side open: the belt brings the olives in, two steel drums turn, the oil waits in tanks outside */
+  decanter: pile(p => {
+    p.box(8, .3, 5.4, STONE, 0, .15, 0).box(8, 3.6, .2, CREAM, 0, 2.1, -2.6); for (const s of [-1, 1]) p.box(.2, 3.6, 5.2, CREAM, s * 3.9, 2.1, 0).box(.22, .5, 5.24, OLIVE, s * 3.9, .55, 0); p.box(8, .5, .22, OLIVE, 0, .55, -2.6);
+    for (let i = 0; i < 3; i++) { const x = -2.6 + i * 2.6; p.box(2.62, .14, 3.1, "#a8432f", x, 4.5, -1.2, 0, -.42).box(2.62, 1.2, .1, "#a9d3dc", x, 4.5, .22).box(2.62, .1, .16, CREAM, x, 5.12, .22); } p.box(8.1, .35, .3, OLIVE, 0, 3.85, 2.5); for (const x of [-3.85, 0, 3.85]) p.box(.2, 3.6, .2, DARK, x, 2.1, 2.5);
+    for (const z of [-1.3, .6]) p.box(4.4, .4, .9, DARK, .6, .5, z).cyl(.5, .5, 2.6, 24, STEEL, .2, 1.2, z, 0, PI / 2).cyl(.5, .22, 1.1, 24, STEEL, 2.05, 1.2, z, 0, PI / 2).cyl(.53, .53, .14, 24, OLIVE, -.8, 1.2, z, 0, PI / 2).cyl(.53, .53, .14, 24, OLIVE, 1.1, 1.2, z, 0, PI / 2).cyl(.07, .07, 1.2, 10, "#d9a441", 1.4, 1.9, z);
+    p.box(3.4, .12, .7, DARK, -4.9, 1.35, .6, 0, 0, .32); for (const z of [.27, .93]) p.box(3.4, .22, .06, "#e2762c", -4.9, 1.45, z, 0, 0, .32); for (let i = 0; i < 9; i++) p.orb(-6.2 + i * .33, 1.02 + i * .105, .6 + (i % 3 - 1) * .16, .14, .16, .14, 2, "#26202a"); p.box(.12, 1, .5, DARK, -6, .5, .6);
+    for (const z of [-1.6, .2]) p.cyl(.8, .8, 3, 24, STEEL, 5, 1.6, z).orb(5, 3.1, z, .8, .35, .8, 3, "#dfe6e6").cyl(.82, .82, .16, 24, "#d9a441", 5, 2.4, z); p.cyl(.3, .42, 6.4, 18, "#b5674a", -3, 3.4, -3.1).cyl(.36, .36, .3, 18, CREAM, -3, 6.5, -3.1).box(2.2, .7, .12, "#fffaf0", 0, 3.35, 2.66).orb(-.75, 3.35, 2.74, .16, .22, .08, 3, OLIVE).box(1.1, .14, .06, OLIVE, .25, 3.35, 2.74);
+  }),
   sonic: pile(p => { p.cyl(1.7, 1.9, .5, 26, DARK, 0, .25, 0).cyl(1, 1, 2.6, 26, "#dfe8e8", 0, 1.8, 0).cyl(1.04, 1.04, .22, 26, "#7ef0e0", 0, 1.1, 0).cyl(1.04, 1.04, .22, 26, "#7ef0e0", 0, 1.9, 0).cyl(1.04, 1.04, .22, 26, "#7ef0e0", 0, 2.7, 0).orb(0, 3.1, 0, 1, .7, 1, 4, "#dfe8e8"); for (let i = 0; i < 3; i++) { const a = i * PI * 2 / 3; p.cyl(.55, .12, .5, 16, "#d9a441", Math.sin(a) * 1.7, 1.9, Math.cos(a) * 1.7).cyl(.07, .07, 1.5, 8, DARK, Math.sin(a) * 1.7, 1, Math.cos(a) * 1.7); } }),
-  /* a nave of steel tanks under a gold dome */
-  cathedral: pile(p => { p.box(9, .5, 13, STONE, 0, .25, 0).box(6.4, 5.6, 11, "#f2ece0", 0, 3.3, -.4); for (const s of [-1, 1]) { p.box(3.8, .22, 11.4, "#a8432f", s * 1.75, 6.95, -.4, 0, 0, -s * .55); for (let i = 0; i < 4; i++) p.cyl(.75, .75, 4.4, 18, STEEL, s * 4, 2.7, -4.6 + i * 2.7).orb(s * 4, 4.9, -4.6 + i * 2.7, .75, .5, .75, 3, "#dfe6e6"); p.box(1.9, 10.5, 1.9, "#f2ece0", s * 2.7, 5.4, 5.6).cyl(.05, 1.35, 2.8, 4, "#d9a441", s * 2.7, 12, 5.6, 0, 0, 0); } p.cyl(1.9, 1.9, 1.6, 24, "#f2ece0", 0, 8.2, -3).orb(0, 9, -3, 1.95, 1.9, 1.95, 4, "#d9a441").cyl(.06, .06, 1.3, 8, "#d9a441", 0, 11.4, -3).box(1.8, 3, .2, "#5b3d22", 0, 2, 5.15).cyl(1.1, 1.1, .16, 24, "#4d6fa0", 0, 5, 5.15, PI / 2).cyl(.6, .6, .2, 24, "#d9a441", 0, 5, 5.16, PI / 2).box(4, .3, 1.6, STONE, 0, .3, 7); }),
+  /* two golden rings turn round a black ball with a glowing disc. Olives circle in from above, a thread of oil runs down into the bowl */
+  cathedral: pile(p => {
+    const ring = (R, r, col, rx, rz) => p.add(new T.TorusGeometry(R, r, 14, 60), col, 0, 5, 0, rx, 0, rz); p.cyl(3.6, 4, .5, 36, DARK, 0, .25, 0).cyl(3.1, 3.1, .12, 36, "#7ef0e0", 0, .52, 0).cyl(2.7, 2.9, .3, 36, "#dfe8e8", 0, .7, 0).cyl(1, .6, .7, 28, "#d9a441", 0, 1.15, 0).cyl(.9, .9, .05, 28, "#c9b42a", 0, 1.5, 0).cyl(.05, .09, 2.2, 12, "#d8c23a", 0, 2.6, 0);
+    for (let i = 0; i < 3; i++) { const a = i * PI * 2 / 3; for (let k = 0; k < 7; k++) { const u = k / 6, b = (k + .5) / 6; if (k < 6) p.box(.42 - .18 * u, 1.02, .42 - .18 * u, "#dfe8e8", Math.sin(a) * (3.1 + .8 * Math.sin(b * PI * .8)), .9 + b * 5, Math.cos(a) * (3.1 + .8 * Math.sin(b * PI * .8)), a, .42 * Math.cos(b * PI * .8)); } p.orb(Math.sin(a) * 3.55, 6.1, Math.cos(a) * 3.55, .3, .3, .3, 3, "#7ef0e0"); }
+    ring(3, .13, "#d9a441", PI / 2 - .25, .2); ring(2.5, .11, "#dfe8e8", .5, .3); p.orb(0, 5, 0, 1.15, 1.15, 1.15, 4, "#050506"); for (const [R, w, c] of [[1.45, .1, "#fff2c0"], [1.68, .13, "#ffb84a"], [1.95, .13, "#e2622c"], [2.2, .08, "#8f2f22"]]) p.add(new T.TorusGeometry(R, w, 10, 60).scale(1, 1, .3), c, 0, 5, 0, PI / 2 + .18, 0, 0);
+    for (let i = 0; i < 26; i++) { const u = i / 25, a = u * 9, R = 2.6 - 1.7 * u; p.orb(Math.cos(a) * R, 9.2 - 3.2 * u, Math.sin(a) * R, .11, .14, .11, 2, i % 5 ? "#26202a" : "#66783a"); }
+  }),
   door: pile(p => { p.box(1.4, .06, .6, WOOD, 0, .8, 0); legs(p, .62, .24, .8, WOOD, .035); bottleRow(p, .83, 0, 6, 1.1); p.box(.8, .5, .05, "#fffaf0", .2, 1.6, -.3).box(.6, .06, .055, OLIVE, .2, 1.65, -.29).box(.4, .05, .055, OLIVE, .2, 1.53, -.29).box(.05, 1.8, .05, WOOD, -.25, .9, -.32); }),
   fair: pile(p => { p.box(2.6, .1, 1.1, WOOD, 0, .9, 0).box(2.6, .8, .06, OLIVE, 0, .45, .52); legs(p, 1.3, .6, 2.3, WOOD, .045); for (let i = 0; i < 7; i++) p.box(.42, .07, 1.7, i % 2 ? "#fffaf0" : OLIVE, -1.26 + i * .42, 2.4, .05, 0, .2); bottleRow(p, .95, .25, 9, 2.2); bottleRow(p, .95, -.05, 9, 2.2); }),
   grocer: pile(p => { p.box(4, 2.9, 3.2, "#f3ead6", 0, 1.45, 0).box(4.4, .2, 3.6, "#a8432f", 0, 3, 0).box(1, 2, .08, "#3f6d9a", -1.1, 1, 1.62).box(1.7, 1.2, .08, "#2d3e4a", .8, 1.5, 1.62); for (let i = 0; i < 9; i++) p.box(.44, .06, 1.1, i % 2 ? "#fffaf0" : RED, -1.76 + i * .44, 2.45, 2.05, 0, .3); p.box(1.8, .5, .6, WOOD, .8, .25, 2); bottleRow(p, .5, 2, 7, 1.5); }),
@@ -64,15 +82,34 @@ const SHAPE = {
   moon: pile(p => { p.orb(0, 0, 0, 5.6, 5.4, 5.6, 5, "#d8d3c4"); for (let i = 0; i < 16; i++) { const a = i * 2.4, y = 1 - (i + .5) / 8, r = Math.sqrt(1 - y * y), s = .5 + i % 4 * .3; if (y > .8) continue; p.orb(Math.cos(a) * r * 5.4, y * 5.2, Math.sin(a) * r * 5.4, s, s, s, 3, "#bdb7a6"); } p.box(3.4, 2.2, 2.6, "#fbf5e6", 0, 6.2, 0).box(3.44, .5, 2.64, "#3f6d9a", 0, 5.4, 0); for (const s of [-1, 1]) p.box(3.8, .14, 1.7, "#b5532f", 0, 7.6, s * .68, 0, s * .5); p.box(.8, 1.5, .1, "#5b3d22", 0, 5.9, 1.32).box(1.3, .35, .1, "#d9a441", 0, 7, 1.34).cyl(.05, .05, 2, 8, DARK, 2.2, 6, .8).box(1, .6, .05, OLIVE, 2.7, 6.7, .8); })
 };
 /* how big a thing is on the ground, for finding a place, and how high its pennant stands */
-const FOOT = { rocket: 3, mortar: 1.3, stones: 1.9, beam: 3.4, hydraulic: 1.8, decanter: 3, sonic: 2.4, cathedral: 7.5, door: .9, fair: 1.9, grocer: 2.9, tasca: 3.5, super: 6.2 }, TALL = { bike: 1.9, van: 2.6, trailer: 3.6, cable: .2, drones: 1.3, plane: 3.6, rocket: 10.6, picker: 1.95, pole: 1.95, rake: 1.95, shaker: 3, straddle: 7.8, robots: 2, donkey: 2.1, ape: 2, tractor: 2.8, lorry: 3.2, rabelo: 6.9, airship: 8.5, mortar: 1.5, stones: 2.6, beam: 3, hydraulic: 3.5, decanter: 3.3, sonic: 3.9, cathedral: 13.6, door: 1.9, fair: 2.6, grocer: 3.2, tasca: 4, super: 6, ship: 7.6, moon: 8.6 };
+const FOOT = { rocket: 3, mortar: 1.3, stones: 1.9, beam: 3.4, hydraulic: 1.8, decanter: 5, sonic: 2.4, cathedral: 4.3, door: .9, fair: 1.9, grocer: 2.9, tasca: 3.5, super: 6.2 }, TALL = { bike: 1.9, van: 2.6, trailer: 3.6, cable: .2, drones: 1.3, plane: 3.6, rocket: 10.6, picker: 1.95, pole: 1.95, rake: 1.95, shaker: 3, straddle: 7.8, robots: 2, donkey: 2.1, ape: 2, tractor: 2.8, lorry: 3.2, rabelo: 6.9, airship: 8.5, mortar: 1.5, stones: 2.6, beam: 3, hydraulic: 3.5, decanter: 6.8, sonic: 3.9, cathedral: 9.6, door: 1.9, fair: 2.6, grocer: 3.2, tasca: 4, super: 6, ship: 7.6, moon: 8.6 };
 const SPEED = { bike: 4.6, van: 9, trailer: 8, cable: 4, drones: 9, plane: 17, donkey: 2.1, ape: 7, tractor: 5, lorry: 8.5, rabelo: 2.6, train: 11, airship: 6, ship: 3 }, PEN = ["#ffffff", "#f4d35e", "#e87b0c", "#d62f3a"];
-const NAMES = ["Rosa", "Zé", "Amélia", "Tó", "Lurdes", "Manuel", "Graça", "Quim", "Fátima", "Rui", "Celeste", "Nuno", "Alice", "Vasco", "Odete", "Jorge", "Beatriz", "Sérgio", "Teresa", "Abel"];
+/* who comes: the drunkards from the tavern, the WWOOFers and the professionals (folk.js), each with the look that belongs to the name */
+const WHO = { picker: ["Zé da Adega", "Tó Garrafão", "Adelaide Copinhos", "Chico Tinto", "Quim Bagaço"], pole: ["Finn", "Lena", "Yuki", "Jonas", "Frieda", "Caleb", "Eilidh", "Malte", "Oona", "Tane", "Valentina"], rake: ["Helena Matos", "Duarte Salgado", "Inês Pires"] };
+/* everything that can be bought as one light shape: for the valley and for its picture on the phone, so the two are always the same thing */
+const shapes = new Map(), ROUGH = { lorry: .07, trailer: .07, van: .07, ape: .07, tractor: .07, shaker: .07, donkey: .05 };
+const HELD = {
+  stick: () => D.mesh(new D.Pile().cyl(.012, .02, 2.35, 8, "#c49a5e", 0, 1.17, 0), 0), shaker1: () => H.shaker(1), shaker2: () => H.shaker(2), shaker3: () => H.shaker(3), root: () => { const g = H.rooter(.3); g.open(.35); return g; },
+  /* the handles hang down */ blast: () => { const g = H.blaster(); g.fill(1); g.rotation.y = PI; return g; }, ray: () => { const g = H.raygun(); g.fill(1); g.rotation.y = PI; return g; }
+};
+export function shape(id) {
+  let g = shapes.get(id); if (g) return g; if (id === "donkey") { const d = donkey(); trot(d, { v: 1.5, go: .3, dt: .2, t: 1 }); g = bake(d, .05); } else g = HELD[id] ? bake(HELD[id](), .003) : bake(SHAPE[id](), ROUGH[id] || .02); shapes.set(id, g); return g;
+}
+/* one person with a tool, for the picture: how it is held is the same as in the valley */
+export function figure(name, tool) { const o = M.person(name), h = hold(o, tool, .8, 0, .3); M.pose(o, h.p, 1); const m = new T.Mesh(shape(tool), new T.MeshStandardMaterial({ vertexColors: true })); m.position.copy(h.b); m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), h.d); return bake(group(o, m), .006); }
+/* how each tool is held at the tree: the stick strikes, the vibrator hooks on to a branch above, the two guns point up into the crown, the root shaker holds the foot of the trunk */
+function hold(m, tool, t, ph, up) {
+  if (tool === "stick") return M.beat(m, t + ph, up === undefined ? (t * .55 + ph) % 1 : up); if (/^shaker/.test(tool)) return M.shaker(m, t + ph, 1);
+  const p = M.stand(t, m, 0), j = Math.sin(t * 60 + ph) * .006, root = tool === "root", b = root ? new T.Vector3(.1, .98 + j, .24) : new T.Vector3(.16, 1.12 + j * .4, .26), d = (root ? new T.Vector3(-.04, -.4, .92) : new T.Vector3(-.06, .62 + .1 * Math.sin(t * .8 + ph), .8)).normalize(); M.grip(p, b, d, root ? .0 : -.02, root ? .5 : .34); p[3] = root ? .16 : .02; p[1] -= .04; p[8] = root ? .1 : -.34; p[16] = -.18; p[18] = .2; p[20] = .18; p[22] = -.16; return { p, b, d };
+}
+export { bake, pile };
+export const rosa = () => { const o = M.person("Rosa"); M.pose(o, M.toil(o, .5), 1); return bake(o, .006); };
 
 export class Units {
   constructor(W) { this.W = W; this.S = W.sim; this.g = new T.Group(); W.scene.add(this.g); this.kinds = new Map(); this.list = []; this.men = []; this.beasts = []; this.swarms = []; this.key = ""; this.mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: .82 }); this.o = new T.Object3D(); this.c = new T.Color();
     const f = new T.BufferGeometry(); { const p = new D.Pile().cyl(.025, .025, 1.1, 6, "#fff", 0, .55, 0).box(.02, .34, .55, "#fff", 0, .9, .3); this.flag = new T.InstancedMesh(bake(D.mesh(p, 0), .001), new T.MeshStandardMaterial({ roughness: .8 }), PLACES * 4); } this.flag.count = 0; this.flag.frustumCulled = false; this.g.add(this.flag); this.used = []; }
-  mesh(id) { let m = this.kinds.get(id); if (!m) { m = new T.InstancedMesh(id === "donkey" ? this.ass() : bake(SHAPE[id](), id === "lorry" || id === "trailer" || id === "van" || id === "ape" || id === "tractor" || id === "shaker" ? .07 : .02), this.mat, PLACES); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.count = 0; D.hookLevels(m); this.kinds.set(id, m); this.g.add(m); } return m; }
-  ass() { const d = donkey(); trot(d, { v: 1.5, go: .3, dt: .2, t: 1 }); return bake(d, .05); }
+  mesh(id) { let m = this.kinds.get(id); if (!m) { m = new T.InstancedMesh(shape(id), this.mat, PLACES); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.count = 0; D.hookLevels(m); this.kinds.set(id, m); this.g.add(m); } return m; }
+  tool(id) { const m = new T.Mesh(shape(id), this.mat); m.castShadow = true; return m; }
   /* a flat free place, the nearest to (x, z) */
   place(x, z, r) {
     const W = this.W; for (let i = 0; i < 900; i++) {
@@ -84,14 +121,14 @@ export class Units {
   }
   /* who is there now: whoever stays keeps the place, new ones come in, traded ones go */
   sync() {
-    const c = this.S.s.click; if (!c) { if (this.list.length) this.clear(); return; } const key = UNITS.map(u => c.n[u.id] || 0).join(); if (key === this.key) return; this.key = key;
+    const c = this.S.s.click; if (!c) { if (this.list.length) this.clear(); return; } const kid = !!(this.S.s.story && this.S.s.story.on); if (kid !== this.kid) { this.clear(); this.kid = kid; } const key = UNITS.map(u => c.n[u.id] || 0).join(); if (key === this.key) return; this.key = key;
     for (const u of UNITS) { const have = this.list.filter(q => q.id === u.id), n = c.n[u.id] || 0; for (const q of have.slice(n)) this.drop(q); for (let i = have.length; i < n; i++) this.add(u.id, i); }
   }
   drop(q) { this.list.splice(this.list.indexOf(q), 1); if (q.man) { this.g.remove(q.man); this.men.push(q.man); } if (q.fly) this.g.remove(q.fly); if (q.cars) for (const o of q.cars) this.g.remove(o); if (q.at) this.used.splice(this.used.indexOf(q.at), 1); this.shown = null; }
   clear() { for (const q of [...this.list]) this.drop(q); this.key = ""; }
   add(id, i) {
     const u = UNIT[id], q = { id, i, st: u.st, new: 1.2, ph: i * .618 % 1, t: i * 1.7, a: 0, x: 0, z: 0, y: 0 }; this.list.push(q);
-    if (u.st === 0) this.home(q); if (id === "picker" || id === "pole" || id === "rake") { q.man = this.men.pop() || M.person(NAMES[(i + u.t * 7) % NAMES.length]); q.man.userData.ph = i * 1.3; this.g.add(q.man); }
+    if (u.st === 0) this.home(q); if (id === "picker" || id === "pole" || id === "rake") { const l = this.kid ? ["Rosa"] : WHO[id], name = l[i % l.length], k = this.men.findIndex(m => m.userData.name === name); q.man = k < 0 ? M.person(name) : this.men.splice(k, 1)[0]; q.man.userData.ph = i * 1.3; this.g.add(q.man); }
     if (id === "swarm") { q.fly = D.bees(28); this.g.add(q.fly); } if (id === "train") q.cars = this.wagons();
     if (u.st === 1 || u.st === 3) { q.d = i % 2 ? -1 : 1; q.s = q.ph; }
     if (u.st === 2 || u.st === 4 && id !== "ship" && id !== "moon" || id === "rocket") { const [x, z] = u.st === 2 ? [PLACE.own[0] + 2, PLACE.own[1] + 2] : id === "rocket" ? [PLACE.own[0] + 24, PLACE.own[1] + 6] : [PLACE.super[0] - 14, PLACE.super[1] - 12], s = 1; q.at = this.place(x, z, FOOT[id]); if (q.at) { this.used.push(q.at); [q.x, q.z] = q.at; q.y = height(q.x, q.z); const e = onRoad(q.x, q.z); q.a = id === "beam" || id === "decanter" ? Math.round(q.ph * 2) * PI / 2 : u.st === 4 ? Math.atan2((e.x || PLACE.super[0]) - q.x, (e.z || PLACE.super[1]) - q.z) : q.ph * .6 - .3; } else q.gone = true; }
@@ -125,7 +162,7 @@ export class Units {
     const l = [], T_ = this.S.s.terr.length ? this.S.s.terr : [0]; for (const t of T_) for (const i of [0, TER.per - 1]) { const q = slot(t * TER.per + i); l.push([q.x + (i ? 5 : -5), q.z - 4, 5], [q.x + (i ? 5 : -5), q.z + 4, 0]); } return l;
   }
   step(dt) {
-    this.sync(); if (!this.list.length) return; if (this.mast) this.mast.visible = !!this.S.s.click.n.cable; const W = this.W, s = this.S.s, G = W.guest, staged = !!W.staged, t = W.t, o = this.o, n = {}, cam = W.cam.position, far = W.look.d > 170 && !W.eye, E = 1 - Math.exp(-dt * 10); let flags = 0;
+    this.sync(); if (!this.list.length) return; if (this.mast) this.mast.visible = !!this.S.s.click.n.cable; const W = this.W, s = this.S.s, G = W.guest, staged = !!W.staged, t = W.t, o = this.o, n = {}, cam = W.cam.position, far = W.look.d > 170 && !W.eye, E = 1 - Math.exp(-dt * 10); let flags = 0, nb = 0;
     if (staged && (this.odd = !this.odd)) return; const put = (q, x, y, z, a, k = 1, rx = 0, rz = 0) => { const m = this.mesh(q.id), l = s.click.up[q.id] || 0, pop = q.new > 0 ? 1 + Math.sin(q.new * 9) * q.new * .25 : 1, z_ = k * pop * (1 + .05 * l); o.position.set(x, y, z); o.rotation.set(rx, a, rz, "YXZ"); o.scale.setScalar(z_); o.updateMatrix(); { const e = Math.hypot(cam.x - x, cam.y - y, cam.z - z); if (n[q.id] === undefined || e < m.userData.dist) m.userData.dist = e; } m.setMatrixAt(n[q.id] = (n[q.id] === undefined ? -1 : n[q.id]) + 1, o.matrix); };
     for (const q of this.list) {
       if (q.new > 0) q.new -= dt; q.t += dt; const l = s.click.up[q.id] || 0, id = q.id; if (q.gone) continue;
@@ -133,7 +170,7 @@ export class Units {
         if (q.tree === -1 || q.tree >= 0 && (!s.trees[q.tree] || G && G.i === q.tree)) { this.home(q); if (q.tree < 0) { if (q.man) q.man.visible = false; continue; } } if ((q.left -= dt) < 0) this.home(q);
         const dx = q.to[0] - q.x, dz = q.to[1] - q.z, d = Math.hypot(dx, dz), jump = Math.abs(height(q.to[0], q.to[1]) - height(q.x, q.z)) > 2, v = q.man ? 1.9 : 2.6, go = d > .15; if (jump) { [q.x, q.z] = q.to; } else if (go) { const m = Math.min(1, v * dt / d); q.x += dx * m; q.z += dz * m; } const want = go && !jump ? Math.atan2(dx, dz) : q.face; q.a += angle(want - q.a) * Math.min(1, dt * 5); q.y = height(q.x, q.z);
         const hid = G && Math.hypot(q.x - G.g.position.x, q.z - G.g.position.z) < 21;
-        if (q.man) { const m = q.man, u = m.userData; m.visible = !hid && !far; if (m.visible && !staged) { m.position.set(q.x, q.y, q.z); m.rotation.y = q.a; m.scale.setScalar((u.size || 1) * (1 + .04 * l)); if (Math.hypot(cam.x - q.x, cam.y - q.y, cam.z - q.z) < 120) { let p; if (go) { u.step += M.paces(v) * dt; p = M.walk(m, v); W.prop(m, ""); } else if (id === "pole") { const h = M.beat(m, t + q.ph, (t * .55 + q.ph) % 1); W.held(m, "pole", () => this.rod(), h); p = h.p; } else if (id === "rake") { const h = M.beat(m, t, .5 + .12 * Math.sin(t * 9 + q.ph)); W.held(m, "rake", () => this.fork(), h); p = h.p; } else { W.prop(m, ""); p = M.toil(m, t * 1.1 + q.ph * 6); } M.pose(m, p, E); } } if (!go && !hid && id !== "picker" && Math.random() < dt * .5 && !G) W.shake[q.tree] = .35; }
+        if (q.man) { const m = q.man, u = m.userData; m.visible = !hid && !far; if (m.visible && !staged) { m.position.set(q.x, q.y, q.z); m.rotation.y = q.a; m.scale.setScalar((u.size || 1) * (1 + .04 * l)); if (Math.hypot(cam.x - q.x, cam.y - q.y, cam.z - q.z) < 120) { let p; if (go) { u.step += M.paces(v) * dt; p = M.walk(m, v); W.prop(m, ""); } else if (this.kid) { W.prop(m, ""); p = M.toil(m, t * 1.1 + q.ph * 6); } else if (id === "picker" && (t * .06 + q.ph) % 1 < .16) { /* a short break */ p = M.drink(m, t); W.held(m, "bottle", () => this.bottle(), { b: new T.Vector3(p[13], p[14] - .06, p[15] + .05), d: UP }); } else { const k = HANDS[id][l], h = hold(m, k, t, q.ph); W.held(m, k, () => this.tool(k), h); p = h.p; if (k === "ray" && !G && nb < PLACES) { const a = o.position.copy(h.d).multiplyScalar(.64).add(h.b).applyMatrix4(m.matrixWorld), c = slot(q.tree); this.beam(nb++, a.x, a.y, a.z, c.x, height(c.x, c.z) + 2.5 * this.S.size + Math.sin(t * 1.3 + q.i) * .5, c.z); } } M.pose(m, p, E); } } if (!go && !hid && !this.kid && Math.random() < dt * .5 && !G) W.shake[q.tree] = .35; }
         else if (id === "swarm") { q.fly.visible = !hid && !far; if (q.fly.visible && !staged) this.buzz(q, t); } else if (!hid) { const work = !go && id !== "straddle"; put(q, q.x + (work && id === "shaker" ? Math.sin(t * 60) * .015 : 0), q.y, q.z, q.a, id === "straddle" ? this.S.size : 1); if (work && !G && Math.random() < dt) W.shake[q.tree] = .5; }
         if (hid) continue;
       } else if (q.st === 1 || q.st === 3 && id !== "rocket") {
@@ -147,12 +184,13 @@ export class Units {
       } else if (id === "rocket") { /* it stands a while, goes up and comes back down */ const u = (t / 46 + q.i * .27) % 1, k = u < .55 ? 0 : u < .75 ? (u - .55) / .2 : u < .8 ? 1 : (1 - u) / .2, h = k * k * 260; if (h > .2 && h < 40 && !staged && Math.random() < dt * 14) W.puff(q.x + Math.random() * 2 - 1, q.y + Math.max(.4, h - 1), q.z + Math.random() * 2 - 1, 1.6); put(q, q.x, q.y + h, q.z, q.a); if (h) continue; }
       else if (id === "ship") { const L = 150; q.p = (q.p === undefined ? q.ph : q.p) + SPEED.ship * dt * (q.d || (q.d = 1)) / L; if (q.p > 1 || q.p < 0) { q.p = clamp(q.p, 0, 1); q.d *= -1; } q.x = X0 + 30 + q.i * 45 + q.p * L; q.z = riverZ(q.x) - .5; const k = (riverZ(q.x + 6) - riverZ(q.x - 6)) / 12; q.a += angle(Math.atan2(q.d, k * q.d) - q.a) * Math.min(1, dt * .5); q.y = .3; put(q, q.x, q.y + Math.sin(t * .8 + q.i) * .05, q.z, q.a); }
       else if (id === "moon") { const w = t * .02 + q.i * 1.6; [q.x, q.z] = [[VIL[0] - 50, VIL[1] + 34], [VIL[0] - 48, VIL[1] + 62], [VIL[0] - 40, VIL[1] + 90], [VIL[0] - 66, VIL[1] + 8]][q.i % 4]; q.x += Math.cos(w) * 2; q.z += Math.sin(w) * 2; q.y = height(q.x, q.z) + 9 + Math.sin(t * .4 + q.i) * .8; q.a = .9 + Math.sin(w) * .3; put(q, q.x, q.y, q.z, q.a); }
-      else { const hum = q.st === 2 && id !== "cathedral" ? Math.sin(t * (id === "decanter" ? 50 : 3) + q.i) * .006 : 0; put(q, q.x, q.y + hum, q.z, q.a); }
-      if (l && id !== "swarm" && id !== "train" && !(far && !(q.id === "cathedral" || q.id === "ship")) && flags < PLACES * 4) { o.position.set(q.x, q.y + (TALL[id] || 2) * (1 + .05 * l) * (id === "straddle" ? this.S.size : 1), q.z); o.rotation.set(0, q.a + PI + Math.sin(t * 2 + q.i) * .3, 0); o.scale.setScalar(q.man || id === "robots" ? .55 : .9); o.updateMatrix(); this.flag.setMatrixAt(flags, o.matrix); this.flag.setColorAt(flags++, this.c.set(PEN[l - 1])); }
+      else { if (id === "cathedral") q.a += dt * .35; const hum = q.st === 2 && id !== "cathedral" ? Math.sin(t * (id === "decanter" ? 50 : 3) + q.i) * .006 : 0; put(q, q.x, q.y + hum, q.z, q.a); }
+      if (l && !q.man && id !== "swarm" && id !== "train" && !(far && !(q.id === "cathedral" || q.id === "ship")) && flags < PLACES * 4) { o.position.set(q.x, q.y + (TALL[id] || 2) * (1 + .05 * l) * (id === "straddle" ? this.S.size : 1), q.z); o.rotation.set(0, q.a + PI + Math.sin(t * 2 + q.i) * .3, 0); o.scale.setScalar(id === "robots" ? .55 : .9); o.updateMatrix(); this.flag.setMatrixAt(flags, o.matrix); this.flag.setColorAt(flags++, this.c.set(PEN[l - 1])); }
     }
-    for (const [id, m] of this.kinds) { m.count = (n[id] === undefined ? -1 : n[id]) + 1; m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; } this.flag.count = flags; this.flag.visible = flags > 0; this.flag.instanceMatrix.needsUpdate = true; if (this.flag.instanceColor) this.flag.instanceColor.needsUpdate = true;
+    for (const [id, m] of this.kinds) { m.count = (n[id] === undefined ? -1 : n[id]) + 1; m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; } if (this.rays) { this.rays.count = nb; this.rays.visible = nb > 0; this.rays.instanceMatrix.needsUpdate = true; } this.flag.count = flags; this.flag.visible = flags > 0; this.flag.instanceMatrix.needsUpdate = true; if (this.flag.instanceColor) this.flag.instanceColor.needsUpdate = true;
   }
-  rod() { return D.mesh(new D.Pile().cyl(.016, .026, 3, 7, "#c49a5e", 0, 1.1, 0), 0); }
-  fork() { const p = new D.Pile().cyl(.02, .024, 2.3, 7, STEEL, 0, .8, 0).box(.1, .3, .1, "#e2762c", 0, 0, 0); for (let i = 0; i < 7; i++) p.cyl(.008, .012, .5, 5, "#d9a441", (i - 3) * .06, 2.15, 0, 0, (3 - i) * .12); return D.mesh(p, 0); }
+  bottle() { return D.mesh(new D.Pile().cyl(.035, .038, .2, 12, "#3d4a1c", 0, .02, 0).cyl(.013, .03, .1, 10, "#3d4a1c", 0, .17, 0).cyl(.039, .039, .08, 12, "#efe6cf", 0, 0, 0), 0); }
+  /* the green beam of a ray gun, from the gun into the crown */
+  beam(i, x, y, z, X, Y, Z) { let m = this.rays; if (!m) { m = this.rays = new T.InstancedMesh(new T.CylinderGeometry(1, 1, 1, 10, 1, true).translate(0, .5, 0), new T.MeshBasicMaterial({ color: 0x35ffd0, transparent: true, opacity: .55, depthWrite: false, blending: T.AdditiveBlending }), PLACES); m.frustumCulled = false; this.g.add(m); } const e = this.r || (this.r = new T.Object3D()), d = new T.Vector3(X - x, Y - y, Z - z), l = d.length(); e.position.set(x, y, z); e.quaternion.setFromUnitVectors(UP, d.normalize()); e.scale.set(.03, l, .03); e.updateMatrix(); m.setMatrixAt(i, e.matrix); }
   buzz(q, t) { const { m, w, o, n, seed } = q.fly.userData, y = q.y + 2.7 * this.S.size, e = this.o; for (let i = 0; i < n; i++) { const [a, b, c] = seed[i], f = t * (.7 + b) + a * 9; e.position.set(q.x + Math.cos(f) * (1.6 + c * 1.4), y + Math.sin(f * 1.7 + b * 6) * 1.3, q.z + Math.sin(f) * (1.6 + a * 1.4)); e.rotation.set(0, -f, 0); e.scale.setScalar(.95); e.updateMatrix(); m.setMatrixAt(i, e.matrix); w.setMatrixAt(i, e.matrix); } m.instanceMatrix.needsUpdate = w.instanceMatrix.needsUpdate = true; m.frustumCulled = w.frustumCulled = false; }
 }

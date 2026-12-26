@@ -1,16 +1,16 @@
 /* Olival: the story. João Ribeiro is a boy, and his father Francisco teaches him the whole line of the farm in about five
    minutes: pick, carry, drive, press, sell, hire, plant. Then a truck of a Spanish oil company kills the father, and the
    real game begins ten years later. The childhood is a small farm of its own in the same simulation; STEPS is the list. */
-import * as T from "./three.full.js?v=364";
-import { by } from "./input.js?v=364";
-import { pad } from "./pad.js?v=364";
-import * as D from "./models.js?v=364";
-import * as M from "./people.js?v=364";
-import { lastMorning } from "./film.js?v=364";
-import { slotNow, holdOf } from "./land.js?v=364";
-import { begin, income, RIVAL as BAR } from "./clicker.js?v=364";
-import { Sim, DAY } from "./sim.js?v=364";
-import { PLACE, STOP, SLOTS, LANE, TER, slot, road, along, foot as ground } from "./map.js?v=364";
+import * as T from "./three.full.js?v=365";
+import { by } from "./input.js?v=365";
+import { pad } from "./pad.js?v=365";
+import * as D from "./models.js?v=365";
+import * as M from "./people.js?v=365";
+import { lastMorning } from "./film.js?v=365";
+import { slotNow, holdOf } from "./land.js?v=365";
+import { begin, income, RIVAL as BAR } from "./clicker.js?v=365";
+import { Sim, DAY } from "./sim.js?v=365";
+import { PLACE, STOP, SLOTS, LANE, TER, slot, road, along, foot as ground } from "./map.js?v=365";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* no room */ } };
@@ -106,11 +106,11 @@ export function tale(c) {
   const STEPS = [
     { id: "pick", tree: TREE, text: "Harvest the olive tree with your father", at: () => null, done: () => S.s.mine.beat && !join(), begin: () => { const [x, z] = byTree(TREE); put(x, z, -2); seeTree(TREE); tell("João! Come, my boy. This one is ripe.", "Tap the tree, then hit it until the olives fall."); },
       run: dt => { const j = join(), q = slot(TREE); if (!j) { pai.a = Math.atan2(q.x - pai.x, q.z - pai.z); return; } goTo(q.x + 5.6, q.z + .6, dt); } },
-    { id: "hire", text: "Hire your first helper on the phone", at: () => null, done: () => G.done, begin: () => { purse(20); tell("Look at that, your first harvest! And your first money.", "Take the phone. With money you get help, and help brings more olives."); lesson("Your first helper", [{ id: "picker", name: "Tia Rosa", note: "Picks olives all day, also when you do not", cost: 15 }]); }, end: () => { tell("Tia Rosa|I start right away, João!"); next(); } },
+    { id: "hire", text: "Hire your first helper on the phone", at: () => null, done: () => G.done, begin: () => { purse(20); tell("Look at that, your first harvest! And your first money.", "Take the phone. With money you get help, and help brings more olives."); lesson("Your first helper", [{ id: "picker", name: "Tia Rosa", pic: "rosa", note: "Picks olives all day, also when you do not", cost: 15 }]); }, end: () => { tell("Tia Rosa|I start right away, João!"); next(); } },
     { id: "seen", text: "Watch Tia Rosa at work", at: () => null, done: () => clock > 6, begin: () => { clock = 0; c.lookAt(0); }, run: dt => { clock += dt; }, end: () => page("That winter", ["Your father began to cough, and one morning he did not get up.", "The olives do not wait. Today you go to the trees alone."], [["Go", () => { winter(); next(); clear(); }]]) },
     { id: "alone", tree: 9, text: "Harvest this tree on your own", at: () => null, done: () => S.s.mine.beat && !join(), begin: () => { bedside(); S.s.mine.beat = 0; seeTree(9); tell("You can do it, João. Hold on longer, and you hit harder."); }, run: bedside },
-    { id: "line", text: "Buy the way from the tree to the customer", at: () => null, done: () => G.done, begin: () => { bedside(); purse(52); tell("Olives alone bring nothing. They must go to the press, and the oil to the people.", "Buy the four things that are missing."); lesson("From the tree to the customer", [{ id: "donkey", name: "Estrela the donkey", note: "To the press: carries the olives", cost: 12 }, { id: "mortar", name: "Stone mortar", note: "Press: makes oil of them", cost: 14 }, { id: "bike", name: "Quim with the bicycle", note: "To the shops: takes the bottles along", cost: 11 }, { id: "door", name: "Kitchen door", note: "Shops: sells the oil", cost: 13 }]); }, run: bedside, end: () => { tell("Now it runs by itself. Look at the top: that is what comes in every second.", "The slowest of the five decides how much. Remember that."); next(); } },
-    { id: "plant", text: "Plant your own tree", at: () => null, done: () => G.done, begin: () => { clock = 0; bedside(); purse(12); lesson("Your own tree", [{ id: "tree", pic: "leaf", name: "A young olive tree", note: "It will still stand when you are old", cost: 10, at: "tree11" }]); tell("One more thing. The day I was born, my father planted a tree. Now you plant yours."); }, run: () => { bedside(); if (told.btree && !told.grown_) { told.grown_ = 1; const i = freeAt(); (S.s.clear || (S.s.clear = {}))[i] = 1; S.s.trees[i] = { i, age: .08, kg: 0, r: 0, net: 0, first: 1 }; st().tree = i; W.dirty = true; c.lookAt("tree", i); play("rustle"); } }, end: () => next() },
+    { id: "line", text: "Buy the way from the tree to the customer", at: () => null, done: () => G.done, begin: () => { bedside(); purse(52); tell("Olives alone bring nothing. They must go to the press, and the oil to the people.", "Buy the four things that are missing."); lesson("From the tree to the customer", [{ id: "donkey", name: "Estrela the donkey", note: "To the press: carries the olives", cost: 11 }, { id: "mortar", name: "Stone mortar", note: "Press: makes oil of them", cost: 12 }, { id: "bike", name: "Quim with the bicycle", note: "To the shops: takes the bottles along", cost: 13 }, { id: "door", name: "Kitchen door", note: "Shops: sells the oil", cost: 14 }]); }, run: bedside, end: () => { tell("Now it runs by itself. Look at the top: that is what comes in every second.", "The slowest of the five decides how much. Remember that."); next(); } },
+    { id: "plant", text: "Plant your own tree", at: () => null, done: () => G.done, begin: () => { clock = 0; bedside(); purse(12); lesson("Your own tree", [{ id: "tree", name: "A young olive tree", note: "It will still stand when you are old", cost: 10, at: "tree11" }]); tell("One more thing. The day I was born, my father planted a tree. Now you plant yours."); }, run: () => { bedside(); if (told.btree && !told.grown_) { told.grown_ = 1; const i = freeAt(); (S.s.clear || (S.s.clear = {}))[i] = 1; S.s.trees[i] = { i, age: .08, kg: 0, r: 0, net: 0, first: 1 }; st().tree = i; W.dirty = true; c.lookAt("tree", i); play("rustle"); } }, end: () => next() },
     { id: "last", text: "Look, your father is coming out of the house", at: () => null, done: () => false, begin: () => { late = 3.2; /* the last morning is a morning */ const n = S.hour; if (n > 16 || n < 7.5) S.s.t += ((33 - n) % 24) / 24 * DAY; W.rooms.house.cover.visible = false; const d = W.rooms.house.doorAt; put(d[0], d[1] - .4, 0); W.fly(d[0], d[1] + 3, 26); }, run: dt => { if ((late -= dt) < 0 && !walk.me.busy && !walk.talk) finale(); } }
   ];
   const freeAt = () => { for (const i of [11, 6, 5, 4]) if (!S.s.trees[i]) return i; return 3; };

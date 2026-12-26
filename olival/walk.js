@@ -1,21 +1,21 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.full.js?v=364";
-import * as M from "./people.js?v=364";
-import * as D from "./models.js?v=364";
-import { hold as holdReins } from "./donkey.js?v=364";
-import { keepers } from "./npc.js?v=364";
-import { tapper } from "./tap.js?v=364";
-import { by, both, kb, legend } from "./input.js?v=364";
-import { pad as GP } from "./pad.js?v=364";
-import { hints } from "./hints.js?v=364";
-import { menus } from "./menu.js?v=364";
-import { carried } from "./carry.js?v=364";
-import { pair } from "./harvest/fingers.js?h=120";
-import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=364";
-import { WEB } from "./folk.js?v=364";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, foot as ground, wallAt, wallFoot, along, broad, BROAD, road as roadAt } from "./map.js?v=364";
-import { cab } from "./cars.js?v=364";
+import * as T from "./three.full.js?v=365";
+import * as M from "./people.js?v=365";
+import * as D from "./models.js?v=365";
+import { hold as holdReins } from "./donkey.js?v=365";
+import { keepers } from "./npc.js?v=365";
+import { tapper } from "./tap.js?v=365";
+import { by, both, kb, legend } from "./input.js?v=365";
+import { pad as GP } from "./pad.js?v=365";
+import { hints } from "./hints.js?v=365";
+import { menus } from "./menu.js?v=365";
+import { carried } from "./carry.js?v=365";
+import { pair } from "./harvest/fingers.js?h=121";
+import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=365";
+import { WEB } from "./folk.js?v=365";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, foot as ground, wallAt, wallFoot, along, broad, BROAD, road as roadAt } from "./map.js?v=365";
+import { cab } from "./cars.js?v=365";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -58,7 +58,7 @@ export function walker(c) {
   const T_ = tapper({ S, W, me, floor: (x, z) => floor(x, z), solid: (...a) => solid(...a), list: how => look(how), fire: n => { near = n; use(); }, hands: () => !!(hands() || box()), say, tags: $("tags") }), H_ = hints({ W, me, box: $("walk") }), PITCH = .88, LOW = .5, STEEP = 1.45; let tilt = PITCH; try { tilt = clamp(+localStorage.getItem("olival:tilt") || PITCH, LOW, STEEP); } catch (e) { /* not kept */ }
   /* how steeply you look down in the view from above, the same next time */
   const lean = v => { tilt = clamp(v, LOW, STEEP); try { localStorage.setItem("olival:tilt", tilt.toFixed(3)); } catch (e) { /* no room */ } };
-  const dress = () => { document.body.classList.toggle("taps", !!me.tap); document.body.classList.toggle("holds", !!me.hold); document.querySelector("#mapbox header b").textContent = by.pad ? `${GP.label("ls")} move · ${GP.label("a")} ${me.tap ? "walk there" : "mark"} · D-Pad zoom` : `${by.touch ? "Tap" : "Click"} a place to ${me.tap ? "walk there" : "mark it"}`; };
+  const dress = () => { document.body.classList.toggle("taps", !!me.tap); document.body.classList.toggle("holds", !!me.hold); };
   /* three ways to play. From above (me.tap, and me.hold with it) you keep the finger down to go that way, also in a vehicle, or tap a place to go there */
   let edge = 0; const MODES = { hold: "From above", third: "Third person", first: "First person" }, way = () => me.tap ? "hold" : me.first ? "first" : "third", TOLD = {}, far = () => me.td || (W.w < W.h ? 38 : 28);
   /* from above north is up, but you can turn the view: two fingers, or the right mouse button. The button that appears then (or R) puts it back */
@@ -82,7 +82,7 @@ export function walker(c) {
   }
   /* João is a boy in the first part of the story */ const size = () => { const k = S.s.story && S.s.story.on ? .76 : 1; body.scale.setScalar(k); body.userData.size = k; };
   /* the mouse belongs to the camera in first and third person, as long as nothing is open that needs a pointer */
-  const wants = () => $("fold").hidden && (c.looks() || !!me.on && !me.paused && !me.sky && !me.tap && !by.touch && !by.pad && !document.body.matches(".sheeted, .joined, .phoning, .flying, .film") && $("scene").hidden && $("mapbox").hidden && !$("cloudbox"));
+  const wants = () => $("fold").hidden && (c.looks() || !!me.on && !me.paused && !me.sky && !me.tap && !by.touch && !by.pad && !document.body.matches(".sheeted, .joined, .phoning, .flying, .film") && $("scene").hidden && !$("cloudbox"));
   const X_ = menus({ $, view: $("view"), wants, close: id => { /* Q does what the button marked Q says, not only shut the words */ if (id === "talk") { if (talk && talk.o) choose(talk.o.length - 1); else bye(true); } else c.shut(id); } }), free = () => X_.free();
   /* in a talk you see the face of the other one from near, past João. Not where leaves would hang in the picture */
   function nearby(o, face) {
@@ -578,7 +578,7 @@ export function walker(c) {
       T_.hold(me.hold && looking && !looking.spin && fingers.size === 1 && !talk && !me.busy && (looking.m > 10 || performance.now() - looking.at > 180) ? looking : null, ridden()); if (T_.held && !me.ride) H_.did(T_.held.run ? "run" : "walk", dt * 1.6); document.body.classList.toggle("turned", !!me.tap && !!me.turn);
       H_.step(dt, me.tap && !talk && !me.busy && !me.ride && !me.climb && !T_.held && !T_.on && !document.body.matches(".sheeted, .joined, .phoning, .flying, .telling, .film") && $("scene").hidden && $("card").hidden);
       if (T_.on) T_.step(dt, talk || me.busy || me.ride || key.w || key.a || key.s || key.d || key.arrowup || key.arrowdown || key.arrowleft || key.arrowright || (GP.on && Math.hypot(GP.lx, GP.ly) > .15)); if (me.paused) return; /* arriving there started a game: the camera is no longer yours */
-      const freePlay = GP.on && !me.sky && !document.body.matches(".sheeted, .joined, .phoning, .flying, .film") && $("scene").hidden && $("mapbox").hidden && !$("cloudbox");
+      const freePlay = GP.on && !me.sky && !document.body.matches(".sheeted, .joined, .phoning, .flying, .film") && $("scene").hidden && !$("cloudbox");
       if (freePlay) {
         if (talk || !$("card").hidden) { X_.pad(dt, GP); }
         else if ($("fold").hidden) {
