@@ -1,13 +1,15 @@
 /* through your own eyes: one or two buckets in your fists, in front of you to the left and right, and the full bucket while you empty it. Everybody else sees the figure from people.js; this only shows while you look out of it */
-import * as T from "./three.full.js?v=345";
-import * as D from "./models.js?v=345";
-import { Hands, worn } from "./harvest/hands.js?h=105";
-import { wearing } from "./people.js?v=345";
+import * as T from "./three.full.js?v=346";
+import * as D from "./models.js?v=346";
+import { Hands, worn } from "./harvest/hands.js?h=106";
+import { wearing } from "./people.js?v=346";
+import { GRIP } from "./harvest/tools.js?h=106";
+const GX = GRIP.x * D.TUB, GY = GRIP.y * D.TUB;
 const V = () => new T.Vector3(), UP = new T.Vector3(0, 1, 0), F = V(), R = V(), E = V(), P = V(), Q = V(), L = V();
 /* your own hands and sleeves look like those of the figure */ wearing.tell = w => { Object.assign(worn, w); worn.n++; };
 export function carried(W) {
   let g = null, hands = null, pails = null, ropes = null, sway = [0, 0], fall = 1;
-  const make = () => { g = new T.Group(); hands = new Hands(g); pails = [0, 1, 2, 3].map(() => { const p = new T.Group(), b = D.bucket(.2); b.rotation.y = Math.PI / 2; b.position.y = -.535; p.add(b); p.fill = b.userData.fill; b.traverse(q => { q.castShadow = false; }); g.add(p); return p; }); ropes = [0, 1, 2, 3].map(() => { const r = new T.Mesh(new T.CylinderGeometry(.009, .009, 1, 7).translate(0, .5, 0), new T.MeshStandardMaterial({ color: 0xa8905f, roughness: .95 })); r.receiveShadow = true; r.visible = false; g.add(r); return r; }); W.scene.add(g); };
+  const make = () => { g = new T.Group(); hands = new Hands(g); pails = [0, 1, 2, 3].map(i => { const p = new T.Group(), b = D.bucket(.2); /* it hangs from one of its grips, beside your fist */ b.position.set((i % 2 ? -1 : 1) * GX, -GY, 0); p.add(b); p.fill = b.userData.fill; b.traverse(q => { q.castShadow = false; }); g.add(p); return p; }); ropes = [0, 1, 2, 3].map(() => { const r = new T.Mesh(new T.CylinderGeometry(.009, .009, 1, 7).translate(0, .5, 0), new T.MeshStandardMaterial({ color: 0xa8905f, roughness: .95 })); r.receiveShadow = true; r.visible = false; g.add(r); return r; }); W.scene.add(g); };
   /* twelve bottles in a crate of slats, held by its short sides */
   let twelve = null; const pack = () => {
     const G = new T.Group(), wood = new T.MeshStandardMaterial({ color: 0xa9824e, roughness: .85 }), slat = (w, h, d, x, y, z) => { const m = new T.Mesh(new T.BoxGeometry(w, h, d), wood); m.position.set(x, y, z); m.receiveShadow = true; G.add(m); };
@@ -25,7 +27,7 @@ export function carried(W) {
     show(n, f, you, dt, tip) {
       const e = W.eye; if (!e || !e.first) return this.hide(); if (!g) make(); g.visible = true; hands.hide(); if (twelve) twelve.visible = false; for (const p of pails) p.visible = false; for (const r of ropes) r.visible = false; fall += -fall * Math.min(1, dt * 7);
       F.set(-Math.sin(e.yaw), 0, -Math.cos(e.yaw)); R.set(Math.cos(e.yaw), 0, -Math.sin(e.yaw)); E.set(e.x + F.x * .16, e.y + e.h, e.z + F.z * .16); if (tip !== undefined) { F.set(-Math.sin(you.yaw), 0, -Math.cos(you.yaw)); R.set(Math.cos(you.yaw), 0, -Math.sin(you.yaw)); } const yaw = tip === undefined ? e.yaw : you.yaw, tall = W.w < W.h, ph = you.step * 6.283, go = Math.min(1, you.v / 1.6);
-      if (tip !== undefined) { /* one hand on the handle, the other one lifts the bottom */ const p = pails[0], k = Math.min(1, tip / .3), a = Math.min(1, Math.max(0, (tip - .22) / .3)) * (1 - Math.min(1, Math.max(0, (tip - .86) / .14))); p.visible = true; D.level(p.fill, f); P.copy(E).addScaledVector(F, tall ? .98 : .86).addScaledVector(UP, -.62 + .18 * k); p.position.copy(P); p.rotation.set(-1.9 * a, yaw, 0, "YXZ"); p.updateMatrixWorld(); hands.put(0, p.localToWorld(P.set(.205, -.24, 0)), L.set(0, 1, .2).applyQuaternion(p.quaternion), Q.copy(P).addScaledVector(F, -.3).addScaledVector(R, .14).addScaledVector(UP, -.02)); hands.put(1, p.localToWorld(P.set(-.17, -.50, .06)), L.set(-.2, 0, -1).applyQuaternion(p.quaternion), Q.copy(P).addScaledVector(F, -.3).addScaledVector(R, -.14).addScaledVector(UP, -.04), true); return; }
+      if (tip !== undefined) { /* one hand on the handle, the other one lifts the bottom */ const p = pails[0], k = Math.min(1, tip / .3), a = Math.min(1, Math.max(0, (tip - .22) / .3)) * (1 - Math.min(1, Math.max(0, (tip - .86) / .14))); p.visible = true; D.level(p.fill, f); P.copy(E).addScaledVector(F, tall ? .98 : .86).addScaledVector(UP, -.62 + .18 * k); P.addScaledVector(R, -GX); p.position.copy(P); p.rotation.set(-1.9 * a, yaw, 0, "YXZ"); p.updateMatrixWorld(); hands.put(0, p.localToWorld(P.set(0, 0, 0)), L.set(0, 1, .2).applyQuaternion(p.quaternion), Q.copy(P).addScaledVector(F, -.3).addScaledVector(R, .14).addScaledVector(UP, -.02)); hands.put(1, p.localToWorld(P.set(GX + .14, -GY + .02, .08)), L.set(-.2, 0, -1).applyQuaternion(p.quaternion), Q.copy(P).addScaledVector(F, -.3).addScaledVector(R, -.14).addScaledVector(UP, -.04), true); return; }
       if (n > 2) { /* the yoke lies behind your neck: what you see are the ropes in your fists and the buckets below */
         for (let i = 0; i < n; i++) { const p = pails[i], r = ropes[i], s = i % 2 ? -1 : 1, out = i > 1 ? 1 : 0; p.visible = r.visible = true; D.level(p.fill, Math.min(1, f * 2 / n)); sway[i] = (sway[i] || 0) + (Math.sin(ph + i * 2.2 - .7) * .10 * go - (sway[i] || 0)) * Math.min(1, dt * 8);
           P.copy(E).addScaledVector(F, .56 - .30 * out).addScaledVector(R, s * ((tall ? .27 : .46) + .30 * out)).addScaledVector(UP, -.60 - .4 * fall + Math.cos(ph * 2 + i) * .014 * go); p.position.copy(P); p.rotation.set(sway[i], e.yaw + s * .25, s * .05, "YXZ");

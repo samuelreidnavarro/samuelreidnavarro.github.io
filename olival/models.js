@@ -1,9 +1,9 @@
 /* Olival: every model, built from simple shapes with a colour on each. What it is made of (plaster, tiles, wood, stone, leaves) comes from real.js. */
-import * as T from "./three.full.js?v=345";
-import { hull as shell, tyre, chrome } from "./cars.js?v=345";
-import { PR, PH, zincMat, pailShape, heapShape, bedShape } from "./harvest/tools.js?h=105"; import { oliveMat } from "./harvest/mats.js?h=105";
-import { h2, height, bend, TER, wallTop } from "./map.js?v=345";
-import { TX, ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=345";
+import * as T from "./three.full.js?v=346";
+import { hull as shell, tyre, chrome } from "./cars.js?v=346";
+import { PR, PH, tubMat, handles, litter, litterMat, pailShape, heapShape, bedShape } from "./harvest/tools.js?h=106"; import { oliveMat } from "./harvest/mats.js?h=106";
+import { h2, height, bend, TER, wallTop } from "./map.js?v=346";
+import { TX, ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=346";
 
 /* ---- a surface for everything. The graphics card finds out from the place on the object, its colour and its slope what it is made of, and lays the pictures of real.js over it.
    kind 0: things (plaster, tiles, wood, metal, leaves), 1: the ground, 2: rock, 3: clothes and skin, 4: roads (asphalt of the yards), 5: bark, 6: the valley road and the farm track, 7: slabs of schist, 8: painted metal ---- */
@@ -393,12 +393,14 @@ export const manyOlives = (key, make) => {
 };
 export const fill = (r, h) => { const g = new T.Group(); g.add(manyOlives("f" + r, () => heapShape(r * .96, 0, 1.45)), mesh(new Pile().cyl(r * .96, r * .96, .02, 14, "#1d1920", 0, -.012, 0), 0, false)); g.children.forEach(c => { c.position.y = h; }); return g; };
 export const bed = (w, d, h, most = 1200) => manyOlives([w, d, h, most].join(), () => bedShape(w, d, h, Math.max(1.3, Math.sqrt(w * d / most) / .0225)));
-export function bucket(r = .24) { /* the same zinc bucket you pick into (harvest/tools.js). In the hand and on the yoke its handle stands up */
-  if (!zinc) { const m = zincMat(), o = oliveSkin(); zinc = { m, o, body: pailShape(28), arc: new T.TorusGeometry(PR + .004, .004, 6, 24, Math.PI), heap: heapShape(), floor: new T.CircleGeometry(PR - .012, 20).rotateX(-Math.PI / 2), dark: new T.MeshStandardMaterial({ color: 0x120d10, roughness: 1 }) }; }
-  const g = new T.Group(), s = 1.16, up = r < .215, put = (a, m, p = g) => { const q = new T.Mesh(a, m); q.castShadow = q.receiveShadow = true; p.add(q); return q; }, body = put(zinc.body, zinc.m), arc = put(zinc.arc, zinc.m), f = new T.Group(); body.scale.setScalar(s); arc.position.y = (PH - .02) * s; arc.scale.set(s, up ? 1.45 : s, s); if (!up) arc.rotation.x = Math.PI / 2 - .25; put(zinc.heap, zinc.o, f).scale.setScalar(s); const d = put(zinc.floor, zinc.dark, f); d.scale.setScalar(s); d.position.y = (PH - .045) * s; g.add(f); g.userData.fill = f; return g; }
-let zinc = null;
+export function bucket(r = .24) { /* the same tub you pick into (harvest/tools.js), heaped with olives, leaves and twigs */
+  if (!tub) tub = { m: tubMat(), body: pailShape(28), grips: handles(), heap: heapShape(), top: litter(PR - .02, PH + .012), skin: litterMat(), floor: new T.CircleGeometry(PR - .02, 20).rotateX(-Math.PI / 2), dark: new T.MeshStandardMaterial({ color: 0x120d10, roughness: 1 }) };
+  const g = new T.Group(), s = TUB, put = (a, m, p = g) => { const q = new T.Mesh(a, m); q.castShadow = q.receiveShadow = true; q.scale.setScalar(s); p.add(q); return q; }, f = new T.Group(); put(tub.body, tub.m); put(tub.grips, tub.m); put(tub.heap, oliveSkin(), f); put(tub.top, tub.skin, f).castShadow = false; put(tub.floor, tub.dark, f).position.y = (PH - .045) * s; g.add(f); g.userData.fill = f; return g; }
+/* how much bigger it is on the farm, and where its grip is then */
+export const TUB = 1.1;
+let tub = null;
 /* how full it is, 0 to 1; a bucket is narrower further down */
-export const level = (f, q) => { f.visible = q > .03; f.position.y = -.23 * (1 - q); f.scale.set(.77 + .23 * q, 1, .77 + .23 * q); };
+export const level = (f, q) => { f.visible = q > .03; f.position.y = -.37 * (1 - q); f.scale.set(.78 + .22 * q, 1, .78 + .22 * q); };
 export const pole = () => mesh(new Pile().cyl(.035, .045, 3.2, 5, "#c49a5e", 0, 1.3, 0), .02);
 /* a hoe, and wild broom: a sheaf of thin green rods full of yellow flowers */
 export const hoe = () => mesh(new Pile().cyl(.024, .028, 1.25, 6, "#b98a50", 0, .6, 0).box(.2, .035, .3, "#6f757b", 0, 1.2, .14).box(.07, .1, .07, "#4c5157", 0, 1.2, 0), .014);
@@ -413,7 +415,7 @@ export function shrub(p, x, y, z, s, col, n = 84) {
 }
 /* a stake with a ribbon: here is room for a tree */
 export const stake = () => new Pile().cyl(.035, .045, 1.25, 5, "#d9b77c", 0, .6, 0).box(.13, .13, .13, "#fffaf0", 0, 1.12, 0).box(.32, .11, .02, "#e0452f", .2, 1.12, 0, .3).geo();
-export const yoke = () => { const g = new T.Group(); g.add(mesh(new Pile().box(2.1, .08, .1, "#a5753f", 0, 0, 0), .02)); g.userData.b = [-.95, -.62, .62, .95].map(x => { const b = bucket(.21); b.add(mesh(new Pile().cyl(.012, .012, .5, 4, "#cdbb94", 0, .72, 0), 0, false)); b.position.set(x, -.95, 0); g.add(b); return b; }); return g; };
+export const yoke = () => { const g = new T.Group(); g.add(mesh(new Pile().box(2.1, .08, .1, "#a5753f", 0, 0, 0), .02)); g.userData.b = [-.95, -.62, .62, .95].map(x => { const b = bucket(.21); b.scale.setScalar(.68); b.add(mesh(new Pile().cyl(.012, .012, .5, 4, "#cdbb94", 0, .72, 0), 0, false)); b.position.set(x, -.95, 0); g.add(b); return b; }); return g; };
 /* the net: a big square cloth with a slit from the upper edge to the trunk. It lies over the terrace, hangs down over the wall and goes on over the terrace below.
    k is how far it has been laid out, pull how far it has been hauled in again. In between it is real cloth: every knot has a place it wants to go to (want),
    but it also hangs on its neighbours, falls, drags over the ground and settles by itself (step). All of that happens in the net's own frame: a along the terrace, b downhill */
@@ -739,7 +741,7 @@ export const hive = () => { const p = new Pile(); [[.62, .3], [.68, .52], [.64, 
 /* the carrier drone: four rotors, two skids and a hook */
 export function drone() {
   const g = new T.Group(), d = "#2c3036", p = new Pile().box(.62, .2, .8, "#f1f3f1", 0, .42, 0).box(.4, .08, .5, "#2b8a99", 0, .55, 0).box(.16, .1, .06, d, 0, .4, .42), rot = []; for (const s of [-1, 1]) { p.box(.05, .05, .9, d, s * .34, .04, 0).box(.04, .34, .04, d, s * .33, .2, .24).box(.04, .34, .04, d, s * .33, .2, -.24); for (const q of [-1, 1]) { p.box(.07, .06, .75, d, s * .48, .46, q * .48, s * q * .785).cyl(.07, .08, .16, 8, "#e2762c", s * .74, .5, q * .74); const r = new T.Group(); r.position.set(s * .74, .6, q * .74); r.add(new T.Mesh(new Pile().box(.92, .015, .07, "#4a5058", 0, 0, 0).geo(), toon)); g.add(r); rot.push(r); } } g.add(mesh(p, .02));
-  const hang = new T.Group(); hang.add(mesh(new Pile().cyl(.012, .012, .8, 4, d, 0, -.1, 0), 0)); const b = bucket(.27); b.position.y = -1.05; hang.add(b); hang.visible = false; g.add(hang); /* the second and third bucket for the strong rotors */ hang.more = [-1, 1].map(s => { const q = bucket(.27); q.position.set(s * .58, -1.05, 0); q.visible = false; hang.add(q); return q; }); g.userData = { rot, hang }; return g;
+  const hang = new T.Group(); hang.add(mesh(new Pile().cyl(.012, .012, .8, 4, d, 0, -.1, 0), 0)); const b = bucket(.27); b.position.y = -.96; hang.add(b); hang.visible = false; g.add(hang); /* the second and third bucket for the strong rotors */ hang.more = [-1, 1].map(s => { const q = bucket(.27); q.position.set(s * .58, -1.05, 0); q.visible = false; hang.add(q); return q; }); g.userData = { rot, hang }; return g;
 }
 /* boxes of bottles that can stand on anything */
 export const bottles = n => crate(n);
