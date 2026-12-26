@@ -1,8 +1,8 @@
 /* Olival: the phone. Everything is hired, bought, improved and sold here, and from nowhere else (Samuel, 26 December 2026: "the only way to interact with the world is through your phone").
    Six pages: planting, harvest, to the press, press, to the shops and shops, with the slowest one marked. The numbers are in clicker.js, what you bought stands in the valley (units.js). */
-import * as C from "./clicker.js?v=367";
-import { by } from "./input.js?v=367";
-import { icons } from "./icons.js?v=367";
+import * as C from "./clicker.js?v=368";
+import { by } from "./input.js?v=368";
+import { icons } from "./icons.js?v=368";
 /* big numbers, as in Oliveiro */
 const WORD = ["", "k", "M", "B", "T", "Qa", "Qi"]; export const big = (x, d = 0) => { const a = Math.abs(x); if (a < 1e4) return x.toLocaleString("en", { maximumFractionDigits: a < 10 ? d : 0 }); const k = Math.min(WORD.length - 1, Math.floor(Math.log10(a * 1.0005) / 3)), v = x / 1000 ** k; return v.toFixed(Math.abs(v) < 10 ? 2 : Math.abs(v) < 100 ? 1 : 0) + WORD[k]; };
 export const euro = (x, d = 0) => (x < 0 ? "−" : "") + "€" + big(Math.abs(x), d);
@@ -29,11 +29,14 @@ export function phone(c) {
   }
   /* one upgrade of a unit. What people get into their hands is shown as it is */
   const up = u => { const k = C.lvl(S, u.id); return `<div class="un upg"><span class="ic">${pic(u.id)}<i>★</i></span><span class="tx"><b>${u.ups[k]}</b><small>${u.name}: ${C.PEOPLE.includes(u.id) ? "picks" : "works"} twice as fast</small></span>${cost(C.upPrice(S, u.id), "up:" + u.id, true)}</div>`; };
+  /* the next level of a tool: its picture already has the rings it will get, the dots say how far it is */
+  const lifted = q => `<div class="un upg"><span class="ic">${pic(q.id === "net" ? "nets" : (q.id === "shaker" ? "shaker" + S.shaker(0) : q.id) + "@" + (q.to - 1))}<i>${q.to}</i></span><span class="tx"><b>${q.name}, level ${q.to}</b><small>${q.note}</small><span class="dots" role="img" aria-label="Level ${q.to - 1} of 5">${[1, 2, 3, 4, 5].map(i => `<i class="${i < q.to ? "on" : ""}"></i>`).join("")}</span></span>${cost(q.cost, "lv:" + q.id, true)}</div>`;
   /* the cheapest on top (Samuel, 26 December 2026). l: [name, price, how it looks]. While you are buying nothing changes its place under your finger: the page is put in order again when you open it, or five seconds after the last touch */
   let rank = [], calm = 0; const sorted = l => { const by_ = new Map(l.map(q => [q[0], q])), now = performance.now(); if (now - calm > 5000) rank = []; rank = rank.filter(k => by_.has(k)); for (const q of [...l].sort((a, b) => a[1] - b[1])) if (!rank.includes(q[0])) { const i = rank.findIndex(k => by_.get(k)[1] > q[1]); rank.splice(i < 0 ? rank.length : i, 0, q[0]); } return rank.map(k => by_.get(k)[2]()).join(""); };
   function step(st) {
     const r = C.rates(S), slow = C.slowest(S) === st, n = C.used(S, st), q = C.STEPS[st], us = C.UNITS.filter(u => u.st === st), l = us.filter(u => C.known(S, u) && (C.count(S, u.id) || C.room(S, u.id))).map(u => { const d = C.deal(S, u.id); return [u.id, d ? d.cost : 1e300, () => unit(u)]; });
     for (const u of us) if (C.count(S, u.id) && C.upReady(S, u.id)) l.push(["up" + u.id, C.upPrice(S, u.id), () => up(u)]); if (!st) for (const t of C.nextTools(S)) l.push([t.id, t.cost, () => thing(t, "tool:" + t.id, t.net ? "" : `<br>Every picker is 50% faster.`)]);
+    if (!st) for (const q of C.nextLevels(S)) l.push(["lv" + q.id, q.cost, () => lifted(q)]);
     return `<div class="sum ${slow ? "slow" : ""}"><b>${big(r[st], 1)} kg/s ${q.verb}</b><span>${slow ? `The slowest step. More here brings more money.` : `Fast enough for now. What holds you up is ${C.STEPS[C.slowest(S)].at}.`}</span><div class="pl" role="img" aria-label="${n} of ${C.PLACES} places taken">${Array.from({ length: C.PLACES }, (_, i) => `<i class="${i < n ? "on" : ""}"></i>`).join("")}</div><small>${n} of ${C.PLACES} places</small></div>` + sorted(l);
   }
   function you() {
@@ -62,7 +65,7 @@ export function phone(c) {
     kid: id => lesson && lesson(id),
     off: () => show(false), tab: k => { k = k === "you" ? k : +k; if (open && k === tab) return show(false); tab = k; more = ""; calm = -1e9; if (!open) return show(true); draw("top"); play("up"); look(tab); }, more: id => { more = more === id ? "" : id; draw(); },
     buy: id => { const d = C.buy(S, id); if (!d) return no(); play("sell"); look(tab); bump(); }, sell: id => { if (C.sell(S, id)) play("sell"); if (!C.count(S, id)) more = ""; bump(); }, up: id => { if (!C.upgrade(S, id)) return no(); play("award"); look(tab); bump(); },
-    tool: id => { if (!C.tool(S, id)) return no(); play("award"); c.got && c.got(id); bump(); }, plant: () => { const i = C.plant(S); if (i < 0) return no(); play("rustle"); look("you"); bump(); }, land: () => { const k = C.land(S); if (k < 0) return no(); play("award"); look("you"); bump(); }
+    lv: id => { if (!C.levelUp(S, id)) return no(); play("award"); bump(); }, tool: id => { if (!C.tool(S, id)) return no(); play("award"); c.got && c.got(id); bump(); }, plant: () => { const i = C.plant(S); if (i < 0) return no(); play("rustle"); look("you"); bump(); }, land: () => { const k = C.land(S); if (k < 0) return no(); play("award"); look("you"); bump(); }
   };
   const act = b => { if (!b || b.disabled) return; hit = b; const go = b.dataset.p.startsWith("tab") || b.dataset.p === "off"; if (!go) calm = performance.now(); const [k, a, o] = b.dataset.p.split(":"); DO[k](a, o); };
   /* fingers: a tab answers the moment it is touched, a button when the finger leaves it without having scrolled. Safari on the iPhone leaves the click out when something on the page changes between touch and lift,

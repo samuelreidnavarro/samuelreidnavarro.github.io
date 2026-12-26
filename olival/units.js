@@ -1,12 +1,12 @@
 /* Olival: everything you bought on the phone, standing and moving in the valley (Samuel, 26 December 2026: "these upgrades will be reflected in the 3D world").
    People work at the trees, carts drive from the farm to the mill, boats and trains follow the river, presses and shops stand where the ground is flat. The numbers are in clicker.js.
    Machines are baked into one light shape per kind and drawn all at once, so that twenty of them cost no more than one. */
-import * as T from "./three.full.js?v=367";
-import * as D from "./models.js?v=367";
-import * as M from "./people.js?v=367"; import * as H from "./harvest/tools.js?h=121";
-import { donkey, trot } from "./donkey.js?v=367";
-import { UNITS, UNIT, PLACES, inHand } from "./clicker.js?v=367";
-import { TER, X0, height, ground, road, slot, STOP, PLACE, PRESSES, SHOPS, LANE, onRoad, keep, riverZ, EAST } from "./map.js?v=367";
+import * as T from "./three.full.js?v=368";
+import * as D from "./models.js?v=368";
+import * as M from "./people.js?v=368"; import * as H from "./harvest/tools.js?h=122";
+import { donkey, trot } from "./donkey.js?v=368";
+import { UNITS, UNIT, PLACES, inHand } from "./clicker.js?v=368";
+import { TER, X0, height, ground, road, slot, STOP, PLACE, PRESSES, SHOPS, LANE, onRoad, keep, riverZ, EAST } from "./map.js?v=368";
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), angle = a => Math.atan2(Math.sin(a), Math.cos(a)), PI = Math.PI, OLIVE = "#66783a", WOOD = "#a5753f", DARK = "#2c3036", STEEL = "#c3cacb", UP = new T.Vector3(0, 1, 0), ONE = new T.Vector3(1, 1, 1), STONE = "#b7ab93", RED = "#c9382b", CREAM = "#efe6cf";
 
 /* one shape out of a whole model, with the colours in its corners. Corners closer together than `cell` become one */
@@ -104,7 +104,7 @@ const HELD = {
   /* the handles hang down */ blast: () => { const g = H.blaster(); g.fill(1); g.rotation.y = PI; return g; }, ray: () => { const g = H.raygun(); g.fill(1); g.rotation.y = PI; return g; }
 };
 export function shape(id) {
-  let g = shapes.get(id); if (g) return g; if (id === "donkey") { const d = donkey(); trot(d, { v: 1.5, go: .3, dt: .2, t: 1 }); g = bake(d, .05); } else g = HELD[id] ? bake(HELD[id](), .003) : bake(SHAPE[id](), ROUGH[id] || .02); shapes.set(id, g); return g;
+  let g = shapes.get(id); if (g) return g; const [q, n] = id.split("@"); /* "stick@2": a tool with the rings of its level */ if (id === "donkey") { const d = donkey(); trot(d, { v: 1.5, go: .3, dt: .2, t: 1 }); g = bake(d, .05); } else g = HELD[q] ? bake(n ? H.bands(HELD[q](), q.replace(/\d/, ""), +n) : HELD[q](), .003) : bake(SHAPE[id](), ROUGH[id] || .02); shapes.set(id, g); return g;
 }
 /* one person with a tool, for the picture: how it is held is the same as in the valley */
 export const kindOf = tool => /^shaker/.test(tool) ? "shaker1" : tool === "ray" ? "blast" : tool;
@@ -147,7 +147,7 @@ export class Units {
     if (u.st === 0) this.home(q); if (id === "picker" || id === "pole" || id === "rake") { const l = this.kid ? ["Rosa"] : WHO[id], name = l[i % l.length], k = this.men.findIndex(m => m.userData.name === name); q.man = k < 0 ? M.person(name) : this.men.splice(k, 1)[0]; q.man.userData.ph = i * 1.3; this.g.add(q.man); }
     if (id === "swarm") { q.fly = D.bees(28); this.g.add(q.fly); } if (id === "train") { q.cars = this.wagons(); this.rails = this.rails || this.W.rails(); }
     if (u.st === 1 || u.st === 3) { q.d = i % 2 ? -1 : 1; q.s = q.ph; }
-    if (u.st === 2 || u.st === 4 && id !== "ship" && id !== "moon" || id === "rocket") { const [x, z] = u.st === 2 ? PRESSES : id === "rocket" ? [PRESSES[0] + 24, PRESSES[1] + 4] : SHOPS, s = 1; q.at = this.place(x, z, FOOT[id]); if (q.at) { this.used.push(q.at); [q.x, q.z] = q.at; q.y = height(q.x, q.z); const e = onRoad(q.x, q.z); q.a = id === "beam" || id === "decanter" ? Math.round(q.ph * 2) * PI / 2 : u.st === 4 ? Math.atan2((e.x || SHOPS[0]) - q.x, (e.z || 38) - q.z) : q.ph * .6 - .3; } else q.gone = true; }
+    if (u.st === 2 || u.st === 4 && id !== "ship" && id !== "moon" || id === "rocket") { const [x, z] = u.st === 2 ? PRESSES : id === "rocket" ? [PRESSES[0] + 24, PRESSES[1] + 4] : [SHOPS[0] + (id === "super" ? 20 : id === "tasca" || id === "grocer" ? -6 : -14), SHOPS[1]], s = 1; q.at = this.place(x, z, FOOT[id]); if (q.at) { this.used.push(q.at); [q.x, q.z] = q.at; q.y = height(q.x, q.z); const e = onRoad(q.x, q.z); q.a = id === "beam" || id === "decanter" ? Math.round(q.ph * 2) * PI / 2 : u.st === 4 ? Math.atan2((e.x || SHOPS[0]) - q.x, (e.z || 38) - q.z) : q.ph * .6 - .3; } else q.gone = true; }
   }
   /* own trees with something to do, and a free one near the last */
   home(q) {
@@ -166,7 +166,7 @@ export class Units {
   wagons() { const make = k => { const p = new D.Pile(); if (!k) p.box(6, 1.7, 1.8, OLIVE, 0, 1.6, 0).box(6.04, .3, 1.84, CREAM, 0, 1.3, 0).box(2, 1, 1.7, OLIVE, -1.6, 2.7, 0).box(2.04, .5, 1.74, "#2d3e4a", -1.6, 2.8, 0).cyl(.22, .26, .8, 12, DARK, 1.9, 2.8, 0).box(.12, .24, .3, "#ffe9a6", 3.02, 1.5, 0); else p.box(5.6, .9, 1.8, WOOD, 0, 1.3, 0).box(5.66, .1, 1.86, "#7a5634", 0, 1.76, 0).orb(0, 1.7, 0, 2.6, .5, .8, 3, "#26202a", -.1); p.box(5.8, .25, 1.3, DARK, 0, .7, 0); for (const x of [-2, -1.2, 1.2, 2]) p.cyl(.36, .36, 1.5, 12, "#26262a", x, .4, 0, PI / 2); return D.mesh(p, 0); }; return Array.from({ length: 5 }, (_, k) => { const m = make(k); this.g.add(m); return m; }); }
   /* the two ways of the farm. From the trees to the press: up the track beside the terraces and along the yard. From the press to the shops: the one road down the mountain (Samuel, 26 December 2026) */
   way(st) {
-    const W = this.ways || (this.ways = {}); if (W[st]) return W[st]; if (st === 3) return W[3] = { a: STOP.own, b: STOP.super, side: m => keep(m, 1.55), at: road };
+    const W = this.ways || (this.ways = {}); if (W[st]) return W[st]; if (st === 3) return W[3] = { a: STOP.own, b: STOP.town, side: m => keep(m, 1.55), at: road };
     const P = []; for (let z = TER.z - 1; z > -70; z -= 3) P.push([LANE, z]); const e = road(STOP.load + 5); for (const f of [.3, .6, .85]) P.push([LANE + (e.x - LANE) * f * f, -70 + (e.z + 70) * Math.sin(f * PI / 2)]); for (let m = STOP.load + 5; m <= STOP.own; m += 3) { const r = road(m); P.push([r.x, r.z]); }
     const L = [0]; for (let i = 1; i < P.length; i++) L.push(L[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
     return W[1] = { a: 0, b: L[L.length - 1], side: () => 1, at: m => { m = clamp(m, 0, L[L.length - 1] - .01); let i = 1; while (L[i] < m) i++; const l = L[i] - L[i - 1], f = (m - L[i - 1]) / l, dx = (P[i][0] - P[i - 1][0]) / l, dz = (P[i][1] - P[i - 1][1]) / l; return { x: P[i - 1][0] + dx * l * f, z: P[i - 1][1] + dz * l * f, dx, dz }; } };
@@ -174,7 +174,7 @@ export class Units {
   /* what a page of the phone shows: always its whole place or its whole way, never one single thing. A list of [x, z, how high] */
   view(k) {
     if (k === 1 || k === 3) { const w = this.way(k), l = []; for (let i = 0; i <= 16; i++) { const r = w.at(w.a + (w.b - w.a) * i / 16); l.push([r.x, r.z, 3]); } return l; }
-    if (k === 2 || k === 4) { /* the shops with the river before them */ const c = k === 2 ? PRESSES : SHOPS, l = []; for (const x of [-20, 20]) for (const z of k === 2 ? [-14, 14] : [-12, 38]) l.push([c[0] + x, c[1] + z, 2]); for (const q of this.list) if (q.st === k && q.at) { const r = q.at[2]; l.push([q.x - r, q.z - r, 1], [q.x + r, q.z + r, TALL[q.id] || 3], [q.x + r, q.z - r, 1], [q.x - r, q.z + r, 1]); } return l; }
+    if (k === 2 || k === 4) { /* the shops with the river before them */ const c = k === 2 ? PRESSES : SHOPS, l = []; for (const x of [-20, 20]) for (const z of k === 2 ? [-14, 14] : [-12, 38]) l.push([c[0] + x, c[1] + z, 2]); if (k === 4) { /* a wide screen shows village and city too, an upright one their nearest houses */ const e = this.W.small || this.W.w < this.W.h ? [26, 130] : [6, 172]; for (const x of e) l.push([x, 14, 8], [x, 58, 2]); } for (const q of this.list) if (q.st === k && q.at) { const r = q.at[2]; l.push([q.x - r, q.z - r, 1], [q.x + r, q.z + r, TALL[q.id] || 3], [q.x + r, q.z - r, 1], [q.x - r, q.z + r, 1]); } return l; }
 /* the grove: your own trees and a piece of ground around them. It begins close by, with one tree, and grows with the farm */
     const l = [], Q = Object.keys(this.S.s.trees).map(i => slot(+i)); if (!Q.length) Q.push(slot(10)); const X = Q.map(q => q.x), Z = Q.map(q => q.z), a = Math.min(...X), b = Math.max(...X), c = Math.min(...Z), d = Math.max(...Z), m = Math.max(7, 15 - (b - a) / 4), n = Math.max(5, 9 - (d - c) / 4); for (const x of [a - m, b + m]) l.push([x, c - n, 5], [x, d + n, 0]); return l;
   }

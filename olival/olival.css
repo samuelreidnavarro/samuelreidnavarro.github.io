@@ -397,3 +397,4 @@ body:not(.picking) #side #cb { display: none; }
   .paged #fly { bottom: calc(57% + 12px); } .tabbed #fly { bottom: calc(env(safe-area-inset-bottom) + 76px); }  #tasks { top: calc(max(10px, env(safe-area-inset-top)) + 52px); } #news, .driving #news { top: calc(max(10px, env(safe-area-inset-top)) + 104px); } .tasked #news { top: calc(max(10px, env(safe-area-inset-top)) + 126px); } }
 @media (min-width: 521px) { #phone { max-height: calc(100% - 40px); } }
 #clock, #date, #net, #fold .speed { display: none !important; } #phone { touch-action: manipulation; } #phone button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; } #phone button:active { filter: brightness(.88); }
+/* the level of a tool: five dots */ #phone .un .dots { display: flex; gap: 4px; margin-top: 4px; } #phone .un .dots i { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid #b8860b; background: none; } #phone .un .dots i.on { background: #b8860b; }

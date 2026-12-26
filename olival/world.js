@@ -1,16 +1,16 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.full.js?v=367";
-import * as D from "./models.js?v=367";
-import { RIDE, HOUSES, KID, HOE, DIG, SOIL } from "./sim.js?v=367";
-import * as M from "./people.js?v=367";
-import { donkey, trot, hold as holdRope } from "./donkey.js?v=367";
-import { Play } from "./kids.js?v=367"; import { Birds, Yard } from "./animals.js?v=367"; import { Room, ROOMS } from "./rooms.js?v=367";
-import { Units } from "./units.js?v=367"; import { Stage, NEAR as REAL } from "./stage.js?v=367"; import { Sight } from "./focus.js?v=367"; import { lagarLight } from "./lagar.js?v=367";
-import { BigTree, N, U } from "./bigtree.js?v=367";
-import { LAMPS, HEADS, horizon } from "./real.js?v=367"; /* the light of the street lamps and the haze */
-import * as Q from "./props.js?v=367";
-import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, SHOPS, PRESSES, EAST, height, riverZ, RAIL, VIL, YARD, level, along, wide, broad, BROAD, keep, ground, foot, seen, WALL, wallFoot, wallAt, wallZ, END, pad, flatZ } from "./map.js?v=367";
-import { prepare, SKYV, SKYF, SKY, WIND, LEAF, RINGS, inParts, leafDepth, lightsThrough, TX } from "./real.js?v=367"; import { Grove, SUNAT, seedOf } from "./grove.js?v=367"; import { expo, U as HU, rockMat, oliveTint } from "./harvest/mats.js?h=121"; import { Crew } from "./harvest/crew.js?h=121"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=121"; import { stone as pebble, blade } from "./harvest/land.js?h=121"; import { rng } from "./harvest/util.js?h=121";
+import * as T from "./three.full.js?v=368";
+import * as D from "./models.js?v=368";
+import { RIDE, HOUSES, KID, HOE, DIG, SOIL } from "./sim.js?v=368";
+import * as M from "./people.js?v=368";
+import { donkey, trot, hold as holdRope } from "./donkey.js?v=368";
+import { Play } from "./kids.js?v=368"; import { Birds, Yard } from "./animals.js?v=368"; import { Room, ROOMS } from "./rooms.js?v=368";
+import { Units } from "./units.js?v=368"; import { Stage, NEAR as REAL } from "./stage.js?v=368"; import { Sight } from "./focus.js?v=368"; import { lagarLight } from "./lagar.js?v=368";
+import { BigTree, N, U } from "./bigtree.js?v=368";
+import { LAMPS, HEADS, horizon } from "./real.js?v=368"; /* the light of the street lamps and the haze */
+import * as Q from "./props.js?v=368";
+import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, SHOPS, PRESSES, HAMLET, PORTO, SQUARE, EAST, height, riverZ, RAIL, VIL, YARD, level, along, wide, broad, BROAD, keep, ground, foot, seen, WALL, wallFoot, wallAt, wallZ, END, pad, flatZ } from "./map.js?v=368";
+import { prepare, SKYV, SKYF, SKY, WIND, LEAF, RINGS, inParts, leafDepth, lightsThrough, TX } from "./real.js?v=368"; import { Grove, SUNAT, seedOf } from "./grove.js?v=368"; import { expo, U as HU, rockMat, oliveTint } from "./harvest/mats.js?h=122"; import { Crew } from "./harvest/crew.js?h=122"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=122"; import { stone as pebble, blade } from "./harvest/land.js?h=122"; import { rng } from "./harvest/util.js?h=122";
 const groundAt = height, PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = matchMedia("(pointer: coarse)").matches ? 360 : 600; /* olives drawn on a full tree: far away, and within the render distance */
 /* There are no settings for the picture (Samuel, 2026-12-23): it has every pixel of the screen and should run at 60 a second. Sun shadows everywhere */
@@ -131,7 +131,9 @@ export class World {
     Object.assign(this.guest.you, { x: at.x, z: at.z, y: m.y + p.y, yaw: at.yaw }); /* the map and what you hear go along */ Object.assign(e, at, { y: m.y + p.y, h: m.eye, first: a.view === "first", tap: hold, d: hold ? a.look.d : this.guest.you.d, now: this.guest.now || 3, room: "", face: null, talk: false, drive: 0, ahead: 0 }); Object.assign(this.look, at, { y0: e.y, d: 8, lift: 1 }); Object.assign(this.to, at, { d: 8, lift: 1 });
   }
   /* the flat places where presses and shops stand, and m metres around them */
-  yards(x, z, m = 0) { return Math.hypot(x - PRESSES[0], z - PRESSES[1]) < 27 + m || Math.hypot((x - SHOPS[0] - 6) / 1.35, z - SHOPS[1] - 4) < 25 + m; }
+  yards(x, z, m = 0) { return Math.hypot(x - PRESSES[0], z - PRESSES[1]) < 27 + m || Math.hypot((x - SHOPS[0] - 6) / 1.35, z - SHOPS[1] - 4) < 25 + m || this.streets(x, z, m) > 0; }
+  /* how much of village or city is here: 1 in the middle, 0 outside; the edge wanders */
+  streets(x, z, m = 0) { const a = Math.hypot((x - HAMLET[0]) / 23, (z - HAMLET[1]) / 34) - m / 26, b = Math.hypot((x - PORTO[0]) / 50, (z - PORTO[1]) / 37) - m / 40; return Math.max(0, 1 - Math.max(0, Math.min(a, b) - .62) / .38); }
   /* how much of an old olive grove with tracks along the contours is here, 0 to 1 */
   contours(x, z, y) {
     if (y < 3 || (x > TER.x0 - 9 && x < LANE + 6 && flatZ(x, z) > TER.z - TER.n * TER.step - 8 && flatZ(x, z) < TER.z + 10) || Math.hypot(x - 8 - YARD[0], z + 11 - YARD[1]) < 30 || this.yards(x, z, 6)) return 0;
@@ -195,7 +197,7 @@ export class World {
       if (Math.abs(x - LANE) < 2.4 && z < TER.z + 2 && z > TER.z - TER.n * TER.step - 3) k.set("#bd9d6c");
       if (Math.hypot(x - 8 - YARD[0], z + 11 - YARD[1]) < 21 && x > LANE + 1) k.lerp(m.set("#c0a577"), .74);
       /* trodden earth where the presses stand, pale paving round the shops. No ruler was used: the edge wanders */
-      { const e = 7 * (noise(x * .13, z * .13) - .5) + 8 * (noise(x * .04 + 9, z * .04) - .5), a = Math.hypot(x - PRESSES[0], z - PRESSES[1]) + e, b = Math.hypot((x - SHOPS[0] - 4) / 1.35, z - SHOPS[1] - 4) + e; k.lerp(m.set("#c0a577"), .74 * (1 - ramp(20, 27, a))).lerp(m.set("#c8bda7"), .8 * (1 - ramp(17, 23, b))); }
+      { const e = 7 * (noise(x * .13, z * .13) - .5) + 8 * (noise(x * .04 + 9, z * .04) - .5), a = Math.hypot(x - PRESSES[0], z - PRESSES[1]) + e, b = Math.hypot((x - SHOPS[0] - 4) / 1.35, z - SHOPS[1] - 4) + e; k.lerp(m.set("#c0a577"), .74 * (1 - ramp(20, 27, a))).lerp(m.set("#c8bda7"), .8 * (1 - ramp(17, 23, b))); if (z < riverZ(x) - 11) k.lerp(m.set("#c8bda7"), .72 * clamp(this.streets(x, z) * 1.4 + (noise(x * .13, z * .13) - .5) * .9, 0, 1) * (this.streets(x, z) > .05 ? 1 : 0)); }
       const j = (.94 + f * .11) * ao; c.setXYZ(i, k.r * j, k.g * j, k.b * j);
     } c.needsUpdate = true;
   }
@@ -370,7 +372,35 @@ export class World {
     this.npc = []; this.stalls = []; this.cars = []; this.far2 = []; this.graze = [];
     const p = new D.Pile(), lamp = new D.Pile(); for (const q of [[L.house[0] - 4, L.house[1] + 8.5], [L.load[0] + 6, L.load[1] + 5.4]]) Q.lamppost(p, lamp, q[0], height(...q), q[1]);
     p.at(0, 0, 0); lamp.at(0, 0, 0); this.scene.add(D.mesh(p, .025), new T.Mesh(lamp.geo(), D.lamp));
-    const well = [L.house[0] + 7.2, L.house[1] + 5.8]; this.put(Q.well(), ...well); this.solid.push([...well, 0, .95, .95, 2.8]);
+    const well = [L.house[0] + 7.2, L.house[1] + 5.8]; this.put(Q.well(), ...well); this.solid.push([...well, 0, .95, .95, 2.8]); this.hamlet(); this.porto();
+  }
+  /* the village on the slope: white houses in rows along the hill, the church above them, a square with fountain and market below, a last row by the river */
+  hamlet() {
+    const t = new D.Town(), col = ["#f5ede0", "#f0e1c4", "#f7f1e4", "#ebd9c5", "#f1d6c6", "#f2dfa6", "#dce5dc", "#e8c4b4"], trim = ["#3f6d9a", "#d9a441", "#a8432f", "#5e8a5a", "#5c6a72"], [X, Z] = SQUARE;
+    this.block(this.put(D.church(), 19, 5), .5);
+    [[7, -5, .1], [29, -4, -.12], [6, 5, .12], [30, 7, -.1], [5, 15, .08], [12, 17, 0], [26, 17, -.05], [4, 25, .1], [11, 27, .05], [30, 26, -.1], [4, 35, .5], [4, 45, .3], [3, 55, .1], [10, 57, 0], [17, 55.5, .05], [24, 57, 0], [31, 55.5, -.05], [38, 57, -.1], [9, 65, 0], [21, 65, .06], [33, 65, -.06]].forEach(([x, z, r], i) => {
+      const w = 4.5 + h2(i, 2) * 1.6, h = 3.1 + (h2(i, 4) > .5 ? 2.1 : 0), d = 4.1 + h2(i, 6); if (riverAt(x, z) < 15 || onRoad(x, z).d < 6) return; this.solid.push([x, z, r, w / 2, d / 2, h]); t.house(x, height(x, z), z, r, w, h, d, { wall: col[i % 8], trim: trim[(i * 3 + 1) % 5], chimney: i % 3 ? 1 : 0, awning: i % 6 === 2 ? 1 : 0 }); });
+    this.scene.add(t.meshes(.06, 1));
+    this.put(Q.fountain(), X, Z); this.solid.push([X, Z, 0, 2.2, 2.2, 2.4]); [-7.5, -3.2, 3.2, 7.5].forEach((x, i) => { this.put(D.stall(Q.stand(i)), X + x, Z + 7.4); this.solid.push([X + x, Z + 7.7, 0, 1.78, .6, 2.6]); });
+    const p = new D.Pile(), lamp = new D.Pile(); for (const [x, z, r] of [[-4.5, -3, .5], [4.5, -3, -.5]]) Q.bench(p, X + x, height(X + x, Z + z), Z + z, r);
+    for (const [x, z] of [[-9, -6], [9, -6], [-10, 3], [10, 3]]) { const y = height(X + x, Z + z); p.at(X + x, y, Z + z, 0); Q.pot(p, 0, 0, 0, .36); p.ball(.42, "#5b7d42", 0, .92, 0, 1, 1.15, 1, 1); } p.at(0, 0, 0);
+    for (const [x, z] of [[X - 6, Z - 5], [X + 6, Z - 5], [X - 11, Z + 6], [X + 11, Z + 6], [16, 21]]) Q.lamppost(p, lamp, x, height(x, z), z);
+    const up = (x, z, h) => [X + x, height(X + x, Z + z) + h, Z + z]; this.scene.add(D.mesh(p, .025), new T.Mesh(lamp.geo(), D.lamp), Q.bunting([[up(-9, -6, 4.3), up(9, 4, 4.5)], [up(9, -6, 4.3), up(-9, 4, 4.5)]]));
+  }
+  /* the city: coloured town houses in rows up from the river, a tower and a garden in the middle, glass towers behind */
+  porto() {
+    const t = new D.Town(), a = t.a, cc = ["#e9b0a0", "#f1d58c", "#a9c4c9", "#f3ebdc", "#d9926e", "#b9c79a", "#e8c9a4"], trim = ["#3f6d9a", "#d9a441", "#a8432f", "#5e8a5a", "#5c6a72"]; let i = 0;
+    const H = (x, z, ry, big) => { const w = 4.9 + h2(i, 21) * .6, h = 4.4 + Math.floor(h2(i, 22) * 3 + big) * 2.1; i++; if (onRoad(x, z).d < 5.6 || riverAt(x, z) < 15) return; this.solid.push([x, z, ry, w / 2, 2.2, h]); t.house(x, height(x, z), z, ry, w, h, 4.4, { wall: cc[(i * 3 + 1) % 7], trim: trim[(i * 2) % 5], chimney: i % 2, awning: i % 3 === 0 ? 1 : 0, balcony: i % 2 }); };
+    const garden = (x, z) => x > 149 && x < 171 && z > 12 && z < 36, way = x => { let q = ROAD[0]; for (const r of ROAD) if (r[0] > 100 && Math.abs(r[0] - x) < Math.abs(q[0] - x)) q = r; return q[1]; };
+    for (let x = 119; x < 206; x += 5.7) { const z = way(x); H(x, z + 7.6, 0, 0); for (const [k, big] of [[8, .4], [18, .9], [28, 1.3]]) if (!garden(x, z - k)) H(x + (k === 18 ? 2 : 0), z - k, 0, big); if (x > 128 && x < 198) H(x, z - 38, 0, 1.6); }
+    /* the tower of the church of the clergymen */
+    { const x = 160, z = 13, y = height(x, z); a.at(x, y, z).box(5.4, 22, 5.4, "#cfc0a2", 0, 10, 0).box(6, .5, 6, "#e9dfca", 0, 12, 0).box(6, .5, 6, "#e9dfca", 0, 21, 0).box(4.2, 7, 4.2, "#cfc0a2", 0, 24.5, 0).box(4.8, .4, 4.8, "#e9dfca", 0, 28, 0).cyl(1.5, 1.7, 3, 12, "#cfc0a2", 0, 29.6, 0).add(new T.ConeGeometry(1.7, 4, 12), "#b9a98a", 0, 33, 0).cyl(1, 1, .16, 20, "#fffaf0", 0, 18, 2.72, PI / 2).box(1.4, 3.4, .1, "#3a3632", 0, 24.6, 2.1).box(1.5, 3.2, .1, "#4a3a2a", 0, 1.6, 2.72); for (const h of [6, 14.6]) t.win(0, h, 2.72, 1, 1.9, 0, "", 1, 0); this.solid.push([x, z, 0, 3, 3, 30]); }
+    /* glass */
+    for (const [x, z, w, h, c] of [[141, -8, 7, 24, "#8fa9b3"], [181, -7, 8, 30, "#9db4bd"], [192, 2, 6.4, 20, "#86a09a"]]) { const y = height(x, z); a.at(x, y, z).box(w, h + 4, w, c, 0, h / 2 - 2, 0).box(w + .3, .5, w + .3, "#e6e6e0", 0, h, 0).box(w * .4, 1.6, w * .4, "#b8bcb8", 0, h + .9, 0); for (let k = 2; k < h - 1; k += 2.2) { a.box(w + .12, .22, w + .12, "#e6e6e0", 0, k + 1, 0); for (let n = -1; n <= 1; n++) if (h2(k * 7 + n, x) > .35) t.w.at(x, y, z).box(w * .26, 1.3, .1, "#ffffff", n * w * .31, k, w / 2 + .05); } this.solid.push([x, z, 0, w / 2, w / 2, h]); }
+    a.at(0, 0, 0); t.w.at(0, 0, 0); this.scene.add(t.meshes(.06, 1));
+    const g = new D.Pile(), lamp = new D.Pile(); this.put(Q.fountain(1.3), 160, 26); this.solid.push([160, 26, 0, 2.9, 2.9, 1]); for (const [x, z] of [[152, 17], [152, 24], [152, 31], [168, 17], [168, 24], [168, 31]]) { Q.avenue(g, x, height(x, z), z, 1 + h2(x, z) * .25); this.solid.push([x, z, 0, .25, .25, 3]); }
+    for (const [x, z] of [[155.5, 21], [164.5, 21], [155.5, 32], [164.5, 32]]) Q.bench(g, x, height(x, z), z, 0); for (let x = 122; x < 204; x += 14) { const z = way(x) - 4; Q.lamppost(g, lamp, x, height(x, z), z, 4.1); }
+    this.scene.add(D.spread(g, .03, true, D.toon, 110), new T.Mesh(lamp.geo(), D.lamp));
   }
   /* the railway on the other bank: it lies there once you have a train (units.js) */
   track(x) { return riverZ(x) + RAIL; }

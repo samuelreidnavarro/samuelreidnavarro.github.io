@@ -1,7 +1,7 @@
 /* Olival: the shape of the land, with no drawing in it. One unit is about a metre and a half.
    x runs east, z runs south (towards the river and the viewer), heights go up. The simulation and the pictures both use this file. */
-import { valley, flow } from "./land.js?v=367";
-export const X0 = -190, X1 = 185, Z0 = -160, Z1 = 140;
+import { valley, flow } from "./land.js?v=368";
+export const X0 = -190, X1 = 262, Z0 = -160, Z1 = 140;
 
 export function h2(i, j) { const n = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return n - Math.floor(n); }
 /* the corners of the noise are asked for again and again (millions of times at the start), so the last ones are remembered. Same numbers as h2 */
@@ -103,9 +103,11 @@ function nearRoad(x, z) {
   let best = 1e9, at = 0, k = 0; for (let i = 0; i < l.length; i++) { const c = l[i], d = off(ROAD[c], ROAD[c + 1], x, z); if (d < best) { best = d; at = offT; k = c; } } return { d: best, k, t: at };
 }
 export const along = (x, z) => { const q = nearRoad(x, z); return LEN[q.k] + (LEN[q.k + 1] - LEN[q.k]) * q.t; };
+/* where people live and buy: the white village on the slope between the grove and the road, and the city down the river. Your shops stand between them, the small ones towards the village, the large ones towards the city (Samuel, 26 December 2026: "add the village back. Also the city") */
+export const HAMLET = [21, 30], PORTO = [160, 32], SQUARE = [20, 39];
 export const PRESSES = [56, -100], SHOPS = [76, 27]; /* the two flat places: the presses beside the farmyard, the shops by the river */
 export const END = LEN[LEN.length - 1];
-export const STOP = { market: 2, load: along(-2, -80.5), stable: along(18, -78.5), own: along(50, -75.5), mill: along(48, 34), coop: along(60, 38), super: along(SHOPS[0], 38), city: along(100, 38), health: along(110, 38.5) };
+export const STOP = { market: 2, load: along(-2, -80.5), stable: along(18, -78.5), own: along(50, -75.5), mill: along(48, 34), coop: along(60, 38), super: along(SHOPS[0], 38), town: along(166, 45.5), city: along(100, 38), health: along(110, 38.5) };
 export const CITY = by("city", 300, 10, 100, 62, 6.8);
 /* where robots and drones stand and charge, behind the shed */
 export const pad = i => [9.4 + i % 2 * 2.4, -100.6 - Math.floor(i / 2) * 2.3];
@@ -129,7 +131,7 @@ export function foot(x, z) { const g = ground(x, z); if (!seen.y) return g; cons
 
 /* ---- flat places: centre, size, height, how far the slope around them reaches ---- */
 export const TOP = [VIL[0] + 74, VIL[1] - 6, 48, HIGH];
-export const FLAT = [[...inY(8, -11), 29, 38.0], [...PRESSES, 27, 38.0], [SHOPS[0], SHOPS[1], 24, 6.6, 1.3], [SHOPS[0] + 22, SHOPS[1] + 6, 18, 6.6, 1.4], [SHOPS[0] - 14, SHOPS[1] + 18, 16, 6.2, 1.4]];
+export const FLAT = [[...inY(8, -11), 29, 38.0], [...PRESSES, 27, 38.0], [SHOPS[0], SHOPS[1], 24, 6.6, 1.3], [SHOPS[0] + 22, SHOPS[1] + 6, 18, 6.6, 1.4], [SHOPS[0] - 14, SHOPS[1] + 18, 16, 6.2, 1.4], [...SQUARE, 13, 6.5, 1.7], [136, 27, 20, 7.6, 1.3], [160, 27, 24, 8, 1.3], [186, 30, 22, 8.4, 1.3]];
 /* every place you use stands on the north side of its road with its door to the south, onto the road, so that it looks at you in the view from above, where north is always up (Samuel, 2026-12-23) */
 export const PLACE = {
   board: inY(-4.6, -5.4),

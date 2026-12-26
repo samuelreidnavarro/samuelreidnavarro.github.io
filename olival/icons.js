@@ -1,8 +1,8 @@
 /* Olival: the pictures on the phone. Each one is taken of the very model that stands in the valley or lies in your hands, so picture and thing are always the same
    (Samuel, 26 December 2026: "the icon for the shaker ... is not what it's like in game at all"). One is taken at a time, when a page needs it, and then kept. */
-import * as T from "./three.full.js?v=367";
-import * as D from "./models.js?v=367";
-import * as U from "./units.js?v=367"; import { shaker } from "./harvest/tools.js?h=121";
+import * as T from "./three.full.js?v=368";
+import * as D from "./models.js?v=368";
+import * as U from "./units.js?v=368"; import { shaker, bands } from "./harvest/tools.js?h=122";
 const PX = 160, PI = Math.PI, WOOD = "#8a6a4a", LEAF = ["#5f7a3c", "#7b9450", "#4d6632", "#93a868"];
 /* an olive tree of round tufts. k: how big, n: how many olives show */
 const tree = (p, x, y, z, k, n = 0) => { p.cyl(.09 * k, .17 * k, .9 * k, 12, WOOD, x, y + .45 * k, z, .06, .1).cyl(.05 * k, .08 * k, .7 * k, 10, WOOD, x - .22 * k, y + 1.05 * k, z, 0, .55).cyl(.05 * k, .08 * k, .7 * k, 10, WOOD, x + .2 * k, y + 1.05 * k, z, 0, -.5); for (let i = 0; i < 15; i++) { const a = i * 2.4, r = (.25 + .5 * ((i * 7) % 5) / 5) * k; p.orb(x + Math.cos(a) * r, y + (1.45 + .75 * ((i * 11) % 7) / 7) * k, z + Math.sin(a) * r * .8, .36 * k, .27 * k, .34 * k, 3, LEAF[i % 4]); } for (let i = 0; i < n; i++) { const a = i * 2.4 + 1; p.orb(x + Math.cos(a) * .8 * k, y + (1.3 + .8 * ((i * 5) % 9) / 9) * k, z + Math.abs(Math.sin(a)) * .5 * k + .38 * k, .05 * k, .068 * k, .05 * k, 2, "#2b2028"); } return p; };
@@ -25,10 +25,11 @@ const THING = {
 };
 /* from where: turn, tilt, and which part of the height. Tools lie across the picture */
 const LYING = { stick: 1, shaker1: 1, shaker2: 1, shaker3: 1, blast: 1, ray: 1, root: 1 }, TURN = { swarm: .7, cable: .9, prune: .15, graft: .2, giant: .3, picker: -.35, pole: -.35, rake: -.35, rosa: .3, bike: 1.1, rabelo: 1, ship: .9, airship: .9, plane: .7, stones: .5, decanter: .5, super: .35, fair: .35, door: .3, grocer: .35, tasca: .4 };
+const flat = id => id.split("@")[0]; /* "stick@2": with the rings of its level */
 const PEOPLE = { picker: ["Zé da Adega", "stick"], pole: ["Finn", "stick"], rake: ["Helena Matos", "stick"] };
 /* the vibrator with its rubber C on a branch */
-const hooked = k => { const g = new T.Group(), o = shaker(k, .26), b = U.pile(p => { p.cyl(.036, .036, .2, 16, WOOD, 0, .378, 0, PI / 2).cyl(.03, .03, .204, 16, "#d9c9a0", 0, .378, 0, PI / 2); })(); g.add(o, b); return U.bake(g, .002); };
-const geo = id => PEOPLE[id] ? U.figure(...PEOPLE[id]) : /^shaker\d/.test(id) ? hooked(+id.slice(-1)) : id === "rosa" ? U.rosa() : THING[id] ? U.bake(U.pile(THING[id])(), .002) : U.shape(id);
+const hooked = (k, n) => { const g = new T.Group(), o = bands(shaker(k, .26), "shaker", n, .26), b = U.pile(p => { p.cyl(.036, .036, .2, 16, WOOD, 0, .378, 0, PI / 2).cyl(.03, .03, .204, 16, "#d9c9a0", 0, .378, 0, PI / 2); })(); g.add(o, b); return U.bake(g, .002); };
+const geo = id => PEOPLE[id] ? U.figure(...PEOPLE[id]) : /^shaker\d/.test(id) ? hooked(+id[6], +id.split("@")[1] || 0) : id === "rosa" ? U.rosa() : THING[id] ? U.bake(U.pile(THING[id])(), .002) : U.shape(id);
 /* a simple light of its own: one lamp from the upper left, the sky from above and a bright edge */
 const mat = () => new T.ShaderMaterial({ side: T.DoubleSide, vertexShader: `attribute vec3 color; varying vec3 c, n, e; void main() { c = color; n = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.); e = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }`,
   fragmentShader: `varying vec3 c, n, e; void main() { vec3 m = normalize(n), v = normalize(e); if (dot(m, v) < 0.) m = -m; float k = max(0., dot(m, normalize(vec3(-.55, .75, .6)))), s = .5 + .5 * m.y, r = pow(1. - max(0., dot(m, v)), 3.), g = pow(max(0., dot(reflect(-v, m), normalize(vec3(-.55, .75, .6)))), 24.); gl_FragColor = vec4(c * (.34 + .34 * s + 1.0 * k) * vec3(1.03, 1., .95) + .10 * r + .10 * g, 1.); }` });
@@ -38,9 +39,9 @@ export function icons(W) {
   const done = new Map(), wait = []; let scene, cam, rt, m, busy = false, buf, cv;
   function take(id) {
     const R = W.r; if (!scene) { scene = new T.Scene(); cam = new T.PerspectiveCamera(20, 1, .01, 400); rt = new T.WebGLRenderTarget(PX, PX, { type: T.HalfFloatType, samples: 4 }); m = new T.Mesh(new T.BufferGeometry(), mat()); m.frustumCulled = false; scene.add(m); buf = new Uint16Array(PX * PX * 4); cv = document.createElement("canvas"); cv.width = cv.height = PX; }
-    const g = geo(id), p = g.attributes.position, L = g.userData.lod; m.geometry = g; if (L) g.setDrawRange(...L[0]); m.rotation.set(0, 0, 0); if (LYING[id]) m.rotation.set(0, id === "root" ? .4 : id.startsWith("shaker") ? .25 : PI + .5, -.8, "ZYX"); m.updateMatrixWorld(true);
+    const g = geo(id), p = g.attributes.position, L = g.userData.lod; m.geometry = g; if (L) g.setDrawRange(...L[0]); m.rotation.set(0, 0, 0); if (LYING[flat(id)]) m.rotation.set(0, flat(id) === "root" ? .4 : id.startsWith("shaker") ? .25 : PI + .5, -.8, "ZYX"); m.updateMatrixWorld(true);
     /* as large as it goes: the corners as the camera sees them */
-    const a = LYING[id] ? 0 : TURN[id] === undefined ? .6 : TURN[id], t = LYING[id] ? .05 : PEOPLE[id] || id === "rosa" ? .08 : .3, X = new T.Vector3(Math.cos(a), 0, -Math.sin(a)), Z = new T.Vector3(Math.sin(a) * Math.cos(t), Math.sin(t), Math.cos(a) * Math.cos(t)), Y = new T.Vector3().crossVectors(Z, X), v = new T.Vector3(), lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; let y0 = 1e9, y1 = -1e9; for (let i = 0; i < p.count; i += 1) { const y = p.getY(i); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    const a = LYING[flat(id)] ? 0 : TURN[id] === undefined ? .6 : TURN[id], t = LYING[flat(id)] ? .05 : PEOPLE[id] || id === "rosa" ? .08 : .3, X = new T.Vector3(Math.cos(a), 0, -Math.sin(a)), Z = new T.Vector3(Math.sin(a) * Math.cos(t), Math.sin(t), Math.cos(a) * Math.cos(t)), Y = new T.Vector3().crossVectors(Z, X), v = new T.Vector3(), lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; let y0 = 1e9, y1 = -1e9; for (let i = 0; i < p.count; i += 1) { const y = p.getY(i); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
     const cut = PEOPLE[id] || id === "rosa" ? [.72, 2.02] : [y0, y1]; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); if (v.y < cut[0] - 1e-4 || v.y > cut[1] + 1e-4) continue; v.applyMatrix4(m.matrixWorld); [X, Y, Z].forEach((q, k) => { const d = v.dot(q); lo[k] = Math.min(lo[k], d); hi[k] = Math.max(hi[k], d); }); }
     const s = Math.max(hi[0] - lo[0], hi[1] - lo[1]) * .53, d = s / Math.tan(cam.fov * PI / 360) + (hi[2] - lo[2]) / 2; v.set(0, 0, 0).addScaledVector(X, (lo[0] + hi[0]) / 2).addScaledVector(Y, (lo[1] + hi[1]) / 2).addScaledVector(Z, (lo[2] + hi[2]) / 2); cam.position.copy(v).addScaledVector(Z, d); cam.up.copy(Y); cam.near = d * .05; cam.far = d * 4; cam.updateProjectionMatrix(); cam.lookAt(v);
     const was = R.getRenderTarget(), col = R.getClearColor(new T.Color()), al = R.getClearAlpha(), au = R.autoClear, tm = R.toneMapping, sh = R.shadowMap.enabled, su = R.shadowMap.needsUpdate; R.toneMapping = T.NoToneMapping; R.shadowMap.enabled = false; R.autoClear = true; R.setClearColor(0, 0); R.setRenderTarget(rt); R.clear(); R.render(scene, cam); R.readRenderTargetPixels(rt, 0, 0, PX, PX, buf); R.setRenderTarget(was); R.setClearColor(col, al); R.autoClear = au; R.toneMapping = tm; R.shadowMap.enabled = sh; R.shadowMap.needsUpdate = su;
