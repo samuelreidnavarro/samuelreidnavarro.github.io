@@ -45,3 +45,4 @@
 #hv .chg[hidden] { display: none; }
 
 /* on the farm the camera button of the page is the one button for it */ #hv.in .view { display: none; }
+/* no button for hitting where the tree itself is the button: the hands move into its place */ #hv.direct .act { display: none; } #hv.direct .use { right: calc(22px + env(safe-area-inset-right)); } #hv.direct .foc { right: calc(31px + env(safe-area-inset-right)); }
