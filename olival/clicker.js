@@ -1,8 +1,8 @@
 /* Olival: the clicker (Samuel, 26 December 2026: "Oliveiro, but in 3D"). Five steps in a row (Samuel: "harvesting, transport to press, press, transport to retail, retail", and planting before them). Everything is bought on the phone
    (shop.js) and stands in the valley (units.js). The slowest step decides what comes in. Here are only the numbers: no picture, no buttons.
    Everything lives in s.click of the save: n how many of each unit you have, b how many you ever bought, up its upgrades. The older parts of the save stay as they are. */
-import { TER, ROOM, SLOTS, placesOf, slot } from "./map.js?v=382";
-import { TECH, GROVE } from "./tech.js?v=382";
+import { TER, ROOM, SLOTS, placesOf, slot } from "./map.js?v=383";
+import { TECH, GROVE } from "./tech.js?v=383";
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
 /* every step has twenty places, and big things take more than one */
@@ -139,7 +139,7 @@ const MINE = 10;
 function pick(S, dt) {
   const s = S.s, c = s.click, can = Math.min(...rates(S)), l = Object.values(s.trees).filter(t => t.age >= .35 && !t.by && !t.spread && !(t.net > .5)), m = l.length > 1 ? l.filter(t => t.i !== MINE) : l, low = l.length > 1 ? 0 : S.full * .5, u = crown(S) / S.full; let need = can * dt / u, got = 0;
   const people = UNITS.reduce((a, q) => a + (q.st ? 0 : N(S, q.id)), 0), many = Math.max(1, Math.min(people, Math.ceil(m.length / 2))); c.pk = (c.pk || []).filter(i => m.some(t => t.i === i && t.kg > low + .01)).slice(0, many);
-  if (need > 0) for (let n = 0; n < 4 && need > 1e-9; n++) { if (c.pk.length < many) for (const t of m.filter(t => t.kg > low + .01 && !c.pk.includes(t.i)).sort((a, b) => b.kg - a.kg).slice(0, many - c.pk.length)) c.pk.push(t.i); if (!c.pk.length) break; const each_ = need / c.pk.length; for (const i of c.pk) { const t = s.trees[i], x = Math.min(each_, t.kg - low); t.kg -= x; got += x; need -= x; t.r = Math.min(1, t.kg / (S.full * t.age)); } c.pk = c.pk.filter(i => s.trees[i].kg > low + .01); }
+  if (need > 0) for (let n = 0; n < 4 && need > 1e-9; n++) { if (c.pk.length < many) for (const t of m.filter(t => t.kg > S.full * t.age * .6 /* they begin only where there is something to pick, no more at trees with a red circle (Samuel, 27 December 2026) */ && !c.pk.includes(t.i)).sort((a, b) => b.kg - a.kg).slice(0, many - c.pk.length)) c.pk.push(t.i); if (!c.pk.length) break; const each_ = need / c.pk.length; for (const i of c.pk) { const t = s.trees[i], x = Math.min(each_, t.kg - low); t.kg -= x; got += x; need -= x; t.r = Math.min(1, t.kg / (S.full * t.age)); } c.pk = c.pk.filter(i => s.trees[i].kg > low + .01); }
   got *= u; c.flow = (c.flow === undefined ? got / dt : c.flow) + (got / dt - (c.flow || 0)) * Math.min(1, dt / 4); return got;
 }
 /* a farm from before the skill tree of 27 December 2026: a full crown was S.full with everything the soil gave; the steps it gets cost as much as the last one it had */
@@ -156,7 +156,7 @@ export function away(S, now = Date.now()) { const c = C(S), t = c.seen; c.seen =
 
 /* ---- the next goal, in the order somebody new needs it ---- */
 const GOALS = [
-  ["tree", "Tap a ripe tree and hit it until it is empty", S => S.s.mine.beat], ["way", "The buckets wait at the terrace: buy a donkey on the page To press", S => rate(S, 1) > 0], ["way2", "The oil waits at the press: buy a bicycle on the page To shops", S => rate(S, 3) > 0], ["t4", "Plant trees until you have 4: the page Planting", S => trees(S) >= 4], ["lv", "Make your stick better: level 2 on the page Harvest", S => level(S, "stick") > 1], ["buy", "Hire a second harvester: the page Harvest", S => bought(S, "picker") >= 2],
+  ["tree", "Tap a ripe tree, hit it and gather the olives", S => S.s.mine.beat], ["way", "The buckets wait at the terrace: buy a donkey on the page To press", S => rate(S, 1) > 0], ["way2", "The oil waits at the press: buy a bicycle on the page To shops", S => rate(S, 3) > 0], ["t4", "Plant trees until you have 4: the page Planting", S => trees(S) >= 4], ["lv", "Make your stick better: level 2 on the page Harvest", S => level(S, "stick") > 1], ["buy", "Hire a second harvester: the page Harvest", S => bought(S, "picker") >= 2],
   ["line", "Buy one more for each step from the tree to the shops", S => [1, 2, 3, 4].every(i => rate(S, i) > KILO * 1.01)], ["shaker", "Buy a vibrator, for you and your pickers: the page Harvest", S => S.shaker(0) > 0], ["pole", "Hire a WWOOFer", S => bought(S, "pole") > 0],
   ["trees", "Let 12 trees grow", S => trees(S) >= 12], ["i10", "Earn €10 a second", S => income(S) >= 10], ["up", "Buy the first upgrade for one of your units", S => Object.keys(C(S).up).length > 0], ["terr", "Buy a second terrace", S => S.s.terr.length >= 2], ["i100", "Earn €100 a second", S => income(S) >= 100],
   ["lorry", "Put a lorry on the road", S => bought(S, "lorry") > 0], ["t32", "Let 32 trees grow", S => trees(S) >= 32], ["raven", "Earn €1,000 a second, more than Cuervo Negro", S => income(S) >= RIVAL], ["boat", "Send a boat down the river", S => bought(S, "rabelo") > 0], ["i1e4", "Earn €10,000 a second", S => income(S) >= 1e4],

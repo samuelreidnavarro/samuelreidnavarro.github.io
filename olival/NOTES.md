@@ -34,6 +34,13 @@ Samuel: "GTA Olive is done". The game is Oliveiro as a 3D world. Hitting the tre
 - What stands below about walking, driving, errands, the notebook, wages, workers and selling is only for old saves and dead code.
 
 
+**Harvesting from above, and the harvesters (v383, Samuel 27 December 2026).**
+- From above nobody walks: keys and the left stick turn the picture, `far_()` has no limit, every tool lands where you point. `follow_()` lets the figure come along, only for the eye; it faces the tree. `snug()` is the distance at which the tree almost fills the picture, until you zoom (`look.own`).
+- `best()` in main.js skips trees you were done with (`t.rest`, until 90% full again) and trees below 20%. If all are below, the button says so; tapping a tree always works.
+- Harvesters begin a tree only from 60% on (`pick()` in clicker.js), stand only at trees in `c.pk` (`Units.picked`) and wait if there is none. `hold()` in units.js uses the same `swung()`, grip and hook as you do; `shower()` drops golden olives.
+- First person: `Hands.put(…, way)` says where the knuckles point; the right hand is the upper one.
+- Trackpad: small steps with ctrlKey are a pinch (Chrome), Safari on a Mac sends gesture events (main.js).
+
 **Small things of 27 December 2026, evening (v381, v382).** The circles have no plate, only a thin light edge. A net with next to nothing on it goes away when you leave the tree (`out` in harvest.js, `farewell`). `won(x)` in main.js shows what a harvest brought below the money. Everything that can be sold has a minus on the page. The Harvest page has three parts (tools, cleaning, workers). `SHOPS(x, z)` in map.js is the ground of your own shops: no trees, no houses, and the old supermarket is in `GONE`; `Units.lot()` puts them in rows along the road. `Units.cargo()` says what each vehicle carries: a full load is the kilos it brings in a minute.
 
 **Skill tree of the trees (v380, Samuel 27 December 2026: upgrades must be "actually reflected").**

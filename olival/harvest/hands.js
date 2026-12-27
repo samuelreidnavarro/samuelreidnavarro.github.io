@@ -1,5 +1,5 @@
 // your own hands in first person: grown from soft shapes that melt into each other (a distance field, meshed once), closed round a stick or the hem of the net. The forearm turns at the wrist, the shirt is rolled up to the elbow
-import * as T from "./three.js?v=3"; import { clamp, mix, smooth, noise } from "./util.js?h=130";
+import * as T from "./three.js?v=3"; import { clamp, mix, smooth, noise } from "./util.js?h=131";
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), soft = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * .25; };
 /* a bone: a rounded cone from a to b */ const bone = (a, b, ra, rb) => { const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], L = dx * dx + dy * dy + dz * dz; return (x, y, z) => { const t = clamp(((x - a[0]) * dx + (y - a[1]) * dy + (z - a[2]) * dz) / L); return Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t, z - a[2] - dz * t) - ra - (rb - ra) * t; }; };
 /* the skin of a distance field as triangles (surface nets) */
@@ -38,9 +38,9 @@ export class Hands {
   hide() { for (const q of this.both) q.g.visible = false; }
   fade(k) { for (const q of this.both) for (const m of q.mats) { m.transparent = k < 1; m.opacity = k; } }
   /* i: 0 the right one, 1 the left one. at: the middle of what it holds, along: its direction (towards the thumb), elbow: where the arm comes from */
-  put(i, at, along, elbow, open = false) {
+  put(i, at, along, elbow, open = false, way = null) { /* way: where the knuckles point; without it, away from the elbow */
     if (this.n !== worn.n) { this.n = worn.n; for (const { mats: [s, c] } of this.both) { s.color.setRGB(...worn.skin); c.color.setRGB(...worn.shirt); const m = worn.plaid ? shapes().map : null; if (c.map !== m) { c.map = m; c.needsUpdate = true; } if (!m) c.color.multiply(PLAIN); } }
-    const q = this.both[i], g = q.g; q.fist.visible = !open; q.cup.visible = open; g.visible = true; Y.copy(along).normalize(); Z.copy(at).sub(elbow); Z.addScaledVector(Y, -Z.dot(Y)).normalize(); X.crossVectors(Y, Z); m4.makeBasis(X, Y, Z); g.position.copy(at); g.quaternion.setFromRotationMatrix(m4); /* the left one is the right one in a mirror */ g.scale.set(q.side * this.size, this.size, this.size);
+    const q = this.both[i], g = q.g; q.fist.visible = !open; q.cup.visible = open; g.visible = true; Y.copy(along).normalize(); if (way) Z.copy(way); else Z.copy(at).sub(elbow); Z.addScaledVector(Y, -Z.dot(Y)).normalize(); X.crossVectors(Y, Z); m4.makeBasis(X, Y, Z); g.position.copy(at); g.quaternion.setFromRotationMatrix(m4); /* the left one is the right one in a mirror */ g.scale.set(q.side * this.size, this.size, this.size);
     X.copy(elbow).sub(at).applyQuaternion(q.turn.copy(g.quaternion).invert()); X.x *= q.side; X.divideScalar(this.size); X.x -= AT[0]; X.z -= AT[2]; q.turn.setFromUnitVectors(AHEAD, X.normalize()); const a = 2 * Math.acos(Math.min(1, Math.abs(q.turn.w))); if (a > 1.1) q.turn.slerp(none, 1 - 1.1 / a); q.Q.copy(q.turn);
   }
 }

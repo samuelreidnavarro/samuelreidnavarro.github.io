@@ -1,8 +1,8 @@
 /* Olival: the view from above, the usual way to look at the farm (Samuel, 26 December 2026: "you're going to be in God mode with the free cam, being able to look all over").
    One finger or the left mouse button moves over the land, two fingers or the wheel come closer, two fingers up and down or the right button tilt, down to the grass and out until
    the whole valley is in the picture. North is always up (Samuel, 26 December 2026). A tap shows what is there; a tap on a ripe tree begins picking (main.js). The camera is the free one in world.js (W.to), used while W.eye is empty. */
-import { by } from "./input.js?v=382";
-import { X0, X1, Z0, Z1, height } from "./map.js?v=382";
+import { by } from "./input.js?v=383";
+import { X0, X1, Z0, Z1, height } from "./map.js?v=383";
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), LOW = 5;
 /* how steep the view is. Samuel, 27 December 2026, with a screenshot: "This should be the default viewing angle": low over the land, so that you see the hill in front of you. Only from far away it looks down more, or the way to the shops would hide behind the hill */
 const slant = d => .38 + .42 * clamp(Math.log(d / 60) / Math.log(7), 0, 1);
@@ -46,7 +46,7 @@ export function sky(c) {
       if (pts.size > 2) return; m += Math.hypot(dx, dy); if (e.buttons === 2) { leaning(dy * .005); return; } if (m > 7) { W.pan(dx, dy); const d = clamp((e.timeStamp - vt) / 1000, .006, .1); vx += (dx / d - vx) * .5; vy += (dy / d - vy) * .5; vt = e.timeStamp; }
     },
     up(e) { const had = pts.delete(e.pointerId); last = null; if (e.timeStamp - vt > 90) vx = vy = 0; if (had && !pts.size && m <= 9 && e.type === "pointerup" && e.button !== 2 && e.timeStamp - t0 < 450) tap(W.hit(e.offsetX, e.offsetY)); },
-    wheel(e) { zoom(Math.exp(e.deltaY * (e.ctrlKey ? .01 : .0014)), e.offsetX, e.offsetY); },
+    wheel(e) { zoom(Math.exp(e.deltaY * (e.ctrlKey ? .02 : .0035)), e.offsetX, e.offsetY); }, pinch(f, x, y) { zoom(f, x, y); },
     key(e, down) { const k = e.key.toLowerCase(); if (!/^(arrow(up|down|left|right)|[wasdrf]|\+|-)$/.test(k)) return false; if (down) keys[k] = 1; else delete keys[k]; return true; },
     clear() { pts.clear(); vx = vy = 0; for (const k in keys) delete keys[k]; },
     step(dt) {
