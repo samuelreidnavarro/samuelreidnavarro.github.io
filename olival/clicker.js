@@ -1,8 +1,8 @@
 /* Olival: the clicker (Samuel, 26 December 2026: "Oliveiro, but in 3D"). Five steps in a row (Samuel: "harvesting, transport to press, press, transport to retail, retail", and planting before them). Everything is bought on the phone
    (shop.js) and stands in the valley (units.js). The slowest step decides what comes in. Here are only the numbers: no picture, no buttons.
    Everything lives in s.click of the save: n how many of each unit you have, b how many you ever bought, up its upgrades. The older parts of the save stay as they are. */
-import { TER, slot } from "./map.js?v=371";
-import { TECH } from "./tech.js?v=371";
+import { TER, slot } from "./map.js?v=372";
+import { TECH } from "./tech.js?v=372";
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
 /* every step has twenty places, and big things take more than one */
@@ -56,7 +56,7 @@ export const TOOLS = [["shaker1", "Vibrator", "Hooks on to a branch and shakes i
 export const SOIL = [["compost", 300], ["prune", 3500], ["water", 4e4], ["graft", 5e5], ["fungus", 9e6], ["giant", 2.5e8]].map(([id, cost]) => ({ id, name: TECH[id].name, note: TECH[id].note, cost }));
 const LAND = [0, 250, 1500, 9e3, 6e4, 4e5, 3e6, 2.5e7, 2e8, 2e9];
 
-export const PRICE = .8, SPELL = 120; /* euros for a kilo that went all the way, and how many seconds of the farm's work a full tree picked by hand is worth on top */
+export const PRICE = .8, SPELL = 60; /* euros for a kilo that went all the way, and how many seconds of the farm's work a full tree picked by hand is worth on top */
 const GROW = 150, RIPE = 210; /* seconds until a young tree is grown, and until an empty one is ripe again. A farm begins with one tree: as long as there are few, they are ripe again much sooner, so that there is always something to hit */
 const soon = S => clamp(6 / Math.max(1, trees(S)), 1, 5);
 export const RIVAL = 1000;    /* what the Spanish company earns a second: with more you have won */
@@ -71,6 +71,8 @@ export const rate = (S, st) => UNITS.reduce((a, u) => a + (u.st === st ? N(S, u.
 export const rates = S => STEPS.map((_, i) => rate(S, i));
 export const slowest = S => { const r = rates(S); return r.indexOf(Math.min(...r)); };
 export const income = S => C(S) ? Math.min(...rates(S)) * PRICE : 0;
+/* hitting a tree yourself drives the whole farm on (Samuel, 27 December 2026: "should give a temporary bonus, because otherwise it doesn't really make a lot of sense to do it"). s.click.rush goes from 0 to 1 while olives come down, a whole tree fills it, and it runs out within RUSH seconds after you stop. Full, everything works three times as fast */
+export const RUSH = 90, boost = S => 1 + 2 * Math.min(1, (C(S) && C(S).rush || 0) * 1.25), spur = (S, part) => { C(S).rush = Math.min(1, (C(S).rush || 0) + part * 1.1); };
 /* what olives in the hand bring: the kilos, and the whole farm works a little harder for them */
 export const worth = (S, kg) => kg + income(S) * SPELL * Math.min(1.5, kg / S.full);
 
@@ -119,7 +121,7 @@ export function tool(S, id) {
 
 /* ---- the farm works ---- */
 export function tick(S, dt) {
-  const s = S.s, d0 = S.day, kid = s.story && s.story.on, h = S.hour, x = income(S) * dt;
+  const s = S.s, d0 = S.day, kid = s.story && s.story.on, h = S.hour, x = income(S) * boost(S) * dt; if (s.click.rush) s.click.rush = Math.max(0, s.click.rush - dt / RUSH);
   /* no clock and no working hours (Samuel, 26 December 2026): the sun only wanders slowly round the sky, half an hour from morning to evening, and the dark is short. As long as João is a boy it stays light */ const go = h > 20.5 || h < 6 ? 4 : .4; if (!kid || h < 15) s.t += dt * go;
   const ripe = S.ripening ? Math.max(.6, S.ripening()) * S.times("ripe") : 1; for (const i in s.trees) { const t = s.trees[i]; if (t.age < 1) t.age = Math.min(1, t.age + dt / GROW); if (t.age < .35 || t.by || kid) continue; if (t.r < 1) { const d = Math.min(1 - t.r, dt / RIPE * ripe * soon(S)); t.r += d; t.kg += S.full * d * t.age; } if (t.first && t.r >= .6) delete t.first; }
   if (x) { S.earn("oil", x); s.click.sum = (s.click.sum || 0) + x; } if (S.day !== d0) S.book();

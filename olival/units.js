@@ -1,12 +1,12 @@
 /* Olival: everything you bought on the phone, standing and moving in the valley (Samuel, 26 December 2026: "these upgrades will be reflected in the 3D world").
    People work at the trees, carts drive from the farm to the mill, boats and trains follow the river, presses and shops stand where the ground is flat. The numbers are in clicker.js.
    Machines are baked into one light shape per kind and drawn all at once, so that twenty of them cost no more than one. */
-import * as T from "./three.full.js?v=371";
-import * as D from "./models.js?v=371";
-import * as M from "./people.js?v=371"; import * as H from "./harvest/tools.js?h=123";
-import { donkey, trot } from "./donkey.js?v=371";
-import { UNITS, UNIT, PLACES, inHand } from "./clicker.js?v=371";
-import { TER, X0, height, ground, road, slot, STOP, PLACE, LANE, VIL, onRoad, keep, riverZ, EAST, bend, level, along } from "./map.js?v=371";
+import * as T from "./three.full.js?v=372";
+import * as D from "./models.js?v=372";
+import * as M from "./people.js?v=372"; import * as H from "./harvest/tools.js?h=124"; import { netMat } from "./harvest/mats.js?h=124";
+import { donkey, trot } from "./donkey.js?v=372";
+import { UNITS, UNIT, PLACES, inHand, boost } from "./clicker.js?v=372";
+import { TER, X0, height, ground, road, slot, STOP, PLACE, LANE, VIL, onRoad, keep, riverZ, EAST, bend, level, along } from "./map.js?v=372";
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), angle = a => Math.atan2(Math.sin(a), Math.cos(a)), PI = Math.PI, OLIVE = "#66783a", WOOD = "#a5753f", DARK = "#2c3036", STEEL = "#c3cacb", UP = new T.Vector3(0, 1, 0), ONE = new T.Vector3(1, 1, 1), STONE = "#b7ab93", RED = "#c9382b", CREAM = "#efe6cf";
 
 /* one shape out of a whole model, with the colours in its corners. Corners closer together than `cell` become one */
@@ -154,6 +154,18 @@ export class Units {
     if (id) { const h = this.figs.get(id).h; o.position.set(x, y, z); o.rotation.set(0, a, 0); o.scale.setScalar(size); o.updateMatrix(); lay(id, e); if (tool) { this.hand.compose(h.b, this.turn.setFromUnitVectors(UP, h.d), ONE); o.matrix.multiply(this.hand); lay(tool, e); } return; }
     u.step += M.paces(moved || 1) * (moved ? dt : 0); m.position.set(x, y, z); m.rotation.y = a; m.scale.setScalar(size); const h = job.do(m, t); if (tool) this.W.held(m, tool, () => this.tool(tool), h); else this.W.prop(m, ""); M.pose(m, h.p, 1 - Math.exp(-dt * 10));
   }
+  /* the green net under every tree somebody picks (Samuel, 27 December 2026: "the NPCs should also use the green nets"): thrown out when the first one starts, drawn in with the olives on it when they carry them away. It lies on the ground of its own tree, with a hole for the trunk */
+  cloth(i) {
+    const c = slot(i), n = 25, L = 5.4 * Math.min(1.25, this.S.size), P = [], N = [], cu = [], hem = [], I = [], g = new T.BufferGeometry(), y0 = height(c.x, c.z), h = (x, z) => height(c.x + x, c.z + z) - y0;
+    for (let j = 0; j < n; j++) for (let k = 0; k < n; k++) { const x = (k / (n - 1) - .5) * L, z = (j / (n - 1) - .5) * L; P.push(x, h(x, z) + .07 + .025 * Math.sin(x * 3.1 + i) * Math.sin(z * 2.7 - i), z); cu.push((x / L + .5) * 6.1, (z / L + .5) * 6.1); hem.push(k && j && k < n - 1 && j < n - 1 ? 0 : 1); if (k && j && !((k === n >> 1 || k - 1 === n >> 1) && (j === n >> 1 || j - 1 === n >> 1))) { const a = j * n + k; I.push(a, a - n, a - 1, a - 1, a - n, a - n - 1); } }
+    g.setAttribute("position", new T.Float32BufferAttribute(P, 3)); g.setAttribute("cu", new T.Float32BufferAttribute(cu, 2)); g.setAttribute("hem", new T.Float32BufferAttribute(hem, 1)); g.setIndex(I); g.computeVertexNormals(); if (!this.weave) { this.weave = netMat(); this.weave.userData.size.value.set(6.1, 6.1); this.stone = new T.IcosahedronGeometry(.034, 0); this.dark = new T.MeshStandardMaterial({ color: "#1b1418", roughness: .5 }); }
+    const m = new T.Mesh(g, this.weave), f = new T.InstancedMesh(this.stone, this.dark, 220), G = new T.Group(), o = new T.Object3D(); m.receiveShadow = true; m.renderOrder = 2; for (let k = 0; k < 220; k++) { const a = k * 2.39996, d = .4 + 1.9 * Math.sqrt(Math.abs(Math.sin(k * 91.7 + i) * 437.5) % 1), x = Math.cos(a) * d, z = Math.sin(a) * d; o.position.set(x, h(x, z) + .11, z); o.scale.set(1, 1.25, 1); o.updateMatrix(); f.setMatrixAt(k, o.matrix); } f.count = 0; f.frustumCulled = false; G.add(m, f); G.position.set(c.x, y0, c.z); this.g.add(G); return { G, m, f, on: 0, n: 0 };
+  }
+  cloths(dt, far, G) {
+    const l = this.nets || (this.nets = new Map()), on = new Map(); for (const q of this.list) if (!q.st && q.tree >= 0 && !q.full && !(q.path && q.path.length) && q.id !== "straddle") on.set(q.tree, (on.get(q.tree) || 0) + 1);
+    let made = 0; for (const i of on.keys()) if (!l.has(i) && !made++ && l.size < 40) l.set(i, this.cloth(i));
+    for (const [i, c] of l) { const w = on.get(i); c.on = clamp(c.on + (w ? dt * 1.1 : -dt * .8), 0, 1); if (w) c.n = Math.min(220, c.n + dt * 11 * w); if (!c.on) { this.g.remove(c.G); c.m.geometry.dispose(); c.f.dispose(); l.delete(i); continue; } const e = c.on * c.on * (3 - 2 * c.on); /* drawn in: smaller and in folds */ c.G.scale.set(.12 + .88 * e, 1 + .8 * (1 - e), .12 + .88 * e); c.f.count = Math.floor(c.n); c.f.visible = !far; c.G.visible = !(G && G.i === i); }
+  }
   tool(id) { const m = new T.Mesh(shape(id), this.mat); m.castShadow = true; return m; }
   /* a flat free place, the nearest to (x, z) */
   place(x, z, r) {
@@ -170,7 +182,7 @@ export class Units {
     for (const u of UNITS) { const have = this.list.filter(q => q.id === u.id), n = c.n[u.id] || 0; for (const q of have.slice(n)) this.drop(q); for (let i = have.length; i < n; i++) this.add(u.id, i); }
   }
   drop(q) { this.list.splice(this.list.indexOf(q), 1); if (q.claim) this.rows[q.row].c -= q.claim; if (q.man) q.man.visible = true; if (q.man) { this.g.remove(q.man); this.men.push(q.man); } if (q.fly) this.g.remove(q.fly); if (q.cars) for (const o of q.cars) this.g.remove(o); if (q.at) this.used.splice(this.used.indexOf(q.at), 1); this.shown = null; }
-  clear() { for (const q of [...this.list]) this.drop(q); this.key = ""; for (const r of this.rows) r.n = r.c = 0; }
+  clear() { for (const q of [...this.list]) this.drop(q); this.key = ""; for (const r of this.rows) r.n = r.c = 0; if (this.nets) { for (const c of this.nets.values()) { this.g.remove(c.G); c.m.geometry.dispose(); c.f.dispose(); } this.nets.clear(); } }
   add(id, i) {
     const u = UNIT[id], q = { id, i, st: u.st, new: 1.2, ph: i * .618 % 1, t: i * 1.7, a: 0, x: 0, z: 0, y: 0 }; this.list.push(q);
     if (u.st === 0) this.home(q); if (id === "picker" || id === "pole" || id === "rake") { const l = this.kid ? ["Rosa"] : WHO[id], name = l[i % l.length]; this.hire(q, name); }
@@ -221,7 +233,7 @@ export class Units {
     const l = [], Q = Object.keys(this.S.s.trees).map(i => slot(+i)); if (!Q.length) Q.push(slot(10)); const X = Q.map(q => q.x), Z = Q.map(q => q.z), a = Math.min(...X), b = Math.max(...X), c = Math.min(...Z), d = Math.max(...Z), m = Math.max(7, 15 - (b - a) / 4), n = Math.max(5, 9 - (d - c) / 4); for (const x of [a - m, b + m]) l.push([x, c - n, 5], [x, d + n, 0]); return l;
   }
   step(dt) {
-    this.sync(); if (!this.list.length) return; if (this.mast) this.mast.visible = !!this.S.s.click.n.cable; const W = this.W, s = this.S.s, G = W.guest, staged = !!W.staged, t = W.t, o = this.o, n = {}, cam = W.cam.position, far = W.look.d > 170 && !W.eye, E = 1 - Math.exp(-dt * 10); let flags = 0, nb = 0; const best = inHand(this.S);
+    this.sync(); if (!this.list.length) return; dt *= Math.sqrt(boost(this.S)); /* you hit a tree yourself: everybody hurries */ if (this.mast) this.mast.visible = !!this.S.s.click.n.cable; const W = this.W, s = this.S.s, G = W.guest, staged = !!W.staged, t = W.t, o = this.o, n = {}, cam = W.cam.position, far = W.look.d > 170 && !W.eye, E = 1 - Math.exp(-dt * 10); let flags = 0, nb = 0; const best = inHand(this.S);
     if (staged) { if (this.odd = !this.odd) { this.lost = dt; return; } dt += this.lost || 0; } const lay = (id, e) => { const m = this.mesh(id); if (n[id] === undefined || e < m.userData.dist) m.userData.dist = e; m.setMatrixAt(n[id] = (n[id] === undefined ? -1 : n[id]) + 1, o.matrix); }, tall = W.h * .9 / Math.tan(W.cam.fov * PI / 360);
     const put = (q, x, y, z, a, k = 1, rx = 0, rz = 0) => { const l = s.click.up[q.id] || 0, pop = q.new > 0 ? 1 + Math.sin(q.new * 9) * q.new * .25 : 1, z_ = k * pop * (1 + .05 * l); o.position.set(x, y, z); o.rotation.set(rx, a, rz, "YXZ"); o.scale.setScalar(z_); o.updateMatrix(); lay(q.id === "mortar" ? "bowl" : q.id, Math.hypot(cam.x - x, cam.y - y, cam.z - z)); };
     for (const q of this.list) {
@@ -253,6 +265,7 @@ export class Units {
       else { if (q.b === undefined) q.b = q.a; const job = CREW[id]; if (job) { if (job.walk) q.a = q.b -= dt * .5; const [jx, jz, ja] = job.at, s_ = Math.sin(q.b), c_ = Math.cos(q.b), x = q.x + jx * c_ + jz * s_, z = q.z - jx * s_ + jz * c_; if (far) q.man.visible = false; else this.act(q, job, id, x, height(x, z), z, q.b + ja, dt, lay, job.walk ? .95 : 0); } if (id === "cathedral") q.a += dt * .35; const hum = q.st === 2 && id !== "cathedral" ? Math.sin(t * (id === "decanter" ? 50 : 3) + q.i) * .006 : 0; put(q, q.x, q.y + hum, q.z, q.a); }
       if (l && !(q.man && !q.st) && id !== "swarm" && id !== "train" && !(far && !(q.id === "cathedral" || q.id === "ship")) && flags < PLACES * 4) { o.position.set(q.x, q.y + (TALL[id] || 2) * (1 + .05 * l) * (id === "straddle" ? this.S.size : 1), q.z); o.rotation.set(0, q.a + PI + Math.sin(t * 2 + q.i) * .3, 0); o.scale.setScalar(id === "robots" ? .55 : .9); o.updateMatrix(); this.flag.setMatrixAt(flags, o.matrix); this.flag.setColorAt(flags++, this.c.set(PEN[l - 1])); }
     }
+    this.cloths(dt, far, G);
     /* the buckets that wait at the edges of the terraces */ if (!staged || !G) this.rows.forEach((r, k) => { for (let j = 0; j < r.n; j++) { const [x, z] = this.spot(k, j); o.position.set(x, height(x, z), z); o.rotation.set(0, (k * 5 + j * 7) % 6 * .5 - 1.2, 0); o.scale.setScalar(1); o.updateMatrix(); lay("pails", Math.hypot(cam.x - x, cam.y - o.position.y, cam.z - z)); } });
     for (const [id, m] of this.kinds) { m.count = (n[id] === undefined ? -1 : n[id]) + 1; m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; } if (this.rays) { this.rays.count = nb; this.rays.visible = nb > 0; this.rays.instanceMatrix.needsUpdate = true; } this.flag.count = flags; this.flag.visible = flags > 0; this.flag.instanceMatrix.needsUpdate = true; if (this.flag.instanceColor) this.flag.instanceColor.needsUpdate = true;
   }
