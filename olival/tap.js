@@ -1,7 +1,7 @@
 /* Olival: the other way to play, point and click. You look down from the south, always the same way. Tap a place and you walk there,
    tap it twice and you run, tap somebody or something and you go there and use it. This file finds the way and walks it;
    walk.js still moves the body, so that walls, stamina, climbing and footsteps are the same in both ways. */
-import { TER, LANE, X0, X1, Z0, Z1, flatZ, bend } from "./map.js?v=372";
+import { TER, LANE, X0, X1, Z0, Z1, flatZ, bend } from "./map.js?v=373";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 /* how high above the ground the middle of a thing is, and how big it is to a finger, in metres */
@@ -41,7 +41,7 @@ export function tapper({ S, W, me, floor, solid, list, fire, hands, say, tags })
     const hop = k => k > 0 && Math.abs(cells[k] - cells[k - 1]) > nx + 1, pts = []; let k = 0; while (k < cells.length - 1) { let q = k + 1; if (!hop(q)) for (let t = q + 1; t < cells.length && t < k + 80 && !hop(t); t++) if (line(cells[k], cells[t])) q = t; pts.push({ x: X(cells[q]), z: Z(cells[q]), h: h(cells[q]), up: hop(q) && h(cells[q]) > h(cells[k]) ? 1 : 0, hop: hop(q) ? 1 : 0 }); k = q; }
     if (end >= 0 && !rad && pts.length) Object.assign(pts[pts.length - 1], { x: bx, z: bz }); return { pts, ok: end >= 0, n };
   }
-  const roomAt = (x, z) => { for (const k in W.rooms) if ((k !== "own" || S.s.ownPress) && W.rooms[k].holds(x, z)) return W.rooms[k]; return null; };
+  const roomAt = (x, z) => { for (const k in W.rooms) if (!/^(own|mill|coop)$/.test(k) && W.rooms[k].holds(x, z)) return W.rooms[k]; return null; };
   const inside = (R, deep = 1.5) => R.world(R.o.dx, R.d / 2 - deep);
   /* into and out of a building it goes through the door */
   function route(x, z, rad, crowd) {

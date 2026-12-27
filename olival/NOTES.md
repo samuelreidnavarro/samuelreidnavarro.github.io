@@ -16,6 +16,7 @@ Samuel: "GTA Olive is done". The game is Oliveiro as a 3D world. Hitting the tre
 - Hitting a tree yourself speeds up the whole farm (Samuel, 27 December): `spur`, `boost`, `RUSH` in clicker.js, `s.click.rush` 0 to 1, up to 3 times the income, gone 90 s after you stop; the sum per second at the top turns gold with "x2.4". `SPELL` (the money at once) was halved for it.
 - Nets under the trees of the harvesters: `cloth()`, `cloths()` in units.js, draped on the ground, the material of your own net.
 - Folding (Samuel, 27 December): the camera goes above the whole net (`overNet`, `framing` in harvest.js), whatever the view was. The last step in `net.js`: first the side pushes the olives (`front`), then `bag` lifts the edges round the heap and they roll down, near ones first (`pile`). Every place depends only on how far the step is, so undo runs it backwards.
+- "Build your own press" is gone (Samuel, 27 December 2026): no foundation, no building, no crates beside it (`GONE` in world.js); its rules only remain for old saves.
 - Every press comes with a person who works it (Samuel, 26 December, 23:57): `CREW` in units.js says who, where and what the hands do; `act()` draws them.
 - News (Samuel, 26 December 2026): `news.js`, the sign `#paper` under the goal and the newspaper `#gazette`. Headlines by what you did (`EVENTS`) and by income (`NEWS`, five stages of nonsense); each moves the two share prices a little. Your price follows your income, that of Cuervo Negro sinks as you grow and goes below zero after a million a second. Nothing in it costs or brings money.
 - Tool levels (Samuel, 26 December 2026: "every tool can be upgraded; 5 levels"): `LEVELS`, `level`, `levelUp` in `clicker.js`, saved in `s.click.lv` (missing means 1). The three vibrators share one level. In `harvest.js` `up(tool)` is 0 to 4 and makes each tool stronger, wider and quicker to charge; `tools.bands` puts a brass ring on for every level.
@@ -26,7 +27,7 @@ Samuel: "GTA Olive is done". The game is Oliveiro as a 3D world. Hitting the tre
 - Speed from above: the shadow rings take turns (`shadowRings`), only the first of the lamps is worked out (`/*SUN*/` in real.js).
 - No figure to walk with outside picking: always from above (`sky.js`). João only stands at the tree, and only there the camera button changes the view.
 - At a tree: always full detail and full resolution. Neighbours may be simpler models, never pictures. Only the soft valley behind them is a picture (`stage.js`).
-- `story.js`: seven steps, harvest twice, buy three times, then the film. `C.begin` for the childhood starts with nothing.
+- `story.js`: seven steps: harvest with the father; "One year later" (Samuel, 27 December 2026: a time jump, so that the olives have grown back; `ripe()` refills the tree) alone, because he is ill; hire Rosa, watch her; buy the line; plant the own tree; then the film. `C.begin` for the childhood starts with nothing.
 - What stands below about walking, driving, errands, the notebook, wages, workers and selling is only for old saves and dead code.
 
 ## Files

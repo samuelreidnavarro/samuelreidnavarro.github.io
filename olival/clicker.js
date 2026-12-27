@@ -1,8 +1,8 @@
 /* Olival: the clicker (Samuel, 26 December 2026: "Oliveiro, but in 3D"). Five steps in a row (Samuel: "harvesting, transport to press, press, transport to retail, retail", and planting before them). Everything is bought on the phone
    (shop.js) and stands in the valley (units.js). The slowest step decides what comes in. Here are only the numbers: no picture, no buttons.
    Everything lives in s.click of the save: n how many of each unit you have, b how many you ever bought, up its upgrades. The older parts of the save stay as they are. */
-import { TER, slot } from "./map.js?v=372";
-import { TECH } from "./tech.js?v=372";
+import { TER, slot } from "./map.js?v=373";
+import { TECH } from "./tech.js?v=373";
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
 /* every step has twenty places, and big things take more than one */
@@ -140,10 +140,10 @@ const GOALS = [
 export function goal(S) { const d = C(S).done || (C(S).done = {}); let o = null; for (const g of GOALS) { if (!d[g[0]] && g[2](S)) d[g[0]] = 1; if (!o && !d[g[0]]) o = g; } return o ? { id: o[0], text: o[1], n: GOALS.indexOf(o) + 1, of: GOALS.length } : null; }
 
 /* ---- a farm begins, or an older farm comes over: nothing of worth is lost ---- */
-export function begin(S) {
+export function begin(S, fresh) {
   const s = S.s, c = s.click = { v: 1, n: {}, b: {}, up: {}, at: 0, sum: 0, seen: 0, done: {} }, kid = s.story && s.story.on, put = (id, n) => { n = Math.min(n, Math.floor((PLACES - used(S, UNIT[id].st)) / UNIT[id].size)); if (n > 0) { c.n[id] = N(S, id) + n; c.b[id] = bought(S, id) + n; } };
   s.phone = 1; s.order = null; if (kid) { quiet(s); return c; }
-  const old = s.st && s.st.sold > 0 || trees(S) > 1, rides = k => s.rides.filter(r => r.kind === k).length, first = j => s.workers.filter(w => w.name !== "You" && S.first(w) === j).length, bots = k => (s.bots || []).filter(b => b.kind === k).length;
+  const old = !fresh && s.st && s.st.sold > 0 || !fresh && trees(S) > 1, rides = k => s.rides.filter(r => r.kind === k).length, first = j => s.workers.filter(w => w.name !== "You" && S.first(w) === j).length, bots = k => (s.bots || []).filter(b => b.kind === k).length;
   if (old) {
     put("robots", bots("robot")); put("swarm", bots("bees") ? 1 : 0); put("shaker", s.comb3 || 0); put("rake", Math.max(0, (s.combs || 0) - (s.comb3 || 0))); put("pole", first("pick")); put("picker", first("carry") + first("plant"));
     put("airship", bots("ship")); put("lorry", rides("truck")); put("trailer", rides("truck") > 1 ? 1 : 0); put("van", rides("van") + rides("jeep")); put("tractor", rides("tractor")); put("ape", rides("ape") + rides("pickup") + rides("sport")); put("donkey", rides("donkey"));
