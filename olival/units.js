@@ -1,12 +1,12 @@
 /* Olival: everything you bought on the phone, standing and moving in the valley (Samuel, 26 December 2026: "these upgrades will be reflected in the 3D world").
    People work at the trees, carts drive from the farm to the mill, boats and trains follow the river, presses and shops stand where the ground is flat. The numbers are in clicker.js.
    Machines are baked into one light shape per kind and drawn all at once, so that twenty of them cost no more than one. */
-import * as T from "./three.full.js?v=373";
-import * as D from "./models.js?v=373";
-import * as M from "./people.js?v=373"; import * as H from "./harvest/tools.js?h=124"; import { netMat } from "./harvest/mats.js?h=124";
-import { donkey, trot } from "./donkey.js?v=373";
-import { UNITS, UNIT, PLACES, inHand, boost } from "./clicker.js?v=373";
-import { TER, X0, height, ground, road, slot, STOP, PLACE, LANE, VIL, onRoad, keep, riverZ, EAST, bend, level, along } from "./map.js?v=373";
+import * as T from "./three.full.js?v=374";
+import * as D from "./models.js?v=374";
+import * as M from "./people.js?v=374"; import * as H from "./harvest/tools.js?h=124"; import { netMat } from "./harvest/mats.js?h=124";
+import { donkey, trot } from "./donkey.js?v=374";
+import { UNITS, UNIT, PLACES, inHand, boost } from "./clicker.js?v=374";
+import { TER, X0, height, ground, road, slot, STOP, PLACE, LANE, VIL, onRoad, keep, riverZ, EAST, bend, level, along } from "./map.js?v=374";
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), angle = a => Math.atan2(Math.sin(a), Math.cos(a)), PI = Math.PI, OLIVE = "#66783a", WOOD = "#a5753f", DARK = "#2c3036", STEEL = "#c3cacb", UP = new T.Vector3(0, 1, 0), ONE = new T.Vector3(1, 1, 1), STONE = "#b7ab93", RED = "#c9382b", CREAM = "#efe6cf";
 
 /* one shape out of a whole model, with the colours in its corners. Corners closer together than `cell` become one */
@@ -205,7 +205,7 @@ export class Units {
   /* own trees with something to do, and a free one near the last */
   home(q) {
     const s = this.S.s, G = this.W.guest, l = Object.values(s.trees).filter(t => t.age > .35 && t.by !== -1 && !(G && G.i === t.i)); if (!l.length) { q.tree = -1; return; } const same = q.tree >= 0 ? l.filter(t => Math.floor(t.i / TER.per) === Math.floor(q.tree / TER.per) && t.i !== q.tree) : l;
-    const near = (same.length ? same : l).map(t => [t, (q.tree >= 0 ? Math.abs(t.i - q.tree) : 0) * 2 + this.list.filter(o => o !== q && o.tree === t.i).length * 3 + (t.i * 7 + q.i * 5) % 5]).sort((a, b) => a[1] - b[1])[0][0]; const first = q.tree === undefined || q.tree < 0, m = slot(near.i), big = !q.man, r = q.id === "straddle" || q.id === "swarm" ? 0 : big ? q.id === "shaker" ? 5.2 : 2.6 : 2.3, a = q.id === "shaker" ? (q.i % 2 ? PI / 2 : -PI / 2) : q.i * 2.1 + near.i;
+    const near = (same.length ? same : l).map(t => [t, (q.tree >= 0 ? Math.abs(t.i - q.tree) : 0) * 2 + this.list.filter(o => o !== q && o.tree === t.i).length * 3 + (t.i * 7 + q.i * 5) % 5 - ((s.click.pk || []).includes(t.i) ? 60 : 0) + (t.i === 10 && l.length > 1 ? 200 : 0)]).sort((a, b) => a[1] - b[1])[0][0]; const first = q.tree === undefined || q.tree < 0, m = slot(near.i), big = !q.man, r = q.id === "straddle" || q.id === "swarm" ? 0 : big ? q.id === "shaker" ? 5.2 : 2.6 : 2.3, a = q.id === "shaker" ? (q.i % 2 ? PI / 2 : -PI / 2) : q.i * 2.1 + near.i;
     q.tree = near.i; q.to = [m.x + Math.sin(a) * r, m.z + Math.cos(a) * r * .8]; q.face = Math.atan2(m.x - q.to[0], m.z - q.to[1]); if (q.id === "straddle") q.face = PI / 2; q.left = 14 + q.ph * 12; if (first) { [q.x, q.z] = q.to; q.a = q.face; q.k = m.k; q.left *= q.ph; q.path = null; return; }
     /* along the terrace, or by its edge to another one */ const at = q.k === undefined ? m.k : q.k; q.path = at === m.k ? [...(Math.abs(q.x - q.to[0]) > 4 ? this.walk(at, q.x, q.to[0]) : []), q.to] : [...this.walk(at, q.x, -11.5), ...this.walk(m.k, -11.5, q.to[0]), q.to]; q.k = m.k;
   }
