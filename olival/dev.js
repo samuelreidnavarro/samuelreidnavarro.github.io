@@ -1,5 +1,5 @@
 // dev mode (Samuel, 26 Dec): Settings, "Dev mode on", password 67. A small panel over the game with sliders for the leaves; they change while you look.
-import { DEV, remake } from "./harvest/tree.js?h=125";
+import { DEV, remake } from "./harvest/tree.js?h=126";
 const KEY = "olival:dev", SLIDERS = [["n", "Leaves", 10, 250], ["len", "Leaf length", 30, 250], ["wid", "Leaf width", 30, 400]];
 const save = on => { try { localStorage.setItem(KEY, JSON.stringify({ on, ...DEV })); } catch (e) { /* private window */ } dispatchEvent(new Event("olivaldev")); };
 const read = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -14,7 +14,7 @@ function make(html) {
 }
 function panel(open = true) {
   make(`<div style="display:flex;gap:8px;align-items:center"><b style="flex:1">Dev mode</b><button data-d="fold">${open ? "–" : "+"}</button><button data-d="off">×</button></div>` + (open ? SLIDERS.map(([k, name, lo, hi]) => `<label style="display:block;margin-top:8px">${name} <output>${Math.round(DEV[k] * 100)}%</output><input type="range" data-k="${k}" min="${lo}" max="${hi}" step="5" value="${Math.round(DEV[k] * 100)}" style="width:100%"></label>`).join("") + `<button data-d="reset" style="margin-top:8px">Back to 100%</button><div style="margin-top:8px;font:12px monospace;max-height:80px;overflow:auto;user-select:text"></div>` : ""));
-  const last = box.querySelector("div[style*=monospace]"); if (last) { last.style.whiteSpace = "pre-wrap"; last.textContent = `Last fault: ${read("olival:lasterror") || "none"}\nFreezes: ${read("olival:freezes") || "none"}`; }
+  const last = box.querySelector("div[style*=monospace]"); if (last) { last.style.whiteSpace = "pre-wrap"; last.textContent = `Last fault: ${read("olival:lasterror") || "none"}\nFreezes: ${read("olival:freezes") || "none"}\nLoading, seconds at each step: ${read("olival:loading") || "none"}`; }
   box.oninput = e => { const k = e.target.dataset.k; if (!k) return; DEV[k] = e.target.value / 100; e.target.previousElementSibling.textContent = `${e.target.value}%`; save(true); later(); };
   box.onclick = e => { const d = e.target.dataset.d; if (d === "fold") panel(!open); if (d === "reset" || d === "off") { DEV.n = DEV.len = DEV.wid = 1; save(d === "reset"); later(); if (d === "off") { box.remove(); box = null; } else panel(); } };
 }

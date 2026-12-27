@@ -1,8 +1,8 @@
 /* Olival: the farm itself, with nothing drawn. Every tree, picker, donkey and litre is followed one by one. */
-import { tick as clickTick, goal as clickGoal } from "./clicker.js?v=375";
-import { FOLK, PEOPLE, SPOTS, HOURS, AROUND, TOWN, ONLINE, WEB, YOUTH, newYouth, inTown } from "./folk.js?v=375";
-import { TECH } from "./tech.js?v=375"; export { TECH };
-import { height, bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along, pad, MOVE, LAND, broad, keep } from "./map.js?v=375";
+import { tick as clickTick, goal as clickGoal } from "./clicker.js?v=376";
+import { FOLK, PEOPLE, SPOTS, HOURS, AROUND, TOWN, ONLINE, WEB, YOUTH, newYouth, inTown } from "./folk.js?v=376";
+import { TECH } from "./tech.js?v=376"; export { TECH };
+import { height, bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along, pad, MOVE, LAND, broad, keep } from "./map.js?v=376";
 
 export const DAY = 1280;               /* seconds in a day at normal speed. Twice as long since 24 December 2026 (Samuel: "I found the days to be too short"), load() doubles the times of older farms */
 export const KG = 36, CYCLE = 2, GROWN = 1, CARE = 1.5;  /* a grown tree carries 36 kg, ripe after two days; a sapling needs one day to grow up. Until 25 December 2026 it was 3.5 and 3: far too slow, the hitting is the fun. A tree you picked yourself grows back CARE times as fast, until somebody else picks it: so it always pays to hit one */
@@ -80,7 +80,7 @@ export const PRESS = {
 export const MACH = [{ name: "a steel crusher", price: 300, x: 1.5, oil: 1, text: "It crushes in a minute what the stones need five for." }, { name: "a paste mixer", price: 900, x: 1, oil: 1.08, text: "Slow and warm. The paste gives up its oil much better." }, { name: "a centrifuge", price: 2600, x: 2, oil: 1.08, text: "No more mats. It spins the oil out, day and night." }, { name: "an ultrasound bath", price: 8000, x: 2, oil: 1.12, text: "You hear nothing, but the olives do. The sound opens every little cell." }];
 export const KID = { born: 2, days: 5 }; /* two days until the birth, then five days to grow up; children never cost money */
 const KIDS = ["Matilde", "Tomás", "Leonor", "Duarte", "Benedita", "Vasco", "Carolina", "Simão"];
-export const TERRACE = [0, 140, 220, 360, 560, 850, 1250, 1800, 2500, 3400], SAPLING = 22, PHONE = 180, SKY = 9500, FUEL = .9, BOTTLE = .3, STALL = 260;
+export const TERRACE = [0, 140, 220, 360, 560, 850, 1250, 1800, 2500, 3400, 4600, 6200, 8300, 11000], SAPLING = 22, PHONE = 180, SKY = 9500, FUEL = .9, BOTTLE = .3, STALL = 260;
 export const LOANS = [
   { id: "small", name: "Harvest credit", amount: 1000, rate: .012, text: "Quick cash for saplings, buckets or a donkey." },
   { id: "mid", name: "Expansion loan", amount: 3500, rate: .01, text: "Enough for a new terrace, house or vehicle." },

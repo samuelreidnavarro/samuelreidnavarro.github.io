@@ -1,8 +1,8 @@
 /* Olival: the clicker (Samuel, 26 December 2026: "Oliveiro, but in 3D"). Five steps in a row (Samuel: "harvesting, transport to press, press, transport to retail, retail", and planting before them). Everything is bought on the phone
    (shop.js) and stands in the valley (units.js). The slowest step decides what comes in. Here are only the numbers: no picture, no buttons.
    Everything lives in s.click of the save: n how many of each unit you have, b how many you ever bought, up its upgrades. The older parts of the save stay as they are. */
-import { TER, slot } from "./map.js?v=375";
-import { TECH } from "./tech.js?v=375";
+import { TER, slot } from "./map.js?v=376";
+import { TECH } from "./tech.js?v=376";
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
 /* every step has twenty places, and big things take more than one */
@@ -56,8 +56,8 @@ export const TOOLS = [["shaker1", "Vibrator", "Hooks on to a branch and shakes i
 /* tools against the leaves in the heap (Samuel, 27 December 2026). Each takes the place of the one before, and all oil of the farm sells for 10% more. s.click.sieve: 0 to 4 */
 export const LEAF = [["sieve1", "Olive rake", "Combs every leaf out within a hand's width.", 400], ["sieve2", "Leaf blower", "Hold it over the heap and the leaves fly off.", 2.5e4], ["sieve3", "Shaking sieve", "Shakes two of three leaves out before you begin.", 8e5], ["sieve4", "Leaf cyclone", "Sucks out every leaf by itself.", 4e7]].map(([id, name, note, cost]) => ({ id, name, note, cost, leaf: 1 }));
 const BETTER = { compost: 3, prune: 4, water: 6, graft: 8, fungus: 8, giant: 10 };
-export const SOIL = [["compost", 300], ["prune", 3500], ["water", 4e4], ["graft", 5e5], ["fungus", 9e6], ["giant", 2.5e8]].map(([id, cost]) => ({ id, name: TECH[id].name, note: `Every tree bears ${BETTER[id]} times as much`, cost }));
-const LAND = [0, 250, 1500, 9e3, 6e4, 4e5, 3e6, 2.5e7, 2e8, 2e9];
+export const SOIL = [["compost", 300], ["prune", 3500], ["water", 4e4], ["graft", 5e5], ["fungus", 9e6], ["giant", 2.5e8]].map(([id, cost]) => ({ id, name: TECH[id].name, note: `Every tree holds ${BETTER[id]} times as many kilos`, cost }));
+const LAND = [0, 250, 1500, 9e3, 6e4, 4e5, 3e6, 2.5e7, 2e8, 2e9, 2e10, 2e11, 2e12, 2e13];
 
 export const PRICE = .8, SPELL = 60; /* euros for a kilo that went all the way, and how many seconds of the farm's work a full tree picked by hand is worth on top */
 const GROW = 180, RIPE = 180; /* seconds until a young tree is grown, and until an empty one is full again */

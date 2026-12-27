@@ -1,17 +1,17 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.full.js?v=375";
-import * as D from "./models.js?v=375";
-import { RIDE, HOUSES, KID, HOE, DIG, SOIL } from "./sim.js?v=375";
-import * as M from "./people.js?v=375";
-import { donkey, trot, hold as holdRope } from "./donkey.js?v=375";
-import { Play } from "./kids.js?v=375"; import { Birds, Yard } from "./animals.js?v=375"; import { Room, ROOMS } from "./rooms.js?v=375";
-import { Units } from "./units.js?v=375"; import { Stage, NEAR as REAL } from "./stage.js?v=375"; import { Sight } from "./focus.js?v=375"; import { lagarLight } from "./lagar.js?v=375";
-import { BigTree, N, U } from "./bigtree.js?v=375";
+import * as T from "./three.full.js?v=376";
+import * as D from "./models.js?v=376";
+import { RIDE, HOUSES, KID, HOE, DIG, SOIL } from "./sim.js?v=376";
+import * as M from "./people.js?v=376";
+import { donkey, trot, hold as holdRope } from "./donkey.js?v=376";
+import { Play } from "./kids.js?v=376"; import { Birds, Yard } from "./animals.js?v=376"; import { Room, ROOMS } from "./rooms.js?v=376";
+import { Units } from "./units.js?v=376"; import { Stage, NEAR as REAL } from "./stage.js?v=376"; import { Sight } from "./focus.js?v=376"; import { lagarLight } from "./lagar.js?v=376";
+import { BigTree, N, U } from "./bigtree.js?v=376";
 const GONE = ["coop", "mill", "own"];
-import { LAMPS, HEADS, horizon } from "./real.js?v=375"; /* the light of the street lamps and the haze */
-import * as Q from "./props.js?v=375";
-import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, broad, BROAD, keep, ground, foot, seen, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=375";
-import { prepare, SKYV, SKYF, SKY, WIND, LEAF, RINGS, inParts, leafDepth, lightsThrough, TX } from "./real.js?v=375"; import { Grove, SUNAT, seedOf } from "./grove.js?v=375"; import { expo, U as HU, rockMat, oliveTint } from "./harvest/mats.js?h=125"; import { Crew } from "./harvest/crew.js?h=125"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=125"; import { stone as pebble, blade } from "./harvest/land.js?h=125"; import { rng } from "./harvest/util.js?h=125";
+import { LAMPS, HEADS, horizon } from "./real.js?v=376"; /* the light of the street lamps and the haze */
+import * as Q from "./props.js?v=376";
+import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, broad, BROAD, keep, ground, foot, seen, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=376";
+import { prepare, SKYV, SKYF, SKY, WIND, LEAF, RINGS, inParts, leafDepth, lightsThrough, TX } from "./real.js?v=376"; import { Grove, SUNAT, seedOf } from "./grove.js?v=376"; import { expo, U as HU, rockMat, oliveTint } from "./harvest/mats.js?h=126"; import { Crew } from "./harvest/crew.js?h=126"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=126"; import { stone as pebble, blade } from "./harvest/land.js?h=126"; import { rng } from "./harvest/util.js?h=126";
 const groundAt = height, PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const P = 150, FULL = matchMedia("(pointer: coarse)").matches ? 360 : 600; /* olives drawn on a full tree: far away, and within the render distance */
 /* There are no settings for the picture (Samuel, 2026-12-23): it has every pixel of the screen and should run at 60 a second. Sun shadows everywhere */
@@ -39,6 +39,12 @@ export class World {
   }
   /* the first picture, without drawing it: then the chip prepares all materials side by side, while the bar still moves */
   async ready() { this.size(); this.dry = true; this.frameAt(1 / 60, 1); this.dry = false; this.asked = true; const c = this.r.compileAsync && this.r.compileAsync(this.scene, this.cam).catch(() => {}); if (c) await Promise.race([c, new Promise(ok => setTimeout(ok, 12000))]); }
+  /* the tree you pick, the net, the tools and the hands are made once behind the loading screen and thrown away again: their materials stay prepared, so nothing stands still at your first tree (Samuel, 27 December 2026: "just add that in the general loading") */
+  async rehearse(harvest, more) {
+    const i = Object.keys(this.sim.s.trees)[0]; if (i === undefined) return; const q = this.slots[i], me = { x: q.x, z: q.z + 3.5, yaw: 0, pitch: 0, d: 9 }, G = this.invite(i, me, { userData: {} }), net = HU.uNet.value; Object.assign(G.host, { buckets: () => [], worth: () => 0, over: () => false, pace: () => 1 });
+    G.host.ready = async () => { this.stage = this.stage || new Stage(this); if (this.r.compileAsync) await Promise.race([Promise.all([this.r.compileAsync(G.g, this.cam, this.scene), this.r.compileAsync(this.stage.g, this.cam, this.scene)]), new Promise(ok => setTimeout(ok, 8000))]).catch(() => {}); G.g.visible = true; for (const l of this.rings) l.fresh = 0; this.r.render(this.scene, this.cam); this.hold(); };
+    try { await harvest({ host: G.host, seed: seedOf(q.v), kg: 9, net: 0, olives: 400, view: "hold", dry: true, ...more }); } finally { this.scene.remove(G.g); const l = document.getElementById("hv"); if (l) l.remove(); HU.uNet.value = net; for (const l of this.rings) l.fresh = 0; }
+  }
   /* real shadows from the sun, or soft spots */
   shadows(sun) { this.r.shadowMap.enabled = sun; this.soft.visible = !sun; }
   /* The resolution never changes (Samuel, 26 December 2026: "no resolution scaling"). Twice a second it looks how many pictures there were. When there are too few for a while, first the grass gets thinner,
@@ -1044,7 +1050,7 @@ lagarLight(day);
   }
   /* the third picture after you begin at a tree: from then on the valley behind it is a soft picture (stage.js) */
   staging(dt) {
-    const G = this.guest; if (this.nostage || this.dry) return; if (G && G.stage && ++G.stage > 3) { G.stage = 0; const p = G.g.position; (this.stage || (this.stage = new Stage(this))).begin({ x: p.x, y: p.y, z: p.z }); }
+    const G = this.guest; if (this.nostage || this.dry) return; if (G && G.stage && ++G.stage > 3) { G.stage = 0; const p = G.g.position; (this.stage || (this.stage = new Stage(this))).begin({ x: p.x, y: p.y, z: p.z }); } else if (G && this.stage && this.stage.due >= 0) this.stage.go();
     if (this.staged) { const p = G.g.position, c = this.cam.position; this.staged.tick(dt, Math.hypot(c.x - p.x, c.y - p.y, c.z - p.z) > (this.staged.g.visible ? 34 : 31)); }
   }
   /* from where the camera is now it glides to wherever it belongs next, in s seconds */

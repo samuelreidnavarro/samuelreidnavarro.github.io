@@ -2,7 +2,7 @@
    from the tree into a cube and laid as a soft picture on a rough copy of the land (Samuel, 26 December 2026: "we need 60 FPS across all devices. And we only need the
    tree to be rendered in full detail", "a 2D placeholder", "a depth of field"). The camera then only looks at layer L. The picture is taken again, one side in a picture,
    when the light has changed. Nothing in the valley is hidden or moved for this, so leaving a tree only means looking at everything again. */
-import * as T from "./three.full.js?v=375";
+import * as T from "./three.full.js?v=376";
 const L = 3, FINGERS = matchMedia("(pointer: coarse)").matches, V = new T.Vector3();
 export const NEAR = FINGERS ? 17 : 21; /* metres around the tree that are real */
 
@@ -23,13 +23,13 @@ function few(o, c, r) {
 }
 export class Stage {
   constructor(W) {
-    this.W = W; this.on = false; this.g = new T.Group(); this.g.visible = false; W.scene.add(this.g); const S = FINGERS ? 640 : 1024;
-    this.rt = [0, 1].map(() => new T.WebGLCubeRenderTarget(S, { type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter }));
+    this.W = W; this.on = false; this.due = -1; this.g = new T.Group(); this.g.visible = false; W.scene.add(this.g); const S = this.S = Math.floor(Math.min(FINGERS ? 640 : 1024, W.cv.width, W.cv.height));
+    this.rt = [0, 1].map(() => new T.WebGLCubeRenderTarget(S, { depthBuffer: false, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter }));
     this.eye = new T.CubeCamera(.3, 5200, this.rt[0]); this.eye.coordinateSystem = W.r.coordinateSystem; this.eye.updateCoordinateSystem(); this.eye.children.forEach(c => { c.layers.set(0); });
-    this.m = new T.ShaderMaterial({ side: T.DoubleSide, fog: false, uniforms: { a: { value: this.rt[0].texture }, b: { value: this.rt[1].texture }, k: { value: 0 }, c: { value: new T.Vector3() } },
+    this.m = new T.ShaderMaterial({ side: T.DoubleSide, fog: false, uniforms: { a: { value: this.rt[0].texture }, b: { value: this.rt[1].texture }, k: { value: 0 }, f: { value: 0 }, c: { value: new T.Vector3() } },
       vertexShader: "uniform vec3 c; varying vec3 d; void main(){ vec4 w = modelMatrix * vec4(position, 1.); d = w.xyz - c; gl_Position = projectionMatrix * viewMatrix * w; }",
       /* five looks a little beside each other: soft like a lens that is set on the tree */
-      fragmentShader: "uniform samplerCube a, b; uniform float k; varying vec3 d;\nvec3 soft(samplerCube s, vec3 n, vec3 x, vec3 y){ return (textureLod(s, n, 1.).rgb * 2. + textureLod(s, n + x + y * .4, 1.).rgb + textureLod(s, n - x - y * .4, 1.).rgb + textureLod(s, n + y - x * .4, 1.).rgb + textureLod(s, n - y + x * .4, 1.).rgb) / 6.; }\nvoid main(){ vec3 n = normalize(d), x = normalize(cross(n, vec3(.01, 1., .02))) * .0042, y = cross(n, x); vec3 q = k < .001 ? soft(a, n, x, y) : k > .999 ? soft(b, n, x, y) : mix(soft(a, n, x, y), soft(b, n, x, y), k); gl_FragColor = vec4(q, 1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}" });
+      fragmentShader: "uniform samplerCube a, b; uniform float k, f; varying vec3 d;\nvec3 soft(samplerCube s, vec3 n, vec3 x, vec3 y){ return (textureLod(s, n, 1.).rgb * 2. + textureLod(s, n + x + y * .4, 1.).rgb + textureLod(s, n - x - y * .4, 1.).rgb + textureLod(s, n + y - x * .4, 1.).rgb + textureLod(s, n - y + x * .4, 1.).rgb) / 6.; }\nvoid main(){ vec3 n = normalize(d), x = normalize(cross(n, vec3(.01, 1., .02))) * .0042, y = cross(n, x); vec3 q = k < .001 ? soft(a, n, x, y) : k > .999 ? soft(b, n, x, y) : mix(soft(a, n, x, y), soft(b, n, x, y), k); if (f > 0.) { /* the focus: black and white, as in harvest/mats.js */ vec3 c = pow(q, vec3(2.2)); float l = dot(c, vec3(.3, .59, .11)); q = pow(mix(c, vec3(l * l * .55 + l * .22), f), vec3(1. / 2.2)); } gl_FragColor = vec4(q, 1.);\n}" });
     this.sky = new T.Mesh(new T.SphereGeometry(420, 32, 20), this.m); this.sky.frustumCulled = false; this.land = null; this.put(this.sky); this.g.add(this.sky);
   }
   put(o) { o.traverse(q => q.layers.enable(L)); return o; }
@@ -52,22 +52,30 @@ export class Stage {
   side(i, k) {
     const W = this.W, r = W.r, G = W.olives, c = this.eye.children[i], t = this.rt[k], was = r.shadowMap.autoUpdate, dome = W.dome && W.dome.position.clone(), gone = [W.guest.g, G.outer, W.ol, W.lay, ...[...W.rests.values()]].flat().filter(o => o && o.visible); for (const o of gone) o.visible = false;
     G.zone = { x: this.c.x, z: this.c.z, r: NEAR + 1.5, out: true }; G.at = null; G.draw(c, W.live || [], true); if (W.dome) W.dome.position.copy(this.eye.position); const vis = this.g.visible; this.g.visible = false; const M = W.mead && [...W.mead.mesh, ...W.mead.fan.flat()].filter(o => o.visible); if (M) for (const o of M) o.visible = false;
-    this.eye.position.copy(this.p); this.eye.updateMatrixWorld(true); r.shadowMap.autoUpdate = false; t.texture.generateMipmaps = i === 5; r.setRenderTarget(t, i); r.clear(); r.render(W.scene, c); r.setRenderTarget(null); r.shadowMap.autoUpdate = was; if (dome) W.dome.position.copy(dome);
+    this.eye.position.copy(this.p); this.eye.updateMatrixWorld(true); r.shadowMap.autoUpdate = false;
+    /* it is drawn on the screen itself, before the real picture of this moment, and copied from there. Into a target of its own every material of the valley would have to be prepared a second time: 55 of them, the game stood still for seconds when you first touched a tree (27 December 2026) */
+    { const gl = r.getContext(), S = this.S, pr = r.getPixelRatio(), v = r.getViewport(new T.Vector4()), e = r.toneMappingExposure, col = r.properties.get(t.texture); if (!col.__webglTexture) { r.initRenderTarget(t); } r.setRenderTarget(null); r.toneMappingExposure = e - 10 * Math.floor(e * .1); r.setViewport(0, 0, S / pr, S / pr); r.clear(); r.render(W.scene, c); r.setViewport(v); r.toneMappingExposure = e;
+      r.state.activeTexture(gl.TEXTURE0); r.state.bindTexture(gl.TEXTURE_CUBE_MAP, r.properties.get(t.texture).__webglTexture); gl.copyTexSubImage2D(gl.TEXTURE_CUBE_MAP_POSITIVE_X + i, 0, 0, 0, 0, 0, S, S); if (i === 5) gl.generateMipmap(gl.TEXTURE_CUBE_MAP); r.state.unbindTexture(); }
+    r.shadowMap.autoUpdate = was; if (dome) W.dome.position.copy(dome);
     for (const o of gone) o.visible = true; if (M) for (const o of M) o.visible = true; this.g.visible = vis; G.zone = this.on ? this.zone : null; G.at = null; if (this.on) G.draw(W.cam, W.live || [], true);
   }
   /* c: the foot of the tree */
   begin(c) {
     this.end(); const W = this.W; this.c = { x: c.x, y: c.y, z: c.z }; this.p = new T.Vector3(c.x, c.y + 4.2, c.z); this.m.uniforms.c.value.copy(this.p); this.mine = []; this.copies = []; this.zone = { x: c.x, z: c.z, r: NEAR + 1.5 }; this.now = 0; this.next = -1; this.m.uniforms.k.value = 0; this.hour = W.sim.hour;
-    for (let i = 0; i < 6; i++) this.side(i, 0); this.ground(c); this.gather(c); this.on = true; W.staged = this; W.olives.zone = this.zone; W.olives.at = null; if (W.mead) W.mead.key = "-";
+    this.due = 0;
+  }
+  /* the six sides, the land and what is near, one after the other, so that no picture has to wait long. Then the valley makes way */
+  go() {
+    const W = this.W, c = this.c, i = this.due++; if (i < 6) return this.side(i, 0); if (i < 7) return this.ground(c); this.due = -1; this.gather(c); this.on = true; W.staged = this; W.olives.zone = this.zone; W.olives.at = null; if (W.mead) W.mead.key = "-";
   }
   end() {
-    const W = this.W; if (!this.on) return; this.on = false; W.staged = null; for (const o of this.mine) o.layers.disable(L); for (const o of this.copies) { this.g.remove(o); o.geometry.setIndex(null); if (o.isInstancedMesh) o.dispose(); } this.mine = []; this.copies = []; this.g.visible = false; W.cam.layers.set(0); W.olives.zone = null; W.olives.at = null; if (W.mead) W.mead.key = "-"; for (const l of W.rings) l.fresh = 0;
+    const W = this.W; this.due = -1; if (!this.on) return; this.on = false; W.staged = null; for (const o of this.mine) o.layers.disable(L); for (const o of this.copies) { this.g.remove(o); o.geometry.setIndex(null); if (o.isInstancedMesh) o.dispose(); } this.mine = []; this.copies = []; this.g.visible = false; W.cam.layers.set(0); W.olives.zone = null; W.olives.at = null; if (W.mead) W.mead.key = "-"; for (const l of W.rings) l.fresh = 0;
   }
   /* before every picture. far: the camera has gone so far away that you want to see the valley itself */
   tick(dt, far) {
     if (!this.on) return; const W = this.W, show = !far; if (show !== this.g.visible) { this.g.visible = show; W.cam.layers.set(show ? L : 0); W.olives.zone = show ? this.zone : null; W.olives.at = null; }
     if (!show) return; W.guest.g.traverse(o => { if (!(o.layers.mask & (1 << L))) o.layers.enable(L); });
-    const u = this.m.uniforms.k, d = Math.abs(W.sim.hour - this.hour); if (this.next < 0 && Math.min(d, 24 - d) > 1.1) { this.next = 0; this.hour = W.sim.hour; }
+    this.m.uniforms.f.value = Math.floor(W.r.toneMappingExposure * .1) * .01; const u = this.m.uniforms.k, d = Math.abs(W.sim.hour - this.hour); if (this.next < 0 && Math.min(d, 24 - d) > 1.1) { this.next = 0; this.hour = W.sim.hour; }
     if (this.next >= 0) { if (this.next < 60) { if (this.next % 10 === 0) this.side(this.next / 10, 1 - this.now); } else { u.value += (this.now ? -1 : 1) * dt / 2; if (u.value <= 0 || u.value >= 1) { u.value = u.value <= 0 ? 0 : 1; this.now = u.value; this.next = -2; } } this.next++; }
   }
 }

@@ -33,6 +33,13 @@ Samuel: "GTA Olive is done". The game is Oliveiro as a 3D world. Hitting the tre
 - `story.js`: seven steps: harvest with the father; "One year later" (Samuel, 27 December 2026: a time jump, so that the olives have grown back; `ripe()` refills the tree) alone, because he is ill; hire Rosa, watch her; buy the line; plant the own tree; then the film. `C.begin` for the childhood starts with nothing.
 - What stands below about walking, driving, errands, the notebook, wages, workers and selling is only for old saves and dead code.
 
+
+**Loading, full trees, narrow terraces (v376, Samuel 27 December 2026).**
+- `W.rehearse()` (world.js) runs the start of a harvest behind the loading screen (`dry: true` in harvest.js) and throws it away: materials of the tree, net, tools and hands are then ready. `stage.js` photographs the valley on the screen itself and copies it into the cube (`copyTexSubImage2D`); a render target of its own made three.js compile all 55 valley materials again at the first tap. `Stage.go()` takes one side per picture. Check: `load.mjs "#still" 1` must list no new programs after the tap.
+- `/olival-sw.js` keeps every file with `?v=`, `?h=` or `?s=` on the device. `shapes.js?s=` is a hash of the file, set by the publish script. Seconds of each loading step: localStorage `olival:loading`, shown in the dev panel.
+- Kilos: `of(t)` in main.js, "90 of 135 kg"; the maximum is `C.crown(S)` and soil upgrades raise it. harvest.js shows the same numbers through `o.times`.
+- `TER` in map.js: 14 terraces of 8.1 m on the same hillside where 10 of 11.4 m were. `above.home(px, q)` opens close to tree q (the last one harvested, else grandfather's).
+
 ## Files
 - A start that fails or hangs shows the fault with "Try again" and "Open without my saved farm" (inline script in olival.html; `?aside` neither reads nor writes the save, no cloud). Reload-on-fault happens only after the start and at most every 3 minutes.
 - `land.js` where everything lies. `map.js` land, terraces, road, places. `sim.js` all rules, no drawing, runs in Node.

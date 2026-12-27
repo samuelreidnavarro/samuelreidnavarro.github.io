@@ -1,8 +1,8 @@
 /* Olival: the view from above, the usual way to look at the farm (Samuel, 26 December 2026: "you're going to be in God mode with the free cam, being able to look all over").
    One finger or the left mouse button moves over the land, two fingers or the wheel come closer, two fingers up and down or the right button tilt, down to the grass and out until
    the whole valley is in the picture. North is always up (Samuel, 26 December 2026). A tap shows what is there; a tap on a ripe tree begins picking (main.js). The camera is the free one in world.js (W.to), used while W.eye is empty. */
-import { by } from "./input.js?v=375";
-import { X0, X1, Z0, Z1, height } from "./map.js?v=375";
+import { by } from "./input.js?v=376";
+import { X0, X1, Z0, Z1, height } from "./map.js?v=376";
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), LOW = 5;
 /* how steep the view is. Samuel, 27 December 2026, with a screenshot: "This should be the default viewing angle": low over the land, so that you see the hill in front of you. Only from far away it looks down more, or the way to the shops would hide behind the hill */
 const slant = d => .38 + .42 * clamp(Math.log(d / 60) / Math.log(7), 0, 1);
@@ -34,8 +34,8 @@ export function sky(c) {
       }
       if (best) { W.fly(best.x, best.z, best.d, 0); tilt(); }
     },
-    /* the view the game begins with (Samuel's screenshot of 27 December 2026): from below up the track, the trees beside it, the yard with the house above. px: how far to the side of the middle, in points, because the phone covers a part */
-    home(px = 0) { lean = 0; const d = W.w < W.h ? 55 : 48; W.fly(2 + px * 2 * Math.tan(W.cam.fov * Math.PI / 360) * d / W.h, -66, d, 0); tilt(); },
+    /* the view the game begins with (Samuel, 27 December 2026: "zoom in more on the tree"): the tree q close by, at the angle of his screenshot of the same night. px: how far to the side of the middle, in points, because the phone covers a part */
+    home(px = 0, q) { lean = 0; const d = W.w < W.h ? 21 : 18; W.fly(q.x + px * 2 * Math.tan(W.cam.fov * Math.PI / 360) * d / W.h, q.z, d, 0); W.to.lift = 2; tilt(); },
     /* fly to a place, a bit lower than now if you are high up */
     to(x, z, d = 38) { W.fly(x, z, Math.min(W.to.d, d)); tilt(); },
     down(e) { pts.set(e.pointerId, [e.offsetX, e.offsetY]); vx = vy = 0; if (pts.size === 1) { m = 0; t0 = e.timeStamp; } else m = 99; last = pts.size === 2 ? pair() : null; },

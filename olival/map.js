@@ -1,6 +1,6 @@
 /* Olival: the shape of the land, with no drawing in it. One unit is about a metre and a half.
    x runs east, z runs south (towards the river and the viewer), heights go up. The simulation and the pictures both use this file. */
-import { plan, flow, slotNow, holdOf } from "./land.js?v=375";
+import { plan, flow, slotNow, holdOf } from "./land.js?v=376";
 export const X0 = -245, X1 = 430, Z0 = -195, Z1 = 185;
 
 export function h2(i, j) { const n = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return n - Math.floor(n); }
@@ -58,7 +58,8 @@ export const VIL = by("village", -164, -124), YARD = [12, -80];
 const inV = (x, z) => [x + VIL[0], z + VIL[1]], inY = (x, z) => [x + YARD[0], z + YARD[1]];
 
 /* ---- spacious Douro terraces: generous sunlit benches with sweeping contour curves ---- */
-export const TER = { n: 10, x0: -136, x1: -12, step: 11.4, rise: 3.3, base: 4.5, z: 38, per: 12 };
+/* narrow (Samuel, 27 December 2026): 14 of 8.1 m where 10 of 11.4 m were, on the same hillside, so that nothing around them moves */
+export const TER = { n: 14, x0: -136, x1: -12, step: 114 / 14, rise: 33 / 14, base: 4.5, z: 38, per: 12 };
 export const bend = L ? L.bend : x => 5.4 * Math.sin(x * .042 + .5) + 1.8 * Math.sin(x * .11);
 /* z as if the terraces ran straight: use it to ask whether something lies in the grove. The first valley always asked with z itself */
 export const flatZ = L ? (x, z) => z - bend(Math.max(TER.x0 - 14, Math.min(LANE, x))) : (x, z) => z;
@@ -78,7 +79,7 @@ export const wallZ = (k, x) => TER.z - (k + .855) * TER.step + bend(x);
 export function wallAt(k, x, h) { const m = (bend(x + .1) - bend(x - .1)) / .2, l = Math.hypot(1, m), f = .24 + .1 * (1 - clamp((h + .35) / (WALL + .17), 0, 1)); return { x: x - m / l * f, z: wallZ(k, x) + f / l, nx: -m / l, nz: 1 / l }; }
 const laneH = z => TER.base + clamp((TER.z - z) / TER.step - .4, -1, TER.n) * TER.rise;
 export function slot(i) { /* place i for a tree: twelve generously spaced trees on every terrace */
-  const k = Math.floor(i / TER.per), c = i % TER.per, x = TER.x0 + 6 + c * 10.1 + (h2(i, 3) - .5) * 1.4, z = TER.z - (level(k) + .44) * TER.step + bend(x) + (h2(i, 8) - .5) * 1.4;
+  const k = Math.floor(i / TER.per), c = i % TER.per, x = TER.x0 + 6 + c * 10.1 + (h2(i, 3) - .5) * 1.4, z = TER.z - (level(k) + .38) * TER.step + bend(x) + (h2(i, 8) - .5) * .9;
   return { i, k, x, z };
 }
 export const SLOTS = TER.n * TER.per;
