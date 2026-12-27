@@ -1,28 +1,28 @@
 /* Olival: the clock, the fingers and the panels. The farm is in sim.js, the picture in world.js. */
-import { devAsk } from "./dev.js?v=379"; import { World } from "./world.js?v=379"; import { seedOf } from "./grove.js?v=379";
-import { TER, PLACE, STOP, VIL, level, slot, rowOf, height, riverAt, inCity, inWest, along, onRoad, LANE } from "./map.js?v=379";
-import { U } from "./bigtree.js?v=379";
-import * as M from "./people.js?v=379";
-import { donkey } from "./donkey.js?v=379";
-import * as D from "./models.js?v=379";
-import * as T from "./three.full.js?v=379";
-import { walker, moodWord } from "./walk.js?v=379";
-import { trail, chosen, way as wayTo } from "./trail.js?v=379"; import { road } from "./map.js?v=379";
-import { music } from "./music.js?v=379";
-import { by, both, kb, legend } from "./input.js?v=379";
-import { pad } from "./pad.js?v=379";
-import { padset, setting } from "./padset.js?v=379";
-import { report } from "./report.js?v=379";
-import { sky } from "./sky.js?v=379";
-import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, SHAKERS, STAMINA, BOT, OUT } from "./sim.js?v=379";
+import { devAsk } from "./dev.js?v=380"; import { World } from "./world.js?v=380"; import { seedOf } from "./grove.js?v=380";
+import { TER, PLACE, STOP, VIL, level, slot, rowOf, height, riverAt, inCity, inWest, along, onRoad, LANE } from "./map.js?v=380";
+import { U } from "./bigtree.js?v=380";
+import * as M from "./people.js?v=380";
+import { donkey } from "./donkey.js?v=380";
+import * as D from "./models.js?v=380";
+import * as T from "./three.full.js?v=380";
+import { walker, moodWord } from "./walk.js?v=380";
+import { trail, chosen, way as wayTo } from "./trail.js?v=380"; import { road } from "./map.js?v=380";
+import { music } from "./music.js?v=380";
+import { by, both, kb, legend } from "./input.js?v=380";
+import { pad } from "./pad.js?v=380";
+import { padset, setting } from "./padset.js?v=380";
+import { report } from "./report.js?v=380";
+import { sky } from "./sky.js?v=380";
+import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, SHAKERS, STAMINA, BOT, OUT } from "./sim.js?v=380";
 
-import { flow, advice, income, kilos, STAGES, total } from "./advice.js?v=379";
-import { farm, hourly } from "./farm.js?v=379"; import { askFor } from "./tech.js?v=379"; import { upgrades } from "./upgrades.js?v=379"; import { goods, spare, SHOPS, title, cost } from "./goods.js?v=379"; import { sales, SELLS } from "./sales.js?v=379";
+import { flow, advice, income, kilos, STAGES, total } from "./advice.js?v=380";
+import { farm, hourly } from "./farm.js?v=380"; import { askFor } from "./tech.js?v=380"; import { upgrades } from "./upgrades.js?v=380"; import { goods, spare, SHOPS, title, cost } from "./goods.js?v=380"; import { sales, SELLS } from "./sales.js?v=380";
 
-import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=379";
+import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=380";
 
-import { gazette } from "./news.js?v=379"; import * as C from "./clicker.js?v=379"; import { phone, big, euro } from "./shop.js?v=379";
-import * as cloud from "./cloud.js?v=379";
+import { gazette } from "./news.js?v=380"; import * as C from "./clicker.js?v=380"; import { phone, big, euro } from "./shop.js?v=380";
+import * as cloud from "./cloud.js?v=380";
 /* two farms: the free one, and the story of João Ribeiro */ const FARM = slotNow();
 const $ = id => document.getElementById(id), KEY = holdOf(FARM), ASIDE = /[?&]aside\b/.test(location.search) /* the saved farm is left alone: not read, not written */, eur = (x, d) => { if (Math.abs(x) >= 1e5) return euro(x); const a = Math.abs(x), n = d === undefined ? (a < 100 ? 2 : 0) : d; return (x < 0 ? "−" : "") + "€" + a.toLocaleString("en", { minimumFractionDigits: n, maximumFractionDigits: n }); }, kg = x => Math.round(x) + " kg", li = x => (x < 10 ? x.toFixed(1) : Math.round(x)) + " L", pc = x => Math.round(x * 100) + "%", esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
 if (!ASIDE) await cloud.begin(); /* with a code the farm may come from another device */
@@ -190,9 +190,9 @@ document.addEventListener("pointerup", () => document.querySelectorAll("input[da
 /* ---- working along: beat a tree branch by branch, or call people to the stall ---- */
 const stick = D.longpole(), comb = D.shaker(); stick.visible = comb.visible = false; W.scene.add(stick, comb); const bigNet = new D.Net(); W.scene.add(bigNet.mesh); let me = null; const vA = new T.Vector3(), vB = new T.Vector3(), vC = new T.Vector3(), UPW = new T.Vector3(0, 1, 0);
 /* the ripe tree to go to next: the nearest to you, a full one before an almost empty one. The arrow does not jump to another one for a step or two */ let bestI = -1; const best = () => { const e = above.on ? W.look : walk.me, l = Object.values(S.s.trees).filter(t => !t.by && (t.kg > 6 && t.r > .3 || t.spread) && t.age > .35).sort((a, b) => { const d = t => { const q = slot(t.i); return Math.hypot(q.x - e.x, q.z - e.z) - t.kg * t.r * .2 - (t.i === bestI ? 5 : 0); }; return d(a) - d(b); })[0]; bestI = l ? l.i : -1; return l; };
-/* fetched while the valley is being built */ const picking = import("./harvest/harvest.js?h=127"); picking.catch(() => {});
+/* fetched while the valley is being built */ const picking = import("./harvest/harvest.js?h=128"); picking.catch(() => {});
 /* picking (harvest/): it happens at the tree itself, in the middle of the valley, and everything else goes on meanwhile */
-const css = new Promise(ok => { const l = document.createElement("link"); l.id = "hvcss"; l.rel = "stylesheet"; l.href = "olival/harvest/harvest.css?h=127"; l.onload = l.onerror = ok; document.head.append(l); });
+const css = new Promise(ok => { const l = document.createElement("link"); l.id = "hvcss"; l.rel = "stylesheet"; l.href = "olival/harvest/harvest.css?h=128"; l.onload = l.onerror = ok; document.head.append(l); });
 let inside = null, owed = false; /* the signs of the farm stay while you pick. Whoever uses one of them simply stops picking */ document.getElementById("game").addEventListener("pointerdown", e => { if (inside && !e.target.closest("#cb") && e.target.closest(".topbar, #side, #map")) inside.leave(); }, true); document.querySelector(".site-icon").addEventListener("pointerdown", () => { if (inside) inside.leave(); }, true);
  const STILL = location.hostname === "localhost" && location.hash === "#still";
 /* from one tree straight to the next (Samuel, 27 December 2026): the harvest here ends, what lies on the net is sold, and the next one begins from the same place with the same look. The picture stands still for the moment in between */
@@ -208,7 +208,7 @@ let seen = null; async function pick1(t, on) {
   const finish = r => { inside = null; document.body.classList.remove("picking"); W.ease(.35); t.by = 0; t.kg = r.left; t.net = r.net; t.spread = r.spread ? 1 : 0; if (t.kg + t.net < 1.5) { t.kg = t.net = t.r = t.spread = 0; } if (t.spread) { t.lie = r.lie; t.lay = ++s.uid; /* only the last few keep every olive in its place, the farm must stay small enough to save */ Object.values(s.trees).filter(q => q.lie).sort((a, b) => b.lay - a.lay).slice(4).forEach(q => delete q.lie); } else delete t.lie; if (r.kg > .3) { if (!s.click) S.leave(t.i, r.kg, [[r.at[0] + W.slots[t.i].x, r.at[1] + W.slots[t.i].z]]); s.tidy = (s.tidy === undefined ? .6 : s.tidy) + (r.clean - (s.tidy === undefined ? .6 : s.tidy)) * Math.min(.7, r.kg / 45); for (const g of ["pick", "carry"]) S.cheer(g, r.kg / S.full); } if (r.kg > .5) { s.mine.beat = 1; if (s.click) { /* clean olives bring twice as much, and a heap without a single leaf gives the farm the whole bonus for hitting again (Samuel, 27 December 2026: "an incentive to do it at all") */ const pure = Math.max(0, Math.min(1, r.clean === undefined ? 1 : r.clean)), all_ = pure > .999 && r.kg > S.full * .25; if (all_ && !tale) C.spur(S, 1); const x = C.worth(S, r.kg) * (tale ? 1.2 : 1 + pure); S.earn("oil", x); s.click.hand = (s.click.hand || 0) + x; play("sell"); say(hopTo ? `${big(r.kg / S.full * C.crown(S), 0)} kg: ${eur(x, 0)}` : `${big(r.kg / S.full * C.crown(S), 0)} kg picked: ${eur(x, 0)}${tale ? "" : all_ ? ". Not one leaf in it: double price, and the whole farm hurries!" : pure < .999 ? `. The leaves in it cost you ${eur(x / (1 + pure) * (1 - pure), 0)}.` : ""}`); } else { const up = s.workers.find(w => S.first(w) === "carry") || s.workers.find(w => w.also === "carry" || w.auto) || s.workers.find(w => w.name !== "You" && S.first(w) === "pick"); say(`${Math.round(r.kg)} kg, worth about ${eur(kilos(S, r.kg), 0)}. ${s.story && s.story.on ? "" : up ? `${up.name.split(" ").slice(0, 2).join(" ")} brings them up.` : "Take the buckets up to the farmyard, or hire a carrier."}${r.kg > 5 && !(s.story && s.story.on) ? " This tree now grows back half as fast again." : ""}`); /* nothing left to hit: say so once a day, and what now */ if (S.pickedClean() && s.clean1 !== S.day) { s.clean1 = S.day; setTimeout(() => say("That was the last ripe tree for now. Go and spend your money, or go to bed at home until morning."), 2500); } } } speed = join.speed || 1; join = null; W.dirty = true; W.beat = 0; last = performance.now(); ui(true); save(); if (owed) { owed = false; snd.onback(); } };
   let G = null, l = null; try {
     await css; const { harvest } = await picking, view_ = on ? on.look : { tilt: walk.tilt, turn: walk.me.turn || 0, d: walk.far() }; G = W.invite(t.i, walk.me, me); G.host.pace = walk.pace; if (S.s.click && !tale) { let l = [], at = -1; /* asked for in every step, looked up ten times a second */ G.host.others = () => { if (Math.abs(played - at) > .1) { at = played; l = others(t.i); } return l; }; G.host.hop = i => setTimeout(() => hop(i)); } /* what olives in the hand will bring in euros */ G.host.worth = kg => C.worth(S, kg); G.host.buckets = () => { const q = W.slots[t.i]; return S.s.buckets.filter(b => Math.hypot(b.x - q.x, b.z - q.z) < 5).map(b => ({ x: b.x - q.x, z: b.z - q.z })); };
-    G.host.over = () => !$("fold").hidden; G.api = await harvest({ host: G.host, pad, seed: seedOf(W.slots[t.i].v), kg: t.kg, net: t.net || 0, lie: t.lie, olives: t.lie ? t.lie.n : Math.max(400, Math.round((tale ? 1500 : 3200) * Math.min(1, (t.kg + (t.net || 0)) / S.full))), tale, lesson: tale ? story.lesson : "", body: me, pose: M.pose, poses: M, /* a tree always starts through your own eyes, however you came (Samuel, 24 Dec); the view button still changes it, and afterwards you walk on as you did before */ view: localStorage.getItem("olival:treeview") || "hold" /* from above everywhere (Samuel, 26 Dec 17:53), until you choose another view at a tree */, onView: v => { try { localStorage.setItem("olival:treeview", v); } catch (e) { /* private window */ } }, look: view_, go: !!on, shaker: S.shaker(), tools: { blast: S.tech("blast"), ray: S.tech("ray"), root: S.tech("root") }, fold: S.tech("fold"), nets: S.owns("nets"), levels: s.click && s.click.lv, sieve: s.click && !tale ? s.click.sieve || 0 : 0, pays: s.click && !tale, times: s.click ? C.crown(S) / S.full : 1, plump: S.plump, price: s.combs || tale ? "" : eur(SHAKERS[0].price, 0), acid: c => S.acid(S.quality(t.r, .4, c)), onLeave: q => { l = q; q.folded = !!hopTo && hopTo.t !== t; if (q.kg > .3) q.stay = []; me.userData.left = [q.x + W.slots[t.i].x, q.z + W.slots[t.i].z]; me.userData.look = q.view === "hold" ? [view_.turn, view_.tilt] : [q.yaw, -q.pitch]; }, still: STILL,
+    G.host.over = () => !$("fold").hidden; G.api = await harvest({ host: G.host, pad, seed: seedOf(W.slots[t.i].v), kg: t.kg, net: t.net || 0, lie: t.lie, olives: t.lie ? t.lie.n : Math.max(400, Math.round(S.many * Math.min(1, (t.kg + (t.net || 0)) / S.full))), tale, lesson: tale ? story.lesson : "", body: me, pose: M.pose, poses: M, /* a tree always starts through your own eyes, however you came (Samuel, 24 Dec); the view button still changes it, and afterwards you walk on as you did before */ view: localStorage.getItem("olival:treeview") || "hold" /* from above everywhere (Samuel, 26 Dec 17:53), until you choose another view at a tree */, onView: v => { try { localStorage.setItem("olival:treeview", v); } catch (e) { /* private window */ } }, look: view_, go: !!on, shaker: S.shaker(), tools: { blast: S.tech("blast"), ray: S.tech("ray"), root: S.tech("root") }, fold: S.tech("fold"), nets: S.owns("nets"), levels: s.click && s.click.lv, sieve: s.click && !tale ? s.click.sieve || 0 : 0, pays: s.click && !tale, times: s.click ? C.crown(S) / S.full : 1, plump: S.plump, price: s.combs || tale ? "" : eur(SHAKERS[0].price, 0), acid: c => S.acid(S.quality(t.r, .4, c)), onLeave: q => { l = q; q.folded = !!hopTo && hopTo.t !== t; if (q.kg > .3) q.stay = []; me.userData.left = [q.x + W.slots[t.i].x, q.z + W.slots[t.i].z]; me.userData.look = q.view === "hold" ? [view_.turn, view_.tilt] : [q.yaw, -q.pitch]; }, still: STILL,
       onDone: r => { W.farewell(G, l, me, r.spread); finish(r); if (hopTo && hopTo.t !== t) return; if (walk.me.tap) { walk.lean(view_.tilt); walk.me.turn = Math.abs(Math.sin(view_.turn / 2)) < .1 ? 0 : view_.turn; } else if (l) walk.adopt(l.fingers || []); if (r.take) walk.grab(); } });
     me.userData.bones[2].scale.setScalar(me.userData.head || 1); inside = G.api; { const f = walk.fingers; walk.clear(); document.body.classList.add("picking"); inside.adopt(f); } W.wait = false; W.ease(on ? .9 : .35);
   }

@@ -34,6 +34,11 @@ Samuel: "GTA Olive is done". The game is Oliveiro as a 3D world. Hitting the tre
 - What stands below about walking, driving, errands, the notebook, wages, workers and selling is only for old saves and dead code.
 
 
+**Skill tree of the trees (v380, Samuel 27 December 2026: upgrades must be "actually reflected").**
+- `GROVE` in tech.js: five branches of four steps: size, many (olives on a tree), big (thickness), fast (seconds to fill up), kind (colour and price). `S.grove(k)` gives the value now, `s.click.soil` the steps. The kilos follow from what is drawn: `crown = 30 * size³ * many/1280 * big³`, never a hidden factor. `C.better(S, k)` buys.
+- `many` sets how many olives world.js and harvest.js draw, `setKind()` in harvest/mats.js the colour of every olive.
+- Units got lower rates (`RATE`, an upgrade is 1.7 times), so that income stays about as it was: bal4.mjs plays six hours. `moved(S)` brings older farms over and gives steps until they earn at least what they earned (mig.mjs).
+
 **From tree to tree (v379, Samuel 27 December 2026).**
 - Places: `SLOTS` = 336. Numbers below 168 are the old places (saved farms), the ones above are in between them; use `rowOf(i)`, `nth(i)`, `placesOf(k)` from map.js, never `i / TER.per`.
 - `hop(i)` in main.js ends the harvest (`carry()` in harvest.js sells what lies on the net) and starts the next one with the same camera; `W.wait` holds the picture still in between. `H.others()` gives the ripe trees within 14 m, `H.hop(i)` asks for the change: a tap on another tree or its circle, aiming at it through your own eyes, or walking up to it.

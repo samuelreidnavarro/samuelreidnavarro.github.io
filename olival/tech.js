@@ -37,3 +37,14 @@ export const SHELVES = { own: ["Something for my own hands", ["blast", "ray", "r
 export const SOIL = ["compost", "prune", "water", "graft", "fungus", "giant"], ASK = "Something for my trees";
 /* the line in a talk behind which you find it */
 export const askFor = k => SOIL.includes(k) ? ASK : (Object.values(SHELVES).find(q => q[1].includes(k)) || [""])[0];
+
+/* ---- the skill tree of the olive trees in the clicker (Samuel, 27 December 2026: "make sure the upgrades for the trees are actually reflected in for instance the size of the trees or the amount of olives... redesign that entire skill tree") ----
+   Five branches of four steps. The numbers are what you see, from the bare tree to the last step, and the kilos follow from them and from nothing else:
+   size: how tall the trees stand (the kilos grow with its cube). many: olives on a full tree. big: how thick an olive is (its cube again). fast: seconds until an empty tree is full. kind: what a kilo is worth, and the colour of the olives */
+export const GROVE = {
+  size: { name: "Bigger trees", at: [1, 1.1, 1.2, 1.32, 1.45], cost: [300, 3e4, 3e6, 5e8], step: ["Olive compost", "Root fungus", "Grafted trunks", "Giant trees"], pic: ["compost", "fungus", "graft", "graft"], say: (a, b) => `The trees grow ${Math.round((b / a - 1) * 100)}% taller` },
+  many: { name: "More olives", at: [1280, 1700, 2200, 2700, 3200], cost: [900, 8e4, 9e6, 1.2e9], step: ["Pruning course", "Bees in the blossom", "Second blossom", "Olives on every twig"], pic: ["prune", "swarm", "prune", "prune"], say: (a, b) => `${b.toLocaleString("en")} olives on every tree, not ${a.toLocaleString("en")}` },
+  big: { name: "Bigger olives", at: [1, 1.15, 1.32, 1.5, 1.7], cost: [3500, 2.5e5, 2.5e7, 4e9], step: ["Plump olives", "Olives like cherries", "Olives like plums", "Olives like eggs"], pic: ["giant", "giant", "giant", "giant"], say: (a, b) => `Every olive is ${Math.round((b / a - 1) * 100)}% thicker` },
+  fast: { name: "Faster regrowth", at: [180, 130, 90, 60, 40], cost: [1e4, 8e5, 8e7, 1.2e10], step: ["Drip irrigation", "Warm stones", "A choir in the grove", "Moonlight at noon"], pic: ["water", "water", "water", "water"], say: (a, b) => `An empty tree is full again in ${b} seconds, not ${a}` },
+  kind: { name: "Better kinds", at: [1, 3, 15, 90, 540], cost: [1.8e4, 1.2e6, 1e8, 1.5e10], step: ["Copper olives", "Silver olives", "Golden olives", "Diamond olives"], pic: ["kind1", "kind2", "kind3", "kind4"], say: (a, b) => `You see it on the trees, and every kilo sells for ${b / a} times as much` }
+};

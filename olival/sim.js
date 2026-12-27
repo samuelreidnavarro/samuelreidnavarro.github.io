@@ -1,8 +1,8 @@
 /* Olival: the farm itself, with nothing drawn. Every tree, picker, donkey and litre is followed one by one. */
-import { tick as clickTick, goal as clickGoal } from "./clicker.js?v=379";
-import { FOLK, PEOPLE, SPOTS, HOURS, AROUND, TOWN, ONLINE, WEB, YOUTH, newYouth, inTown } from "./folk.js?v=379";
-import { TECH } from "./tech.js?v=379"; export { TECH };
-import { height, bend, TER, LANE, SLOTS, rowOf, slot, STOP, PLACE, VIL, level, road, along, pad, MOVE, LAND, broad, keep } from "./map.js?v=379";
+import { tick as clickTick, goal as clickGoal } from "./clicker.js?v=380";
+import { FOLK, PEOPLE, SPOTS, HOURS, AROUND, TOWN, ONLINE, WEB, YOUTH, newYouth, inTown } from "./folk.js?v=380";
+import { TECH, GROVE } from "./tech.js?v=380"; export { TECH };
+import { height, bend, TER, LANE, SLOTS, rowOf, slot, STOP, PLACE, VIL, level, road, along, pad, MOVE, LAND, broad, keep } from "./map.js?v=380";
 
 export const DAY = 1280;               /* seconds in a day at normal speed. Twice as long since 24 December 2026 (Samuel: "I found the days to be too short"), load() doubles the times of older farms */
 export const KG = 36, CYCLE = 2, GROWN = 1, CARE = 1.5;  /* a grown tree carries 36 kg, ripe after two days; a sapling needs one day to grow up. Until 25 December 2026 it was 3.5 and 3: far too slow, the hitting is the fun. A tree you picked yourself grows back CARE times as fast, until somebody else picks it: so it always pays to hit one */
@@ -494,12 +494,14 @@ export class Sim {
   has4(k) { const s = this.s, n = +k.slice(-1); return TECH[k] ? this.tech(k) : GEAR[k] ? this.owns(k) : BOT[k] ? this.botsOf(k) > 0 : k === "phone" || k === "sky" ? !!s[k] : /^shaker/.test(k) ? this.shaker(0) >= n : /^mach/.test(k) ? Math.max(s.press.miller.up || 0, s.press.own.up || 0) >= n : false; }
   /* what is still missing before you can have it */
   lacking(k) { const s = this.s, n = +k.slice(-1), q = TECH[k] || BOT[k]; return q ? (q.need || []).filter(j => !this.has4(j)) : k === "sensors" ? [] : k === "sky" ? s.phone ? [] : ["phone"] : /^mach[2-4]/.test(k) && !this.has4("mach" + (n - 1)) ? ["mach" + (n - 1)] : []; }
-  times(w) { let x = 1; for (const k in this.s.tech || {}) x *= TECH[k] && TECH[k][w] || 1; return x; }
+  times(w) { if (this.s.click && (w === "y" || w === "size" || w === "ripe")) return 1; /* the clicker has its own skill tree, see grove() */ let x = 1; for (const k in this.s.tech || {}) x *= TECH[k] && TECH[k][w] || 1; return x; }
   /* how many times as much a tree bears as at the beginning, how many kilos a full one carries, and how big the trees stand */
   get yields() { return this.times("y"); }
   get full() { return KG * this.yields; }
-  get size() { return this.times("size"); }
-  /* and how big an olive looks */ get plump() { return Math.min(1.45, Math.cbrt(this.yields)); }
+  /* how far a branch of the skill tree is, as what you see of it: GROVE in tech.js */ grove(k) { const q = this.s.click && this.s.click.soil; return GROVE[k].at[q && q[k] || 0]; }
+  get size() { return this.s.click ? this.grove("size") : this.times("size"); }
+  /* olives on a full tree */ get many() { return this.s.story && this.s.story.on ? 1500 : this.s.click ? this.grove("many") : 3200; }
+  /* and how big an olive looks */ get plump() { return this.s.click ? this.grove("big") : Math.min(1.45, Math.cbrt(this.yields)); }
   buyTech(k) {
     const d = TECH[k], s = this.s; if (!d || this.tech(k) || this.lacking(k).length || !this.can(d.price)) return false; this.pay("invest", d.price, d.name); (s.tech || (s.tech = {}))[k] = 1;
     /* you see it at once: what hangs on your trees grows with it */ if (d.y) for (const t of Object.values(s.trees)) if (!t.by) t.kg *= d.y; return true;
