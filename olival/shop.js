@@ -1,8 +1,8 @@
 /* Olival: the phone. Everything is hired, bought, improved and sold here, and from nowhere else (Samuel, 26 December 2026: "the only way to interact with the world is through your phone").
    Six pages: planting, harvest, to the press, press, to the shops and shops, with the slowest one marked. The numbers are in clicker.js, what you bought stands in the valley (units.js). */
-import * as C from "./clicker.js?v=377";
-import { by } from "./input.js?v=377";
-import { icons } from "./icons.js?v=377";
+import * as C from "./clicker.js?v=378";
+import { by } from "./input.js?v=378";
+import { icons } from "./icons.js?v=378";
 /* big numbers, as in Oliveiro */
 const WORD = ["", "k", "M", "B", "T", "Qa", "Qi"]; export const big = (x, d = 0) => { const a = Math.abs(x); if (a < 1e4) return x.toLocaleString("en", { maximumFractionDigits: a < 10 ? d : 0 }); const k = Math.min(WORD.length - 1, Math.floor(Math.log10(a * 1.0005) / 3)), v = x / 1000 ** k; return v.toFixed(Math.abs(v) < 10 ? 2 : Math.abs(v) < 100 ? 1 : 0) + WORD[k]; };
 export const euro = (x, d = 0) => (x < 0 ? "−" : "") + "€" + big(Math.abs(x), d);
@@ -51,7 +51,7 @@ export function phone(c) {
   const IC = [line(`<path d="M12 21v-9M12 15l-4-3.500M12 13l3.500-3"/><path d="M7.500 14.500A4.500 4.500 0 0 1 5.500 6.800 5.500 5.500 0 0 1 15.800 4.800 4.800 4.800 0 0 1 17 14.300"/>`), line(`<ellipse cx="11" cy="14.500" rx="5" ry="6.300" fill="currentColor"/><path d="M12 8q1-4 3-5M14 6q4-3 7 0-4 3-7 0z"/>`), wheel, line(`<path d="M12 3q6.500 8 6.500 12a6.500 6.500 0 0 1-13 0Q5.500 11 12 3z"/>`), wheel, line(`<path d="M18 6.500A7 7 0 1 0 18 17.500M4 10.500h9M4 13.800h8"/>`)];
   const named = k => k === "you" ? "Planting" : C.STEPS[k].name, page = () => only ? only() : (tab === "you" ? you() : step(tab));
   function draw(fresh) {
-    if (el.hidden) return; const h = open ? page() : "", slow = C.slowest(S), r = C.rates(S), nav = PAGES.map((k, i) => `<button data-p="tab:${k}" class="${k === tab && open && !only ? "on" : ""} ${k === slow && !only ? "slow" : ""}" aria-label="${named(k)}" title="${named(k)}" ${only ? "disabled" : ""}>${IC[i]}<small>${k === "you" ? C.trees(S) : big(r[k], 1)}</small></button>`).join(""), key = tab + open + h + nav; if (key === shown) return;
+    if (el.hidden) return; const h = open ? page() : "", slow = C.slowest(S), r = C.rates(S), nav = PAGES.map((k, i) => `<button data-p="tab:${k}" class="${k === tab && open && !only ? "on" : ""} ${k === slow && !only ? "slow" : ""}" aria-label="${named(k)}" title="${named(k)}" ${only ? "disabled" : ""}>${IC[i]}<small>${k === "you" ? C.trees(S) : big(r[k] * 60, 0)}</small></button>`).join(""), key = tab + open + h + nav; if (key === shown) return;
     shown = key; next.innerHTML = (open ? `<header data-p="off"><h2>${only ? "Your phone" : named(tab)}</h2><button class="x" data-p="off" aria-label="Fold away"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l7 7 7-7"/></svg></button></header><div class="pb">${h}</div>` : "") + (only ? "" : `<nav>${nav}</nav>`); same(el, next.content); if (fresh === "top" && open) el.querySelector(".pb").scrollTop = 0;
   }
   /* open: the page is there. held: keys and controller move through the page and not over the valley */

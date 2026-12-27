@@ -1,28 +1,28 @@
 /* Olival: the clock, the fingers and the panels. The farm is in sim.js, the picture in world.js. */
-import { devAsk } from "./dev.js?v=377"; import { World } from "./world.js?v=377"; import { seedOf } from "./grove.js?v=377";
-import { TER, PLACE, STOP, VIL, level, slot, height, riverAt, inCity, inWest, along, onRoad, LANE } from "./map.js?v=377";
-import { U } from "./bigtree.js?v=377";
-import * as M from "./people.js?v=377";
-import { donkey } from "./donkey.js?v=377";
-import * as D from "./models.js?v=377";
-import * as T from "./three.full.js?v=377";
-import { walker, moodWord } from "./walk.js?v=377";
-import { trail, chosen, way as wayTo } from "./trail.js?v=377"; import { road } from "./map.js?v=377";
-import { music } from "./music.js?v=377";
-import { by, both, kb, legend } from "./input.js?v=377";
-import { pad } from "./pad.js?v=377";
-import { padset, setting } from "./padset.js?v=377";
-import { report } from "./report.js?v=377";
-import { sky } from "./sky.js?v=377";
-import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, SHAKERS, STAMINA, BOT, OUT } from "./sim.js?v=377";
+import { devAsk } from "./dev.js?v=378"; import { World } from "./world.js?v=378"; import { seedOf } from "./grove.js?v=378";
+import { TER, PLACE, STOP, VIL, level, slot, height, riverAt, inCity, inWest, along, onRoad, LANE } from "./map.js?v=378";
+import { U } from "./bigtree.js?v=378";
+import * as M from "./people.js?v=378";
+import { donkey } from "./donkey.js?v=378";
+import * as D from "./models.js?v=378";
+import * as T from "./three.full.js?v=378";
+import { walker, moodWord } from "./walk.js?v=378";
+import { trail, chosen, way as wayTo } from "./trail.js?v=378"; import { road } from "./map.js?v=378";
+import { music } from "./music.js?v=378";
+import { by, both, kb, legend } from "./input.js?v=378";
+import { pad } from "./pad.js?v=378";
+import { padset, setting } from "./padset.js?v=378";
+import { report } from "./report.js?v=378";
+import { sky } from "./sky.js?v=378";
+import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, SHAKERS, STAMINA, BOT, OUT } from "./sim.js?v=378";
 
-import { flow, advice, income, kilos, STAGES, total } from "./advice.js?v=377";
-import { farm, hourly } from "./farm.js?v=377"; import { askFor } from "./tech.js?v=377"; import { upgrades } from "./upgrades.js?v=377"; import { goods, spare, SHOPS, title, cost } from "./goods.js?v=377"; import { sales, SELLS } from "./sales.js?v=377";
+import { flow, advice, income, kilos, STAGES, total } from "./advice.js?v=378";
+import { farm, hourly } from "./farm.js?v=378"; import { askFor } from "./tech.js?v=378"; import { upgrades } from "./upgrades.js?v=378"; import { goods, spare, SHOPS, title, cost } from "./goods.js?v=378"; import { sales, SELLS } from "./sales.js?v=378";
 
-import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=377";
+import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=378";
 
-import { gazette } from "./news.js?v=377"; import * as C from "./clicker.js?v=377"; import { phone, big, euro } from "./shop.js?v=377";
-import * as cloud from "./cloud.js?v=377";
+import { gazette } from "./news.js?v=378"; import * as C from "./clicker.js?v=378"; import { phone, big, euro } from "./shop.js?v=378";
+import * as cloud from "./cloud.js?v=378";
 /* two farms: the free one, and the story of João Ribeiro */ const FARM = slotNow();
 const $ = id => document.getElementById(id), KEY = holdOf(FARM), ASIDE = /[?&]aside\b/.test(location.search) /* the saved farm is left alone: not read, not written */, eur = (x, d) => { if (Math.abs(x) >= 1e5) return euro(x); const a = Math.abs(x), n = d === undefined ? (a < 100 ? 2 : 0) : d; return (x < 0 ? "−" : "") + "€" + a.toLocaleString("en", { minimumFractionDigits: n, maximumFractionDigits: n }); }, kg = x => Math.round(x) + " kg", li = x => (x < 10 ? x.toFixed(1) : Math.round(x)) + " L", pc = x => Math.round(x * 100) + "%", esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
 if (!ASIDE) await cloud.begin(); /* with a code the farm may come from another device */
