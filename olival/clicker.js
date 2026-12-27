@@ -1,8 +1,8 @@
 /* Olival: the clicker (Samuel, 26 December 2026: "Oliveiro, but in 3D"). Five steps in a row (Samuel: "harvesting, transport to press, press, transport to retail, retail", and planting before them). Everything is bought on the phone
    (shop.js) and stands in the valley (units.js). The slowest step decides what comes in. Here are only the numbers: no picture, no buttons.
    Everything lives in s.click of the save: n how many of each unit you have, b how many you ever bought, up its upgrades. The older parts of the save stay as they are. */
-import { TER, slot } from "./map.js?v=370";
-import { TECH } from "./tech.js?v=370";
+import { TER, slot } from "./map.js?v=371";
+import { TECH } from "./tech.js?v=371";
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
 /* every step has twenty places, and big things take more than one */
@@ -129,7 +129,7 @@ export function away(S, now = Date.now()) { const c = C(S), t = c.seen; c.seen =
 
 /* ---- the next goal, in the order somebody new needs it ---- */
 const GOALS = [
-  ["tree", "Tap a ripe tree and hit it until it is empty", S => S.s.mine.beat], ["t4", "Plant trees until you have 4: the page Planting", S => trees(S) >= 4], ["lv", "Make your stick better: level 2 on the page Harvest", S => level(S, "stick") > 1], ["buy", "Hire a second harvester: the page Harvest", S => bought(S, "picker") >= 2],
+  ["tree", "Tap a ripe tree and hit it until it is empty", S => S.s.mine.beat], ["way", "The buckets wait at the terrace: buy a donkey on the page To press", S => rate(S, 1) > 0], ["way2", "The oil waits at the press: buy a bicycle on the page To shops", S => rate(S, 3) > 0], ["t4", "Plant trees until you have 4: the page Planting", S => trees(S) >= 4], ["lv", "Make your stick better: level 2 on the page Harvest", S => level(S, "stick") > 1], ["buy", "Hire a second harvester: the page Harvest", S => bought(S, "picker") >= 2],
   ["line", "Buy one more for each step from the tree to the shops", S => [1, 2, 3, 4].every(i => rate(S, i) > 1)], ["shaker", "Buy a vibrator, for you and your pickers: the page Harvest", S => S.shaker(0) > 0], ["pole", "Hire a WWOOFer", S => bought(S, "pole") > 0],
   ["trees", "Let 12 trees grow", S => trees(S) >= 12], ["i10", "Earn €10 a second", S => income(S) >= 10], ["up", "Buy the first upgrade for one of your units", S => Object.keys(C(S).up).length > 0], ["terr", "Buy a second terrace", S => S.s.terr.length >= 2], ["i100", "Earn €100 a second", S => income(S) >= 100],
   ["lorry", "Put a lorry on the road", S => bought(S, "lorry") > 0], ["t32", "Let 32 trees grow", S => trees(S) >= 32], ["raven", "Earn €1,000 a second, more than Cuervo Negro", S => income(S) >= RIVAL], ["boat", "Send a boat down the river", S => bought(S, "rabelo") > 0], ["i1e4", "Earn €10,000 a second", S => income(S) >= 1e4],
@@ -141,14 +141,14 @@ export function goal(S) { const d = C(S).done || (C(S).done = {}); let o = null;
 export function begin(S) {
   const s = S.s, c = s.click = { v: 1, n: {}, b: {}, up: {}, at: 0, sum: 0, seen: 0, done: {} }, kid = s.story && s.story.on, put = (id, n) => { n = Math.min(n, Math.floor((PLACES - used(S, UNIT[id].st)) / UNIT[id].size)); if (n > 0) { c.n[id] = N(S, id) + n; c.b[id] = bought(S, id) + n; } };
   s.phone = 1; s.order = null; if (kid) { quiet(s); return c; }
-  const old = s.st && s.st.sold > 0 || s.workers.length > 1, rides = k => s.rides.filter(r => r.kind === k).length, first = j => s.workers.filter(w => w.name !== "You" && S.first(w) === j).length, bots = k => (s.bots || []).filter(b => b.kind === k).length;
+  const old = s.st && s.st.sold > 0 || trees(S) > 1, rides = k => s.rides.filter(r => r.kind === k).length, first = j => s.workers.filter(w => w.name !== "You" && S.first(w) === j).length, bots = k => (s.bots || []).filter(b => b.kind === k).length;
   if (old) {
     put("robots", bots("robot")); put("swarm", bots("bees") ? 1 : 0); put("shaker", s.comb3 || 0); put("rake", Math.max(0, (s.combs || 0) - (s.comb3 || 0))); put("pole", first("pick")); put("picker", first("carry") + first("plant"));
     put("airship", bots("ship")); put("lorry", rides("truck")); put("trailer", rides("truck") > 1 ? 1 : 0); put("van", rides("van") + rides("jeep")); put("tractor", rides("tractor")); put("ape", rides("ape") + rides("pickup") + rides("sport")); put("donkey", rides("donkey"));
     put("hydraulic", s.ownPress ? Math.max(0, (s.press.own.up || 0) - 1) : 0); put("beam", s.ownPress ? 2 : 0); put("stones", (s.press.miller.up || 0) + first("press"));
     put("super", s.off.super ? 0 : s.st.sold > 1500 ? 1 : 0); put("tasca", s.off.city ? 0 : 1); put("grocer", s.off.super ? 0 : 2); put("fair", s.market.stalls || 0);
   }
-  for (const id of ["picker", "donkey", "mortar", "bike", "door"]) if (!N(S, id)) put(id, 1); if (s.money < 0) s.money = 0; if (s.shaker0) delete s.shaker0; quiet(s); return c;
+  /* a new farm begins without any vehicle (Samuel, 26 December 2026) */ for (const id of old ? ["picker", "donkey", "mortar", "bike", "door"] : ["picker", "mortar", "door"]) if (!N(S, id)) put(id, 1); if (s.money < 0) s.money = 0; if (s.shaker0) delete s.shaker0; quiet(s); return c;
 }
 /* the older farm's people, orders and heaps leave the valley */
 function quiet(s) { const kid = s.story && s.story.on; s.workers = s.workers.filter(w => w.name === "You"); s.rides = kid ? s.rides.filter(r => r.cart) : []; s.bots = []; s.seek = []; s.folk = []; s.coming = []; s.buckets = []; s.boxes = []; s.box = null; s.hands = null; s.pile = 0; s.order = null; s.set.spray = 0; for (const t of Object.values(s.trees)) { if (t.by) t.by = 0; } }

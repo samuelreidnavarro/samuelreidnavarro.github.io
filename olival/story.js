@@ -1,16 +1,16 @@
 /* Olival: the story. João Ribeiro is a boy, and his father Francisco teaches him the whole line of the farm in about five
    minutes: pick, carry, drive, press, sell, hire, plant. Then a truck of a Spanish oil company kills the father, and the
    real game begins ten years later. The childhood is a small farm of its own in the same simulation; STEPS is the list. */
-import * as T from "./three.full.js?v=370";
-import { by } from "./input.js?v=370";
-import { pad } from "./pad.js?v=370";
-import * as D from "./models.js?v=370";
-import * as M from "./people.js?v=370";
-import { lastMorning } from "./film.js?v=370";
-import { slotNow, holdOf } from "./land.js?v=370";
-import { begin, income, RIVAL as BAR } from "./clicker.js?v=370";
-import { Sim, DAY } from "./sim.js?v=370";
-import { PLACE, STOP, SLOTS, LANE, TER, slot, road, along, foot as ground } from "./map.js?v=370";
+import * as T from "./three.full.js?v=371";
+import { by } from "./input.js?v=371";
+import { pad } from "./pad.js?v=371";
+import * as D from "./models.js?v=371";
+import * as M from "./people.js?v=371";
+import { lastMorning } from "./film.js?v=371";
+import { slotNow, holdOf } from "./land.js?v=371";
+import { begin, income, RIVAL as BAR } from "./clicker.js?v=371";
+import { Sim, DAY } from "./sim.js?v=371";
+import { PLACE, STOP, SLOTS, LANE, TER, slot, road, along, foot as ground } from "./map.js?v=371";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* no room */ } };
@@ -23,7 +23,7 @@ export const swapTo = k => put("olival:slot", k);
 /* the farm as it is when the story begins */
 const TREE = 10, BOY = { kid: 1, hat: 1, shirt: 3, cut: 0, pant: 1, hair: 1 }, at = (day, h) => (day * 24 + h - 6) / 24 * DAY;
 export function childhood(S) {
-  const s = S.s, r = s.rides.find(r => r.kind === "donkey"); s.workers = s.workers.filter(w => w.name === "You"); s.workers[0].age = 12; s.workers[0].about = "João Ribeiro. Helps his father."; s.rides = [r]; Object.assign(r, { cart: 1, lock: 1, free: { x: PLACE.load[0] - 3, z: PLACE.load[1] + 1.5, a: 1.5, v: 0 } });
+  const s = S.s; s.workers = s.workers.filter(w => w.name === "You"); s.workers[0].age = 12; s.workers[0].about = "João Ribeiro. Helps his father."; s.rides = []; /* no vehicle at the beginning: the donkey comes when João buys it */
   s.story = { on: 1, i: 0 }; s.t = at(0, 8.5); s.money = 0; s.label = false; s.press.miller.oil = 0; s.market.stock = 0; s.look = { ...BOY }; s.trees = {};
   /* the only tree of the farm, planted by the grandfather when Francisco was born */ s.trees[TREE] = { i: TREE, age: 1, kg: 20, r: .97, net: 0 }; const q = slot(TREE); s.me = { x: q.x + 7.5, z: q.z + 1.4, a: -1.5 };
 }
@@ -118,7 +118,7 @@ export function tale(c) {
   function next() { st().i++; stepAt = -1; c.save(); }
   /* the winter: other light, the cart with the oil in front of the house, you at the bed */
   function winter() {
-    const s = S.s, r = donkey(), h = W.rooms.house; s.t = at(7, 9.2); s.story.heard = 0; s.press.miller = { kg: 0, age: 0, ripe: .9, oil: 0, q: .85 }; s.hands = null; s.box = null; s.buckets = []; s.boxes = []; s.pile = 0; s.money = 4; s.market.stock = 0; s.order = null; Object.assign(r, { load: 0, ob: 8, q: .88, by: 0 }); if (walk.me.ride) walk.off(); r.free = byHouse(5); cart = drop(cart); s.mine.sold = s.mine.stall = 0;
+    const s = S.s, h = W.rooms.house; s.t = at(7, 9.2); s.story.heard = 0; s.press.miller = { kg: 0, age: 0, ripe: .9, oil: 0, q: .85 }; s.hands = null; s.box = null; s.buckets = []; s.boxes = []; s.pile = 0; s.money = 4; s.market.stock = 0; s.order = null; if (walk.me.ride) walk.off(); cart = drop(cart); s.mine.sold = s.mine.stall = 0;
     for (const t of Object.values(s.trees)) Object.assign(t, { kg: 22, r: .92, net: 0, by: 0 }); S.refresh(); bedside(); W.dirty = true; W.beat = 0;
   }
   /* the donkey stands on the road near the house, on its way to the village */
@@ -128,7 +128,7 @@ export function tale(c) {
   /* ---- the last morning: film.js shows it, here is only what comes before and after ---- */
   function finale() {
     hush(); c.cell.lesson("", null); G.scene = 2; c.down(); walk.hold(); document.body.classList.add("film"); G.scene = 2; if (!truck) { truck = ravenTruck(); W.scene.add(truck); } if (!hat) { hat = M.strawHat(); W.scene.add(hat); } hat.visible = truck.visible = false;
-    const r = donkey(); r.free = { x: PLACE.load[0] - 3, z: PLACE.load[1] - 5, a: 1.5, v: 0 }; cart = drop(cart);
+    S.s.rides = []; cart = drop(cart);
     cut = lastMorning({ W, $, play, fx: c.fx, tell, hush, who: () => G.says, sad: () => M.dress(walk.body, { ...S.s.look, sad: 1 }), body: walk.body, pai, truck, hat, end: () => { cut.done = 1; ending(); } });
   }
   function ending() {

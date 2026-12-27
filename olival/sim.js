@@ -1,8 +1,8 @@
 /* Olival: the farm itself, with nothing drawn. Every tree, picker, donkey and litre is followed one by one. */
-import { tick as clickTick, goal as clickGoal } from "./clicker.js?v=370";
-import { FOLK, PEOPLE, SPOTS, HOURS, AROUND, TOWN, ONLINE, WEB, YOUTH, newYouth, inTown } from "./folk.js?v=370";
-import { TECH } from "./tech.js?v=370"; export { TECH };
-import { height, bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along, pad, MOVE, LAND, broad, keep } from "./map.js?v=370";
+import { tick as clickTick, goal as clickGoal } from "./clicker.js?v=371";
+import { FOLK, PEOPLE, SPOTS, HOURS, AROUND, TOWN, ONLINE, WEB, YOUTH, newYouth, inTown } from "./folk.js?v=371";
+import { TECH } from "./tech.js?v=371"; export { TECH };
+import { height, bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along, pad, MOVE, LAND, broad, keep } from "./map.js?v=371";
 
 export const DAY = 1280;               /* seconds in a day at normal speed. Twice as long since 24 December 2026 (Samuel: "I found the days to be too short"), load() doubles the times of older farms */
 export const KG = 36, CYCLE = 2, GROWN = 1, CARE = 1.5;  /* a grown tree carries 36 kg, ripe after two days; a sapling needs one day to grow up. Until 25 December 2026 it was 3.5 and 3: far too slow, the hitting is the fun. A tree you picked yourself grows back CARE times as fast, until somebody else picks it: so it always pays to hit one */
@@ -98,7 +98,7 @@ const HOMES = { quinta: [PLACE.house[0], PLACE.house[1] + 4], village: [0, 0] };
 
 const spotBy = (k, x, z) => [x + MOVE[k][0], z + MOVE[k][1]];
 /* beside the mountain road, part of the way from the house to the mill */
-const bank = (t, x, z) => { const q = road(STOP.own + (STOP.mill - STOP.own) * t); return [q.x - q.dz * 4.2, q.z + q.dx * 4.2]; };
+const bank = (t, x, z) => { if (!LAND) return [x, z]; const q = road(STOP.own + (STOP.mill - STOP.own) * t); return [q.x - q.dz * 4.2, q.z + q.dx * 4.2]; };
 /* people who order oil and wait for it by the road: name, what for, x, z, the way they talk */
 export const ORDERS = [
   ["Padre Anselmo", "for the church lamps and the kitchen", ...spotBy("village", -104, -118), "The Lord provides, but today it is you."], ["Dona Olímpia", "for her daughter's wedding", ...spotBy("village", -66, -117), "Two hundred guests, and my sister forgot the oil!"], ["Vasco Fontes", "for his picnic for forty cyclists", ...bank(.36, 72, -48), "They eat like horses, these cyclists."], ["Irmã Benedita", "for the pilgrims on the road", ...bank(.86, 42, -8), "Hungry feet, hungry people."],
@@ -888,7 +888,7 @@ export class Sim {
     }
     if (!o.curve) { /* the mountain road got longer bends: what stood beyond them moves along with the places */ o.curve = 1; for (const q of [...o.rides || [], ...o.workers || []]) if (q.s > 163) q.s += 12.5 * Math.min(1, (q.s - 163) / 141); }
     if (!o.real) { /* everybody gets grandfather's pickup, and a place to park it */ o.shed = (o.shed || 2) + 1; o.real = 1; o.uid++; o.rides.push({ id: o.uid, kind: "pickup", name: "Grandfather's pickup", s: STOP.stable, dir: 1, st: "tied", by: 0, load: 0, q: .8, ripe: .8, age: 0, trips: 0, today: 0, fuel: 0, to: "", why: "" }); }
-    /* a farm from another valley: everybody starts again from home in this one */ if (o.land !== LAND) { o.land = LAND; o.open = 0; o.boxes = []; o.box = null; }
+    /* for a few hours on 26 December 2026 (v367 to v370) every farm was in one valley with other places; those have the number 2000000000. The old valleys are back, and everybody starts again from home once */ if (o.land === 2000000000 && !o.back) { o.back = 1; o.open = 0; o.boxes = []; o.box = null; }
     if (!o.open) { /* the valley opened up: place everyone cleanly on the new spacious roads & courtyard without losing any progress */
       for (const w of o.workers || []) { if (w.load > .1) o.pile = (o.pile || 0) + w.load; Object.assign(w, { st: "home", load: 0, k: -1, tree: -1, path: [], ride: 0, lane: "road", s: w.home === "quinta" ? STOP.load : STOP.market + 3 }); this.place(w); }
       for (const t of Object.values(o.trees || {})) { t.by = 0; o.pile = (o.pile || 0) + (t.net || 0); t.net = 0; }
