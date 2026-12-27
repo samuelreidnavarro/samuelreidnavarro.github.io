@@ -1,17 +1,17 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.full.js?v=380";
-import * as D from "./models.js?v=380";
-import { RIDE, HOUSES, KID, HOE, DIG, SOIL } from "./sim.js?v=380";
-import * as M from "./people.js?v=380";
-import { donkey, trot, hold as holdRope } from "./donkey.js?v=380";
-import { Play } from "./kids.js?v=380"; import { Birds, Yard } from "./animals.js?v=380"; import { Room, ROOMS } from "./rooms.js?v=380";
-import { Units } from "./units.js?v=380"; import { Stage, NEAR as REAL } from "./stage.js?v=380"; import { Sight } from "./focus.js?v=380"; import { lagarLight } from "./lagar.js?v=380";
-import { BigTree, N, U } from "./bigtree.js?v=380";
+import * as T from "./three.full.js?v=381";
+import * as D from "./models.js?v=381";
+import { RIDE, HOUSES, KID, HOE, DIG, SOIL } from "./sim.js?v=381";
+import * as M from "./people.js?v=381";
+import { donkey, trot, hold as holdRope } from "./donkey.js?v=381";
+import { Play } from "./kids.js?v=381"; import { Birds, Yard } from "./animals.js?v=381"; import { Room, ROOMS } from "./rooms.js?v=381";
+import { Units } from "./units.js?v=381"; import { Stage, NEAR as REAL } from "./stage.js?v=381"; import { Sight } from "./focus.js?v=381"; import { lagarLight } from "./lagar.js?v=381";
+import { BigTree, N, U } from "./bigtree.js?v=381";
 const GONE = ["coop", "mill", "own"];
-import { LAMPS, HEADS, horizon } from "./real.js?v=380"; /* the light of the street lamps and the haze */
-import * as Q from "./props.js?v=380";
-import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, broad, BROAD, keep, ground, foot, seen, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=380";
-import { prepare, SKYV, SKYF, SKY, WIND, LEAF, RINGS, inParts, leafDepth, lightsThrough, TX } from "./real.js?v=380"; import { Grove, SUNAT, seedOf } from "./grove.js?v=380"; import { expo, U as HU, rockMat, oliveTint, setKind } from "./harvest/mats.js?h=128"; import { Crew } from "./harvest/crew.js?h=128"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=128"; import { stone as pebble, blade } from "./harvest/land.js?h=128"; import { rng } from "./harvest/util.js?h=128";
+import { LAMPS, HEADS, horizon } from "./real.js?v=381"; /* the light of the street lamps and the haze */
+import * as Q from "./props.js?v=381";
+import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, broad, BROAD, keep, ground, foot, seen, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=381";
+import { prepare, SKYV, SKYF, SKY, WIND, LEAF, RINGS, inParts, leafDepth, lightsThrough, TX } from "./real.js?v=381"; import { Grove, SUNAT, seedOf } from "./grove.js?v=381"; import { expo, U as HU, rockMat, oliveTint, setKind } from "./harvest/mats.js?h=129"; import { Crew } from "./harvest/crew.js?h=129"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=129"; import { stone as pebble, blade } from "./harvest/land.js?h=129"; import { rng } from "./harvest/util.js?h=129";
 const groundAt = height, PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const OLS = 168 /* that many full trees can show their olives at once */, P = 150, FULL = matchMedia("(pointer: coarse)").matches ? 360 : 600; /* olives drawn on a full tree: far away, and within the render distance */
 /* There are no settings for the picture (Samuel, 2026-12-23): it has every pixel of the screen and should run at 60 a second. Sun shadows everywhere */
@@ -126,7 +126,7 @@ export class World {
   /* you stop: the tree is one of many again. What lies on the ground stays there: the net with every olive on it */
   farewell(G, l, body, spread) {
     const p = G.g.position; if (body.parent === G.g) { this.scene.add(body); body.position.add(p); } if (this.stage) this.stage.end(); if (this.guest === G) this.guest = null; G.on = false; this.scene.remove(G.g); this.cam.near = .2; this.cam.updateProjectionMatrix(); this.dirty = true; this.sig = -1;
-    if (!l) { this.meadow_(null); return; } if (l.folded) { /* you walked on to the next tree and took everything with you */ this.unrest(G.i); this.hung.set(G.i, { a: Uint8Array.from(l.up) }); this.meadow_(null); return; } const { net, B } = l, r = new T.Group(); r.position.copy(p); for (let k = 0; k < B.N; k++) if (!B.st[k]) { B.st[k] = 5; B.put(k); } B.flush(); B.om.castShadow = false; r.idle = !spread; if (!spread) this.meadow_(null); r.add(net.mesh, B.om, B.lm, B.tm, ...(l.stay || [])); r.net = spread ? HU.uNet.value : 0; { const a = new Uint8Array(B.N); for (let k = 0; k < B.N; k++) a[k] = l.up[k]; this.hung.set(G.i, { a }); } this.scene.add(r); this.rests.set(G.i, r); for (const k of this.rests.keys()) if (this.rests.size > 4) this.unrest(k);
+    if (!l) { this.meadow_(null); return; } if (l.folded) { /* you walked on to the next tree and took everything with you */ this.unrest(G.i); this.hung.set(G.i, { a: Uint8Array.from(l.up) }); this.meadow_(null); return; } const { net, B } = l, r = new T.Group(); r.position.copy(p); for (let k = 0; k < B.N; k++) if (!B.st[k]) { B.st[k] = 5; B.put(k); } B.flush(); B.om.castShadow = false; net.mesh.visible = !!spread; r.idle = !spread; if (!spread) this.meadow_(null); r.add(net.mesh, B.om, B.lm, B.tm, ...(l.stay || [])); r.net = spread ? HU.uNet.value : 0; { const a = new Uint8Array(B.N); for (let k = 0; k < B.N; k++) a[k] = l.up[k]; this.hung.set(G.i, { a }); } this.scene.add(r); this.rests.set(G.i, r); for (const k of this.rests.keys()) if (this.rests.size > 4) this.unrest(k);
   }
   unrest(i) { const r = this.rests.get(i); if (!r) return; this.rests.delete(i); this.scene.remove(r); r.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); if (this.pressed === r.net) this.meadow_(null); }
   /* the grass lies flat below the net */
