@@ -1,8 +1,8 @@
 /* Olival: the farm itself, with nothing drawn. Every tree, picker, donkey and litre is followed one by one. */
-import { tick as clickTick, goal as clickGoal } from "./clicker.js?v=378";
-import { FOLK, PEOPLE, SPOTS, HOURS, AROUND, TOWN, ONLINE, WEB, YOUTH, newYouth, inTown } from "./folk.js?v=378";
-import { TECH } from "./tech.js?v=378"; export { TECH };
-import { height, bend, TER, LANE, SLOTS, slot, STOP, PLACE, VIL, level, road, along, pad, MOVE, LAND, broad, keep } from "./map.js?v=378";
+import { tick as clickTick, goal as clickGoal } from "./clicker.js?v=379";
+import { FOLK, PEOPLE, SPOTS, HOURS, AROUND, TOWN, ONLINE, WEB, YOUTH, newYouth, inTown } from "./folk.js?v=379";
+import { TECH } from "./tech.js?v=379"; export { TECH };
+import { height, bend, TER, LANE, SLOTS, rowOf, slot, STOP, PLACE, VIL, level, road, along, pad, MOVE, LAND, broad, keep } from "./map.js?v=379";
 
 export const DAY = 1280;               /* seconds in a day at normal speed. Twice as long since 24 December 2026 (Samuel: "I found the days to be too short"), load() doubles the times of older farms */
 export const KG = 36, CYCLE = 2, GROWN = 1, CARE = 1.5;  /* a grown tree carries 36 kg, ripe after two days; a sapling needs one day to grow up. Until 25 December 2026 it was 3.5 and 3: far too slow, the hitting is the fun. A tree you picked yourself grows back CARE times as fast, until somebody else picks it: so it always pays to hit one */
@@ -773,8 +773,8 @@ export class Sim {
   /* ---- buying land, trees and houses ---- */
   /* wild broom, giesta, grows on every place that nobody has worked; it has to be cut down before a tree can go there */
   bare(i) { return !!(this.s.clear && this.s.clear[i]); }
-  clear(i) { if (this.s.trees[i] || !this.s.terr.includes(Math.floor(i / TER.per))) return false; (this.s.clear || (this.s.clear = {}))[i] = 1; return true; }
-  plant(i) { const k = Math.floor(i / TER.per); if (this.s.trees[i] || !this.s.terr.includes(k) || !this.bare(i) || !this.can(SAPLING)) return false; this.pay("invest", SAPLING, "Young trees"); this.s.trees[i] = { i, age: .02, kg: 0, r: 0, net: 0, first: 1 }; return true; }
+  clear(i) { if (this.s.trees[i] || !this.s.terr.includes(rowOf(i))) return false; (this.s.clear || (this.s.clear = {}))[i] = 1; return true; }
+  plant(i) { const k = rowOf(i); if (this.s.trees[i] || !this.s.terr.includes(k) || !this.bare(i) || !this.can(SAPLING)) return false; this.pay("invest", SAPLING, "Young trees"); this.s.trees[i] = { i, age: .02, kg: 0, r: 0, net: 0, first: 1 }; return true; }
   fell(i) { const t = this.s.trees[i]; if (!t) return false; if (t.net > .3) this.leave(i, t.net); delete this.s.trees[i]; (this.s.clear || (this.s.clear = {}))[i] = 1; for (const w of this.s.workers) if (w.tree === i) { w.tree = -1; if (w.st !== "nap") w.st = "seek"; } return true; }
   buyTerrace(k) { if (this.s.terr.includes(k) || !this.can(TERRACE[k])) return false; this.pay("invest", TERRACE[k], "Terrace " + (k + 1)); this.s.terr.push(k); return true; }
   buyHouse(h) { if (this.s.house[h] || !this.can(HOUSES[h].price)) return false; this.pay("invest", HOUSES[h].price, HOUSES[h].name); this.s.house[h] = 1; return true; }

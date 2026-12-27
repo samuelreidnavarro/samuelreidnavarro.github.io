@@ -45,7 +45,7 @@ i.bar { display: block; width: 100%; max-width: none; box-sizing: border-box; he
 /* the round map, the notebook and the view */
 .olival .topbar { left: 74px; }  
 #side { position: absolute; right: 14px; top: max(10px, env(safe-area-inset-top)); display: flex; gap: 8px; } #side button { display: flex; align-items: center; gap: 7px; background: var(--paper); border: 2px solid var(--ink); border-radius: 12px; height: 46px; padding: 0 13px 0 9px; font-size: 16px; font-weight: 700; } #side svg { width: 24px; height: 24px; }
-/* picking has its own few buttons */ .picking #walk, .picking #tags, .picking #fx, .picking #stam, .picking #join, .picking #card, .picking #tale { display: none !important; } #tasks { transition: opacity .4s; } .picking #tasks { opacity: 0; pointer-events: none; } .walking #walk { animation: hudin .4s; } @keyframes hudin { from { opacity: 0; } }
+/* picking has its own few buttons */ .picking #walk, .picking #fx, .picking #stam, .picking #join, .picking #card, .picking #tale { display: none !important; } #tasks { transition: opacity .4s; } .picking #tasks { opacity: 0; pointer-events: none; } .walking #walk { animation: hudin .4s; } @keyframes hudin { from { opacity: 0; } }
 .sheeted #side, .joined #side, .joined #walk, .sheeted #wdo { display: none !important; } #sheet { bottom: 14px; } #sheet > header { gap: 8px; } #sheet > header .seg { flex: 1; margin: 0; } #card { bottom: 206px; }
  #bigmap { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; } 
 #dark { position: absolute; inset: 0; background: #14121c; opacity: 0; pointer-events: none; transition: opacity .6s; } #dark.on { opacity: 1; pointer-events: auto; } .btn.red { background: var(--red); }
@@ -60,6 +60,7 @@ i.bar { display: block; width: 100%; max-width: none; box-sizing: border-box; he
 @media (max-width: 899px) {     }
 .mapz { display: inline-flex; gap: 4px; flex: none; }
 
+.tag:has(> .dial) { display: flex; align-items: center; gap: 1px; padding: 2px; border: 0; border-radius: 20px; background: rgba(251, 246, 232, .88); font-size: 20px !important; line-height: 1; } .tag:has(> .dial)::after { content: ""; position: absolute; inset: -8px; } .dial { display: block; width: 27px; height: 27px; }
 .tag.home { background: var(--blue); color: #fff; }
 #wdo [data-w="horn"] { order: 9; }
 #wdo .btn { transition: opacity .12s; } #wdo.wait .btn { opacity: .5; pointer-events: none; }

@@ -1,8 +1,8 @@
 /* Olival: the phone. Everything is hired, bought, improved and sold here, and from nowhere else (Samuel, 26 December 2026: "the only way to interact with the world is through your phone").
    Six pages: planting, harvest, to the press, press, to the shops and shops, with the slowest one marked. The numbers are in clicker.js, what you bought stands in the valley (units.js). */
-import * as C from "./clicker.js?v=378";
-import { by } from "./input.js?v=378";
-import { icons } from "./icons.js?v=378";
+import * as C from "./clicker.js?v=379";
+import { by } from "./input.js?v=379";
+import { icons } from "./icons.js?v=379";
 /* big numbers, as in Oliveiro */
 const WORD = ["", "k", "M", "B", "T", "Qa", "Qi"]; export const big = (x, d = 0) => { const a = Math.abs(x); if (a < 1e4) return x.toLocaleString("en", { maximumFractionDigits: a < 10 ? d : 0 }); const k = Math.min(WORD.length - 1, Math.floor(Math.log10(a * 1.0005) / 3)), v = x / 1000 ** k; return v.toFixed(Math.abs(v) < 10 ? 2 : Math.abs(v) < 100 ? 1 : 0) + WORD[k]; };
 export const euro = (x, d = 0) => (x < 0 ? "−" : "") + "€" + big(Math.abs(x), d);
@@ -41,7 +41,7 @@ export function phone(c) {
   }
   function you() {
     const o = C.nextSoil(S), free = C.spots(S).length, k = C.nextLand(S), n = C.trees(S), have = C.SOIL.filter(q => C.has(S, q.id)), l = []; if (free) l.push(["plant", C.treePrice(S), () => thing({ id: "plant", name: "Plant a tree", note: `${free} free ${free === 1 ? "place" : "places"}`, cost: C.treePrice(S) }, "plant")]);
-    if (k >= 0) l.push(["land", C.landPrice(S), () => thing({ id: "land", name: "A new terrace", note: "Room for 12 more trees", cost: C.landPrice(S) }, "land")]); if (o) l.push([o.id, o.cost, () => thing(o, "tool:" + o.id)]);
+    if (k >= 0) l.push(["land", C.landPrice(S), () => thing({ id: "land", name: "A new terrace", note: "Room for 24 more trees", cost: C.landPrice(S) }, "land")]); if (o) l.push([o.id, o.cost, () => thing(o, "tool:" + o.id)]);
     const h = C.hanging(S), full = Math.max(1, C.room_(S)), pc = Math.min(100, Math.round(h / full * 50) * 2), slow = C.slowest(S) === "you", most = Math.min(...C.rates(S));
     return `<div class="sum ${slow ? "slow" : ""}"><b>${n === 1 ? "1 tree" : `${n} trees`}: ${big(h, h < 1e3 ? 0 : 1)} of ${big(full, full < 1e3 ? 0 : 1)} kg hang on ${n === 1 ? "it" : "them"}</b><div class="fill" role="img" aria-label="${pc}% full"><i style="width:${pc}%"></i></div><span>${big(C.grows(S) * 60, 0)} kg/min grow. Your farm could sell ${big(most * 60, 0)} kg/min. ${slow ? "Plant more, or give them better soil." : "Your trees keep up for now."}</span><small>A tree holds up to ${big(C.crown(S), 0)} kg. Better soil raises that. An empty tree needs 3 minutes to fill up again. Hit one yourself: about ${euro(C.worth(S, S.full))} for its olives, and the whole farm works up to 3 times as fast for a while.</small></div>` + (free ? "" : `<p>Every place has a tree. A new terrace has room for 12 more.</p>`) + sorted(l) + (have.length ? `<h3>Your trees have</h3><p>${have.map(q => q.name).join(", ")}</p>` : "");
   }

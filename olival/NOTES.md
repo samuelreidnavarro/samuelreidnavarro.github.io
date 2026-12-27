@@ -34,6 +34,12 @@ Samuel: "GTA Olive is done". The game is Oliveiro as a 3D world. Hitting the tre
 - What stands below about walking, driving, errands, the notebook, wages, workers and selling is only for old saves and dead code.
 
 
+**From tree to tree (v379, Samuel 27 December 2026).**
+- Places: `SLOTS` = 336. Numbers below 168 are the old places (saved farms), the ones above are in between them; use `rowOf(i)`, `nth(i)`, `placesOf(k)` from map.js, never `i / TER.per`.
+- `hop(i)` in main.js ends the harvest (`carry()` in harvest.js sells what lies on the net) and starts the next one with the same camera; `W.wait` holds the picture still in between. `H.others()` gives the ripe trees within 14 m, `H.hop(i)` asks for the change: a tap on another tree or its circle, aiming at it through your own eyes, or walking up to it.
+- Net: `PER` corners a tap (4 taps, 2 with the lighter net, 1 from its level 3); the self-folding net opens and closes by itself.
+- `dial(t)` draws how full a tree is.
+
 **Loading, full trees, narrow terraces (v376, Samuel 27 December 2026).**
 - `W.rehearse()` (world.js) runs the start of a harvest behind the loading screen (`dry: true` in harvest.js) and throws it away: materials of the tree, net, tools and hands are then ready. `stage.js` photographs the valley on the screen itself and copies it into the cube (`copyTexSubImage2D`); a render target of its own made three.js compile all 55 valley materials again at the first tap. `Stage.go()` takes one side per picture. Check: `load.mjs "#still" 1` must list no new programs after the tap.
 - `/olival-sw.js` keeps every file with `?v=`, `?h=` or `?s=` on the device. `shapes.js?s=` is a hash of the file, set by the publish script. Seconds of each loading step: localStorage `olival:loading`, shown in the dev panel.

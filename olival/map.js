@@ -1,6 +1,6 @@
 /* Olival: the shape of the land, with no drawing in it. One unit is about a metre and a half.
    x runs east, z runs south (towards the river and the viewer), heights go up. The simulation and the pictures both use this file. */
-import { plan, flow, slotNow, holdOf } from "./land.js?v=378";
+import { plan, flow, slotNow, holdOf } from "./land.js?v=379";
 export const X0 = -245, X1 = 430, Z0 = -195, Z1 = 185;
 
 export function h2(i, j) { const n = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return n - Math.floor(n); }
@@ -78,11 +78,16 @@ export const LANE = -7.5; /* the farm track that climbs along the east side of t
 export const wallZ = (k, x) => TER.z - (k + .855) * TER.step + bend(x);
 export function wallAt(k, x, h) { const m = (bend(x + .1) - bend(x - .1)) / .2, l = Math.hypot(1, m), f = .24 + .1 * (1 - clamp((h + .35) / (WALL + .17), 0, 1)); return { x: x - m / l * f, z: wallZ(k, x) + f / l, nx: -m / l, nz: 1 / l }; }
 const laneH = z => TER.base + clamp((TER.z - z) / TER.step - .4, -1, TER.n) * TER.rise;
-export function slot(i) { /* place i for a tree: twelve generously spaced trees on every terrace */
+/* The first TER.n * TER.per numbers are the places there always were, ten metres apart; saved farms know them. The numbers after them are the places in between, one on the left of each (Samuel, 27 December 2026: "the trees need to be closer to each other"), so that trees stand five metres apart.
+   rowOf: the terrace of a place. nth: how many places are left of it, all terraces after each other */
+const OLD = TER.n * TER.per;
+export const SLOTS = OLD * 2, ROOM = TER.per * 2, rowOf = i => Math.floor(i % OLD / TER.per), nth = i => i % OLD * 2 + (i < OLD ? 1 : 0);
+/* the places of terrace k from the farm track to the left */ export const placesOf = k => Array.from({ length: ROOM }, (_, j) => { const n = (k + 1) * ROOM - 1 - j; return n % 2 ? (n - 1) / 2 : OLD + n / 2; });
+export function slot(i) {
+  if (i >= OLD) { const m = i - OLD, k = rowOf(m), b = slot(m).x, a = m % TER.per ? slot(m - 1).x : b - 10.1, x = (a + b) / 2, z = TER.z - (level(k) + .38) * TER.step + bend(x) + (h2(i, 8) - .5) * .9; return { i, k, x, z }; }
   const k = Math.floor(i / TER.per), c = i % TER.per, x = TER.x0 + 6 + c * 10.1 + (h2(i, 3) - .5) * 1.4, z = TER.z - (level(k) + .38) * TER.step + bend(x) + (h2(i, 8) - .5) * .9;
   return { i, k, x, z };
 }
-export const SLOTS = TER.n * TER.per;
 
 /* ---- the road: winds gracefully from the hilltop village, past the spacious quinta, down through the valley and over the iron bridge ---- */
 const WAY = L ? L.way : [

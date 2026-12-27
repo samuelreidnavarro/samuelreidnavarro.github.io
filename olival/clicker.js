@@ -1,8 +1,8 @@
 /* Olival: the clicker (Samuel, 26 December 2026: "Oliveiro, but in 3D"). Five steps in a row (Samuel: "harvesting, transport to press, press, transport to retail, retail", and planting before them). Everything is bought on the phone
    (shop.js) and stands in the valley (units.js). The slowest step decides what comes in. Here are only the numbers: no picture, no buttons.
    Everything lives in s.click of the save: n how many of each unit you have, b how many you ever bought, up its upgrades. The older parts of the save stay as they are. */
-import { TER, slot } from "./map.js?v=378";
-import { TECH } from "./tech.js?v=378";
+import { TER, ROOM, SLOTS, placesOf, slot } from "./map.js?v=379";
+import { TECH } from "./tech.js?v=379";
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
 /* every step has twenty places, and big things take more than one */
@@ -54,7 +54,7 @@ export const UNITS = [], UNIT = {};
 LIST.forEach((l, st) => l.forEach(([id, name, note, ups], t) => { const u = { id, name, note, ups, st, t, cost: Math.round(COST[t] * DEAR[st]), rate: RATE[t] * KILO, size: SIZE[t] }; UNITS.push(u); UNIT[id] = u; }));
 
 /* tools: whoever picks has them in the hands, you and everybody you hired (Samuel, 26 December 2026: "it's just tools, and workers"). Every tool makes the people half as fast again. And the net below the tree. And what makes the trees bigger (tech.js has the words) */
-export const TOOLS = [["shaker1", "Vibrator", "Hooks on to a branch and shakes it.", 250], ["nets", "Lighter net", "You fold it in half the time.", 1500], ["shaker2", "Strong vibrator", "Twice as many olives with every shake.", 9e3], ["fold", "", "", 6e4], ["shaker3", "Carbon vibrator", "The branch gives up at once.", 4e5], ["blast", "", "", 6e6], ["ray", "", "", 3e7], ["root", "", "", 1.5e8]].map(([id, name, note, cost]) => ({ id, name: name || TECH[id].name, note: note || TECH[id].note, cost, net: id === "nets" || id === "fold" }));
+export const TOOLS = [["shaker1", "Vibrator", "Hooks on to a branch and shakes it.", 250], ["nets", "Lighter net", "Opens and folds with two taps, not four.", 1500], ["shaker2", "Strong vibrator", "Twice as many olives with every shake.", 9e3], ["fold", "", "", 6e4], ["shaker3", "Carbon vibrator", "The branch gives up at once.", 4e5], ["blast", "", "", 6e6], ["ray", "", "", 3e7], ["root", "", "", 1.5e8]].map(([id, name, note, cost]) => ({ id, name: name || TECH[id].name, note: note || TECH[id].note, cost, net: id === "nets" || id === "fold" }));
 /* tools against the leaves in the heap (Samuel, 27 December 2026). Each takes the place of the one before, and all oil of the farm sells for 10% more. s.click.sieve: 0 to 4 */
 export const LEAF = [["sieve1", "Olive rake", "Combs every leaf out within a hand's width.", 400], ["sieve2", "Leaf blower", "Hold it over the heap and the leaves fly off.", 2.5e4], ["sieve3", "Shaking sieve", "Shakes two of three leaves out before you begin.", 8e5], ["sieve4", "Leaf cyclone", "Sucks out every leaf by itself.", 4e7]].map(([id, name, note, cost]) => ({ id, name, note, cost, leaf: 1 }));
 const BETTER = { compost: 3, prune: 4, water: 6, graft: 8, fungus: 8, giant: 10 };
@@ -112,7 +112,7 @@ export function upgrade(S, id) { if (!upReady(S, id) || S.s.money < upPrice(S, i
 
 /* ---- trees, terraces and tools ---- */
 export const treePrice = S => { const n = trees(S); return n < 5 ? [10, 10, 14, 19, 25][n] : Math.ceil(30 * 1.085 ** (n - 4)); };
-export const spots = S => { const l = []; for (const k of S.s.terr) for (let i = (k + 1) * TER.per - 1; i >= k * TER.per; i--) if (!S.s.trees[i]) l.push(i); return l; };
+export const spots = S => { const l = []; for (const k of S.s.terr) for (const i of placesOf(k)) if (!S.s.trees[i]) l.push(i); return l; };
 export function plant(S) { const i = spots(S)[0], x = treePrice(S); if (i === undefined || S.s.money < x) return -1; spend(S, x, "Young trees"); (S.s.clear || (S.s.clear = {}))[i] = 1; S.s.trees[i] = { i, age: .06, kg: 0, r: 0, net: 0, first: 1 }; S.on("planted", { spot: i, ...slot(i) }); return i; }
 export const nextLand = S => { for (let k = 0; k < TER.n; k++) if (!S.s.terr.includes(k)) return k; return -1; };
 export const landPrice = S => LAND[Math.min(LAND.length - 1, S.s.terr.length)];
@@ -120,7 +120,7 @@ export function land(S) { const k = nextLand(S), x = landPrice(S); if (k < 0 || 
 export const has = (S, id) => id === "nets" ? S.owns("nets") : /^shaker/.test(id) ? S.shaker(0) >= +id.slice(-1) : /^sieve/.test(id) ? (C(S).sieve || 0) >= +id.slice(-1) : S.tech(id);
 /* who picks by hand, how many tools there are for them, and the best one */ export const PEOPLE = ["picker", "pole", "rake"], hands = S => TOOLS.filter(t => !t.net && has(S, t.id)).length, inHand = S => { const l = TOOLS.filter(t => !t.net && has(S, t.id)); return l.length ? l[l.length - 1].id : "stick"; };
 /* every tool has five levels (Samuel, 26 December 2026): harder, faster to charge, wider. What they cost from the second to the fifth. The three vibrators share theirs, so a better one is never worse. The people who pick have the same tools: 8% faster with every level */
-export const LEVELS = { stick: ["Stick", "Hits harder and wider, charges faster", [40, 250, 2500, 3e4]], net: ["Net", "Opens and folds faster", [120, 900, 8e3, 7e4]], shaker: ["Vibrator", "Shakes harder, more branch at once", [900, 6e3, 5e4, 6e5]], blast: ["", "Fills faster, a wider and harder ring", [9e6, 3e7, 1e8, 4e8]], ray: ["", "Warms up faster, a wider and stronger beam", [5e7, 2e8, 8e8, 3e9]], root: ["", "At full strength sooner, shakes harder", [3e8, 1.2e9, 5e9, 2e10]] };
+export const LEVELS = { stick: ["Stick", "Hits harder and wider, charges faster", [40, 250, 2500, 3e4]], net: ["Net", "Opens and folds faster. From level 3 a lighter net needs one tap", [120, 900, 8e3, 7e4]], shaker: ["Vibrator", "Shakes harder, more branch at once", [900, 6e3, 5e4, 6e5]], blast: ["", "Fills faster, a wider and harder ring", [9e6, 3e7, 1e8, 4e8]], ray: ["", "Warms up faster, a wider and stronger beam", [5e7, 2e8, 8e8, 3e9]], root: ["", "At full strength sooner, shakes harder", [3e8, 1.2e9, 5e9, 2e10]] };
 export const level = (S, k) => (C(S).lv || {})[k] || 1, learnt = S => Object.keys(LEVELS).reduce((n, k) => n + (k === "net" ? 0 : level(S, k) - 1), 0);
 export const nextLevels = S => Object.keys(LEVELS).filter(k => level(S, k) < 5 && (k === "stick" || k === "net" || has(S, k === "shaker" ? "shaker1" : k))).map(k => ({ id: k, name: LEVELS[k][0] || TECH[k].name, note: LEVELS[k][1], to: level(S, k) + 1, cost: LEVELS[k][2][level(S, k) - 1] }));
 export function levelUp(S, k) { const q = nextLevels(S).find(q => q.id === k); if (!q || S.s.money < q.cost) return false; spend(S, q.cost, q.name); (C(S).lv || (C(S).lv = {}))[k] = q.to; return true; }
@@ -156,7 +156,7 @@ const GOALS = [
   ["line", "Buy one more for each step from the tree to the shops", S => [1, 2, 3, 4].every(i => rate(S, i) > KILO * 1.01)], ["shaker", "Buy a vibrator, for you and your pickers: the page Harvest", S => S.shaker(0) > 0], ["pole", "Hire a WWOOFer", S => bought(S, "pole") > 0],
   ["trees", "Let 12 trees grow", S => trees(S) >= 12], ["i10", "Earn €10 a second", S => income(S) >= 10], ["up", "Buy the first upgrade for one of your units", S => Object.keys(C(S).up).length > 0], ["terr", "Buy a second terrace", S => S.s.terr.length >= 2], ["i100", "Earn €100 a second", S => income(S) >= 100],
   ["lorry", "Put a lorry on the road", S => bought(S, "lorry") > 0], ["t32", "Let 32 trees grow", S => trees(S) >= 32], ["raven", "Earn €1,000 a second, more than Cuervo Negro", S => income(S) >= RIVAL], ["boat", "Send a boat down the river", S => bought(S, "rabelo") > 0], ["i1e4", "Earn €10,000 a second", S => income(S) >= 1e4],
-  ["train", "Get your own olive train", S => bought(S, "train") > 0], ["t64", "Let 64 trees grow", S => trees(S) >= 64], ["i1e5", "Earn €100,000 a second", S => income(S) >= 1e5], ["cathedral", "Switch on the black hole press", S => bought(S, "cathedral") > 0], ["moon", "Open a tasca on the moon", S => bought(S, "moon") > 0], ["i1e6", "Earn a million a second", S => income(S) >= 1e6], ["all", `Fill the whole hill with ${TER.n * TER.per} trees`, S => trees(S) >= TER.n * TER.per]
+  ["train", "Get your own olive train", S => bought(S, "train") > 0], ["t64", "Let 64 trees grow", S => trees(S) >= 64], ["i1e5", "Earn €100,000 a second", S => income(S) >= 1e5], ["cathedral", "Switch on the black hole press", S => bought(S, "cathedral") > 0], ["moon", "Open a tasca on the moon", S => bought(S, "moon") > 0], ["i1e6", "Earn a million a second", S => income(S) >= 1e6], ["all", `Fill the whole hill with ${SLOTS} trees`, S => trees(S) >= SLOTS]
 ];
 export function goal(S) { const d = C(S).done || (C(S).done = {}); let o = null; for (const g of GOALS) { if (!d[g[0]] && g[2](S)) d[g[0]] = 1; if (!o && !d[g[0]]) o = g; } return o ? { id: o[0], text: o[1], n: GOALS.indexOf(o) + 1, of: GOALS.length } : null; }
 
