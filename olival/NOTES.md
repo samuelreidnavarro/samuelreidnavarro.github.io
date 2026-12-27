@@ -34,6 +34,8 @@ Samuel: "GTA Olive is done". The game is Oliveiro as a 3D world. Hitting the tre
 - What stands below about walking, driving, errands, the notebook, wages, workers and selling is only for old saves and dead code.
 
 
+**Small things of 27 December 2026, evening (v381, v382).** The circles have no plate, only a thin light edge. A net with next to nothing on it goes away when you leave the tree (`out` in harvest.js, `farewell`). `won(x)` in main.js shows what a harvest brought below the money. Everything that can be sold has a minus on the page. The Harvest page has three parts (tools, cleaning, workers). `SHOPS(x, z)` in map.js is the ground of your own shops: no trees, no houses, and the old supermarket is in `GONE`; `Units.lot()` puts them in rows along the road. `Units.cargo()` says what each vehicle carries: a full load is the kilos it brings in a minute.
+
 **Skill tree of the trees (v380, Samuel 27 December 2026: upgrades must be "actually reflected").**
 - `GROVE` in tech.js: five branches of four steps: size, many (olives on a tree), big (thickness), fast (seconds to fill up), kind (colour and price). `S.grove(k)` gives the value now, `s.click.soil` the steps. The kilos follow from what is drawn: `crown = 30 * size³ * many/1280 * big³`, never a hidden factor. `C.better(S, k)` buys.
 - `many` sets how many olives world.js and harvest.js draw, `setKind()` in harvest/mats.js the colour of every olive.

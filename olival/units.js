@@ -1,12 +1,12 @@
 /* Olival: everything you bought on the phone, standing and moving in the valley (Samuel, 26 December 2026: "these upgrades will be reflected in the 3D world").
    People work at the trees, carts drive from the farm to the mill, boats and trains follow the river, presses and shops stand where the ground is flat. The numbers are in clicker.js.
    Machines are baked into one light shape per kind and drawn all at once, so that twenty of them cost no more than one. */
-import * as T from "./three.full.js?v=381";
-import * as D from "./models.js?v=381";
-import * as M from "./people.js?v=381"; import * as H from "./harvest/tools.js?h=129"; import { netMat } from "./harvest/mats.js?h=129";
-import { donkey, trot } from "./donkey.js?v=381";
-import { UNITS, UNIT, PLACES, inHand, boost } from "./clicker.js?v=381";
-import { TER, X0, height, ground, road, slot, STOP, PLACE, LANE, VIL, onRoad, keep, riverZ, EAST, bend, level, along, rowOf, nth } from "./map.js?v=381";
+import * as T from "./three.full.js?v=382";
+import * as D from "./models.js?v=382";
+import * as M from "./people.js?v=382"; import * as H from "./harvest/tools.js?h=130"; import { netMat } from "./harvest/mats.js?h=130";
+import { donkey, trot } from "./donkey.js?v=382";
+import { UNITS, UNIT, PLACES, inHand, boost } from "./clicker.js?v=382";
+import { TER, X0, height, ground, road, slot, STOP, PLACE, LANE, VIL, onRoad, keep, riverZ, EAST, bend, level, along, rowOf, nth } from "./map.js?v=382";
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), angle = a => Math.atan2(Math.sin(a), Math.cos(a)), PI = Math.PI, OLIVE = "#66783a", WOOD = "#a5753f", DARK = "#2c3036", STEEL = "#c3cacb", UP = new T.Vector3(0, 1, 0), ONE = new T.Vector3(1, 1, 1), STONE = "#b7ab93", RED = "#c9382b", CREAM = "#efe6cf";
 
 /* one shape out of a whole model, with the colours in its corners. Corners closer together than `cell` become one */
@@ -176,6 +176,21 @@ export class Units {
       if (W.rooms && Object.values(W.rooms).some(R => R.doorAt && Math.hypot(R.doorAt[0] - X, R.doorAt[1] - Z) < r + 2)) continue; return [X, Z, r];
     } return null;
   }
+  /* a shop: in rows along the road, the small ones in front and the big ones behind them, from the middle outwards, all with their doors to the road and the camera */
+  lot(r) {
+    const W = this.W, c = PLACE.super[0] - 7, small = r < 3; for (const back of small ? [3.9, 9.5, 15] : [12.5 - r * .3, 21, 3.9]) for (let i = 0; i < 100; i++) {
+      const X = c + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * .7, e = road(along(X, PLACE.super[1] + 9)), Z = e.z - back - r, y = height(X, Z); if (Math.abs(e.x - X) > 3 || onRoad(X, Z).d < r + 3.6) continue;
+      let ok = y > 3; for (let k = 0; k < 8 && ok; k++) if (Math.abs(height(X + Math.cos(k * .785) * r, Z + Math.sin(k * .785) * r) - y) > .25 + r * .16) ok = false; if (!ok) continue;
+      if (this.used.some(q => Math.hypot(q[0] - X, q[1] - Z) < q[2] + r + .4) || W.solid.some(q => Math.abs(q[0] - X) < Math.max(q[3], q[4]) + r + .8 && Math.abs(q[1] - Z) < Math.max(q[3], q[4]) + r + .8)) continue; return [X, Z, r];
+    } return this.place(PLACE.super[0] - 14, PLACE.super[1] - 12, r);
+  }
+  /* what everything with wheels, wings or legs carries: [thing, how full from 0 to 1], left out while it waits at home. A full load is what it brings in a minute */
+  cargo() {
+    const l = []; for (const q of this.list) { if (q.st !== 1 && q.st !== 3) continue; const id = q.id, cap = LOAD[id]; let f = 1;
+      if (cap || id in LONG) { if (q.do === "wait" || q.do === "aside" || q.do === undefined) continue; f = cap ? Math.min(1, (q.load || 0) / cap[0]) : q.do === "go" || q.do === "stand" && !q.back ? 1 : 0; }
+      else if (id === "cable") f = q.e > 0 ? 1 : 0; else if (id === "drones") { if (!q.e) continue; f = q.e < 0 ? 1 : 0; } else if (id === "airship") f = q.down ? 1 : 0; else if (id === "rabelo") f = q.d > 0 ? 1 : 0;
+      l.push([q, f, (TALL[id] || 2) + .7]); } return l;
+  }
   /* who is there now: whoever stays keeps the place, new ones come in, traded ones go */
   sync() {
     const c = this.S.s.click; if (!c) { if (this.list.length) this.clear(); return; } const kid = !!(this.S.s.story && this.S.s.story.on); if (kid !== this.kid) { this.clear(); this.kid = kid; } const key = UNITS.map(u => c.n[u.id] || 0).join(); if (key === this.key) return; this.key = key;
@@ -188,7 +203,7 @@ export class Units {
     if (u.st === 0) this.home(q); if (id === "picker" || id === "pole" || id === "rake") { const l = this.kid ? ["Rosa"] : WHO[id], name = l[i % l.length]; this.hire(q, name); }
     if (id === "swarm") { q.fly = D.bees(28); this.g.add(q.fly); } if (id === "train") q.cars = this.wagons();
     if (CREW[id]) this.hire(q, CREW[id].who[i % CREW[id].who.length]); if (u.st === 1 || u.st === 3) { q.d = i % 2 ? -1 : 1; q.s = q.ph; const l = this.list.filter(o => o !== q && o.st === u.st).map(o => o.n); q.n = 0; while (l.includes(q.n)) q.n++; /* its own place at the press */ }
-    if (u.st === 2 || u.st === 4 && id !== "ship" && id !== "moon" || id === "rocket") { const [x, z] = u.st === 2 ? [PLACE.own[0] + 2, PLACE.own[1] + 2] : id === "rocket" ? [PLACE.own[0] + 24, PLACE.own[1] + 6] : [PLACE.super[0] - 14, PLACE.super[1] - 12], s = 1; q.at = this.place(x, z, FOOT[id]); if (q.at) { this.used.push(q.at); [q.x, q.z] = q.at; q.y = height(q.x, q.z); const e = onRoad(q.x, q.z); q.a = id === "beam" || id === "decanter" ? Math.round(q.ph * 2) * PI / 2 : u.st === 4 ? Math.atan2((e.x || PLACE.super[0]) - q.x, (e.z || PLACE.super[1]) - q.z) : q.ph * .6 - .3; } else q.gone = true; }
+    if (u.st === 2 || u.st === 4 && id !== "ship" && id !== "moon" || id === "rocket") { const [x, z] = u.st === 2 ? [PLACE.own[0] + 2, PLACE.own[1] + 2] : id === "rocket" ? [PLACE.own[0] + 24, PLACE.own[1] + 6] : [PLACE.super[0] - 14, PLACE.super[1] - 12], s = 1; q.at = u.st === 4 ? this.lot(FOOT[id]) : this.place(x, z, FOOT[id]); if (q.at) { this.used.push(q.at); [q.x, q.z] = q.at; q.y = height(q.x, q.z); const e = road(along(q.x, q.z)); q.a = id === "beam" || id === "decanter" ? Math.round(q.ph * 2) * PI / 2 : u.st === 4 ? Math.atan2(e.x - q.x, e.z - q.z) : q.ph * .6 - .3; } else q.gone = true; }
   }
   hire(q, name) { const k = this.men.findIndex(m => m.userData.name === name); q.man = k < 0 ? M.person(name) : this.men.splice(k, 1)[0]; q.man.userData.ph = q.i * 1.3; this.g.add(q.man); }
   /* ---- the buckets (Samuel, 26 December 2026: "brought to the righter edge of the terraces where they are meeting with the road by the harvesters", and the vehicles come for them) ----
@@ -228,7 +243,7 @@ export class Units {
   /* what a page of the phone shows: always its whole place or its whole way, never one single thing. A list of [x, z, how high] */
   view(k) {
     if (k === 1 || k === 3) { const w = this.way(k), l = []; for (let i = 0; i <= 16; i++) { const r = w.at(w.a + (w.b - w.a) * i / 16); l.push([r.x, r.z, 3]); } return l; }
-    if (k === 2 || k === 4) { const c = k === 2 ? PLACE.own : [PLACE.super[0] - 14, PLACE.super[1] - 6], l = []; for (const x of [-15, 15]) for (const z of [-11, 11]) l.push([c[0] + x, c[1] + z, 2]); for (const q of this.list) if (q.st === k && q.at) { const r = q.at[2]; l.push([q.x - r, q.z - r, 1], [q.x + r, q.z + r, TALL[q.id] || 3], [q.x + r, q.z - r, 1], [q.x - r, q.z + r, 1]); } return l; }
+    if (k === 2 || k === 4) { const c = k === 2 ? PLACE.own : [PLACE.super[0] - 7, PLACE.super[1] + 1], l = []; for (const x of [-15, 15]) for (const z of k === 2 ? [-11, 11] : [-7, 9]) l.push([c[0] + x, c[1] + z, 2]); for (const q of this.list) if (q.st === k && q.at) { const r = q.at[2]; l.push([q.x - r, q.z - r, 1], [q.x + r, q.z + r, TALL[q.id] || 3], [q.x + r, q.z - r, 1], [q.x - r, q.z + r, 1]); } return l; }
 /* the grove: your own trees and a piece of ground around them. It begins close by, with one tree, and grows with the farm */
     const l = [], Q = Object.keys(this.S.s.trees).map(i => slot(+i)); if (!Q.length) Q.push(slot(10)); const X = Q.map(q => q.x), Z = Q.map(q => q.z), a = Math.min(...X), b = Math.max(...X), c = Math.min(...Z), d = Math.max(...Z), m = Math.max(7, 15 - (b - a) / 4), n = Math.max(5, 9 - (d - c) / 4); for (const x of [a - m, b + m]) l.push([x, c - n, 5], [x, d + n, 0]); return l;
   }
@@ -255,7 +270,7 @@ export class Units {
         else if (id === "drones") { /* straight to a terrace with buckets and back to the press */ const B = [PLACE.own[0] - 9 + q.i % 5 * 3, PLACE.own[1] - 9 - Math.floor(q.i / 5) * 3]; if (q.f === undefined) { q.f = 0; q.e = 0; } if (!q.e && q.f <= 0 && (q.wait = (q.wait || 0) - dt) < 0) { if (this.claim(q, 2)) { q.e = 1; q.A = this.spot(q.row, 1); } else q.wait = 1; }
           const A = q.A || B, L = Math.max(1, Math.hypot(B[0] - A[0], B[1] - A[1])); q.f = clamp(q.f + q.e * SPEED.drones * dt / L, 0, 1); if (q.e > 0 && q.f >= 1) { this.take(q); q.e = -1; } else if (q.e < 0 && q.f <= 0) { q.e = 0; q.load = 0; q.wait = 1; } const up = Math.sin(Math.min(1, Math.min(q.f, 1 - q.f) * 7) * PI / 2), side = up * ((q.i % 5 - 2) * 2.5 + (q.e || 1) * 1.5); q.x = B[0] + (A[0] - B[0]) * q.f - (A[1] - B[1]) / L * side; q.z = B[1] + (A[1] - B[1]) * q.f + (A[0] - B[0]) / L * side; const y = height(q.x, q.z) + (q.e ? 1.2 : 0) + up * (13 + q.i % 3 * 2.5); q.y += (q.y ? 1 - Math.exp(-dt * 1.8) : 1) * (y - q.y); if (q.e) q.a += angle(Math.atan2((A[0] - B[0]) * q.e, (A[1] - B[1]) * q.e) - q.a) * Math.min(1, dt * 3); put(q, q.x, q.y + (q.e ? Math.sin(t * 2 + q.i) * .15 : 0), q.z, q.a, 1.3, q.e ? .16 : 0); }
         else if (id === "plane") { const w = (q.i / Math.max(1, s.click.n.plane) + t * SPEED.plane / 1100) % 1 * PI * 2, X = 190, Z = 105, cx = (X0 + EAST) / 2 + 30; q.x = cx + Math.cos(w) * X; q.z = Math.sin(w) * Z - 10; q.a = Math.atan2(-Math.sin(w) * X, Math.cos(w) * Z); const y = Math.max(height(q.x, q.z), height(q.x + Math.sin(q.a) * 22, q.z + Math.cos(q.a) * 22)) + 34; q.y += (q.y ? 1 - Math.exp(-dt * .4) : 1) * (y - q.y); if (Math.hypot(q.x - cam.x, q.y - cam.y, q.z - cam.z) < 30) continue; put(q, q.x, q.y, q.z, q.a, 1.2, 0, .22); }
-        else if (id === "airship") { /* round and round between the edge of the terraces and the press */ const w = (q.s + t * SPEED.airship / 260) % 1 * PI * 2, A = [LANE - 6, -14], B = PLACE.own, L = Math.hypot(B[0] - A[0], B[1] - A[1]), ux = (B[0] - A[0]) / L, uz = (B[1] - A[1]) / L, C = Math.cos(w) * L / 2, D_ = Math.sin(w) * 24; q.x = (A[0] + B[0]) / 2 + ux * C - uz * D_; q.z = (A[1] + B[1]) / 2 + uz * C + ux * D_; q.a = Math.atan2(-ux * Math.sin(w) * L / 2 - uz * Math.cos(w) * 24, -uz * Math.sin(w) * L / 2 + ux * Math.cos(w) * 24); if ((C < 0) !== q.e) { q.e = C < 0; if (q.e) for (let i = 0; i < 4 && this.claim(q, 12); i++) this.take(q); q.load = 0; } { const y = Math.max(height(q.x, q.z), height(q.x + Math.sin(q.a) * 14, q.z + Math.cos(q.a) * 14)) + 24 + q.i * 3; q.y += (q.y ? 1 - Math.exp(-dt * .4) : 1) * (y - q.y); } if (Math.hypot(q.x - cam.x, q.y - cam.y, q.z - cam.z) < 26) continue; put(q, q.x, q.y + Math.sin(t * .6 + q.i) * .5, q.z, q.a); }
+        else if (id === "airship") { /* round and round between the edge of the terraces and the press */ const w = (q.s + t * SPEED.airship / 260) % 1 * PI * 2, A = [LANE - 6, -14], B = PLACE.own, L = Math.hypot(B[0] - A[0], B[1] - A[1]), ux = (B[0] - A[0]) / L, uz = (B[1] - A[1]) / L, C = Math.cos(w) * L / 2, D_ = Math.sin(w) * 24; q.x = (A[0] + B[0]) / 2 + ux * C - uz * D_; q.z = (A[1] + B[1]) / 2 + uz * C + ux * D_; q.a = Math.atan2(-ux * Math.sin(w) * L / 2 - uz * Math.cos(w) * 24, -uz * Math.sin(w) * L / 2 + ux * Math.cos(w) * 24); q.down = Math.sin(w) < 0; if ((C < 0) !== q.e) { q.e = C < 0; if (q.e) for (let i = 0; i < 4 && this.claim(q, 12); i++) this.take(q); q.load = 0; } { const y = Math.max(height(q.x, q.z), height(q.x + Math.sin(q.a) * 14, q.z + Math.cos(q.a) * 14)) + 24 + q.i * 3; q.y += (q.y ? 1 - Math.exp(-dt * .4) : 1) * (y - q.y); } if (Math.hypot(q.x - cam.x, q.y - cam.y, q.z - cam.z) < 26) continue; put(q, q.x, q.y + Math.sin(t * .6 + q.i) * .5, q.z, q.a); }
         else if (id === "train") { const L = EAST - X0 - 16, p = ((q.s + t * SPEED.train / (L * 1.4)) % 1) * (L + 60); q.cars.forEach((o, k) => { const x = X0 + 6 + p - k * 6.4; o.visible = x > X0 + 4 && x < EAST - 6; if (o.visible) { const z = W.track(x), d = W.track(x + 1.5) - W.track(x - 1.5); o.position.set(x, 3.6, z); o.rotation.y = -Math.atan2(d, 3); if (!k) { q.x = x; q.z = z; } } }); }
         else if (id === "rabelo") { const L = EAST - X0 - 50; q.p = ((q.p === undefined ? q.s : q.p) + SPEED.rabelo * dt * q.d / L); if (q.p > 1 || q.p < 0) { q.p = clamp(q.p, 0, 1); q.d *= -1; } q.x = X0 + 25 + q.p * L; q.z = riverZ(q.x) + (q.d > 0 ? 2.6 : -2.6) + (q.i % 3 - 1); const k = (riverZ(q.x + 3) - riverZ(q.x - 3)) / 6; const want = Math.atan2(q.d, k * q.d); q.a += angle(want - q.a) * Math.min(1, dt * .8); q.y = .5; put(q, q.x, q.y + Math.sin(t * 1.2 + q.i) * .06, q.z, q.a, 1, 0, Math.sin(t * .9 + q.i) * .03); }
         else this.drive(q, dt, put, lay);

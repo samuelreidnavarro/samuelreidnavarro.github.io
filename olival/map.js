@@ -1,6 +1,6 @@
 /* Olival: the shape of the land, with no drawing in it. One unit is about a metre and a half.
    x runs east, z runs south (towards the river and the viewer), heights go up. The simulation and the pictures both use this file. */
-import { plan, flow, slotNow, holdOf } from "./land.js?v=381";
+import { plan, flow, slotNow, holdOf } from "./land.js?v=382";
 export const X0 = -245, X1 = 430, Z0 = -195, Z1 = 185;
 
 export function h2(i, j) { const n = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return n - Math.floor(n); }
@@ -163,6 +163,8 @@ export const PLACE = {
   tavern: inV(60, -13), market: inV(76, 0), garage: inV(40.2, -1.3), hall: inV(81, -8), bank: inV(49, -1.5),
   stand: by("city", 283, .4), tools: by("village", -168, -128), tech: by("city", 322, .6), cafe: by("city", 307, .6), health: by("city", 243, 6.4)
 };
+/* the row of your own shops along the road before the bridge: nothing else stands or grows here, nor between it and the camera, which always looks north (Samuel, 27 December 2026: "a building is blocking it") */
+export const SHOPS = (x, z) => Math.abs(x - PLACE.super[0] + 7) < 39 && z > PLACE.super[1] - 24 && z < PLACE.super[1] + 26;
 
 /* the other bank: sweeping terraced vineyards, white hamlets and the riverside railway */
 export const RAIL = 19, SOUTH = L ? L.south : [[-85, 124, 20], [28, 130, 22], [126, 118, 18]], QUINTA = L ? L.quinta : [-152, 122], EAST = L ? L.eastEnd : 156; /* where the south bank ends: there the river turns north */
