@@ -2,7 +2,7 @@
    from the tree into a cube and laid as a soft picture on a rough copy of the land (Samuel, 26 December 2026: "we need 60 FPS across all devices. And we only need the
    tree to be rendered in full detail", "a 2D placeholder", "a depth of field"). The camera then only looks at layer L. The picture is taken again, one side in a picture,
    when the light has changed. Nothing in the valley is hidden or moved for this, so leaving a tree only means looking at everything again. */
-import * as T from "./three.full.js?v=374";
+import * as T from "./three.full.js?v=375";
 const L = 3, FINGERS = matchMedia("(pointer: coarse)").matches, V = new T.Vector3();
 export const NEAR = FINGERS ? 17 : 21; /* metres around the tree that are real */
 

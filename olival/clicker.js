@@ -1,8 +1,8 @@
 /* Olival: the clicker (Samuel, 26 December 2026: "Oliveiro, but in 3D"). Five steps in a row (Samuel: "harvesting, transport to press, press, transport to retail, retail", and planting before them). Everything is bought on the phone
    (shop.js) and stands in the valley (units.js). The slowest step decides what comes in. Here are only the numbers: no picture, no buttons.
    Everything lives in s.click of the save: n how many of each unit you have, b how many you ever bought, up its upgrades. The older parts of the save stay as they are. */
-import { TER, slot } from "./map.js?v=374";
-import { TECH } from "./tech.js?v=374";
+import { TER, slot } from "./map.js?v=375";
+import { TECH } from "./tech.js?v=375";
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
 /* every step has twenty places, and big things take more than one */
@@ -53,6 +53,8 @@ LIST.forEach((l, st) => l.forEach(([id, name, note, ups], t) => { const u = { id
 
 /* tools: whoever picks has them in the hands, you and everybody you hired (Samuel, 26 December 2026: "it's just tools, and workers"). Every tool makes the people half as fast again. And the net below the tree. And what makes the trees bigger (tech.js has the words) */
 export const TOOLS = [["shaker1", "Vibrator", "Hooks on to a branch and shakes it.", 250], ["nets", "Lighter net", "You fold it in half the time.", 1500], ["shaker2", "Strong vibrator", "Twice as many olives with every shake.", 9e3], ["fold", "", "", 6e4], ["shaker3", "Carbon vibrator", "The branch gives up at once.", 4e5], ["blast", "", "", 6e6], ["ray", "", "", 3e7], ["root", "", "", 1.5e8]].map(([id, name, note, cost]) => ({ id, name: name || TECH[id].name, note: note || TECH[id].note, cost, net: id === "nets" || id === "fold" }));
+/* tools against the leaves in the heap (Samuel, 27 December 2026). Each takes the place of the one before, and all oil of the farm sells for 10% more. s.click.sieve: 0 to 4 */
+export const LEAF = [["sieve1", "Olive rake", "Combs every leaf out within a hand's width.", 400], ["sieve2", "Leaf blower", "Hold it over the heap and the leaves fly off.", 2.5e4], ["sieve3", "Shaking sieve", "Shakes two of three leaves out before you begin.", 8e5], ["sieve4", "Leaf cyclone", "Sucks out every leaf by itself.", 4e7]].map(([id, name, note, cost]) => ({ id, name, note, cost, leaf: 1 }));
 const BETTER = { compost: 3, prune: 4, water: 6, graft: 8, fungus: 8, giant: 10 };
 export const SOIL = [["compost", 300], ["prune", 3500], ["water", 4e4], ["graft", 5e5], ["fungus", 9e6], ["giant", 2.5e8]].map(([id, cost]) => ({ id, name: TECH[id].name, note: `Every tree bears ${BETTER[id]} times as much`, cost }));
 const LAND = [0, 250, 1500, 9e3, 6e4, 4e5, 3e6, 2.5e7, 2e8, 2e9];
@@ -76,12 +78,13 @@ export const rate = (S, st) => UNITS.reduce((a, u) => a + (u.st === st ? N(S, u.
 export const rates = S => STEPS.map((_, i) => rate(S, i));
 /* the slowest of the five steps, or "you" (the page Planting) when less grows than they could take */
 export const slowest = S => { const r = rates(S), m = Math.min(...r); return grows(S) < m ? "you" : r.indexOf(m); };
-/* what the farm can keep up, and what comes in right now */ const steady = S => C(S) ? Math.min(grows(S), ...rates(S)) * PRICE : 0;
-export const income = S => !C(S) ? 0 : C(S).flow === undefined || S.s.story && S.s.story.on ? steady(S) : C(S).flow * PRICE;
+const oil_ = S => PRICE * (1 + .1 * (C(S).sieve || 0));
+/* what the farm can keep up, and what comes in right now */ const steady = S => C(S) ? Math.min(grows(S), ...rates(S)) * oil_(S) : 0;
+export const income = S => !C(S) ? 0 : C(S).flow === undefined || S.s.story && S.s.story.on ? steady(S) : C(S).flow * oil_(S);
 /* hitting a tree yourself drives the whole farm on (Samuel, 27 December 2026: "should give a temporary bonus, because otherwise it doesn't really make a lot of sense to do it"). s.click.rush goes from 0 to 1 while olives come down, a whole tree fills it, and it runs out within RUSH seconds after you stop. Full, everything works three times as fast */
 export const RUSH = 90, boost = S => 1 + 2 * Math.min(1, (C(S) && C(S).rush || 0) * 1.25), spur = (S, part) => { C(S).rush = Math.min(1, (C(S).rush || 0) + part * 1.1); };
 /* what olives in the hand bring: the kilos, and the whole farm works a little harder for them */
-export const worth = (S, kg) => kg / S.full * crown(S) * PRICE + income(S) * SPELL * Math.min(1.5, kg / S.full);
+export const worth = (S, kg) => kg / S.full * crown(S) * oil_(S) + income(S) * SPELL * Math.min(1.5, kg / S.full);
 
 const one = (u, n) => u.cost * 1.15 ** n;
 export const price = (S, id, k = 1) => { let x = 0; const n = N(S, id); for (let i = 0; i < k; i++) x += one(UNIT[id], n + i); return Math.ceil(x); };
@@ -112,17 +115,17 @@ export function plant(S) { const i = spots(S)[0], x = treePrice(S); if (i === un
 export const nextLand = S => { for (let k = 0; k < TER.n; k++) if (!S.s.terr.includes(k)) return k; return -1; };
 export const landPrice = S => LAND[Math.min(LAND.length - 1, S.s.terr.length)];
 export function land(S) { const k = nextLand(S), x = landPrice(S); if (k < 0 || S.s.money < x) return -1; spend(S, x, "Terrace"); S.s.terr.push(k); return k; }
-export const has = (S, id) => id === "nets" ? S.owns("nets") : /^shaker/.test(id) ? S.shaker(0) >= +id.slice(-1) : S.tech(id);
+export const has = (S, id) => id === "nets" ? S.owns("nets") : /^shaker/.test(id) ? S.shaker(0) >= +id.slice(-1) : /^sieve/.test(id) ? (C(S).sieve || 0) >= +id.slice(-1) : S.tech(id);
 /* who picks by hand, how many tools there are for them, and the best one */ export const PEOPLE = ["picker", "pole", "rake"], hands = S => TOOLS.filter(t => !t.net && has(S, t.id)).length, inHand = S => { const l = TOOLS.filter(t => !t.net && has(S, t.id)); return l.length ? l[l.length - 1].id : "stick"; };
 /* every tool has five levels (Samuel, 26 December 2026): harder, faster to charge, wider. What they cost from the second to the fifth. The three vibrators share theirs, so a better one is never worse. The people who pick have the same tools: 8% faster with every level */
 export const LEVELS = { stick: ["Stick", "Hits harder and wider, charges faster", [40, 250, 2500, 3e4]], net: ["Net", "Opens and folds faster", [120, 900, 8e3, 7e4]], shaker: ["Vibrator", "Shakes harder, more branch at once", [900, 6e3, 5e4, 6e5]], blast: ["", "Fills faster, a wider and harder ring", [9e6, 3e7, 1e8, 4e8]], ray: ["", "Warms up faster, a wider and stronger beam", [5e7, 2e8, 8e8, 3e9]], root: ["", "At full strength sooner, shakes harder", [3e8, 1.2e9, 5e9, 2e10]] };
 export const level = (S, k) => (C(S).lv || {})[k] || 1, learnt = S => Object.keys(LEVELS).reduce((n, k) => n + (k === "net" ? 0 : level(S, k) - 1), 0);
 export const nextLevels = S => Object.keys(LEVELS).filter(k => level(S, k) < 5 && (k === "stick" || k === "net" || has(S, k === "shaker" ? "shaker1" : k))).map(k => ({ id: k, name: LEVELS[k][0] || TECH[k].name, note: LEVELS[k][1], to: level(S, k) + 1, cost: LEVELS[k][2][level(S, k) - 1] }));
 export function levelUp(S, k) { const q = nextLevels(S).find(q => q.id === k); if (!q || S.s.money < q.cost) return false; spend(S, q.cost, q.name); (C(S).lv || (C(S).lv = {}))[k] = q.to; return true; }
-/* the next one for the hands and the next net */ export const nextTools = S => [TOOLS.find(t => !t.net && !has(S, t.id)), TOOLS.find(t => t.net && !has(S, t.id))].filter(Boolean), nextSoil = S => SOIL.find(t => !has(S, t.id));
+/* the next one for the hands and the next net */ export const nextTools = S => [TOOLS.find(t => !t.net && !has(S, t.id)), TOOLS.find(t => t.net && !has(S, t.id)), LEAF.find(t => !has(S, t.id))].filter(Boolean), nextSoil = S => SOIL.find(t => !has(S, t.id));
 export function tool(S, id) {
-  const q = TOOLS.find(t => t.id === id) || SOIL.find(t => t.id === id), s = S.s; if (!q || has(S, id) || s.money < q.cost) return false; spend(S, q.cost, q.name);
-  if (id === "nets") (s.gear || (s.gear = {})).nets = 1; else if (/^shaker/.test(id)) { const n = +id.slice(-1); s.combs = (s.combs || 0) + 1; if (n > 1) s["comb" + n] = (s["comb" + n] || 0) + 1; }
+  const q = TOOLS.find(t => t.id === id) || SOIL.find(t => t.id === id) || LEAF.find(t => t.id === id), s = S.s; if (!q || has(S, id) || s.money < q.cost) return false; spend(S, q.cost, q.name);
+  if (/^sieve/.test(id)) s.click.sieve = +id.slice(-1); else if (id === "nets") (s.gear || (s.gear = {})).nets = 1; else if (/^shaker/.test(id)) { const n = +id.slice(-1); s.combs = (s.combs || 0) + 1; if (n > 1) s["comb" + n] = (s["comb" + n] || 0) + 1; }
   else { (s.tech || (s.tech = {}))[id] = 1; if (TECH[id].y) for (const t of Object.values(s.trees)) if (!t.by) t.kg *= TECH[id].y; } return true;
 }
 
@@ -136,7 +139,8 @@ function pick(S, dt) {
   got *= u; c.flow = (c.flow === undefined ? got / dt : c.flow) + (got / dt - (c.flow || 0)) * Math.min(1, dt / 4); return got;
 }
 export function tick(S, dt) {
-  const s = S.s, d0 = S.day, kid = s.story && s.story.on, h = S.hour, x = (kid ? steady(S) * dt : pick(S, dt) * PRICE) * boost(S); if (s.click.rush) s.click.rush = Math.max(0, s.click.rush - dt / RUSH);
+  /* the self-folding net took the leaves out too until 27 December 2026: whoever has it gets the cyclone for that */ if (S.s.click.sieve === undefined) S.s.click.sieve = S.tech("fold") ? 4 : 0;
+  const s = S.s, d0 = S.day, kid = s.story && s.story.on, h = S.hour, x = (kid ? steady(S) * dt : pick(S, dt) * oil_(S)) * boost(S); if (s.click.rush) s.click.rush = Math.max(0, s.click.rush - dt / RUSH);
   /* no clock and no working hours (Samuel, 26 December 2026): the sun only wanders slowly round the sky, half an hour from morning to evening, and the dark is short. As long as João is a boy it stays light */ const go = h > 20.5 || h < 6 ? 4 : .4; if (!kid || h < 15) s.t += dt * go;
   const more = S.times("ripe") * dt; for (const i in s.trees) { const t = s.trees[i]; if (t.age < 1) t.age = Math.min(1, t.age + dt / GROW); if (t.age < .35 || t.by || kid) continue; const top = S.full * t.age; if (t.kg < top) t.kg = Math.min(top, t.kg + top * more / RIPE); t.r = Math.min(1, t.kg / top); if (t.first && t.r >= .6) delete t.first; }
   if (x) { S.earn("oil", x); s.click.sum = (s.click.sum || 0) + x; } if (S.day !== d0) S.book();

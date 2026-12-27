@@ -1,8 +1,8 @@
 /* Olival: the phone. Everything is hired, bought, improved and sold here, and from nowhere else (Samuel, 26 December 2026: "the only way to interact with the world is through your phone").
    Six pages: planting, harvest, to the press, press, to the shops and shops, with the slowest one marked. The numbers are in clicker.js, what you bought stands in the valley (units.js). */
-import * as C from "./clicker.js?v=374";
-import { by } from "./input.js?v=374";
-import { icons } from "./icons.js?v=374";
+import * as C from "./clicker.js?v=375";
+import { by } from "./input.js?v=375";
+import { icons } from "./icons.js?v=375";
 /* big numbers, as in Oliveiro */
 const WORD = ["", "k", "M", "B", "T", "Qa", "Qi"]; export const big = (x, d = 0) => { const a = Math.abs(x); if (a < 1e4) return x.toLocaleString("en", { maximumFractionDigits: a < 10 ? d : 0 }); const k = Math.min(WORD.length - 1, Math.floor(Math.log10(a * 1.0005) / 3)), v = x / 1000 ** k; return v.toFixed(Math.abs(v) < 10 ? 2 : Math.abs(v) < 100 ? 1 : 0) + WORD[k]; };
 export const euro = (x, d = 0) => (x < 0 ? "−" : "") + "€" + big(Math.abs(x), d);
@@ -35,7 +35,7 @@ export function phone(c) {
   let rank = [], calm = 0; const sorted = l => { const by_ = new Map(l.map(q => [q[0], q])), now = performance.now(); if (now - calm > 5000) rank = []; rank = rank.filter(k => by_.has(k)); for (const q of [...l].sort((a, b) => a[1] - b[1])) if (!rank.includes(q[0])) { const i = rank.findIndex(k => by_.get(k)[1] > q[1]); rank.splice(i < 0 ? rank.length : i, 0, q[0]); } return rank.map(k => by_.get(k)[2]()).join(""); };
   function step(st) {
     const r = C.rates(S), slow = C.slowest(S) === st, n = C.used(S, st), q = C.STEPS[st], us = C.UNITS.filter(u => u.st === st), l = us.filter(u => C.known(S, u) && (C.count(S, u.id) || C.room(S, u.id))).map(u => { const d = C.deal(S, u.id); return [u.id, d ? d.cost : 1e300, () => unit(u)]; });
-    for (const u of us) if (C.count(S, u.id) && C.upReady(S, u.id)) l.push(["up" + u.id, C.upPrice(S, u.id), () => up(u)]); if (!st) for (const t of C.nextTools(S)) l.push([t.id, t.cost, () => thing(t, "tool:" + t.id, t.net ? "" : `<br>Every picker is 50% faster.`)]);
+    for (const u of us) if (C.count(S, u.id) && C.upReady(S, u.id)) l.push(["up" + u.id, C.upPrice(S, u.id), () => up(u)]); if (!st) for (const t of C.nextTools(S)) l.push([t.id, t.cost, () => thing(t, "tool:" + t.id, t.leaf ? `<br>All your oil sells for 10% more.` : t.net ? "" : `<br>Every picker is 50% faster.`)]);
     if (!st) for (const q of C.nextLevels(S)) l.push(["lv" + q.id, q.cost, () => lifted(q)]);
     return `<div class="sum ${slow ? "slow" : ""}"><b>${big(r[st], 1)} kg/s ${q.verb}</b><span>${slow ? `The slowest step. More here brings more money.` : `Fast enough for now. What holds you up is ${C.slowest(S) === "you" ? "your trees: too few olives grow. Plant more" : C.STEPS[C.slowest(S)].at}.`}</span><div class="pl" role="img" aria-label="${n} of ${C.PLACES} places taken">${Array.from({ length: C.PLACES }, (_, i) => `<i class="${i < n ? "on" : ""}"></i>`).join("")}</div><small>${n} of ${C.PLACES} places</small></div>` + sorted(l);
   }
