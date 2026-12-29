@@ -1,9 +1,9 @@
 /* Olival: the phone. Everything is hired, bought, improved and sold here, and from nowhere else (Samuel, 26 December 2026: "the only way to interact with the world is through your phone").
    Six pages: planting, harvest, to the press, press, to the shops and shops, with the slowest one marked. The numbers are in clicker.js, what you bought stands in the valley (units.js). */
-import * as C from "./clicker.js?v=383";
-import { GROVE } from "./tech.js?v=383";
-import { by } from "./input.js?v=383";
-import { icons } from "./icons.js?v=383";
+import * as C from "./clicker.js?v=384";
+import { GROVE } from "./tech.js?v=384";
+import { by } from "./input.js?v=384";
+import { icons } from "./icons.js?v=384";
 /* big numbers, as in Oliveiro */
 const WORD = ["", "k", "M", "B", "T", "Qa", "Qi"]; export const big = (x, d = 0) => { const a = Math.abs(x); if (a < 1e4) return x.toLocaleString("en", { maximumFractionDigits: a < 10 ? d : 0 }); const k = Math.min(WORD.length - 1, Math.floor(Math.log10(a * 1.0005) / 3)), v = x / 1000 ** k; return v.toFixed(Math.abs(v) < 10 ? 2 : Math.abs(v) < 100 ? 1 : 0) + WORD[k]; };
 export const euro = (x, d = 0) => (x < 0 ? "−" : "") + "€" + big(Math.abs(x), d);
@@ -25,7 +25,7 @@ export function phone(c) {
   /* what goes when all places are taken, in words */
   const gone = d => { const n = {}; for (const o of d.out) n[o] = (n[o] || 0) + 1; const l = Object.entries(n).map(([k, x]) => `${x} × ${C.UNIT[k].name.toLowerCase()}`); return l.join(", "); };
   function unit(u) {
-    const n = C.count(S, u.id), l = C.lvl(S, u.id), d = C.deal(S, u.id), new_ = !C.bought(S, u.id), next = l < 4 ? C.NEED[l] - C.bought(S, u.id) : 0, sel = more === u.id;
+    const n = C.count(S, u.id), l = C.lvl(S, u.id), d = C.deal(S, u.id), new_ = !C.bought(S, u.id), next = l < 4 ? C.needs(u.st)[l] - C.bought(S, u.id) : 0, sel = more === u.id;
     return `<div class="un ${sel ? "sel" : ""} ${new_ ? "new" : ""}"><button class="ic" data-p="more:${u.id}" aria-label="More about ${u.name}" aria-expanded="${sel}">${pic(u.id)}${n ? `<i>${n}</i>` : ""}</button><button class="tx" data-p="more:${u.id}" tabindex="-1"><b>${u.name}</b><small>${big(C.each(S, u.id) * 60, 0)} kg/min each${l ? `, <u>${"★".repeat(l)}</u>` : ""}</small>${d && d.out.length ? `<small class="tr">Trades in ${gone(d)}</small>` : ""}</button><span class="pm">${n ? `<button class="btn quiet minus" data-p="sell:${u.id}" aria-label="Sell one ${u.name}, ${euro(C.back(S, u.id))}"><span>−</span><small>+${euro(C.back(S, u.id))}</small></button>` : ""}${d ? cost(d.cost, "buy:" + u.id, true) : `<span class="full">All places<br>are taken</span>`}</span>${sel ? `<p>${u.note}${u.size > 1 ? ` Takes ${u.size} places.` : ""} ${next > 0 ? `Next upgrade after ${next} more.` : ""}${n ? ` The minus sells one for half of what it cost.` : ""}</p>` : ""}</div>`;
   }
   /* one upgrade of a unit. What people get into their hands is shown as it is */
@@ -40,7 +40,7 @@ export function phone(c) {
     const r = C.rates(S), slow = C.slowest(S) === st, n = C.used(S, st), q = C.STEPS[st], us = C.UNITS.filter(u => u.st === st), l = us.filter(u => C.known(S, u) && (C.count(S, u.id) || C.room(S, u.id))).map(u => { const d = C.deal(S, u.id); return [u.id, d ? d.cost : 1e300, () => unit(u)]; });
     for (const u of us) if (C.count(S, u.id) && C.upReady(S, u.id)) l.push(["up" + u.id, C.upPrice(S, u.id), () => up(u)]); const own = [], leaf = []; if (!st) for (const t of C.nextTools(S)) (t.leaf ? leaf : own).push([t.id, t.cost, () => thing(t, "tool:" + t.id, t.leaf ? `<br>All your oil sells for 10% more.` : t.net ? "" : `<br>Every picker is 50% faster.`)]);
     if (!st) for (const q of C.nextLevels(S)) own.push(["lv" + q.id, q.cost, () => lifted(q)]);
-    return `<div class="sum ${slow ? "slow" : ""}"><b>${big(r[st] * 60, 0)} kg/min ${q.verb}</b><span>${slow ? `The slowest step. More here brings more money.` : `Fast enough for now. What holds you up is ${C.slowest(S) === "you" ? "your trees: too few olives grow. Plant more" : C.STEPS[C.slowest(S)].at}.`}</span><div class="pl" role="img" aria-label="${n} of ${C.PLACES} places taken">${Array.from({ length: C.PLACES }, (_, i) => `<i class="${i < n ? "on" : ""}"></i>`).join("")}</div><small>${n} of ${C.PLACES} places</small></div>` + (st ? sorted(l) : /* three parts (Samuel, 27 December 2026) */ [["Harvesting tools", own, "own"], ["Cleaning tools", leaf, "leaf"], ["Workers", l, "men"]].map(([h, q, k]) => `<h3>${h}</h3>${q.length ? sorted(q, k) : `<p>You have them all.</p>`}`).join(""));
+    return `<div class="sum ${slow ? "slow" : ""}"><b>${big(r[st] * 60, 0)} kg/min ${q.verb}</b><span>${slow ? `The slowest step. More here brings more money.` : `Fast enough for now. What holds you up is ${C.slowest(S) === "you" ? "your trees: too few olives grow. Plant more" : C.STEPS[C.slowest(S)].at}.`}</span><div class="pl" style="grid-template-columns:repeat(${C.places(st)},1fr)" role="img" aria-label="${n} of ${C.places(st)} places taken">${Array.from({ length: C.places(st) }, (_, i) => `<i class="${i < n ? "on" : ""}"></i>`).join("")}</div><small>${n} of ${C.places(st)} places</small></div>` + (st ? sorted(l) : /* three parts (Samuel, 27 December 2026) */ [["Harvesting tools", own, "own"], ["Cleaning tools", leaf, "leaf"], ["Workers", l, "men"]].map(([h, q, k]) => `<h3>${h}</h3>${q.length ? sorted(q, k) : `<p>You have them all.</p>`}`).join(""));
   }
   function you() {
     const free = C.spots(S).length, k = C.nextLand(S), n = C.trees(S), l = []; if (free) l.push(["plant", C.treePrice(S), () => thing({ id: "plant", name: "Plant a tree", note: `${free} free ${free === 1 ? "place" : "places"}`, cost: C.treePrice(S) }, "plant")]);

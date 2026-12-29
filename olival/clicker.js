@@ -1,12 +1,12 @@
 /* Olival: the clicker (Samuel, 26 December 2026: "Oliveiro, but in 3D"). Five steps in a row (Samuel: "harvesting, transport to press, press, transport to retail, retail", and planting before them). Everything is bought on the phone
    (shop.js) and stands in the valley (units.js). The slowest step decides what comes in. Here are only the numbers: no picture, no buttons.
    Everything lives in s.click of the save: n how many of each unit you have, b how many you ever bought, up its upgrades. The older parts of the save stay as they are. */
-import { TER, ROOM, SLOTS, placesOf, slot } from "./map.js?v=383";
-import { TECH, GROVE } from "./tech.js?v=383";
+import { TER, ROOM, SLOTS, placesOf, slot } from "./map.js?v=384";
+import { TECH, GROVE } from "./tech.js?v=384";
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
-/* every step has twenty places, and big things take more than one */
-export const PLACES = 20;
+/* twenty places for the harvesters, ten for each step after them (Samuel, 29 December 2026: "10 slots for shops, 2 shops, press, 2 press", so that people go to the next tier and the valley does not fill with stands); big things take more than one */
+export const PLACES = 20, places = st => st ? 10 : PLACES, needs = st => st ? [2, 4, 7, 10] : NEED;
 /* kilos: a grown tree bears 30 at first (Samuel, 27 December 2026: "a realistic cap for a starting tree is 30 kilos"), it was 135 before. KILO makes every amount of olives smaller by as much and the price of a kilo higher by as much, so that no farm earns more or less than it did */
 const KILO = 30 / 135;
 export const STEPS = [{ id: "grove", name: "Harvest", verb: "picked", at: "the harvest" }, { id: "road", name: "To press", verb: "brought to the press", at: "the way to the press" }, { id: "press", name: "Press", verb: "pressed", at: "the press" }, { id: "out", name: "To shops", verb: "brought to the shops", at: "the way to the shops" }, { id: "market", name: "Shops", verb: "sold", at: "the shops" }];
@@ -95,7 +95,7 @@ export const price = (S, id, k = 1) => { let x = 0; const n = N(S, id); for (let
 export const back = (S, id) => Math.floor(one(UNIT[id], Math.max(0, N(S, id) - 1)) * .5);
 /* is there a place for one more? Otherwise which old ones go, the weakest first. null: only better ones are left */
 export function room(S, id) {
-  const u = UNIT[id]; let need = used(S, u.st) + u.size - PLACES; const out = []; if (need <= 0) return out;
+  const u = UNIT[id]; let need = used(S, u.st) + u.size - places(u.st); const out = []; if (need <= 0) return out;
   for (const o of UNITS.filter(o => o.st === u.st && o.t < u.t)) for (let i = N(S, o.id); i > 0 && need > 0; i--) { out.push(o.id); need -= o.size; }
   return need > 0 ? null : out;
 }
@@ -109,7 +109,7 @@ export function buy(S, id) {
 }
 export function sell(S, id) { if (!N(S, id)) return 0; const x = back(S, id); C(S).n[id]--; C(S).at++; S.earn("sold", x); S.on("unit", { id, sold: 1 }); return x; }
 export const upPrice = (S, id) => UNIT[id].cost * UPCOST[lvl(S, id)];
-export const upReady = (S, id) => { const l = lvl(S, id); return l < 4 && bought(S, id) >= NEED[l]; };
+export const upReady = (S, id) => { const l = lvl(S, id); return l < 4 && bought(S, id) >= needs(UNIT[id].st)[l]; };
 export function upgrade(S, id) { if (!upReady(S, id) || S.s.money < upPrice(S, id)) return false; const x = upPrice(S, id); C(S).up[id] = lvl(S, id) + 1; spend(S, x, UNIT[id].ups[lvl(S, id) - 1]); S.on("unit", { id, up: 1 }); return true; }
 
 /* ---- trees, terraces and tools ---- */
@@ -144,8 +144,10 @@ function pick(S, dt) {
 }
 /* a farm from before the skill tree of 27 December 2026: a full crown was S.full with everything the soil gave; the steps it gets cost as much as the last one it had */
 function moved(S) { const c = C(S), had = OLDSOIL.filter(q => S.tech(q[0])), top = had.length ? had[had.length - 1][1] * 1.6 : 0; let y = 1; for (const k in S.s.tech || {}) y *= TECH[k] && TECH[k].y || 1; for (const t of Object.values(S.s.trees)) { t.kg = Math.min(S.full, t.kg / y); delete t.lie; if (t.spread || t.net) { t.kg = Math.min(S.full, t.kg + (t.net || 0) / y); t.net = t.spread = 0; } } c.v = 3; c.soil = {}; for (const k of BRANCHES) c.soil[k] = GROVE[k].cost.filter(x => x <= top).length; /* and more of them, the cheapest first, until the farm earns what it earned before */ const was = (c.flow || 0) * PRICE * (1 + .1 * (c.sieve || 0)); for (let i = 0; i < 20 && steady(S) < was; i++) { const q = nextSoil(S).sort((a, b) => a.cost - b.cost)[0]; if (!q) break; c.soil[q.id] = q.to; } delete c.flow; }
+/* a farm with more than ten of a step: the weakest go, for what they cost */
+function fewer(S) { const c = C(S); c.v = 4; for (let st = 1; st < 5; st++) while (used(S, st) > places(st)) { const u = UNITS.find(u => u.st === st && N(S, u.id)); if (!u) break; c.n[u.id]--; S.s.money += one(u, c.n[u.id]); } c.at++; }
 export function tick(S, dt) {
-  /* the self-folding net took the leaves out too until 27 December 2026: whoever has it gets the cyclone for that */ if (S.s.click.sieve === undefined) S.s.click.sieve = S.tech("fold") ? 4 : 0; if (S.s.click.v < 2) { /* counted in the smaller kilos */ S.s.click.v = 2; if (S.s.click.flow) S.s.click.flow *= KILO; } if (S.s.click.v < 3) moved(S);
+  /* the self-folding net took the leaves out too until 27 December 2026: whoever has it gets the cyclone for that */ if (S.s.click.sieve === undefined) S.s.click.sieve = S.tech("fold") ? 4 : 0; if (S.s.click.v < 2) { /* counted in the smaller kilos */ S.s.click.v = 2; if (S.s.click.flow) S.s.click.flow *= KILO; } if (S.s.click.v < 3) moved(S); if (S.s.click.v < 4) fewer(S);
   const s = S.s, d0 = S.day, kid = s.story && s.story.on, h = S.hour, x = (kid ? steady(S) * dt : pick(S, dt) * oil_(S)) * boost(S); if (s.click.rush) s.click.rush = Math.max(0, s.click.rush - dt / RUSH);
   /* no clock and no working hours (Samuel, 26 December 2026): the sun only wanders slowly round the sky, half an hour from morning to evening, and the dark is short. As long as João is a boy it stays light */ const go = h > 20.5 || h < 6 ? 4 : .4; if (!kid || h < 15) s.t += dt * go;
   const more = dt, ripe = full_(S); for (const i in s.trees) { const t = s.trees[i]; if (t.age < 1) t.age = Math.min(1, t.age + dt / GROW); if (t.age < .35 || t.by || kid) continue; const top = S.full * t.age; if (t.kg < top) t.kg = Math.min(top, t.kg + top * more / ripe); t.r = Math.min(1, t.kg / top); if (t.first && t.r >= .6) delete t.first; }
@@ -166,7 +168,7 @@ export function goal(S) { const d = C(S).done || (C(S).done = {}); let o = null;
 
 /* ---- a farm begins, or an older farm comes over: nothing of worth is lost ---- */
 export function begin(S, fresh) {
-  const s = S.s, c = s.click = { v: 3, soil: {}, n: {}, b: {}, up: {}, at: 0, sum: 0, seen: 0, done: {} }, kid = s.story && s.story.on, put = (id, n) => { n = Math.min(n, Math.floor((PLACES - used(S, UNIT[id].st)) / UNIT[id].size)); if (n > 0) { c.n[id] = N(S, id) + n; c.b[id] = bought(S, id) + n; } };
+  const s = S.s, c = s.click = { v: 4, soil: {}, n: {}, b: {}, up: {}, at: 0, sum: 0, seen: 0, done: {} }, kid = s.story && s.story.on, put = (id, n) => { n = Math.min(n, Math.floor((places(UNIT[id].st) - used(S, UNIT[id].st)) / UNIT[id].size)); if (n > 0) { c.n[id] = N(S, id) + n; c.b[id] = bought(S, id) + n; } };
   s.phone = 1; s.order = null; if (kid) { quiet(s); return c; }
   const old = !fresh && s.st && s.st.sold > 0 || !fresh && trees(S) > 1, rides = k => s.rides.filter(r => r.kind === k).length, first = j => s.workers.filter(w => w.name !== "You" && S.first(w) === j).length, bots = k => (s.bots || []).filter(b => b.kind === k).length;
   if (old) {
