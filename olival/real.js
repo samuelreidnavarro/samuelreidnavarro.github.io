@@ -1,7 +1,7 @@
 /* Olival: what makes the valley look real. Surfaces worked out once at the start, leaves, the sky, and the light with its three rings of shadows.
    models.js makes the materials from this, world.js the light and the plants. The surfaces of the harvest (harvest/tex.js) are used here too. */
-import * as T from "./three.full.js?v=385";
-import { surface as made, litter, pass } from "./harvest/tex.js?h=133";
+import * as T from "./three.full.js?v=386";
+import { surface as made, litter, pass } from "./harvest/tex.js?h=134";
 
 /* ---- light. Three directional lights stand in the scene: the first one shines, the other two only bring their shadow map, one ring around the other.
    A dot asks the innermost ring it lies in. Scenes with fewer lights (the harvest, the small pictures) are not touched by this ---- */
@@ -17,11 +17,16 @@ export function inParts(r, scene, sh, parts, small) {
   return { get busy() { return part >= 0; }, begin(whole) { part = whole || !sh.map ? -1 : 0; if (part === 0) deal(); }, drop() { if (back) { back.dispose(); back = null; } part = -1; } };
 }
 { const C = T.ShaderChunk, put = (k, a, b) => { if (C[k].includes(b)) return; if (!C[k].includes(a)) throw new Error("three.js piece missing: " + k); C[k] = C[k].replace(a, b); };
-  put("shadowmap_pars_fragment", "#if NUM_SUN_LIGHT_SHADOWS > 0\n\t\tfloat getSunShadow(", `#if NUM_DIR_LIGHT_SHADOWS > 2 && defined( SHADOWMAP_TYPE_PCF )
-	/* four looks, each a mean of four dots of the map: a clear edge without grain; turned differently on every dot of the screen it would shimmer */
+  put("shadowmap_pars_fragment", "#if NUM_SUN_LIGHT_SHADOWS > 0\n\t\tfloat getSunShadow(", `${ matchMedia("(pointer: coarse)").matches ? "" : "#define WIDE_SHADOW\n" }#if NUM_DIR_LIGHT_SHADOWS > 2 && defined( SHADOWMAP_TYPE_PCF )
+	/* Soft shadows (Samuel, 29 December 2026: they were "very blocky"). The looks lie between the dots of the map, and where and how much each counts depends on where in its dot a point lies (Castano's tent filter): four looks are a smooth edge three dots wide, nine are five wide. The steps of the map cannot be seen any more, at the same price */
 	float ring( sampler2DShadow m, vec2 size, float bias, float soft, vec3 p ) {
-		p.z += bias; vec2 o = soft * .8 / size; float s = .25 * ( texture( m, p + vec3( o.x * .4, o.y, 0. ) ) + texture( m, p + vec3( -o.x, o.y * .4, 0. ) ) + texture( m, p + vec3( -o.x * .4, -o.y, 0. ) ) + texture( m, p + vec3( o.x, -o.y * .4, 0. ) ) );
-		return s;
+		p.z += bias; vec2 u = p.xy * size, b = floor( u + .5 ), f = u + .5 - b; b -= .5;
+		#ifdef WIDE_SHADOW
+		if( soft > 1.2 ) { vec3 wx = vec3( 4. - 3. * f.x, 7., 1. + 3. * f.x ), wy = vec3( 4. - 3. * f.y, 7., 1. + 3. * f.y ), x = vec3( ( 3. - 2. * f.x ) / wx.x - 2., ( 3. + f.x ) / 7., f.x / wx.z + 2. ), y = vec3( ( 3. - 2. * f.y ) / wy.x - 2., ( 3. + f.y ) / 7., f.y / wy.z + 2. ); x = ( x + b.x ) / size.x; y = ( y + b.y ) / size.y;
+			return ( wy.x * ( wx.x * texture( m, vec3( x.x, y.x, p.z ) ) + wx.y * texture( m, vec3( x.y, y.x, p.z ) ) + wx.z * texture( m, vec3( x.z, y.x, p.z ) ) ) + wy.y * ( wx.x * texture( m, vec3( x.x, y.y, p.z ) ) + wx.y * texture( m, vec3( x.y, y.y, p.z ) ) + wx.z * texture( m, vec3( x.z, y.y, p.z ) ) ) + wy.z * ( wx.x * texture( m, vec3( x.x, y.z, p.z ) ) + wx.y * texture( m, vec3( x.y, y.z, p.z ) ) + wx.z * texture( m, vec3( x.z, y.z, p.z ) ) ) ) / 144.; }
+		#endif
+		vec2 w0 = 3. - 2. * f, w1 = 1. + 2. * f, a = ( ( 2. - f ) / w0 - 1. + b ) / size, c = ( f / w1 + 1. + b ) / size;
+		return ( w0.y * ( w0.x * texture( m, vec3( a, p.z ) ) + w1.x * texture( m, vec3( c.x, a.y, p.z ) ) ) + w1.y * ( w0.x * texture( m, vec3( a.x, c.y, p.z ) ) + w1.x * texture( m, vec3( c, p.z ) ) ) ) / 16.;
 	}
 	float inside( vec3 p ) { vec2 e = abs( p.xy - .5 ); /* a wide seam, or you see the sharp ring sweep over the ground while you walk */ return p.z > 1. ? 0. : 1. - smoothstep( .36, .49, max( e.x, e.y ) ); }
 	float rings() {
@@ -48,6 +53,8 @@ export function inParts(r, scene, sh, parts, small) {
   if (!C[L].includes("lampOne;")) { C[L] = "IncidentLight lampOne;\n" + C[L]; const e = C[L].indexOf("#pragma unroll_loop_end", C[L].indexOf("lampOne = directLight")); C[L] = C[L].slice(0, e) + "#pragma unroll_loop_end\n\t#if NUM_DIR_LIGHT_SHADOWS > 2\n\tdirectLight = lampOne;\n\t#endif" + C[L].slice(e + 23); }
   /* the lamps after the first only bring their shadow maps, and the lamp of the sky is out: whoever still worked out their shine paid for four suns at every dot of the picture */
   if (!C[L].includes("/*SUN*/")) { const a = C[L].indexOf("\t\tRE_Direct( directLight", C[L].indexOf("lampOne = directLight")), b = C[L].indexOf(";", a) + 1; if (a < 0) throw new Error("three.js piece missing: RE_Direct"); C[L] = C[L].slice(0, a) + "\t\t#if NUM_DIR_LIGHT_SHADOWS < 3 || UNROLLED_LOOP_INDEX == 0\n/*SUN*/" + C[L].slice(a, b) + "\n\t\t#endif" + C[L].slice(b); }
+  /* a tablet or a phone: what is not smooth mirrors the sky as one soft light, which is known already. Looking it up a second and third time for every dot of the picture cost as much as the rest of the light together */
+  if (matchMedia("(pointer: coarse)").matches) { put("lights_fragment_maps", "irradiance += getIBLIrradiance( geometryNormal );", "vec3 skyLit = getIBLIrradiance( geometryNormal ); irradiance += skyLit;"); put("lights_fragment_maps", "vec3 iblRadiance = getIBLRadiance( geometryViewDir, geometryNormal, material.roughness );", "vec3 iblRadiance = material.roughness > .39 ? skyLit * RECIPROCAL_PI : getIBLRadiance( geometryViewDir, geometryNormal, material.roughness );"); }
   /* haze: worked out in light, before the picture is turned into colours of the screen. fogFar is the distance at which about two thirds of a thing are gone */
   put("opaque_fragment", "gl_FragColor = vec4( outgoingLight, diffuseColor.a );", `#if defined( USE_FOG ) && ! defined( FOG_EXP2 )
 	{ float hz = 1. - exp( - pow( max( 0., vFogDepth - fogNear ) / fogFar, 1.25 ) ); outgoingLight = mix( outgoingLight, pow( fogColor, vec3( 2.2 ) ), hz ); }
@@ -83,7 +90,10 @@ export function prepare(R, small) {
   if (ready) return; ready = true; const S = small ? 512 : 1024;
   const back = (rt, w, h) => { const d = new Uint8Array(w * h * 4); R.readRenderTargetPixels(rt, 0, 0, w, h, d); const t = new T.DataTexture(d, w, h); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = small ? 4 : 8; t.needsUpdate = true; return t; };
   const own = (kind, w, k) => { const px = new T.Vector2(1 / w, 1 / w), a = pass(R, LIB + MADE[kind], { px: { value: px } }, w, w), b = pass(R, NRM, { t: { value: a.texture }, px: { value: px }, k: { value: k } }, w, w); return [a, b]; };
-  const keep = (k, a, b, w, h = w) => { TX[k].value = back(a, w, h); TX[k + "N"].value = back(b, w, h); a.dispose(); b.dispose(); };
+  /* the blotches that would show the repeat are taken out of the earth once, here; its grain stays */
+  const even = (d, w) => { const C = 12, s = new Float64Array(C * C * 4), M = [29.3, 19.1, 12]; for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) { const k = (Math.floor(y * C / w) * C + Math.floor(x * C / w)) * 4, i = (y * w + x) * 4; s[k] += d[i]; s[k + 1] += d[i + 1]; s[k + 2] += d[i + 2]; s[k + 3]++; }
+    for (let k = 0; k < s.length; k += 4) for (let n = 0; n < 3; n++) s[k + n] = M[n] / Math.max(1, s[k + n] / s[k + 3]); for (let y = 0; y < w; y++) { const v = (y + .5) * C / w - .5 + C, j = Math.floor(v), b = v - j, J = j % C * C, J1 = (j + 1) % C * C; for (let x = 0; x < w; x++) { const u = (x + .5) * C / w - .5 + C, i = Math.floor(u), a = u - i, I = i % C, I1 = (i + 1) % C, q = (y * w + x) * 4; for (let n = 0; n < 3; n++) d[q + n] = Math.min(255, d[q + n] * ((s[(J + I) * 4 + n] * (1 - a) + s[(J + I1) * 4 + n] * a) * (1 - b) + (s[(J1 + I) * 4 + n] * (1 - a) + s[(J1 + I1) * 4 + n] * a) * b) + .5); } } };
+  const keep = (k, a, b, w, h = w) => { TX[k].value = back(a, w, h); if (k === "dirt") even(TX[k].value.image.data, w); TX[k + "N"].value = back(b, w, h); a.dispose(); b.dispose(); };
   /* tex.js gives textures, not the targets they were drawn on: copy them */
   const copy = (t, w, h) => pass(R, "varying vec2 vUv; uniform sampler2D t; void main(){ gl_FragColor=texture2D(t,vUv); }", { t: { value: t } }, w, h);
   for (const [k, w, h, b] of [["dirt", S, S, 4.5], ["rock", S, S, 6], ["bark", 512, S, 7], ["wood", 512, 512, 4], ["bush", S, S, 5]]) { const m = made(R, k, w, h, b); keep(k, copy(m.map, w, h), copy(m.normalMap, w, h), w, h); m.free(); }

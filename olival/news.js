@@ -1,7 +1,7 @@
 /* The Olive Gazette: news of the valley and the two share prices, yours and that of Cuervo Negro (Samuel, 26 December 2026: "Add in game news, including the stock prices of your company and Cuervo negro… this goes in to absurdity of course").
    Only to read: nothing here costs or brings money. The larger the farm, the less sense the news makes.
    Kept in s.click.news = { q: headlines so far, newest first, seen: what was printed, a, b: how far mood moves the two prices, h: [your price, theirs] every 12 seconds } */
-import { income, trees, bought, hands, level, count } from "./clicker.js?v=385"; import { euro } from "./shop.js?v=385";
+import { income, trees, bought, hands, level, count } from "./clicker.js?v=386"; import { euro } from "./shop.js?v=386";
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), RIB = "RIB", CVN = "CVN";
 
 /* what happens because you did it: [id, when, headline, what it does to your price, to theirs] */

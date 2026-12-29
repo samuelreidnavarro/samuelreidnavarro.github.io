@@ -1,16 +1,16 @@
 /* Olival: the story. João Ribeiro is a boy, and his father Francisco teaches him the whole line of the farm in about five
    minutes: pick, carry, drive, press, sell, hire, plant. Then a truck of a Spanish oil company kills the father, and the
    real game begins ten years later. The childhood is a small farm of its own in the same simulation; STEPS is the list. */
-import * as T from "./three.full.js?v=385";
-import { by } from "./input.js?v=385";
-import { pad } from "./pad.js?v=385";
-import * as D from "./models.js?v=385";
-import * as M from "./people.js?v=385";
-import { lastMorning } from "./film.js?v=385";
-import { slotNow, holdOf } from "./land.js?v=385";
-import { begin, income, RIVAL as BAR } from "./clicker.js?v=385";
-import { Sim, DAY } from "./sim.js?v=385";
-import { PLACE, STOP, SLOTS, LANE, TER, slot, road, along, foot as ground } from "./map.js?v=385";
+import * as T from "./three.full.js?v=386";
+import { by } from "./input.js?v=386";
+import { pad } from "./pad.js?v=386";
+import * as D from "./models.js?v=386";
+import * as M from "./people.js?v=386";
+import { lastMorning } from "./film.js?v=386";
+import { slotNow, holdOf } from "./land.js?v=386";
+import { begin, income, RIVAL as BAR } from "./clicker.js?v=386";
+import { Sim, DAY } from "./sim.js?v=386";
+import { PLACE, STOP, SLOTS, LANE, TER, slot, road, along, foot as ground } from "./map.js?v=386";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* no room */ } };
@@ -64,15 +64,10 @@ export function tale(c) {
   const once = (k, ...l) => { if (!told[k]) { told[k] = 1; tell(...l); } };
   /* the grandmother has had her place on the square for ever */
   const avo = { id: "avo", room: "tale", name: "Avó Maria", sub: "Your grandmother", x: PLACE.market[0] - 6.5, z: PLACE.market[1] - 1.5, a: 0, open: 1, say: null, hello: () => avo.say ? avo.say[0] : "Go on, child.", options: t => avo.say ? avo.say[1](t) : [["Yes, Avó.", () => walk.bye()]] };
-  const quiet = () => { said = 0; $("tale").hidden = true; wait.hidden = true; document.body.classList.remove("telling", "listening"); pai.says = 0; G.says = ""; }, hush = () => { lines.length = 0; quiet(); };
-  /* A line waits until you have read it: a tap anywhere, E, space or A goes on, and until then nothing else can be pressed (Samuel, 29 December 2026: the father's message "you can just overlook... the order in which things appear needs to be revised"). Only the film goes by itself */
-  const wait = document.createElement("button"), listening = () => !cut && (lines.length > 0 || said > 0); wait.id = "talewait"; wait.hidden = true; wait.setAttribute("aria-label", "Go on"); document.getElementById("game").append(wait); let since = 0, held = true;
-  const onward = () => { if (said > 0 && !cut && performance.now() - since > 450) quiet(); }; wait.onclick = e => { e.stopPropagation(); onward(); };
-  addEventListener("keydown", e => { if (wait.hidden || !/^(e|enter| |f)$/i.test(e.key)) return; e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) onward(); }, true);
+  const hush = () => { lines.length = 0; said = 0; $("tale").hidden = true; document.body.classList.remove("telling"); pai.says = 0; G.says = ""; };
   function speak(dt) {
-    const e = $("tale"); if (said > 0 && cut && (said -= dt) <= 0) quiet(); if (!wait.hidden) { const a = [...(navigator.getGamepads ? navigator.getGamepads() : [])].some(g => g && g.buttons[0] && g.buttons[0].pressed); if (a && !held) onward(); held = a; /* his lips rest after a while */ if (performance.now() - since > 5000) pai.says = 0; }
-    if (said > 0 || !lines.length || walk.talk || !$("scene").hidden || !cut && join()) { if (walk.talk && !e.hidden) hush(); return; }
-    const q = lines.shift(), [who, txt] = q.includes("|") ? q.split("|") : ["Father", q]; e.innerHTML = "<b></b><span></span>"; e.firstChild.textContent = who; e.lastChild.textContent = txt; e.hidden = false; document.body.classList.add("telling"); said = clamp(txt.length * .058, 2, 6); if (!cut) { since = performance.now(); held = true; wait.hidden = false; document.body.classList.add("listening"); e.insertAdjacentHTML("beforeend", `<i>${by.pad ? "A" : by.touch ? "Tap" : "Click"} to go on ›</i>`); } pai.says = who === "Father" ? 1 : 0; G.says = who; if (!cut && !(window.OlvSound && window.OlvSound.voice)) play("note"); c.fx("voice", who, txt, who === "João" ? { kid: G.on, fem: false } : {});
+    const e = $("tale"); if (said > 0 && (said -= dt) <= 0) { e.hidden = true; document.body.classList.remove("telling"); pai.says = 0; G.says = ""; } if (said > 0 || !lines.length || walk.talk || !$("scene").hidden) { if (walk.talk && !e.hidden) hush(); return; }
+    const q = lines.shift(), [who, txt] = q.includes("|") ? q.split("|") : ["Father", q]; e.innerHTML = "<b></b><span></span>"; e.firstChild.textContent = who; e.lastChild.textContent = txt; e.hidden = false; document.body.classList.add("telling"); said = clamp(txt.length * .058, 2, 6); pai.says = who === "Father" ? 1 : 0; G.says = who; if (!cut && !(window.OlvSound && window.OlvSound.voice)) play("note"); c.fx("voice", who, txt, who === "João" ? { kid: G.on, fem: false } : {});
   }
   /* a dark page with words and buttons */
   function page(title, text, btns) {
@@ -171,9 +166,9 @@ export function tale(c) {
       speak(dt); if (!st()) return; if (!G.on) { /* his hat hangs on a stake beside the tree */ if (st().done && !G.stake) { const q = slot(st().tree), g = G.stake = new T.Group(), x = q.x + 1.5, z = q.z + 1.1; g.add(D.mesh(new D.Pile().cyl(.045, .055, 1.25, 7, "#7a5634", 0, .62, 0), .015)); if (hat) W.scene.remove(hat); hat = M.strawHat(); hat.position.set(0, 1.2, 0); hat.rotation.set(.16, .4, .1); g.add(hat); g.position.set(x, ground(x, z), z); W.scene.add(g); }
         if (st().done && !st().won && S.s.click && income(S) >= BAR) { st().won = 1; c.save(); page("More than Cuervo Negro", ["More than a thousand euros every second. In this valley people buy the oil of João Ribeiro now, and the truck with the raven drives home full.", "They will not like that."], [["Good", clear]]); } return; }
       if (!W.npc.includes(pai)) W.npc.push(pai, avo); roll(dt); if (cut) { if (!cut.done) cut.step(dt); return; } if (G.scene) return;
-      if (G.wait > 0) { if (!listening() && (G.wait -= dt) <= 0) page("One year later", ["A year has gone by. The rain came, the sun came, and your tree is full of olives again.", "But your father has coughed since the autumn, and this morning he did not get up.", "The olives do not wait. Today you go to the tree alone."], [["Go", () => { winter(); next(); clear(); }]]); return; }
+      if (G.wait > 0) { if ((G.wait -= dt) <= 0) page("One year later", ["A year has gone by. The rain came, the sun came, and your tree is full of olives again.", "But your father has coughed since the autumn, and this morning he did not get up.", "The olives do not wait. Today you go to the tree alone."], [["Go", () => { winter(); next(); clear(); }]]); return; }
       const q = now(); if (!q) return; if (stepAt !== st().i) { stepAt = st().i; pai.say = null; q.begin && q.begin(); return; }
-      q.run && q.run(listening() ? 0 : dt); pai.open = 1; if (!listening() && !walk.me.busy && q.done()) { play("award"); if (q.end) q.end(); else next(); }
+      q.run && q.run(dt); pai.open = 1; if (!walk.me.busy && q.done()) { play("award"); if (q.end) q.end(); else next(); }
     }
   })); return G;
 }

@@ -412,11 +412,3 @@ body:not(.picking) #side #cb { display: none; }
 #gazette h3 { font: 700 23px/1.2 Georgia, "Times New Roman", serif; margin: 14px 0; text-wrap: balance; } #gazette .pr { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; } #gazette .pr div { display: grid; border-top: 4px solid #4d6b2c; padding-top: 5px; font-variant-numeric: tabular-nums; } #gazette .pr .cu { border-color: #26211c; } #gazette .pr b { font-size: 14px; } #gazette .pr strong { font-size: 23px; } #gazette .pr i { font-size: 14px; min-height: 1.3em; }
 #gazette .cv { display: block; width: 100%; margin: 10px 0 4px; fill: none; } #gazette .cv path { stroke: #cfc6ae; } #gazette .cv polyline { stroke-width: 2.5; stroke-linejoin: round; stroke: #4d6b2c; } #gazette .cv .cu { stroke: #26211c; } #gazette h4 { font-size: 14px; margin: 12px 0 0; } #gazette ul { list-style: none; margin: 0; padding: 0; } #gazette li { font: 16px/1.35 Georgia, "Times New Roman", serif; padding: 8px 0; border-bottom: 1px solid #d8cfb8; } #gazette li:last-child { border: 0; }
 .picking #gazette, .film #gazette, .talking #gazette, body:has(#scene.on) #gazette { display: none; }
-
-.treeby { position: absolute; z-index: 6; top: 50%; width: 46px; height: 76px; margin-top: -38px; border: 0; border-radius: 14px; background: #1c1d1490; color: #fff; font-size: 40px; line-height: 1; padding: 0 0 6px; }
-#treeL { left: max(8px, env(safe-area-inset-left)); } #treeR { right: max(8px, env(safe-area-inset-right)); }
-
-/* the story waits for you to read */
-#talewait { position: absolute; inset: 0; z-index: 30; border: 0; background: transparent; }
-.listening #tale { z-index: 31; } #tale i { display: block; margin-top: 3px; font-style: normal; font-size: 13px; opacity: .65; }
-.listening #fly, .listening #phone { visibility: hidden; }

@@ -29,10 +29,20 @@ Samuel: "GTA Olive is done". The game is Oliveiro as a 3D world. Hitting the tre
 - Models for further away (Samuel: "replace with lod"): `levels()`/`hookLevels()` in models.js put three simpler lists of triangles behind the full one in the same index and draw one part by distance and shadow ring (buildings, units). Whoever reads `geometry.index` must stop at `userData.lod[0]`. Trees: `some`, `low`, `far` in grove.js, no pictures of trees any more.
 - Speed from above: the shadow rings take turns (`shadowRings`), only the first of the lamps is worked out (`/*SUN*/` in real.js).
 - No figure to walk with outside picking: always from above (`sky.js`). João only stands at the tree, and only there the camera button changes the view.
-- At a tree: always full detail and full resolution. Neighbours may be simpler models, never pictures. Only the soft valley behind them is a picture (`stage.js`).
+- At a tree: always full detail and full resolution. Neighbours are simpler models, never pictures.
 - `story.js`: seven steps: harvest with the father; "One year later" (Samuel, 27 December 2026: a time jump, so that the olives have grown back; `ripe()` refills the tree) alone, because he is ill; hire Rosa, watch her; buy the line; plant the own tree; then the film. `C.begin` for the childhood starts with nothing.
 - What stands below about walking, driving, errands, the notebook, wages, workers and selling is only for old saves and dead code.
 
+
+**Speed, 29 December 2026 (Samuel: "regular freeze-ups and pretty bad frame rates on the iPad").**
+- At a tree the valley around it is the valley itself, no longer a photographed cube out of focus. `Grove.alone`: all other trees are the "some" model or simpler; ring 1 is renewed every sixth picture, ring 2 now and then.
+- Leaves of the tree you pick: `sprig()` puts a second list of faces (two a leaf) behind the first, `lighter()` in harvest/tree.js draws it from five metres on.
+- The phone's pictures lie ready in `icons/*.webp`. After changing a model or adding a thing run `icons.mjs` (project files, olival-tests/clicker). What is missing is still photographed while you play, and each of those stops the game for a moment.
+- `Units.ahead()` works out the shape of the next machine you could buy while nothing happens; `lay()` leaves out units outside the picture.
+- On touch screens (`LEAN`, `FINGERS`): fewer looks into pictures on the ground, the sky's reflection on rough things comes from its soft light (real.js), fewer blades of grass from above.
+- Shadows: `ring()` in real.js is a tent filter, so the dots of the map no longer show; computers use the wide one (`WIDE_SHADOW`).
+- Giestas throw the shadow of their light model; the round body that did it showed as a ball inside. Far hills and ground: no picture that repeats is left at a distance.
+- Measure with `ipad.mjs v|h [width]`: triangles by thing and what each costs; `look.mjs tag` takes the pictures.
 
 **Harvesting from above, and the harvesters (v383, Samuel 27 December 2026).**
 - From above nobody walks: keys and the left stick turn the picture, `far_()` has no limit, every tool lands where you point. `follow_()` lets the figure come along, only for the eye; it faces the tree. `snug()` is the distance at which the tree almost fills the picture, until you zoom (`look.own`).
@@ -55,16 +65,10 @@ Samuel: "GTA Olive is done". The game is Oliveiro as a 3D world. Hitting the tre
 - `dial(t)` draws how full a tree is.
 
 **Loading, full trees, narrow terraces (v376, Samuel 27 December 2026).**
-- `W.rehearse()` (world.js) runs the start of a harvest behind the loading screen (`dry: true` in harvest.js) and throws it away: materials of the tree, net, tools and hands are then ready. `stage.js` photographs the valley on the screen itself and copies it into the cube (`copyTexSubImage2D`); a render target of its own made three.js compile all 55 valley materials again at the first tap. `Stage.go()` takes one side per picture. Check: `load.mjs "#still" 1` must list no new programs after the tap.
+- `W.rehearse()` (world.js) runs the start of a harvest behind the loading screen (`dry: true` in harvest.js) and throws it away: materials of the tree, net, tools and hands are then ready. (`stage.js`, the soft picture of the valley behind the tree, is gone since 29 December.) Check: `load.mjs "#still" 1` must list no new programs after the tap.
 - `/olival-sw.js` keeps every file with `?v=`, `?h=` or `?s=` on the device. `shapes.js?s=` is a hash of the file, set by the publish script. Seconds of each loading step: localStorage `olival:loading`, shown in the dev panel.
 - Kilos: `of(t)` in main.js, "90 of 135 kg"; the maximum is `C.crown(S)` (30 kg at first since v377, `KILO` in clicker.js scales kilos and price together; the phone shows kilos per minute) and soil upgrades raise it. harvest.js shows the same numbers through `o.times`.
 - `TER` in map.js: 14 terraces of 8.1 m on the same hillside where 10 of 11.4 m were. `above.home(px, q)` opens close to tree q (the last one harvested, else grandfather's).
-
-**29 December 2026 (v384, v385, from Samuel's playtest).**
-- The story's lines wait for a tap (`#talewait` in story.js); nothing else can be pressed until then, and the steps and the "One year later" page wait too. Only the film goes by itself.
-- Ten places for press, shops and the two ways (`places()` in clicker.js; upgrades there after 2, 4, 7, 10 bought); harvest keeps 20. Older farms are refunded what goes (`fewer()`).
-- The cross at a tree leaves from any state. `#treeL`, `#treeR` (`sides` in main.js) go tree by tree along the rows.
-- A Portuguese flag stands by the house. The figure drops its phone at a tree and holds guns and root shaker by their handles (`handles()` in harvest.js).
 
 ## Files
 - A start that fails or hangs shows the fault with "Try again" and "Open without my saved farm" (inline script in olival.html; `?aside` neither reads nor writes the save, no cloud). Reload-on-fault happens only after the start and at most every 3 minutes.
