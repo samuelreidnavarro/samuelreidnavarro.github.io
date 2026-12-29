@@ -1,21 +1,21 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.full.js?v=384";
-import * as M from "./people.js?v=384";
-import * as D from "./models.js?v=384";
-import { hold as holdReins } from "./donkey.js?v=384";
-import { keepers } from "./npc.js?v=384";
-import { tapper } from "./tap.js?v=384";
-import { by, both, kb, legend } from "./input.js?v=384";
-import { pad as GP } from "./pad.js?v=384";
-import { hints } from "./hints.js?v=384";
-import { menus } from "./menu.js?v=384";
-import { carried } from "./carry.js?v=384";
-import { pair } from "./harvest/fingers.js?h=132";
-import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=384";
-import { WEB } from "./folk.js?v=384";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, foot as ground, wallAt, wallFoot, along, broad, BROAD, road as roadAt } from "./map.js?v=384";
-import { cab } from "./cars.js?v=384";
+import * as T from "./three.full.js?v=385";
+import * as M from "./people.js?v=385";
+import * as D from "./models.js?v=385";
+import { hold as holdReins } from "./donkey.js?v=385";
+import { keepers } from "./npc.js?v=385";
+import { tapper } from "./tap.js?v=385";
+import { by, both, kb, legend } from "./input.js?v=385";
+import { pad as GP } from "./pad.js?v=385";
+import { hints } from "./hints.js?v=385";
+import { menus } from "./menu.js?v=385";
+import { carried } from "./carry.js?v=385";
+import { pair } from "./harvest/fingers.js?h=133";
+import { JOBS, LINE, FOLK, RIDE, KG, SAPLING, KID, STAMINA } from "./sim.js?v=385";
+import { WEB } from "./folk.js?v=385";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, foot as ground, wallAt, wallFoot, along, broad, BROAD, road as roadAt } from "./map.js?v=385";
+import { cab } from "./cars.js?v=385";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;

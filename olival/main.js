@@ -1,28 +1,28 @@
 /* Olival: the clock, the fingers and the panels. The farm is in sim.js, the picture in world.js. */
-import { devAsk } from "./dev.js?v=384"; import { World } from "./world.js?v=384"; import { seedOf } from "./grove.js?v=384";
-import { TER, PLACE, STOP, VIL, level, slot, rowOf, height, riverAt, inCity, inWest, along, onRoad, LANE } from "./map.js?v=384";
-import { U } from "./bigtree.js?v=384";
-import * as M from "./people.js?v=384";
-import { donkey } from "./donkey.js?v=384";
-import * as D from "./models.js?v=384";
-import * as T from "./three.full.js?v=384";
-import { walker, moodWord } from "./walk.js?v=384";
-import { trail, chosen, way as wayTo } from "./trail.js?v=384"; import { road } from "./map.js?v=384";
-import { music } from "./music.js?v=384";
-import { by, both, kb, legend } from "./input.js?v=384";
-import { pad } from "./pad.js?v=384";
-import { padset, setting } from "./padset.js?v=384";
-import { report } from "./report.js?v=384";
-import { sky } from "./sky.js?v=384";
-import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, SHAKERS, STAMINA, BOT, OUT } from "./sim.js?v=384";
+import { devAsk } from "./dev.js?v=385"; import { World } from "./world.js?v=385"; import { seedOf } from "./grove.js?v=385";
+import { TER, PLACE, STOP, VIL, level, slot, rowOf, height, riverAt, inCity, inWest, along, onRoad, LANE } from "./map.js?v=385";
+import { U } from "./bigtree.js?v=385";
+import * as M from "./people.js?v=385";
+import { donkey } from "./donkey.js?v=385";
+import * as D from "./models.js?v=385";
+import * as T from "./three.full.js?v=385";
+import { walker, moodWord } from "./walk.js?v=385";
+import { trail, chosen, way as wayTo } from "./trail.js?v=385"; import { road } from "./map.js?v=385";
+import { music } from "./music.js?v=385";
+import { by, both, kb, legend } from "./input.js?v=385";
+import { pad } from "./pad.js?v=385";
+import { padset, setting } from "./padset.js?v=385";
+import { report } from "./report.js?v=385";
+import { sky } from "./sky.js?v=385";
+import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, SHAKERS, STAMINA, BOT, OUT } from "./sim.js?v=385";
 
-import { flow, advice, income, kilos, STAGES, total } from "./advice.js?v=384";
-import { farm, hourly } from "./farm.js?v=384"; import { askFor } from "./tech.js?v=384"; import { upgrades } from "./upgrades.js?v=384"; import { goods, spare, SHOPS, title, cost } from "./goods.js?v=384"; import { sales, SELLS } from "./sales.js?v=384";
+import { flow, advice, income, kilos, STAGES, total } from "./advice.js?v=385";
+import { farm, hourly } from "./farm.js?v=385"; import { askFor } from "./tech.js?v=385"; import { upgrades } from "./upgrades.js?v=385"; import { goods, spare, SHOPS, title, cost } from "./goods.js?v=385"; import { sales, SELLS } from "./sales.js?v=385";
 
-import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=384";
+import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=385";
 
-import { gazette } from "./news.js?v=384"; import * as C from "./clicker.js?v=384"; import { phone, big, euro } from "./shop.js?v=384";
-import * as cloud from "./cloud.js?v=384";
+import { gazette } from "./news.js?v=385"; import * as C from "./clicker.js?v=385"; import { phone, big, euro } from "./shop.js?v=385";
+import * as cloud from "./cloud.js?v=385";
 /* two farms: the free one, and the story of João Ribeiro */ const FARM = slotNow();
 const $ = id => document.getElementById(id), KEY = holdOf(FARM), ASIDE = /[?&]aside\b/.test(location.search) /* the saved farm is left alone: not read, not written */, eur = (x, d) => { if (Math.abs(x) >= 1e5) return euro(x); const a = Math.abs(x), n = d === undefined ? (a < 100 ? 2 : 0) : d; return (x < 0 ? "−" : "") + "€" + a.toLocaleString("en", { minimumFractionDigits: n, maximumFractionDigits: n }); }, kg = x => Math.round(x) + " kg", li = x => (x < 10 ? x.toFixed(1) : Math.round(x)) + " L", pc = x => Math.round(x * 100) + "%", esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
 if (!ASIDE) await cloud.begin(); /* with a code the farm may come from another device */
@@ -191,9 +191,9 @@ document.addEventListener("pointerup", () => document.querySelectorAll("input[da
 const stick = D.longpole(), comb = D.shaker(); stick.visible = comb.visible = false; W.scene.add(stick, comb); const bigNet = new D.Net(); W.scene.add(bigNet.mesh); let me = null; const vA = new T.Vector3(), vB = new T.Vector3(), vC = new T.Vector3(), UPW = new T.Vector3(0, 1, 0);
 /* the ripe tree to go to next: the nearest to you, a full one before an almost empty one. The arrow does not jump to another one for a step or two */ let bestI = -1; /* a tree you were done with is left alone until it is nearly full again, and one that is four fifths empty is not worth the walk (Samuel, 27 December 2026). Only if there is nothing else you go back to what you left */
 const fill = t => t.kg / (S.full * Math.min(1, t.age)), rested = t => { if (t.rest && fill(t) > .9) delete t.rest; return !t.rest; }, best = () => { const e = above.on ? W.look : walk.me, story_ = !!(story && story.on), all = Object.values(S.s.trees).filter(t => !t.by && t.age > .35 && (t.spread && t.net > 1.5 || t.r > .3 && (story_ || !S.s.click ? t.kg > 6 : fill(t) > .2))), new_ = all.filter(t => rested(t) || t.spread), l = (new_.length ? new_ : all).sort((a, b) => { const d = t => { const q = slot(t.i); return Math.hypot(q.x - e.x, q.z - e.z) - (t.kg + (t.net || 0)) * t.r * .4 - (t.i === bestI ? 5 : 0); }; return d(a) - d(b); })[0]; bestI = l ? l.i : -1; return l; };
-/* fetched while the valley is being built */ const picking = import("./harvest/harvest.js?h=132"); picking.catch(() => {});
+/* fetched while the valley is being built */ const picking = import("./harvest/harvest.js?h=133"); picking.catch(() => {});
 /* picking (harvest/): it happens at the tree itself, in the middle of the valley, and everything else goes on meanwhile */
-const css = new Promise(ok => { const l = document.createElement("link"); l.id = "hvcss"; l.rel = "stylesheet"; l.href = "olival/harvest/harvest.css?h=132"; l.onload = l.onerror = ok; document.head.append(l); });
+const css = new Promise(ok => { const l = document.createElement("link"); l.id = "hvcss"; l.rel = "stylesheet"; l.href = "olival/harvest/harvest.css?h=133"; l.onload = l.onerror = ok; document.head.append(l); });
 let inside = null, owed = false; /* the signs of the farm stay while you pick. Whoever uses one of them simply stops picking */ document.getElementById("game").addEventListener("pointerdown", e => { if (inside && !e.target.closest("#cb") && e.target.closest(".topbar, #side, #map")) inside.leave(); }, true); document.querySelector(".site-icon").addEventListener("pointerdown", () => { if (inside) inside.leave(); }, true);
  const STILL = location.hostname === "localhost" && location.hash === "#still";
 /* from one tree straight to the next (Samuel, 27 December 2026): the harvest here ends, what lies on the net is sold, and the next one begins from the same place with the same look. The picture stands still for the moment in between */

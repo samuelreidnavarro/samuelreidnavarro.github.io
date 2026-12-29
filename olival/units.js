@@ -1,12 +1,12 @@
 /* Olival: everything you bought on the phone, standing and moving in the valley (Samuel, 26 December 2026: "these upgrades will be reflected in the 3D world").
    People work at the trees, carts drive from the farm to the mill, boats and trains follow the river, presses and shops stand where the ground is flat. The numbers are in clicker.js.
    Machines are baked into one light shape per kind and drawn all at once, so that twenty of them cost no more than one. */
-import * as T from "./three.full.js?v=384";
-import * as D from "./models.js?v=384";
-import * as M from "./people.js?v=384"; import * as H from "./harvest/tools.js?h=132"; import { netMat } from "./harvest/mats.js?h=132";
-import { donkey, trot } from "./donkey.js?v=384";
-import { UNITS, UNIT, PLACES, inHand, boost } from "./clicker.js?v=384";
-import { TER, X0, height, ground, road, slot, STOP, PLACE, LANE, VIL, onRoad, keep, riverZ, EAST, bend, level, along, rowOf, nth } from "./map.js?v=384";
+import * as T from "./three.full.js?v=385";
+import * as D from "./models.js?v=385";
+import * as M from "./people.js?v=385"; import * as H from "./harvest/tools.js?h=133"; import { netMat } from "./harvest/mats.js?h=133";
+import { donkey, trot } from "./donkey.js?v=385";
+import { UNITS, UNIT, PLACES, inHand, boost } from "./clicker.js?v=385";
+import { TER, X0, height, ground, road, slot, STOP, PLACE, LANE, VIL, onRoad, keep, riverZ, EAST, bend, level, along, rowOf, nth } from "./map.js?v=385";
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), angle = a => Math.atan2(Math.sin(a), Math.cos(a)), PI = Math.PI, OLIVE = "#66783a", WOOD = "#a5753f", DARK = "#2c3036", STEEL = "#c3cacb", UP = new T.Vector3(0, 1, 0), ONE = new T.Vector3(1, 1, 1), STONE = "#b7ab93", RED = "#c9382b", CREAM = "#efe6cf";
 
 /* one shape out of a whole model, with the colours in its corners. Corners closer together than `cell` become one */

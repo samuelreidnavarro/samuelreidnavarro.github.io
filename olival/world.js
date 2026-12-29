@@ -1,17 +1,17 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import * as T from "./three.full.js?v=384";
-import * as D from "./models.js?v=384";
-import { RIDE, HOUSES, KID, HOE, DIG, SOIL } from "./sim.js?v=384";
-import * as M from "./people.js?v=384";
-import { donkey, trot, hold as holdRope } from "./donkey.js?v=384";
-import { Play } from "./kids.js?v=384"; import { Birds, Yard } from "./animals.js?v=384"; import { Room, ROOMS } from "./rooms.js?v=384";
-import { Units } from "./units.js?v=384"; import { Stage, NEAR as REAL } from "./stage.js?v=384"; import { Sight } from "./focus.js?v=384"; import { lagarLight } from "./lagar.js?v=384";
-import { BigTree, N, U } from "./bigtree.js?v=384";
+import * as T from "./three.full.js?v=385";
+import * as D from "./models.js?v=385";
+import { RIDE, HOUSES, KID, HOE, DIG, SOIL } from "./sim.js?v=385";
+import * as M from "./people.js?v=385";
+import { donkey, trot, hold as holdRope } from "./donkey.js?v=385";
+import { Play } from "./kids.js?v=385"; import { Birds, Yard } from "./animals.js?v=385"; import { Room, ROOMS } from "./rooms.js?v=385";
+import { Units } from "./units.js?v=385"; import { Stage, NEAR as REAL } from "./stage.js?v=385"; import { Sight } from "./focus.js?v=385"; import { lagarLight } from "./lagar.js?v=385";
+import { BigTree, N, U } from "./bigtree.js?v=385";
 const GONE = ["coop", "mill", "own", "super"];
-import { LAMPS, HEADS, horizon } from "./real.js?v=384"; /* the light of the street lamps and the haze */
-import * as Q from "./props.js?v=384";
-import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, SHOPS, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, broad, BROAD, keep, ground, foot, seen, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=384";
-import { prepare, SKYV, SKYF, SKY, WIND, LEAF, RINGS, inParts, leafDepth, lightsThrough, TX } from "./real.js?v=384"; import { Grove, SUNAT, seedOf } from "./grove.js?v=384"; import { expo, U as HU, rockMat, oliveTint, setKind } from "./harvest/mats.js?h=132"; import { Crew } from "./harvest/crew.js?h=132"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=132"; import { stone as pebble, blade } from "./harvest/land.js?h=132"; import { rng } from "./harvest/util.js?h=132";
+import { LAMPS, HEADS, horizon } from "./real.js?v=385"; /* the light of the street lamps and the haze */
+import * as Q from "./props.js?v=385";
+import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, SHOPS, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, broad, BROAD, keep, ground, foot, seen, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=385";
+import { prepare, SKYV, SKYF, SKY, WIND, LEAF, RINGS, inParts, leafDepth, lightsThrough, TX } from "./real.js?v=385"; import { Grove, SUNAT, seedOf } from "./grove.js?v=385"; import { expo, U as HU, rockMat, oliveTint, setKind } from "./harvest/mats.js?h=133"; import { Crew } from "./harvest/crew.js?h=133"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=133"; import { stone as pebble, blade } from "./harvest/land.js?h=133"; import { rng } from "./harvest/util.js?h=133";
 const groundAt = height, PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const OLS = 168 /* that many full trees can show their olives at once */, P = 150, FULL = matchMedia("(pointer: coarse)").matches ? 360 : 600; /* olives drawn on a full tree: far away, and within the render distance */
 /* There are no settings for the picture (Samuel, 2026-12-23): it has every pixel of the screen and should run at 60 a second. Sun shadows everywhere */
@@ -120,7 +120,7 @@ export class World {
     G.host = { R: this.r, cv: this.cv, group: g, height: (x, z) => this.lay_(x + p.x, z + p.z) - p.y, size: this.scale(this.sim.s.trees[i]), turn: q.ry, bark: this.olives.bark, rock: { normalMap: TX.rockN.value }, wood: { map: TX.wood.value, normalMap: TX.woodN.value }, at: { x: me.x - p.x, z: me.z - p.z, yaw: me.yaw, pitch: -me.pitch }, focus: f => { G.focus = f; }, tall: 1.83 * ((body.userData && body.userData.size) || 1) - .07,
       /* from behind you the farm's own camera looks, so that nothing jumps when you begin or stop. m: where you stand and look; gives the camera back, in the valley's places */
       sight: (m, dt, above) => { const e = this.eye || (this.eye = {}); Object.assign(e, { x: m.x + p.x, y: m.y + p.y, z: m.z + p.z, yaw: m.yaw, pitch: -m.pitch, d: me.d, first: false, tap: !!above, hosted: true, talk: false, drive: 0, ahead: 0, room: "", face: null, fovBoost: 0, dir: 0 }); if (above) { Object.assign(e, { yaw: above.turn, pitch: above.tilt, d: me.td = above.d }); } this.sight(dt); const t = this.w < this.h, f = above ? t ? 46 : 38 : t ? 62 : 48; G.now = e.now; return { p: this.v.copy(this.cam.position).sub(p), q: this.cam.quaternion, fov: f, near: e.now }; }, zoom: k => me.d = clamp(me.d * k, 2.6, 16),
-      ready: async () => { this.uncrew(+i); if (this.r.compileAsync) await this.r.compileAsync(g, this.cam, this.scene).catch(() => {}); this.hold(); if (old) this.unrest(+i); this.guest = G; G.on = g.visible = true; g.add(body); body.position.sub(p); body.visible = true; this.dirty = true; this.meadow_(p, HU.uNet.value); G.stage = 1; } }; G.you = me;
+      ready: async () => { this.uncrew(+i); if (this.r.compileAsync) await this.r.compileAsync(g, this.cam, this.scene).catch(() => {}); this.hold(); if (old) this.unrest(+i); this.guest = G; G.on = g.visible = true; g.add(body); /* whatever the figure held in the valley, the phone above all, stays behind: the hands are for the tools */ if (body.userData.props) this.prop(body, ""); body.position.sub(p); body.visible = true; this.dirty = true; this.meadow_(p, HU.uNet.value); G.stage = 1; } }; G.you = me;
     return G;
   }
   /* you stop: the tree is one of many again. What lies on the ground stays there: the net with every olive on it */
@@ -390,7 +390,10 @@ export class World {
   /* build something with the numbers of the first valley and then move all of it to where it stands in this one */
   moved(k, build) { const [dx, dz] = MOVE[k], a = this.scene.children.length, b = this.solid.length; this.moving = MOVE[k]; build(); this.moving = null; for (const o of this.scene.children.slice(a)) { o.position.x += dx; o.position.z += dz; } for (const q of this.solid.slice(b)) { q[0] += dx; q[1] += dz; } }
   town() {
-    const L = PLACE; this.put(D.quinta(), ...L.house); this.put(Q.stable(), ...L.stable); this.put(Q.shed(), ...L.shed); /* the cooperative, the old mill and the press you once built yourself (Samuel, 27 December 2026) are no part of the game any more, only the rules of old farms still ask for them: they hang on nothing and are never drawn */ const nowhere = new T.Group(); this.rooms = {}; for (const k in ROOMS) { const gone = GONE.includes(k); this.rooms[k] = new Room(k, gone ? nowhere : this.scene, gone ? [] : this.solid); }
+    const L = PLACE; this.put(D.quinta(), ...L.house); /* the flag of Portugal at the house (Samuel, 29 December 2026) */ { const p = new D.Pile(), W2 = 2.7, H2 = 1.8, top = 7.4, n = 10, w = W2 / n; p.cyl(.05, .08, top, 8, "#d8d4cc", 0, top / 2, 0).ball(.12, "#d9a92c", 0, top + .08, 0);
+      for (let i = 0; i < n; i++) { const x = .08 + (i + .5) * w, z = Math.sin(i * .75) * .09 * (i / n + .3), y = top - .1 - H2 / 2 - i * i * .002; p.box(w + .02, H2, .04, i < 4 ? "#0a6b38" : "#c8102e", x, y, z); }
+      const x = .08 + 4 * w, y = top - .1 - H2 / 2; for (const s of [-1, 1]) p.cyl(.45, .45, .03, 20, "#f2c400", x, y, s * .11, Math.PI / 2).box(.36, .46, .03, "#c8102e", x, y, s * .135).box(.2, .28, .03, "#f7f4ea", x, y + .02, s * .155).box(.07, .09, .03, "#1c4a9c", x, y + .02, s * .175);
+      const fx = L.house[0] + 6.4, fz = L.house[1] + 6.8, g = D.mesh(p, .02); g.position.set(fx, height(fx, fz), fz); this.scene.add(g); this.solid.push([fx, fz, 0, .12, .12, top]); } this.put(Q.stable(), ...L.stable); this.put(Q.shed(), ...L.shed); /* the cooperative, the old mill and the press you once built yourself (Samuel, 27 December 2026) are no part of the game any more, only the rules of old farms still ask for them: they hang on nothing and are never drawn */ const nowhere = new T.Group(); this.rooms = {}; for (const k in ROOMS) { const gone = GONE.includes(k); this.rooms[k] = new Room(k, gone ? nowhere : this.scene, gone ? [] : this.solid); }
     /* solid walls for farmyard structures, open on the front so you can walk and drive right in */
     this.solid.push([L.stable[0], L.stable[1] - 1.55, 0, 3.05, .18, 3], [L.stable[0] - 2.95, L.stable[1], 0, .18, 1.55, 3], [L.stable[0] + 2.95, L.stable[1], 0, .18, 1.55, 3]);
     this.solid.push([L.shed[0], L.shed[1] - 1.7, 0, 2.75, .18, 2.8], [L.shed[0] - 2.7, L.shed[1], 0, .18, 1.75, 2.8], [L.shed[0] + 2.7, L.shed[1], 0, .18, 1.75, 2.8]);
