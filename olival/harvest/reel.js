@@ -1,9 +1,9 @@
 // the net of a worker is your own net, filmed (Samuel, 30 December 2026: "There's still a different animation if NPCs do it versus if I do it"). The Net of net.js is opened, folded and gathered once, by the same steps and at the same speed as at your tree (tug, draw_), on flat ground, and every other knot is kept for each moment.
 // A net in the valley plays this back on its own ground (drape() in units.js), which costs next to nothing. Whoever changes net.js changes both
-import { gridLand, onLand } from "./land.js?h=143"; import { Net, Cover, pressTex, NU, NV, CELL, LEN, WID } from "./net.js?h=143";
+import { gridLand, onLand } from "./land.js?h=144"; import { Net, Cover, pressTex, NU, CELL } from "./net.js?h=144";
 const STEP = 1 / 45, KEEP = 3, HALF = 2, K = NU / HALF + 1, UNIT = 5e3; /* knots kept to a side; 0.2 mm */
 const at = i => Math.min(NU - 1, i * HALF);
-export const N = 220, SIZE = .034; /* how many olives there are, bigger than yours because you see them from far away */
+export const N = 520, SIZE = .021; /* how many olives there are, a little bigger than yours because you see them from far away */
 /* which knots belong together. The slit is closed here, only the hole for the trunk is left */
 export const knots = (() => { const cu = [], hem = [], I = []; for (let j = 0; j < K; j++) for (let i = 0; i < K; i++) { cu.push(at(i) * CELL, at(j) * CELL); hem.push(i && j && i < K - 1 && j < K - 1 ? 0 : 1); const k = j * K + i; if (i && j && !((i === 15 || i === 16) && (j === 15 || j === 16))) I.push(k, k - K, k - 1, k - 1, k - K, k - K - 1); } return { cu, hem, I, n: K * K }; })();
 /* a generator, so that it can be made bit by bit while the game runs */

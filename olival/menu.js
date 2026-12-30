@@ -10,7 +10,7 @@ export function menus({ $, view, wants, close }) {
   const mark = (l, i) => { at = Math.max(0, Math.min(l.length - 1, i)); if (sel !== l[at]) { if (sel) sel.classList.remove("sel"); sel = l[at] || null; if (sel) sel.classList.add("sel"); } };
   /* the menu that is open now. What is drawn again keeps its place in the list */
   function look() {
-    const b = ["cloudbox", "scene", "talk", "phone", "sheet", "fold", "card"].map($).find(e => e && !e.hidden) || null;
+    const b = ["cloudbox", "scene", "talk", "phone", "sheet", "fold"].map($).find(e => e && !e.hidden) || null;
     if (b !== box) { if (sel) sel.classList.remove("sel"); sel = null; box = b; since = performance.now(); down.clear(); point(false); if (b) { const l = list(), on = l.findIndex(e => e.classList.contains("on")); mark(l, (b.id === "talk" || b.id === "fold") && on > 0 ? on : Math.max(0, l.indexOf(b.querySelector(".top button")))); } }
     else if (b && (!sel || !sel.isConnected)) { /* you have just paid: the next press says goodbye, it never buys a second one by accident */ if (b.id === "talk" && b.classList.contains("paid")) { b.classList.remove("paid"); const l = list(), i = l.findIndex(e => e.classList.contains("leave")); if (i >= 0) return mark(l, i), b; } /* the same button again, even if it is too dear now: a second press must never buy something else */ const k = sel && (sel.dataset.a || sel.dataset.p), top = sel && k && /^buy:/.test(k) && sel.closest(".top"), e = top ? b.querySelector(".top button") : k && [...b.querySelectorAll("button")].find(n => (n.dataset.a || n.dataset.p) === k && !n.closest(".top")), l = list(), hot = b.id === "talk" && sel ? l.findIndex(n => n.classList.contains("came")) : -1, i = hot >= 0 && !l.some(n => n.textContent === sel.textContent) ? hot : e ? l.indexOf(e) : -1; /* a new page of the talk starts at what you came for */ if (e && i < 0) { sel = e; e.classList.add("sel"); } else mark(l, i >= 0 ? i : at); }
     return b;
@@ -43,7 +43,7 @@ export function menus({ $, view, wants, close }) {
   function point(on) { if (!dot) { if (!on) return; dot = document.createElement("div"); dot.id = "pointer"; dot.innerHTML = '<svg viewBox="0 0 20 26" width="20" height="26"><path d="M2 1.500v19l5-4.500 3.200 7.500 3.300-1.400-3.200-7.300H17z" fill="#fff" stroke="#2b2420" stroke-width="1.600" stroke-linejoin="round"/></svg>'; $("game").append(dot); } dot.hidden = !on; }
   /* asking for the mouse can be refused without a key or a click just before it, so the next key asks again */
   function grab() { if (document.pointerLockElement || !view.requestPointerLock || performance.now() - tried < 300) return; tried = performance.now(); try { const p = view.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* dragging works too */ } }
-  document.addEventListener("pointerlockchange", () => { if (document.pointerLockElement) { had = true; own = false; if (document.pointerLockElement === view && !wants()) { own = true; document.exitPointerLock(); } return; } /* Esc: the browser lets the mouse go and tells nobody which key it was */ if (!own && look() && (box.id === "talk" || box.id === "card")) close(box.id); own = false; point(false); });
+  document.addEventListener("pointerlockchange", () => { if (document.pointerLockElement) { had = true; own = false; if (document.pointerLockElement === view && !wants()) { own = true; document.exitPointerLock(); } return; } /* Esc: the browser lets the mouse go and tells nobody which key it was */ if (!own && look() && (box.id === "talk")) close(box.id); own = false; point(false); });
   document.addEventListener("mousemove", e => {
     if (!document.pointerLockElement || !look() || box.id !== "talk") return; const g = $("game").getBoundingClientRect(); if (!dot || dot.hidden) { if (Math.hypot(e.movementX, e.movementY) < 2) return; const r = box.getBoundingClientRect(); x = r.left + r.width / 2; y = r.top + r.height / 2; point(true); }
     x = Math.max(g.left, Math.min(g.right - 4, x + e.movementX)); y = Math.max(g.top, Math.min(g.bottom - 4, y + e.movementY)); dot.style.transform = `translate(${x - g.left}px,${y - g.top}px)`; const b = under(), l = list(), i = l.indexOf(b); if (i >= 0) mark(l, i);
@@ -53,9 +53,9 @@ export function menus({ $, view, wants, close }) {
   return {
     /* true: this key was for the menu */
     key(e) {
-      if (!look() || box.id === "scene" || box.id === "cloudbox") return false; const k = e.key.toLowerCase(), card = box.id === "card"; if (k === "escape" && box.id === "fold") { close("fold"); return true; } if (e.repeat && !down.has(k)) return !card && !!MOVE[k];
-      if (MOVE[k] && !(card && k.length === 1)) { down.add(k); if (MOVE[k][0] && sel && (sel.type === "range" || sel.tagName === "SELECT")) change(sel, MOVE[k][0]); else go(MOVE[k]); return true; }
-      if (e.repeat) return false; /* V turns the page, as it changes the view outside */ if (k === "v" && stepTab(e.shiftKey ? -1 : 1)) return true; if (k === "enter" || k === "e" || k === " " && !card) { if (card && !sel) close("card"); else take(); return true; }
+      if (!look() || box.id === "scene" || box.id === "cloudbox") return false; const k = e.key.toLowerCase(); if (k === "escape" && box.id === "fold") { close("fold"); return true; } if (e.repeat && !down.has(k)) return !!MOVE[k];
+      if (MOVE[k]) { down.add(k); if (MOVE[k][0] && sel && (sel.type === "range" || sel.tagName === "SELECT")) change(sel, MOVE[k][0]); else go(MOVE[k]); return true; }
+      if (e.repeat) return false; /* V turns the page, as it changes the view outside */ if (k === "v" && stepTab(e.shiftKey ? -1 : 1)) return true; if (k === "enter" || k === "e" || k === " ") { take(); return true; }
       if (k === "q" || k === "backspace") { close(box.id); return true; } return false;
     },
     /* controller navigation for any open menu, talk, phone, notebook, card, story page or modal */
@@ -74,8 +74,7 @@ export function menus({ $, view, wants, close }) {
       if (P.down(4)) stepTab(-1);
       if (P.down(5)) stepTab(1);
       if (P.down(0)) {
-        if (box.id === "card" && !sel) close("card");
-        else take();
+        take();
         return true;
       }
       if (P.down(1) || (P.down(9) && box.id === "sheet") || (P.down(4) && box.id === "fold") || (P.down(14) && !mv && box.id === "phone")) {
