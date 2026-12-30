@@ -1,5 +1,5 @@
 /* Olival: where everybody is and what they do right now, for the notebook and the smartphone. It only shows, nothing here changes what somebody does. */
-import { PLACE, VIL, inCity } from "./map.js?v=389";
+import { PLACE, VIL, inCity } from "./map.js?v=390";
 const NAMES = { house: "Your house", mill: "Mill", coop: "Cooperative", super: "Supermarket", city: "Specialty shop", health: "Pharmacy", garage: "Garage", tools: "Tool shop", stand: "Car dealer", tech: "Robots and drones", cafe: "Internet café", market: "Market", tavern: "Tavern", bank: "Bank", hall: "Mayor" };
 
 const NEAR = { ...NAMES, house: "Your house", load: "The crates", stable: "The stable", shed: "The shed", own: "Your press", family: "The village", blue: "The village", school: "The village", manor: "The village" };

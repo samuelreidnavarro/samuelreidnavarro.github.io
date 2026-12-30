@@ -1,12 +1,12 @@
 /* Olival: everything you bought on the phone, standing and moving in the valley (Samuel, 26 December 2026: "these upgrades will be reflected in the 3D world").
    People work at the trees, carts drive from the farm to the mill, boats and trains follow the river, presses and shops stand where the ground is flat. The numbers are in clicker.js.
    Machines are baked into one light shape per kind and drawn all at once, so that twenty of them cost no more than one. */
-import * as T from "./three.full.js?v=389";
-import * as D from "./models.js?v=389";
-import * as M from "./people.js?v=389"; import * as H from "./harvest/tools.js?h=137"; import { netMat } from "./harvest/mats.js?h=137";
-import { donkey, trot } from "./donkey.js?v=389";
-import { UNITS, UNIT, PLACES, inHand, boost, price } from "./clicker.js?v=389";
-import { TER, X0, height, ground, road, slot, STOP, PLACE, LANE, VIL, onRoad, keep, riverZ, EAST, bend, level, along, rowOf, nth } from "./map.js?v=389";
+import * as T from "./three.full.js?v=390";
+import * as D from "./models.js?v=390";
+import * as M from "./people.js?v=390"; import * as H from "./harvest/tools.js?h=139"; import { netMat, oliveTint } from "./harvest/mats.js?h=139";
+import { donkey, trot } from "./donkey.js?v=390";
+import { UNITS, UNIT, PLACES, inHand, boost, price } from "./clicker.js?v=390";
+import { TER, X0, height, ground, road, slot, STOP, PLACE, LANE, VIL, onRoad, keep, riverZ, EAST, bend, level, along, rowOf, nth } from "./map.js?v=390";
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), angle = a => Math.atan2(Math.sin(a), Math.cos(a)), PI = Math.PI, OLIVE = "#66783a", WOOD = "#a5753f", DARK = "#2c3036", STEEL = "#c3cacb", UP = new T.Vector3(0, 1, 0), ONE = new T.Vector3(1, 1, 1), STONE = "#b7ab93", RED = "#c9382b", CREAM = "#efe6cf", FINGERS = matchMedia("(pointer: coarse)").matches, SEEN = new T.Frustum(), PV = new T.Matrix4(), BALL = new T.Sphere(new T.Vector3(), 22);
 
 /* one shape out of a whole model, with the colours in its corners. Corners closer together than `cell` become one */
@@ -170,8 +170,8 @@ export class Units {
   cloth(i) {
     const c = slot(i), n = 25, L = 6.1 /* the same net as yours */, P = [], N = [], cu = [], hem = [], I = [], g = new T.BufferGeometry(), y0 = height(c.x, c.z), h = (x, z) => height(c.x + x, c.z + z) - y0;
     for (let j = 0; j < n; j++) for (let k = 0; k < n; k++) { const x = (k / (n - 1) - .5) * L, z = (j / (n - 1) - .5) * L; P.push(x, h(x, z) + (i % 2 ? .07 : .095) + .025 * Math.sin(x * 3.1 + i) * Math.sin(z * 2.7 - i), z); cu.push((x / L + .5) * 6.1, (z / L + .5) * 6.1); hem.push(k && j && k < n - 1 && j < n - 1 ? 0 : 1); if (k && j && !((k === n >> 1 || k - 1 === n >> 1) && (j === n >> 1 || j - 1 === n >> 1))) { const a = j * n + k; I.push(a, a - n, a - 1, a - 1, a - n, a - n - 1); } }
-    g.setAttribute("position", new T.Float32BufferAttribute(P, 3)); g.setAttribute("cu", new T.Float32BufferAttribute(cu, 2)); g.setAttribute("hem", new T.Float32BufferAttribute(hem, 1)); g.setIndex(I); g.computeVertexNormals(); if (!this.weave) { this.weave = netMat(); this.weave.userData.size.value.set(6.1, 6.1); this.stone = new T.IcosahedronGeometry(.034, 0); this.dark = new T.MeshStandardMaterial({ color: "#1b1418", roughness: .5 }); }
-    const m = new T.Mesh(g, this.weave), f = new T.InstancedMesh(this.stone, this.dark, 220), G = new T.Group(), o = new T.Object3D(); m.receiveShadow = true; m.renderOrder = 2; for (let k = 0; k < 220; k++) { const a = k * 2.39996, d = .4 + 1.9 * Math.sqrt(Math.abs(Math.sin(k * 91.7 + i) * 437.5) % 1), x = Math.cos(a) * d, z = Math.sin(a) * d; o.position.set(x, h(x, z) + .11, z); o.scale.set(1, 1.25, 1); o.updateMatrix(); f.setMatrixAt(k, o.matrix); } f.count = 0; f.frustumCulled = false; G.add(m, f); G.position.set(c.x, y0, c.z); this.g.add(G); const lie = Array.from({ length: 220 }, (_, k) => { f.getMatrixAt(k, o.matrix); return [o.matrix.elements[12], o.matrix.elements[14]]; }); return { G, m, f, h, L, flat: P.slice(), lie, on: 0, n: 0, fold: 0, up: 0, shape: "" };
+    g.setAttribute("position", new T.Float32BufferAttribute(P, 3)); g.setAttribute("cu", new T.Float32BufferAttribute(cu, 2)); g.setAttribute("hem", new T.Float32BufferAttribute(hem, 1)); g.setIndex(I); g.computeVertexNormals(); if (!this.weave) { this.weave = netMat(); this.weave.userData.size.value.set(6.1, 6.1); this.stone = new T.IcosahedronGeometry(.034, 0); this.dark = new T.MeshStandardMaterial({ roughness: .35 }); }
+    const m = new T.Mesh(g, this.weave), f = new T.InstancedMesh(this.stone, this.dark, 220), G = new T.Group(), o = new T.Object3D(); m.receiveShadow = true; m.renderOrder = 2; for (let k = 0; k < 220; k++) { const a = k * 2.39996, d = .4 + 1.9 * Math.sqrt(Math.abs(Math.sin(k * 91.7 + i) * 437.5) % 1), x = Math.cos(a) * d, z = Math.sin(a) * d; o.position.set(x, h(x, z) + .11, z); o.scale.set(1, 1.25, 1); o.updateMatrix(); f.setMatrixAt(k, o.matrix); f.setColorAt(k, oliveTint(this.c, Math.abs(Math.sin(k * 12.9 + i) * 43758.5) % 1, k * .618 % 1)); } f.count = 0; f.frustumCulled = false; G.add(m, f); G.position.set(c.x, y0, c.z); this.g.add(G); const lie = Array.from({ length: 220 }, (_, k) => { f.getMatrixAt(k, o.matrix); return [o.matrix.elements[12], o.matrix.elements[14]]; }); return { G, m, f, h, L, flat: P.slice(), lie, on: 0, n: 0, fold: 0, up: 0, shape: "" };
   }
   /* unfolded and folded as you do it: one corner after the other is pulled out, then one half is laid over the other, and that in half again, with the olives rolling along on to one heap (Samuel, 30 December 2026: "everything that the workers do, it should be identical to how I do it") */
   drape(c, far) {
