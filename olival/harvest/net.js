@@ -1,6 +1,6 @@
 // the net: one piece of cloth with a hole in the middle for the trunk and a slit from there to one side. It is not simulated: every knot follows a prepared movement (aim()), a little late, so that it looks soft and costs almost nothing.
 // Folded in a pile round the trunk, walked out by its four corners; then two steps: lift a corner, walk along the edge, and that side of the net is drawn in and drives the olives ahead of it. After the second everything lies in one heap
-import * as T from "./three.js?v=3"; import { noise, clamp, smooth } from "./util.js?h=139"; import { top, base } from "./land.js?h=139"; import { netMat } from "./mats.js?h=139";
+import * as T from "./three.js?v=3"; import { noise, clamp, smooth } from "./util.js?h=140"; import { top, base } from "./land.js?h=140"; import { netMat } from "./mats.js?h=140";
 export const NU = 62, NV = 62, CELL = .1, LEN = (NU - 1) * CELL, WID = (NV - 1) * CELL;
 /* the missing cells: the hole in the middle for the trunk, and the slit from there to the edge on the left (-x) */
 const H0 = 28, H1 = 32, SL = 30; export const hole = (i, j) => i >= H0 && i <= H1 && j >= H0 && j <= H1, open = (i, j) => hole(i, j) || j === SL && i < H0;
@@ -31,6 +31,10 @@ const tv = new T.Vector3(); export class Net {
   /* the folds of a step that has come as far as u */
   /* the last step has two halves: first the side comes in and pushes everything before it, then the edges that are left rise like a bag (`bag`), and the olives roll down to its lowest place */
   fold(q, v) { this.bag = q.last ? smooth(.42, 1, v) : 0; const u = q.last ? Math.min(1, v / .6) : v; const { k, ax, was } = q, f = ax ? this.fz : this.fx, w = was[ax]; f[k] = Math.max(w[k], u); if (!q.last) { f[q.mate] = Math.max(w[q.mate], u >= 1 ? 1 : clamp((u - .10) / .90) * (.86 + .14 * u)); return; } const c = k ^ (ax ? 1 : 2); f[c] = Math.max(w[c], u); this.fx[q.to] = Math.max(was[0][q.to], u * u * LAST); this.fz[q.to] = Math.max(was[1][q.to], u * u * LAST); }
+  /* the net moves by itself, at your tree and at that of a worker (reel.js). One corner is pulled out and shaken like a sheet: q = { k, t, from }, d: how much further. True when it lies */
+  tug(q, d) { q.t = Math.min(1, q.t + d); this.outs[q.k] = q.from + (1 - q.from) * smooth(0, 1, q.t); this.fling = q.t < 1 ? .35 * Math.sin(Math.PI * q.t) : 0; this.awake = 40; return q.t >= 1; }
+  /* one side is drawn in, in two pulls. True at the end of each; half is then 1 or 2 */
+  draw_(dt, fast = 1) { const q = this.part; this.lifted = true; q.half ??= q.u < .5 ? 0 : 1; const goal = (q.half + 1) / 2; q.t = Math.min(goal, (q.t ?? q.u) + dt * (q.last && q.half ? .36 : .75) * fast); q.u = (q.half + smooth(0, 1, q.t * 2 - q.half)) / 2; this.fold(q, q.u); this.awake = 40; if (q.t < goal) return false; q.half++; return true; }
   finish() { const q = this.part; this.fold(q, 1); this.did.push(q.k, q.mate); this.part = null; this.done = q; this.lifted = false; this.grip = null; this.near.fill(0); this.awake = 40; if (this.did.length === 4) this.heaped = true; return q; }
   /* going back: the last step that is done, or the one on its way. u then runs back to 0 and unpart() has everything as it was before */
   undo() { if (!this.part) { if (!this.did.length) return null; const k = this.did[this.did.length - 2]; this.did.length -= 2; this.heaped = false; this.still = false; this.opening = false; const q = this.part = this.step_(k); q.was = this.was && this.was[k] || [[0, 0, 0, 0], [0, 0, 0, 0]]; q.u = 1; } this.awake = 40; return this.part; }

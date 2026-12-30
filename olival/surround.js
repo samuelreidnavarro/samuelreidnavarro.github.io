@@ -1,7 +1,7 @@
 /* Olival: what you see around the tree you are working on (Samuel, 30 December 2026: "give me an option that I can just cycle through them and see what works best").
    clear: the valley as it is. blur: the valley is drawn very small, softened and laid behind the tree, so it costs a sixteenth of the dots. mist: thick fog right behind the tree, and what lies in it is not drawn at all. alone: nothing but the tree on its piece of ground */
-import * as T from "./three.full.js?v=390";
-import { FADE } from "./models.js?v=390"; import { MIST } from "./real.js?v=390";
+import * as T from "./three.full.js?v=391";
+import { FADE } from "./models.js?v=391"; import { MIST } from "./real.js?v=391";
 export const AROUND = [["mist", "Thick mist"], ["blur", "Blurred"], ["alone", "Nothing"], ["clear", "Clear"]];
 const KEY = "olival:around", TOUCH = matchMedia("(pointer: coarse)").matches;
 let mode = (() => { try { return localStorage.getItem(KEY); } catch (e) { return null; } })(); if (!AROUND.some(q => q[0] === mode)) mode = TOUCH ? "mist" : "clear";

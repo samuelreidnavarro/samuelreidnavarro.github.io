@@ -1,6 +1,6 @@
 /* Olival: the people. Their shapes are sculpted (shapes.js) and put together in figure.js; here are who looks like what, the skeleton and every movement. */
-import * as T from "./three.full.js?v=390";
-import * as F from "./figure.js?v=390";
+import * as T from "./three.full.js?v=391";
+import * as F from "./figure.js?v=391";
 const V = (x, y, z) => new T.Vector3(x, y, z), lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, sin = Math.sin, cos = Math.cos, abs = Math.abs;
 
 /* bones: 0 hips 1 chest 2 head, then upper arm, forearm (left 3 4, right 5 6), then thigh, shin, foot (left 7 8 9, right 10 11 12), 13 eyelids, 14 15 toes, 16 jaw, 17 20 irises, 18 19 fingers, 21 22 hands, 23 24 finger ends */
@@ -590,6 +590,8 @@ export function talk(o, t, mine) {
   p[6] += on ? .035 : .015; p[7] = spoken[9] + .03 * sin(t * .9 + i); p[8] = on ? .03 + .06 * beat - .02 * sin(t * .8 + i) : .02 + .05 * smooth(sin(t * 1.25 + i) * 3 - 1.9) * (1 + sin(t * 7)); p[9] = spoken[10] - spoken[9] * .8 + .05 * sin(t * .7 + i) - (mine ? .01 : 0);
   p[24] = .3; p.palm = [spoken[6], spoken[7]]; p.fist = spoken[8]; return p;
 }
+/* somebody with the net in their hands, you or a worker: f from 0 to 1 through the four corners of unfolding ("open") or the four pulls of folding */
+export const netting = (o, t, f, what) => { const k = Math.abs(Math.sin(f * 4 * Math.PI)); return lift(o, t, what === "open" ? .25 + .3 * k : .25 + .75 * k); };
 export function scoop(o, t, f = (t * .8) % 1) {
   /* Grounded one-knee olive scoop: natural spine curl down to heap, sweeping inward two-hand lift, head tracks olives -> bucket! */
   const p = stand(t, o, 0), k = f < .5 ? smooth(f * 2) : 1 - smooth(f * 2 - 1), gather = sin(k * 3.1416);

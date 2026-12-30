@@ -1,28 +1,28 @@
 /* Olival: the clock, the fingers and the panels. The farm is in sim.js, the picture in world.js. */
-import { devAsk } from "./dev.js?v=390"; import { World } from "./world.js?v=390"; import { seedOf } from "./grove.js?v=390";
-import { TER, PLACE, STOP, VIL, level, slot, rowOf, height, riverAt, inCity, inWest, along, onRoad, LANE } from "./map.js?v=390";
-import { U } from "./bigtree.js?v=390";
-import * as M from "./people.js?v=390";
-import { donkey } from "./donkey.js?v=390";
-import * as D from "./models.js?v=390";
-import * as T from "./three.full.js?v=390";
-import { walker, moodWord } from "./walk.js?v=390";
-import { trail, chosen, way as wayTo } from "./trail.js?v=390"; import { road } from "./map.js?v=390";
-import { music } from "./music.js?v=390";
-import { by, both, kb, legend } from "./input.js?v=390";
-import { pad } from "./pad.js?v=390";
-import { padset, setting } from "./padset.js?v=390";
-import { report } from "./report.js?v=390";
-import { sky } from "./sky.js?v=390";
-import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, SHAKERS, STAMINA, BOT, OUT } from "./sim.js?v=390";
+import { devAsk } from "./dev.js?v=391"; import { World } from "./world.js?v=391"; import { seedOf } from "./grove.js?v=391";
+import { TER, PLACE, STOP, VIL, level, slot, rowOf, height, riverAt, inCity, inWest, along, onRoad, LANE } from "./map.js?v=391";
+import { U } from "./bigtree.js?v=391";
+import * as M from "./people.js?v=391";
+import { donkey } from "./donkey.js?v=391";
+import * as D from "./models.js?v=391";
+import * as T from "./three.full.js?v=391";
+import { walker, moodWord } from "./walk.js?v=391";
+import { trail, chosen, way as wayTo } from "./trail.js?v=391"; import { road } from "./map.js?v=391";
+import { music } from "./music.js?v=391";
+import { by, both, kb, legend } from "./input.js?v=391";
+import { pad } from "./pad.js?v=391";
+import { padset, setting } from "./padset.js?v=391";
+import { report } from "./report.js?v=391";
+import { sky } from "./sky.js?v=391";
+import { Sim, DAY, SEASONS, SEASON, JOBS, FOLK, RIDE, HOUSES, PRESS, KID, TERRACE, SAPLING, FUEL, BOTTLE, STALL, SLIDERS, SKILL, SLOTS, SHAKERS, STAMINA, BOT, OUT } from "./sim.js?v=391";
 
-import { flow, advice, income, kilos, STAGES, total } from "./advice.js?v=390";
-import { farm, hourly } from "./farm.js?v=390"; import { askFor } from "./tech.js?v=390"; import { upgrades } from "./upgrades.js?v=390"; import { goods, spare, SHOPS, title, cost } from "./goods.js?v=390"; import { sales, SELLS } from "./sales.js?v=390";
+import { flow, advice, income, kilos, STAGES, total } from "./advice.js?v=391";
+import { farm, hourly } from "./farm.js?v=391"; import { askFor } from "./tech.js?v=391"; import { upgrades } from "./upgrades.js?v=391"; import { goods, spare, SHOPS, title, cost } from "./goods.js?v=391"; import { sales, SELLS } from "./sales.js?v=391";
 
-import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=390";
+import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=391";
 
-import { gazette } from "./news.js?v=390"; import * as C from "./clicker.js?v=390"; import { cycle, aroundName } from "./surround.js?v=390"; import { phone, big, euro } from "./shop.js?v=390";
-import * as cloud from "./cloud.js?v=390";
+import { gazette } from "./news.js?v=391"; import * as C from "./clicker.js?v=391"; import { cycle, aroundName } from "./surround.js?v=391"; import { phone, big, euro } from "./shop.js?v=391";
+import * as cloud from "./cloud.js?v=391";
 /* two farms: the free one, and the story of João Ribeiro */ const FARM = slotNow();
 const $ = id => document.getElementById(id), KEY = holdOf(FARM), ASIDE = /[?&]aside\b/.test(location.search) /* the saved farm is left alone: not read, not written */, eur = (x, d) => { if (Math.abs(x) >= 1e5) return euro(x); const a = Math.abs(x), n = d === undefined ? (a < 100 ? 2 : 0) : d; return (x < 0 ? "−" : "") + "€" + a.toLocaleString("en", { minimumFractionDigits: n, maximumFractionDigits: n }); }, kg = x => Math.round(x) + " kg", li = x => (x < 10 ? x.toFixed(1) : Math.round(x)) + " L", pc = x => Math.round(x * 100) + "%", esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
 if (!ASIDE) await cloud.begin(); /* with a code the farm may come from another device */
@@ -191,9 +191,9 @@ document.addEventListener("pointerup", () => document.querySelectorAll("input[da
 const stick = D.longpole(), comb = D.shaker(); stick.visible = comb.visible = false; W.scene.add(stick, comb); const bigNet = new D.Net(); W.scene.add(bigNet.mesh); let me = null; const vA = new T.Vector3(), vB = new T.Vector3(), vC = new T.Vector3(), UPW = new T.Vector3(0, 1, 0);
 /* the ripe tree to go to next: the nearest to you, a full one before an almost empty one. The arrow does not jump to another one for a step or two */ let bestI = -1; /* a tree you were done with is left alone until it is nearly full again, and one that is four fifths empty is not worth the walk (Samuel, 27 December 2026). Only if there is nothing else you go back to what you left */
 const fill = t => t.kg / (S.full * Math.min(1, t.age)), rested = t => { if (t.rest && fill(t) > .9) delete t.rest; return !t.rest; }, best = () => { const e = above.on ? W.look : walk.me, story_ = !!(story && story.on), all = Object.values(S.s.trees).filter(t => !t.by && t.age > .35 && (t.spread && t.net > 1.5 || t.r > .3 && (story_ || !S.s.click ? t.kg > 6 : fill(t) > .2))), new_ = all.filter(t => rested(t) || t.spread), l = (new_.length ? new_ : all).sort((a, b) => { const d = t => { const q = slot(t.i); return Math.hypot(q.x - e.x, q.z - e.z) - (t.kg + (t.net || 0)) * t.r * .4 - (t.i === bestI ? 5 : 0); }; return d(a) - d(b); })[0]; bestI = l ? l.i : -1; return l; };
-/* fetched while the valley is being built */ const picking = import("./harvest/harvest.js?h=139"); picking.catch(() => {});
+/* fetched while the valley is being built */ const picking = import("./harvest/harvest.js?h=140"); picking.catch(() => {});
 /* picking (harvest/): it happens at the tree itself, in the middle of the valley, and everything else goes on meanwhile */
-const css = new Promise(ok => { const l = document.createElement("link"); l.id = "hvcss"; l.rel = "stylesheet"; l.href = "olival/harvest/harvest.css?h=139"; l.onload = l.onerror = ok; document.head.append(l); });
+const css = new Promise(ok => { const l = document.createElement("link"); l.id = "hvcss"; l.rel = "stylesheet"; l.href = "olival/harvest/harvest.css?h=140"; l.onload = l.onerror = ok; document.head.append(l); });
 let inside = null, owed = false; /* the signs of the farm stay while you pick. Whoever uses one of them simply stops picking */ document.getElementById("game").addEventListener("pointerdown", e => { if (inside && !e.target.closest("#cb") && e.target.closest(".topbar, #side, #map")) inside.leave(); }, true); document.querySelector(".site-icon").addEventListener("pointerdown", () => { if (inside) inside.leave(); }, true);
  const STILL = location.hostname === "localhost" && location.hash === "#still";
 /* from one tree straight to the next (Samuel, 27 December 2026): the harvest here ends, what lies on the net is sold, and the next one begins from the same place with the same look. The picture stands still for the moment in between */
@@ -586,7 +586,7 @@ for (const t of Object.values(S.s.trees)) if (t.by === -1) t.by = 0; /* a farm s
 snd.onback = () => { if (!sound) return; if (inside) { owed = true; return; } $("again").hidden = false; walk.clear(); }; $("again").onclick = () => { $("again").hidden = true; $("again").blur(); snd.wake(); };
 /* what is around the tree you work on: every tap shows the next kind */ $("mood").onclick = () => { cycle(); play("up"); $("mood").blur(); };
 /* olival.html?fps shows how many pictures a second there are, to measure on a real phone */
-let meter = null, meterAt = 0, work = 0; if (/[?&]fps\b/.test(location.search)) { meter = document.createElement("div"); meter.id = "fps"; meter.style.pointerEvents = "auto"; meter.onclick = () => { if (meter.keep > performance.now()) meter.keep = 0; else import("./speed.js?v=390").then(m => m.measure(W, meter, () => work)); }; document.body.append(meter); }
+let meter = null, meterAt = 0, work = 0; if (/[?&]fps\b/.test(location.search)) { meter = document.createElement("div"); meter.id = "fps"; meter.style.pointerEvents = "auto"; meter.onclick = () => { if (meter.keep > performance.now()) meter.keep = 0; else import("./speed.js?v=391").then(m => m.measure(W, meter, () => work)); }; document.body.append(meter); }
 /* Nothing may stop the picture (Samuel, 26 Dec: it froze on the laptop while the buttons went on working). A fault is written down, the picture goes on, and if it cannot, the game starts itself again from where it was saved */
 let bad = 0; function oops(e) { try { localStorage.setItem("olival:lasterror", `${new Date().toISOString().slice(0, 16)} ${String(e && e.stack || e).slice(0, 500)}`); } catch (x) { /* private window */ } console.error(e); }
 function again_() { /* never round and round */ try { if (!document.body.classList.contains("ready") || Date.now() - sessionStorage.getItem("olival:again") < 180000) return; sessionStorage.setItem("olival:again", Date.now()); } catch (e) { return; } try { save(); } catch (e) { oops(e); } location.reload(); }
