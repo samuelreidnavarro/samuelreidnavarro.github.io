@@ -1,15 +1,17 @@
 /* Olival: every model, built from simple shapes with a colour on each. What it is made of (plaster, tiles, wood, stone, leaves) comes from real.js. */
-import * as T from "./three.full.js?v=391";
-import { hull as shell, tyre, chrome } from "./cars.js?v=391";
-import { PR, PH, tubMat, handles, litter, litterMat, pailShape, heapShape, bedShape } from "./harvest/tools.js?h=140"; import { oliveMat } from "./harvest/mats.js?h=140";
-import { h2, height, bend, TER, wallTop, X0, X1, Z0, Z1 } from "./map.js?v=391";
-import { TX, ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=391";
+import * as T from "./three.full.js?v=392";
+import { hull as shell, tyre, chrome } from "./cars.js?v=392";
+import { PR, PH, tubMat, handles, litter, litterMat, pailShape, heapShape, bedShape } from "./harvest/tools.js?h=141"; import { oliveMat } from "./harvest/mats.js?h=141";
+import { h2, height, bend, TER, wallTop, X0, X1, Z0, Z1 } from "./map.js?v=392";
+import { TX, ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=392";
 
 /* ---- a surface for everything. The graphics card finds out from the place on the object, its colour and its slope what it is made of, and lays the pictures of real.js over it.
    kind 0: things (plaster, tiles, wood, metal, leaves), 1: the ground, 2: rock, 3: clothes and skin, 4: roads (asphalt of the yards), 5: bark, 6: the valley road and the farm track, 7: slabs of schist, 8: painted metal ---- */
 /* the dice of s2(): 256 x 256 thrown numbers in a small picture. Looking one up is much cheaper than working out four of them, for every dot on the screen several times */
 export const DICE = { value: new T.DataTexture(Uint8Array.from({ length: 65536 }, (_, i) => h2(i & 255, (i >> 8) + 4000) * 255.99), 256, 256, T.RedFormat) }; Object.assign(DICE.value, { wrapS: T.RepeatWrapping, wrapT: T.RepeatWrapping, magFilter: T.LinearFilter, minFilter: T.LinearFilter, needsUpdate: true });
 /* a tablet or a phone: fewer looks into the pictures for every dot of the ground */ const LEAN = matchMedia("(pointer: coarse)").matches;
+/* how much of a house is drawn. 0: always only the large faces, 1: by distance as in the game, 2: always every face */ /* the ground painted from above into two pictures */ export const PAINT = { on: matchMedia("(pointer: coarse)").matches };
+export const FACES = {}, mode = o => FACES[o.userData.house] ?? 1; /* PLAIN.on: every house is also noted down here, for the simple boxes in the distance */ export const PLAIN = { on: false, list: [] };
 const SURFACE = `
 varying vec3 sP; varying vec3 sN;
 float s1(vec2 p){ p=fract(p*vec2(.1031,.1130)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x); }
@@ -134,7 +136,7 @@ const QUICK = `
   c=land;`, QUICK_IN = "uniform sampler2D tLand0, tLand1; uniform vec4 uAt0, uAt1, uMean0, uMean1;\n", quick = u => { u.tLand0 = GROUND[0].map; u.tLand1 = GROUND[1].map; u.uAt0 = GROUND[0].at; u.uAt1 = GROUND[1].at; u.uMean0 = { value: MEAN[0] }; u.uMean1 = { value: MEAN[1] }; };
 let painter = null;
 export function paintGround(R, meshes) {
-  if (!LEAN) return; if (!painter) { /* what the grain of the two pictures is on average */ [TX.dirt, TX.turf].forEach((t, n) => { const d = t.value.image.data, m = [0, 0, 0, 0]; let c = 0; for (let i = 0; i < d.length; i += 28, c++) for (let j = 0; j < 4; j++) m[j] += d[i + j]; MEAN[n].fromArray(m.map(v => Math.max(.004, v / c / 255))); });
+  if (!PAINT.on) return; if (!painter) { /* what the grain of the two pictures is on average */ [TX.dirt, TX.turf].forEach((t, n) => { const d = t.value.image.data, m = [0, 0, 0, 0]; let c = 0; for (let i = 0; i < d.length; i += 28, c++) for (let j = 0; j < 4; j++) m[j] += d[i + j]; MEAN[n].fromArray(m.map(v => Math.max(.004, v / c / 255))); });
     let k = KIND[1]; const cut = (a, b) => { if (!k.includes(a)) throw new Error("ground: " + a); k = k.replace(a, b); }; cut("tx(tDirt,.62)", "uMean0"); cut("tx(tTurf,.95)", "uMean1"); cut("off=smoothstep(.02,.20,w)", "off=.35"); cut("mix(s2(q*4.7),.5,off)", "s2(q*4.7)"); cut("if(cob>.01)", "if(false)"); cut("float cl=1.-smoothstep(.022,.045,w)", "float cl=0."); cut("vec3 land=", "gM=m; vec3 land=");
     painter = new T.ShaderMaterial({ side: T.DoubleSide, depthTest: false, depthWrite: false, blending: T.NoBlending, vertexColors: true, uniforms: { ...PICS, uMean0: { value: MEAN[0] }, uMean1: { value: MEAN[1] }, at: { value: null } }, vertexShader: "attribute float grove; uniform vec4 at; varying vec3 sP, sN, vC; varying float sG; void main(){ sP=position; sN=normal; vC=color.rgb; sG=grove; gl_Position=vec4((position.xz-at.xy)/at.zw*2.-1.,.5,1.); }",
       fragmentShader: "#define CONTOUR " + CONTOUR.toFixed(1) + "\nvarying float sG; varying vec3 vC; uniform vec4 uMean0, uMean1; float gM=0.;\n" + SURFACE + k + "\n  return c*clamp(k,.3,1.6);\n}\nvoid main(){ vec3 c=surface(vC); gl_FragColor=vec4(sqrt(clamp(c,0.,1.)),gM); }" }); }
@@ -151,15 +153,15 @@ const LISTEN = f => f.replace("#include <roughnessmap_fragment>", "float roughne
   if( !isLeaf ) { vec3 e0=dFdx(-vViewPosition), e1=dFdy(-vViewPosition), Nn=normal, pa=cross(e1,Nn), pb=cross(Nn,e0), Tt=pa*gX.x+pb*gY.x, Bb=pa*gX.y+pb*gY.y; float dt=max(dot(Tt,Tt),dot(Bb,Bb)); if(dt>0.){ float sc=inversesqrt(dt); normal=normalize(Tt*sc*rN.x+Bb*sc*rN.y+Nn*max(.2,rN.z)); } }`)
   .replace("#include <lights_fragment_begin>", THROUGHS).replace("#include <aomap_fragment>", "reflectedLight.indirectDiffuse*=rA; reflectedLight.indirectSpecular*=rA*rA;");
 /* leafy: this one also draws twigs (attribute leaf). Only plants get it: whatever may throw dots away costs more, and houses have no leaves */
-export function textured(m, kind, leafy) {
-  const was = m.onBeforeCompile, all = kind === 0, leaves = all && leafy; if (leaves) Object.assign(m, { alphaToCoverage: true, /* the colour simply replaces what was there, but the picture itself must stay solid, or the page shines through the leaves */ blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.ZeroFactor, blendSrcAlpha: T.OneFactor, blendDstAlpha: T.OneFactor }); m.onBeforeCompile = (s, r) => { was && was.call(m, s, r); Object.assign(s.uniforms, PICS); if (kind === 1) { s.uniforms.uEnd = FADE; if (LEAN) quick(s.uniforms); }
+export function textured(m, kind, leafy, lean = LEAN) {
+  const was = m.onBeforeCompile, all = kind === 0, leaves = all && leafy; if (leaves) Object.assign(m, { alphaToCoverage: true, /* the colour simply replaces what was there, but the picture itself must stay solid, or the page shines through the leaves */ blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.ZeroFactor, blendSrcAlpha: T.OneFactor, blendDstAlpha: T.OneFactor }); m.onBeforeCompile = (s, r) => { was && was.call(m, s, r); Object.assign(s.uniforms, PICS); if (kind === 1) { s.uniforms.uEnd = FADE; if (lean) quick(s.uniforms); }
     s.vertexShader = (all ? LEAFV + "\n" : "") + s.vertexShader.replace("void main() {", "varying vec3 sP; varying vec3 sN;\nvoid main() {\n sP = position; sN = normal;" + (all ? " vLeaf = leaf;" : ""));
     /* the ends of leaves tremble a little */ if (leaves) s.vertexShader = s.vertexShader.replace("#include <defaultnormal_vertex>", "#include <defaultnormal_vertex>");
-    s.fragmentShader = LISTEN(s.fragmentShader).replace("void main() {", (leaves ? LEAFF : all ? "varying vec3 vLeaf;" : "") + (leaves ? "\nbool isLeaf = false;\n" : "\nconst bool isLeaf = false;\n") + (kind === 1 && LEAN ? QUICK_IN : "") + SURFACE.replace("varying vec3 sP;", "#define CONTOUR " + CONTOUR.toFixed(1) + "\nvarying vec3 sP;") + (kind === 1 && LEAN ? QUICK : KIND[kind]) + "\n  return c*clamp(k,.3,1.6);\n}\nvoid main() {")
+    s.fragmentShader = LISTEN(s.fragmentShader).replace("void main() {", (leaves ? LEAFF : all ? "varying vec3 vLeaf;" : "") + (leaves ? "\nbool isLeaf = false;\n" : "\nconst bool isLeaf = false;\n") + (kind === 1 && lean ? QUICK_IN : "") + SURFACE.replace("varying vec3 sP;", "#define CONTOUR " + CONTOUR.toFixed(1) + "\nvarying vec3 sP;") + (kind === 1 && lean ? QUICK : KIND[kind]) + "\n  return c*clamp(k,.3,1.6);\n}\nvoid main() {")
       .replace("#include <color_fragment>", "#include <color_fragment>\n" + (leaves ? " isLeaf = vLeaf.z > .5; if( isLeaf ) { vec4 lf = leafy(); /* the rim of a leaf is smoothed too (alphaToCoverage) */ float rim = clamp( ( lf.a - .45 ) / max( fwidth( lf.a ), 1e-3 ) + .5, 0., 1. ); if( rim <= 0. ) discard; diffuseColor.a = rim; diffuseColor.rgb *= lf.rgb * ( vLeaf.z < 1.5 ? 2.1 : abs( vLeaf.z - 5. ) < .5 ? 1.35 : 3. ); rR = .62; rA = .8; } else" : "") + " diffuseColor.rgb = surface(diffuseColor.rgb);"); if (leaves) s.fragmentShader = s.fragmentShader.replace("#include <normal_fragment_begin>", "#include <normal_fragment_begin>\n if( isLeaf ) normal = normalize( vNormal );").replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\n if( isLeaf ) { /* leaves stand every way: no mirror for the low sun behind them */ material.specularColor *= .4; material.specularF90 = .1; }"); };
   if (kind === 1) { const go = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { go(s, r); s.vertexShader = "attribute float grove; varying float sG;\n" + s.vertexShader.replace("sP = position;", "sP = position; sG = grove;"); s.fragmentShader = "varying float sG; uniform vec4 uEnd;\n" + s.fragmentShader.replace("void main() {\n", "void main() {\n if( uEnd.w > 0. ) { float d = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( .06711056, .00583715 ) ) ) ); if( length( sP.xz - uEnd.xy ) > uEnd.w - 1.8 * d ) discard; }\n"); }; }
   if (kind === 6) { const go = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { go(s, r); s.uniforms.uVerge = VERGE; s.uniforms.uGrass = { value: 1 }; s.vertexShader = "attribute vec4 lane; varying vec4 sR;\n" + s.vertexShader.replace("sP = position;", "sP = position; sR = lane;"); s.fragmentShader = "varying vec4 sR; uniform vec3 uVerge; uniform float uGrass;\n" + s.fragmentShader; }; }
-  const key = m.customProgramCacheKey ? m.customProgramCacheKey.bind(m) : () => ""; m.customProgramCacheKey = () => key() + "|surface" + kind + (leafy ? "leafy" : ""); return m;
+  const key = m.customProgramCacheKey ? m.customProgramCacheKey.bind(m) : () => ""; m.customProgramCacheKey = () => key() + "|surface" + kind + (leafy ? "leafy" : "") + (kind === 1 && lean ? "lean" : ""); return m;
 }
 export const plain = o => new T.MeshStandardMaterial(Object.assign({ vertexColors: true, roughness: .9 }, o));
 export const toon = textured(plain(), 0), toon2 = textured(plain({ side: T.DoubleSide }), 0), earth = textured(plain(), 1), stone = textured(plain(), 2), schist = textured(plain(), 7), cloth = textured(plain(), 3), lane = textured(plain({ side: T.DoubleSide }), 6), bark = textured(plain(), 5), foliage = textured(plain(), 0, true), paint = textured(plain(), 8);
@@ -401,7 +403,7 @@ export function levels(g) {
 export function hookLevels(o) {
   const use = (g, i) => { const q = g.userData.lod[i]; g.drawRange.start = q[0]; g.drawRange.count = q[1]; };
   o.onBeforeShadow = (r, q, c, eye, g) => { if (g.userData.lod) use(g, eye.right > 200 ? 3 : eye.right > 40 ? 2 : 1); }; o.onAfterShadow = (r, q, c, eye, g) => { if (g.userData.lod) use(g, 0); };
-  o.onBeforeRender = (r, q, c, g) => { if (!g.userData.lod || !c.isPerspectiveCamera) return; let d = o.userData.dist, k = 1; if (d === undefined) { if (!g.boundingSphere) g.computeBoundingSphere(); const b = g.boundingSphere, m = o.matrixWorld; k = m.getMaxScaleOnAxis(); d = AT.copy(b.center).applyMatrix4(m).distanceTo(c.position) - b.radius * k; }
+  o.onBeforeRender = (r, q, c, g) => { if (!g.userData.lod || !c.isPerspectiveCamera) return; if (o.userData.house && mode(o) !== 1) { use(g, mode(o) ? 0 : 2); return; } let d = o.userData.dist, k = 1; if (d === undefined) { if (!g.boundingSphere) g.computeBoundingSphere(); const b = g.boundingSphere, m = o.matrixWorld; k = m.getMaxScaleOnAxis(); d = AT.copy(b.center).applyMatrix4(m).distanceTo(c.position) - b.radius * k; }
     const dot = d / (r.domElement.height / r.getPixelRatio() * .5 * c.projectionMatrix.elements[5]) * (o.userData.ease || 2.6) / k; use(g, dot > CELL[2] ? 3 : dot > CELL[1] ? 2 : dot > CELL[0] ? 1 : 0); };
   o.onAfterRender = (r, q, c, g) => { if (g.userData.lod) use(g, 0); };
 }
@@ -409,7 +411,7 @@ function hook(o) {
   if (o.geometry.userData.lod) return hookLevels(o);
   /* Samuel, 30 December 2026: a house shows its tiles, sills and door handles only when it nearly fills the screen; until then it is a box with windows, doors and shutters. The classes are cut off by how far the nearest corner of the box around the piece is */
   o.onBeforeShadow = (r, q, c, eye, g) => { const b = g.userData.big; if (b) g.drawRange.count = b[eye.right > 200 ? 0 : eye.right > 30 ? 1 : 2]; }; o.onAfterShadow = (r, q, c, eye, g) => { g.drawRange.count = Infinity; };
-  o.onBeforeRender = (r, q, c, g) => { const big = g.userData.big; if (!big || !c.isPerspectiveCamera) return; if (!g.boundingBox) g.computeBoundingBox(); const m = o.matrixWorld, k = m.getMaxScaleOnAxis(), d = g.boundingBox.distanceToPoint(AT.copy(c.position).applyMatrix4(MI.copy(m).invert())) * k / c.projectionMatrix.elements[5] * (LEAN ? 3.4 : 2.2); if (d > 9) g.drawRange.count = big[d > 170 ? 0 : d > 26 ? 1 : d > 14 ? 2 : 3]; };
+  o.onBeforeRender = (r, q, c, g) => { const big = g.userData.big; if (!big || !c.isPerspectiveCamera) return; if (o.userData.house && mode(o) !== 1) { g.drawRange.count = mode(o) ? Infinity : big[1]; return; } if (!g.boundingBox) g.computeBoundingBox(); const m = o.matrixWorld, k = m.getMaxScaleOnAxis(), d = g.boundingBox.distanceToPoint(AT.copy(c.position).applyMatrix4(MI.copy(m).invert())) * k / c.projectionMatrix.elements[5] * (LEAN ? 3.4 : 2.2); if (d > 9) g.drawRange.count = big[d > 170 ? 0 : d > 26 ? 1 : d > 14 ? 2 : 3]; };
   o.onAfterRender = (r, q, c, g) => { g.drawRange.count = Infinity; };
 }
 /* many copies of one thing, also square by square. at: [x, z] of copy i, set: puts copy i into place j of a mesh */
@@ -458,7 +460,7 @@ export function giesta(lite) { const p = new Pile(), n = lite ? 16 : 54; for (le
 /* cistus and rosemary: many slender shoots that rise from the foot and lean outwards, lighter towards their ends */
 export function shrub(p, x, y, z, s, col, n = 84) {
   const id = lot(x, z), k = id % 3 === 1 ? LEAF.shrub : LEAF.olive, base = new T.Color(col).lerp(C.set("#6e7a48"), .25).multiplyScalar(k ? 1.05 : 1.5), c = new T.Color(), r = (i, j) => h2(i * 5 + j, id + 401);
-  for (let i = 0; i < n; i++) { const a = i * 2.39996 + r(i, 0) * .8, t = .15 + 1.1 * Math.sqrt(r(i, 1)), f = r(i, 2) * .62, X = Math.cos(a), Z = Math.sin(a), d = f * s * .85, lean = .85 + .3 * r(i, 3); c.copy(base).multiplyScalar((.55 + .75 * f) * (.8 + .4 * r(i, 4))); p.leaf(k, c, x + X * Math.sin(t) * d, y + Math.cos(t) * d * lean - .02, z + Z * Math.sin(t) * d, [X * Math.sin(t) * 1.1, Math.cos(t) + .15, Z * Math.sin(t) * 1.1], s * (.34 + .2 * r(i, 3)), [X * .8, .75, Z * .8], r(i, 4) * 3.14, .58); }
+  for (let i = 0; i < n; i++) { const a = i * 2.39996 + r(i, 0) * .8, t = .15 + 1.1 * Math.sqrt(r(i, 1)), f = r(i, 2) * .62, X = Math.cos(a), Z = Math.sin(a), d = f * s * .85, lean = .85 + .3 * r(i, 3); c.copy(base).multiplyScalar((.55 + .75 * f) * (.8 + .4 * r(i, 4))); p.leaf(k, c, x + X * Math.sin(t) * d, y + Math.cos(t) * d * lean - .02, z + Z * Math.sin(t) * d, [X * Math.sin(t) * 1.1, Math.cos(t) + .15, Z * Math.sin(t) * 1.1], s * (.34 + .2 * r(i, 3)) * Math.min(1.6, Math.sqrt(84 / n)), [X * .8, .75, Z * .8], r(i, 4) * 3.14, .58); }
   return p;
 }
 /* a stake with a ribbon: here is room for a tree */
@@ -869,7 +871,7 @@ export class Town { /* gathers walls and windows; windows light up at night */
     }
   }
   house(x, y, z, ry, w, h, d, o = {}) {
-    const a = this.a.at(x, y, z, ry), wall = o.wall || WALL, trim = o.trim || "#3f6d9a", roofCol = o.roof || TILE, rh = o.rh || d * .34;
+    const a = this.a.at(x, y, z, ry), wall = o.wall || WALL, trim = o.trim || "#3f6d9a", roofCol = o.roof || TILE, rh = o.rh || d * .34; if (PLAIN.on && (x || z)) { this.far = 1; PLAIN.list.push([x, y, z, ry, w, h, d, rh, wall, roofCol, trim]); }
     /* granite foundation plinth, main plaster body, colored Portuguese dado trim & roof eaves */
     a.box(w + .14, 5.1, d + .14, "#9d9483", 0, -2.4, 0).box(w, h, d, wall, 0, h / 2, 0).box(w + .07, .52, d + .07, trim, 0, .28, 0);
     /* stone corner quoins on larger houses */
@@ -901,7 +903,7 @@ export class Town { /* gathers walls and windows; windows light up at night */
     if (o.chimney !== 0) a.box(.54, 1.35, .54, wall, w * .28, h + rh * .88, -d * .12).box(.68, .12, .68, roofCol, w * .28, h + rh * .88 + .7, -d * .12).cyl(.1, .12, .26, 6, "#b45836", w * .28, h + rh * .88 + .86, -d * .12);
     return a;
   }
-  meshes(line = .06, wide) { const g = new T.Group(); g.add(wide ? spread(this.a, line) : mesh(this.a, line)); if (this.w.p.length) g.add(new T.Mesh(glazed(this.w), glow)); return g; }
+  meshes(line = .06, wide) { const g = new T.Group(); g.add(wide ? spread(this.a, line) : mesh(this.a, line)); if (this.w.p.length) g.add(new T.Mesh(glazed(this.w), glow)); if (this.far) g.traverse(o => { if (o.isMesh) o.userData.town = 1; }); return g; }
 }
 export function quinta() {
   const t = new Town(), a = t.a; a.at(-1.1, 0, 0);
@@ -984,6 +986,7 @@ export function bush(p, x, y, z, s, c) {
 }
 export function boulder(p, x, y, z, s) {
   const cols = ["#a89878", "#8d7c5e", "#b8a683"];
-  p.add(new T.IcosahedronGeometry(.75 * s, 2), cols[Math.abs(Math.round(x + z)) % 3], x, y + .28 * s, z, .2, h2(x, z) * 6, .15, .24);
-  if (s > 1.1) p.add(new T.IcosahedronGeometry(.46 * s, 2), cols[(Math.abs(Math.round(x)) + 1) % 3], x + .55 * s, y + .16 * s, z + .32 * s, -.1, h2(z, x) * 6, .2, .22);
+  const rough = (r, k) => { const g = new T.IcosahedronGeometry(r, 0), a = g.attributes.position; for (let i = 0; i < a.count; i++) { const X = a.getX(i), Y = a.getY(i), Z = a.getZ(i), f = .78 + .42 * h2(Math.round(X / r * 7) * 13 + Math.round(Y / r * 7) * 31 + k, Math.round(Z / r * 7) + Math.round(x * 3)); a.setXYZ(i, X * f * 1.1, Y * f * .85, Z * f); } return g; };
+  p.add(rough(.75 * s, 1), cols[Math.abs(Math.round(x + z)) % 3], x, y + .28 * s, z, .2, h2(x, z) * 6, .15, .24);
+  if (s > 1.1) p.add(rough(.46 * s, 2), cols[(Math.abs(Math.round(x)) + 1) % 3], x + .55 * s, y + .16 * s, z + .32 * s, -.1, h2(z, x) * 6, .2, .22);
 }

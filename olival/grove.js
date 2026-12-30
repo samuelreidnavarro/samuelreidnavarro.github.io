@@ -1,8 +1,8 @@
 /* Olival: all olive trees of the valley. They grow by the same rules as the tree you pick (harvest/tree.js), a few kinds of them.
    Close by every leaf is a leaf; further away the same tree is a model of fewer and larger twigs, in three steps. There are no flat pictures of whole trees (Samuel, 26 December 2026: "replace with lod instead"). */
-import * as T from "./three.full.js?v=391";
-import { made, wood, sprig, leafy, share } from "./harvest/tree.js?h=140"; import { barkMat, leafMat, swaying } from "./harvest/mats.js?h=140";
-import { TX, LEAF, WIND, lightsThrough, leafDepth } from "./real.js?v=391"; import { Pile, foliage, textured, plain } from "./models.js?v=391";
+import * as T from "./three.full.js?v=392";
+import { made, wood, sprig, leafy, share } from "./harvest/tree.js?h=141"; import { barkMat, leafMat, swaying } from "./harvest/mats.js?h=141";
+import { TX, LEAF, WIND, lightsThrough, leafDepth } from "./real.js?v=392"; import { Pile, foliage, textured, plain } from "./models.js?v=392";
 
 export const ALL = 16, NEAR = 20;
 export const seedOf = v => v * 13 + 7;
@@ -60,7 +60,7 @@ export class Grove {
     /* draws tree t as k; v: how much of it, see FADE */
     const show = (t, k, e, v, seen) => { const q = this.parts[t.v], c = n[t.v], add = (k, v) => { const l = v === 1 ? q[k] : q[k + "2"], j = v === 1 ? k : k + "2"; if (c[j] >= l[0].instanceMatrix.count) return k === "some" ? add("low", 1) : k === "low" ? add("far", 1) : false; for (const o of l) { o.setMatrixAt(c[j], e); if (v !== 1) o.geometry.attributes.fade.array[c[j]] = v; } c[j]++; return true; };
       if (k === "hero") { const h = t.hero; if (!h) return; h.on = true; h.fade(v); h.g.matrix.copy(e); h.g.matrixWorldNeedsUpdate = true; } else if (k === "near") { add("near", v); if (seen) add("leaf", v); } else add(k, v); };
-    const put = (t, e) => { const d = Math.hypot(t.x - p.x, t.y + 2 - p.y, t.z - p.z), seen = d < 9 || Math.acos(Math.min(1, ((t.x - p.x) * f.x + (t.y + 2 - p.y) * f.y + (t.z - p.z) * f.z) / d)) < half + Math.min(.6, 3.5 / d); if (!seen && d > 160) { t.seen = false; return; } const S = this.small ? 1 : 1.4, back = l => t.lod === l ? 1.06 : 1;
+    const cut = this.cut, put = (t, e) => { if (cut && Math.hypot(t.x - cut.x, t.z - cut.z) > cut.r) { t.seen = false; if (t.hero) fire(t); t.lod = t.was = null; return; } const d = Math.hypot(t.x - p.x, t.y + 2 - p.y, t.z - p.z), seen = d < 9 || Math.acos(Math.min(1, ((t.x - p.x) * f.x + (t.y + 2 - p.y) * f.y + (t.z - p.z) * f.z) / d)) < half + Math.min(.6, 3.5 / d); if (!seen && d > 160) { t.seen = false; return; } const S = (this.small ? 1 : 1.4) * (this.fine || 1), back = l => t.lod === l ? 1.06 : 1;
       let k = best.has(t) ? "hero" : d < near * (t.lod === "near" ? 1.08 : 1) ? "near" : d < 78 * S * back("some") ? "some" : d < 180 * S * back("low") ? "low" : "far"; const blind = !seen && d > 55;
       /* nobody saw it a moment ago, or sees it now: no need to fade */ const once = leap || !seen || !t.seen || t.last !== turn - 1; t.seen = seen; t.last = turn;
       if (once && t.was) { if (t.was === "hero" && t.lod !== "hero") fire(t); t.was = null; } if (t.was && now - t.from > FADE) { if (t.was === "hero") fire(t); t.was = null; }

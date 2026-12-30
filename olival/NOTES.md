@@ -3,6 +3,16 @@
 Several AIs work on this game, one at a time. Before editing: `git pull`, then `git log -10 --stat -- olival oliveiro/sound.js` and read what changed. Commit small, say in the message what changed for the player, push to `main` (that publishes).
 
 
+## 30 December 2026: the settings for the picture (`options.js`, overrides older notes on grass, shadows, trees and smooth edges)
+
+Samuel tried out what costs what in a local copy ("Olival Beta") and chose these defaults. They are in `LIST` in `options.js`; the page opens from Settings, "Graphics, detail and render distance". Only what a player changed is saved (`olival:options`), so a new default reaches everybody else.
+
+- No olive trees except on the plantation ("the game shouldn't have any olive trees apart from the olive plantation") and no vineyards. `strays()` in `world.js` plants the old ones again if you switch them on.
+- Grass is flat pictures round your feet (`mow()`); "Every blade" is the old grass. Shrubs, pines and olive trees low, giestas medium, rocks with flat faces, village houses medium, city and houses across the river low.
+- The light from the sky is off, because it costs a lot; a colour temperature slider tints the sun and the sky light instead. No limit on the render distance, no fog, no smooth edges, one ring of shadows.
+- What is switched off or too far away goes to layer 1 (`layers.mask = 2`). Never use `visible` for that, the game uses it itself. Things that move are looked at again every .4 seconds.
+- New things in the valley: build them inside `kit.stage(name, f)` in `build()`, or the switches do not know them.
+
 ## 26 December 2026: Oliveiro in 3D (read this first, it overrides what stands below)
 Samuel: "GTA Olive is done". The game is Oliveiro as a 3D world. Hitting the tree is the only thing you do by hand, everything else is bought.
 - `clicker.js`: the numbers. Five steps in a row (harvest, to press, press, to shops, shops), 7 units each, 20 places a step, the slowest step is the income. State in `s.click`. `begin(S)` turns an older farm into units once; its old text stays in localStorage under `<key>:before-clicker`.
