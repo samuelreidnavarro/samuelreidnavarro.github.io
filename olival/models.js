@@ -1,9 +1,9 @@
 /* Olival: every model, built from simple shapes with a colour on each. What it is made of (plaster, tiles, wood, stone, leaves) comes from real.js. */
-import * as T from "./three.full.js?v=392";
-import { hull as shell, tyre, chrome } from "./cars.js?v=392";
-import { PR, PH, tubMat, handles, litter, litterMat, pailShape, heapShape, bedShape } from "./harvest/tools.js?h=141"; import { oliveMat } from "./harvest/mats.js?h=141";
-import { h2, height, bend, TER, wallTop, X0, X1, Z0, Z1 } from "./map.js?v=392";
-import { TX, ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=392";
+import * as T from "./three.full.js?v=393";
+import { hull as shell, tyre, chrome } from "./cars.js?v=393";
+import { PR, PH, tubMat, handles, litter, litterMat, pailShape, heapShape, bedShape } from "./harvest/tools.js?h=142"; import { oliveMat } from "./harvest/mats.js?h=142";
+import { h2, height, bend, TER, wallTop, X0, X1, Z0, Z1 } from "./map.js?v=393";
+import { TX, ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=393";
 
 /* ---- a surface for everything. The graphics card finds out from the place on the object, its colour and its slope what it is made of, and lays the pictures of real.js over it.
    kind 0: things (plaster, tiles, wood, metal, leaves), 1: the ground, 2: rock, 3: clothes and skin, 4: roads (asphalt of the yards), 5: bark, 6: the valley road and the farm track, 7: slabs of schist, 8: painted metal ---- */
@@ -125,7 +125,6 @@ vec3 surface(vec3 c){
 /* Tablet and phone (Samuel, 30 December 2026: 20 pictures a second): the earth above asks some twenty times into pictures of noise for every dot, and it fills the screen. So it is worked out once, seen from straight above, and kept as two pictures:
    the farm (7 cm a dot) and the whole valley (33 cm). While you play only those are looked up, and the grain of soil or grass is laid over them. GROUND[k].at: x, z, width, depth */
 export const GROUND = [[-145, -95, 180, 155, 2560, 2204], [X0, Z0, X1 - X0, Z1 - Z0, 2048, 1152]].map(q => ({ at: { value: new T.Vector4(...q.slice(0, 4)) }, map: { value: null }, size: q.slice(4) })), MEAN = [new T.Vector4(.09, .06, .04, .5), new T.Vector4(.09, .08, .04, .5)];
-/* while only the tree is shown (surround.js): the earth ends in a ring around it. x, z, -, how far, 0 = no end */ export const FADE = { value: new T.Vector4(0, 0, 0, 0) };
 const QUICK = `
   vec3 gn=abs(normalize(cross(dX,dY)+1e-9)); q=sP.xz; vec2 qx=dX.xz, qy=dY.xz; if(gn.y<.60){ bool ax=gn.x>gn.z; gQ=ax?sP.zy:sP.xy; gX=ax?dX.zy:dX.xy; gY=ax?dY.zy:dY.xy; } else { gQ=q; gX=qx; gY=qy; }
   k=1.; vec2 h=(q-uAt0.xy)/uAt0.zw; vec4 b=max(abs(h.x-.5),abs(h.y-.5))<.497?textureGrad(tLand0,h,qx/uAt0.zw,qy/uAt0.zw):textureGrad(tLand1,(q-uAt1.xy)/uAt1.zw,qx/uAt1.zw,qy/uAt1.zw);
@@ -154,12 +153,12 @@ const LISTEN = f => f.replace("#include <roughnessmap_fragment>", "float roughne
   .replace("#include <lights_fragment_begin>", THROUGHS).replace("#include <aomap_fragment>", "reflectedLight.indirectDiffuse*=rA; reflectedLight.indirectSpecular*=rA*rA;");
 /* leafy: this one also draws twigs (attribute leaf). Only plants get it: whatever may throw dots away costs more, and houses have no leaves */
 export function textured(m, kind, leafy, lean = LEAN) {
-  const was = m.onBeforeCompile, all = kind === 0, leaves = all && leafy; if (leaves) Object.assign(m, { alphaToCoverage: true, /* the colour simply replaces what was there, but the picture itself must stay solid, or the page shines through the leaves */ blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.ZeroFactor, blendSrcAlpha: T.OneFactor, blendDstAlpha: T.OneFactor }); m.onBeforeCompile = (s, r) => { was && was.call(m, s, r); Object.assign(s.uniforms, PICS); if (kind === 1) { s.uniforms.uEnd = FADE; if (lean) quick(s.uniforms); }
+  const was = m.onBeforeCompile, all = kind === 0, leaves = all && leafy; if (leaves) Object.assign(m, { alphaToCoverage: true, /* the colour simply replaces what was there, but the picture itself must stay solid, or the page shines through the leaves */ blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.ZeroFactor, blendSrcAlpha: T.OneFactor, blendDstAlpha: T.OneFactor }); m.onBeforeCompile = (s, r) => { was && was.call(m, s, r); Object.assign(s.uniforms, PICS); if (kind === 1) { if (lean) quick(s.uniforms); }
     s.vertexShader = (all ? LEAFV + "\n" : "") + s.vertexShader.replace("void main() {", "varying vec3 sP; varying vec3 sN;\nvoid main() {\n sP = position; sN = normal;" + (all ? " vLeaf = leaf;" : ""));
     /* the ends of leaves tremble a little */ if (leaves) s.vertexShader = s.vertexShader.replace("#include <defaultnormal_vertex>", "#include <defaultnormal_vertex>");
     s.fragmentShader = LISTEN(s.fragmentShader).replace("void main() {", (leaves ? LEAFF : all ? "varying vec3 vLeaf;" : "") + (leaves ? "\nbool isLeaf = false;\n" : "\nconst bool isLeaf = false;\n") + (kind === 1 && lean ? QUICK_IN : "") + SURFACE.replace("varying vec3 sP;", "#define CONTOUR " + CONTOUR.toFixed(1) + "\nvarying vec3 sP;") + (kind === 1 && lean ? QUICK : KIND[kind]) + "\n  return c*clamp(k,.3,1.6);\n}\nvoid main() {")
       .replace("#include <color_fragment>", "#include <color_fragment>\n" + (leaves ? " isLeaf = vLeaf.z > .5; if( isLeaf ) { vec4 lf = leafy(); /* the rim of a leaf is smoothed too (alphaToCoverage) */ float rim = clamp( ( lf.a - .45 ) / max( fwidth( lf.a ), 1e-3 ) + .5, 0., 1. ); if( rim <= 0. ) discard; diffuseColor.a = rim; diffuseColor.rgb *= lf.rgb * ( vLeaf.z < 1.5 ? 2.1 : abs( vLeaf.z - 5. ) < .5 ? 1.35 : 3. ); rR = .62; rA = .8; } else" : "") + " diffuseColor.rgb = surface(diffuseColor.rgb);"); if (leaves) s.fragmentShader = s.fragmentShader.replace("#include <normal_fragment_begin>", "#include <normal_fragment_begin>\n if( isLeaf ) normal = normalize( vNormal );").replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\n if( isLeaf ) { /* leaves stand every way: no mirror for the low sun behind them */ material.specularColor *= .4; material.specularF90 = .1; }"); };
-  if (kind === 1) { const go = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { go(s, r); s.vertexShader = "attribute float grove; varying float sG;\n" + s.vertexShader.replace("sP = position;", "sP = position; sG = grove;"); s.fragmentShader = "varying float sG; uniform vec4 uEnd;\n" + s.fragmentShader.replace("void main() {\n", "void main() {\n if( uEnd.w > 0. ) { float d = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( .06711056, .00583715 ) ) ) ); if( length( sP.xz - uEnd.xy ) > uEnd.w - 1.8 * d ) discard; }\n"); }; }
+  if (kind === 1) { const go = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { go(s, r); s.vertexShader = "attribute float grove; varying float sG;\n" + s.vertexShader.replace("sP = position;", "sP = position; sG = grove;"); s.fragmentShader = "varying float sG;\n" + s.fragmentShader; }; }
   if (kind === 6) { const go = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { go(s, r); s.uniforms.uVerge = VERGE; s.uniforms.uGrass = { value: 1 }; s.vertexShader = "attribute vec4 lane; varying vec4 sR;\n" + s.vertexShader.replace("sP = position;", "sP = position; sR = lane;"); s.fragmentShader = "varying vec4 sR; uniform vec3 uVerge; uniform float uGrass;\n" + s.fragmentShader; }; }
   const key = m.customProgramCacheKey ? m.customProgramCacheKey.bind(m) : () => ""; m.customProgramCacheKey = () => key() + "|surface" + kind + (leafy ? "leafy" : "") + (kind === 1 && lean ? "lean" : ""); return m;
 }

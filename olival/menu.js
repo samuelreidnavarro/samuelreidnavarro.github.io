@@ -30,7 +30,7 @@ export function menus({ $, view, wants, close }) {
     if (best >= 0) { mark(l, best); sel.scrollIntoView({ block: "nearest" }); }
   }
   function change(e, d) { if (e.tagName === "SELECT") { const i = e.selectedIndex + d; if (i < 0 || i >= e.options.length) return; e.selectedIndex = i; } else if (d > 0) e.stepUp(); else e.stepDown(); for (const n of ["input", "change"]) e.dispatchEvent(new Event(n, { bubbles: true })); }
-  function take() { if (performance.now() - since < 250) return; if (sel && (sel.tagName === "BUTTON" || sel.tagName === "A")) sel.click(); }
+  function take() { if (performance.now() - since < 250) return; if (sel && (sel.tagName === "BUTTON" || sel.tagName === "A" || sel.type === "checkbox")) sel.click(); }
   function stepTab(d) {
     if (!box) return false;
     const tabs = box.id === "sheet" ? [...box.querySelectorAll("header .seg button")] : box.id === "phone" ? [...box.querySelectorAll("nav button")] : [];

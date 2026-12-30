@@ -5,12 +5,15 @@ Several AIs work on this game, one at a time. Before editing: `git pull`, then `
 
 ## 30 December 2026: the settings for the picture (`options.js`, overrides older notes on grass, shadows, trees and smooth edges)
 
-Samuel tried out what costs what in a local copy ("Olival Beta") and chose these defaults. They are in `LIST` in `options.js`; the page opens from Settings, "Graphics, detail and render distance". Only what a player changed is saved (`olival:options`), so a new default reaches everybody else.
+Samuel tried out what costs what in a local copy ("Olival Beta") and chose these defaults. They are in `LIST` in `options.js`; they unfold in Settings under "Graphics settings". Only what a player changed is saved (`olival:options`), so a new default reaches everybody else.
 
 - No olive trees except on the plantation ("the game shouldn't have any olive trees apart from the olive plantation") and no vineyards. `strays()` in `world.js` plants the old ones again if you switch them on.
 - Grass is flat pictures round your feet (`mow()`); "Every blade" is the old grass. Shrubs, pines and olive trees low, giestas medium, rocks with flat faces, village houses medium, city and houses across the river low.
 - The light from the sky is off, because it costs a lot; a colour temperature slider tints the sun and the sky light instead. No limit on the render distance, no fog, no smooth edges, one ring of shadows.
 - What is switched off or too far away goes to layer 1 (`layers.mask = 2`). Never use `visible` for that, the game uses it itself. Things that move are looked at again every .4 seconds.
+- Settings is the only page of `#sheet` (Samuel: the old farm, selling, people and money tabs "completely remove this. This is all replaced by the in-game phone"). It stays open while you move over the map or pick, until ×, O, Q or Esc. `book()` in main.js draws it: `#options` is made once, only `#rest` is drawn again. Gone with it: `farm.js`, `upgrades.js`, `report.js`, the notebook button, dev mode, `?fps` with `speed.js`, and what lay around the tree (mist, blur, nothing: `surround.js`). What older notes below say about them is history.
+- `counter()` in `options.js`: pictures a second, always at the top right; with the graphics settings open also milliseconds, triangles and draws.
+- The tree you look at from within `ONE` (27 m, grove.js) is the full one, with the wood, leaves and olives you get when you pick it (`dress()`), never more than one ("Only one tree at a time"). `W.side` is how far a page pushes the middle of the free picture to the left.
 - New things in the valley: build them inside `kit.stage(name, f)` in `build()`, or the switches do not know them.
 
 ## 26 December 2026: Oliveiro in 3D (read this first, it overrides what stands below)
@@ -51,8 +54,6 @@ Samuel: "GTA Olive is done". The game is Oliveiro as a 3D world. Hitting the tre
 **Speed, 30 December 2026 (Samuel: "like 20 frames per second on my iPhone").** The cost is the work per dot, not the number of triangles.
 - Ground on touch screens: `paintGround()` in models.js paints its colour once from above into two pictures (farm, valley); the shader only looks it up. Anything that changes the ground's colour later must paint again.
 - Houses: `coarse()` sorts the faces by size into classes, `hook()` leaves out the small ones by distance; close up everything is there. Shadows use fewer classes.
-- `surround.js`: what is around the tree you pick: mist (default on touch), blur, nothing, clear (default on computers), kept on the device in `olival:around`; button `#mood`. Not used in the story. `MIST` (real.js) and `FADE` (models.js) are the uniforms; all zeros = off.
-- `olival.html?fps`: tap the number and `speed.js` measures what each part costs on that device.
 - Shadows: ring 0 in every picture, ring 1 in every other, ring 2 now and then. Samuel wants them as smooth as the rest: do not slow ring 0.
 - Trees: a fifth fewer leaves, each longer and narrower.
 - One giesta on every place of `SLOTS` without a tree; the marker poles are gone.

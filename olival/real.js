@@ -1,7 +1,7 @@
 /* Olival: what makes the valley look real. Surfaces worked out once at the start, leaves, the sky, and the light with its three rings of shadows.
    models.js makes the materials from this, world.js the light and the plants. The surfaces of the harvest (harvest/tex.js) are used here too. */
-import * as T from "./three.full.js?v=392";
-import { surface as made, litter, pass } from "./harvest/tex.js?h=141";
+import * as T from "./three.full.js?v=393";
+import { surface as made, litter, pass } from "./harvest/tex.js?h=142";
 
 /* ---- light. Three directional lights stand in the scene: the first one shines, the other two only bring their shadow map, one ring around the other.
    A dot asks the innermost ring it lies in. Scenes with fewer lights (the harvest, the small pictures) are not touched by this ---- */
@@ -62,9 +62,6 @@ export function inParts(r, scene, sh, parts, small) {
   /* haze: worked out in light, before the picture is turned into colours of the screen. fogFar is the distance at which about two thirds of a thing are gone */
   put("opaque_fragment", "gl_FragColor = vec4( outgoingLight, diffuseColor.a );", `#if defined( USE_FOG ) && ! defined( FOG_EXP2 )
 	{ float hz = ( fogFar < 0. ? .62 : 1. ) * ( 1. - exp( - pow( max( 0., vFogDepth - fogNear ) / abs( fogFar ), 1.25 ) ) ); /* below 0 = light fog, which never hides a thing wholly */
-	#if defined( STANDARD ) || defined( LAMBERT )
-	if( uMist[ 3 ] > 0. ) { vec2 p = cameraPosition.xz + ( vec4( - vViewPosition, 0. ) * viewMatrix ).xz - vec2( uMist[ 0 ], uMist[ 1 ] ); hz = 1. - exp( - pow( max( 0., length( p ) - uMist[ 2 ] ) / uMist[ 3 ], 1.25 ) ); }
-	#endif
 	outgoingLight = mix( outgoingLight, pow( fogColor, vec3( 2.2 ) ), hz ); }
 #endif
 gl_FragColor = vec4( outgoingLight, diffuseColor.a );`);
@@ -114,16 +111,6 @@ export function prepare(R, small) {
 export const HEADS = new Float32Array(24);
 const MANY = matchMedia("(pointer: coarse)").matches ? 5 : 8; export const LAMPS = new Float32Array(MANY * 4); /* one flat list, so that every material shares the very same numbers */
 for (const k of ["standard", "physical"]) { T.ShaderLib[k].uniforms.uLamps = { value: LAMPS }; T.ShaderLib[k].uniforms.uHeads = { value: HEADS }; }
-/* thick mist round the tree you work on (surround.js): x, z, where it begins, how fast it closes; 0 = none */
-export const MIST = new Float32Array(4); for (const k of ["standard", "physical", "lambert"]) T.ShaderLib[k].uniforms.uMist = { value: MIST }; T.ShaderChunk.fog_pars_fragment += "\n#if defined( USE_FOG ) && ( defined( STANDARD ) || defined( LAMBERT ) )\nuniform float uMist[ 4 ];\n#endif\n";
-/* what is wholly in the mist needs no light and no pictures */ T.ShaderChunk.clipping_planes_fragment += `
-#if defined( USE_FOG ) && ( defined( STANDARD ) || defined( LAMBERT ) )
-if( uMist[ 3 ] > 0. && length( cameraPosition.xz + ( vec4( - vViewPosition, 0. ) * viewMatrix ).xz - vec2( uMist[ 0 ], uMist[ 1 ] ) ) > uMist[ 2 ] + 4.2 * uMist[ 3 ] ) { gl_FragColor = vec4( pow( fogColor, vec3( 2.2 ) ), 1. );
-#include <tonemapping_fragment>
-#include <colorspace_fragment>
-return; }
-#endif
-`;
 T.ShaderChunk.lights_pars_begin += `\nuniform vec4 uLamps[ ${MANY} ];\nuniform vec4 uHeads[ 6 ];\n`;
 T.ShaderChunk.lights_fragment_end += `
 #if defined( STANDARD )

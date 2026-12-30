@@ -1,7 +1,7 @@
 /* Olival: the switches for everything you see (Samuel, 30 December 2026, tried out in "Olival Beta" first: "add this as kind of default settings in the website version of the game, and still give me all of these settings").
    O holds them, LIST is the page, Kit does what they say. What is switched off or too far away goes to layer 1, which no camera looks at: `visible` stays with the game, which uses it for its own things */
-import * as T from "./three.full.js?v=392"; import * as D from "./models.js?v=392";
-import { h2, height, inCity, inWest, TOP, YARD } from "./map.js?v=392";
+import * as T from "./three.full.js?v=393"; import * as D from "./models.js?v=393";
+import { h2, height, inCity, inWest, TOP, YARD } from "./map.js?v=393";
 const KEY = "olival:options", L3 = ["Low", "Medium", "High"], ALL = 300, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 /* [id, name, levels, on by default, level by default, which others it needs (then it has no switch of its own)] */
 export const LIST = [
@@ -12,7 +12,7 @@ export const LIST = [
   ["Buildings", [["farm", "Farmhouse and barns", null, 1], ["village", "Village", null, 1], ["faces", "Detail of these houses", L3, 1, 1, "farm village"], ["city", "City", null, 1], ["cityd", "Detail of the city", ["Boxes", ...L3], 1, 1, "city"], ["south", "Houses across the river", null, 1], ["southd", "Detail across the river", ["Boxes", ...L3], 1, 1, "south"]]],
   ["Life", [["workers", "Workers and machines", null, 1], ["people", "Villagers", null, 1], ["animals", "Animals", null, 1], ["traffic", "Cars, train, boats", null, 1]]],
   ["Light and effects", [["shadow", "Shadows", L3, 1, 1], ["reach", "Shadows reach", ["Near", "Whole valley"], 1, 0, "shadow"], ["sky", "Sky", null, 1], ["warm", "Colour temperature", { min: 0, max: 100, step: 5, unit: "%" }, 1, 65, ""], ["mirror", "Light from the sky", null, 0], ["haze", "Haze", null, 1]]],
-  ["Picture", [["dots", "Resolution", ["50%", "75%", "100%"], 1, 2, ""], ["limit", "Pictures a second", ["30", "60"], 1, 1, ""], ["smooth", "Smooth edges (starts the game again)", null, 0], ["count", "Counter", null, 0]]]
+  ["Picture", [["dots", "Resolution", ["50%", "75%", "100%"], 1, 2, ""], ["limit", "Pictures a second", ["30", "60"], 1, 1, ""], ["smooth", "Smooth edges (starts the game again)", null, 0]]]
 ];
 const ROWS = LIST.flatMap(q => q[1]), usual = () => { const o = {}; for (const [k, , lv, on, n] of ROWS) { o[k] = !!on; if (lv) o[k + "_"] = n; } return o; };
 export const O = usual(); try { const was = JSON.parse(localStorage.getItem(KEY)) || {}; for (const k in O) if (typeof was[k] === typeof O[k]) O[k] = was[k]; } catch (e) { /* first time, or a private window */ }
@@ -72,13 +72,13 @@ export class Kit {
     const W = this.W, was = this.done || {}, now = { ...O }, new_ = (...l) => l.some(k => was[k] !== now[k]); this.done = now;
     for (const k of ["pines", "scrub"]) if (O[k] && this.built[k] !== O[k + "_"]) this.regrow(k);
     if (new_("trees", "trees_") && (O.trees || was.trees)) W.strays(O.trees ? [25, 200, 1e9][O.trees_] : 0); { const G = W.olives, f = [.3, 1, 1][O.fine_]; if (G && G.fine !== f) { G.fine = f; G.at = null; W.dirty = true; W.sig = -1; } }
-    if (new_("ground_")) { const m = O.ground_ === 2 ? null : O.ground_ ? this.soft || (this.soft = D.textured(D.plain(), 1, false, true)) : plain; if (m && m !== plain) { D.PAINT.on = true; W.paint(); } for (const u of this.unit) if (u.k === "ground") { const o = u.o, own = o.userData.own || (o.userData.own = o.material); o.material = m || own; } }
+    if (W.olives) W.olives.dress(this.tree()); if (new_("ground_")) { const m = O.ground_ === 2 ? null : O.ground_ ? this.soft || (this.soft = D.textured(D.plain(), 1, false, true)) : plain; if (m && m !== plain) { D.PAINT.on = true; W.paint(); } for (const u of this.unit) if (u.k === "ground") { const o = u.o, own = o.userData.own || (o.userData.own = o.material); o.material = m || own; } }
     if (new_("river_")) for (const o of this.wet) o.material = O.river_ ? W.wm : this.dull || (this.dull = new T.MeshLambertMaterial({ color: "#4c6761" }));
     if (new_("hills_")) { const o = W.hills[0], own = o.userData.own || (o.userData.own = o.material); o.material = O.hills_ ? own : this.dry || (this.dry = new T.MeshLambertMaterial({ color: "#8b8558" })); }
     if (new_("faces_", "cityd_", "southd_")) { for (const k of HOMES) D.FACES[k] = k === "city" ? Math.max(0, O.cityd_ - 1) : k === "south" ? Math.max(0, O.southd_ - 1) : O.faces_; for (const { o } of this.unit) { const k = o.userData.house; if (!k) continue; const own = o.userData.own || (o.userData.own = o.material); o.material = !D.FACES[k] && [D.toon, D.toon2, D.stone, D.schist].includes(own) ? plain : own; } }
     if (new_("shadow", "shadow_", "reach_")) W.rings.forEach((r, i) => { const n = [1024, 2048, 4096][O.shadow_] >> (i ? 1 : 0), q = r.shadow; r.fresh = 0; r.full = n; if (q.mapSize.x === n) return; q.mapSize.set(n, n); if (q.map) { q.map.dispose(); q.map = null; } if (r.parts) r.parts.drop(); });
     if (new_("dots_")) W.size(); this.lawnAt = null; this.at = null; W.broomed = null; if (W.gi) W.broom(); if (new_("grass", "grass_") && W.mead && !(O.grass && O.grass_ === 3)) { for (const m of [...W.mead.mesh, ...W.mead.fan.flat()]) W.scene.remove(m); W.mead = null; }
-    if (!O.count && this.meter) { this.meter.remove(); this.meter = null; } this.slow = 0;
+    this.slow = 0;
   }
   /* no giesta there */
   bare(i, q) { return !O.giestas || O.giestas_ === 0 && i % 3 > 0 || Math.hypot(q.x - this.W.look.x, q.z - this.W.look.z) > this.far; }
@@ -97,9 +97,7 @@ export class Kit {
     if (!a || Math.hypot(a[0] - x, a[1] - z) > 1.5 || a[2] !== R) { this.at = [x, z, R]; if (R < Infinity || a && a[2] !== R) W.broom(); for (const u of this.unit) { const box = u.k === "city" ? !O.cityd_ : u.k === "south" ? !O.southd_ : false, off = !O[u.k] || (u.box ? !box : box && !!u.o.userData.town) || u.k === "walls" && !O.walls_ && !u.first || !LAND.includes(u.k) && Math.hypot(Math.max(u.x0 - x, 0, x - u.x1), Math.max(u.z0 - z, 0, z - u.z1)) > R; if (off !== u.off) { u.off = off; if (!u.o.isLight) u.o.layers.mask = off ? 2 : 1; } } const c = W.olives.cut; if (R < Infinity) { W.olives.cut = { x, z, r: R }; W.olives.at = null; } else if (c) { W.olives.cut = null; W.olives.at = null; } }
     if ((this.slow -= dt) < 0) { this.slow = .4; const l = this.move.slice(), add = (m, k) => { for (const o of m || []) l.push([o, k]); }; for (const m of [W.people, W.rides]) add(m && m.values(), "workers"); for (const m of [W.crowd, W.hosts, W.seekers]) add(m && m.values && m.values(), "people"); if (W.units) l.push([W.units.g, "workers"]); if (this.body) l.push([this.body, "man"]);
       const was = this.veiled || new Set(), now = this.veiled = new Set(); for (const [o, k] of l) { if (!o || !o.isObject3D) continue; const p = o.position; if (!O[k] || k !== "man" && (p.x || p.z) && Math.hypot(p.x - x, p.z - z) > R) { now.add(o); veil(o, true); } else if (was.has(o)) veil(o, false); } }
-    if (O.count) this.tell(dt);
   }
-  tell(dt) { const c = this.n || (this.n = { n: 0, t: 0 }), i = this.W.r.info.render; c.n++; c.t += dt; if (c.t < .5) return; if (!this.meter) { this.meter = document.createElement("div"); this.meter.id = "count"; document.body.append(this.meter); } this.meter.textContent = `${Math.round(c.n / c.t)} fps, ${Math.round(i.triangles / 1000)} k triangles, ${i.calls} draws`; c.n = c.t = 0; }
   /* true: the flat pictures stand for the grass */
   mow() {
     const W = this.W, L = this.lawn; if (!L) return true; if (O.grass && O.grass_ === 3) { L.visible = false; return false; } L.visible = O.grass; if (!O.grass) return true;
@@ -112,16 +110,27 @@ export class Kit {
   }
 }
 
-/* the page with all the switches. again: saves the farm and starts anew, for the one switch that needs it */
-let page = null;
-export function options(kit, again) {
-  if (page) { page.remove(); page = null; return; } const el = page = document.createElement("section"); el.id = "options"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Graphics");
-  el.innerHTML = `<header><h2>Graphics</h2><button data-p="shut" aria-label="Close">×</button></header><div class="two"><button data-p="usual">Default settings</button><button data-p="most">Everything on high</button></div>` + LIST.map(([t, l]) => `<h3>${t}</h3>` + (t === LIST[0][0] ? "<p>Wood, leaves and shadow change at the next tree you go to.</p>" : "") + l.map(([k, n, lv, , , need]) => `<div class="row" data-k="${k}">${need === undefined ? `<label><input type="checkbox" data-c="${k}">${n}</label>` : `<span>${n}</span>`}${!lv ? "" : lv.max ? `<div class="slide"><input type="range" data-r="${k}" min="${lv.min}" max="${lv.max}" step="${lv.step}" aria-label="${n}"><output></output></div>` : `<div class="lv" role="group" aria-label="${n}">${lv.map((q, i) => `<button data-l="${k}" data-i="${i}">${q}</button>`).join("")}</div>`}</div>`).join("")).join("");
+/* the switches, inside the page "Settings". again: saves the farm and starts anew, for the one switch that needs it */
+export function options(el, kit, again) {
+  el.innerHTML = `<div class="two"><button data-p="usual">Default settings</button><button data-p="most">Everything on high</button></div>` + LIST.map(([t, l]) => `<h3>${t}</h3>` + (t === LIST[0][0] ? "<p>The tree you look at changes at once, the one you are picking when you come again.</p>" : "") + l.map(([k, n, lv, , , need]) => `<div class="row" data-k="${k}">${need === undefined ? `<label><input type="checkbox" data-c="${k}">${n}</label>` : `<span>${n}</span>`}${!lv ? "" : lv.max ? `<div class="slide"><input type="range" data-r="${k}" min="${lv.min}" max="${lv.max}" step="${lv.step}" aria-label="${n}"><output></output></div>` : `<div class="lv" role="group" aria-label="${n}">${lv.map((q, i) => `<button data-l="${k}" data-i="${i}">${q}</button>`).join("")}</div>`}</div>`).join("")).join("");
   const show = () => { for (const [k, , lv, , , need] of ROWS) { const r = el.querySelector(`[data-k=${k}]`), c = r.querySelector("[data-c]"), s = r.querySelector("[data-r]"); if (c) c.checked = O[k]; if (s) { s.value = O[k + "_"]; s.nextElementSibling.textContent = lv.unit ? O[k + "_"] + lv.unit : O[k + "_"] >= lv.max ? "No limit" : O[k + "_"] + " m"; } for (const b of r.querySelectorAll("[data-l]")) b.setAttribute("aria-pressed", O[k + "_"] === +b.dataset.i); r.classList.toggle("off", need === undefined ? !O[k] : !!need && !need.split(" ").some(q => O[q])); } };
   const act = () => { store(); show(); kit.apply(); };
-  /* what you do here is not for the game behind it */ for (const k of ["keydown", "keyup", "pointerdown", "pointerup", "touchstart", "touchend", "wheel"]) el.addEventListener(k, e => { e.stopPropagation(); if (k === "keydown" && e.key === "Escape") options(kit); });
-  el.onchange = e => { const k = e.target.dataset.c; if (!k) return; O[k] = e.target.checked; if (k === "smooth") { store(); return again(); } act(); };
-  el.oninput = e => { const k = e.target.dataset.r; if (!k) return; O[k + "_"] = +e.target.value; O[k] = true; act(); };
-  el.onclick = e => { e.stopPropagation(); const b = e.target.closest("button"); if (!b) return; const k = b.dataset.l, p = b.dataset.p; if (k) { O[k + "_"] = +b.dataset.i; O[k] = true; return act(); } if (p === "shut") return options(kit); const smooth = O.smooth; Object.assign(O, usual()); if (p === "most") for (const [k, , lv] of ROWS) { if (k === "count") continue; O[k] = true; if (lv) O[k + "_"] = k === "fog" ? 0 : k === "warm" ? 65 : lv.max || lv.length - 1; } O.smooth = p === "most" ? smooth : false; act(); if (O.smooth !== smooth) again(); };
-  document.body.append(el); show();
+  /* the keys belong to the map again as soon as a switch is set */ el.addEventListener("change", e => { const k = e.target.dataset.c; e.target.blur(); if (!k) return; O[k] = e.target.checked; if (k === "smooth") { store(); return again(); } act(); });
+  el.addEventListener("input", e => { const k = e.target.dataset.r; if (!k) return; O[k + "_"] = +e.target.value; O[k] = true; act(); });
+  el.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; if (e.detail) b.blur(); const k = b.dataset.l, p = b.dataset.p; if (k) { O[k + "_"] = +b.dataset.i; O[k] = true; return act(); } const smooth = O.smooth; Object.assign(O, usual()); if (p === "most") for (const [k, , lv] of ROWS) { O[k] = true; if (lv) O[k + "_"] = k === "fog" ? 0 : k === "warm" ? 65 : lv.max || lv.length - 1; } O.smooth = p === "most" ? smooth : false; act(); if (O.smooth !== smooth) again(); });
+  show();
+}
+
+/* the counter in the corner, always there: pictures a second. While the graphics settings are open also the longest wait, script, graphics chip (only where the browser tells), triangles and draws (Samuel, 30 December 2026) */
+export function counter(W) {
+  const el = document.createElement("div"); el.id = "count"; document.body.append(el); const gl = W.r.getContext(), Q = gl.getExtension("EXT_disjoint_timer_query_webgl2"), N = { n: 0, t: 0, worst: 0, js: 0 }, big = n => n > 1e6 ? (n / 1e6).toFixed(1) + " M" : Math.round(n / 1e3) + " k"; let asked = [], chip = 0, all = false;
+  return {
+    /* f draws one picture */
+    round(f) { const on = document.body.classList.contains("tuning"); if (on !== all) { all = on; el.classList.toggle("all", on); N.t = 1e9; chip = 0; } if (!on || !Q || asked.length > 3 || gl.isContextLost()) return f(); const q = gl.createQuery(); gl.beginQuery(Q.TIME_ELAPSED_EXT, q); try { f(); } finally { gl.endQuery(Q.TIME_ELAPSED_EXT); asked.push(q); } },
+    told(ms, js) {
+      if (Q && gl.isContextLost()) asked = []; while (asked.length && gl.getQueryParameter(asked[0], gl.QUERY_RESULT_AVAILABLE)) { const q = asked.shift(); if (!gl.getParameter(Q.GPU_DISJOINT_EXT)) { const v = gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6; chip = chip ? chip * .9 + v * .1 : v; } gl.deleteQuery(q); }
+      if (N.t >= 1e9) { N.n = N.t = N.js = N.worst = 0; } N.n++; N.t += ms; N.js += js; N.worst = Math.max(N.worst, ms); if (N.t < 500) return; const f = N.n * 1000 / N.t, i = W.r.info.render;
+      el.innerHTML = `<b class="${f < 40 ? "bad" : f < 56 ? "mid" : ""}">${Math.round(f)}</b> fps` + (all ? `\n${(N.t / N.n).toFixed(1)} ms a frame\nslowest ${N.worst.toFixed(0)} ms\nscript ${(N.js / N.n).toFixed(1)} ms${chip ? `\ngraphics ${chip.toFixed(1)} ms` : ""}\n${big(i.triangles)} triangles\n${i.calls} draws` : ""); N.n = N.t = N.js = N.worst = 0;
+    }
+  };
 }
