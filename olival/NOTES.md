@@ -70,6 +70,14 @@ Samuel: "GTA Olive is done". The game is Oliveiro as a 3D world. Hitting the tre
 - Kilos: `of(t)` in main.js, "90 of 135 kg"; the maximum is `C.crown(S)` (30 kg at first since v377, `KILO` in clicker.js scales kilos and price together; the phone shows kilos per minute) and soil upgrades raise it. harvest.js shows the same numbers through `o.times`.
 - `TER` in map.js: 14 terraces of 8.1 m on the same hillside where 10 of 11.4 m were. `above.home(px, q)` opens close to tree q (the last one harvested, else grandfather's).
 
+**29 December 2026 (v384, v385, from Samuel's playtest).**
+- The story's lines wait for a tap (`#talewait` in story.js); nothing else can be pressed until then, and the steps and the "One year later" page wait too. Only the film goes by itself.
+- Ten places for press, shops and the two ways (`places()` in clicker.js; upgrades there after 2, 4, 7, 10 bought); harvest keeps 20. Older farms are refunded what goes (`fewer()`).
+- The cross at a tree leaves from any state. `#treeL`, `#treeR` (`sides` in main.js) go tree by tree along the rows.
+- A Portuguese flag stands by the house. The figure drops its phone at a tree and holds guns and root shaker by their handles (`handles()` in harvest.js).
+
+**30 December 2026 (v387).** The cross and the tree arrows act on `pointerup`, not `click` (no click comes for a second finger or a finger that slid). v386 had been written over v384 and v385 and undid them; they are back. Before you push, `git pull --rebase` and read the diff of what you are about to overwrite, never take your own copy of a whole file.
+
 ## Files
 - A start that fails or hangs shows the fault with "Try again" and "Open without my saved farm" (inline script in olival.html; `?aside` neither reads nor writes the save, no cloud). Reload-on-fault happens only after the start and at most every 3 minutes.
 - `land.js` where everything lies. `map.js` land, terraces, road, places. `sim.js` all rules, no drawing, runs in Node.
