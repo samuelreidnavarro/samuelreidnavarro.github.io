@@ -1,16 +1,16 @@
 /* Olival: the story. João Ribeiro is a boy, and his father Francisco teaches him the whole line of the farm in about five
    minutes: pick, carry, drive, press, sell, hire, plant. Then a truck of a Spanish oil company kills the father, and the
    real game begins ten years later. The childhood is a small farm of its own in the same simulation; STEPS is the list. */
-import * as T from "./three.full.js?v=388";
-import { by } from "./input.js?v=388";
-import { pad } from "./pad.js?v=388";
-import * as D from "./models.js?v=388";
-import * as M from "./people.js?v=388";
-import { lastMorning } from "./film.js?v=388";
-import { slotNow, holdOf } from "./land.js?v=388";
-import { begin, income, RIVAL as BAR } from "./clicker.js?v=388";
-import { Sim, DAY } from "./sim.js?v=388";
-import { PLACE, STOP, SLOTS, LANE, TER, slot, road, along, foot as ground } from "./map.js?v=388";
+import * as T from "./three.full.js?v=389";
+import { by } from "./input.js?v=389";
+import { pad } from "./pad.js?v=389";
+import * as D from "./models.js?v=389";
+import * as M from "./people.js?v=389";
+import { lastMorning } from "./film.js?v=389";
+import { slotNow, holdOf } from "./land.js?v=389";
+import { begin, income, RIVAL as BAR } from "./clicker.js?v=389";
+import { Sim, DAY } from "./sim.js?v=389";
+import { PLACE, STOP, SLOTS, LANE, TER, slot, road, along, foot as ground } from "./map.js?v=389";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* no room */ } };
@@ -119,7 +119,7 @@ export function tale(c) {
     { id: "plant", text: "Plant your own tree", at: () => null, done: () => G.done, begin: () => { clock = 0; bedside(); purse(12); lesson("Your own tree", [{ id: "tree", name: "A young olive tree", note: "It will still stand when you are old", cost: 10, at: "tree11" }]); tell("One more thing. My father gave me a tree. Now you plant the second one, your own."); }, run: () => { bedside(); if (told.btree && !told.grown_) { told.grown_ = 1; const i = freeAt(); (S.s.clear || (S.s.clear = {}))[i] = 1; S.s.trees[i] = { i, age: .08, kg: 0, r: 0, net: 0, first: 1 }; st().tree = i; W.dirty = true; c.lookAt("tree", i); play("rustle"); } }, end: () => next() },
     { id: "last", text: "Look, your father is coming out of the house", at: () => null, done: () => false, begin: () => { late = 3.2; /* the last morning is a morning */ const n = S.hour; if (n > 16 || n < 7.5) S.s.t += ((33 - n) % 24) / 24 * DAY; W.rooms.house.cover.visible = false; const d = W.rooms.house.doorAt; put(d[0], d[1] - .4, 0); W.fly(d[0], d[1] + 3, 26); }, run: dt => { if ((late -= dt) < 0 && !walk.me.busy && !walk.talk) finale(); } }
   ];
-  const freeAt = () => { for (const i of [11, 6, 5, 4]) if (!S.s.trees[i]) return i; return 3; };
+  const freeAt = () => { /* right beside the first one (Samuel, 30 December 2026: they were too far apart, and the third came between them) */ for (const i of [SLOTS / 2 + 11, SLOTS / 2 + 10, 6, 5, 4]) if (!S.s.trees[i]) return i; return 3; };
   const now = () => st() && st().on ? STEPS[st().i] : null;
   function next() { st().i++; stepAt = -1; c.save(); }
   /* every olive hangs on the tree again, and no net from last time lies there */

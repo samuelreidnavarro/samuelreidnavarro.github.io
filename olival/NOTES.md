@@ -35,8 +35,19 @@ Samuel: "GTA Olive is done". The game is Oliveiro as a 3D world. Hitting the tre
 - What stands below about walking, driving, errands, the notebook, wages, workers and selling is only for old saves and dead code.
 
 
+**Speed, 30 December 2026 (Samuel: "like 20 frames per second on my iPhone").** The cost is the work per dot, not the number of triangles.
+- Ground on touch screens: `paintGround()` in models.js paints its colour once from above into two pictures (farm, valley); the shader only looks it up. Anything that changes the ground's colour later must paint again.
+- Houses: `coarse()` sorts the faces by size into classes, `hook()` leaves out the small ones by distance; close up everything is there. Shadows use fewer classes.
+- `surround.js`: what is around the tree you pick: mist (default on touch), blur, nothing, clear (default on computers), kept on the device in `olival:around`; button `#mood`. Not used in the story. `MIST` (real.js) and `FADE` (models.js) are the uniforms; all zeros = off.
+- `olival.html?fps`: tap the number and `speed.js` measures what each part costs on that device.
+- Shadows: ring 0 in every picture, ring 1 in every other, ring 2 now and then. Samuel wants them as smooth as the rest: do not slow ring 0.
+- Trees: a fifth fewer leaves, each longer and narrower.
+- One giesta on every place of `SLOTS` without a tree; the marker poles are gone.
+- Nets: in the clicker every net on the ground is drawn by `Units.cloths` at every distance, 6.1 m like the one of `harvest/net.js`.
+- `nextSpot()` plants beside the trees you have; `closeUp()` moves the second tree of farms that own only the first two.
+
 **Speed, 29 December 2026 (Samuel: "regular freeze-ups and pretty bad frame rates on the iPad").**
-- At a tree the valley around it is the valley itself, no longer a photographed cube out of focus. `Grove.alone`: all other trees are the "some" model or simpler; ring 1 is renewed every sixth picture, ring 2 now and then.
+- At a tree the valley around it is the valley itself, no longer a photographed cube out of focus. `Grove.alone`: all other trees are the "some" model or simpler; shadows: see 30 December below.
 - Leaves of the tree you pick: `sprig()` puts a second list of faces (two a leaf) behind the first, `lighter()` in harvest/tree.js draws it from five metres on.
 - The phone's pictures lie ready in `icons/*.webp`. After changing a model or adding a thing run `icons.mjs` (project files, olival-tests/clicker). What is missing is still photographed while you play, and each of those stops the game for a moment.
 - `Units.ahead()` works out the shape of the next machine you could buy while nothing happens; `lay()` leaves out units outside the picture.

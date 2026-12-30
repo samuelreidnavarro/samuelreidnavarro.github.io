@@ -1,9 +1,9 @@
 /* Olival: every model, built from simple shapes with a colour on each. What it is made of (plaster, tiles, wood, stone, leaves) comes from real.js. */
-import * as T from "./three.full.js?v=388";
-import { hull as shell, tyre, chrome } from "./cars.js?v=388";
-import { PR, PH, tubMat, handles, litter, litterMat, pailShape, heapShape, bedShape } from "./harvest/tools.js?h=136"; import { oliveMat } from "./harvest/mats.js?h=136";
-import { h2, height, bend, TER, wallTop } from "./map.js?v=388";
-import { TX, ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=388";
+import * as T from "./three.full.js?v=389";
+import { hull as shell, tyre, chrome } from "./cars.js?v=389";
+import { PR, PH, tubMat, handles, litter, litterMat, pailShape, heapShape, bedShape } from "./harvest/tools.js?h=137"; import { oliveMat } from "./harvest/mats.js?h=137";
+import { h2, height, bend, TER, wallTop, X0, X1, Z0, Z1 } from "./map.js?v=389";
+import { TX, ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=389";
 
 /* ---- a surface for everything. The graphics card finds out from the place on the object, its colour and its slope what it is made of, and lays the pictures of real.js over it.
    kind 0: things (plaster, tiles, wood, metal, leaves), 1: the ground, 2: rock, 3: clothes and skin, 4: roads (asphalt of the yards), 5: bark, 6: the valley road and the farm track, 7: slabs of schist, 8: painted metal ---- */
@@ -120,6 +120,27 @@ vec3 surface(vec3 c){
   rN=bump(tRockN,1.35,1.1)+vec3((turned(tRockN,3.3).xy*2.-1.)*.5,0.); rA=.5+.5*r1.a; rR=.92; k=1.;`,
   /* painted metal: cars, tractors. Dust settles low down */ `
   c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,.92)*.72; bool dull=hi<.30; float dust=smoothstep(.75,.15,sP.y)*.55+smoothstep(.45,.8,s2(q*3.))*.12; c=mix(c,vec3(.24,.185,.125),dust*.8); rR=mix(dull?.55:.28,.95,dust); k=1.;`];
+/* Tablet and phone (Samuel, 30 December 2026: 20 pictures a second): the earth above asks some twenty times into pictures of noise for every dot, and it fills the screen. So it is worked out once, seen from straight above, and kept as two pictures:
+   the farm (7 cm a dot) and the whole valley (33 cm). While you play only those are looked up, and the grain of soil or grass is laid over them. GROUND[k].at: x, z, width, depth */
+export const GROUND = [[-145, -95, 180, 155, 2560, 2204], [X0, Z0, X1 - X0, Z1 - Z0, 2048, 1152]].map(q => ({ at: { value: new T.Vector4(...q.slice(0, 4)) }, map: { value: null }, size: q.slice(4) })), MEAN = [new T.Vector4(.09, .06, .04, .5), new T.Vector4(.09, .08, .04, .5)];
+/* while only the tree is shown (surround.js): the earth ends in a ring around it. x, z, -, how far, 0 = no end */ export const FADE = { value: new T.Vector4(0, 0, 0, 0) };
+const QUICK = `
+  vec3 gn=abs(normalize(cross(dX,dY)+1e-9)); q=sP.xz; vec2 qx=dX.xz, qy=dY.xz; if(gn.y<.60){ bool ax=gn.x>gn.z; gQ=ax?sP.zy:sP.xy; gX=ax?dX.zy:dX.xy; gY=ax?dY.zy:dY.xy; } else { gQ=q; gX=qx; gY=qy; }
+  k=1.; vec2 h=(q-uAt0.xy)/uAt0.zw; vec4 b=max(abs(h.x-.5),abs(h.y-.5))<.497?textureGrad(tLand0,h,qx/uAt0.zw,qy/uAt0.zw):textureGrad(tLand1,(q-uAt1.xy)/uAt1.zw,qx/uAt1.zw,qy/uAt1.zw);
+  vec3 land=b.rgb*b.rgb*1.08; rA=.82; rR=.97; float cl=1.-smoothstep(.022,.045,w), cob=smoothstep(.24,.17,sat)*smoothstep(.62,.70,hi)*smoothstep(.90,.96,a.y);
+  if(cob>.5&&w<.3){ vec4 t=tx(tSett,.52); land=t.rgb*vec3(1.42,1.34,1.18); rA=.5+.5*smoothstep(.1,.5,t.a); rR=.8; if(cl>0.) rN=bump(tSettN,.52,cl); }
+  else if(w<.12){ bool so=b.a<.5; vec4 t=so?tx(tDirt,.62):tx(tTurf,.95); land*=mix(t.rgb/(so?uMean0.rgb:uMean1.rgb),vec3(1.),smoothstep(.05,.12,w)); rA=.6+.4*t.a; if(cl>0.) rN=so?bump(tDirtN,.62,1.15*cl):bump(tTurfN,.95,.62*cl); }
+  if(sP.y<1.) { float wet=1.-smoothstep(.42,.95,sP.y); rR=mix(rR,.36,wet); }
+  c=land;`, QUICK_IN = "uniform sampler2D tLand0, tLand1; uniform vec4 uAt0, uAt1, uMean0, uMean1;\n", quick = u => { u.tLand0 = GROUND[0].map; u.tLand1 = GROUND[1].map; u.uAt0 = GROUND[0].at; u.uAt1 = GROUND[1].at; u.uMean0 = { value: MEAN[0] }; u.uMean1 = { value: MEAN[1] }; };
+let painter = null;
+export function paintGround(R, meshes) {
+  if (!LEAN) return; if (!painter) { /* what the grain of the two pictures is on average */ [TX.dirt, TX.turf].forEach((t, n) => { const d = t.value.image.data, m = [0, 0, 0, 0]; let c = 0; for (let i = 0; i < d.length; i += 28, c++) for (let j = 0; j < 4; j++) m[j] += d[i + j]; MEAN[n].fromArray(m.map(v => Math.max(.004, v / c / 255))); });
+    let k = KIND[1]; const cut = (a, b) => { if (!k.includes(a)) throw new Error("ground: " + a); k = k.replace(a, b); }; cut("tx(tDirt,.62)", "uMean0"); cut("tx(tTurf,.95)", "uMean1"); cut("off=smoothstep(.02,.20,w)", "off=.35"); cut("mix(s2(q*4.7),.5,off)", "s2(q*4.7)"); cut("if(cob>.01)", "if(false)"); cut("float cl=1.-smoothstep(.022,.045,w)", "float cl=0."); cut("vec3 land=", "gM=m; vec3 land=");
+    painter = new T.ShaderMaterial({ side: T.DoubleSide, depthTest: false, depthWrite: false, blending: T.NoBlending, vertexColors: true, uniforms: { ...PICS, uMean0: { value: MEAN[0] }, uMean1: { value: MEAN[1] }, at: { value: null } }, vertexShader: "attribute float grove; uniform vec4 at; varying vec3 sP, sN, vC; varying float sG; void main(){ sP=position; sN=normal; vC=color.rgb; sG=grove; gl_Position=vec4((position.xz-at.xy)/at.zw*2.-1.,.5,1.); }",
+      fragmentShader: "#define CONTOUR " + CONTOUR.toFixed(1) + "\nvarying float sG; varying vec3 vC; uniform vec4 uMean0, uMean1; float gM=0.;\n" + SURFACE + k + "\n  return c*clamp(k,.3,1.6);\n}\nvoid main(){ vec3 c=surface(vC); gl_FragColor=vec4(sqrt(clamp(c,0.,1.)),gM); }" }); }
+  const s = new T.Scene(), cam = new T.Camera(), was = R.getRenderTarget(), tone = R.toneMapping; for (const m of meshes) { const o = new T.Mesh(m.geometry, painter); o.frustumCulled = false; s.add(o); } R.toneMapping = T.NoToneMapping;
+  for (const g of GROUND) { g.rt = g.rt || new T.WebGLRenderTarget(...g.size, { depthBuffer: false, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, anisotropy: 4 }); painter.uniforms.at.value = g.at.value; R.setRenderTarget(g.rt); R.render(s, cam); g.map.value = g.rt.texture; } R.setRenderTarget(was); R.toneMapping = tone;
+}
 export const CONTOUR = 2.4;
 export const VERGE = { value: new T.Color("#8da158") }; /* the grass on the road follows the season */
 const PICS = { dice: DICE, atlas: ATLAS }; for (const [k, v] of Object.entries(TX)) PICS["t" + k[0].toUpperCase() + k.slice(1)] = v;
@@ -131,12 +152,12 @@ const LISTEN = f => f.replace("#include <roughnessmap_fragment>", "float roughne
   .replace("#include <lights_fragment_begin>", THROUGHS).replace("#include <aomap_fragment>", "reflectedLight.indirectDiffuse*=rA; reflectedLight.indirectSpecular*=rA*rA;");
 /* leafy: this one also draws twigs (attribute leaf). Only plants get it: whatever may throw dots away costs more, and houses have no leaves */
 export function textured(m, kind, leafy) {
-  const was = m.onBeforeCompile, all = kind === 0, leaves = all && leafy; if (leaves) Object.assign(m, { alphaToCoverage: true, /* the colour simply replaces what was there, but the picture itself must stay solid, or the page shines through the leaves */ blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.ZeroFactor, blendSrcAlpha: T.OneFactor, blendDstAlpha: T.OneFactor }); m.onBeforeCompile = (s, r) => { was && was.call(m, s, r); Object.assign(s.uniforms, PICS);
+  const was = m.onBeforeCompile, all = kind === 0, leaves = all && leafy; if (leaves) Object.assign(m, { alphaToCoverage: true, /* the colour simply replaces what was there, but the picture itself must stay solid, or the page shines through the leaves */ blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.ZeroFactor, blendSrcAlpha: T.OneFactor, blendDstAlpha: T.OneFactor }); m.onBeforeCompile = (s, r) => { was && was.call(m, s, r); Object.assign(s.uniforms, PICS); if (kind === 1) { s.uniforms.uEnd = FADE; if (LEAN) quick(s.uniforms); }
     s.vertexShader = (all ? LEAFV + "\n" : "") + s.vertexShader.replace("void main() {", "varying vec3 sP; varying vec3 sN;\nvoid main() {\n sP = position; sN = normal;" + (all ? " vLeaf = leaf;" : ""));
     /* the ends of leaves tremble a little */ if (leaves) s.vertexShader = s.vertexShader.replace("#include <defaultnormal_vertex>", "#include <defaultnormal_vertex>");
-    s.fragmentShader = LISTEN(s.fragmentShader).replace("void main() {", (leaves ? LEAFF : all ? "varying vec3 vLeaf;" : "") + (leaves ? "\nbool isLeaf = false;\n" : "\nconst bool isLeaf = false;\n") + SURFACE.replace("varying vec3 sP;", "#define CONTOUR " + CONTOUR.toFixed(1) + "\nvarying vec3 sP;") + KIND[kind] + "\n  return c*clamp(k,.3,1.6);\n}\nvoid main() {")
+    s.fragmentShader = LISTEN(s.fragmentShader).replace("void main() {", (leaves ? LEAFF : all ? "varying vec3 vLeaf;" : "") + (leaves ? "\nbool isLeaf = false;\n" : "\nconst bool isLeaf = false;\n") + (kind === 1 && LEAN ? QUICK_IN : "") + SURFACE.replace("varying vec3 sP;", "#define CONTOUR " + CONTOUR.toFixed(1) + "\nvarying vec3 sP;") + (kind === 1 && LEAN ? QUICK : KIND[kind]) + "\n  return c*clamp(k,.3,1.6);\n}\nvoid main() {")
       .replace("#include <color_fragment>", "#include <color_fragment>\n" + (leaves ? " isLeaf = vLeaf.z > .5; if( isLeaf ) { vec4 lf = leafy(); /* the rim of a leaf is smoothed too (alphaToCoverage) */ float rim = clamp( ( lf.a - .45 ) / max( fwidth( lf.a ), 1e-3 ) + .5, 0., 1. ); if( rim <= 0. ) discard; diffuseColor.a = rim; diffuseColor.rgb *= lf.rgb * ( vLeaf.z < 1.5 ? 2.1 : abs( vLeaf.z - 5. ) < .5 ? 1.35 : 3. ); rR = .62; rA = .8; } else" : "") + " diffuseColor.rgb = surface(diffuseColor.rgb);"); if (leaves) s.fragmentShader = s.fragmentShader.replace("#include <normal_fragment_begin>", "#include <normal_fragment_begin>\n if( isLeaf ) normal = normalize( vNormal );").replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\n if( isLeaf ) { /* leaves stand every way: no mirror for the low sun behind them */ material.specularColor *= .4; material.specularF90 = .1; }"); };
-  if (kind === 1) { const go = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { go(s, r); s.vertexShader = "attribute float grove; varying float sG;\n" + s.vertexShader.replace("sP = position;", "sP = position; sG = grove;"); s.fragmentShader = "varying float sG;\n" + s.fragmentShader; }; }
+  if (kind === 1) { const go = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { go(s, r); s.vertexShader = "attribute float grove; varying float sG;\n" + s.vertexShader.replace("sP = position;", "sP = position; sG = grove;"); s.fragmentShader = "varying float sG; uniform vec4 uEnd;\n" + s.fragmentShader.replace("void main() {\n", "void main() {\n if( uEnd.w > 0. ) { float d = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( .06711056, .00583715 ) ) ) ); if( length( sP.xz - uEnd.xy ) > uEnd.w - 1.8 * d ) discard; }\n"); }; }
   if (kind === 6) { const go = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { go(s, r); s.uniforms.uVerge = VERGE; s.uniforms.uGrass = { value: 1 }; s.vertexShader = "attribute vec4 lane; varying vec4 sR;\n" + s.vertexShader.replace("sP = position;", "sP = position; sR = lane;"); s.fragmentShader = "varying vec4 sR; uniform vec3 uVerge; uniform float uGrass;\n" + s.fragmentShader; }; }
   const key = m.customProgramCacheKey ? m.customProgramCacheKey.bind(m) : () => ""; m.customProgramCacheKey = () => key() + "|surface" + kind + (leafy ? "leafy" : ""); return m;
 }
@@ -316,7 +337,7 @@ export function hull(g, w = .06) {
   const o = new T.BufferGeometry(); o.setAttribute("position", new T.BufferAttribute(p, 3)); return o;
 }
 /* what things are made of that are being built right now: vehicle() turns it to painted metal */
-let stuff = null; const AT = new T.Vector3();
+let stuff = null; const AT = new T.Vector3(), MI = new T.Matrix4();
 export function mesh(pile, line = .05, shadow = true, mat = stuff || toon) { const g = pile.geo(), o = new T.Mesh(g, g.userData.leafy && mat === toon ? foliage : mat); if (g.userData.leafy) o.customDepthMaterial = leafDepth; o.castShadow = shadow; o.receiveShadow = true; return o; }
 
 /* the same, but cut into squares of the map, so that only the squares in front of you are drawn */
@@ -334,9 +355,9 @@ export function chop(o, cell = 36) {
 /* roof tiles, slats and the like are too small for the coarser shadow maps. So the corners are put in order, big faces and leaves first, and those maps stop after them */
 export function coarse(o) {
   const g = o.geometry, p = g.attributes.position.array, L = g.attributes.leaf && g.attributes.leaf.array, old = g.index && g.index.array, n = (old ? old.length : p.length / 3) / 3; if (g.userData.lod) return void hook(o); if (n < 500 || g.userData.few || g.userData.big) return void (g.userData.big && hook(o));
-  if (!old && !g.groups.length) g.setIndex(new T.BufferAttribute(Uint32Array.from({ length: n * 3 }, (_, i) => i), 1)); if (levels(g)) return void hook(o);
+  if (!old && !g.groups.length) g.setIndex(new T.BufferAttribute(Uint32Array.from({ length: n * 3 }, (_, i) => i), 1)); const boxy = o.material === toon || o.material === foliage || o.material === toon2; if (!boxy && levels(g)) return void hook(o); const list = g.index && g.index.array;
   const cls = new Uint8Array(n), many = [0, 0, 0, 0, 0], at = (t, k) => old ? old[t * 3 + k] : t * 3 + k; for (let t = 0; t < n; t++) { const a = at(t, 0) * 3, b = at(t, 1) * 3, c = at(t, 2) * 3, ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2], vx = p[c] - p[a], vy = p[c + 1] - p[a + 1], vz = p[c + 2] - p[a + 2], S = .5 * Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx); many[cls[t] = S > .3 || L && L[a + 2] > 0 ? 0 : S > .03 ? 1 : S > .006 ? 2 : S > .0012 ? 3 : 4]++; }
-  if (many[2] + many[3] + many[4] < n * .2) return; const I = new Uint32Array(n * 3), w = [0]; for (let i = 0; i < 4; i++) w.push(w[i] + many[i]); const big = w.slice(1).map(v => v * 3); for (let t = 0; t < n; t++) { const k = w[cls[t]]++ * 3; I[k] = at(t, 0); I[k + 1] = at(t, 1); I[k + 2] = at(t, 2); } if (old) g.setIndex(new T.BufferAttribute(I, 1)); else /* without a list of corners: the corners themselves are put in that order */ for (const k in g.attributes) { const q = g.attributes[k], z = q.itemSize, v = q.array, w2 = new v.constructor(I.length * z); for (let i = 0; i < I.length; i++) for (let j = 0; j < z; j++) w2[i * z + j] = v[I[i] * z + j]; const b = new T.BufferAttribute(w2, z, q.normalized); g.setAttribute(k, b); } g.userData.big = big; hook(o);
+  if (many[2] + many[3] + many[4] < n * .2) { if (boxy && levels(g)) hook(o); return; } const I = new Uint32Array(n * 3), w = [0]; for (let i = 0; i < 4; i++) w.push(w[i] + many[i]); const big = w.slice(1).map(v => v * 3); for (let t = 0; t < n; t++) { const k = w[cls[t]]++ * 3; I[k] = at(t, 0); I[k + 1] = at(t, 1); I[k + 2] = at(t, 2); } if (list) g.setIndex(new T.BufferAttribute(list.constructor === Uint32Array || p.length > 196600 ? I : new Uint16Array(I), 1)); else /* without a list of corners: the corners themselves are put in that order */ for (const k in g.attributes) { const q = g.attributes[k], z = q.itemSize, v = q.array, w2 = new v.constructor(I.length * z); for (let i = 0; i < I.length; i++) for (let j = 0; j < z; j++) w2[i * z + j] = v[I[i] * z + j]; const b = new T.BufferAttribute(w2, z, q.normalized); g.setAttribute(k, b); } g.userData.big = big; hook(o);
 }
 /* finished shapes that nobody changes any more: which way a face looks fits into 4 bytes instead of 12, its colour into 8 instead of 12. That is a third less for a phone to hold and to read for every corner it draws */
 const PACKED = new WeakMap();
@@ -384,12 +405,11 @@ export function hookLevels(o) {
     const dot = d / (r.domElement.height / r.getPixelRatio() * .5 * c.projectionMatrix.elements[5]) * (o.userData.ease || 2.6) / k; use(g, dot > CELL[2] ? 3 : dot > CELL[1] ? 2 : dot > CELL[0] ? 1 : 0); };
   o.onAfterRender = (r, q, c, g) => { if (g.userData.lod) use(g, 0); };
 }
-/* how long the sides of the left out faces are at most, from the last class to the first */ const SIDE = [.05, .11, .245];
 function hook(o) {
   if (o.geometry.userData.lod) return hookLevels(o);
-  o.onBeforeShadow = (r, q, c, eye, g) => { if (eye.right > 40 && g.userData.big) g.drawRange.count = g.userData.big[eye.right > 200 ? 0 : 1]; }; o.onAfterShadow = (r, q, c, eye, g) => { g.drawRange.count = Infinity; };
-  /* and in the picture, whatever would be smaller than a dot from here is left out: from the road to the city that is most of the roof tiles and window frames */
-  o.onBeforeRender = (r, q, c, g) => { const big = g.userData.big; if (!big || !c.isPerspectiveCamera) return; if (!g.boundingSphere) g.computeBoundingSphere(); const b = g.boundingSphere, m = o.matrixWorld, k = m.getMaxScaleOnAxis(), d = AT.copy(b.center).applyMatrix4(m).distanceTo(c.position) - b.radius * k, dot = d / (r.domElement.height * .5 * c.projectionMatrix.elements[5]) * 1.2 / k; if (dot > SIDE[0]) g.drawRange.count = big[dot > SIDE[2] ? 1 : dot > SIDE[1] ? 2 : 3]; };
+  /* Samuel, 30 December 2026: a house shows its tiles, sills and door handles only when it nearly fills the screen; until then it is a box with windows, doors and shutters. The classes are cut off by how far the nearest corner of the box around the piece is */
+  o.onBeforeShadow = (r, q, c, eye, g) => { const b = g.userData.big; if (b) g.drawRange.count = b[eye.right > 200 ? 0 : eye.right > 30 ? 1 : 2]; }; o.onAfterShadow = (r, q, c, eye, g) => { g.drawRange.count = Infinity; };
+  o.onBeforeRender = (r, q, c, g) => { const big = g.userData.big; if (!big || !c.isPerspectiveCamera) return; if (!g.boundingBox) g.computeBoundingBox(); const m = o.matrixWorld, k = m.getMaxScaleOnAxis(), d = g.boundingBox.distanceToPoint(AT.copy(c.position).applyMatrix4(MI.copy(m).invert())) * k / c.projectionMatrix.elements[5] * (LEAN ? 3.4 : 2.2); if (d > 9) g.drawRange.count = big[d > 170 ? 0 : d > 26 ? 1 : d > 14 ? 2 : 3]; };
   o.onAfterRender = (r, q, c, g) => { g.drawRange.count = Infinity; };
 }
 /* many copies of one thing, also square by square. at: [x, z] of copy i, set: puts copy i into place j of a mesh */

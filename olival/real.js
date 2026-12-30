@@ -1,7 +1,7 @@
 /* Olival: what makes the valley look real. Surfaces worked out once at the start, leaves, the sky, and the light with its three rings of shadows.
    models.js makes the materials from this, world.js the light and the plants. The surfaces of the harvest (harvest/tex.js) are used here too. */
-import * as T from "./three.full.js?v=388";
-import { surface as made, litter, pass } from "./harvest/tex.js?h=136";
+import * as T from "./three.full.js?v=389";
+import { surface as made, litter, pass } from "./harvest/tex.js?h=137";
 
 /* ---- light. Three directional lights stand in the scene: the first one shines, the other two only bring their shadow map, one ring around the other.
    A dot asks the innermost ring it lies in. Scenes with fewer lights (the harvest, the small pictures) are not touched by this ---- */
@@ -54,10 +54,18 @@ export function inParts(r, scene, sh, parts, small) {
   /* the lamps after the first only bring their shadow maps, and the lamp of the sky is out: whoever still worked out their shine paid for four suns at every dot of the picture */
   if (!C[L].includes("/*SUN*/")) { const a = C[L].indexOf("\t\tRE_Direct( directLight", C[L].indexOf("lampOne = directLight")), b = C[L].indexOf(";", a) + 1; if (a < 0) throw new Error("three.js piece missing: RE_Direct"); C[L] = C[L].slice(0, a) + "\t\t#if NUM_DIR_LIGHT_SHADOWS < 3 || UNROLLED_LOOP_INDEX == 0\n/*SUN*/" + C[L].slice(a, b) + "\n\t\t#endif" + C[L].slice(b); }
   /* a tablet or a phone: what is not smooth mirrors the sky as one soft light, which is known already. Looking it up a second and third time for every dot of the picture cost as much as the rest of the light together */
-  if (matchMedia("(pointer: coarse)").matches) { put("lights_fragment_maps", "irradiance += getIBLIrradiance( geometryNormal );", "vec3 skyLit = getIBLIrradiance( geometryNormal ); irradiance += skyLit;"); put("lights_fragment_maps", "vec3 iblRadiance = getIBLRadiance( geometryViewDir, geometryNormal, material.roughness );", "vec3 iblRadiance = material.roughness > .39 ? skyLit * RECIPROCAL_PI : getIBLRadiance( geometryViewDir, geometryNormal, material.roughness );"); }
+  if (matchMedia("(pointer: coarse)").matches) { put("lights_fragment_maps", "irradiance += getIBLIrradiance( geometryNormal );", "vec3 skyLit = getIBLIrradiance( geometryNormal ); irradiance += skyLit;"); put("lights_fragment_maps", "vec3 iblRadiance = getIBLRadiance( geometryViewDir, geometryNormal, material.roughness );", "vec3 iblRadiance = material.roughness > .39 ? skyLit * RECIPROCAL_PI : getIBLRadiance( geometryViewDir, geometryNormal, material.roughness );"); 
+    /* and what is really dull (earth, plaster, tiles, bark) has no shine at all: one light from the sun, one from the sky */
+    const K = "lights_physical_pars_fragment", D = "const in PhysicalMaterial material, inout ReflectedLight reflectedLight) {", from = C[K].indexOf("void RE_IndirectSpecular_Physical("), at = C[K].indexOf(D, from); if (at < 0) throw new Error("three.js piece missing: " + K); if (!C[K].includes("/*DULL*/")) C[K] = C[K].slice(0, at + D.length) + "\n/*DULL*/ if( material.roughness > .75 ) return;" + C[K].slice(at + D.length);
+    put(K, "vec3 irradiance = dotNL * directLight.color;\n", "vec3 irradiance = dotNL * directLight.color;\n\tif( material.roughness > .75 ) { reflectedLight.directDiffuse += irradiance * RECIPROCAL_PI * ( material.diffuseContribution + .02 ); return; }\n");
+    put("lights_fragment_begin", "material.dfg = textureLod( dfgLUT, vec2( material.roughness, dotNVms ), 0.0 ).rg;", "material.dfg = material.roughness > .75 ? vec2( .5, .012 ) : textureLod( dfgLUT, vec2( material.roughness, dotNVms ), 0.0 ).rg;"); }
   /* haze: worked out in light, before the picture is turned into colours of the screen. fogFar is the distance at which about two thirds of a thing are gone */
   put("opaque_fragment", "gl_FragColor = vec4( outgoingLight, diffuseColor.a );", `#if defined( USE_FOG ) && ! defined( FOG_EXP2 )
-	{ float hz = 1. - exp( - pow( max( 0., vFogDepth - fogNear ) / fogFar, 1.25 ) ); outgoingLight = mix( outgoingLight, pow( fogColor, vec3( 2.2 ) ), hz ); }
+	{ float hz = 1. - exp( - pow( max( 0., vFogDepth - fogNear ) / fogFar, 1.25 ) );
+	#if defined( STANDARD ) || defined( LAMBERT )
+	if( uMist[ 3 ] > 0. ) { vec2 p = cameraPosition.xz + ( vec4( - vViewPosition, 0. ) * viewMatrix ).xz - vec2( uMist[ 0 ], uMist[ 1 ] ); hz = 1. - exp( - pow( max( 0., length( p ) - uMist[ 2 ] ) / uMist[ 3 ], 1.25 ) ); }
+	#endif
+	outgoingLight = mix( outgoingLight, pow( fogColor, vec3( 2.2 ) ), hz ); }
 #endif
 gl_FragColor = vec4( outgoingLight, diffuseColor.a );`);
   C.fog_fragment = "#if defined( USE_FOG ) && defined( FOG_EXP2 )\n float fogFactor = 1.0 - exp( - fogDensity * fogDensity * vFogDepth * vFogDepth ); gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );\n#endif";
@@ -106,6 +114,16 @@ export function prepare(R, small) {
 export const HEADS = new Float32Array(24);
 const MANY = matchMedia("(pointer: coarse)").matches ? 5 : 8; export const LAMPS = new Float32Array(MANY * 4); /* one flat list, so that every material shares the very same numbers */
 for (const k of ["standard", "physical"]) { T.ShaderLib[k].uniforms.uLamps = { value: LAMPS }; T.ShaderLib[k].uniforms.uHeads = { value: HEADS }; }
+/* thick mist round the tree you work on (surround.js): x, z, where it begins, how fast it closes; 0 = none */
+export const MIST = new Float32Array(4); for (const k of ["standard", "physical", "lambert"]) T.ShaderLib[k].uniforms.uMist = { value: MIST }; T.ShaderChunk.fog_pars_fragment += "\n#if defined( USE_FOG ) && ( defined( STANDARD ) || defined( LAMBERT ) )\nuniform float uMist[ 4 ];\n#endif\n";
+/* what is wholly in the mist needs no light and no pictures */ T.ShaderChunk.clipping_planes_fragment += `
+#if defined( USE_FOG ) && ( defined( STANDARD ) || defined( LAMBERT ) )
+if( uMist[ 3 ] > 0. && length( cameraPosition.xz + ( vec4( - vViewPosition, 0. ) * viewMatrix ).xz - vec2( uMist[ 0 ], uMist[ 1 ] ) ) > uMist[ 2 ] + 4.2 * uMist[ 3 ] ) { gl_FragColor = vec4( pow( fogColor, vec3( 2.2 ) ), 1. );
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+return; }
+#endif
+`;
 T.ShaderChunk.lights_pars_begin += `\nuniform vec4 uLamps[ ${MANY} ];\nuniform vec4 uHeads[ 6 ];\n`;
 T.ShaderChunk.lights_fragment_end += `
 #if defined( STANDARD )

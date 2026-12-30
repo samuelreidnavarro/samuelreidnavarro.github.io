@@ -1,8 +1,8 @@
 /* Olival: the clicker (Samuel, 26 December 2026: "Oliveiro, but in 3D"). Five steps in a row (Samuel: "harvesting, transport to press, press, transport to retail, retail", and planting before them). Everything is bought on the phone
    (shop.js) and stands in the valley (units.js). The slowest step decides what comes in. Here are only the numbers: no picture, no buttons.
    Everything lives in s.click of the save: n how many of each unit you have, b how many you ever bought, up its upgrades. The older parts of the save stay as they are. */
-import { TER, ROOM, SLOTS, placesOf, slot } from "./map.js?v=388";
-import { TECH, GROVE } from "./tech.js?v=388";
+import { TER, ROOM, SLOTS, placesOf, slot, rowOf, nth } from "./map.js?v=389";
+import { TECH, GROVE } from "./tech.js?v=389";
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
 /* twenty places for the harvesters, ten for each step after them (Samuel, 29 December 2026: "10 slots for shops, 2 shops, press, 2 press", so that people go to the next tier and the valley does not fill with stands); big things take more than one */
@@ -115,7 +115,11 @@ export function upgrade(S, id) { if (!upReady(S, id) || S.s.money < upPrice(S, i
 /* ---- trees, terraces and tools ---- */
 export const treePrice = S => { const n = trees(S); return n < 5 ? [10, 10, 14, 19, 25][n] : Math.ceil(30 * 1.085 ** (n - 4)); };
 export const spots = S => { const l = []; for (const k of S.s.terr) for (const i of placesOf(k)) if (!S.s.trees[i]) l.push(i); return l; };
-export function plant(S) { const i = spots(S)[0], x = treePrice(S); if (i === undefined || S.s.money < x) return -1; spend(S, x, "Young trees"); (S.s.clear || (S.s.clear = {}))[i] = 1; S.s.trees[i] = { i, age: .06, kg: 0, r: 0, net: 0, first: 1 }; S.on("planted", { spot: i, ...slot(i) }); return i; }
+/* the next tree goes beside those that stand already, never far off with a gap in between */
+export const nextSpot = S => { const all = spots(S), k = all.length ? rowOf(all[0]) : 0, on = Object.keys(S.s.trees).filter(i => rowOf(+i) === k).map(i => nth(+i)); let best = all[0], d = 1e9; if (on.length) for (const i of all) if (rowOf(i) === k) { const e = Math.min(...on.map(n => Math.abs(n - nth(i)))); if (e < d) { d = e; best = i; } } return best; };
+/* farms that began with a gap between the first two trees: the second one moves up */
+const closeUp = S => { const t = S.s.trees, a = SLOTS / 2 + 11; if (Object.keys(t).length === 2 && t[10] && t[11] && !(S.s.story && S.s.story.on)) { t[a] = { ...t[11], i: a }; delete t[11]; if (S.s.story && S.s.story.tree === 11) S.s.story.tree = a; } };
+export function plant(S) { const i = nextSpot(S), x = treePrice(S); if (i === undefined || S.s.money < x) return -1; spend(S, x, "Young trees"); (S.s.clear || (S.s.clear = {}))[i] = 1; S.s.trees[i] = { i, age: .06, kg: 0, r: 0, net: 0, first: 1 }; S.on("planted", { spot: i, ...slot(i) }); return i; }
 export const nextLand = S => { for (let k = 0; k < TER.n; k++) if (!S.s.terr.includes(k)) return k; return -1; };
 export const landPrice = S => LAND[Math.min(LAND.length - 1, S.s.terr.length)];
 export function land(S) { const k = nextLand(S), x = landPrice(S); if (k < 0 || S.s.money < x) return -1; spend(S, x, "Terrace"); S.s.terr.push(k); return k; }
@@ -154,7 +158,7 @@ export function tick(S, dt) {
   if (x) { S.earn("oil", x); s.click.sum = (s.click.sum || 0) + x; } if (S.day !== d0) S.book();
 }
 /* what came in while nobody looked: half of it, for eight hours at most */
-export function away(S, now = Date.now()) { const c = C(S), t = c.seen; c.seen = now; if (!t || S.s.story && S.s.story.on) return 0; const sec = clamp((now - t) / 1000, 0, 8 * 3600); if (sec < 90) return 0; const x = steady(S) * sec * .5; if (x > 0) S.earn("oil", x); for (const q of Object.values(S.s.trees)) { if (q.age < 1) q.age = Math.min(1, q.age + sec / GROW); if (q.by || q.net > .5) continue; q.kg = Math.min(S.full * q.age, q.kg + S.full * q.age * sec / full_(S) * .5); q.r = Math.min(1, q.kg / (S.full * Math.max(.1, q.age))); } return x; }
+export function away(S, now = Date.now()) { closeUp(S); const c = C(S), t = c.seen; c.seen = now; if (!t || S.s.story && S.s.story.on) return 0; const sec = clamp((now - t) / 1000, 0, 8 * 3600); if (sec < 90) return 0; const x = steady(S) * sec * .5; if (x > 0) S.earn("oil", x); for (const q of Object.values(S.s.trees)) { if (q.age < 1) q.age = Math.min(1, q.age + sec / GROW); if (q.by || q.net > .5) continue; q.kg = Math.min(S.full * q.age, q.kg + S.full * q.age * sec / full_(S) * .5); q.r = Math.min(1, q.kg / (S.full * Math.max(.1, q.age))); } return x; }
 
 /* ---- the next goal, in the order somebody new needs it ---- */
 const GOALS = [
