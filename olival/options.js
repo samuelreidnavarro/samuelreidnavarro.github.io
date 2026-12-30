@@ -1,23 +1,35 @@
 /* Olival: the switches for everything you see (Samuel, 30 December 2026, tried out in "Olival Beta" first: "add this as kind of default settings in the website version of the game, and still give me all of these settings").
    O holds them, LIST is the page, Kit does what they say. What is switched off or too far away goes to layer 1, which no camera looks at: `visible` stays with the game, which uses it for its own things */
-import * as T from "./three.full.js?v=393"; import * as D from "./models.js?v=393";
-import { h2, height, inCity, inWest, TOP, YARD } from "./map.js?v=393";
-const KEY = "olival:options", L3 = ["Low", "Medium", "High"], ALL = 300, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+import * as T from "./three.full.js?v=394"; import * as D from "./models.js?v=394";
+import { h2, height, inCity, inWest, TOP, YARD } from "./map.js?v=394";
+const KEY = "olival:options", KEEP = "olival:views", L3 = ["Low", "Medium", "High"], ALL = 300, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), TOUCH = typeof matchMedia !== "undefined" && matchMedia("(pointer: coarse)").matches;
 /* [id, name, levels, on by default, level by default, which others it needs (then it has no switch of its own)] */
-export const LIST = [
-  ["The tree you pick", [["wood", "Trunk and branches", L3, 1, 1], ["leaf", "Leaves", ["10%", "25%", "50%", "75%", "100%"], 1, 3], ["leafd", "Detail of each leaf", L3, 1, 1, "leaf"], ["olived", "Olives on the tree", L3, 1, 0, ""], ["olives", "Olives while sorting", L3, 1, 1, ""], ["shade", "Shadow of this tree", null, 1], ["man", "Your character", null, 1]]],
+const TREE = ["The tree you pick", [["wood", "Trunk and branches", L3, 1, 1], ["leaf", "Leaves", ["10%", "25%", "50%", "75%", "100%"], 1, 3], ["leafd", "Detail of each leaf", L3, 1, 1, "leaf"], ["olived", "Olives on the tree", L3, 1, 0, ""], ["olives", "Olives while sorting", L3, 1, 1, ""], ["shade", "Shadow of this tree", null, 1], ["man", "Your character", null, 1]]];
+/* these have a value of their own in each of the three views */
+const EACH = [
   ["Render distance", [["cut", "Nothing beyond", { min: 20, max: ALL, step: 5 }, 1, ALL], ["fog", "Fog towards it", ["None", "Light", "Full"], 1, 0, "cut"]]],
+  ["Shadows", [["shadow", "Shadows", L3, 1, 1], ["reach", "Shadows reach", ["Near", "Far", "Whole valley"], 1, 0, "shadow"]]],
   ["Land", [["ground", "Terrain", L3, 1, 2], ["walls", "Terrace walls", ["Low", "High"], 1, 1], ["roads", "Roads and bridge", null, 1], ["river", "River", ["Low", "High"], 1, 1], ["hills", "Hills far away", ["Low", "High"], 1, 1], ["rocks", "Rocks", null, 1]]],
-  ["Plants", [["fine", "Your olive trees", L3, 1, 0, ""], ["trees", "Olive trees elsewhere", ["Few", "Some", "All"], 0, 0], ["giestas", "Giestas", L3, 1, 1], ["grass", "Grass", ["Low", "Medium", "High", "Every blade"], 1, 0], ["scrub", "Shrubs on the terraces", L3, 1, 0], ["pines", "Pines, cypresses, bushes", L3, 1, 0]]],
+  ["Plants", [["fine", "Your olive trees", L3, 1, 0, ""], ["giestas", "Giestas", L3, 1, 1], ["grass", "Grass", ["Low", "Medium", "High", "Every blade"], 1, 0]]],
   ["Buildings", [["farm", "Farmhouse and barns", null, 1], ["village", "Village", null, 1], ["faces", "Detail of these houses", L3, 1, 1, "farm village"], ["city", "City", null, 1], ["cityd", "Detail of the city", ["Boxes", ...L3], 1, 1, "city"], ["south", "Houses across the river", null, 1], ["southd", "Detail across the river", ["Boxes", ...L3], 1, 1, "south"]]],
-  ["Life", [["workers", "Workers and machines", null, 1], ["people", "Villagers", null, 1], ["animals", "Animals", null, 1], ["traffic", "Cars, train, boats", null, 1]]],
-  ["Light and effects", [["shadow", "Shadows", L3, 1, 1], ["reach", "Shadows reach", ["Near", "Whole valley"], 1, 0, "shadow"], ["sky", "Sky", null, 1], ["warm", "Colour temperature", { min: 0, max: 100, step: 5, unit: "%" }, 1, 65, ""], ["mirror", "Light from the sky", null, 0], ["haze", "Haze", null, 1]]],
+  ["Life", [["workers", "Workers and machines", null, 1], ["people", "Villagers", null, 1], ["animals", "Animals", null, 1], ["traffic", "Cars, train, boats", null, 1]]]
+];
+/* and these are the same in all three: building them again, or another colour of the light, would show at every change of the view */
+const SAME = [
+  ["Other plants", [["trees", "Olive trees elsewhere", ["Few", "Some", "All"], 0, 0], ["scrub", "Shrubs on the terraces", L3, 1, 0], ["pines", "Pines, cypresses, bushes", L3, 1, 0]]],
+  ["Light", [["sky", "Sky", null, 1], ["warm", "Colour temperature", { min: 0, max: 100, step: 5, unit: "%" }, 1, 65, ""], ["mirror", "Light from the sky", null, 0], ["haze", "Haze", null, 1]]],
   ["Picture", [["dots", "Resolution", ["50%", "75%", "100%"], 1, 2, ""], ["limit", "Pictures a second", ["30", "60"], 1, 1, ""], ["smooth", "Smooth edges (starts the game again)", null, 0]]]
 ];
-const ROWS = LIST.flatMap(q => q[1]), usual = () => { const o = {}; for (const [k, , lv, on, n] of ROWS) { o[k] = !!on; if (lv) o[k + "_"] = n; } return o; };
-export const O = usual(); try { const was = JSON.parse(localStorage.getItem(KEY)) || {}; for (const k in O) if (typeof was[k] === typeof O[k]) O[k] = was[k]; } catch (e) { /* first time, or a private window */ }
+/* The three views (Samuel, 30 December 2026: "we need separate settings for different modes... there's 3 levels of detail"): 0 at one tree, 1 over a terrace, 2 far up. What differs from the lists above:
+   at a tree nothing beyond 75 m in full fog and shadows only near ("so that everything outside of those 75 meters doesn't load"), and the grass round your feet may be thicker for it; over a terrace better olive trees; far up shadows that reach far, but no tufts of grass and plain houses, which nobody could tell from there */
+const VIEWS = [["Harvesting", { cut_: 75, fog_: 2, grass_: 1 }], ["Terrace", { fine_: 1 }], ["Zoomed out", { reach_: 1, shadow_: TOUCH ? 1 : 2, grass: false, faces_: 0 }]];
+const rows = l => l.flatMap(q => q[1]), OWN = rows(EACH), COMMON = rows([TREE, ...SAME]), ROWS = [...OWN, ...COMMON], plainly = (l, more) => { const o = {}; for (const [k, , lv, on, n] of l) { o[k] = !!on; if (lv) o[k + "_"] = n; } return Object.assign(o, more); };
+const usual = () => [...VIEWS.map(v => plainly(OWN, v[1])), plainly(COMMON)], SETS = usual(), take_ = (o, was) => { for (const k in o) if (was && typeof was[k] === typeof o[k]) o[k] = was[k]; };
+try { const was = JSON.parse(localStorage.getItem(KEEP)); if (was) SETS.forEach((o, i) => take_(o, was[i])); else take_(SETS[3], JSON.parse(localStorage.getItem(KEY))); } catch (e) { /* first time, or a private window */ }
+/* what counts now: the set of the view you are in, and the common one */
+export const O = { ...SETS[1], ...SETS[3] };
 /* only what you changed is kept, so that new defaults reach everybody else */
-const store = () => { const d = usual(), l = {}; for (const k in O) if (O[k] !== d[k]) l[k] = O[k]; try { localStorage.setItem(KEY, JSON.stringify(l)); } catch (e) { /* private window */ } };
+const store = () => { const d = usual(), l = SETS.map((o, i) => { const q = {}; for (const k in o) if (o[k] !== d[i][k]) q[k] = o[k]; return q; }); try { localStorage.setItem(KEEP, JSON.stringify(l)); } catch (e) { /* private window */ } };
 
 const plain = new T.MeshLambertMaterial({ vertexColors: true }), HOMES = ["farm", "village", "city", "south"], LAND = ["ground", "roads", "river", "hills"];
 const area = (x, z) => { if (inCity(x, z, 1.15)) return "city"; if (inWest(x, z, 1.2)) return "village"; return Math.hypot(x - YARD[0] - 8, z - YARD[1] + 11) < Math.hypot(x - TOP[0], z - TOP[1]) ? "farm" : "village"; };
@@ -42,7 +54,14 @@ function lawn() {
 }
 
 export class Kit {
-  constructor(W) { this.W = W; this.unit = []; this.move = []; this.noted = { city: [], south: [] }; this.built = {}; this.sq = new Map(); this.t = 0; }
+  constructor(W) { this.W = W; this.unit = []; this.move = []; this.noted = { city: [], south: [] }; this.built = {}; this.sq = new Map(); this.t = 0; this.view = 1; this.wait = 0; this.since = 9; }
+  /* which of the three views it is: picking, or right above one tree; a terrace; more than that. A little apart, so that it does not go to and fro at the edge */
+  look() {
+    const W = this.W, d = W.look.d, v = this.view, eye = W.eye && !W.guest, n = W.guest ? 0 : eye ? 1 : d < (v === 0 ? 14 : 12) ? 0 : d > (v === 2 ? 54 : 64) ? 2 : 1; if (n === v) return;
+    /* the fog comes and goes within a second, and what it hides goes only when it is there */ const was = this.far, f = W.scene.fog; this.from = [f.near, f.far]; this.since = 0; this.view = n; this.pick(); this.was = was; this.wait = this.goal < was ? 1 : 0; if (this.seen) this.seen();
+  }
+  /* the switches of this view count from now on */
+  pick() { Object.assign(O, SETS[this.view], SETS[3]); this.wait = 0; this.apply(); }
   /* whatever f adds to the valley belongs to k */
   stage(k, f) { const l = this.W.scene.children, had = new Set(l); const P = D.PLAIN; P.list = []; P.on = k === "town" || k === "south"; try { f(); } finally { P.on = false; } if (k === "town") this.noted.city = P.list.filter(q => area(q[0], q[2]) === "city"); if (k === "south") this.noted.south = P.list; if (k) for (const o of l) if (!had.has(o)) o.userData.kit = k; }
   green() { const W = this.W; this.stage("rocks", () => W.green(4)); /* every face of a rock flat, with sharp edges */ for (const o of W.scene.children) if (o.userData.kit === "rocks") o.traverse(q => { if (q.isMesh) q.geometry.computeVertexNormals(); }); for (const k of ["pines", "scrub"]) this.grow(k); }
@@ -65,14 +84,15 @@ export class Kit {
   }
   /* what harvest.js has to know */
   tree() { return { wood: O.wood, woodDetail: O.wood_, leaves: O.leaf ? [.1, .25, .5, .75, 1][O.leaf_] : 0, leafDetail: O.leafd_, oliveDetail: O.olived_, shade: O.shade }; }
-  get far() { return O.cut && O.cut_ < ALL ? O.cut_ : Infinity; }
+  get goal() { return O.cut && O.cut_ < ALL ? O.cut_ : Infinity; }
+  get far() { return this.wait > 0 ? this.was : this.goal; }
   get simple() { return O.fine_ < 2; }
   /* does what the switches say, and only what has changed */
   apply() {
     const W = this.W, was = this.done || {}, now = { ...O }, new_ = (...l) => l.some(k => was[k] !== now[k]); this.done = now;
     for (const k of ["pines", "scrub"]) if (O[k] && this.built[k] !== O[k + "_"]) this.regrow(k);
     if (new_("trees", "trees_") && (O.trees || was.trees)) W.strays(O.trees ? [25, 200, 1e9][O.trees_] : 0); { const G = W.olives, f = [.3, 1, 1][O.fine_]; if (G && G.fine !== f) { G.fine = f; G.at = null; W.dirty = true; W.sig = -1; } }
-    if (W.olives) W.olives.dress(this.tree()); if (new_("ground_")) { const m = O.ground_ === 2 ? null : O.ground_ ? this.soft || (this.soft = D.textured(D.plain(), 1, false, true)) : plain; if (m && m !== plain) { D.PAINT.on = true; W.paint(); } for (const u of this.unit) if (u.k === "ground") { const o = u.o, own = o.userData.own || (o.userData.own = o.material); o.material = m || own; } }
+    if (W.olives) W.olives.dress(this.tree()); if (W.guest && W.guest.api && W.guest.api.dress && W.guest.api.dress(this.tree())) W.guest.sorted = 0; if (new_("ground_")) { const m = O.ground_ === 2 ? null : O.ground_ ? this.soft || (this.soft = D.textured(D.plain(), 1, false, true)) : plain; if (m && m !== plain) { D.PAINT.on = true; W.paint(); } for (const u of this.unit) if (u.k === "ground") { const o = u.o, own = o.userData.own || (o.userData.own = o.material); o.material = m || own; } }
     if (new_("river_")) for (const o of this.wet) o.material = O.river_ ? W.wm : this.dull || (this.dull = new T.MeshLambertMaterial({ color: "#4c6761" }));
     if (new_("hills_")) { const o = W.hills[0], own = o.userData.own || (o.userData.own = o.material); o.material = O.hills_ ? own : this.dry || (this.dry = new T.MeshLambertMaterial({ color: "#8b8558" })); }
     if (new_("faces_", "cityd_", "southd_")) { for (const k of HOMES) D.FACES[k] = k === "city" ? Math.max(0, O.cityd_ - 1) : k === "south" ? Math.max(0, O.southd_ - 1) : O.faces_; for (const { o } of this.unit) { const k = o.userData.house; if (!k) continue; const own = o.userData.own || (o.userData.own = o.material); o.material = !D.FACES[k] && [D.toon, D.toon2, D.stone, D.schist].includes(own) ? plain : own; } }
@@ -84,17 +104,19 @@ export class Kit {
   bare(i, q) { return !O.giestas || O.giestas_ === 0 && i % 3 > 0 || Math.hypot(q.x - this.W.look.x, q.z - this.W.look.z) > this.far; }
   get bush() { return O.giestas_ === 2 ? 24 : 0; }
   /* only as many rings of shadows as you want */
-  shadows(dir) { const W = this.W, all = W.rings, n = !O.shadow ? 0 : O.reach_ ? 3 : 1; all.forEach((l, i) => { l.visible = i < Math.max(1, n); l.castShadow = i < n; }); /* the olive trees ask these two which shadows are near enough */ if (W.olives) W.olives.eyes = [0, n > 1 ? 1 : 0].map(i => all[i].shadow.camera); if (!n) { const l = all[0]; l.target.position.set(W.look.x, W.look.y0 || 0, W.look.z); l.target.updateMatrixWorld(); l.position.copy(l.target.position).addScaledVector(dir, 100); return; } W.rings = all.slice(0, n); try { W.ringsOf(dir, n === 1); } finally { W.rings = all; } }
+  shadows(dir) { const W = this.W, all = W.rings, n = !O.shadow ? 0 : O.reach_ > 1 ? 3 : 1; all.forEach((l, i) => { l.visible = i < Math.max(1, n); l.castShadow = i < n; }); /* the olive trees ask these two which shadows are near enough */ if (W.olives) W.olives.eyes = [0, n > 1 ? 1 : 0].map(i => all[i].shadow.camera); if (!n) { const l = all[0]; l.target.position.set(W.look.x, W.look.y0 || 0, W.look.z); l.target.updateMatrixWorld(); l.position.copy(l.target.position).addScaledVector(dir, 100); return; } W.rings = all.slice(0, n); try { W.ringsOf(dir, n === 1, O.reach_ === 1); } finally { W.rings = all; } }
   /* right after the light of this picture: fog, sky and the light from it */
   air() {
-    const W = this.W, S = W.scene, f = S.fog, R = this.far; if (R < Infinity && O.fog_) { const full = O.fog_ > 1; f.near = R * .3; f.far = (R - f.near) / Math.pow(-Math.log(full ? .03 : .3), .8) * (full ? 1 : -1); W.wm.uniforms.fogs.value.set(f.near, f.far); } else if (!O.haze) { f.near = 1e6; W.wm.uniforms.fogs.value.set(f.near, f.far); }
+    const W = this.W, S = W.scene, f = S.fog, R = this.goal; if (R < Infinity && O.fog_) { const full = O.fog_ > 1; f.near = R * .3; f.far = (R - f.near) / Math.pow(-Math.log(full ? .03 : .3), .8) * (full ? 1 : -1); W.wm.uniforms.fogs.value.set(f.near, f.far); } else if (!O.haze) { f.near = 1e6; W.wm.uniforms.fogs.value.set(f.near, f.far); }
+    if (this.since < 1) { const k = this.since * this.since * (3 - 2 * this.since), mix = (a, b) => Math.exp(Math.log(Math.max(1, Math.abs(a))) * (1 - k) + Math.log(Math.max(1, Math.abs(b))) * k); f.near = mix(this.from[0], f.near); f.far = mix(this.from[1], f.far) * Math.sign(f.far); W.wm.uniforms.fogs.value.set(f.near, Math.abs(f.far)); }
     if (!O.sky) { if (!this.blue) this.blue = { bg: S.background }; W.dome.visible = false; S.background = f.color; } else if (this.blue) { S.background = this.blue.bg; W.dome.visible = true; this.blue = null; }
     const day = W.wm.uniforms.day.value; if (!O.mirror) S.environment = null; if (!O.mirror && !(W.eye && W.eye.room)) { W.sky.intensity = .3 + 1.3 * day; W.sky.color.set("#5a72a8").lerp(this.c1 || (this.c1 = new T.Color("#c9dcf2")), day); W.sky.groundColor.set("#2a3042").lerp(this.c2 || (this.c2 = new T.Color("#a08a68")), day); } else if (O.mirror && !S.environment && W.env) S.environment = W.env.texture;
     /* the colour temperature, 50 is neutral: only the light itself is tinted, that costs nothing */ const w = O.warm_ / 50 - 1, r = 1 + .14 * w, g = 1 + .01 * w, b = 1 - .24 * w, tint = q => { q.r *= r; q.g *= g; q.b *= b; }; tint(W.sun.color); tint(W.sky.color); tint(W.sky.groundColor);
   }
   tick(dt) {
+    this.look(); this.since += dt; if (this.wait > 0 && (this.wait -= dt) <= 0) this.W.broomed = null;
     const W = this.W, x = W.look.x, z = W.look.z, R = this.far, a = this.at, G = W.guest && W.guest.api; if (G && G.B && G.B.detail) G.B.detail(G.sorting ? O.olives_ : O.olived_);
-    if (!a || Math.hypot(a[0] - x, a[1] - z) > 1.5 || a[2] !== R) { this.at = [x, z, R]; if (R < Infinity || a && a[2] !== R) W.broom(); for (const u of this.unit) { const box = u.k === "city" ? !O.cityd_ : u.k === "south" ? !O.southd_ : false, off = !O[u.k] || (u.box ? !box : box && !!u.o.userData.town) || u.k === "walls" && !O.walls_ && !u.first || !LAND.includes(u.k) && Math.hypot(Math.max(u.x0 - x, 0, x - u.x1), Math.max(u.z0 - z, 0, z - u.z1)) > R; if (off !== u.off) { u.off = off; if (!u.o.isLight) u.o.layers.mask = off ? 2 : 1; } } const c = W.olives.cut; if (R < Infinity) { W.olives.cut = { x, z, r: R }; W.olives.at = null; } else if (c) { W.olives.cut = null; W.olives.at = null; } }
+    if (!a || Math.hypot(a[0] - x, a[1] - z) > 1.5 || a[2] !== R) { this.at = [x, z, R]; if (R < Infinity || a && a[2] !== R) W.broom(); for (const u of this.unit) { const box = u.k === "city" ? !O.cityd_ : u.k === "south" ? !O.southd_ : false, off = !O[u.k] || (u.box ? !box : box && !!u.o.userData.town) || u.k === "walls" && !O.walls_ && !u.first || (!LAND.includes(u.k) || O.fog_ > 1) && Math.hypot(Math.max(u.x0 - x, 0, x - u.x1), Math.max(u.z0 - z, 0, z - u.z1)) > R; if (off !== u.off) { u.off = off; if (!u.o.isLight) u.o.layers.mask = off ? 2 : 1; } } const c = W.olives.cut; if (R < Infinity) { W.olives.cut = { x, z, r: R }; W.olives.at = null; } else if (c) { W.olives.cut = null; W.olives.at = null; } }
     if ((this.slow -= dt) < 0) { this.slow = .4; const l = this.move.slice(), add = (m, k) => { for (const o of m || []) l.push([o, k]); }; for (const m of [W.people, W.rides]) add(m && m.values(), "workers"); for (const m of [W.crowd, W.hosts, W.seekers]) add(m && m.values && m.values(), "people"); if (W.units) l.push([W.units.g, "workers"]); if (this.body) l.push([this.body, "man"]);
       const was = this.veiled || new Set(), now = this.veiled = new Set(); for (const [o, k] of l) { if (!o || !o.isObject3D) continue; const p = o.position; if (!O[k] || k !== "man" && (p.x || p.z) && Math.hypot(p.x - x, p.z - z) > R) { now.add(o); veil(o, true); } else if (was.has(o)) veil(o, false); } }
   }
@@ -110,14 +132,22 @@ export class Kit {
   }
 }
 
-/* the switches, inside the page "Settings". again: saves the farm and starts anew, for the one switch that needs it */
+/* the switches, inside the page "Settings". again: saves the farm and starts anew, for the one switch that needs it. The three names at the top choose the view the switches below belong to; they follow the camera by themselves */
 export function options(el, kit, again) {
-  el.innerHTML = `<div class="two"><button data-p="usual">Default settings</button><button data-p="most">Everything on high</button></div>` + LIST.map(([t, l]) => `<h3>${t}</h3>` + (t === LIST[0][0] ? "<p>The tree you look at changes at once, the one you are picking when you come again.</p>" : "") + l.map(([k, n, lv, , , need]) => `<div class="row" data-k="${k}">${need === undefined ? `<label><input type="checkbox" data-c="${k}">${n}</label>` : `<span>${n}</span>`}${!lv ? "" : lv.max ? `<div class="slide"><input type="range" data-r="${k}" min="${lv.min}" max="${lv.max}" step="${lv.step}" aria-label="${n}"><output></output></div>` : `<div class="lv" role="group" aria-label="${n}">${lv.map((q, i) => `<button data-l="${k}" data-i="${i}">${q}</button>`).join("")}</div>`}</div>`).join("")).join("");
-  const show = () => { for (const [k, , lv, , , need] of ROWS) { const r = el.querySelector(`[data-k=${k}]`), c = r.querySelector("[data-c]"), s = r.querySelector("[data-r]"); if (c) c.checked = O[k]; if (s) { s.value = O[k + "_"]; s.nextElementSibling.textContent = lv.unit ? O[k + "_"] + lv.unit : O[k + "_"] >= lv.max ? "No limit" : O[k + "_"] + " m"; } for (const b of r.querySelectorAll("[data-l]")) b.setAttribute("aria-pressed", O[k + "_"] === +b.dataset.i); r.classList.toggle("off", need === undefined ? !O[k] : !!need && !need.split(" ").some(q => O[q])); } };
-  const act = () => { store(); show(); kit.apply(); };
-  /* the keys belong to the map again as soon as a switch is set */ el.addEventListener("change", e => { const k = e.target.dataset.c; e.target.blur(); if (!k) return; O[k] = e.target.checked; if (k === "smooth") { store(); return again(); } act(); });
-  el.addEventListener("input", e => { const k = e.target.dataset.r; if (!k) return; O[k + "_"] = +e.target.value; O[k] = true; act(); });
-  el.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; if (e.detail) b.blur(); const k = b.dataset.l, p = b.dataset.p; if (k) { O[k + "_"] = +b.dataset.i; O[k] = true; return act(); } const smooth = O.smooth; Object.assign(O, usual()); if (p === "most") for (const [k, , lv] of ROWS) { O[k] = true; if (lv) O[k + "_"] = k === "fog" ? 0 : k === "warm" ? 65 : lv.max || lv.length - 1; } O.smooth = p === "most" ? smooth : false; act(); if (O.smooth !== smooth) again(); });
+  const row = ([k, n, lv, , , need]) => `<div class="row" data-k="${k}">${need === undefined ? `<label><input type="checkbox" data-c="${k}">${n}</label>` : `<span>${n}</span>`}${!lv ? "" : lv.max ? `<div class="slide"><input type="range" data-r="${k}" min="${lv.min}" max="${lv.max}" step="${lv.step}" aria-label="${n}"><output></output></div>` : `<div class="lv" role="group" aria-label="${n}">${lv.map((q, i) => `<button data-l="${k}" data-i="${i}">${q}</button>`).join("")}</div>`}</div>`, part = ([t, l], c = "") => `<section class="${c}"><h3>${t}</h3>${l.map(row).join("")}</section>`;
+  el.innerHTML = `<div class="views" role="group" aria-label="View">${VIEWS.map((v, i) => `<button data-v="${i}">${v[0]}</button>`).join("")}</div><p class="now"></p><div class="two"><button data-p="most">This view on high</button><button data-p="usual">All defaults</button></div>${part(TREE, "tree")}${EACH.map(q => part(q)).join("")}<h2 class="same">In all three views</h2>${SAME.map(q => part(q)).join("")}`;
+  let tab = kit.view; const at = k => k in SETS[3] ? SETS[3] : SETS[tab], val = k => at(k)[k];
+  const show = () => {
+    for (const b of el.querySelectorAll("[data-v]")) b.setAttribute("aria-pressed", +b.dataset.v === tab); el.querySelector(".now").textContent = tab === kit.view ? "You are in this view now. It changes by itself with the camera." : `You are in "${VIEWS[kit.view][0]}" now. What you set here shows when you get to "${VIEWS[tab][0]}".`; el.querySelector(".tree").hidden = tab !== 0;
+    for (const [k, , lv, , , need] of ROWS) { const r = el.querySelector(`[data-k=${k}]`), c = r.querySelector("[data-c]"), s = r.querySelector("[data-r]"), n = val(k + "_"); if (c) c.checked = val(k); if (s) { s.value = n; s.nextElementSibling.textContent = lv.unit ? n + lv.unit : n >= lv.max ? "No limit" : n + " m"; } for (const b of r.querySelectorAll("[data-l]")) b.setAttribute("aria-pressed", n === +b.dataset.i); r.classList.toggle("off", need === undefined ? !val(k) : !!need && !need.split(" ").some(val)); }
+  };
+  const act = () => { store(); kit.pick(); show(); }; kit.seen = () => { tab = kit.view; show(); };
+  /* the keys belong to the map again as soon as a switch is set */ el.addEventListener("change", e => { const k = e.target.dataset.c; e.target.blur(); if (!k) return; at(k)[k] = e.target.checked; if (k === "smooth") { store(); return again(); } act(); });
+  el.addEventListener("input", e => { const k = e.target.dataset.r; if (!k) return; at(k)[k + "_"] = +e.target.value; at(k)[k] = true; act(); });
+  el.addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return; if (e.detail) b.blur(); const k = b.dataset.l, p = b.dataset.p; if (b.dataset.v) { tab = +b.dataset.v; return show(); } if (k) { at(k)[k + "_"] = +b.dataset.i; at(k)[k] = true; return act(); } if (!p) return;
+    const smooth = O.smooth; if (p === "usual") usual().forEach((o, i) => Object.assign(SETS[i], o)); else for (const [k, , lv] of tab ? OWN : [...OWN, ...TREE[1]]) { at(k)[k] = true; if (lv) at(k)[k + "_"] = k === "fog" ? 0 : lv.max || lv.length - 1; } act(); if (O.smooth !== smooth) again();
+  });
   show();
 }
 

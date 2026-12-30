@@ -413,7 +413,7 @@ body:not(.picking) #side #cb { display: none; }
 #gazette .cv { display: block; width: 100%; margin: 10px 0 4px; fill: none; } #gazette .cv path { stroke: #cfc6ae; } #gazette .cv polyline { stroke-width: 2.5; stroke-linejoin: round; stroke: #4d6b2c; } #gazette .cv .cu { stroke: #26211c; } #gazette h4 { font-size: 14px; margin: 12px 0 0; } #gazette ul { list-style: none; margin: 0; padding: 0; } #gazette li { font: 16px/1.35 Georgia, "Times New Roman", serif; padding: 8px 0; border-bottom: 1px solid #d8cfb8; } #gazette li:last-child { border: 0; }
 .picking #gazette, .film #gazette, .talking #gazette, body:has(#scene.on) #gazette { display: none; }
 
-.treeby { position: absolute; z-index: 6; top: 50%; width: 46px; height: 76px; margin-top: -38px; border: 0; border-radius: 14px; background: #1c1d1490; color: #fff; font-size: 40px; line-height: 1; padding: 0 0 6px; }
+.olival .treeby { position: absolute; z-index: 6; top: 50%; width: 58px; height: 84px; margin-top: -42px; border: 0; border-radius: 14px; background: #1c1d14c4; color: #fff; font: 700 14.5px/1.1 "Alegreya Sans", system-ui, sans-serif; text-align: center; padding: 4px 0 6px; } .treeby[hidden] { display: none; } .treeby svg { display: block; width: 30px; height: 30px; margin: 0 auto 3px; fill: none; stroke: #fff; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
 #treeL { left: max(8px, env(safe-area-inset-left)); } #treeR { right: max(8px, env(safe-area-inset-right)); }
 
 /* the story waits for you to read */
@@ -439,3 +439,6 @@ body:not(.picking) #side #cb { display: none; }
 @media (min-width: 900px) { .sheeted #hv.in { right: 450px; } .tuning #hv.in .x { top: 192px; } }
 @media (max-width: 899px) and (min-height: 521px) { .sheeted #hv.in { bottom: 62%; } .tuning #hv.in .x { top: calc(env(safe-area-inset-top) + 156px); } }
 @media (max-width: 899px) and (max-height: 520px) { .sheeted #hv.in { right: min(500px, 60vw); } .tuning #hv.in .x { top: 160px; } }
+/* the three views of the graphics settings */
+#options h2.same { font-size: 22px; margin: 28px 0 0; padding-top: 14px; border-top: 2px solid var(--ink); } #options section[hidden] { display: none; } #options .views { display: grid; grid-template-columns: repeat(3, 1fr); } #options .views button { border-radius: 0; margin-left: -1.5px; min-height: 44px; padding: 4px 2px; } #options .views button:first-child { border-radius: 9px 0 0 9px; margin-left: 0; } #options .views button:last-child { border-radius: 0 9px 9px 0; } #options .views [aria-pressed=true] { background: var(--olive); border-color: var(--olive); color: #fff; } #options p.now { margin: 7px 0 10px; }
+@media (min-width: 900px) { .sheeted #treeR { right: 458px; } } @media (max-width: 899px) and (min-height: 521px) { .sheeted .treeby, .sheeted #hv.in .keys, .sheeted #hv.in .hint { display: none; } } @media (max-width: 899px) and (max-height: 520px) { .sheeted #treeR { right: calc(min(500px, 60vw) + 8px); } }

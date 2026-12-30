@@ -1,17 +1,17 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import { O as OPT, Kit } from "./options.js?v=393"; import * as T from "./three.full.js?v=393";
-import * as D from "./models.js?v=393";
-import { RIDE, HOUSES, KID, HOE, DIG, SOIL } from "./sim.js?v=393";
-import * as M from "./people.js?v=393";
-import { donkey, trot, hold as holdRope } from "./donkey.js?v=393";
-import { Play } from "./kids.js?v=393"; import { Birds, Yard } from "./animals.js?v=393"; import { Room, ROOMS } from "./rooms.js?v=393";
-import { Units } from "./units.js?v=393"; import { Sight } from "./focus.js?v=393"; import { lagarLight } from "./lagar.js?v=393";
-import { BigTree, N, U } from "./bigtree.js?v=393";
+import { O as OPT, Kit } from "./options.js?v=394"; import * as T from "./three.full.js?v=394";
+import * as D from "./models.js?v=394";
+import { RIDE, HOUSES, KID, HOE, DIG, SOIL } from "./sim.js?v=394";
+import * as M from "./people.js?v=394";
+import { donkey, trot, hold as holdRope } from "./donkey.js?v=394";
+import { Play } from "./kids.js?v=394"; import { Birds, Yard } from "./animals.js?v=394"; import { Room, ROOMS } from "./rooms.js?v=394";
+import { Units } from "./units.js?v=394"; import { Sight } from "./focus.js?v=394"; import { lagarLight } from "./lagar.js?v=394";
+import { BigTree, N, U } from "./bigtree.js?v=394";
 const GONE = ["coop", "mill", "own", "super"];
-import { LAMPS, HEADS, horizon } from "./real.js?v=393"; /* the light of the street lamps and the haze */
-import * as Q from "./props.js?v=393";
-import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, SHOPS, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, broad, BROAD, keep, ground, foot, seen, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=393";
-import { prepare, SKYV, SKYF, SKY, WIND, LEAF, RINGS, inParts, leafDepth, lightsThrough, TX } from "./real.js?v=393"; import { Grove, SUNAT, seedOf } from "./grove.js?v=393"; import { expo, U as HU, rockMat, oliveTint, setKind } from "./harvest/mats.js?h=142"; import { Crew } from "./harvest/crew.js?h=142"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=142"; import { stone as pebble, blade } from "./harvest/land.js?h=142"; import { rng } from "./harvest/util.js?h=142";
+import { LAMPS, HEADS, horizon } from "./real.js?v=394"; /* the light of the street lamps and the haze */
+import * as Q from "./props.js?v=394";
+import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, SHOPS, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, broad, BROAD, keep, ground, foot, seen, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=394";
+import { prepare, SKYV, SKYF, SKY, WIND, LEAF, RINGS, inParts, leafDepth, lightsThrough, TX } from "./real.js?v=394"; import { Grove, SUNAT, seedOf } from "./grove.js?v=394"; import { expo, U as HU, rockMat, oliveTint, setKind } from "./harvest/mats.js?h=143"; import { Crew } from "./harvest/crew.js?h=143"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=143"; import { stone as pebble, blade } from "./harvest/land.js?h=143"; import { rng } from "./harvest/util.js?h=143";
 const groundAt = height, PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const OLS = 168 /* that many full trees can show their olives at once */, P = 150, FULL = matchMedia("(pointer: coarse)").matches ? 360 : 600; /* olives drawn on a full tree: far away, and within the render distance */
 /* every setting of the picture is in options.js (Samuel, 30 December 2026) */
@@ -136,7 +136,7 @@ export class World {
   /* while you pick, the harvest says where you look from */
   hosted(dt) {
     const { api: a, g } = this.guest, m = a.me, l = a.cam, p = g.position, hold = a.view === "hold", c = this.cam, e = this.eye || (this.eye = {}), at = { x: m.x + p.x, z: m.z + p.z, yaw: hold ? a.look.turn : m.yaw, pitch: hold ? a.look.tilt : -m.pitch };
-    c.up.set(0, 1, 0); c.position.copy(l.position).add(p); c.quaternion.copy(l.quaternion); c.fov = l.fov; c.near = hold ? .2 : .06; this.slide(0, dt); c.updateProjectionMatrix(); c.updateMatrixWorld();
+    c.up.set(0, 1, 0); c.position.copy(l.position).add(p); c.quaternion.copy(l.quaternion); c.fov = l.fov; c.near = hold ? .2 : .06; /* Settings lies over a part of the picture: the tree moves into the middle of the rest, and the finger still meets what it points at */ { const [x, y] = this.over || [0, 0]; this.slide(y, dt, x); if (this.ox || this.oy) l.setViewOffset(this.w, this.h, this.ox, this.oy, this.w, this.h); else if (l.view && l.view.enabled) l.clearViewOffset(); } c.updateProjectionMatrix(); c.updateMatrixWorld();
     Object.assign(this.guest.you, { x: at.x, z: at.z, y: m.y + p.y, yaw: at.yaw }); /* the map and what you hear go along */ Object.assign(e, at, { y: m.y + p.y, h: m.eye, first: a.view === "first", tap: hold, d: hold ? a.look.d : this.guest.you.d, now: this.guest.now || 3, room: "", face: null, talk: false, drive: 0, ahead: 0 }); Object.assign(this.look, at, { y0: e.y, d: 8, lift: 1 }); Object.assign(this.to, at, { d: 8, lift: 1 });
   }
   /* how much of an old olive grove with tracks along the contours is here, 0 to 1 */
@@ -928,9 +928,9 @@ lagarLight(day);
      The first two are renewed in every picture, so that everything that moves has its shadow under it. The last one is drawn in many small parts, one in every picture (inParts), so that no picture takes longer than the others.
      Every map moves in whole dots, counted from where it stood last. So neither walking nor the moving sun makes the edges crawl */
   shadowRings(dir) { this.kit.shadows(dir); }
-  /* near: there is only the first ring, so from above it is as wide as the picture */
-  ringsOf(dir, near) {
-    const e = this.eye, c = this.look, R0 = e ? (e.tap ? clamp((e.d || 20) * .95, 20, 34) : 17) : near ? clamp(c.d * 1.1 + 6, 16, 120) : clamp(c.d * .6 + (c.pitch < .5 ? 8 : 0), 13, 60), R = [R0, Math.max(FINGERS ? 55 : 75, R0 * 2.6), 420], n = this.frame || 0, elev = Math.max(.10, dir.y), hz = Math.hypot(dir.x, dir.z) || 1, k = Math.sqrt(1 - elev * elev) / hz, lx = dir.x * k, lz = dir.z * k, lh = Math.hypot(lx, lz) || 1, r = [lz / lh, 0, -lx / lh], u = [-elev * lx / lh, lh, -elev * lz / lh], ahead = e && !e.tap ? .55 : 0;
+  /* near: there is only the first ring, so from above it is as wide as the picture. wide: it reaches much further, with coarser edges */
+  ringsOf(dir, near, wide) {
+    const e = this.eye, c = this.look, R0 = wide ? e ? 75 : clamp(c.d * 1.8 + 20, 50, 260) : e ? (e.tap ? clamp((e.d || 20) * .95, 20, 34) : 17) : near ? clamp(c.d * 1.1 + 6, 16, 120) : clamp(c.d * .6 + (c.pitch < .5 ? 8 : 0), 13, 60), R = [R0, Math.max(FINGERS ? 55 : 75, R0 * 2.6), 420], n = this.frame || 0, elev = Math.max(.10, dir.y), hz = Math.hypot(dir.x, dir.z) || 1, k = Math.sqrt(1 - elev * elev) / hz, lx = dir.x * k, lz = dir.z * k, lh = Math.hypot(lx, lz) || 1, r = [lz / lh, 0, -lx / lh], u = [-elev * lx / lh, lh, -elev * lz / lh], ahead = e && !e.tap ? .55 : 0;
     this.rings.forEach((l, i) => {
       const now = !l.fresh || (e && e.jump); if (i === 2 && l.parts.busy && !now) { l.shadow.needsUpdate = !!e || !!this.guest || n % 4 === 3; return; }
       /* shadows move as smoothly as what throws them (Samuel, 30 December 2026): the first ring, which covers the middle of the picture, is new in every picture, the second in every other one, the third now and then */ const turn = !e && !this.guest; if (now || (i === 0 ? true : i === 1 ? n & 1 : turn ? n % 4 === 3 && n - (l.last || 0) > 28 : n % (this.guest ? 90 : 30) === 2)) { const q = l.shadow.camera, big = i === 2, P = l.at, fx = big ? 92 : c.x - Math.sin(c.yaw) * R[i] * ahead, fy = big ? 20 : c.y0 || 0, fz = big ? 0 : c.z - Math.cos(c.yaw) * R[i] * ahead, dot = 2 * R[i] / l.shadow.mapSize.x, dx = fx - P.x, dy = fy - P.y, dz = fz - P.z, a = Math.round((dx * r[0] + dz * r[2]) / dot) * dot, b = Math.round((dx * u[0] + dy * u[1] + dz * u[2]) / dot) * dot;

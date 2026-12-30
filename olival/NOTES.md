@@ -7,6 +7,8 @@ Several AIs work on this game, one at a time. Before editing: `git pull`, then `
 
 Samuel tried out what costs what in a local copy ("Olival Beta") and chose these defaults. They are in `LIST` in `options.js`; they unfold in Settings under "Graphics settings". Only what a player changed is saved (`olival:options`), so a new default reaches everybody else.
 
+- Three views with settings of their own (Samuel: "we need separate settings for different modes"): `VIEWS` in `options.js`, 0 harvesting or right above one tree, 1 terrace, 2 zoomed out. `Kit.look()` says which one it is, `SETS` holds the values, `O` always holds those that count now. What would have to be built again at a change, and the light, is the same in all three (`TREE`, `SAME`). Harvesting: nothing beyond 75 m, full fog, shadows near. Saved in `olival:views`.
+- The tree in your hands changes at once (`dress` of the harvest). O opens Settings while you pick; `W.over` moves the tree into the free part of the picture.
 - No olive trees except on the plantation ("the game shouldn't have any olive trees apart from the olive plantation") and no vineyards. `strays()` in `world.js` plants the old ones again if you switch them on.
 - Grass is flat pictures round your feet (`mow()`); "Every blade" is the old grass. Shrubs, pines and olive trees low, giestas medium, rocks with flat faces, village houses medium, city and houses across the river low.
 - The light from the sky is off, because it costs a lot; a colour temperature slider tints the sun and the sky light instead. No limit on the render distance, no fog, no smooth edges, one ring of shadows.
