@@ -9,7 +9,7 @@ const set = (t, p = false) => {
 };
 export const setPad = on => set(on ? false : matchMedia("(pointer: coarse)").matches, !!on);
 set(by.touch, false);
-addEventListener("pointerdown", e => set(e.pointerType === "touch", false), true);
+addEventListener("pointerdown", e => set(e.pointerType !== "mouse", false), true);
 /* a controller that rumbles on the table nudges the mouse beside it: only a real movement takes over from the controller */
 let nudge = 0, nudgeAt = 0;
 addEventListener("pointermove", e => { if (e.pointerType !== "mouse" || !e.movementX && !e.movementY) return; if (by.pad) { if (e.timeStamp - nudgeAt > 400) nudge = 0; nudgeAt = e.timeStamp; if ((nudge += Math.hypot(e.movementX, e.movementY)) < 40) return; } nudge = 0; set(false, false); }, true);

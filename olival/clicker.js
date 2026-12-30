@@ -1,8 +1,8 @@
 /* Olival: the clicker (Samuel, 26 December 2026: "Oliveiro, but in 3D"). Five steps in a row (Samuel: "harvesting, transport to press, press, transport to retail, retail", and planting before them). Everything is bought on the phone
    (shop.js) and stands in the valley (units.js). The slowest step decides what comes in. Here are only the numbers: no picture, no buttons.
    Everything lives in s.click of the save: n how many of each unit you have, b how many you ever bought, up its upgrades. The older parts of the save stay as they are. */
-import { TER, ROOM, SLOTS, placesOf, slot } from "./map.js?v=387";
-import { TECH, GROVE } from "./tech.js?v=387";
+import { TER, ROOM, SLOTS, placesOf, slot } from "./map.js?v=388";
+import { TECH, GROVE } from "./tech.js?v=388";
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
 /* twenty places for the harvesters, ten for each step after them (Samuel, 29 December 2026: "10 slots for shops, 2 shops, press, 2 press", so that people go to the next tier and the valley does not fill with stands); big things take more than one */
@@ -137,7 +137,7 @@ export function tool(S, id) {
 /* the harvesters take from a few trees at a time (c.pk), the fullest next, and give back how many kilos they got. The tree your grandfather planted is yours: they leave it alone as soon as there is another one, and before that they leave half of it */
 const MINE = 10;
 function pick(S, dt) {
-  const s = S.s, c = s.click, can = Math.min(...rates(S)), l = Object.values(s.trees).filter(t => t.age >= .35 && !t.by && !t.spread && !(t.net > .5)), m = l.length > 1 ? l.filter(t => t.i !== MINE) : l, low = l.length > 1 ? 0 : S.full * .5, u = crown(S) / S.full; let need = can * dt / u, got = 0;
+  const s = S.s, c = s.click, can = s.story && s.story.on ? rate(S, 0) : Math.min(...rates(S)), l = Object.values(s.trees).filter(t => t.age >= .35 && !t.by && !t.spread && !(t.net > .5)), m = l.length > 1 ? l.filter(t => t.i !== MINE) : l, low = l.length > 1 ? 0 : S.full * .5, u = crown(S) / S.full; let need = can * dt / u, got = 0;
   const people = UNITS.reduce((a, q) => a + (q.st ? 0 : N(S, q.id)), 0), many = Math.max(1, Math.min(people, Math.ceil(m.length / 2))); c.pk = (c.pk || []).filter(i => m.some(t => t.i === i && t.kg > low + .01)).slice(0, many);
   if (need > 0) for (let n = 0; n < 4 && need > 1e-9; n++) { if (c.pk.length < many) for (const t of m.filter(t => t.kg > S.full * t.age * .6 /* they begin only where there is something to pick, no more at trees with a red circle (Samuel, 27 December 2026) */ && !c.pk.includes(t.i)).sort((a, b) => b.kg - a.kg).slice(0, many - c.pk.length)) c.pk.push(t.i); if (!c.pk.length) break; const each_ = need / c.pk.length; for (const i of c.pk) { const t = s.trees[i], x = Math.min(each_, t.kg - low); t.kg -= x; got += x; need -= x; t.r = Math.min(1, t.kg / (S.full * t.age)); } c.pk = c.pk.filter(i => s.trees[i].kg > low + .01); }
   got *= u; c.flow = (c.flow === undefined ? got / dt : c.flow) + (got / dt - (c.flow || 0)) * Math.min(1, dt / 4); return got;
@@ -150,7 +150,7 @@ export function tick(S, dt) {
   /* the self-folding net took the leaves out too until 27 December 2026: whoever has it gets the cyclone for that */ if (S.s.click.sieve === undefined) S.s.click.sieve = S.tech("fold") ? 4 : 0; if (S.s.click.v < 2) { /* counted in the smaller kilos */ S.s.click.v = 2; if (S.s.click.flow) S.s.click.flow *= KILO; } if (S.s.click.v < 3) moved(S); if (S.s.click.v < 4) fewer(S);
   const s = S.s, d0 = S.day, kid = s.story && s.story.on, h = S.hour, x = (kid ? steady(S) * dt : pick(S, dt) * oil_(S)) * boost(S); if (s.click.rush) s.click.rush = Math.max(0, s.click.rush - dt / RUSH);
   /* no clock and no working hours (Samuel, 26 December 2026): the sun only wanders slowly round the sky, half an hour from morning to evening, and the dark is short. As long as João is a boy it stays light */ const go = h > 20.5 || h < 6 ? 4 : .4; if (!kid || h < 15) s.t += dt * go;
-  const more = dt, ripe = full_(S); for (const i in s.trees) { const t = s.trees[i]; if (t.age < 1) t.age = Math.min(1, t.age + dt / GROW); if (t.age < .35 || t.by || kid) continue; const top = S.full * t.age; if (t.kg < top) t.kg = Math.min(top, t.kg + top * more / ripe); t.r = Math.min(1, t.kg / top); if (t.first && t.r >= .6) delete t.first; }
+  /* in the childhood the helper really empties the tree, and it grows back faster (Samuel, 30 December 2026: "harvesting the same tree over and over... maybe the tree is already empty") */ const grown = !kid || s.story.i > 1; if (kid && N(S, "picker")) pick(S, dt); const more = dt, ripe = kid ? 60 : full_(S); for (const i in s.trees) { const t = s.trees[i]; if (t.age < 1) t.age = Math.min(1, t.age + dt / GROW); if (t.age < .35 || t.by || !grown) continue; const top = S.full * t.age; if (t.kg < top) t.kg = Math.min(top, t.kg + top * more / ripe); t.r = Math.min(1, t.kg / top); if (t.first && t.r >= .6) delete t.first; }
   if (x) { S.earn("oil", x); s.click.sum = (s.click.sum || 0) + x; } if (S.day !== d0) S.book();
 }
 /* what came in while nobody looked: half of it, for eight hours at most */

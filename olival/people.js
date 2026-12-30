@@ -1,6 +1,6 @@
 /* Olival: the people. Their shapes are sculpted (shapes.js) and put together in figure.js; here are who looks like what, the skeleton and every movement. */
-import * as T from "./three.full.js?v=387";
-import * as F from "./figure.js?v=387";
+import * as T from "./three.full.js?v=388";
+import * as F from "./figure.js?v=388";
 const V = (x, y, z) => new T.Vector3(x, y, z), lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, sin = Math.sin, cos = Math.cos, abs = Math.abs;
 
 /* bones: 0 hips 1 chest 2 head, then upper arm, forearm (left 3 4, right 5 6), then thigh, shin, foot (left 7 8 9, right 10 11 12), 13 eyelids, 14 15 toes, 16 jaw, 17 20 irises, 18 19 fingers, 21 22 hands, 23 24 finger ends */
@@ -513,6 +513,12 @@ export function scale(at, sway = 0, lean = 0) {
 }
 const clamp01 = x => Math.max(0, Math.min(1, x));
 export const grip = (p, b, d, a, c) => { for (const [i, k] of [[13, a], [10, c]]) { p[i] = b.x + d.x * k; p[i + 1] = b.y + d.y * k; p[i + 2] = b.z + d.z * k; } p.fist = 1.25; p.axis = d; return p; };
+/* the body behind the stick, for you and for everybody who picks (Samuel, 30 December 2026): feet apart, knees soft, elbows down, and shoulders and hips turn into the blow. u: seconds since the blow began, below 0 while you only hold it; it lands after .17 */
+export function brace(p, d, u, side = 1) {
+  const k = u < 0 ? 0 : u < .09 ? -smooth(u / .09) : u < .17 ? -1 + 2 * smooth((u - .09) / .08) : 1 - smooth((u - .17) / .33), s = side * k;
+  p[1] -= .035 + .02 * Math.max(0, k); p[2] += .03 * k; p[3] = .05 + .10 * k; p[5] = .16 * s; p[7] = .20 * s; p[8] = -.3 * Math.max(0, d.y) - .05 * k; p[9] = -.2 * s;
+  p[16] = -.17; p[18] = -.14; p[20] = .17; p[22] = .17; p[24] = .06; return p;
+}
 export function beat(o, t, k, feet) {
   /* Athletic two-handed overhead olive pole swing: hips coil & drive forward ahead of shoulders, clean forward strike zone! */
   const p = feet || stand(t, o, 0), late = d => k < .52 + d ? smooth((k - d) / .5) : 1 - Math.pow(clamp01((k - .62 - d) / .13), 1.7), hip = late(-.05), up = late(.005), arm = late(.035), q = Math.max(0, k - .78), hit = q > 0 ? Math.exp(-q * 16) * sin(q * 60) * (1 - smooth(q / .22)) : 0, low = 1 - up;

@@ -1,9 +1,9 @@
 /* Olival: the phone. Everything is hired, bought, improved and sold here, and from nowhere else (Samuel, 26 December 2026: "the only way to interact with the world is through your phone").
    Six pages: planting, harvest, to the press, press, to the shops and shops, with the slowest one marked. The numbers are in clicker.js, what you bought stands in the valley (units.js). */
-import * as C from "./clicker.js?v=387";
-import { GROVE } from "./tech.js?v=387";
-import { by } from "./input.js?v=387";
-import { icons } from "./icons.js?v=387";
+import * as C from "./clicker.js?v=388";
+import { GROVE } from "./tech.js?v=388";
+import { by } from "./input.js?v=388";
+import { icons } from "./icons.js?v=388";
 /* big numbers, as in Oliveiro */
 const WORD = ["", "k", "M", "B", "T", "Qa", "Qi"]; export const big = (x, d = 0) => { const a = Math.abs(x); if (a < 1e4) return x.toLocaleString("en", { maximumFractionDigits: a < 10 ? d : 0 }); const k = Math.min(WORD.length - 1, Math.floor(Math.log10(a * 1.0005) / 3)), v = x / 1000 ** k; return v.toFixed(Math.abs(v) < 10 ? 2 : Math.abs(v) < 100 ? 1 : 0) + WORD[k]; };
 export const euro = (x, d = 0) => (x < 0 ? "−" : "") + "€" + big(Math.abs(x), d);
@@ -55,11 +55,11 @@ export function phone(c) {
   const named = k => k === "you" ? "Planting" : C.STEPS[k].name, page = () => only ? only() : (tab === "you" ? you() : step(tab));
   function draw(fresh) {
     if (el.hidden) return; const h = open ? page() : "", slow = C.slowest(S), r = C.rates(S), nav = PAGES.map((k, i) => `<button data-p="tab:${k}" class="${k === tab && open && !only ? "on" : ""} ${k === slow && !only ? "slow" : ""}" aria-label="${named(k)}" title="${named(k)}" ${only ? "disabled" : ""}>${IC[i]}<small>${k === "you" ? C.trees(S) : big(r[k] * 60, 0)}</small></button>`).join(""), key = tab + open + h + nav; if (key === shown) return;
-    shown = key; next.innerHTML = (open ? `<header data-p="off"><h2>${only ? "Your phone" : named(tab)}</h2><button class="x" data-p="off" aria-label="Fold away"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l7 7 7-7"/></svg></button></header><div class="pb">${h}</div>` : "") + (only ? "" : `<nav>${nav}</nav>`); same(el, next.content); if (fresh === "top" && open) el.querySelector(".pb").scrollTop = 0;
+    shown = key; next.innerHTML = (open ? `<header data-p="off"><h2>${only ? "Your phone" : named(tab)}</h2><button class="x" data-p="off" aria-label="Fold away"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l7 7 7-7"/></svg></button></header><div class="pb">${h}</div>` : "") + (open ? only ? "" : `<nav>${nav}</nav>` : /* folded away: a phone to tap (Samuel, 30 December 2026) */ `<button class="pico" data-p="open" aria-label="Open your phone" title="Phone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6.500" y="2.500" width="11" height="19" rx="2.500"/><path d="M10.500 18.500h3"/></svg></button>`); same(el, next.content); if (fresh === "top" && open) el.querySelector(".pb").scrollTop = 0;
   }
   /* open: the page is there. held: keys and controller move through the page and not over the valley */
   let held = false; const kid = () => !!(S.s.story && S.s.story.on);
-  function there() { const on = !blocked() && !(kid() && !only); if (el.hidden === on) { el.hidden = !on; shown = ""; } const b = document.body.classList; b.toggle("phoning", on && held); b.toggle("paged", on && open); b.toggle("tabbed", on && !open); }
+  function there() { const on = !blocked() && !(kid() && !only); if (el.hidden === on) { el.hidden = !on; shown = ""; } const b = document.body.classList; el.classList.toggle("shut", !open); b.toggle("phoning", on && held); b.toggle("paged", on && open); b.toggle("tabbed", on && !open); }
   function free() { held = false; there(); }
   function show(on, quiet) {
     if (on && blocked()) return; held = on && !by.touch && !quiet; if (on === open) return there(); open = on; calm = -1e9; shown = ""; there(); if (on) c.opened(); draw(true); if (!quiet) play(on ? "up" : "knock"); if (on && !only) look(tab);
@@ -67,7 +67,7 @@ export function phone(c) {
   let hit = null; const no = () => { play("knock"); /* you see that the tap arrived, and what is missing */ if (hit && hit.classList.contains("far")) { const x = +hit.dataset.x - S.s.money; hit.animate([{ transform: "none" }, { transform: "translateX(-5px)" }, { transform: "translateX(5px)" }, { transform: "none" }], { duration: 170 }); if (x > 0) c.tell(`You need ${euro(Math.ceil(x))} more.`); } }, bump = () => { shown = ""; draw(true); };
   const DO = {
     kid: id => lesson && lesson(id),
-    off: () => show(false), tab: k => { k = k === "you" ? k : +k; if (open && k === tab) return show(false); tab = k; more = ""; calm = -1e9; if (!open) return show(true); draw("top"); play("up"); look(tab); }, more: id => { more = more === id ? "" : id; draw(); },
+    off: () => show(false), open: () => show(true), tab: k => { k = k === "you" ? k : +k; if (open && k === tab) return show(false); tab = k; more = ""; calm = -1e9; if (!open) return show(true); draw("top"); play("up"); look(tab); }, more: id => { more = more === id ? "" : id; draw(); },
     buy: id => { const d = C.buy(S, id); if (!d) return no(); play("sell"); look(tab); bump(); }, sell: id => { if (C.sell(S, id)) play("sell"); if (!C.count(S, id)) more = ""; bump(); }, up: id => { if (!C.upgrade(S, id)) return no(); play("award"); look(tab); bump(); },
     soil: id => { if (!C.better(S, id)) return no(); play("award"); look("you"); bump(); }, lv: id => { if (!C.levelUp(S, id)) return no(); play("award"); bump(); }, tool: id => { if (!C.tool(S, id)) return no(); play("award"); c.got && c.got(id); bump(); }, plant: () => { const i = C.plant(S); if (i < 0) return no(); play("rustle"); look("you"); bump(); }, land: () => { const k = C.land(S); if (k < 0) return no(); play("award"); look("you"); bump(); }
   };
