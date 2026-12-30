@@ -1,7 +1,7 @@
 /* Olival: what makes the valley look real. Surfaces worked out once at the start, leaves, the sky, and the light with its three rings of shadows.
    models.js makes the materials from this, world.js the light and the plants. The surfaces of the harvest (harvest/tex.js) are used here too. */
-import * as T from "./three.full.js?v=395";
-import { surface as made, litter, pass } from "./harvest/tex.js?h=144";
+import * as T from "./three.full.js?v=396";
+import { surface as made, litter, pass } from "./harvest/tex.js?h=145";
 
 /* ---- light. Three directional lights stand in the scene: the first one shines, the other two only bring their shadow map, one ring around the other.
    A dot asks the innermost ring it lies in. Scenes with fewer lights (the harvest, the small pictures) are not touched by this ---- */
@@ -17,24 +17,23 @@ export function inParts(r, scene, sh, parts, small) {
   return { get busy() { return part >= 0; }, begin(whole) { part = whole || !sh.map ? -1 : 0; if (part === 0) deal(); }, drop() { if (back) { back.dispose(); back = null; } part = -1; } };
 }
 { const C = T.ShaderChunk, put = (k, a, b) => { if (C[k].includes(b)) return; if (!C[k].includes(a)) throw new Error("three.js piece missing: " + k); C[k] = C[k].replace(a, b); };
-  put("shadowmap_pars_fragment", "#if NUM_SUN_LIGHT_SHADOWS > 0\n\t\tfloat getSunShadow(", `${ matchMedia("(pointer: coarse)").matches ? "" : "#define WIDE_SHADOW\n" }#if NUM_DIR_LIGHT_SHADOWS > 2 && defined( SHADOWMAP_TYPE_PCF )
+  put("shadowmap_pars_fragment", "#if NUM_SUN_LIGHT_SHADOWS > 0\n\t\tfloat getSunShadow(", `#if NUM_DIR_LIGHT_SHADOWS > 2 && defined( SHADOWMAP_TYPE_PCF )
 	/* Soft shadows (Samuel, 29 December 2026: they were "very blocky"). The looks lie between the dots of the map, and where and how much each counts depends on where in its dot a point lies (Castano's tent filter): four looks are a smooth edge three dots wide, nine are five wide. The steps of the map cannot be seen any more, at the same price */
 	float ring( sampler2DShadow m, vec2 size, float bias, float soft, vec3 p ) {
 		p.z += bias; vec2 u = p.xy * size, b = floor( u + .5 ), f = u + .5 - b; b -= .5;
-		#ifdef WIDE_SHADOW
+		/* hard, soft or very soft: the settings say it (options.js), as the radius of the first lamp */ if( soft < .5 ) return texture( m, p );
 		if( soft > 1.2 ) { vec3 wx = vec3( 4. - 3. * f.x, 7., 1. + 3. * f.x ), wy = vec3( 4. - 3. * f.y, 7., 1. + 3. * f.y ), x = vec3( ( 3. - 2. * f.x ) / wx.x - 2., ( 3. + f.x ) / 7., f.x / wx.z + 2. ), y = vec3( ( 3. - 2. * f.y ) / wy.x - 2., ( 3. + f.y ) / 7., f.y / wy.z + 2. ); x = ( x + b.x ) / size.x; y = ( y + b.y ) / size.y;
 			return ( wy.x * ( wx.x * texture( m, vec3( x.x, y.x, p.z ) ) + wx.y * texture( m, vec3( x.y, y.x, p.z ) ) + wx.z * texture( m, vec3( x.z, y.x, p.z ) ) ) + wy.y * ( wx.x * texture( m, vec3( x.x, y.y, p.z ) ) + wx.y * texture( m, vec3( x.y, y.y, p.z ) ) + wx.z * texture( m, vec3( x.z, y.y, p.z ) ) ) + wy.z * ( wx.x * texture( m, vec3( x.x, y.z, p.z ) ) + wx.y * texture( m, vec3( x.y, y.z, p.z ) ) + wx.z * texture( m, vec3( x.z, y.z, p.z ) ) ) ) / 144.; }
-		#endif
 		vec2 w0 = 3. - 2. * f, w1 = 1. + 2. * f, a = ( ( 2. - f ) / w0 - 1. + b ) / size, c = ( f / w1 + 1. + b ) / size;
 		return ( w0.y * ( w0.x * texture( m, vec3( a, p.z ) ) + w1.x * texture( m, vec3( c.x, a.y, p.z ) ) ) + w1.y * ( w0.x * texture( m, vec3( a.x, c.y, p.z ) ) + w1.x * texture( m, vec3( c, p.z ) ) ) ) / 16.;
 	}
 	float inside( vec3 p ) { vec2 e = abs( p.xy - .5 ); /* a wide seam, or you see the sharp ring sweep over the ground while you walk */ return p.z > 1. ? 0. : 1. - smoothstep( .36, .49, max( e.x, e.y ) ); }
 	float rings() {
-		vec3 a = vDirectionalShadowCoord[ 0 ].xyz, b = vDirectionalShadowCoord[ 1 ].xyz, c = vDirectionalShadowCoord[ 2 ].xyz; float s = 1., i = inside( c );
+		vec3 a = vDirectionalShadowCoord[ 0 ].xyz, b = vDirectionalShadowCoord[ 1 ].xyz, c = vDirectionalShadowCoord[ 2 ].xyz; float s = 1., i = inside( c ), hw = directionalLightShadows[ 0 ].shadowRadius, h1 = min( hw, 1. );
 		float ka = inside( a ), kb = inside( b );
-		if ( i > 0. && kb < 1. && ka < 1. ) s = mix( 1., ring( directionalShadowMap[ 2 ], directionalLightShadows[ 2 ].shadowMapSize, directionalLightShadows[ 2 ].shadowBias, 1., c ), i );
-		if ( kb > 0. && ka < 1. ) s = mix( s, ring( directionalShadowMap[ 1 ], directionalLightShadows[ 1 ].shadowMapSize, directionalLightShadows[ 1 ].shadowBias, 1.1, b ), kb );
-		if ( ka > 0. ) s = mix( s, ring( directionalShadowMap[ 0 ], directionalLightShadows[ 0 ].shadowMapSize, directionalLightShadows[ 0 ].shadowBias, 1.5, a ), ka );
+		if ( i > 0. && kb < 1. && ka < 1. ) s = mix( 1., ring( directionalShadowMap[ 2 ], directionalLightShadows[ 2 ].shadowMapSize, directionalLightShadows[ 2 ].shadowBias, h1, c ), i );
+		if ( kb > 0. && ka < 1. ) s = mix( s, ring( directionalShadowMap[ 1 ], directionalLightShadows[ 1 ].shadowMapSize, directionalLightShadows[ 1 ].shadowBias, h1, b ), kb );
+		if ( ka > 0. ) s = mix( s, ring( directionalShadowMap[ 0 ], directionalLightShadows[ 0 ].shadowMapSize, directionalLightShadows[ 0 ].shadowBias, hw, a ), ka );
 		return s;
 	}
 	#endif

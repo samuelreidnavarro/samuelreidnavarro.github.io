@@ -1,17 +1,17 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import { O as OPT, Kit } from "./options.js?v=395"; import * as T from "./three.full.js?v=395";
-import * as D from "./models.js?v=395";
-import { RIDE, HOE, DIG, SOIL } from "./sim.js?v=395";
-import * as M from "./people.js?v=395";
-import { donkey, trot, hold as holdRope } from "./donkey.js?v=395";
-import { Play } from "./kids.js?v=395"; import { Birds, Yard } from "./animals.js?v=395"; import { Room, ROOMS } from "./rooms.js?v=395";
-import { Units } from "./units.js?v=395"; import { Sight } from "./focus.js?v=395"; 
-import { BigTree, N, U } from "./bigtree.js?v=395";
+import { O as OPT, Kit } from "./options.js?v=396"; import * as T from "./three.full.js?v=396";
+import * as D from "./models.js?v=396";
+import { RIDE, HOE, DIG, SOIL } from "./sim.js?v=396";
+import * as M from "./people.js?v=396";
+import { donkey, trot, hold as holdRope } from "./donkey.js?v=396";
+import { Play } from "./kids.js?v=396"; import { Birds, Yard } from "./animals.js?v=396"; import { Room, ROOMS } from "./rooms.js?v=396";
+import { Units } from "./units.js?v=396"; import { Sight } from "./focus.js?v=396"; 
+import { BigTree, N, U } from "./bigtree.js?v=396";
 const GONE = ["coop", "mill", "own", "super"];
-import { LAMPS, HEADS, horizon } from "./real.js?v=395"; /* the light of the street lamps and the haze */
-import * as Q from "./props.js?v=395";
-import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, SHOPS, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, broad, BROAD, keep, ground, foot, seen, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=395";
-import { prepare, SKYV, SKYF, SKY, WIND, RINGS, inParts, leafDepth, lightsThrough, TX } from "./real.js?v=395"; import { Grove, SUNAT, seedOf } from "./grove.js?v=395"; import { expo, U as HU, rockMat, oliveTint, setKind } from "./harvest/mats.js?h=144"; import { Crew } from "./harvest/crew.js?h=144"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=144"; import { stone as pebble, blade } from "./harvest/land.js?h=144"; import { rng } from "./harvest/util.js?h=144";
+import { LAMPS, HEADS, horizon } from "./real.js?v=396"; /* the light of the street lamps and the haze */
+import * as Q from "./props.js?v=396";
+import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, ROAD, road, STOP, onRoad, PLACE, SHOPS, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, broad, BROAD, keep, ground, foot, seen, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=396";
+import { prepare, SKYV, SKYF, SKY, WIND, RINGS, inParts, leafDepth, lightsThrough, TX } from "./real.js?v=396"; import { Grove, SUNAT, seedOf } from "./grove.js?v=396"; import { expo, U as HU, rockMat, oliveTint, setKind } from "./harvest/mats.js?h=145"; import { Crew } from "./harvest/crew.js?h=145"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=145"; import { stone as pebble, blade } from "./harvest/land.js?h=145"; import { rng } from "./harvest/util.js?h=145";
 const groundAt = height, PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const OLS = 168 /* that many full trees can show their olives at once */, P = 150, FULL = matchMedia("(pointer: coarse)").matches ? 360 : 600; /* olives drawn on a full tree: far away, and within the render distance */
 /* every setting of the picture is in options.js (Samuel, 30 December 2026) */
@@ -49,21 +49,18 @@ export class World {
   /* real shadows from the sun, or soft spots */
   shadows(sun) { this.r.shadowMap.enabled = sun; this.soft.visible = !sun; }
   /* The resolution never changes (Samuel, 26 December 2026: "no resolution scaling"). Twice a second it looks how many pictures there were. When there are too few for a while, first the grass gets thinner,
-     then the shadow maps get coarser; when all is well for long it tries the full ones again. A browser that saves energy and draws 30 is left alone */
+     and nothing else: the shadows are as you set them (options.js, 30 December 2026). When all is well for long it tries the full ones again. A browser that saves energy and draws 30 is left alone */
   pace(dt) {
     if (dt > .09 || dt <= 0) return; this.fps = (this.fps || 60) * .97 + .03 / Math.max(dt, .004); if (this.t < (this.paceAt || (this.paceAt = this.t + 1.5))) return;
     const P = this.even || (this.even = { n: 0, s: 0, bad: 0, good: 0, thin: 0, wait: 40 }); P.n++; P.s += dt; if (P.s < .5) return; const f = P.n / P.s; P.n = P.s = 0;
     if (f >= 53) { P.bad = 0; P.good += .5; if (P.thin && P.good > P.wait) { P.good = 0; P.wait = Math.min(600, P.wait * 2); this.lighter(--P.thin); } return; }
-    P.good = 0; if (++P.bad < 3 || P.thin > 1) return; if (P.thin && f > 28.5 && f < 31.5) return; P.bad = 0; this.lighter(++P.thin); this.paceAt = this.t + .5;
+    P.good = 0; if (++P.bad < 3 || P.thin) return; P.bad = 0; this.lighter(++P.thin); this.paceAt = this.t + .5;
   }
   lighter(n) {
     const thin = k => { this.thin = k; if (this.mead) this.mead.key = "-"; };
-    if (n === 0) { thin(1); this.dim = 1; this.dots(1); this.olives.thin = false; }
-    if (n === 1) { this.dim = 1; this.dots(1); thin(.5); this.olives.thin = true; this.olives.at = null; }
-    if (n === 2) { this.dim = .7; this.dots(.7); }
+    if (n === 0) { thin(1); this.olives.thin = false; }
+    if (n === 1) { thin(.5); this.olives.thin = true; this.olives.at = null; }
   }
-  /* finer or coarser shadow maps */
-  dots(k) { for (const l of this.rings) { const s = l.shadow, S = Math.round((l.full = l.full || s.mapSize.x) * k); if (s.mapSize.x === S) continue; s.mapSize.set(S, S); if (s.map) { s.map.dispose(); s.map = null; } if (l.parts) l.parts.drop(); l.fresh = 0; } }
   /* walls, streets and other big things that throw shadows, cut into squares, so that neither the picture nor the shadow map has to draw the whole valley */
   pieces() { const l = []; this.scene.traverse(o => { if (!o.isMesh || o.userData.whole || o.isInstancedMesh || o.isSkinnedMesh || !o.castShadow || (o.parent && o.parent.userData.lots)) return; const g = o.geometry; if ((g.index || g.attributes.position).count < 9000) return; g.computeBoundingSphere(); if (g.boundingSphere.radius > 30) l.push(o); }); for (const o of l) { D.chop(o); if (o.userData.town) for (const c of o.children) c.userData.town = 1; }
     this.scene.traverse(o => { if (o.isMesh && o.castShadow && !o.isInstancedMesh && !o.isSkinnedMesh && !o.userData.whole && !o.userData.bones && o.geometry.attributes.color) D.coarse(o); }); const all = new Set(); this.scene.traverse(o => { if (o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && !o.userData.whole && !o.userData.bones && !(o.onBeforeRender !== T.Object3D.prototype.onBeforeRender && !o.geometry.userData.big) && o.geometry.attributes.color) all.add(o.geometry); }); for (const g of all) D.pack(g); }
@@ -77,7 +74,7 @@ export class World {
     const NX = 1400, g = this.grid2 || (this.grid2 = new Float32Array(NX * 800).fill(NaN)), u = clamp((x - X0) * 2, 0, NX - 2), v = clamp((z - Z0) * 2, 0, 798), i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, at = (i, j) => { const k = j * NX + i, h = g[k]; return h === h ? h : g[k] = this.lie(X0 + i / 2, Z0 + j / 2); };
     return (at(i, j) * (1 - a) + at(i + 1, j) * a) * (1 - b) + (at(i, j + 1) * (1 - a) + at(i + 1, j + 1) * a) * b;
   }
-  size() { const e = this.eye; const w = this.cv.clientWidth || innerWidth, h = this.cv.clientHeight || innerHeight; this.w = w; this.h = h; /* every dot of the screen, unless you want fewer (options.js) */ this.r.setPixelRatio((devicePixelRatio || 1) * [.5, .75, 1][OPT.dots_]); this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.fov = e ? e.tap ? (w < h ? 46 : 38) : (e.first ? (w < h ? 78 : 64) : w < h ? 62 : 48) : w < h ? 44 : 34; this.cam.updateProjectionMatrix(); }
+  size() { const e = this.eye; const w = this.cv.clientWidth || innerWidth, h = this.cv.clientHeight || innerHeight; this.w = w; this.h = h; /* every dot of the screen, unless you want fewer (options.js) */ this.r.setPixelRatio((devicePixelRatio || 1) * OPT.dots_ / 100); this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.fov = e ? e.tap ? (w < h ? 46 : 38) : (e.first ? (w < h ? 78 : 64) : w < h ? 62 : 48) : w < h ? 44 : 34; this.cam.updateProjectionMatrix(); }
 
   /* ---- the sky: cel-shaded Douro gradient, moving sun & moon, stars and painterly stepped clouds ---- */
   skyDome() {
@@ -917,11 +914,12 @@ export class World {
      Every map moves in whole dots, counted from where it stood last. So neither walking nor the moving sun makes the edges crawl */
   shadowRings(dir) { this.kit.shadows(dir); }
   /* near: there is only the first ring, so from above it is as wide as the picture. wide: it reaches much further, with coarser edges */
-  ringsOf(dir, near, wide) {
-    const e = this.eye, c = this.look, R0 = wide ? e ? 75 : clamp(c.d * 1.8 + 20, 50, 260) : e ? (e.tap ? clamp((e.d || 20) * .95, 20, 34) : 17) : near ? clamp(c.d * 1.1 + 6, 16, 120) : clamp(c.d * .6 + (c.pitch < .5 ? 8 : 0), 13, 60), R = [R0, Math.max(FINGERS ? 55 : 75, R0 * 2.6), 420], n = this.frame || 0, elev = Math.max(.10, dir.y), hz = Math.hypot(dir.x, dir.z) || 1, k = Math.sqrt(1 - elev * elev) / hz, lx = dir.x * k, lz = dir.z * k, lh = Math.hypot(lx, lz) || 1, r = [lz / lh, 0, -lx / lh], u = [-elev * lx / lh, lh, -elev * lz / lh], ahead = e && !e.tap ? .55 : 0;
+  /* near: how far it reaches at most, in metres. every: it is drawn anew in one of so many pictures */
+  ringsOf(dir, near, wide, most = 1e9, every = 1) {
+    const e = this.eye, c = this.look, R0 = near && !e ? Math.min(most, c.d * (wide ? 1.8 : 1.3) + (wide ? 20 : 8)) : e ? (e.tap ? clamp((e.d || 20) * .95, 20, 34) : 17) : clamp(c.d * .6 + (c.pitch < .5 ? 8 : 0), 13, 60), R = [R0, Math.max(FINGERS ? 55 : 75, R0 * 2.6), 420], n = this.frame || 0, elev = Math.max(.10, dir.y), hz = Math.hypot(dir.x, dir.z) || 1, k = Math.sqrt(1 - elev * elev) / hz, lx = dir.x * k, lz = dir.z * k, lh = Math.hypot(lx, lz) || 1, r = [lz / lh, 0, -lx / lh], u = [-elev * lx / lh, lh, -elev * lz / lh], ahead = e && !e.tap ? .55 : 0;
     this.rings.forEach((l, i) => {
       const now = !l.fresh || (e && e.jump); if (i === 2 && l.parts.busy && !now) { l.shadow.needsUpdate = !!e || !!this.guest || n % 4 === 3; return; }
-      /* shadows move as smoothly as what throws them (Samuel, 30 December 2026): the first ring, which covers the middle of the picture, is new in every picture, the second in every other one, the third now and then */ const turn = !e && !this.guest; if (now || (i === 0 ? true : i === 1 ? n & 1 : turn ? n % 4 === 3 && n - (l.last || 0) > 28 : n % (this.guest ? 90 : 30) === 2)) { const q = l.shadow.camera, big = i === 2, P = l.at, fx = big ? 92 : c.x - Math.sin(c.yaw) * R[i] * ahead, fy = big ? 20 : c.y0 || 0, fz = big ? 0 : c.z - Math.cos(c.yaw) * R[i] * ahead, dot = 2 * R[i] / l.shadow.mapSize.x, dx = fx - P.x, dy = fy - P.y, dz = fz - P.z, a = Math.round((dx * r[0] + dz * r[2]) / dot) * dot, b = Math.round((dx * u[0] + dy * u[1] + dz * u[2]) / dot) * dot;
+      /* shadows move as smoothly as what throws them (Samuel, 30 December 2026): the first ring, which covers the middle of the picture, is new in every picture, the second in every other one, the third now and then */ const turn = !e && !this.guest; if (now || (i === 0 ? n % every === 0 || l.shadow.camera.right > R0 * 1.25 || l.shadow.camera.right < R0 * .8 : i === 1 ? n & 1 : turn ? n % 4 === 3 && n - (l.last || 0) > 28 : n % (this.guest ? 90 : 30) === 2)) { const q = l.shadow.camera, big = i === 2, P = l.at, fx = big ? 92 : c.x - Math.sin(c.yaw) * R[i] * ahead, fy = big ? 20 : c.y0 || 0, fz = big ? 0 : c.z - Math.cos(c.yaw) * R[i] * ahead, dot = 2 * R[i] / l.shadow.mapSize.x, dx = fx - P.x, dy = fy - P.y, dz = fz - P.z, a = Math.round((dx * r[0] + dz * r[2]) / dot) * dot, b = Math.round((dx * u[0] + dy * u[1] + dz * u[2]) / dot) * dot;
         P.x += r[0] * a + u[0] * b; P.y += u[1] * b; P.z += r[2] * a + u[2] * b; /* back to the height you stand on, along the light: that moves nothing on the map */ const back = clamp((fy - P.y) / Math.max(.2, elev), -60, 60); P.x += lx * back; P.y += elev * back; P.z += lz * back;
         const far = big ? 700 : 330; l.position.set(P.x + lx * far, P.y + elev * far, P.z + lz * far); l.target.position.copy(P); l.target.updateMatrixWorld(); if (q.right !== R[i]) { q.left = q.bottom = -R[i]; q.right = q.top = R[i]; q.near = 1; q.far = far + (big ? 700 : 160); q.updateProjectionMatrix(); } if (big) { l.parts.begin(now); l.last = n; } l.shadow.needsUpdate = true; l.fresh = 1; }
     });
