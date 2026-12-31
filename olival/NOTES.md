@@ -3,6 +3,16 @@
 Several AIs work on this game, one at a time. Before editing: `git pull`, then `git log -10 --stat -- olival oliveiro/sound.js` and read what changed. Commit small, say in the message what changed for the player, push to `main` (that publishes).
 
 
+## 31 December 2026: one harvester, one tree, by hand (overrides older notes on the harvesters)
+
+- Samuel: "completely rework how trees are harvested. They are harvested by a single NPC. It walks towards it. He unfolds the net exactly in the same speed like you. He hits the tree with the same tools as you, in the same speed as you. There's no other mechanism to make olives fall."
+- The only thing that lowers `t.kg` of a tree besides you is `fell()` in clicker.js, called by `work()` in units.js for every blow that lands: net open, feet on the ground, one person a tree (`taken`). Never empty a tree from the numbers again. `TOOK` is how long you need for a whole tree with each tool; `MACHINES` have their own pace and use no net.
+- The money did not change: `pick()` sells what the slowest step can sell, `c.due` is what was sold but not seen coming down yet, and `grow()` pays it off with what would have grown. So a farm that sells all it grows has bare trees.
+- `harvest/round.js` leads body and cloth together: corner to corner while opening, along two edges while folding, then the bucket, then on one knee. Used by the net with all its olives (`self()` in crew.js) and by the film (reel.js, `openAt`, `foldAt`, `stand()`). `c.at` in units.js is where the body has to be.
+- Zé in the childhood does the same; nothing is different there any more. `later()` in crew.js is the cut in his film.
+- The tool lies in the grass while both hands are at the net, and is carried upright on the way (`taken_`). Who finds no ripe tree sits on a crate behind the trees.
+- Tests: `one.mjs` (one harvester, pictures), `crowd.mjs` (many: olives only fall where somebody hits), `ze.mjs` (his film), `bal5.mjs` (money against an older version).
+
 ## 31 December 2026: the childhood as cutscenes (`story.js`, v403, overrides older notes on the tutorial)
 
 - Samuel: "every time someone speaks... the camera should zoom into that person actually appearing in the map". `tell("Name|words")` does it by itself: `people(who)` finds the figure, `closeUp` makes the picture. A new speaker needs a line in `UNIT_OF` or in `people`.

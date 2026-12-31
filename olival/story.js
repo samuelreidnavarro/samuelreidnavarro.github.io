@@ -1,16 +1,16 @@
 /* Olival: the story. João Ribeiro is a boy, and his father Francisco teaches him the whole line of the farm in about five
    minutes: pick, carry, drive, press, sell, hire, plant. Then a truck of a Spanish oil company kills the father, and the
    real game begins ten years later. The childhood is a small farm of its own in the same simulation; STEPS is the list. */
-import * as T from "./three.full.js?v=407";
-import { by } from "./input.js?v=407";
-import { pad } from "./pad.js?v=407";
-import * as D from "./models.js?v=407";
-import * as M from "./people.js?v=407";
-import { lastMorning } from "./film.js?v=407";
-import { slotNow, holdOf } from "./land.js?v=407";
-import { begin, income, RIVAL as BAR } from "./clicker.js?v=407";
-import { Sim, DAY } from "./sim.js?v=407";
-import { PLACE, SLOTS, slot, road, along, foot as ground } from "./map.js?v=407";
+import * as T from "./three.full.js?v=408";
+import { by } from "./input.js?v=408";
+import { pad } from "./pad.js?v=408";
+import * as D from "./models.js?v=408";
+import * as M from "./people.js?v=408";
+import { lastMorning } from "./film.js?v=408";
+import { slotNow, holdOf } from "./land.js?v=408";
+import { begin, income, RIVAL as BAR } from "./clicker.js?v=408";
+import { Sim, DAY } from "./sim.js?v=408";
+import { PLACE, SLOTS, slot, road, along, foot as ground } from "./map.js?v=408";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* no room */ } };
@@ -149,11 +149,12 @@ export function tale(c) {
   /* Zé comes along the terrace, says his line, picks the second tree and takes the buckets to its edge */
   function seeZe() {
     const q = fresh("picker"), m = slot(SECOND), f = slot(freeAt()); if (!q || !q.man) return next(); const start = () => { q.path = null; q.full = 0; q.k = m.k; q.x = f.x + .6; q.z = f.z + 1.6; q.a = q.face = .5; q.chat = 1; q.tree = SECOND; q.to = [q.x, q.z]; }; start(); boy = { x: q.x + .9, z: q.z + 1.9, a: 0 }; boy.a = Math.atan2(q.x - boy.x, q.z - boy.z);
-    const work = () => { q.chat = 0; q.tree = SECOND; q.k = m.k; q.to = [m.x + 2.1, m.z + .7]; q.face = Math.atan2(m.x - q.to[0], m.z - q.to[1]); q.left = 60; };
+    let since_ = 0; const work = () => { q.chat = 0; q.tree = SECOND; q.k = m.k; q.to = [m.x + 2.1, m.z + .7]; q.face = Math.atan2(m.x - q.to[0], m.z - q.to[1]); q.left = 60; };
     play_([{ go() { tell("Zé|Good morning, little boss! For a barrel of red I would pick the whole valley.", "Zé|You did that one already? Then I take the second tree."); } },
       { cut: false, till: () => !(q.path && q.path.length), max: 9, go() { work(); q.path = [...U().walk(m.k, q.x, m.x + 3).slice(1), q.to]; boy = null; walk.body.visible = false; }, run() { const y = ground(m.x, m.z), w = W.shot; if (w.sub) for (const v of [w.p, w.l]) v.x += q.x - w.sub.x; aim([q.x + 1.2, y + 2, m.z + (tall() ? 9.5 : 7)], [q.x - (tall() ? .1 : .9), y + 1.1, q.z], 42); W.shot.sub = { x: q.x }; } },
-      { len: 9, go() { if (q.path) { q.path = null; [q.x, q.z] = q.to; } }, run(k) { const y = ground(m.x, m.z); aim([m.x + 5.6 - 2 * k, y + 2.1, m.z + (tall() ? 9 : 6.6)], [m.x + .5, y + 1.7, m.z], 46); } },
-      { till: () => !q.full, max: 16, go() { const e = U().spot(q.k, 0); U().away_(q); q.x = e[0] - 7; const w = U().lane(q.k, q.x); q.z = w[1]; q.path = [...U().walk(q.k, q.x, -11.9), [e[0] + .9, e[1]]]; }, run(k, dt, t) { const e = U().spot(q.k, 0), y = ground(e[0], e[1]); aim([e[0] + 4.4, y + 1.9, e[1] + 4.2], [Math.min(q.x, e[0]) * .6 + e[0] * .4, y + .9, (q.z + e[1]) / 2], 44); } },
+      /* he opens his net by the four corners and hits the tree, at the same speed as you */ { till: () => { const c = U().nets && U().nets.get(SECOND); return c && c.on >= 1 && W.t - (since_ = since_ || W.t) > 6.5; }, max: 17, go() { if (q.path) { q.path = null; [q.x, q.z] = q.to; } }, run(k, dt, t) { const y = ground(m.x, m.z), f = Math.min(1, t / 14); aim([m.x + 6 - 2 * f, y + 2.5, m.z + (tall() ? 11.5 : 8)], [m.x + (tall() ? 1.3 : .9), y + 1.5, m.z], 46); } },
+      /* a little later the tree is empty: he folds the net and fills the buckets */ { till: () => q.full, max: 22, go() { const t = S.s.trees[SECOND]; t.kg = Math.min(t.kg, S.full * .06); const k = U().crew && U().crew(SECOND); if (k) k.later(t.kg); W.dirty = true; }, run(k, dt, t) { const y = ground(m.x, m.z), f = Math.min(1, t / 14); aim([m.x + 2 + 2.4 * f, y + 3.2 - .6 * f, m.z + (tall() ? 10.5 : 8.5)], [m.x + (tall() ? 1.1 : .7), y + 1, m.z + .6], 46); } },
+      { till: () => !q.full, max: 16, go() { const e = U().spot(q.k, 0), t = S.s.trees[SECOND], c = U().nets && U().nets.get(SECOND); t.kg = Math.min(t.kg, S.full * .03); if (c) c.gone = c.gone || .001; U().away_(q); q.x = e[0] - 7; const w = U().lane(q.k, q.x); q.z = w[1]; q.path = [...U().walk(q.k, q.x, -11.9), [e[0] + .9, e[1]]]; }, run(k, dt, t) { const e = U().spot(q.k, 0), y = ground(e[0], e[1]); aim([e[0] + 4.4, y + 1.9, e[1] + 4.2], [Math.min(q.x, e[0]) * .6 + e[0] * .4, y + .9, (q.z + e[1]) / 2], 44); } },
       { len: 2.6, cut: false, run() { const e = U().spot(q.k, 0), y = ground(e[0], e[1]); aim([e[0] + 1.6, y + 1.2, e[1] + 2.2], [e[0], y + .2, e[1]], 40); } }], next);
   }
   /* Estrela goes to the buckets at the edge of the terrace, takes them, and brings them up to the press */
