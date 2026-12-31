@@ -16,27 +16,27 @@ def painted(m, name, jit=.02):
     v, t, col = m; c = np.array([hexc(q) for q in col])
     for s in (1, -1): part(name, (v * V(s, 1, 1), t if s > 0 else t[:, ::-1]), lambda a, b: c, "head", jit)
 part("Head", FC.skin_mesh(), FC.skin, "head", .012)
-for s in (1, -1): part("Head", FC.rim_mesh("e1 e2 e3 e4", .9, s), flat("#50301f"), "head", .01); part("Head", FC.rim_mesh("e4 e5 e6 e7 e1", .9, s), flat("#e8b18c"), "head", .01)
+for s in (1, -1): part("Head", FC.rim_mesh("e1 e2 e3 e4", .55, s), flat("#50301f"), "head", .01); part("Head", FC.rim_mesh("e4 e5 e6 e7 e1", .9, s), flat("#e8b18c"), "head", .01)
 painted(FC.ear(), "Head"); ang = (np.arange(12) + .5) * np.pi / 6; nk = [CL.scarf(ang) * V(.96, 1, .96) - V(0, 1.6, 0)] + [np.array([(7.9 * k * np.sin(a), E + y, z + 7.9 * k * np.cos(a)) for a in (np.arange(12) + .5) * np.pi / 6]) for y, z, k in ((-15.5, .4, 1.06), (-8, 1.2, 1.06))]; part("Head", rings(nk, caps=False), flat("#dfa37b"), "head", .02)
 
 # eyeballs: the pole looks to the front
 for s in (1, -1):
-    R = []; N = 16; A = [.0, .27, .285, .455, .46, .9, 1.45]
+    R = []; N = 20; A = [.0, .235, .245, .45, .46, .9, 1.45]
     for a in A[1:]: R.append(np.array([(np.sin(a) * np.cos(q), np.sin(a) * np.sin(q), np.cos(a)) for q in np.linspace(0, 2 * np.pi, N, False)]))
     ev, et = rings(R, caps=False); m = len(ev); ev = np.vstack([ev, [(0, 0, 1)]]); et = np.vstack([et, [(m, j, (j + 1) % N) for j in range(N)]])
     if (np.cross(ev[et[0, 1]] - ev[et[0, 0]], ev[et[0, 2]] - ev[et[0, 0]]) @ ev[et[0, 0]]) < 0: et[:len(et) - N] = et[:len(et) - N, ::-1]
     c = EYE * V(s, 1, 1)
     def col_eye(c0, n, c=c):
-        d = (c0 - c) / ER; a = np.arccos(np.clip(d[:, 2] / np.linalg.norm(d, axis=1), -1, 1)); o = np.tile(hexc("#fffaf0"), (len(c0), 1)); o[a < .452] = hexc("#4a3a2b"); o[a < .277] = hexc("#17120f"); return o
+        d = (c0 - c) / ER; a = np.arccos(np.clip(d[:, 2] / np.linalg.norm(d, axis=1), -1, 1)); o = np.tile(hexc("#f7eee2"), (len(c0), 1)); o[a < .452] = hexc("#5f4833"); o[a < .24] = hexc("#17120f"); return o
     part("Eye", (ev * ER + c, et), col_eye, "head", 0)
-    g = unit((.13, .17, 1)); a = unit(np.cross((0, 1, 0), g)); b = np.cross(g, a); gc = c + g * (ER + .05)
-    part("Eye", (np.array([gc + (a * np.cos(q) + b * np.sin(q)) * .23 for q in np.arange(6) * np.pi / 3]), [(0, i, i + 1) for i in range(1, 5)]), flat("#ffffff"), "head", 0)
+    g = unit((.15, .16, 1)); a = unit(np.cross((0, 1, 0), g)); b = np.cross(g, a); gc = c + g * (ER + .05)
+    part("Eye", (np.array([gc + (a * np.cos(q) + b * np.sin(q)) * .27 for q in np.arange(8) * np.pi / 4]), [(0, i, i + 1) for i in range(1, 7)]), flat("#ffffff"), "head", 0)
 
 # hair: back of the head, and tufts before the ears
 def back(P):
     x, y, z = np.abs(P[:, 0]), P[:, 1] - E, P[:, 2]; a = np.arctan2(P[:, 0], -(z - 2)); w = .55 * np.abs(((a * 5.2 + .25 * np.sin(y)) % 2) - 1) + .3 * np.sin(y * 1.1 + 2 * np.sin(a * 5))
     f = stack(P, [(E - 10.6, 7.0, -7.0, 6), (E - 8, 9.4, -8.4, 8), (E - 4, 11.6, -9.6, 10), (E + 1, 11.9, -10.4, 10), (E + 6, 12.0, -10.4, 12)], 2.5) + w
-    return np.maximum(f, z - (-1.0 - .25 * np.maximum(0, -y)) + .6 * np.sin(y * 1.7))
+    return np.maximum(f, z - (-.2 - .16 * np.maximum(0, -y)) + .6 * np.sin(y * 1.7))
 v, t = carve(back, (0, E - 12, -14), (15, E + 7, 4), .4); part("Hair", even(v, t, lambda v: 4.0 + 0 * v[:, 0], None, True), flat(HAIR), "head", .07)
 painted(FC.BURN_MESH, "Hair", .03); painted(FC.BROW_MESH, "Hair", .03); painted(FC.TACHE_MESH, "Hair", .03)
 
@@ -56,12 +56,14 @@ hv0, htt = rings(rr, caps=False); m = len(hv0); hv0 = np.vstack([hv0, [H0 + fr_ 
 def col_hat(c, n):
     k = np.round(np.arctan2(c[:, 0], (c - H0) @ fr_) / (np.pi / N) - .5).astype(int); q = np.array([.0, .06, -.05, .03, -.07, .05, 0, -.03, .07, -.05])[np.abs(k) % 10]; h = (c - H0) @ up_; r = np.hypot(c[:, 0], (c - H0) @ fr_); o = np.tile(hexc(HAT), (len(c), 1)); band = (np.arange(len(c)) // (2 * N)) == 5; o[band[:len(o)]] = hexc(BAND); o[r > 14.6] *= .95; o[h < -1.0] *= .97; return np.clip(o * (1 + q[:, None]), 0, 1)
 part("Hat", (hv0, htt), col_hat, "head", .03)
+# a lining, so that no light shows between hair and brim
+li = np.vstack([rr[0], [rr[0].mean(0)]]); lt = np.array([(N, k, (k + 1) % N) for k in range(N)]); a, b, c = li[lt[0]]; lt = lt if np.cross(b - a, c - a) @ up_ < 0 else lt[:, ::-1]; part("Hat", (li, lt), flat("#4a4038"), "head", .03)
 # no hair through the brim
 for i, (name, v, *q) in enumerate(PARTS):
     if name == "Hair":
         v = v.copy(); d = v - H0; z = d @ fr_; w = np.hypot(d[:, 0], z); a = np.degrees(np.abs(np.arctan2(d[:, 0], z))) / 22.5; top = -1.0 + np.interp(a, range(9), dip) - .25 * np.maximum(0, w - 12); v -= np.outer(np.where(w > 9, np.maximum(0, d @ up_ - top), 0), up_); PARTS[i] = (name, v, *q)
 # hair between the temples, the ears and the hat, which the brim leaves open to see
-hs = [np.array([(x * k * np.sin(a), H0[1] + y - np.tan(tl) * -(x * k * np.cos(a) * 1.1) * .9, H0[2] + x * k * 1.1 * np.cos(a)) for a in np.radians(np.linspace(52, 180, 9))]) for x, y, k in ((11.5, .2, 1), (11.1, -3.2, 1), (10.5, -6.0, 1))]
+hs = [np.array([(x * k * np.sin(a), H0[1] + y - np.tan(tl) * -(x * k * np.cos(a) * 1.1) * .9, H0[2] + x * k * 1.1 * np.cos(a)) for a in np.radians(np.linspace(42, 180, 9))]) for x, y, k in ((11.5, 1.2, 1), (11.1, -3.2, 1), (10.5, -6.0, 1))]
 for s in (1, -1): part("Hair", (np.vstack(hs) * V(s, 1, 1), np.array([q[::s] for i in range(2) for k in range(8) for q in ((i * 9 + k, i * 9 + 9 + k, i * 9 + 10 + k), (i * 9 + k, i * 9 + 10 + k, i * 9 + k + 1))])), flat(HAIR), "head", .05)
 # the end of the band, on the left
 lo_, hi_ = [rr[5][k] for k in (2, 3)], [rr[6][k] for k in (2, 3)]; bw = [q[0] + (q[1] - q[0]) * k for q in (lo_, hi_) for k in (.75, .4)]; bn = [unit(np.cross(bw[0] - bw[1], bw[2] - bw[0]))] * 2; bn = [q if q[0] > 0 else -q for q in bn]; bw = [q - bn[0] * .3 for q in bw]

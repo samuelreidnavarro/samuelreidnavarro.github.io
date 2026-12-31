@@ -40,8 +40,8 @@ body.all details { display: none; } body.all #info { max-width: none; } body.gam
 </div>
 <script type="module">
 import * as T from "../harvest/three.js?v=0";
-import { load, pose } from "./person.js?v=3"; import { lights } from "./light.js?v=2"; import { former } from "./old.js?v=1";
-const $ = id => document.getElementById(id), cv = $("c"), q = new URLSearchParams(location.search), who = "father", V = 5, bare = q.has("bare"), f = n => n.toLocaleString("en");
+import { load, pose } from "./person.js?v=4"; import { lights } from "./light.js?v=2"; import { former } from "./old.js?v=1";
+const $ = id => document.getElementById(id), cv = $("c"), q = new URLSearchParams(location.search), who = "father", V = 6, bare = q.has("bare"), f = n => n.toLocaleString("en");
 const R = new T.WebGLRenderer({ canvas: cv, antialias: true }); R.setPixelRatio(Math.min(devicePixelRatio, 3)); R.shadowMap.enabled = true; R.shadowMap.type = T.PCFShadowMap;
 if (bare) $("info").style.display = $("bar").style.display = "none";      /* only the model, for checking it against a picture */
 const S = new T.Scene(), cam = new T.PerspectiveCamera(+q.get("fov") || 15, 1, .05, 700), L = lights(T, R, S);
@@ -88,7 +88,7 @@ addEventListener("keydown", e => { if (e.target.id === "hour") return; const k =
 let cols = COLS(); const size = () => { R.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.setViewOffset(innerWidth, innerHeight, 0, (low() - high()) / 2, innerWidth, innerHeight); /* the middle is the middle above the buttons */ if (mode === "all" && cols !== COLS()) { cols = COLS(); show("all"); } };
 addEventListener("resize", () => { size(); see(seen); }); new ResizeObserver(size).observe($("bar")); const p3 = new T.Vector3();
 function names() { for (const b of $("names").children) { p3.copy(b.m.g.position); p3.y -= .06; p3.project(cam); const x = (p3.x + 1) / 2 * innerWidth, y = (1 - p3.y) / 2 * innerHeight, on = y < innerHeight - low() && y > 0; b.style.visibility = on ? "" : "hidden"; b.style.transform = `translate(${x}px, ${y}px) translate(-50%, 0)`; } }
-window.go = t => { clock = t; frame(last, true); }; window.look = (x, y, d) => { Object.assign(to, { x, y, d }); Object.assign(at, to); }; window.show = show;
+window.go = t => { clock = t; frame(last, true); }; window.look = (x, y, d) => { Object.assign(to, { x, y, d, e: 0 }); Object.assign(at, to); }; window.show = show;
 function frame(now, once) {
   const dt = Math.min(.05, (now - last) / 1000); last = now; if (!once) clock += dt; if (spin) to.a += dt * .5; const k = 1 - Math.exp(-dt * 12); for (const i in at) at[i] += (to[i] - at[i]) * (once ? 1 : k);
   for (const m of team) { m.pose(how, clock); m.g.rotation.y = -at.a; } const c = Math.cos(at.e); cam.position.set(at.x, Math.max(.03, at.y + Math.sin(at.e) * at.d), c * at.d); cam.lookAt(at.x, at.y, 0); L.haze(at.d); R.render(S, cam); if (mode === "all") { cam.updateMatrixWorld(); names(); } if (!once) requestAnimationFrame(frame);
