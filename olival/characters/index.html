@@ -17,52 +17,89 @@ details { margin-top: 8px; font-size: 13px; pointer-events: auto; } summary { cu
 .g { display: flex; background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; pointer-events: auto; }
 button { appearance: none; border: 0; background: none; color: inherit; font: inherit; min-height: 44px; padding: 0 14px; cursor: pointer; } button + button { border-left: 1px solid var(--line); } button[aria-pressed=true] { background: var(--on); color: #fff; } button:focus-visible { outline: 3px solid #b8651f; outline-offset: -3px; }
 @media (hover: hover) { button:not([aria-pressed=true]):hover { background: #e5e1d6; } }
+.g[hidden], #pick[hidden], #names[hidden] { display: none; } .g > span { padding: 0 4px 0 14px; align-self: center; color: var(--soft); font-size: 13px; } button:disabled { opacity: .45; cursor: default; }
+#hour { width: 130px; margin: 0 14px 0 8px; accent-color: var(--on); min-height: 44px; }
+#pick { position: fixed; right: max(20px, env(safe-area-inset-right)); top: max(18px, env(safe-area-inset-top)); width: 290px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; } #pick > div { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); } #pick button { font-size: 20px; min-width: 48px; border: 0; } #which { text-align: center; line-height: 1.25; } #which small { display: block; color: var(--soft); font-size: 12px; } #pick p { margin: 0; padding: 9px 14px 11px; font-size: 13px; }
+#names { position: fixed; inset: 0; pointer-events: none; overflow: hidden; } #names button { position: absolute; left: 0; top: 0; min-height: 0; padding: 3px 8px; font-size: 12px; line-height: 1.25; border: 1px solid var(--line); border-radius: 7px; background: var(--card); pointer-events: auto; white-space: nowrap; }
+body.all details { display: none; } body.all #info { max-width: none; } body.game #info { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin: -8px 0 0 -8px; }
+@media (max-width: 760px) { #pick { left: 12px; right: 12px; width: auto; top: calc(max(18px, env(safe-area-inset-top)) + 62px); } body.two #more, body.two details { display: none; } #pick p { display: none; } #pick > div { border: 0; } .g > span { padding-left: 10px; } #hour { width: 90px; } #names button { font-size: 10px; padding: 2px 4px; } }
 @media (max-width: 560px) { button { padding: 0 11px; font-size: 14px; } }
 </style>
 </head>
 <body>
 <canvas id="c" aria-label="The model. Drag to turn it, pinch or scroll to come closer."></canvas>
 <div id="info"><h1>Francisco, the father</h1><p id="n">Loading…</p><p id="more"></p><details><summary>Polygons per part</summary><table id="parts"></table></details></div>
+<div id="names" hidden></div>
+<div id="pick" hidden><div><button id="prev" aria-label="Earlier version">‹</button><span id="which"></span><button id="next" aria-label="Later version">›</button></div><p id="say"></p></div>
 <div id="bar">
+  <div class="g" id="show"><button data-s="new">New father</button><button data-s="two">Next to an earlier one</button><button data-s="all">All of them</button></div>
+  <div class="g" id="light"><span>Light</span><button data-l="picture">Picture</button><button data-l="game">Game</button><input id="hour" type="range" min="6.4" max="21" step=".1" value="10" aria-label="Time of day in the game" hidden></div>
   <div class="g" id="view"><button data-v="body">Body</button><button data-v="face">Face</button><button data-v="side">Side</button><button data-v="back">Back</button></div>
   <div class="g" id="pose"><button data-p="bind">Arms out</button><button data-p="stand">Standing</button><button data-p="walk">Walking</button></div>
   <div class="g"><button id="edges" aria-pressed="false">Show polygons</button><button id="spin" aria-pressed="false">Turn by itself</button></div>
 </div>
 <script type="module">
 import * as T from "../harvest/three.js?v=0";
-import { load, pose } from "./person.js?v=3";
-const $ = id => document.getElementById(id), cv = $("c"), q = new URLSearchParams(location.search), who = "father", V = 4;
-const R = new T.WebGLRenderer({ canvas: cv, antialias: true }); R.setPixelRatio(Math.min(devicePixelRatio, 3)); R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.toneMapping = T.NoToneMapping;
-if (q.has("bare")) $("info").style.display = $("bar").style.display = "none";      /* only the model, for checking it against a picture */
-const S = new T.Scene(); S.background = new T.Color("#d9d8d4"); const cam = new T.PerspectiveCamera(+q.get("fov") || 15, 1, .05, 40);
-S.add(new T.HemisphereLight("#fbf6f2", "#b89a80", 1.75)); const sun = new T.DirectionalLight("#fff6ea", 2.75); sun.position.set(-2.2, 3.6, 3.4); sun.target.position.set(0, .9, 0); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 5; sun.shadow.bias = -.0004; sun.shadow.normalBias = .03; Object.assign(sun.shadow.camera, { left: -1.3, right: 1.3, top: 1.3, bottom: -1.3, near: 1, far: 9 }); S.add(sun, sun.target);
-const rim = new T.DirectionalLight("#c9d4f5", 1.0); rim.position.set(-3, 2, -2.4); S.add(rim);
-const floor = new T.Mesh(new T.CircleGeometry(6, 48).rotateX(-Math.PI / 2), new T.ShadowMaterial({ opacity: .2 })); floor.receiveShadow = true; S.add(floor);
+import { load, pose } from "./person.js?v=3"; import { lights } from "./light.js?v=1"; import { former } from "./old.js?v=1";
+const $ = id => document.getElementById(id), cv = $("c"), q = new URLSearchParams(location.search), who = "father", V = 4, bare = q.has("bare"), f = n => n.toLocaleString("en");
+const R = new T.WebGLRenderer({ canvas: cv, antialias: true }); R.setPixelRatio(Math.min(devicePixelRatio, 3)); R.shadowMap.enabled = true; R.shadowMap.type = T.PCFShadowMap;
+if (bare) $("info").style.display = $("bar").style.display = "none";      /* only the model, for checking it against a picture */
+const S = new T.Scene(), cam = new T.PerspectiveCamera(+q.get("fov") || 15, 1, .05, 700), L = lights(T, R, S);
+/* who stands where: {g, tris, pose(how, t), edges(on)}. Turning turns everybody on their own spot, so the light always comes from the same side, as in the picture */
+let team = [], mine = null, list = [], n_ = 0, mode = "new", edges = q.has("edges"), clock = 0, last = performance.now(), spin = 0, how = "bind", shelf = null; const old = new Map();
+const COLS = () => innerWidth < innerHeight ? 8 : 12, UP = 2.35, WIDE = 1.15, rows = () => Math.ceil((list.length + 1) / COLS());
 /* looking around: one finger or the mouse turns, two fingers or the wheel come closer, two fingers or the right button move */
-const at = { a: .35, e: .06, d: 8, x: 0, y: .9 }, to = { ...at }, low = () => q.has("bare") ? 0 : $("bar").offsetHeight + 24, high = () => !q.has("bare") && innerWidth < innerHeight ? 78 : 0, wide = () => { const h = innerHeight - low() - high(); return Math.max(innerHeight / h * .94, .55 / (innerWidth / innerHeight)); }, views = { body: () => ({ a: 0, e: .03, d: 8.0 * wide(), x: 0, y: .86 }), face: () => ({ a: .0, e: .02, d: 2.45 * wide(), x: 0, y: 1.53 }), side: () => ({ a: Math.PI / 2, e: .03, d: 8.0 * wide(), x: 0, y: .86 }), back: () => ({ a: Math.PI, e: .03, d: 8.0 * wide(), x: 0, y: .86 }) };
-const mark = (g, f) => document.querySelectorAll(g + " button").forEach(b => b.setAttribute("aria-pressed", f(b))), see = v => { Object.assign(to, views[v]()); mark("#view", b => b.dataset.v === v); };
-let how = q.get("pose") || "bind"; const move = p => { how = p; mark("#pose", b => b.dataset.p === p); };
+const at = { a: .35, e: .06, d: 8, x: 0, y: .9 }, to = { ...at }, small = () => innerWidth <= 760, low = () => bare ? 0 : $("bar").offsetHeight + 24, high = () => bare ? 0 : mode === "all" ? 128 : small() && mode === "two" ? 142 : innerWidth < innerHeight ? 78 : 0;
+/* how far away for something so high and so wide (metres) */
+const far = (h, w) => { const k = 2 * Math.tan(cam.fov * Math.PI / 360), H = (innerHeight - low() - high()) / innerHeight; return bare && h > 1.7 && mode === "new" ? 8 : Math.max(h / k / H, w / k / (innerWidth / innerHeight)); };
+const turnOf = { body: 0, face: 0, side: Math.PI / 2, back: Math.PI }, frameOf = v => { const w = mode === "two" ? 1 : 0; if (mode === "all") { const r = rows(); return { x: 0, y: (r * UP - .1) / 2, d: far(r * UP + .3, COLS() * WIDE + .3), e: .02 }; } return v === "face" ? { x: 0, y: w ? 1.64 : 1.53, d: far(.62 + .14 * w, w ? 1.25 : .5), e: .02 } : { x: 0, y: .92, d: far(2.06, w ? 2.5 : 1.15), e: .03 }; };
+const mark = (g, f) => document.querySelectorAll(g + " button").forEach(b => b.setAttribute("aria-pressed", f(b))); let seen = "body";
+const apart = () => { if (mode === "two" && team[1]) for (const i of [0, 1]) team[i].g.position.set((i ? 1 : -1) * (seen === "face" ? .33 : .6), 0, 0); }; const see = v => { seen = v; apart(); Object.assign(to, frameOf(v), { a: turnOf[v] }); mark("#view", b => b.dataset.v === v); }, move = p => { how = p; mark("#pose", b => b.dataset.p === p); };
 document.querySelectorAll("#view button").forEach(b => b.onclick = () => see(b.dataset.v)); document.querySelectorAll("#pose button").forEach(b => b.onclick = () => move(b.dataset.p));
-const flip = (id, f) => { $(id).onclick = () => { const on = $(id).getAttribute("aria-pressed") !== "true"; $(id).setAttribute("aria-pressed", on); f(on); }; }; let spin = 0; flip("spin", on => spin = on);
+const flip = (id, f) => { $(id).onclick = () => { const on = $(id).getAttribute("aria-pressed") !== "true"; $(id).setAttribute("aria-pressed", on); f(on); }; }; flip("spin", on => spin = on); flip("edges", on => { edges = on; for (const m of team) m.edges(on); }); $("edges").setAttribute("aria-pressed", edges);
+/* light */
+const lit = (k, h) => { L.set(k, h); place(); mark("#light", b => b.dataset.l === k); $("hour").hidden = k !== "game"; $("hour").value = L.hour; document.body.classList.toggle("game", k === "game"); }; document.querySelectorAll("#light button").forEach(b => b.onclick = () => lit(b.dataset.l)); $("hour").oninput = () => lit("game", +$("hour").value);
+function place() { if (mode === "all") { const r = rows(), w = COLS(); L.room(Math.max(r * UP, w * WIDE) / 2 + .8, r * UP / 2, 2.5); } else L.room(mode === "two" ? 1.7 : 1.3, .9); }
+const fetched = async i => { const p = list[i]; if (!old.has(p.id)) old.set(p.id, await former(T, p)); return old.get(p.id); };
+const label = p => p.spare ? "Never shown" : "v" + p.v, when = p => new Date(p.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Lisbon" });
+function stage(l) { for (const m of team) if (!l.includes(m)) S.remove(m.g); team = l; for (const m of l) { S.add(m.g); m.edges(edges); } if (shelf) { S.remove(shelf); shelf.geometry.dispose(); shelf = null; } place(); }
+function tell() { const m = mode === "two" && team[1]; $("more").textContent = mine ? mine.info : ""; $("n").textContent = mine ? f(mine.tris) + " polygons (triangles)" : "Loading…"; if (m) { $("which").innerHTML = `${label(m)}<small>${when(m)}</small>`; $("say").textContent = `${f(m.tris)} polygons. ${n_ + 1} of ${list.length}. ${m.spare ? "Made on 23 December for the picking view, but the game never drew the father with it." : (list.findLastIndex(p => !p.spare) === n_ ? "This one is in the game now. " : "") + m.say}`; } }
+let turn_ = 0; async function show(k, i) {
+  const me = ++turn_, was = mode; mode = k; if (i !== undefined) n_ = (i + list.length) % list.length; mark("#show", b => b.dataset.s === k); $("pick").hidden = k !== "two"; for (const c of ["two", "all"]) document.body.classList.toggle(c, k === c); document.querySelector("[data-v=face]").disabled = k === "all"; $("names").hidden = k !== "all"; $("names").innerHTML = "";
+  try {
+    if (k === "new") { mine.g.position.set(0, 0, 0); stage([mine]); }
+    if (k === "two") { const o = await fetched(n_); if (me !== turn_) return; stage([mine, o]); apart(); }
+    if (k === "all") {
+      const w = COLS(), r = rows(), total = list.length + 1, spot = (m, i) => { const row = Math.floor(i / w), c = row === r - 1 ? total - row * w : w; m.g.position.set((i % w - (c - 1) / 2) * WIDE, (r - 1 - row) * UP, 0); }; stage([]); shelf = new T.Mesh(boards(w, r), new T.MeshStandardMaterial({ color: "#b9bcc0", roughness: 1 })); shelf.receiveShadow = true; S.add(shelf); const l = [];
+      const add = (m, i, text) => { spot(m, i); m.g.updateMatrixWorld(true); S.add(m.g); m.edges(edges); l.push(m); team = l; const b = document.createElement("button"); b.innerHTML = text; b.m = m; b.onclick = () => m === mine ? show("new") : show("two", i); $("names").append(b); };
+      see(seen); for (let i = 0; i < list.length; i++) { $("more").textContent = `Loading ${i + 1} of ${list.length} earlier ones…`; const m = await fetched(i); if (me !== turn_) return; add(m, i, label(list[i])); await new Promise(r => setTimeout(r)); if (me !== turn_) return; } add(mine, list.length, "<b>New</b>");
+    }
+    tell(); if (k === "all") $("n").textContent = `All ${list.length + 1}, oldest first`, $("more").textContent = "Tap a name to put that one next to the new one."; if (was !== k) see(k === "all" && seen === "face" ? "body" : seen);
+  } catch (e) { console.error(e); $("more").textContent = "That one did not load. Try again."; }
+}
+const boards = (w, r) => { const g = new T.BoxGeometry(w * WIDE, .05, 1), p = [], n = [], ix = []; for (let k = 1; k < r; k++) { const o = p.length / 3; g.attributes.position.array.forEach((x, i) => p.push(i % 3 === 1 ? x + k * UP - .026 : x)); n.push(...g.attributes.normal.array); ix.push(...[...g.index.array].map(x => x + o)); } const b = new T.BufferGeometry(); b.setAttribute("position", new T.Float32BufferAttribute(p, 3)); b.setAttribute("normal", new T.Float32BufferAttribute(n, 3)); b.setIndex(ix); return b; };
+document.querySelectorAll("#show button").forEach(b => b.onclick = () => show(b.dataset.s)); $("prev").onclick = () => show("two", n_ - 1); $("next").onclick = () => show("two", n_ + 1);
 const F = new Map(); let gap = 0; const free = () => mark("#view", () => false);
 cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); F.set(e.pointerId, [e.clientX, e.clientY, e.button]); gap = 0; }; cv.onpointerup = cv.onpointercancel = e => { F.delete(e.pointerId); gap = 0; }; cv.oncontextmenu = e => e.preventDefault();
-const shift = (dx, dy) => { const k = to.d * .265 / innerHeight; to.x = Math.max(-.8, Math.min(.8, to.x - dx * k)); to.y = Math.max(0, Math.min(1.85, to.y + dy * k)); }, near = k => to.d = Math.max(1, Math.min(22, to.d * k));
-cv.onpointermove = e => { const f = F.get(e.pointerId); if (!f) return; const dx = e.clientX - f[0], dy = e.clientY - f[1]; f[0] = e.clientX; f[1] = e.clientY; free(); if (F.size === 1) { if (f[2] === 2 || e.shiftKey) shift(dx, dy); else { to.a -= dx * .009; to.e = Math.max(-.5, Math.min(1.45, to.e + dy * .007)); } } else { shift(dx / 2, dy / 2); const [a, b] = [...F.values()], g = Math.hypot(a[0] - b[0], a[1] - b[1]); if (gap) near(gap / g); gap = g; } };
+const shift = (dx, dy) => { const k = to.d * .265 / innerHeight, X = mode === "all" ? COLS() * WIDE / 2 : .9, Y = mode === "all" ? rows() * UP : 1.9; to.x = Math.max(-X, Math.min(X, to.x - dx * k)); to.y = Math.max(0, Math.min(Y, to.y + dy * k)); }, near = k => to.d = Math.max(1, Math.min(90, to.d * k));
+cv.onpointermove = e => { const f = F.get(e.pointerId); if (!f) return; const dx = e.clientX - f[0], dy = e.clientY - f[1]; f[0] = e.clientX; f[1] = e.clientY; free(); if (F.size === 1) { if (f[2] === 2 || e.shiftKey) shift(dx, dy); else { to.a -= dx * .009; to.e = Math.max(-.5, Math.min(mode === "all" ? .3 : 1.45, to.e + dy * (mode === "all" ? .002 : .007))); } } else { shift(dx / 2, dy / 2); const [a, b] = [...F.values()], g = Math.hypot(a[0] - b[0], a[1] - b[1]); if (gap) near(gap / g); gap = g; } };
 cv.addEventListener("wheel", e => { e.preventDefault(); free(); near(Math.exp(e.deltaY * (e.ctrlKey ? .01 : .0012))); }, { passive: false });
-addEventListener("keydown", e => { const k = { ArrowLeft: [-.2, 0], ArrowRight: [.2, 0], ArrowUp: [0, .12], ArrowDown: [0, -.12] }[e.key]; if (k) { to.a += k[0]; to.e = Math.max(-.5, Math.min(1.45, to.e + k[1])); free(); } });
-const size = () => { R.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.setViewOffset(innerWidth, innerHeight, 0, (low() - high()) / 2, innerWidth, innerHeight); /* the middle is the middle above the buttons */ }; addEventListener("resize", size); size(); see(q.get("view") || "body"); move(how); if (q.has("a")) to.a = +q.get("a"); Object.assign(at, to);
-let o = null, clock = 0, last = performance.now();
-try {
-  o = await load(T, who + ".bin?v=" + V); S.add(o.mesh); const f = n => n.toLocaleString("en"); $("n").textContent = f(o.tris) + " polygons (triangles)"; const res = performance.getEntriesByType("resource").find(r => r.name.includes(who + ".bin")), sent = res && res.encodedBodySize; $("more").textContent = `${f(Math.round((sent || o.bytes) / 1024))} KB to download, 1 material, ${Object.keys(o.bones).length} bones`;
-  $("parts").innerHTML = o.parts.map(([n, k]) => `<tr><td>${n}</td><td>${f(k)}</td></tr>`).join("");
-  const line = new T.SkinnedMesh(o.mesh.geometry, new T.MeshBasicMaterial({ color: "#1b1710", wireframe: true, transparent: true, opacity: .45, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })); line.bind(o.mesh.skeleton, o.mesh.bindMatrix); line.frustumCulled = false; line.visible = q.has("edges"); S.add(line); flip("edges", on => line.visible = on); $("edges").setAttribute("aria-pressed", line.visible);
-} catch (e) { $("n").textContent = "The model did not load. Reload the page to try again."; console.error(e); }
-window.go = t => { clock = t; frame(last, true); }; window.look = (x, y, d) => { Object.assign(to, { x, y, d }); Object.assign(at, to); };
+addEventListener("keydown", e => { if (e.target.id === "hour") return; const k = { ArrowLeft: [-.2, 0], ArrowRight: [.2, 0], ArrowUp: [0, .12], ArrowDown: [0, -.12] }[e.key]; if (k) { to.a += k[0]; to.e = Math.max(-.5, Math.min(1.45, to.e + k[1])); free(); } });
+let cols = COLS(); const size = () => { R.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.setViewOffset(innerWidth, innerHeight, 0, (low() - high()) / 2, innerWidth, innerHeight); /* the middle is the middle above the buttons */ if (mode === "all" && cols !== COLS()) { cols = COLS(); show("all"); } };
+addEventListener("resize", () => { size(); see(seen); }); new ResizeObserver(size).observe($("bar")); const p3 = new T.Vector3();
+function names() { for (const b of $("names").children) { p3.copy(b.m.g.position); p3.y -= .06; p3.project(cam); const x = (p3.x + 1) / 2 * innerWidth, y = (1 - p3.y) / 2 * innerHeight, on = y < innerHeight - low() && y > 0; b.style.visibility = on ? "" : "hidden"; b.style.transform = `translate(${x}px, ${y}px) translate(-50%, 0)`; } }
+window.go = t => { clock = t; frame(last, true); }; window.look = (x, y, d) => { Object.assign(to, { x, y, d }); Object.assign(at, to); }; window.show = show;
 function frame(now, once) {
   const dt = Math.min(.05, (now - last) / 1000); last = now; if (!once) clock += dt; if (spin) to.a += dt * .5; const k = 1 - Math.exp(-dt * 12); for (const i in at) at[i] += (to[i] - at[i]) * (once ? 1 : k);
-  if (o) pose(o, how, clock); const c = Math.cos(at.e), rx = Math.cos(at.a), rz = -Math.sin(at.a); cam.position.set(at.x * rx + Math.sin(at.a) * c * at.d, Math.max(.03, at.y + Math.sin(at.e) * at.d), at.x * rz + Math.cos(at.a) * c * at.d); cam.lookAt(at.x * rx, at.y, at.x * rz);
-  /* the light comes along a little, so that the back is not dark */ const l = at.a * .8 + .5; sun.position.set(Math.sin(l) * 4, 3.4, Math.cos(l) * 4); R.render(S, cam); if (!once) requestAnimationFrame(frame);
+  for (const m of team) { m.pose(how, clock); m.g.rotation.y = -at.a; } const c = Math.cos(at.e); cam.position.set(at.x, Math.max(.03, at.y + Math.sin(at.e) * at.d), c * at.d); cam.lookAt(at.x, at.y, 0); L.haze(at.d); R.render(S, cam); if (mode === "all") { cam.updateMatrixWorld(); names(); } if (!once) requestAnimationFrame(frame);
 }
+lit(q.get("light") || "picture", +q.get("hour") || 10); move(q.get("pose") || "bind"); size(); see(q.get("view") || "body"); if (q.has("a")) to.a = +q.get("a"); Object.assign(at, to);
+try {
+  const o = await load(T, who + ".bin?v=" + V), g = new T.Group(); g.add(o.mesh); const res = performance.getEntriesByType("resource").find(r => r.name.includes(who + ".bin")), sent = res && res.encodedBodySize;
+  const line = new T.SkinnedMesh(o.mesh.geometry, new T.MeshBasicMaterial({ color: "#1b1710", wireframe: true, transparent: true, opacity: .45, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })); line.bind(o.mesh.skeleton, o.mesh.bindMatrix); line.frustumCulled = false; g.add(line);
+  mine = { g, tris: o.tris, info: `${f(Math.round((sent || o.bytes) / 1024))} KB to download, 1 material, ${Object.keys(o.bones).length} bones`, pose: (h, t) => pose(o, h, t), edges: on => line.visible = on };
+  $("parts").innerHTML = o.parts.map(([n, k]) => `<tr><td>${n}</td><td>${f(k)}</td></tr>`).join(""); list = await (await fetch("old/list.json?v=1")).json(); n_ = list.findLastIndex(p => !p.spare); await show(q.get("show") || "new", q.has("n") ? +q.get("n") : undefined); if (q.has("a")) to.a = +q.get("a"); Object.assign(at, to);
+} catch (e) { $("n").textContent = "The model did not load. Reload the page to try again."; console.error(e); }
 requestAnimationFrame(frame); window.ready = true;
 </script>
 </body>

@@ -1,0 +1,248 @@
+[
+ {
+  "id": "291e2e90",
+  "v": 80,
+  "at": "2026-12-23T12:50:52+00:00",
+  "tris": 17184,
+  "say": "story mode: João's childhood with his father, the truck of Cuervo Negro, and a farm of its own beside the old one"
+ },
+ {
+  "id": "e1591058",
+  "v": 96,
+  "at": "2026-12-23T13:57:19+00:00",
+  "tris": 17184,
+  "say": "everybody talks with a little made-up voice of their own"
+ },
+ {
+  "id": "b38954c0",
+  "v": 103,
+  "at": "2026-12-23T14:35:12+00:00",
+  "tris": 10732,
+  "say": "João in new clothes that fit the December colours, softer colours for everybody, no ink line round people, João as a boy looks like a child"
+ },
+ {
+  "id": "44f04eed",
+  "v": 110,
+  "at": "2026-12-23T19:42:23+01:00",
+  "tris": 11204,
+  "say": "smoother body proportions, tailored clothes, soft-IK limbs, and fluid walk/run/beat/jump animations"
+ },
+ {
+  "id": "96b73a0c",
+  "v": 123,
+  "at": "2026-12-23T20:06:20+00:00",
+  "tris": 11204,
+  "say": "you stay on one knee while gathering until you walk; three shakers for 500, 1,000 and 1,500 euros, each clearly stronger; new farms start with 250 euros"
+ },
+ {
+  "id": "29316c26",
+  "v": 124,
+  "at": "2026-12-23T21:13:29+01:00",
+  "tris": 14940,
+  "say": "realistic adult character models, sculpted faces, glossy eyes, flowing hair & multi-material PBR shading across the whole valley"
+ },
+ {
+  "id": "91e20379",
+  "v": 127,
+  "at": "2026-12-23T21:34:49+01:00",
+  "tris": 17000,
+  "say": "full anatomical body overhaul — sloping deltoid shoulders, realistic waist-to-leg ratio, tailored waistcoat armholes, open V-collars, sculpted calves, boot heels & upright posture"
+ },
+ {
+  "id": "18ca21af",
+  "v": 132,
+  "at": "2026-12-23T22:34:56+01:00",
+  "tris": 17006,
+  "say": "radial iris eye texture, curved 3D eyelashes, sculpted ear helix/tragus, organic hair locks & fluid secondary-motion walk/beat/scoop/carry animations"
+ },
+ {
+  "id": "3f58831f",
+  "v": 133,
+  "at": "2026-12-23T22:37:37+01:00",
+  "tris": 17006,
+  "say": "woven flannel plaid & curly sheepskin shearling PBR fabrics, realistic PBR donkey with glossy eyes & brass halter rings, and upgraded chop/sit/mount/crate animations"
+ },
+ {
+  "id": "5ee7c0a7",
+  "v": 135,
+  "at": "2026-12-23T22:50:27+01:00",
+  "tris": 17006,
+  "say": "angle-aware shoulder/armpit skinning for overhead arms, trouser pocket seams, and full animation overhaul (cast, tug, lift, bend, tip, scale, sell, drink, cheer, toil, ring)"
+ },
+ {
+  "id": "9310c50f",
+  "v": 136,
+  "at": "2026-12-23T22:58:40+01:00",
+  "tris": 17226,
+  "say": "complete realistic faces (512x512 procedural portrait textures, zero nose seam, sculpted Cupid's bow lips, continuous 3D moustaches, 42-stroke eyebrows, individualized jaw/cheeks, age creases & fuller ears) + recessed PBR donkey eyes"
+ },
+ {
+  "id": "f1f53415",
+  "v": 137,
+  "at": "2026-12-23T23:02:31+01:00",
+  "tris": 17226,
+  "say": "braided straw hat crown (no checkerboard), grounded neck/collar proportions, seamless jaw-to-neck blend, softer nostrils & clean long-hair framing"
+ },
+ {
+  "id": "b17ffc2d",
+  "v": 137,
+  "at": "2026-12-23T23:06:06+01:00",
+  "tris": 17226,
+  "say": "nasal-side portrait depth shading, tapered sculpted beards, tailored tweed flat caps, coiled chignon buns, knit rib beanies & head-stabilized walk/talk/idle animations"
+ },
+ {
+  "id": "1c531191",
+  "v": 154,
+  "at": "2026-12-23T23:23:34+00:00",
+  "tris": 29286,
+  "say": "people sculpted anew: stylized, with real faces, hands, clothes and boots"
+ },
+ {
+  "id": "6f8467a3",
+  "v": 158,
+  "at": "2026-12-24T14:22:17+00:00",
+  "tris": 29044,
+  "say": "hands close around sticks and handles, people get their fine bodies without a hiccup"
+ },
+ {
+  "id": "8d2c8b3f",
+  "v": 160,
+  "at": "2026-12-24T14:30:16+00:00",
+  "tris": 28808,
+  "say": "real mouths that open, João holds his father's hat"
+ },
+ {
+  "id": "aa68d28e",
+  "v": 162,
+  "at": "2026-12-24T14:34:48+00:00",
+  "tris": 28808,
+  "say": "first person hands and sleeves are those of the figure, runners bend their elbows, no specks on skin"
+ },
+ {
+  "id": "9b5688ed",
+  "v": 170,
+  "at": "2026-12-24T15:03:02+00:00",
+  "tris": 28808,
+  "say": "a new donkey, sculpted like the people, with reins in your hands and woven baskets"
+ },
+ {
+  "id": "88798a87",
+  "v": 206,
+  "at": "2026-12-24T22:43:56+00:00",
+  "tris": 28939,
+  "say": "New faces with large eyes and real expressions, better proportions and a relaxed stance for everybody"
+ },
+ {
+  "id": "915dc5e1",
+  "v": 209,
+  "at": "2026-12-24T22:55:23+00:00",
+  "tris": 28823,
+  "say": "Clothes without holes: skirts, aprons, cuffs and waistcoats stay closed in every movement"
+ },
+ {
+  "id": "c4a9d754",
+  "v": 212,
+  "at": "2026-12-24T23:00:54+00:00",
+  "tris": 28815,
+  "say": "People talk with many different gestures and listen when you speak; sleeves close around the wrist; hands swing beside skirts"
+ },
+ {
+  "id": "fb6f0b31",
+  "v": 216,
+  "at": "2026-12-24T23:10:25+00:00",
+  "tris": 28876,
+  "say": "Faces stay readable and warm under a hat and against the sun; the waistcoat sits cleanly around the arms"
+ },
+ {
+  "id": "b8e15467",
+  "v": 228,
+  "at": "2026-12-25T00:22:55+00:00",
+  "tris": 3332,
+  "say": "People and animals in clear flat facets with new faces, one draw and a tenth of the triangles each"
+ },
+ {
+  "id": "040824f8",
+  "v": 235,
+  "at": "2026-12-25T00:45:11+00:00",
+  "tris": 3332,
+  "say": "Faces lit alike on both halves, clean eyes, no shirt through the waistcoat, donkey baskets and straps in clear planes"
+ },
+ {
+  "id": "1ac9f62a",
+  "v": 244,
+  "at": "2026-12-25T01:01:16+00:00",
+  "tris": 3332,
+  "say": "Knees no longer come through aprons, shirts not through overalls"
+ },
+ {
+  "id": "a18a4c81",
+  "v": 309,
+  "at": "2026-12-25T07:17:58+00:00",
+  "tris": 3556,
+  "say": "Real eyelids: eyes close fully, with a lash line, and the white has a clear rim"
+ },
+ {
+  "id": "c643c643",
+  "v": 313,
+  "at": "2026-12-25T07:25:02+00:00",
+  "tris": 3908,
+  "say": "Trousers, socks and boots laid out in clear planes"
+ },
+ {
+  "id": "e5b70831",
+  "v": 316,
+  "at": "2026-12-25T07:29:05+00:00",
+  "tris": 3907,
+  "say": "Shirts, sleeves and belts laid out in clear planes"
+ },
+ {
+  "id": "e5c66dca",
+  "v": 318,
+  "at": "2026-12-25T07:32:04+00:00",
+  "tris": 4040,
+  "say": "Waistcoats laid out in clear planes"
+ },
+ {
+  "id": "74013e1e",
+  "v": 320,
+  "at": "2026-12-25T07:36:44+00:00",
+  "tris": 4040,
+  "say": "Straight pleats on skirts, sleeves whole at the cuff, seat without a dark facet"
+ },
+ {
+  "id": "7c0cefe2",
+  "v": 324,
+  "at": "2026-12-25T07:43:03+00:00",
+  "tris": 4040,
+  "say": "Apron and dungaree straps in one band, no notch at the armpit, stockings stay under the skirt"
+ },
+ {
+  "id": "f2354eb2",
+  "v": 327,
+  "at": "2026-12-25T07:47:51+00:00",
+  "tris": 4040,
+  "say": "Clean neckline"
+ },
+ {
+  "id": "f2b746d0",
+  "v": 335,
+  "at": "2026-12-25T09:23:53+00:00",
+  "tris": 14952,
+  "say": "Smooth people, hands and animals: clear shapes, no visible polygons"
+ },
+ {
+  "id": "bb9f5ed7",
+  "v": 341,
+  "at": "2026-12-25T18:52:38+00:00",
+  "tris": 28745,
+  "say": "People and animals look realistic again: sculpted faces, skin, woven cloth, the donkey's coat"
+ },
+ {
+  "id": "2b6fcbb7",
+  "v": 0,
+  "at": "2026-12-23T19:25:18+01:00",
+  "tris": 40130,
+  "say": "",
+  "spare": 1
+ }
+]
