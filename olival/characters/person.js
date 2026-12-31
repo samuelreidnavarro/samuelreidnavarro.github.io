@@ -10,6 +10,11 @@ export function build(T, buf) {
   const len = new DataView(buf).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new U8(buf, 4, len))), n = H.verts, m = H.tris; let at = 4 + len;
   const take = (A, k) => { const a = new A(buf.slice(at, at + k * A.BYTES_PER_ELEMENT)); at += k * A.BYTES_PER_ELEMENT; return a; };
   const P = take(Int16Array, n * 3), I = take(Uint16Array, m * 3), J = take(U8, n * 4), W = take(U8, n * 4), C = take(U8, m * 3), A = take(U8, m * 3);
+  return make(T, { P, I, J, W, C, A, parts: H.parts, bones: H.bones, bytes: buf.byteLength });
+}
+/** P points (1/100 cm), I corners, J and W bones and their pull, C colour per triangle, A shade per corner, parts [[name, triangles]], bones [[name, parent, x, y, z]] */
+export function make(T, H) {
+  const { P, I, J, W, C, A } = H, m = I.length / 3, n = P.length / 3;
   /* every triangle gets corners of its own: one flat colour, its own soft shade */
   const p = new Float32Array(m * 9), q = new Float32Array(m * 9), c = new U8(m * 9), j = new U8(m * 12), w = new U8(m * 12), L = Float32Array.from({ length: 256 }, (_, i) => lin(i / 255)), warm = [.77, 1, 1.19];
   for (let t = 0; t < m; t++) {
@@ -29,7 +34,7 @@ export function build(T, buf) {
   const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: .86, metalness: 0 }); mat.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace("#include <color_fragment>", "diffuseColor.rgb *= vColor.rgb * vColor.rgb;"); };
   const bones = {}, rest = {}, list = H.bones.map(([id, up, x, y, z]) => { const b = new T.Bone(), u = up < 0 ? [0, 0, 0] : H.bones[up].slice(2); b.name = id; b.position.set(x - u[0], y - u[1], z - u[2]).divideScalar(100); rest[id] = b.position.clone(); return bones[id] = b; });
   H.bones.forEach(([, up], i) => up >= 0 && list[up].add(list[i])); const mesh = new T.SkinnedMesh(g, mat); mesh.add(list[0]); mesh.updateMatrixWorld(true); mesh.bind(new T.Skeleton(list)); mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true;
-  return { mesh, bones, rest, tris: m, verts: n, parts: H.parts, bytes: buf.byteLength };
+  return { mesh, bones, rest, tris: m, verts: n, parts: H.parts, bytes: H.bytes };
 }
 
 /* ---- movements. Turns are around the person's own axes: x = to their left, y = up, z = front; angles in degrees ---- */
