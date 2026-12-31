@@ -1,7 +1,7 @@
 /* Olival: the switches for everything you see (Samuel, 30 December 2026, tried out in "Olival Beta" first: "add this as kind of default settings in the website version of the game, and still give me all of these settings").
    O holds them, LIST is the page, Kit does what they say. What is switched off or too far away goes to layer 1, which no camera looks at: `visible` stays with the game, which uses it for its own things */
-import * as T from "./three.full.js?v=419"; import * as D from "./models.js?v=419";
-import { riverAt, h2, inCity, inWest, TOP, YARD } from "./map.js?v=419";
+import * as T from "./three.full.js?v=420"; import * as D from "./models.js?v=420";
+import { riverAt, h2, inCity, inWest, TOP, YARD } from "./map.js?v=420";
 const WHOLE = 310, KEEP = "olival:quality", L3 = ["Low", "Medium", "High"], ALL = 300, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), TOUCH = typeof matchMedia !== "undefined" && matchMedia("(pointer: coarse)").matches;
 /* [id, name, levels, on by default, level by default, which others it needs (then it has no switch of its own)] */
 const TREE = ["The tree you pick", [["wood", "Trunk and branches", L3, 1, 1], ["leaf", "Leaves", ["10%", "25%", "50%", "75%", "100%"], 1, 3], ["look", "Leaves are drawn as", ["Shapes", "Twig pictures", "Branch pictures"], 1, 0, "leaf"], ["leafd", "Detail of each shape", L3, 1, 1, "leaf"], ["olived", "Olives on the tree", L3, 1, 0, ""], ["olives", "Olives while sorting", L3, 1, 1, ""], ["shade", "Shadow of its leaves", ["Rough", "Fine"], 1, TOUCH ? 0 : 1], ["man", "Your character", null, 1]]];
@@ -139,6 +139,7 @@ export class Kit {
     if (new_("faces_", "cityd_", "southd_")) { for (const k of HOMES) D.FACES[k] = k === "city" ? Math.max(0, O.cityd_ - 1) : k === "south" ? Math.max(0, O.southd_ - 1) : O.faces_; for (const { o } of this.unit) { const k = o.userData.house; if (!k) continue; const own = o.userData.own || (o.userData.own = o.material); o.material = !D.FACES[k] && [D.toon, D.toon2, D.stone, D.schist].includes(own) ? plain : own; } }
     if (new_("shadow", "sres_", "sfar_")) W.rings.forEach((r, i) => { const n = Math.max(512, 512 << O.sres_ >> (i ? 1 : 0)), q = r.shadow; r.fresh = 0; if (q.mapSize.x === n) return; q.mapSize.set(n, n); if (q.map) { q.map.dispose(); q.map = null; } if (r.parts) r.parts.drop(); });
     for (const r of W.rings) r.shadow.radius = O.sedge_; if (new_(...Object.keys(MUTES))) for (const r of W.rings) r.fresh = 0;
+    { const n = [1, 1, 1, 2, 8][Q.level]; if (this.keen !== n) D.keen(W.r, this.keen = n); }
     if (new_("dots_")) W.size(); this.lawnAt = null; this.at = null; W.broomed = null; if (W.gi) W.broom(); if (new_("grass", "grass_") && W.mead && !(O.grass && O.grass_ === 3)) { for (const m of [...W.mead.mesh, ...W.mead.fan.flat()]) W.scene.remove(m); W.mead = null; }
     this.slow = 0;
   }
