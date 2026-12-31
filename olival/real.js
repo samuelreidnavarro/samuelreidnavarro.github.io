@@ -1,6 +1,6 @@
 /* Olival: what makes the valley look real. Surfaces worked out once at the start, leaves, the sky, and the light with its three rings of shadows.
    models.js makes the materials from this, world.js the light and the plants. The surfaces of the harvest (harvest/tex.js) are used here too. */
-import * as T from "./three.full.js?v=425";
+import * as T from "./three.full.js?v=426";
 import { surface as made, litter, pass } from "./harvest/tex.js?h=159";
 
 /* ---- light. Three directional lights stand in the scene: the first one shines, the other two only bring their shadow map, one ring around the other.
@@ -52,6 +52,8 @@ export function inParts(r, scene, sh, parts, small) {
   if (!C[L].includes("lampOne;")) { C[L] = "IncidentLight lampOne;\n" + C[L]; const e = C[L].indexOf("#pragma unroll_loop_end", C[L].indexOf("lampOne = directLight")); C[L] = C[L].slice(0, e) + "#pragma unroll_loop_end\n\t#if NUM_DIR_LIGHT_SHADOWS > 2\n\tdirectLight = lampOne;\n\t#endif" + C[L].slice(e + 23); }
   /* the lamps after the first only bring their shadow maps, and the lamp of the sky is out: whoever still worked out their shine paid for four suns at every dot of the picture */
   if (!C[L].includes("/*SUN*/")) { const a = C[L].indexOf("\t\tRE_Direct( directLight", C[L].indexOf("lampOne = directLight")), b = C[L].indexOf(";", a) + 1; if (a < 0) throw new Error("three.js piece missing: RE_Direct"); C[L] = C[L].slice(0, a) + "\t\t#if NUM_DIR_LIGHT_SHADOWS < 3 || UNROLLED_LOOP_INDEX == 0\n/*SUN*/" + C[L].slice(a, b) + "\n\t\t#endif" + C[L].slice(b); }
+  /* nothing to mirror while the sky gives no light of its own (Advanced, "Light from the sky"), and nothing to work out where the sun does not reach: the very same picture */
+  put("lights_fragment_end", "#if defined( RE_IndirectSpecular )", "#if defined( RE_IndirectSpecular ) && defined( USE_ENVMAP )"); put("lights_physical_pars_fragment", "vec3 irradiance = dotNL * directLight.color;\n", "if( dotNL * ( directLight.color.r + directLight.color.g + directLight.color.b ) <= 0. ) return;\n\tvec3 irradiance = dotNL * directLight.color;\n");
   /* a tablet or a phone: what is not smooth mirrors the sky as one soft light, which is known already. Looking it up a second and third time for every dot of the picture cost as much as the rest of the light together */
   if (matchMedia("(pointer: coarse)").matches) { put("lights_fragment_maps", "irradiance += getIBLIrradiance( geometryNormal );", "vec3 skyLit = getIBLIrradiance( geometryNormal ); irradiance += skyLit;"); put("lights_fragment_maps", "vec3 iblRadiance = getIBLRadiance( geometryViewDir, geometryNormal, material.roughness );", "vec3 iblRadiance = material.roughness > .39 ? skyLit * RECIPROCAL_PI : getIBLRadiance( geometryViewDir, geometryNormal, material.roughness );"); 
     /* and what is really dull (earth, plaster, tiles, bark) has no shine at all: one light from the sun, one from the sky */
@@ -69,7 +71,7 @@ gl_FragColor = vec4( outgoingLight, diffuseColor.a );`);
 
 /* ---- surfaces. Each is a pair: colour with the height in alpha, and the direction of the little bumps. They are read back from the graphics chip, because the small pictures of people and things are drawn by other canvases ---- */
 const slot = () => ({ value: null }), blank = (r, g, b, a) => { const t = new T.DataTexture(new Uint8Array([r, g, b, a]), 1, 1); t.needsUpdate = true; return t; };
-export const TX = {}; for (const k of ["dirt", "turf", "rock", "bark", "wood", "bush", "plaster", "sett"]) { TX[k] = slot(); TX[k].value = blank(90, 80, 60, 128); TX[k + "N"] = slot(); TX[k + "N"].value = blank(128, 128, 255, 128); }
+export const TX = {}; for (const k of ["dirt", "turf", "rock", "bark", "wood", "bush", "plaster", "sett"]) { TX[k] = slot(); TX[k].value = blank(90, 80, 60, 128); TX[k + "N"] = slot(); TX[k + "N"].value = blank(128, 128, 255, 128); } for (const k of ["dirtQ", "turfQ", "rockQ"]) { TX[k] = slot(); TX[k].value = blank(128, 128, 128, 128); }
 export const ATLAS = slot(); ATLAS.value = blank(128, 128, 128, 255);
 const LIB = `varying vec2 vUv; uniform vec2 px;
 float h1(vec2 p){ p = fract(p * vec2(.1031,.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 7.13); }
@@ -102,6 +104,11 @@ export function prepare(R, small) {
   const copy = (t, w, h) => pass(R, "varying vec2 vUv; uniform sampler2D t; void main(){ gl_FragColor=texture2D(t,vUv); }", { t: { value: t } }, w, h);
   for (const [k, w, h, b] of [["dirt", S, S, 4.5], ["rock", S, S, 6], ["bark", 512, S, 7], ["wood", 512, 512, 4], ["bush", S, S, 5]]) { const m = made(R, k, w, h, b); keep(k, copy(m.map, w, h), copy(m.normalMap, w, h), w, h); m.free(); }
   { const m = litter(R, S); keep("turf", copy(m.map, S, S), copy(m.normalMap, S, S), S); m.free(); } keep("plaster", ...own("plaster", S, 3.2), S); keep("sett", ...own("sett", S, 5.5), S);
+  /* grain and bumps of the ground in one picture, so that a dot of the simpler ground looks up one instead of two: bumps across and along, how light compared with the mean (a root), how warm (soil) or green (grass) */
+  const both = k => { const c = TX[k].value.image, n = TX[k + "N"].value.image.data, a = c.data, o = new Uint8Array(a.length), r = [0, 0, 0]; for (let i = 0; i < a.length; i += 4) for (let j = 0; j < 3; j++) r[j] += a[i + j]; for (let j = 0; j < 3; j++) r[j] = 1 / Math.max(1, r[j] / (a.length / 4));
+    /* rock: how light it is by itself (a root), and its height */ if (k === "rock") for (let i = 0; i < a.length; i += 4) { o[i] = n[i]; o[i + 1] = n[i + 1]; o[i + 2] = Math.sqrt((a[i] * .3 + a[i + 1] * .59 + a[i + 2] * .11) / 255) * 255 + .5; o[i + 3] = a[i + 3]; } else
+    for (let i = 0; i < a.length; i += 4) { const x = a[i] * r[0], y = a[i + 1] * r[1], z = a[i + 2] * r[2], l = (x + y + z) / 3; o[i] = n[i]; o[i + 1] = n[i + 1]; o[i + 2] = Math.min(255, Math.sqrt(l / 4) * 255 + .5); o[i + 3] = 127.5 + 127.5 * Math.max(-1, Math.min(1, (k === "dirt" ? x - z : y - x) / (2 * l + 1e-3))); }
+    const t = new T.DataTexture(o, c.width, c.height); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = small ? 4 : 8; t.needsUpdate = true; TX[k + "Q"].value = t; }; both("dirt"); both("turf"); both("rock");
   ATLAS.value = atlas(small ? 256 : 512);
 }
 
