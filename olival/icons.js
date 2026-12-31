@@ -2,8 +2,8 @@
    (Samuel, 26 December 2026: "the icon for the shaker ... is not what it's like in game at all"). 
    Since 29 December 2026 they are taken beforehand (icons.mjs in the test folder) and lie in icons/: taking one stopped the game for a tenth of a second or more, and an open page takes a dozen.
    After a model has changed run icons.mjs again. What is missing there is still taken here, one at a time. */
-import * as T from "./three.full.js?v=410";
-import * as U from "./units.js?v=410"; import { UNITS } from "./clicker.js?v=410"; import { shaker, bands, cleaner } from "./harvest/tools.js?h=154"; import { SHOT, HAVE } from "./icons/list.js?s=51d223cf";
+import * as T from "./three.full.js?v=411";
+import * as U from "./units.js?v=411"; import { UNITS } from "./clicker.js?v=411"; import { shaker, bands, cleaner } from "./harvest/tools.js?h=154"; import { SHOT, HAVE } from "./icons/list.js?s=51d223cf";
 const PX = 160, PI = Math.PI, WOOD = "#8a6a4a", LEAF = ["#5f7a3c", "#7b9450", "#4d6632", "#93a868"];
 /* an olive tree of round tufts. k: how big, n: how many olives show */
 const tree = (p, x, y, z, k, n = 0) => { p.cyl(.09 * k, .17 * k, .9 * k, 12, WOOD, x, y + .45 * k, z, .06, .1).cyl(.05 * k, .08 * k, .7 * k, 10, WOOD, x - .22 * k, y + 1.05 * k, z, 0, .55).cyl(.05 * k, .08 * k, .7 * k, 10, WOOD, x + .2 * k, y + 1.05 * k, z, 0, -.5); for (let i = 0; i < 15; i++) { const a = i * 2.4, r = (.25 + .5 * ((i * 7) % 5) / 5) * k; p.orb(x + Math.cos(a) * r, y + (1.45 + .75 * ((i * 11) % 7) / 7) * k, z + Math.sin(a) * r * .8, .36 * k, .27 * k, .34 * k, 3, LEAF[i % 4]); } for (let i = 0; i < n; i++) { const a = i * 2.4 + 1; p.orb(x + Math.cos(a) * .8 * k, y + (1.3 + .8 * ((i * 5) % 9) / 9) * k, z + Math.abs(Math.sin(a)) * .5 * k + .38 * k, .05 * k, .068 * k, .05 * k, 2, "#2b2028"); } return p; };

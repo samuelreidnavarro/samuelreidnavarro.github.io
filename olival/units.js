@@ -1,47 +1,60 @@
 /* Olival: everything you bought on the phone, standing and moving in the valley (Samuel, 26 December 2026: "these upgrades will be reflected in the 3D world").
    People work at the trees, carts drive from the farm to the mill, boats and trains follow the river, presses and shops stand where the ground is flat. The numbers are in clicker.js.
    Machines are baked into one light shape per kind and drawn all at once, so that twenty of them cost no more than one. */
-import * as T from "./three.full.js?v=410";
-import * as D from "./models.js?v=410";
-import * as M from "./people.js?v=410"; import * as H from "./harvest/tools.js?h=154"; import { filming, look, stand, knots, SIZE, N as OLIVES } from "./harvest/reel.js?h=154"; import { netMat, oliveTint } from "./harvest/mats.js?h=154";
-import { donkey, trot, stride, frozen, BASKET, FILL } from "./donkey.js?v=410"; import { thing, has } from "./things.js?v=410";
-import { UNITS, UNIT, PLACES, inHand, boost, price, gathered, ripe, bare as bare_, fell, clearing, level as lv_, load } from "./clicker.js?v=410";
-import { TER, X0, height, ground, road, slot, STOP, PLACE, LANE, VIL, onRoad, keep, riverZ, EAST, bend, level, along, rowOf, nth } from "./map.js?v=410";
+import * as T from "./three.full.js?v=411";
+import * as D from "./models.js?v=411";
+import * as M from "./people.js?v=411"; import * as H from "./harvest/tools.js?h=154"; import { filming, look, stand, knots, SIZE, N as OLIVES } from "./harvest/reel.js?h=154"; import { netMat, oliveTint } from "./harvest/mats.js?h=154";
+import { donkey, trot, stride, frozen, BASKET, FILL } from "./donkey.js?v=411"; import { thing, has } from "./things.js?v=411";
+import { UNITS, UNIT, PLACES, inHand, boost, price, gathered, ripe, bare as bare_, fell, clearing, level as lv_, load } from "./clicker.js?v=411";
+import { TER, X0, height, ground, road, slot, STOP, PLACE, LANE, VIL, onRoad, keep, riverZ, EAST, bend, level, along, rowOf, nth } from "./map.js?v=411";
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), angle = a => Math.atan2(Math.sin(a), Math.cos(a)), PI = Math.PI, OLIVE = "#66783a", WOOD = "#a5753f", DARK = "#2c3036", STEEL = "#c3cacb", UP = new T.Vector3(0, 1, 0), ONE = new T.Vector3(1, 1, 1), STONE = "#b7ab93", RED = "#c9382b", CREAM = "#efe6cf", FINGERS = matchMedia("(pointer: coarse)").matches, SEEN = new T.Frustum(), PV = new T.Matrix4(), BALL = new T.Sphere(new T.Vector3(), 22);
 
 /* one shape out of a whole model, with the colours in its corners. Corners closer together than `cell` become one */
 /* a place as one number (17 bits each way): four times as fast as writing it down, and this runs while you play, whenever a new machine is bought */
 const spot3 = (x, y, z) => ((Math.round(x) + 65536) * 131072 + Math.round(y) + 65536) * 131072 + Math.round(z) + 65536;
-function bake(o, cell = .04) {
-  const P = [], C = [], v = [0, 1, 2].map(() => new T.Vector3()), k = new T.Color(), id = q => spot3(q.x / cell, q.y / cell, q.z / cell), X = [], first = new Map(); o.updateMatrixWorld(true);
-  const go = m => {
-    if (!m.visible) return; for (const q of m.children) go(q); if (!m.isMesh || m.isInstancedMesh) return; const g = m.geometry, p = g.attributes.position, c = g.attributes.color, ix = g.index, many = Array.isArray(m.material);
+const all_ = g => { let r; do r = g.next(); while (!r.done); return r.value; }, bake = (o, cell) => all_(baking(o, cell)); /* baking gives the same in small steps, about half a millisecond each, so that a new shape never holds up a picture (ahead, fig) */
+const pieces = (g, ms, f) => { for (const e = performance.now() + ms; ;) { const r = g.next(); if (r.done) { if (f) f(r.value); return true; } if (performance.now() > e) return false; } };
+function* baking(o, cell = .04) {
+  const P = [], C = [], v = [0, 1, 2].map(() => new T.Vector3()), k = new T.Color(), X = [], first = new Map(), K = [0, 0, 0], n = [0, 0, 0], parts = []; o.updateMatrixWorld(true);
+  const go = m => { if (!m.visible) return; for (const q of m.children) go(q); if (m.isMesh && !m.isInstancedMesh) parts.push(m); }; go(o); let work = 0;
+  for (const m of parts) {
+    const g = m.geometry, p = g.attributes.position, c = g.attributes.color, ix = g.index, many = Array.isArray(m.material), plain = !m.isSkinnedMesh && !g.morphAttributes.position && !p.isInterleavedBufferAttribute && !p.normalized && p.itemSize === 3 ? p.array : null;
     for (const G of many && g.groups.length ? g.groups : [{ start: 0, count: ix ? ix.count : p.count, materialIndex: 0 }]) {
       const mat = many ? m.material[G.materialIndex] : m.material; if (!mat || mat.side === T.BackSide || mat.transparent && mat.opacity < .7) continue;
       for (let i = G.start; i < G.start + G.count; i += 3) {
-        const n = [0, 1, 2].map(j => ix ? ix.getX(i + j) : i + j), keys = n.map((a, j) => { m.getVertexPosition(a, v[j]); v[j].applyMatrix4(m.matrixWorld); if (v[j].x !== v[j].x) return -1; const s = id(v[j]), f = first.get(s); if (f === undefined) { first.set(s, X.length); X.push(v[j].x, v[j].y, v[j].z); } else v[j].fromArray(X, f); return s; }); if (keys[0] === keys[1] || keys[1] === keys[2] || keys[0] === keys[2]) continue;
+        if (++work % 500 === 0) yield; for (let j = 0; j < 3; j++) { const a = n[j] = ix ? ix.getX(i + j) : i + j, w = v[j]; if (plain) w.set(plain[a * 3], plain[a * 3 + 1], plain[a * 3 + 2]); else m.getVertexPosition(a, w); w.applyMatrix4(m.matrixWorld); if (w.x !== w.x) { K[j] = -1; continue; } const s = K[j] = spot3(w.x / cell, w.y / cell, w.z / cell), f = first.get(s); if (f === undefined) { first.set(s, X.length); X.push(w.x, w.y, w.z); } else w.set(X[f], X[f + 1], X[f + 2]); }
+        if (K[0] === K[1] || K[1] === K[2] || K[0] === K[2]) continue;
         for (let j = 0; j < 3; j++) { P.push(v[j].x, v[j].y, v[j].z); if (c && mat.vertexColors) k.setRGB(c.getX(n[j]), c.getY(n[j]), c.getZ(n[j])); else k.setRGB(1, 1, 1); if (mat.color) k.multiply(mat.color); C.push(k.r, k.g, k.b); }
       }
     }
-  }; go(o);
-  const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(P, 3)); g.setAttribute("color", new T.Float32BufferAttribute(C, 3)); soft(g); simpler(g); return g;
+  }
+  const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(P, 3)); g.setAttribute("color", new T.Float32BufferAttribute(C, 3)); yield; yield* soft(g); yield* simpler(g); return g;
 }
 /* three simpler models behind the full one, for further away: corners in the same cell become one, only by their place, and what is left gets flat faces of its own. So a donkey of twenty thousand faces is one of a few hundred from above, and the walls of a house stay straight */
-function simpler(g) {
-  const p = g.attributes.position.array, N = g.attributes.normal.array, C = g.attributes.color.array, n = p.length / 3, P2 = [p], N2 = [N], C2 = [C], lod = [[0, n]]; let at = n, last = n;
+function* simpler(g) {
+  const p = g.attributes.position.array, N = g.attributes.normal.array, C = g.attributes.color.array, n = p.length / 3, P2 = [p], N2 = [N], C2 = [C], lod = [[0, n]], rep = new Int32Array(n); let at = n, last = n;
   for (const cell of [.1, .26, .65]) {
-    const first = new Map(), rep = new Int32Array(n), done = new Set(), P = [], M = [], K = [], a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3();
-    for (let i = 0; i < n; i++) { const k = (Math.round(p[i * 3] / cell) + 512) * 1048576 + (Math.round(p[i * 3 + 1] / cell) + 512) * 1024 + Math.round(p[i * 3 + 2] / cell) + 512, f = first.get(k); if (f === undefined) { first.set(k, i); rep[i] = i; } else rep[i] = f; }
-    for (let i = 0; i < n; i += 3) { const r = [rep[i], rep[i + 1], rep[i + 2]]; if (r[0] === r[1] || r[1] === r[2] || r[0] === r[2]) continue; const m = r.indexOf(Math.min(...r)), k = (r[m] * n + r[(m + 1) % 3]) * n + r[(m + 2) % 3]; if (done.has(k)) continue; done.add(k); a.fromArray(p, r[0] * 3); b.fromArray(p, r[1] * 3).sub(a); c.fromArray(p, r[2] * 3).sub(a); b.cross(c).normalize(); for (let j = 0; j < 3; j++) { const q = r[j] * 3, o = (i + j) * 3; P.push(p[q], p[q + 1], p[q + 2]); M.push(b.x, b.y, b.z); K.push(C[o], C[o + 1], C[o + 2]); } }
-    const l = P.length / 3; if (l > last * .85 || !l) { lod.push(lod[lod.length - 1]); continue; } P2.push(P); N2.push(M); C2.push(K); lod.push([at, l]); at += l; last = l;
+    const first = new Map(), done = new Set(), P = [], M = [], K = [];
+    for (let i = 0; i < n; i++) { if (i % 3000 === 2999) yield; const k = (Math.round(p[i * 3] / cell) + 512) * 1048576 + (Math.round(p[i * 3 + 1] / cell) + 512) * 1024 + Math.round(p[i * 3 + 2] / cell) + 512, f = first.get(k); if (f === undefined) { first.set(k, i); rep[i] = i; } else rep[i] = f; } yield;
+    for (let i = 0; i < n; i += 3) {
+      if (i % 3000 === 0) yield; const r0 = rep[i], r1 = rep[i + 1], r2 = rep[i + 2]; if (r0 === r1 || r1 === r2 || r0 === r2) continue; const k = r0 < r1 && r0 < r2 ? (r0 * n + r1) * n + r2 : r1 < r2 ? (r1 * n + r2) * n + r0 : (r2 * n + r0) * n + r1; if (done.has(k)) continue; done.add(k);
+      const a = r0 * 3, b = r1 * 3, c = r2 * 3, ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2], vx = p[c] - p[a], vy = p[c + 1] - p[a + 1], vz = p[c + 2] - p[a + 2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx, l = 1 / (Math.sqrt(x * x + y * y + z * z) || 1);
+      for (let j = 0; j < 3; j++) { const q = j ? j < 2 ? b : c : a, o = (i + j) * 3; P.push(p[q], p[q + 1], p[q + 2]); M.push(x * l, y * l, z * l); K.push(C[o], C[o + 1], C[o + 2]); }
+    }
+    const l = P.length / 3; if (l > last * .85 || !l) { lod.push(lod[lod.length - 1]); continue; } P2.push(P); N2.push(M); C2.push(K); lod.push([at, l]); at += l; last = l; yield;
   }
-  const all = l => { const o = new Float32Array(at * 3); let k = 0; for (const q of l) { o.set(q, k); k += q.length; } return new T.BufferAttribute(o, 3); }; g.setAttribute("position", all(P2)); g.setAttribute("normal", all(N2)); g.setAttribute("color", all(C2)); g.userData.lod = lod; g.setDrawRange(0, n); const s = new T.Box3().setFromBufferAttribute(g.attributes.position); g.boundingBox = s; g.boundingSphere = s.getBoundingSphere(new T.Sphere());
+  const all = l => { const o = new Float32Array(at * 3); let k = 0; for (const q of l) { o.set(q, k); k += q.length; } return new T.BufferAttribute(o, 3); }; g.setAttribute("position", all(P2)); g.setAttribute("normal", all(N2)); g.setAttribute("color", all(C2)); g.userData.lod = lod; g.setDrawRange(0, n); yield; const s = new T.Box3().setFromBufferAttribute(g.attributes.position); g.boundingBox = s; g.boundingSphere = s.getBoundingSphere(new T.Sphere());
 }
 /* round things look round: faces that meet at less than 40 degrees share their light, sharper edges stay edges */
-function soft(g) {
-  const p = g.attributes.position.array, n = p.length / 3, F = new Float32Array(n), at = new Map(), N = new Float32Array(n * 3), a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3();
-  for (let i = 0; i < n; i += 3) { a.fromArray(p, i * 3); b.fromArray(p, i * 3 + 3).sub(a); c.fromArray(p, i * 3 + 6).sub(a); b.cross(c); const l = b.length() || 1; for (let j = 0; j < 3; j++) { b.toArray(N, (i + j) * 3); F[i + j] = l; const k = spot3(p[(i + j) * 3] * 500, p[(i + j) * 3 + 1] * 500, p[(i + j) * 3 + 2] * 500), q = at.get(k); if (q) q.push(i + j); else at.set(k, [i + j]); } }
-  const O = new Float32Array(n * 3); for (const l of at.values()) for (const i of l) { let x = 0, y = 0, z = 0; const X = N[i * 3], Y = N[i * 3 + 1], Z = N[i * 3 + 2]; for (const j of l) { const u = N[j * 3], v = N[j * 3 + 1], w = N[j * 3 + 2]; if (X * u + Y * v + Z * w > .766 * F[i] * F[j]) { x += u; y += v; z += w; } } const e = Math.hypot(x, y, z) || 1; O[i * 3] = x / e; O[i * 3 + 1] = y / e; O[i * 3 + 2] = z / e; }
+function* soft(g) {
+  const p = g.attributes.position.array, n = p.length / 3, F = new Float32Array(n), at = new Map(), N = new Float32Array(n * 3), next = new Int32Array(n).fill(-1), end = new Int32Array(n), O = new Float32Array(n * 3); let work = 0;
+  for (let i = 0; i < n; i += 3) {
+    if (i % 1500 === 0) yield; const a = i * 3, ux = p[a + 3] - p[a], uy = p[a + 4] - p[a + 1], uz = p[a + 5] - p[a + 2], vx = p[a + 6] - p[a], vy = p[a + 7] - p[a + 1], vz = p[a + 8] - p[a + 2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx, l = Math.sqrt(x * x + y * y + z * z) || 1;
+    for (let j = i; j < i + 3; j++) { const q = j * 3; N[q] = x; N[q + 1] = y; N[q + 2] = z; F[j] = l; const k = spot3(p[q] * 500, p[q + 1] * 500, p[q + 2] * 500), f = at.get(k); if (f === undefined) { at.set(k, j); end[j] = j; } else { next[end[f]] = j; end[f] = j; } }
+  }
+  for (const h of at.values()) for (let i = h; i >= 0; i = next[i]) {
+    if (++work % 2000 === 0) yield; let x = 0, y = 0, z = 0; const q = i * 3, X = N[q], Y = N[q + 1], Z = N[q + 2], f = .766 * F[i]; for (let j = h; j >= 0; j = next[j]) { const u = N[j * 3], v = N[j * 3 + 1], w = N[j * 3 + 2]; if (X * u + Y * v + Z * w > f * F[j]) { x += u; y += v; z += w; } } const e = Math.sqrt(x * x + y * y + z * z) || 1; O[q] = x / e; O[q + 1] = y / e; O[q + 2] = z / e;
+  }
   g.setAttribute("normal", new T.BufferAttribute(O, 3));
 }
 const pile = f => () => { const p = new D.Pile(); f(p); return D.mesh(p, 0); }, legs = (p, w, d, h, col = WOOD, r = .06) => { for (const x of [-w, w]) for (const z of [-d, d]) p.box(r * 2, h, r * 2, col, x, h / 2, z); };
@@ -113,8 +126,10 @@ const HELD = {
   /* the handles hang down */ blast: () => { const g = H.blaster(); g.fill(1); g.rotation.y = PI; return g; }, ray: () => { const g = H.raygun(); g.fill(1); g.rotation.y = PI; return g; }
 };
 /* the donkey walks: one stride in ten pictures, each a shape of its own. The legs are those of donkey.js, and how far it has come says which one is shown, so the hoofs do not slide */ let strider = null; const PACES = 10, TROT = 1.7;
-export function shape(id) {
-  let g = shapes.get(id); if (g) return g; const [q, n] = id.split("@"); /* "stick@2": a tool with the rings of its level */ if (/^donkey/.test(id)) { /* "donkey#3": the third moment of a stride */ const d = strider || (strider = donkey()), k = id.split("#")[1]; if (k) { trot(d, { v: TROT, go: 0, dt: 1, t: 1 }); d.userData.ph = k / PACES; trot(d, { v: TROT, go: 0, dt: 1, t: 1 }); } else trot(d, { v: 0, go: 0, dt: 1, t: 1 }); g = frozen(d); } else if (has(id)) g = thing(id); else g = HELD[q] ? bake(n ? H.bands(HELD[q](), q.replace(/\d/, ""), +n) : HELD[q](), .003) : bake(SHAPE[id](), ROUGH[id] || .02); shapes.set(id, g); return g;
+const doing_ = new Map(); /* shapes that are being made in steps */
+export function shape(id) { const g = shapes.get(id); if (g) return g; const l = doing_.get(id) || shaping(id); doing_.delete(id); return all_(l); }
+function* shaping(id) {
+  let g; const [q, n] = id.split("@"); /* "stick@2": a tool with the rings of its level */ if (/^donkey/.test(id)) { /* "donkey#3": the third moment of a stride */ const d = strider || (strider = donkey()), k = id.split("#")[1]; if (k) { trot(d, { v: TROT, go: 0, dt: 1, t: 1 }); d.userData.ph = k / PACES; trot(d, { v: TROT, go: 0, dt: 1, t: 1 }); } else trot(d, { v: 0, go: 0, dt: 1, t: 1 }); g = frozen(d); } else if (has(id)) g = thing(id); else g = yield* HELD[q] ? baking(n ? H.bands(HELD[q](), q.replace(/\d/, ""), +n) : HELD[q](), .003) : baking(SHAPE[id](), ROUGH[id] || .02); shapes.set(id, g); return g;
 }
 /* one person with a tool, for the picture: how it is held is the same as in the valley */
 export const kindOf = tool => /^shaker/.test(tool) ? "shaker1" : tool === "ray" ? "blast" : tool;
@@ -122,7 +137,7 @@ const REST = { sit: o => M.sit(o, 0), scoop: (o, k) => M.scoop(o, 0, k ? .1 : .4
 /* the same person for far away: one light shape without bones, in one of two moments of the work. Twenty people are then as cheap as twenty chairs */
 /* on the way with a tool: legs that walk, the tool upright in both hands, as you carry it */
 function taken_(m, tool, v) { const p = M.walk(m, v), hs = H.handsOf(tool), b = new T.Vector3(-hs[0], hs[1], hs[2]), d = new T.Vector3(.1, 1, .4).normalize(); if (/^sh|^st/.test(tool)) M.wield(p, b, d, -1, 1, false); else if (tool === "root") M.grip(p, b, d, .04, .5); else M.shoot(p, b, d.set(.05, .35, 1).normalize()); return { p, b, d }; }
-function afar(name, tool, k) { const o = M.person(name); if (REST[tool]) { M.pose(o, REST[tool](o, k), 1); return { g: bake(group(o), .02), h: {} }; } const h = hold(o, tool, k ? .2 : 1.1, 0, tool === "stick" ? k ? .17 : .6 : undefined); M.pose(o, h.p, 1); return { g: bake(group(o), .02), h }; }
+function* afar(name, tool, k) { const o = M.person(name); if (REST[tool]) { M.pose(o, REST[tool](o, k), 1); return { g: yield* baking(group(o), .02), h: {} }; } const h = hold(o, tool, k ? .2 : 1.1, 0, tool === "stick" ? k ? .17 : .6 : undefined); M.pose(o, h.p, 1); return { g: yield* baking(group(o), .02), h }; }
 export function figure(name, tool) { const o = M.person(name), h = hold(o, tool, .8, 0, .6); M.pose(o, h.p, 1); const m = new T.Mesh(shape(tool), new T.MeshStandardMaterial({ vertexColors: true })); m.position.copy(h.b); m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), h.d); return bake(group(o, m), .006); }
 /* the harvesters move exactly as you do (Samuel, 27 December 2026: "they should be the same"): the hands, the blow and the hook are those of bodyPose and pose in harvest.js, in the places of the figure, which looks along z.
    beat_: which blow, how far it is (as long as yours: it lands after .17 s) and where in the crown */
@@ -156,15 +171,17 @@ export const rosa = () => { const o = M.person("Rosa"); M.pose(o, M.toil(o, .5),
 export class Units {
   constructor(W) { this.W = W; this.S = W.sim; this.g = new T.Group(); W.scene.add(this.g); this.kinds = new Map(); this.figs = new Map(); this.figAt = 0; this.list = []; this.men = []; this.rows = Array.from({ length: TER.n }, () => ({ n: 0, c: 0 })); this.beasts = []; this.swarms = []; this.key = ""; this.mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: .82 }); this.o = new T.Object3D(); this.hand = new T.Matrix4(); this.turn = new T.Quaternion(); this.c = new T.Color();
     const f = new T.BufferGeometry(); { const p = new D.Pile().cyl(.025, .025, 1.1, 6, "#fff", 0, .55, 0).box(.02, .34, .55, "#fff", 0, .9, .3); this.flag = new T.InstancedMesh(bake(D.mesh(p, 0), .001), new T.MeshStandardMaterial({ roughness: .8 }), PLACES * 4); } this.flag.count = 0; this.flag.frustumCulled = false; this.g.add(this.flag); this.used = []; }
-  /* the next machine you could buy gets its shape while nothing happens, so that nothing stops when you buy it: one every two seconds, never while you pick */
-  ahead(dt) { if ((this.rest_ = (this.rest_ || 4) - dt) > 0) return; this.rest_ = 2; const c = this.S.s.click; for (let k = 0; k < PACES; k++) if (c.n.donkey && !shapes.has("donkey#" + k)) { this.rest_ = .15; shape("donkey#" + k); return; } for (const u of UNITS) if ((SHAPE[u.id] || u.id === "donkey") && u.id !== "train" && !shapes.has(u.id) && (c.n[u.id] || price(this.S, u.id) < this.S.s.money * 4 + 500)) { shape(u.id); return; } }
+  /* the next machine you could buy gets its shape while nothing happens, so that nothing stops when you buy it: one every two seconds, two thousandths of a second in every picture, never while you pick */
+  ahead(dt) { for (const [id, l] of doing_) { if (shapes.has(id) || pieces(l, 2)) doing_.delete(id); return; } if ((this.rest_ = (this.rest_ || 4) - dt) > 0) return; this.rest_ = 2; const c = this.S.s.click; for (let k = 0; k < PACES; k++) if (c.n.donkey && !shapes.has("donkey#" + k)) { this.rest_ = .15; shape("donkey#" + k); return; } for (const u of UNITS) if ((SHAPE[u.id] || u.id === "donkey") && u.id !== "train" && !shapes.has(u.id) && (c.n[u.id] || price(this.S, u.id) < this.S.s.money * 4 + 500)) { doing_.set(u.id, shaping(u.id)); return; } }
   mesh(id) { let m = this.kinds.get(id); if (!m) { m = new T.InstancedMesh(this.figs.has(id) ? this.figs.get(id).g : shape(id), this.mat, id === "pails" ? 260 : PLACES); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.count = 0; m.userData.ease = FINGERS ? 6.5 : 4; D.hookLevels(m); this.kinds.set(id, m); this.g.add(m); } return m; }
   /* made one at a time, a few pictures apart; until then the person with bones is shown */
-  fig(name, tool, k) { const id = `far|${name}|${kindOf(tool)}|${k}`; if (this.figs.has(id)) return id; if (this.W.t - this.figAt < .12) return ""; this.figAt = this.W.t; this.figs.set(id, afar(name, kindOf(tool), k)); return id; }
+  fig(name, tool, k) { const id = `far|${name}|${kindOf(tool)}|${k}`; if (this.figs.has(id)) return id; return this.casting(id, () => afar(name, kindOf(tool), k)); }
+  /* one at a time, a little in every picture. make gives the steps; the last one returns { g, h } */
+  casting(id, make) { if (!this.cast && this.W.t - this.figAt >= .12) this.cast = { id, l: make() }; return ""; }
   /* somebody who does one thing (CREW, CARRY): with bones close by, else the light shape in one of two moments, with the tool */
   act(q, job, what, x, y, z, a, dt, lay, moved = 0) {
     const m = q.man, u = m.userData, cam = this.W.cam.position, e = Math.hypot(cam.x - x, cam.y - y, cam.z - z), t = this.W.t + q.i * 1.7, tall = this.W.h * .9 / Math.tan(this.W.cam.fov * PI / 360), size = u.size || 1; let id = "";
-    if (!this.kid && tall / e < (q.off_ ? 50 : 44)) { const k = moved ? Math.floor(q.t * 3.4) % 2 : Math.floor(t * 1.6) % 2; id = `far|${u.name}|${what}|${k}`; if (!this.figs.has(id)) { if (this.W.t - this.figAt < .12) id = ""; else { this.figAt = this.W.t; const o = M.person(u.name); o.userData.step = k * .5; const h = job.do(o, .1 + k * .42); M.pose(o, h.p, 1); this.figs.set(id, { g: bake(group(o), .02), h }); } } }
+    if (!this.kid && tall / e < (q.off_ ? 50 : 44)) { const k = moved ? Math.floor(q.t * 3.4) % 2 : Math.floor(t * 1.6) % 2; id = `far|${u.name}|${what}|${k}`; if (!this.figs.has(id)) id = this.casting(id, function* () { const o = M.person(u.name); o.userData.step = k * .5; const h = job.do(o, .1 + k * .42); M.pose(o, h.p, 1); return { g: yield* baking(group(o), .02), h }; }); }
     q.off_ = id; m.visible = !id; const tool = job.tool, o = this.o;
     if (id) { const h = this.figs.get(id).h; o.position.set(x, y, z); o.rotation.set(0, a, 0); o.scale.setScalar(size); o.updateMatrix(); lay(id, e); if (tool) { this.hand.compose(h.b, this.turn.setFromUnitVectors(UP, h.d), ONE); o.matrix.multiply(this.hand); lay(tool, e); } return; }
     u.step += M.paces(moved || 1) * (moved ? dt : 0); m.position.set(x, y, z); m.rotation.y = a; m.scale.setScalar(size); const h = job.do(m, t); if (tool) this.W.held(m, tool, () => this.tool(tool), h); else this.W.prop(m, ""); M.pose(m, h.p, 1 - Math.exp(-dt * 10));
@@ -319,6 +336,7 @@ export class Units {
     const l = [], Q = Object.keys(this.S.s.trees).map(i => slot(+i)); if (!Q.length) Q.push(slot(10)); const X = Q.map(q => q.x), Z = Q.map(q => q.z), a = Math.min(...X), b = Math.max(...X), c = Math.min(...Z), d = Math.max(...Z), m = Math.max(7, 15 - (b - a) / 4), n = Math.max(5, 9 - (d - c) / 4); for (const x of [a - m, b + m]) l.push([x, c - n, 5], [x, d + n, 0]); return l;
   }
   step(dt) {
+    const C = this.cast; if (C && pieces(C.l, 2, r => this.figs.set(C.id, r))) { this.cast = null; this.figAt = this.W.t; }
     this.sync(); if (!this.list.length) return void this.cloths(dt, this.W.look.d > 170 && !this.W.eye, this.W.guest); const hurry = Math.sqrt(boost(this.S)); dt *= hurry; /* you hit a tree yourself: everything on the way hurries. Who picks keeps your speed (Samuel, 31 December 2026) */ if (!this.W.guest) this.ahead(dt); if (this.mast) this.mast.visible = !!this.S.s.click.n.cable; const W = this.W, s = this.S.s, G = W.guest, staged = !!G, t = W.t, o = this.o, n = {}, cam = W.cam.position, far = W.look.d > 170 && !W.eye, E = 1 - Math.exp(-dt * 10); let flags = 0, nb = 0; const best = inHand(this.S);
     if (staged) { if (this.odd = !this.odd) { this.lost = dt; return; } dt += this.lost || 0; } /* what stands outside the picture, and whose shadow cannot fall into it either, is not drawn */ W.cam.updateMatrixWorld(); SEEN.setFromProjectionMatrix(PV.multiplyMatrices(W.cam.projectionMatrix, W.cam.matrixWorldInverse));
     const lay = (id, e) => { const m = this.mesh(id), M = o.matrix.elements; BALL.center.set(M[12], M[13], M[14]); if (e > 30 && !SEEN.intersectsSphere(BALL)) return; if (n[id] === undefined || e < m.userData.dist) m.userData.dist = e; m.setMatrixAt(n[id] = (n[id] === undefined ? -1 : n[id]) + 1, o.matrix); }, tall = W.h * .9 / Math.tan(W.cam.fov * PI / 360);
