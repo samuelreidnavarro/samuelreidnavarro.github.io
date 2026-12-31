@@ -1,7 +1,7 @@
 // the way of whoever opens and folds a net, step by step: to a corner, throw it out, on to the next one; then along two edges with the cloth in both hands, and to the buckets. The body and the cloth move together here,
 // so nothing of a net ever moves without somebody (Samuel, 31 December 2026: "He unfolds the net exactly in the same speed like you... There's no other mechanism"). For the net with all its olives (crew.js) and for the filmed one (reel.js).
 // The cloth itself is moved by tug() and draw_() of net.js, as at your own tree. All places are counted from the foot of the tree
-import * as T from "./three.js?v=3"; import { top } from "./land.js?h=162";
+import * as T from "./three.js?v=3"; import { top } from "./land.js?h=163";
 const CX = [-1, 1, -1, 1], CZ = [-1, -1, 1, 1], RING = [0, 1, 3, 2], STAND = .82, OUT = .42, cp = new T.Vector3(); export const PACE = 2.7;
 export class Round {
   /* to: the corner where the heap ends; x, z: where the body is */
@@ -28,9 +28,9 @@ export class Round {
   }
   /* fetch the bucket and set it down beside the heap, then on one knee. pail(x, z): where the bucket is now */
   bring(dt, from, pail) {
-    const p = this.at, m = this.net.mound, { trunk } = this.net, a = Math.atan2(m.x - trunk.x, m.z - trunk.z), r = m.r * .7 + .42, px = m.x + Math.sin(a + 1.05) * r, pz = m.z + Math.cos(a + 1.05) * r; p.low = false;
+    const p = this.at, m = this.net.mound, { trunk } = this.net, a = Math.atan2(m.x - trunk.x, m.z - trunk.z), r = m.r * .7 + .42, px = m.x + Math.sin(a + 1.05) * r, pz = m.z + Math.cos(a + 1.05) * r; p.low = p.two = false;
     if (this.leg === 0) { const dx = from[0] - m.x, dz = from[1] - m.z, l = Math.hypot(dx, dz) || 1; if (this.walk(from[0] - dx / l * .35, from[1] - dz / l * .35, dt)) this.leg = 1; return false; }
-    if (this.leg === 1) { const there = this.walk(px + Math.sin(a) * .3, pz + Math.cos(a) * .3, dt, 2); const f = Math.sin(p.a) * .34, g = Math.cos(p.a) * .34; pail(there ? px : p.x + f, there ? pz : p.z + g); p.hold = .2; if (there) this.leg = 2; return false; }
+    if (this.leg === 1) { const there = this.walk(px + Math.sin(a) * .3, pz + Math.cos(a) * .3, dt, 2); const f = Math.sin(p.a) * .34, g = Math.cos(p.a) * .34; pail(there ? px : p.x + f, there ? pz : p.z + g, there); p.hold = 0; p.two = !there; /* a bucket in each hand */ if (there) this.leg = 2; return false; }
     if (this.leg === 2) { if (this.walk(m.x + Math.sin(a) * (m.r * .6 + .5), m.z + Math.cos(a) * (m.r * .6 + .5), dt)) { this.leg = 3; p.a = a + Math.PI; } return false; } p.low = true; p.go = false; p.a = a + Math.PI; return true;
   }
 }
