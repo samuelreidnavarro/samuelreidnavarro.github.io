@@ -460,3 +460,6 @@ body:has(#taphere:not([hidden])) #fly { visibility: hidden; }
 
 /* the moment between "Done" and the valley: no buttons and hints that are gone again at once */
 .leaving #hv button, .leaving #hv .hint, .leaving #hv .prog, .leaving .treeby, .leaving #hv .tools { visibility: hidden; }
+
+/* a phone held sideways: the page covers the right side, so the button to harvest stands in the middle of what is left */
+@media (max-height: 520px) { .flying #fly { left: 50%; right: auto; transform: translateX(-50%); bottom: max(12px, var(--sb)); } .flying.paged #fly { left: calc((100vw - min(430px, 60vw) - 24px) / 2); } }

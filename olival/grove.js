@@ -1,8 +1,8 @@
 /* Olival: all olive trees of the valley. They grow by the same rules as the tree you pick (harvest/tree.js), a few kinds of them.
    Close by every leaf is a leaf; further away the same tree is a model of fewer and larger twigs, in three steps. There are no flat pictures of whole trees (Samuel, 26 December 2026: "replace with lod instead"). */
-import * as T from "./three.full.js?v=442";
-import { made, wood, sprig, leafy, plainer, WOOD, kept } from "./harvest/tree.js?h=165"; import { photograph, card, has, place } from "./harvest/twigs.js?h=165"; import { barkMat, leafMat, swaying } from "./harvest/mats.js?h=165";
-import { TX, LEAF, WIND, lightsThrough, leafDepth } from "./real.js?v=442"; import { Pile, textured, plain } from "./models.js?v=442";
+import * as T from "./three.full.js?v=443";
+import { made, wood, sprig, leafy, plainer, WOOD, kept } from "./harvest/tree.js?h=166"; import { photograph, card, has, place } from "./harvest/twigs.js?h=166"; import { barkMat, leafMat, swaying } from "./harvest/mats.js?h=166";
+import { TX, LEAF, WIND, lightsThrough, leafDepth } from "./real.js?v=443"; import { Pile, textured, plain } from "./models.js?v=443";
 
 /* ONE: from this near on the tree you look at is the full one, wood, leaves and olives as when you pick it. Never more than one (Samuel, 30 December 2026: "if I zoom into one tree, it should be like full thing. Only one tree at a time") */
 export const ONE = 27, NEAR = 20;
