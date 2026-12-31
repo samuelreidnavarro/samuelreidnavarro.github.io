@@ -1,16 +1,16 @@
 /* Olival: the story. João Ribeiro is a boy, and his father Francisco teaches him the whole line of the farm in about five
    minutes: pick, carry, drive, press, sell, hire, plant. Then a truck of a Spanish oil company kills the father, and the
    real game begins ten years later. The childhood is a small farm of its own in the same simulation; STEPS is the list. */
-import * as T from "./three.full.js?v=411";
-import { by } from "./input.js?v=411";
-import { pad } from "./pad.js?v=411";
-import * as D from "./models.js?v=411";
-import * as M from "./people.js?v=411";
-import { lastMorning } from "./film.js?v=411";
-import { slotNow, holdOf } from "./land.js?v=411";
-import { begin, fame, perTime, RIVAL as BAR } from "./clicker.js?v=411";
-import { Sim, DAY } from "./sim.js?v=411";
-import { PLACE, SLOTS, slot, road, along, foot as ground } from "./map.js?v=411";
+import * as T from "./three.full.js?v=412";
+import { by } from "./input.js?v=412";
+import { pad } from "./pad.js?v=412";
+import * as D from "./models.js?v=412"; import { whole } from "./things.js?v=412";
+import * as M from "./people.js?v=412";
+import { lastMorning } from "./film.js?v=412";
+import { slotNow, holdOf } from "./land.js?v=412";
+import { begin, fame, perTime, RIVAL as BAR } from "./clicker.js?v=412";
+import { Sim, DAY } from "./sim.js?v=412";
+import { PLACE, SLOTS, slot, road, along, foot as ground } from "./map.js?v=412";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* no room */ } };
@@ -48,7 +48,7 @@ function side(w, h) {
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: t }));
 }
 function ravenTruck() {
-  const g = new T.Group(), v = D.truck(1); g.add(v, D.mesh(new D.Pile().box(2.24, 2.5, 4.5, "#f2ead6", 0, 2.4, -1.25).box(2.3, .12, 4.56, "#aa151b", 0, 3.68, -1.25), .05));
+  const g = new T.Group(), v = whole("raven"); g.add(v);
   for (const s of [-1, 1]) { const m = side(4.3, 2.3); m.position.set(s * 1.17, 2.42, -1.25); m.rotation.y = s * Math.PI / 2; g.add(m); } const b = side(2.1, 2.3); b.position.set(0, 2.42, -3.56); b.rotation.y = Math.PI; g.add(b); g.userData.wheels = v.userData.wheels; return g;
 }
 
