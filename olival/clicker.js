@@ -1,8 +1,8 @@
 /* Olival: the clicker (Samuel, 26 December 2026: "Oliveiro, but in 3D"). Five steps in a row (Samuel: "harvesting, transport to press, press, transport to retail, retail", and planting before them). Everything is bought on the phone
    (shop.js) and stands in the valley (units.js). The slowest step decides what comes in. Here are only the numbers: no picture, no buttons.
    Everything lives in s.click of the save: n how many of each unit you have, b how many you ever bought, up its upgrades. The older parts of the save stay as they are. */
-import { TER, SLOTS, placesOf, slot, rowOf, nth } from "./map.js?v=415";
-import { TECH, GROVE } from "./tech.js?v=415"; import * as H from "./hard.js?v=415";
+import { TER, SLOTS, placesOf, slot, rowOf, nth } from "./map.js?v=416";
+import { TECH, GROVE } from "./tech.js?v=416"; import * as H from "./hard.js?v=416";
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
 /* hardcore mode: other numbers for everything (hard.js). The childhood is the same in both. The flag is S.s.hard */ export const hard = S => !!S.s.hard && !(S.s.story && S.s.story.on);
@@ -203,7 +203,7 @@ const GOALS = [
   ["line", "Buy one more for each step from the tree to the shops", S => [1, 2, 3, 4].every(i => rate(S, i) > pace(S, UNITS[i * 7]) * 1.01)], ["shaker", "Buy a vibrator, for you and your pickers: the page Harvest", S => S.shaker(0) > 0], ["pole", "Hire a WWOOFer", S => bought(S, "pole") > 0],
   ["trees", "Let 12 trees grow", S => trees(S) >= 12], ["i10", S => `Earn ${perTime(S, 10)}`, S => fame(S) >= 10], ["up", "Buy the first upgrade for one of your units", S => Object.keys(C(S).up).length > 0], ["terr", "Buy a second terrace", S => S.s.terr.length >= 2], ["i100", S => `Earn ${perTime(S, 100)}`, S => fame(S) >= 100],
   ["lorry", "Put a lorry on the road", S => bought(S, "lorry") > 0], ["t32", "Let 32 trees grow", S => trees(S) >= 32], ["raven", S => `Earn ${perTime(S, RIVAL)}, more than Cuervo Negro`, S => fame(S) >= RIVAL], ["boat", "Send a boat down the river", S => bought(S, "rabelo") > 0], ["i1e4", S => `Earn ${perTime(S, 1e4)}`, S => fame(S) >= 1e4],
-  ["train", "Get your own olive train", S => bought(S, "train") > 0], ["t64", "Let 64 trees grow", S => trees(S) >= 64], ["i1e5", S => `Earn ${perTime(S, 1e5)}`, S => fame(S) >= 1e5], ["cathedral", "Switch on the black hole press", S => bought(S, "cathedral") > 0], ["moon", "Open a tasca on the moon", S => bought(S, "moon") > 0], ["i1e6", S => `Earn ${perTime(S, 1e6)}`, S => fame(S) >= 1e6], ["all", `Fill the whole hill with ${SLOTS} trees`, S => trees(S) >= SLOTS]
+  ["train", "Get your own olive train", S => bought(S, "train") > 0], ["t64", "Let 64 trees grow", S => trees(S) >= 64], ["i1e5", S => `Earn ${perTime(S, 1e5)}, more than anybody in Iberia`, S => fame(S) >= 1e5], ["cathedral", "Switch on the black hole press", S => bought(S, "cathedral") > 0], ["moon", "Open a tasca on the moon", S => bought(S, "moon") > 0], ["i1e6", S => `Earn ${perTime(S, 1e6)}`, S => fame(S) >= 1e6], ["all", `Fill the whole hill with ${SLOTS} trees`, S => trees(S) >= SLOTS]
 ];
 export function goal(S) { const d = C(S).done || (C(S).done = {}); let o = null; const l = GOALS.filter(g => !UNIT[g[0]] || exists(S, g[0])); for (const g of l) { if (!d[g[0]] && g[2](S)) d[g[0]] = 1; if (!o && !d[g[0]]) o = g; } return o ? { id: o[0], text: typeof o[1] === "function" ? o[1](S) : o[1], n: l.indexOf(o) + 1, of: l.length } : null; }
 

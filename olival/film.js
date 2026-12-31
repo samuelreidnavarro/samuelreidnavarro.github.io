@@ -3,11 +3,11 @@
    happens in every picture (`run`, with k from 0 to 1). Nothing cruel is shown: dark at the blow, then the hat in the air.
    All places come from the road in front of the house, so it works in every valley. P(a, h, b): a metres along the road away from
    the coming truck, h above the road, b away from the house; 0, 0, 0 is where he stands. */
-import * as T from "./three.full.js?v=415";
-import { by } from "./input.js?v=415";
-import { pad } from "./pad.js?v=415";
-import * as M from "./people.js?v=415";
-import { along, road, foot as ground } from "./map.js?v=415";
+import * as T from "./three.full.js?v=416";
+import { by } from "./input.js?v=416";
+import { pad } from "./pad.js?v=416";
+import * as M from "./people.js?v=416";
+import { along, road, foot as ground } from "./map.js?v=416";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, ease = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); }, angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const LANE = 1.1 /* metres from the middle of the road */, NOSE = 3.3 /* from the middle of the truck to its front */;
@@ -57,7 +57,7 @@ export function lastMorning(c) {
     /* 3. somewhere up the road */
     { len: 2.5, go() { fx("mood", "dread"); s = s1 + 100; truck.visible = true; c.sad(); }, run(k, dt) { drive(33, dt); const a = side(s1 + 56, 5.6), T_ = front(); cam([a[0], ground(a[0], a[2]) + .42, a[2]], [lerp(T_[0], truck.position.x, .5), T_[1] + 1.7, lerp(T_[2], truck.position.z, .5)], 46); shake = .06 * clamp(1 - Math.abs(s - s1 - 56) / 30, 0, 1); fx("lorry", clamp(1.1 - Math.abs(s - s1 - 56) / 60, .15, 1), lerp(-.6, .6, k)); } },
     /* 4. he stops in the middle of the road, and behind him it comes round the bend */
-    { len: 4.4, go() { shake = 0; s = s1 + 98; tell("My father planted the first one. And now you, the second."); }, run(k, dt) { drive(14, dt); const q = P(0, 0, 0); if (k < .16) goes(mix(edge, mid, .75), q, k / .16, 1.3); else father(q, head(q, P(5, 0, 6)), (o, w) => M.talk(o, w)); const a = side(s1 + 40), l = Math.hypot(f[0] - a[0], f[1] - a[2]), x = (f[0] - a[0]) / l, z = (f[1] - a[2]) / l; cam([f[0] + x * 7.4 + wx * .9, y0 + 1.5, f[1] + z * 7.4 + wz * .9], [f[0] - x * 6 + wx * .1, y0 + 1.42, f[1] - z * 6 + wz * .1], lerp(27, 23, k)); fx("lorry", .2 + .28 * k, 0); } },
+    { len: 4.4, go() { shake = 0; s = s1 + 98; tell("My father planted the first, and now you the third. No raven will ever get them."); }, run(k, dt) { drive(14, dt); const q = P(0, 0, 0); if (k < .16) goes(mix(edge, mid, .75), q, k / .16, 1.3); else father(q, head(q, P(5, 0, 6)), (o, w) => M.talk(o, w)); const a = side(s1 + 40), l = Math.hypot(f[0] - a[0], f[1] - a[2]), x = (f[0] - a[0]) / l, z = (f[1] - a[2]) / l; cam([f[0] + x * 7.4 + wx * .9, y0 + 1.5, f[1] + z * 7.4 + wz * .9], [f[0] - x * 6 + wx * .1, y0 + 1.42, f[1] - z * 6 + wz * .1], lerp(27, 23, k)); fx("lorry", .2 + .28 * k, 0); } },
     /* 5. the boy sees it */
     { len: 1.5, go() { hush(); s = s1 + 38; fx("airhorn"); fx("heart"); tell("João|FATHER!"); boy.cry = 1; }, run(k, dt) { drive(8, dt); boy.pose = (o, w) => { const p = M.stand(w, o, 0), q = ease(k * 3); p[3] = .16 * q; for (const i of [10, 13]) { p[i] = lerp(p[i], i === 10 ? -.26 : .26, q); p[i + 1] = lerp(p[i + 1], 1.36, q); p[i + 2] = lerp(p[i + 2], .5, q); } return p; }; boy.v = 0; boy.a = head(boy.at, P(-8, 0, 0)); const e = [boy.at[0], boy.at[1] + BOY, boy.at[2]], r = lerp(2.6, .95, ease(k)); cam([e[0] - ux * r * .72 - wx * r * .7, e[1] + .02, e[2] - uz * r * .72 - wz * r * .7], e, lerp(28, 58, ease(k))); shake = .01 + .02 * k; fx("lorry", .5 + .15 * k, -.3); } },
     /* 6. from the truck: he turns his head */

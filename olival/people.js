@@ -1,6 +1,6 @@
 /* Olival: the people. Their shapes are the models of characters/, hung on this skeleton by mannequin.js; here are who is who and every movement. */
-import * as T from "./three.full.js?v=415";
-import * as F from "./mannequin.js?v=415";
+import * as T from "./three.full.js?v=416";
+import * as F from "./mannequin.js?v=416";
 const V = (x, y, z) => new T.Vector3(x, y, z), lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, sin = Math.sin, cos = Math.cos, abs = Math.abs;
 
 /* bones: 0 hips 1 chest 2 head, then upper arm, forearm (left 3 4, right 5 6), then thigh, shin, foot (left 7 8 9, right 10 11 12), 13 eyelids, 14 15 toes, 16 jaw, 17 20 eyes, 18 19 fingers, 21 22 hands, 23 24 finger ends, 25 26 brows, 27 28 corners of the mouth. userData.mood (-1 sad to 1 glad) moves the face.
@@ -33,7 +33,7 @@ const fit = (o, L) => { const u = o.userData, { R, B } = F.rig(u.name, L); u.mie
 export function person(name, small = 1, crowd = false) {
   const L = looks(name), o = new T.Group(), bones = Array.from({ length: 29 }, () => new T.Bone()), sk = new T.Skeleton(bones, bones.map(() => new T.Matrix4())), body = new T.SkinnedMesh(new T.BufferGeometry(), F.skin), level = crowd ? 1 : name === "You" || /Ribeiro/.test(name) ? 0 : 1;
   o.add(...bones); body.bind(sk, new T.Matrix4()); body.boundingSphere = new T.Sphere(V(0, 1.05, 0), 1.85); o.add(body); body.castShadow = body.receiveShadow = true; body.onAfterRender = choose(o, body);
-  o.scale.setScalar(small); o.userData = { bones, body, props: {}, ph: Math.random() * 9, p: null, old: L.old ? 1 : 0, fem: L.fem ? 1 : 0, name, crowd, fist: .3, grip: 0, axis: V(0, 0, 1), size: small, step: 0, hands: [V(0, 0, 0), V(0, 0, 0)] }; fit(o, L); wear(o, body, level); pose(o, stand(0, o)); return o;
+  o.scale.setScalar(small); o.userData = { bones, body, props: {}, ph: Math.random() * 9, p: null, old: L.old ? 1 : 0, fem: L.fem ? 1 : 0, name, crowd, fist: .3, grip: 0, axis: V(0, 0, 1), size: small, step: 0, hands: [V(0, 0, 0), V(0, 0, 0)] }; o.userData.fat = name === "You" || /^Francisco Ribeiro/.test(name) ? 0 : Math.max(0, F.rolled(name, L).fat); fit(o, L); wear(o, body, level); pose(o, stand(0, o)); return o;
 }
 /* João grown up or as a child (w.kid), sad or not */
 export function dress(o, w) {
@@ -256,7 +256,7 @@ export function talk(o, t, mine) {
   const u = o.userData, p = stand(t, o, 0), i = u.ph, on = u.say > .1, L = on ? SAYS : HEARS, len = on ? 1.9 : 6.5, q = t / len + i, n = Math.floor(q), pick = n => { const a = nth(n, i, L.length); return a === nth(n - 1, i, L.length) ? (a + 1) % L.length : a; }, a = L[pick(n - 1)], b = L[pick(n)], w = smooth((q - n) * len / .55);
   for (let j = 0; j < 11; j++) spoken[j] = lerp(a[j], b[j], w);
   /* the stressed words: hands and head go down a little together */ const beat = on ? Math.pow(Math.max(0, sin(t * 5.6 + i)), 3) * (sin(t * 1.1 + i) > -.5 ? 1 : .2) : 0, out = u.kid ? .92 : u.fem ? .96 : 1;
-  p[10] = spoken[0] * out; p[11] = spoken[1] - beat * .035 * smooth((spoken[1] - .95) * 12); p[12] = spoken[2]; p[13] = spoken[3] * out; p[14] = spoken[4] - beat * .035 * smooth((spoken[4] - .95) * 12); p[15] = spoken[5];
+  p[10] = spoken[0] * out; p[11] = spoken[1] - beat * .035 * smooth((spoken[1] - .95) * 12); p[12] = spoken[2]; p[13] = spoken[3] * out; p[14] = spoken[4] - beat * .035 * smooth((spoken[4] - .95) * 12); p[15] = spoken[5]; /* round a belly, not through it */ if (u.fat) { const f = .13 * u.fat; p[12] += f; p[15] += f; }
   p[6] += on ? .035 : .015; p[7] = spoken[9] + .03 * sin(t * .9 + i); p[8] = on ? .03 + .06 * beat - .02 * sin(t * .8 + i) : .02 + .05 * smooth(sin(t * 1.25 + i) * 3 - 1.9) * (1 + sin(t * 7)); p[9] = spoken[10] - spoken[9] * .8 + .05 * sin(t * .7 + i) - (mine ? .01 : 0);
   p[24] = .3; p.palm = [spoken[6], spoken[7]]; p.fist = spoken[8]; return p;
 }

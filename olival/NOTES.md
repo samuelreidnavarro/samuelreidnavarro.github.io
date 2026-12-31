@@ -3,6 +3,15 @@
 Several AIs work on this game, one at a time. Before editing: `git pull`, then `git log -10 --stat -- olival oliveiro/sound.js` and read what changed. Commit small, say in the message what changed for the player, push to `main` (that publishes).
 
 
+## 31 December 2026: the story after the childhood (`saga.js`)
+
+- Samuel: "your father doesn't really mention Cuervo Negro before he gets killed", and "there should also be more of a story. Where, okay, now you are bigger than Cuervo Negro, then what happens? And now you are the biggest in Iberia". No new mechanics: scenes, two small choices in words, headlines.
+- Before the van: the father's third letter (step pick), the shops that only take the raven (step bike), Don Ramón's visit on the road (`saga.visit`, after the kitchen door), the father's answer (step plant), one line in the film.
+- `CHAPTERS` in saga.js, ten in a fixed order, `st().ch` counts them. `at` is a multiple of RIVAL. They wait until nobody has tapped for 2.5 s, nothing else is open, and 100 s after the last one. A farm that had won before starts with the fourth.
+- The thread through all of it is the narrow road: "It was always wide enough, Don Ramón. You only had to brake." Then João's own office writes the same letter to Lucía in Jaén.
+- `add(who, figure, place)` puts somebody there, `people()` in story.js finds them for the close-up. `W.bare` = [x, z, radius]: vehicles in there are not drawn while a scene needs the road.
+- After the scene the view goes back to where the player was (`keep`, `back`). What the boy stands for is lost behind a dark page: call `boy()` again after it.
+- Test: saga.mjs in the project's olival-tests/clicker (`node saga.mjs 390x844 offer,iberia`), pictures of every line. `OLT.story.saga.show("iberia")`.
 ## 31 December 2026: one harvester, one tree, by hand (overrides older notes on the harvesters)
 - The heap (`pile()` in net.js): a rim closes from 3.3 m to the heap and pushes the olives in; each reaches its own slot only at the end. It depends on the step of the fold alone, so undo runs it backwards. In normal mode `leading()` in harvest.js moves your figure along with the cloth; in hardcore you walk yourself.
 

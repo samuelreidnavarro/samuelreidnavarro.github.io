@@ -1,21 +1,21 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.full.js?v=415";
-import * as M from "./people.js?v=415";
-import * as D from "./models.js?v=415";
-import { hold as holdReins } from "./donkey.js?v=415";
-import { keepers } from "./npc.js?v=415";
-import { tapper } from "./tap.js?v=415";
-import { by, kb, legend } from "./input.js?v=415";
-import { pad as GP } from "./pad.js?v=415";
-import { hints } from "./hints.js?v=415";
-import { menus } from "./menu.js?v=415";
-import { carried } from "./carry.js?v=415";
+import * as T from "./three.full.js?v=416";
+import * as M from "./people.js?v=416";
+import * as D from "./models.js?v=416";
+import { hold as holdReins } from "./donkey.js?v=416";
+import { keepers } from "./npc.js?v=416";
+import { tapper } from "./tap.js?v=416";
+import { by, kb, legend } from "./input.js?v=416";
+import { pad as GP } from "./pad.js?v=416";
+import { hints } from "./hints.js?v=416";
+import { menus } from "./menu.js?v=416";
+import { carried } from "./carry.js?v=416";
 import { pair } from "./harvest/fingers.js?h=156";
-import { JOBS, LINE, FOLK, RIDE, SAPLING, STAMINA } from "./sim.js?v=415";
-import { WEB } from "./folk.js?v=415";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, foot as ground, wallAt, wallFoot, along, broad, BROAD, road as roadAt } from "./map.js?v=415";
-import { cab } from "./cars.js?v=415";
+import { JOBS, LINE, FOLK, RIDE, SAPLING, STAMINA } from "./sim.js?v=416";
+import { WEB } from "./folk.js?v=416";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, foot as ground, wallAt, wallFoot, along, broad, BROAD, road as roadAt } from "./map.js?v=416";
+import { cab } from "./cars.js?v=416";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -563,7 +563,7 @@ export function walker(c) {
     key(e, down) { const k = e.key.toLowerCase(); if (!down) { delete key[k]; return false; } if (talk) { if (k === "escape") { bye(); return true; } if (/^[0-9]$/.test(k)) { if (!e.repeat) choose((+k + 9) % 10); return true; } return X_.key(e); } if ((!$("card").hidden || !$("fold").hidden) && X_.key(e)) return true; if (wants() && k !== "escape" && !/^(meta|control|alt)/.test(k)) X_.grab(); if (k === "e") { if (!e.repeat && !(near && near.k === "off")) use(); return true; } if (k === "f") { if (!e.repeat) use(true); return true; } /* Q goes back everywhere: put down, get off */ if (k === "q") { if (e.repeat) return true; if (near && near.k === "off") use(); else if ((hands() || box()) && !me.busy) putDown(); return true; } if (k === "c" && !me.ride) { if (!e.repeat) focus(); return true; } if (k === " ") { if (me.ride) { key[" "] = 1; return true; } if (!e.repeat) jump(); return true; } if (k === "h" && me.ride) { if (!e.repeat) horn(); return true; } if (k === "v") { this.next(); return true; } if (k === "r" && me.tap) { north(); return true; } if (me.tap && (k === "z" || k === "x")) { key[k] = 1; return true; } if (/^(arrow|[wasd]$|shift)/.test(k)) { key[k] = 1; if (!me.told) { me.told = 1; shown = ""; } return true; } return false; }, clear() { for (const k in key) delete key[k]; for (const f of handsOff) f(); letGo(); fingers.clear(); looking = null; },
     /* for the story: stand somewhere else, give the picture away for a film, and begin again as a grown man */
     put(x, z, a) { me.x = x; me.z = z; me.a = a; me.yaw = angle(a + Math.PI); me.y = floor(x, z); me.v = me.vy = 0; me.room = inRoom(); if (body) body.rotation.y = a; }, off() { getOff(); }, hold() { if (me.ride) getOff(); if (talk) bye(true); free(); me.v = 0; me.busy = null; me.paused = true; W.eye = null; c.motor(); c.skid(0); W.size(); $("walk").hidden = true; W.prop(body, ""); M.pose(body, M.stand(W.t, body), 1); body.position.set(me.x, me.y, me.z); },
-    reborn() { me.ride = 0; me.busy = null; me.climb = null; me.paused = false; talk = null; S.talking = 0; near = more = null; S.s.look = S.s.look || { hat: 0 }; M.dress(body, S.s.look); W.shot = null; start(); },
+    reborn() { me.ride = 0; me.busy = null; me.climb = null; me.paused = false; talk = null; S.talking = 0; near = more = null; S.s.look = S.s.look || { hat: 0 }; M.dress(body, S.s.look); W.shot = null; start(); /* start() makes the view over the shoulder. From above that would hold the camera at the tree for ever, and no finger could move it (after "Skip the childhood") */ if (me.sky) this.aloft(true); },
     play: (k, x) => play_(k, x), takeAll() { me.all = 1; }, drop(e) { fingers.delete(e.pointerId); looking = null; },
     lie, wake() { if (me.busy && me.busy.k === "sleep") me.busy.up = 0; },
     keep() { if (me.on && !me.paused) S.s.me = { x: me.x, z: me.z, a: me.a, first: me.first ? 1 : 0 }; },

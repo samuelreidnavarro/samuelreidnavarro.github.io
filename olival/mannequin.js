@@ -1,6 +1,6 @@
 /* Olival: who looks like what, and how the shapes of characters/ (Samuel's models of 31 December 2026) hang on the skeleton of people.js.
    João = son, as a child = boy, Francisco = father; everybody else comes out of the dice of characters/village.js, always the same for the same name. */
-import * as T from "./three.full.js?v=415";
+import * as T from "./three.full.js?v=416";
 import { body, villager } from "./characters/cast.js?v=2";
 import { roll, rollHer, PALETTE, HERS } from "./characters/village.js?v=3";
 const { max, min, abs, hypot, round } = Math, V = (x, y, z) => new T.Vector3(x, y, z), S = x => { x = max(0, min(1, x)); return x * x * (3 - 2 * x); }, lin = c => c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4;
@@ -14,6 +14,9 @@ export function rolled(name, L) {
   if (fresh) { m.young = L.kid ? 1 : max(m.young, .7); if (dark(c.hair)) c.hair = P.hair[s % P.hair.length]; m.fat = min(m.fat, .1); if (!L.fem) { m.stubble = min(m.stubble, .15); m.noseW = min(m.noseW, 1.05); m.droop = min(m.droop, 0); m.browT = min(m.browT, .9); if (m.face !== "stubble" && s % 3) m.face = "stubble"; if (m.top === "bald" && m.hat === "none") m.top = "messy"; } }
   if (L.old) { m.young = 0; if (!dark(c.hair)) c.hair = P.grey[s % P.grey.length]; }
   if (L.kid && L.fem) Object.assign(m, { head: "none", hair: ["braid", "bob", "long"][s % 3], apron: "", low: "midi", vest: false, rings: false, widow: false, neck: "open", red: .1, noseW: .8, noseL: .6, droop: -.6, browT: .3, jaw: -.06, cheeks: .12, fat: -.6 });
+  /* João many years later (saga.js) */ if (name === "João, old") { Object.assign(m, { hat: "beanie", over: "braces", neck: "open", face: "tache", tacheH: 1, tacheW: .95, fringe: true, burn: true, fat: .2, stubble: .3, red: .1, young: 0, sleepy: .4, noseW: 1, noseL: 1, droop: 0, tall: 0, size: 1 }); Object.assign(c, { skin: "#e9b890", shirt: "#dacdb2", pants: "#5e5347", hat: "#c9643a", strap: "#6f4d33", hair: "#aaa194", boot: "#885a3a" }); }
+  /* girls do not wear the black of the widows */ if (L.kid && L.fem && c.shirt === "#47443f") { c.shirt = P.shirt[s % P.shirt.length]; c.skirt = P.skirt[1 + s % 5]; }
+  /* the man from Cuervo Negro, in his dark suit */ if (name === "Don Ramón") { Object.assign(m, { hat: "felt", over: "vest", neck: "scarf", face: "tache", top: "combed", tacheH: .55, tacheW: .8, fat: .4, stubble: .05, red: .1, young: 0, sleepy: .5, browTilt: .22, browT: 1.2 }); Object.assign(c, { shirt: "#e6dfce", vest: "#3b3734", pants: "#3b3734", hat: "#2f2824", scarf: "#8f3f33", hair: "#6f675d", boot: "#54443a" }); }
   if (name === "Padre Anselmo") { m.hat = "none"; m.over = "none"; m.neck = "open"; m.top = "combed"; c.shirt = "#47443f"; c.pants = "#3b3734"; m.face = "stubble"; }
   return m;
 }

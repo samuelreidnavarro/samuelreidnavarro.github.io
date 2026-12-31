@@ -1,7 +1,8 @@
 /* The Olive Gazette: news of the valley and the two share prices, yours and that of Cuervo Negro (Samuel, 26 December 2026: "Add in game news, including the stock prices of your company and Cuervo negro… this goes in to absurdity of course").
    Only to read: nothing here costs or brings money. The larger the farm, the less sense the news makes.
    Kept in s.click.news = { q: headlines so far, newest first, seen: what was printed, a, b: how far mood moves the two prices, h: [your price, theirs] every 12 seconds } */
-import { fame as income /* news and shares follow how large the farm is, in both modes */, trees, bought, level } from "./clicker.js?v=415"; import { euro } from "./shop.js?v=415";
+import { fame as income /* news and shares follow how large the farm is, in both modes */, trees, bought, level } from "./clicker.js?v=416"; import { euro } from "./shop.js?v=416";
+const chapter = S => S.s.story && S.s.story.ch || 0;
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), RIB = "RIB", CVN = "CVN";
 
 /* what happens because you did it: [id, when, headline, what it does to your price, to theirs] */
@@ -24,6 +25,14 @@ const EVENTS = [
   ["e16", S => bought(S, "cathedral") > 0, "Black hole opens beside farmhouse. Neighbours complain about the hours, which have become longer.", .2, -.12],
   ["e17", S => bought(S, "moon") > 0, "First tasca on the moon fully booked. Waiter \"back in six days\".", .2, -.15],
   ["e18", S => S.tech("giant"), "Olives now the size of melons. Melons ask for a meeting.", .12, -.05],
+  /* what the chapters of the story leave behind (saga.js) */
+  ["s2", S => chapter(S) >= 2, "Cuervo Negro offers for Ribeiro farm a fourth time. Answer reported to be short.", .05, -.05],
+  ["s4", S => chapter(S) >= 4, "Retired driver seen in Ribeiro kitchen. He asked for the logbook to be mentioned.", .05, -.12],
+  ["s5", S => chapter(S) >= 5, "Court in Vila Real: the death of Francisco Ribeiro was no accident. Bells heard as far as the bridge.", .1, -.3],
+  ["s6", S => chapter(S) >= 6, "Cuervo Negro closes in Porto on Friday. Forty people start at Ribeiro on Monday.", .12, -.25],
+  ["s7", S => chapter(S) >= 7, "Cuervo Negro offered for one euro. Buyer says no. Euro says no, too.", .2, -.5],
+  ["s8", S => chapter(S) >= 8, "Ribeiro office stops writing letters. Farmers in Jaén report quiet post.", .05, 0],
+  ["s9", S => chapter(S) >= 9 && !S.s.hard, "Visitor from 1974 leaves again after one minute. Said the trees look well.", .1, 0],
   ["e19", S => income(S) >= 1000, "Ribeiro overtakes Cuervo Negro. Raven on their logo seen looking for other work.", .3, -.4],
   ["e20", S => trees(S) >= 120, "The hill is full. The hill has asked for a second hill.", .1, -.05]
 ];
