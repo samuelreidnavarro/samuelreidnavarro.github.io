@@ -3,6 +3,14 @@
 Several AIs work on this game, one at a time. Before editing: `git pull`, then `git log -10 --stat -- olival oliveiro/sound.js` and read what changed. Commit small, say in the message what changed for the player, push to `main` (that publishes).
 
 
+## 31 December 2026: the childhood as cutscenes (`story.js`, v403, overrides older notes on the tutorial)
+
+- Samuel: "every time someone speaks... the camera should zoom into that person actually appearing in the map". `tell("Name|words")` does it by itself: `people(who)` finds the figure, `closeUp` makes the picture. A new speaker needs a line in `UNIT_OF` or in `people`.
+- `play_(shots, end)` is a little film: `len` or `till`, `go`, `run`; `aim(from, at, fov)` is the camera, `beside(q, ...)` goes along with something that moves. A tap goes on to the next shot. Everything bought in the childhood has one (`seeZe`, `seeDonkey`, `seePress`, `seeBike`, `seeDoor`); they put the unit of units.js in its place and let it do its usual work.
+- Two trees from the start (`TREE`, `SECOND`), the place in front is for the one João plants (`freeAt`). You pick the first, Zé the second. The grown-up farm has all three.
+- `userData.look` belongs to walk.js (where you looked before a tree). The looks of a figure are `userData.mien`: with the same name the drawing failed.
+- Test: play.mjs plays all of it with taps only (`node play.mjs 390x844`). `OLT.story.jump(id)` goes straight to a step.
+
 ## 31 December 2026: holding the tools (v400)
 
 - Where a tool is held is written once, `HANDS` in `harvest/tools.js`; your figure (`bodyPose` in harvest.js), the workers (`hold()` in units.js) and crew.js all use it. The poses too: `wield` (stick, vibrators) and `shoot` (blaster, ray gun) in people.js. Never pose one of them on its own.

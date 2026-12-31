@@ -1,6 +1,6 @@
 /* Olival: who looks like what, and how the shapes of characters/ (Samuel's models of 31 December 2026) hang on the skeleton of people.js.
    João = son, as a child = boy, Francisco = father; everybody else comes out of the dice of characters/village.js, always the same for the same name. */
-import * as T from "./three.full.js?v=402";
+import * as T from "./three.full.js?v=403";
 import { body, villager } from "./characters/cast.js?v=1";
 import { roll, rollHer, PALETTE, HERS } from "./characters/village.js?v=3";
 const { max, min, abs, hypot, round } = Math, V = (x, y, z) => new T.Vector3(x, y, z), S = x => { x = max(0, min(1, x)); return x * x * (3 - 2 * x); }, lin = c => c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4;
@@ -33,7 +33,7 @@ export function shapeFor(name, L, level) {
   return villager(rolled(name, L), level);
 }
 /** the father's hat by itself, its brim at the height 0 */
-export function hat() { const H = only(body("father"), n => n === "Hat"); return mesh(H, 1.098, null); }
+export function hat() { const H = only(body("father"), n => n === "Hat"); return mesh(H, 1.098, null).translate(0, -1.735, -.047) /* it is cut out of the whole figure, where it sits up on the head */; }
 
 /* ---- a shape on the game's bones ----
    0 hips 1 chest 2 head, 3 4 / 5 6 upper arm and forearm (left / right), 7 8 9 / 10 11 12 thigh, shin, foot, 13 upper lids, 14 15 toes, 16 jaw, 17 20 eyeballs, 18 19 fingers, 21 22 hands, 23 24 finger ends, 25 26 brows, 27 28 corners of the mouth.

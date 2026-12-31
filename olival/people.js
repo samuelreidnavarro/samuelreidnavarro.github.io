@@ -1,6 +1,6 @@
 /* Olival: the people. Their shapes are the models of characters/, hung on this skeleton by mannequin.js; here are who is who and every movement. */
-import * as T from "./three.full.js?v=402";
-import * as F from "./mannequin.js?v=402";
+import * as T from "./three.full.js?v=403";
+import * as F from "./mannequin.js?v=403";
 const V = (x, y, z) => new T.Vector3(x, y, z), lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, sin = Math.sin, cos = Math.cos, abs = Math.abs;
 
 /* bones: 0 hips 1 chest 2 head, then upper arm, forearm (left 3 4, right 5 6), then thigh, shin, foot (left 7 8 9, right 10 11 12), 13 eyelids, 14 15 toes, 16 jaw, 17 20 eyes, 18 19 fingers, 21 22 hands, 23 24 finger ends, 25 26 brows, 27 28 corners of the mouth. userData.mood (-1 sad to 1 glad) moves the face.
@@ -20,16 +20,16 @@ export function looks(name) {
 /* near you somebody has the whole model, a little away the one with half the polygons, far away the one with a sixth. One change per picture; the whole ones of the eight people seen last are kept */
 const STEPS = [6.5, 24], eye = V(0, 0, 0), at = V(0, 0, 0), kept = []; let last = 0;
 const keep = (o, u) => { for (const k of kept) k.who.delete(o); if (u.level) return; let k = kept.find(k => k.name === u.name && k.kid === u.kid); if (k) kept.splice(kept.indexOf(k), 1); else k = { name: u.name, kid: u.kid, who: new Set() }; k.who.add(o); kept.push(k); if (kept.length > 8) { const i = kept.findIndex(k => !k.who.size); if (i >= 0) { const k = kept.splice(i, 1)[0]; F.forget(k.name, { ...looks(k.name), kid: k.kid }, 0); } } };
-const wear = (o, body, level) => { const u = o.userData; body.geometry = F.geometry(u.name, u.look, level); u.level = level; keep(o, u); };
+const wear = (o, body, level) => { const u = o.userData; body.geometry = F.geometry(u.name, u.mien, level); u.level = level; keep(o, u); };
 const choose = (o, body) => (r, scene, cam) => {
   if (!cam.isPerspectiveCamera) return; const u = o.userData; eye.setFromMatrixPosition(cam.matrixWorld); at.setFromMatrixPosition(o.matrixWorld).y += 1.2;
   const d = eye.distanceTo(at) / cam.projectionMatrix.elements[5] / (u.name === "You" ? 2 : 1), far = k => d > STEPS[k] * (u.level > k ? 1 : 1.15), want = far(1) ? 2 : u.crowd || far(0) ? 1 : 0; if (want === u.level) return;
-  if (!F.ready(u.name, u.look, want)) { const t = performance.now(); if (t - last < 60) return; last = t; } wear(o, body, want);
+  if (!F.ready(u.name, u.mien, want)) { const t = performance.now(); if (t - last < 60) return; last = t; } wear(o, body, want);
 };
 /* the father's hat on its own, its brim at the height 0 */
 export function strawHat() { const o = new T.Mesh(F.hat(), F.skin); o.castShadow = o.receiveShadow = true; return o; }
 /* the bones where they are in the shape as it was sculpted */
-const fit = (o, L) => { const u = o.userData, { R, B } = F.rig(u.name, L); u.look = L; u.rig = R; u.hs = R.hs; u.sh = R.shX; u.kid = L.kid ? 1 : 0; u.sad = L.sad ? 1 : 0; u.head = L.kid && L.fem ? 1.22 : 1; u.bones[2].scale.setScalar(u.head); u.bones.forEach((_, i) => u.body.skeleton.boneInverses[i].copy(B[i])); };
+const fit = (o, L) => { const u = o.userData, { R, B } = F.rig(u.name, L); u.mien = L; /* not `look`: main.js and walk.js keep there which way you looked before a tree, and set it to null. Then the next change of level failed in every picture and the game stood still after the film */ u.rig = R; u.hs = R.hs; u.sh = R.shX; u.kid = L.kid ? 1 : 0; u.sad = L.sad ? 1 : 0; u.head = L.kid && L.fem ? 1.22 : 1; u.bones[2].scale.setScalar(u.head); u.bones.forEach((_, i) => u.body.skeleton.boneInverses[i].copy(B[i])); };
 export function person(name, small = 1, crowd = false) {
   const L = looks(name), o = new T.Group(), bones = Array.from({ length: 29 }, () => new T.Bone()), sk = new T.Skeleton(bones, bones.map(() => new T.Matrix4())), body = new T.SkinnedMesh(new T.BufferGeometry(), F.skin), level = crowd ? 1 : name === "You" || /Ribeiro/.test(name) ? 0 : 1;
   o.add(...bones); body.bind(sk, new T.Matrix4()); body.boundingSphere = new T.Sphere(V(0, 1.05, 0), 1.85); o.add(body); body.castShadow = body.receiveShadow = true; body.onAfterRender = choose(o, body);

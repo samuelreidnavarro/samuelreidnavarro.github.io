@@ -1,8 +1,8 @@
 /* Olival: the clicker (Samuel, 26 December 2026: "Oliveiro, but in 3D"). Five steps in a row (Samuel: "harvesting, transport to press, press, transport to retail, retail", and planting before them). Everything is bought on the phone
    (shop.js) and stands in the valley (units.js). The slowest step decides what comes in. Here are only the numbers: no picture, no buttons.
    Everything lives in s.click of the save: n how many of each unit you have, b how many you ever bought, up its upgrades. The older parts of the save stay as they are. */
-import { TER, SLOTS, placesOf, slot, rowOf, nth } from "./map.js?v=402";
-import { TECH, GROVE } from "./tech.js?v=402";
+import { TER, SLOTS, placesOf, slot, rowOf, nth } from "./map.js?v=403";
+import { TECH, GROVE } from "./tech.js?v=403";
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
 /* twenty places for the harvesters, ten for each step after them (Samuel, 29 December 2026: "10 slots for shops, 2 shops, press, 2 press", so that people go to the next tier and the valley does not fill with stands); big things take more than one */
