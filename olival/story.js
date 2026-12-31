@@ -1,16 +1,16 @@
 /* Olival: the story. João Ribeiro is a boy, and his father Francisco teaches him the whole line of the farm in about five
    minutes: pick, carry, drive, press, sell, hire, plant. Then a truck of a Spanish oil company kills the father, and the
    real game begins ten years later. The childhood is a small farm of its own in the same simulation; STEPS is the list. */
-import * as T from "./three.full.js?v=412";
-import { by } from "./input.js?v=412";
-import { pad } from "./pad.js?v=412";
-import * as D from "./models.js?v=412"; import { whole } from "./things.js?v=412";
-import * as M from "./people.js?v=412";
-import { lastMorning } from "./film.js?v=412";
-import { slotNow, holdOf } from "./land.js?v=412";
-import { begin, fame, perTime, RIVAL as BAR } from "./clicker.js?v=412";
-import { Sim, DAY } from "./sim.js?v=412";
-import { PLACE, SLOTS, slot, road, along, foot as ground } from "./map.js?v=412";
+import * as T from "./three.full.js?v=413";
+import { by } from "./input.js?v=413";
+import { pad } from "./pad.js?v=413";
+import * as D from "./models.js?v=413"; import { whole } from "./things.js?v=413";
+import * as M from "./people.js?v=413";
+import { lastMorning } from "./film.js?v=413";
+import { slotNow, holdOf } from "./land.js?v=413";
+import { begin, fame, perTime, RIVAL as BAR } from "./clicker.js?v=413";
+import { Sim, DAY } from "./sim.js?v=413";
+import { PLACE, SLOTS, slot, road, along, foot as ground } from "./map.js?v=413";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* no room */ } };
@@ -95,7 +95,7 @@ export function tale(c) {
   }
   function toward(who) { mind = 0; side_ = null; if (act && act.l[act.i] && act.l[act.i].run && !act.l[act.i].close) return; closeUp(who); }
   /* back to the view from above, on the place the page is about */
-  function release() { side_ = null; if (!shown_) return; shown_ = false; if (W.shot && W.shot.tale) { const near = !W.shot.room; W.shot = null; c.lookAt(home); { const n = now(); if (n && n.tree !== undefined) { /* the tree you are to tap, close by */ const t = slot(n.tree); W.fly(t.x + 1, t.z, tall() ? 24 : 19, 0); W.to.lift = 2; W.to.pitch = .38; } } const e = W.cam.position, t = W.to; if (near && Math.hypot(e.x - t.x, e.z - t.z) < 70) { Object.assign(W.look, { d: t.d, pitch: t.pitch, x: t.x, z: t.z, lift: t.lift }); W.look.y0 = undefined; W.ease(1.3); } else { Object.assign(W.look, { d: t.d, pitch: t.pitch, x: t.x, z: t.z, lift: t.lift }); W.look.y0 = undefined; } W.dirty = true; } W.size(); }
+  function release() { side_ = null; if (!shown_) return; shown_ = false; if (W.shot && W.shot.tale) { const near = !W.shot.room; W.shot = null; if (G.on) c.lookAt(home); else c.home(); { const n = now(); if (n && n.tree !== undefined) { /* the tree you are to tap, close by */ const t = slot(n.tree); W.fly(t.x + 1, t.z, tall() ? 24 : 19, 0); W.to.lift = 2; W.to.pitch = .38; } } const e = W.cam.position, t = W.to; if (near && Math.hypot(e.x - t.x, e.z - t.z) < 70) { Object.assign(W.look, { d: t.d, pitch: t.pitch, x: t.x, z: t.z, lift: t.lift }); W.look.y0 = undefined; W.ease(1.3); } else { Object.assign(W.look, { d: t.d, pitch: t.pitch, x: t.x, z: t.z, lift: t.lift }); W.look.y0 = undefined; } W.dirty = true; } W.size(); }
   function play_(l, end) { act = { l, i: -1, t: 0, end, skip: 0 }; c.cell.lesson("", null); }
   function acting(dt) {
     if (!act) return; const A = act, q = A.l[A.i]; if (q && A.i >= 0) { A.t += dt; if (q.run) q.run(Math.min(1, A.t / (q.len || 8)), dt, A.t); if (act !== A) return; const over = q.till ? A.t > .3 && q.till(A.t) || A.t > (q.max || 14) : A.t >= (q.len || 0); if ((!over && !A.skip) || lines.length || said > 0) { if (A.skip && !(lines.length || said > 0)) A.skip = 0; else return; } }
@@ -230,7 +230,7 @@ export function tale(c) {
   function adult() {
     const each = (...l) => { for (const f of l) try { f(); } catch (e) { console.error(e); try { localStorage.setItem("olival:lasterror", `${new Date().toISOString().slice(0, 16)} growing up: ${String(e && e.stack || e).slice(0, 500)}`); } catch (x) { /* no room */ } } };
     each(() => { if (G.on || !st() || !st().done) grown(S); }, () => clear(), () => c.save(), () => { for (const m of [W.people, W.rides, W.seekers, W.crowd, W.hosts || new Map()]) { for (const o of m.values()) W.dismiss(o); m.clear(); } },
-      () => { W.npc = W.npc.filter(n => n !== pai && n !== avo); cart = drop(cart); if (truck) truck = drop(truck); W.rooms.house.cover.visible = false; }, () => { if (cut && cut.clear) cut.clear(); }, () => { cut = null; W.shot = null; pai.pose = null; document.body.classList.remove("film", "grief"); told = {}; act = null; home = "tree"; stepAt = -1; }, () => walk.reborn(), () => { W.paint(); W.dirty = true; W.beat = 0; }, () => c.fresh(),
+      () => { W.npc = W.npc.filter(n => n !== pai && n !== avo); cart = drop(cart); if (truck) truck = drop(truck); W.rooms.house.cover.visible = false; }, () => { if (cut && cut.clear) cut.clear(); }, () => { cut = null; W.shot = null; pai.pose = null; document.body.classList.remove("film", "grief"); told = {}; act = null; home = "tree"; stepAt = -1; }, /* João is put on his feet again and takes the camera with him: first down from above, so that hover() in main.js lifts it up again. Without this the view stayed beside the tree and nothing could move it (Samuel, 31 December 2026: "I just couldn't move into the game") */ () => { c.down(); walk.reborn(); }, () => { W.paint(); W.dirty = true; W.beat = 0; }, () => c.fresh(),
       () => { const q = slot(st().tree), x = q.x + 1.5, z = q.z + 1.1; boy = { x: x + 1.1, z: z + .9, a: .6 }; tell("João|My tree. It has become a real one, father.", `João|Cuervo Negro earns ${perTime(S, BAR)} in this valley. I will earn more.`); }, () => c.save());
   }
   /* normal or hardcore, asked once when a game begins (Samuel, 31 December 2026). What it changes: hard.js and "walks" in harvest.js */
