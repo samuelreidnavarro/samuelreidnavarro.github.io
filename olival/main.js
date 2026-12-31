@@ -1,27 +1,27 @@
 /* Olival: the clock, the fingers and the panels. The farm is in sim.js, the picture in world.js. */
-import { World } from "./world.js?v=399"; import { O as OPT, options, counter } from "./options.js?v=399"; import { seedOf } from "./grove.js?v=399";
-import { TER, PLACE, VIL, slot, height, riverAt, inCity, LANE } from "./map.js?v=399";
-import { U } from "./bigtree.js?v=399";
-import * as M from "./people.js?v=399";
-import { donkey } from "./donkey.js?v=399";
-import * as D from "./models.js?v=399";
-import * as T from "./three.full.js?v=399";
-import { walker } from "./walk.js?v=399";
-import { trail, chosen, way as wayTo } from "./trail.js?v=399"; import { road } from "./map.js?v=399";
-import { music } from "./music.js?v=399";
-import { by, both, kb, legend } from "./input.js?v=399";
-import { pad } from "./pad.js?v=399";
-import { padset, setting } from "./padset.js?v=399";
+import { World } from "./world.js?v=400"; import { O as OPT, options, counter } from "./options.js?v=400"; import { seedOf } from "./grove.js?v=400";
+import { TER, PLACE, VIL, slot, height, riverAt, inCity, LANE } from "./map.js?v=400";
+import { U } from "./bigtree.js?v=400";
+import * as M from "./people.js?v=400";
+import { donkey } from "./donkey.js?v=400";
+import * as D from "./models.js?v=400";
+import * as T from "./three.full.js?v=400";
+import { walker } from "./walk.js?v=400";
+import { trail, chosen, way as wayTo } from "./trail.js?v=400"; import { road } from "./map.js?v=400";
+import { music } from "./music.js?v=400";
+import { by, both, kb, legend } from "./input.js?v=400";
+import { pad } from "./pad.js?v=400";
+import { padset, setting } from "./padset.js?v=400";
 
-import { sky } from "./sky.js?v=399";
-import { Sim, DAY, JOBS, HOUSES, SHAKERS, STAMINA } from "./sim.js?v=399";
+import { sky } from "./sky.js?v=400";
+import { Sim, DAY, JOBS, HOUSES, SHAKERS, STAMINA } from "./sim.js?v=400";
 
-import { flow, kilos, STAGES, total } from "./advice.js?v=399";
+import { flow, kilos, STAGES, total } from "./advice.js?v=400";
 
-import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=399";
+import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=400";
 
-import { gazette } from "./news.js?v=399"; import * as C from "./clicker.js?v=399"; import { phone, big, euro } from "./shop.js?v=399";
-import * as cloud from "./cloud.js?v=399";
+import { gazette } from "./news.js?v=400"; import * as C from "./clicker.js?v=400"; import { phone, big, euro } from "./shop.js?v=400";
+import * as cloud from "./cloud.js?v=400";
 /* two farms: the free one, and the story of João Ribeiro */ const FARM = slotNow();
 const $ = id => document.getElementById(id), KEY = holdOf(FARM), ASIDE = /[?&]aside\b/.test(location.search) /* the saved farm is left alone: not read, not written */, eur = (x, d) => { if (Math.abs(x) >= 1e5) return euro(x); const a = Math.abs(x), n = d === undefined ? (a < 100 ? 2 : 0) : d; return (x < 0 ? "−" : "") + "€" + a.toLocaleString("en", { minimumFractionDigits: n, maximumFractionDigits: n }); }, pc = x => Math.round(x * 100) + "%", esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
 if (!ASIDE) await cloud.begin(); /* with a code the farm may come from another device */
@@ -104,9 +104,9 @@ document.addEventListener("pointerup", () => document.querySelectorAll("input[da
 const stick = D.longpole(), comb = D.shaker(); stick.visible = comb.visible = false; W.scene.add(stick, comb); const bigNet = new D.Net(); W.scene.add(bigNet.mesh); let me = null; const vA = new T.Vector3(), vB = new T.Vector3(), vC = new T.Vector3(), UPW = new T.Vector3(0, 1, 0);
 /* the ripe tree to go to next: the nearest to you, a full one before an almost empty one. The arrow does not jump to another one for a step or two */ let bestI = -1; /* a tree you were done with is left alone until it is nearly full again, and one that is four fifths empty is not worth the walk (Samuel, 27 December 2026). Only if there is nothing else you go back to what you left */
 const fill = t => t.kg / (S.full * Math.min(1, t.age)), rested = t => { if (t.rest && fill(t) > .9) delete t.rest; return !t.rest; }, best = () => { const e = above.on ? W.look : walk.me, story_ = !!(story && story.on), all = Object.values(S.s.trees).filter(t => !t.by && t.age > .35 && (t.spread && t.net > 1.5 || t.r > .3 && (story_ || !S.s.click ? t.kg > 6 : fill(t) > .2))), new_ = all.filter(t => rested(t) || t.spread), l = (new_.length ? new_ : all).sort((a, b) => { const d = t => { const q = slot(t.i); return Math.hypot(q.x - e.x, q.z - e.z) - (t.kg + (t.net || 0)) * t.r * .4 - (t.i === bestI ? 5 : 0); }; return d(a) - d(b); })[0]; bestI = l ? l.i : -1; return l; };
-/* fetched while the valley is being built */ const picking = import("./harvest/harvest.js?h=146"); picking.catch(() => {});
+/* fetched while the valley is being built */ const picking = import("./harvest/harvest.js?h=149"); picking.catch(() => {});
 /* picking (harvest/): it happens at the tree itself, in the middle of the valley, and everything else goes on meanwhile */
-const css = new Promise(ok => { const l = document.createElement("link"); l.id = "hvcss"; l.rel = "stylesheet"; l.href = "olival/harvest/harvest.css?h=146"; l.onload = l.onerror = ok; document.head.append(l); });
+const css = new Promise(ok => { const l = document.createElement("link"); l.id = "hvcss"; l.rel = "stylesheet"; l.href = "olival/harvest/harvest.css?h=149"; l.onload = l.onerror = ok; document.head.append(l); });
 let inside = null, owed = false; /* the signs of the farm stay while you pick. Whoever uses one of them simply stops picking */ document.getElementById("game").addEventListener("pointerdown", e => { if (inside && !e.target.closest("#cb") && e.target.closest(".topbar, #side, #map")) inside.leave(); }, true);
  const STILL = location.hostname === "localhost" && location.hash === "#still";
 /* from one tree straight to the next (Samuel, 27 December 2026): the harvest here ends, the net stays with what lies on it, and the next one begins from the same place with the same look. The picture stands still for the moment in between */

@@ -1,6 +1,6 @@
 /* Olival: the people. Their shapes are the models of characters/, hung on this skeleton by mannequin.js; here are who is who and every movement. */
-import * as T from "./three.full.js?v=399";
-import * as F from "./mannequin.js?v=399";
+import * as T from "./three.full.js?v=400";
+import * as F from "./mannequin.js?v=400";
 const V = (x, y, z) => new T.Vector3(x, y, z), lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, sin = Math.sin, cos = Math.cos, abs = Math.abs;
 
 /* bones: 0 hips 1 chest 2 head, then upper arm, forearm (left 3 4, right 5 6), then thigh, shin, foot (left 7 8 9, right 10 11 12), 13 eyelids, 14 15 toes, 16 jaw, 17 20 eyes, 18 19 fingers, 21 22 hands, 23 24 finger ends, 25 26 brows, 27 28 corners of the mouth. userData.mood (-1 sad to 1 glad) moves the face.
@@ -77,7 +77,8 @@ export function pose(o, p, k = 1) {
   const u = o.userData, q = u.p || (u.p = p.slice()), b = u.bones, G_ = u.rig, shX = G_.shX, foot = G_.ankle - ANK;
   u.live = (u.live || 0) + ((p.live ? 1 : 0) - (u.live || 0)) * Math.min(1, k * 1.6);
   const kBody = Math.min(1, k * lerp(1.15, 3.6, u.live * u.live)) /* while walking, hips and arms must not trail behind the feet */, kFoot = Math.max(kBody, u.live * u.live * .92);
-  for (let i = 0; i < q.length; i++) q[i] += (p[i] - q[i]) * (i >= 16 && i <= 23 ? kFoot : kBody);
+  /* hands that hold a tool go with it at once: a hand that came later let go of the stick at every blow */ u.tight = p.tight ? Math.min(1, (u.tight || 0) + k * .35) : 0; const kHand = lerp(kBody, 1, u.tight ** 2);
+  for (let i = 0; i < q.length; i++) q[i] += (p[i] - q[i]) * (i >= 16 && i <= 23 ? kFoot : i >= 10 && i <= 15 ? kHand : kBody);
   /* on a slope: how much the ground rises to the front (a walk has that in its own steps already) and to the side, and how far the hips go down for it */
   const up = smooth((q[1] - .55) / .2), gz = up * (1 - u.live) * (u.grade || 0), gx = up * (u.side || 0), low = Math.min(0, gx * q[16] + gz * q[18], gx * q[20] + gz * q[22]) * .85; u.low = low;
   QH.setFromEuler(E.set(q[3], q[5], q[4], "YXZ")); b[0].position.set(q[0], q[1] + .03 + low, q[2]); b[0].quaternion.copy(QH);
@@ -179,6 +180,10 @@ export function scale(at, sway = 0, lean = 0) {
 const clamp01 = x => Math.max(0, Math.min(1, x));
 export const grip = (p, b, d, a, c) => { for (const [i, k] of [[13, a], [10, c]]) { p[i] = b.x + d.x * k; p[i + 1] = b.y + d.y * k; p[i + 2] = b.z + d.z * k; } p.fist = 1.25; p.axis = d; return p; };
 /* the body behind the stick, for you and for everybody who picks (Samuel, 30 December 2026): feet apart, knees soft, elbows down, and shoulders and hips turn into the blow. u: seconds since the blow began, below 0 while you only hold it; it lands after .17 */
+/* a stick or a vibrator in both hands: the right hand at its end beside the belt, the left one higher up across the body, so that no arm goes through the belly. b where it is held, d which way it points; u and side as in brace(), still: standing */
+/* the blaster and the ray gun: right hand on the back handle, left one on the front handle under the barrel, that shoulder forward. b: where the gun is, d: where it points */
+export function shoot(p, b, d) { const l = Math.hypot(d.x, d.z) || 1, dn = [d.x * d.y / l, -l, d.z * d.y / l]; for (const [i, a] of [[10, -.02], [13, .34]]) { p[i] = b.x + d.x * a + dn[0] * .15; p[i + 1] = b.y + d.y * a + dn[1] * .15; p[i + 2] = b.z + d.z * a + dn[2] * .15; } p[8] = -.3 * Math.max(0, d.y); p[7] -= .5; p[9] += .3; p[24] = .22; p.tight = 1; p.fist = 1.1; p.axis = new T.Vector3(-dn[0], -dn[1], -dn[2]); return p; }
+export function wield(p, b, d, u, side, still = true) { /* the flatter it lies the closer together the hands, or the left arm would not reach */ grip(p, b, d, Math.max(.2, .15 + .28 * d.y), .06); if (still) brace(p, d, u, side); else p[8] = -.2 * Math.max(0, d.y); p[7] -= .32; p[9] += .2; p[24] = .3; p.tight = 1; return p; }
 export function brace(p, d, u, side = 1) {
   const k = u < 0 ? 0 : u < .09 ? -smooth(u / .09) : u < .17 ? -1 + 2 * smooth((u - .09) / .08) : 1 - smooth((u - .17) / .33), s = side * k;
   p[1] -= .035 + .02 * Math.max(0, k); p[2] += .03 * k; p[3] = .05 + .10 * k; p[5] = .16 * s; p[7] = .20 * s; p[8] = -.3 * Math.max(0, d.y) - .05 * k; p[9] = -.2 * s;

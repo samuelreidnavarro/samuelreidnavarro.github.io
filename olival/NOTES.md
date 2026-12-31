@@ -3,6 +3,13 @@
 Several AIs work on this game, one at a time. Before editing: `git pull`, then `git log -10 --stat -- olival oliveiro/sound.js` and read what changed. Commit small, say in the message what changed for the player, push to `main` (that publishes).
 
 
+## 31 December 2026: holding the tools (v400)
+
+- Where a tool is held is written once, `HANDS` in `harvest/tools.js`; your figure (`bodyPose` in harvest.js), the workers (`hold()` in units.js) and crew.js all use it. The poses too: `wield` (stick, vibrators) and `shoot` (blaster, ray gun) in people.js. Never pose one of them on its own.
+- Right hand low beside the belt, left hand further up. The other way round the forearm goes through the belly.
+- The pole of a vibrator is a telescope (`pole.reach(l)`): the hook goes to the branch, the motor stays at the hands. Never slide the whole tool to reach something, it went into the ground. `away()` says how far from the branch one stands.
+- `p.tight` in a pose: the hands follow at once instead of softly, or they let go of a fast stick.
+
 ## 30 December 2026: the settings for the picture (`options.js`, overrides older notes on grass, shadows, trees and smooth edges)
 
 Samuel tried out what costs what in a local copy ("Olival Beta") and chose these defaults. They are in `LIST` in `options.js`; they unfold in Settings under "Graphics settings". Only what a player changed is saved (`olival:options`), so a new default reaches everybody else.
