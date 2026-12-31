@@ -3,7 +3,7 @@ from thing import *
 import re, importlib
 def everything():
     import donkey; T = dict(donkey=donkey.build, basket=donkey.basket, straps=donkey.straps)
-    for m in ("vehicles", "shops", "presses", "others"):
+    for m in ("vehicles", "shops", "presses", "others", "beasts"):
         if os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), m + ".py")): T.update(importlib.import_module(m).ALL())
     return T
 if __name__ == "__main__":

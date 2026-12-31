@@ -1,6 +1,6 @@
 /* through your own eyes: one or two buckets in your fists, in front of you to the left and right, and the full bucket while you empty it. Everybody else sees the figure from people.js; this only shows while you look out of it */
-import * as T from "./three.full.js?v=422";
-import * as D from "./models.js?v=422";
+import * as T from "./three.full.js?v=423";
+import * as D from "./models.js?v=423";
 import { Hands } from "./harvest/hands.js?h=157";
 import { GRIP } from "./harvest/tools.js?h=157";
 const GX = GRIP.x * D.TUB, GY = GRIP.y * D.TUB;
