@@ -1,8 +1,8 @@
 /* Olival: the clicker (Samuel, 26 December 2026: "Oliveiro, but in 3D"). Five steps in a row (Samuel: "harvesting, transport to press, press, transport to retail, retail", and planting before them). Everything is bought on the phone
    (shop.js) and stands in the valley (units.js). The slowest step decides what comes in. Here are only the numbers: no picture, no buttons.
    Everything lives in s.click of the save: n how many of each unit you have, b how many you ever bought, up its upgrades. The older parts of the save stay as they are. */
-import { TER, SLOTS, placesOf, slot, rowOf, nth } from "./map.js?v=397";
-import { TECH, GROVE } from "./tech.js?v=397";
+import { TER, SLOTS, placesOf, slot, rowOf, nth } from "./map.js?v=398";
+import { TECH, GROVE } from "./tech.js?v=398";
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
 /* twenty places for the harvesters, ten for each step after them (Samuel, 29 December 2026: "10 slots for shops, 2 shops, press, 2 press", so that people go to the next tier and the valley does not fill with stands); big things take more than one */
@@ -159,7 +159,7 @@ export function tick(S, dt) {
   /* a net you left lying under a tree: you may come back to it; after a while one of your harvesters goes there, folds it and carries the olives away (units.js). If nobody can be seen doing it, it is done all the same */
   if (!(S.s.story && S.s.story.on)) for (const t of Object.values(S.s.trees)) if (!t.by && (t.spread || t.net)) { if (!t.spread) { gathered(S, t); continue; } t.wait = (t.wait || 0) + dt; const n = folders(S); if (n && t.wait > WAITS) t.help = 1; if (n && t.wait > WAITS + 240 || !n && t.wait > WAITS && harvesters(S)) gathered(S, t); }
   const s = S.s, d0 = S.day, kid = s.story && s.story.on, h = S.hour, x = (kid ? steady(S) * dt : pick(S, dt) * oil_(S)) * boost(S); if (s.click.rush) s.click.rush = Math.max(0, s.click.rush - dt / RUSH);
-  /* no clock and no working hours (Samuel, 26 December 2026): the sun only wanders slowly round the sky, half an hour from morning to evening, and the dark is short. As long as João is a boy it stays light */ const go = h > 20.5 || h < 6 ? 4 : .4; if (!kid || h < 15) s.t += dt * go;
+  /* no clock and no working hours (Samuel, 26 December 2026): the sun only wanders slowly round the sky, half an hour from one low place to the other, and never sets (`light` in sim.js). As long as João is a boy it stays light */ const go = .4; if (!kid || h < 15) s.t += dt * go;
   /* in the childhood the helper really empties the tree, and it grows back faster (Samuel, 30 December 2026: "harvesting the same tree over and over... maybe the tree is already empty") */ const grown = !kid || s.story.i > 1; if (kid && N(S, "picker")) pick(S, dt); const more = dt, ripe = kid ? 60 : full_(S); for (const i in s.trees) { const t = s.trees[i]; if (t.age < 1) t.age = Math.min(1, t.age + dt / GROW); if (t.age < .35 || t.by || !grown) continue; const top = S.full * t.age, grow_ = top * more / ripe; /* while somebody picks a tree nothing grows back on it, so the ring goes down (Samuel, 30 December 2026); it catches up afterwards, so the farm bears as much as before */ if (t.spread || (s.click.pk || []).includes(t.i)) { t.owe = Math.min(top, (t.owe || 0) + grow_); t.r = Math.min(1, t.kg / top); continue; } if (t.kg < top) { const x = Math.min(t.owe || 0, grow_ * 2); if (t.owe) t.owe -= x; t.kg = Math.min(top, t.kg + grow_ + x); } else if (t.owe) delete t.owe; t.r = Math.min(1, t.kg / top); if (t.first && t.r >= .6) delete t.first; }
   if (x) { S.earn("oil", x); s.click.sum = (s.click.sum || 0) + x; } if (S.day !== d0) S.book();
 }

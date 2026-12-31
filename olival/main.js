@@ -1,27 +1,27 @@
 /* Olival: the clock, the fingers and the panels. The farm is in sim.js, the picture in world.js. */
-import { World } from "./world.js?v=397"; import { O as OPT, options, counter } from "./options.js?v=397"; import { seedOf } from "./grove.js?v=397";
-import { TER, PLACE, VIL, slot, height, riverAt, inCity, LANE } from "./map.js?v=397";
-import { U } from "./bigtree.js?v=397";
-import * as M from "./people.js?v=397";
-import { donkey } from "./donkey.js?v=397";
-import * as D from "./models.js?v=397";
-import * as T from "./three.full.js?v=397";
-import { walker } from "./walk.js?v=397";
-import { trail, chosen, way as wayTo } from "./trail.js?v=397"; import { road } from "./map.js?v=397";
-import { music } from "./music.js?v=397";
-import { by, both, kb, legend } from "./input.js?v=397";
-import { pad } from "./pad.js?v=397";
-import { padset, setting } from "./padset.js?v=397";
+import { World } from "./world.js?v=398"; import { O as OPT, options, counter } from "./options.js?v=398"; import { seedOf } from "./grove.js?v=398";
+import { TER, PLACE, VIL, slot, height, riverAt, inCity, LANE } from "./map.js?v=398";
+import { U } from "./bigtree.js?v=398";
+import * as M from "./people.js?v=398";
+import { donkey } from "./donkey.js?v=398";
+import * as D from "./models.js?v=398";
+import * as T from "./three.full.js?v=398";
+import { walker } from "./walk.js?v=398";
+import { trail, chosen, way as wayTo } from "./trail.js?v=398"; import { road } from "./map.js?v=398";
+import { music } from "./music.js?v=398";
+import { by, both, kb, legend } from "./input.js?v=398";
+import { pad } from "./pad.js?v=398";
+import { padset, setting } from "./padset.js?v=398";
 
-import { sky } from "./sky.js?v=397";
-import { Sim, DAY, JOBS, HOUSES, SHAKERS, STAMINA } from "./sim.js?v=397";
+import { sky } from "./sky.js?v=398";
+import { Sim, DAY, JOBS, HOUSES, SHAKERS, STAMINA } from "./sim.js?v=398";
 
-import { flow, kilos, STAGES, total } from "./advice.js?v=397";
+import { flow, kilos, STAGES, total } from "./advice.js?v=398";
 
-import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=397";
+import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=398";
 
-import { gazette } from "./news.js?v=397"; import * as C from "./clicker.js?v=397"; import { phone, big, euro } from "./shop.js?v=397";
-import * as cloud from "./cloud.js?v=397";
+import { gazette } from "./news.js?v=398"; import * as C from "./clicker.js?v=398"; import { phone, big, euro } from "./shop.js?v=398";
+import * as cloud from "./cloud.js?v=398";
 /* two farms: the free one, and the story of João Ribeiro */ const FARM = slotNow();
 const $ = id => document.getElementById(id), KEY = holdOf(FARM), ASIDE = /[?&]aside\b/.test(location.search) /* the saved farm is left alone: not read, not written */, eur = (x, d) => { if (Math.abs(x) >= 1e5) return euro(x); const a = Math.abs(x), n = d === undefined ? (a < 100 ? 2 : 0) : d; return (x < 0 ? "−" : "") + "€" + a.toLocaleString("en", { minimumFractionDigits: n, maximumFractionDigits: n }); }, pc = x => Math.round(x * 100) + "%", esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
 if (!ASIDE) await cloud.begin(); /* with a code the farm may come from another device */
@@ -494,7 +494,7 @@ W.heard = (k, x, z, v) => { if (sound && !resting) hear(k, x, z, k === "hoof" ||
 const CHURCH = [VIL[0] + 73, VIL[1] - 23]; let airAt = 0; function air(dt) {
   if ((airAt += dt) < .2) return; const d = airAt; airAt = 0; try { if (!sound || resting) { snd.air(null); snd.traffic(); return; }
     const m = walk.me, { x, z } = m, ramp = (a, b, v) => Math.max(0, Math.min(1, (v - a) / (b - a))), off = p => Math.hypot(p[0] - x, p[1] - z), cx = CHURCH[0] - x, cz = CHURCH[1] - z, cd = Math.hypot(cx, cz), vill = 1 - ramp(35, 75, Math.hypot(VIL[0] + 74 - x, VIL[1] - 6 - z)), city = inCity(x, z) ? 1 : 0, r = m.room;
-    snd.air({ hour: S.hour, season: S.season, inside: r ? 1 : 0, river: 1 - ramp(9, 62, riverAt(x, z)), trees: m.x < LANE + 6 && m.x > TER.x0 - 8 && z < TER.z + 6 && z > TER.z - TER.n * TER.step - 6 ? 1 : .35 * (1 - Math.max(vill, city)), town: Math.max(vill, city), church: 1 / (1 + cd * cd / 2600), churchPan: cd < 1 ? 0 : (cx * Math.cos(m.yaw) - cz * Math.sin(m.yaw)) / cd * .7, farm: 1 - ramp(12, 90, off(PLACE.stable)), high: ramp(8, 42, m.y) }, d);
+    snd.air({ hour: S.light, season: S.season, inside: r ? 1 : 0, river: 1 - ramp(9, 62, riverAt(x, z)), trees: m.x < LANE + 6 && m.x > TER.x0 - 8 && z < TER.z + 6 && z > TER.z - TER.n * TER.step - 6 ? 1 : .35 * (1 - Math.max(vill, city)), town: Math.max(vill, city), church: 1 / (1 + cd * cd / 2600), churchPan: cd < 1 ? 0 : (cx * Math.cos(m.yaw) - cz * Math.sin(m.yaw)) / cd * .7, farm: 1 - ramp(12, 90, off(PLACE.stable)), high: ramp(8, 42, m.y) }, d);
     /* the mill works, whether you are in there or walk past the door */
     /* the nearest engine that somebody else drives */
     let best = null, bd = 48; if (speed) { for (const q of S.s.rides) { const o = W.rides.get(q.id); if (!o || q.kind === "donkey" || q.by <= 0 || q.id === m.ride) continue; const e = Math.hypot(o.position.x - x, o.position.z - z); if (e < bd) { bd = e; best = [q.kind, Math.abs(q.speed || 0) / 16, o.position]; } } for (const o of W.cars) { const e = Math.hypot(o.position.x - x, o.position.z - z); if (e < bd) { bd = e; best = ["van", (o.userData.now || 0) / 16, o.position]; } } }

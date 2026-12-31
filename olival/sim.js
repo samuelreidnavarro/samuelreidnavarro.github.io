@@ -1,8 +1,8 @@
 /* Olival: the farm itself, with nothing drawn. Every tree, picker, donkey and litre is followed one by one. */
-import { tick as clickTick, goal as clickGoal } from "./clicker.js?v=397";
-import { FOLK, PEOPLE, SPOTS, HOURS, AROUND, TOWN, ONLINE, WEB, YOUTH, newYouth, inTown } from "./folk.js?v=397";
-import { TECH, GROVE } from "./tech.js?v=397"; export { TECH };
-import { height, bend, TER, LANE, SLOTS, rowOf, slot, STOP, PLACE, VIL, level, road, along, pad, MOVE, LAND, broad, keep } from "./map.js?v=397";
+import { tick as clickTick, goal as clickGoal } from "./clicker.js?v=398";
+import { FOLK, PEOPLE, SPOTS, HOURS, AROUND, TOWN, ONLINE, WEB, YOUTH, newYouth, inTown } from "./folk.js?v=398";
+import { TECH, GROVE } from "./tech.js?v=398"; export { TECH };
+import { height, bend, TER, LANE, SLOTS, rowOf, slot, STOP, PLACE, VIL, level, road, along, pad, MOVE, LAND, broad, keep } from "./map.js?v=398";
 
 export const DAY = 1280;               /* seconds in a day at normal speed. Twice as long since 24 December 2026 (Samuel: "I found the days to be too short"), load() doubles the times of older farms */
 export const KG = 36, CYCLE = 2, GROWN = 1, CARE = 1.5;  /* a grown tree carries 36 kg, ripe after two days; a sapling needs one day to grow up. Until 25 December 2026 it was 3.5 and 3: far too slow, the hitting is the fun. A tree you picked yourself grows back CARE times as fast, until somebody else picks it: so it always pays to hit one */
@@ -118,6 +118,8 @@ export class Sim {
   }
   /* ---- the clock ---- */
   get day() { return Math.floor((this.s.t / DAY * 24 + 6) / 24); }
+  /* where the sun stands, as an hour of the day. There is no night (Samuel, 31 December 2026: "sun goes from low to high, then low again then high but never sets"): it climbs from low in the east over the top to low in the west and goes the same way back */
+  get light() { const x = (this.s.t / DAY + (6 - 7.5) / 24) % 1, k = 1 - Math.abs(1 - 2 * ((x + 1) % 1)); return 8.2 + 9.6 * k; }
   get hour() { return (this.s.t / DAY * 24 + 6) % 24; }
   get season() { return Math.floor(this.day / SEASON) % 4; }
   get start() { return 7; }
