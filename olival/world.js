@@ -1,17 +1,17 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import { O as OPT, Kit } from "./options.js?v=439"; import * as T from "./three.full.js?v=439";
-import * as D from "./models.js?v=439";
-import { RIDE, HOE, DIG, SOIL } from "./sim.js?v=439";
-import * as M from "./people.js?v=439";
-import { donkey, trot, hold as holdRope } from "./donkey.js?v=439";
-import { Play } from "./kids.js?v=439"; import { Birds, Yard } from "./animals.js?v=439"; import { Room, ROOMS } from "./rooms.js?v=439";
-import { whole } from "./things.js?v=439"; import { Units } from "./units.js?v=439"; import { Sight } from "./focus.js?v=439"; 
-import { BigTree, N, U } from "./bigtree.js?v=439";
+import { O as OPT, Kit } from "./options.js?v=440"; import * as T from "./three.full.js?v=440";
+import * as D from "./models.js?v=440";
+import { RIDE, HOE, DIG, SOIL } from "./sim.js?v=440";
+import * as M from "./people.js?v=440";
+import { donkey, trot, hold as holdRope } from "./donkey.js?v=440";
+import { Play } from "./kids.js?v=440"; import { Birds, Yard } from "./animals.js?v=440"; import { Room, ROOMS } from "./rooms.js?v=440";
+import { whole } from "./things.js?v=440"; import { Units } from "./units.js?v=440"; import { Sight } from "./focus.js?v=440"; 
+import { BigTree, N, U } from "./bigtree.js?v=440";
 const GONE = ["coop", "mill", "own", "super"];
-import { LAMPS, HEADS, horizon } from "./real.js?v=439"; /* the light of the street lamps and the haze */
-import * as Q from "./props.js?v=439";
-import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, rowOf, nth, ROAD, road, STOP, onRoad, PLACE, SHOPS, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, broad, BROAD, keep, ground, foot, seen, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=439";
-import { prepare, SKYV, SKYF, SKY, WIND, RINGS, inParts, leafDepth, lightsThrough, TX } from "./real.js?v=439"; import { Grove, SUNAT, seedOf } from "./grove.js?v=439"; import { expo, U as HU, rockMat, oliveTint, setKind } from "./harvest/mats.js?h=163"; import { Crew } from "./harvest/crew.js?h=163"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=163"; import { stone as pebble, blade } from "./harvest/land.js?h=163"; import { rng } from "./harvest/util.js?h=163";
+import { LAMPS, HEADS, horizon } from "./real.js?v=440"; /* the light of the street lamps and the haze */
+import * as Q from "./props.js?v=440";
+import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, rowOf, nth, ROAD, road, STOP, onRoad, PLACE, SHOPS, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, broad, BROAD, keep, ground, foot, seen, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=440";
+import { prepare, SKYV, SKYF, SKY, WIND, RINGS, inParts, leafDepth, lightsThrough, TX } from "./real.js?v=440"; import { Grove, SUNAT, seedOf } from "./grove.js?v=440"; import { expo, U as HU, rockMat, oliveTint, setKind } from "./harvest/mats.js?h=164"; import { Crew } from "./harvest/crew.js?h=164"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=164"; import { stone as pebble, blade } from "./harvest/land.js?h=164"; import { rng } from "./harvest/util.js?h=164";
 const groundAt = height, PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const OLS = 168 /* that many full trees can show their olives at once */, P = 150, FULL = matchMedia("(pointer: coarse)").matches ? 360 : 600; /* olives drawn on a full tree: far away, and within the render distance */
 /* every setting of the picture is in options.js (Samuel, 30 December 2026) */
@@ -997,7 +997,7 @@ export class World {
   /* the whole picture slides up by so many points (or down, below 0), to make room for a panel */
   slide(to, dt, side = 0) { const go = (a, b) => Math.abs(b - a) < .4 ? b : a + (b - a) * (1 - Math.exp(-dt * 6)), oy = this.oy || 0, ox = this.ox || 0, ny = go(oy, to), nx = go(ox, side); if (ny === oy && nx === ox && (!(nx || ny) || this.oh === this.h + this.w)) return; this.oy = ny; this.ox = nx; this.oh = this.h + this.w; if (nx || ny) this.cam.setViewOffset(this.w, this.h, nx, ny, this.w, this.h); else this.cam.clearViewOffset(); this.cam.updateMatrixWorld(); }
   camera(dt) {
-    if (this.shot) return this.film(dt); if (this.wait && !this.guest) return; if (this.guest) return this.hosted(dt); if (this.eye) return this.sight(dt);
+    if (this.shot) return this.film(dt); if (this.wait) { /* opening a tree moves the camera before the tree can be drawn */ const h = this.stood, c = this.cam; if (h) { c.position.copy(h.p); c.quaternion.copy(h.q); c.fov = h.f; c.updateProjectionMatrix(); c.updateMatrixWorld(); return; } if (!this.guest) return; } if (this.guest) return this.hosted(dt); if (this.eye) return this.sight(dt);
     const c = this.look, t = this.to; /* one number that is none would stay for ever and the picture would be black: back to the farm */ for (const [q, v] of [["x", TER.x0], ["z", TER.z], ["d", 54], ["yaw", 0], ["pitch", .74], ["lift", 1]]) { if (!Number.isFinite(t[q])) t[q] = Number.isFinite(c[q]) ? c[q] : v; if (!Number.isFinite(c[q])) c[q] = t[q]; } if (!Number.isFinite(c.y0)) c.y0 = undefined; if (!Number.isFinite(this.over)) this.over = 0; t.d = clamp(t.d, this.only !== undefined ? 1.2 : 3.5, 900); t.pitch = clamp(t.pitch, this.only !== undefined ? -1.2 : .03, 1.555); t.x = clamp(t.x, X0 + 8, X1 - 8); t.z = clamp(t.z, Z0 + 10, Z1 - 8); const k = 1 - Math.exp(-dt * 9); const y0 = c.yaw; for (const q of ["x", "z", "d", "yaw", "pitch", "lift"]) c[q] += (t[q] - c[q]) * k; /* never a jerk round the tree */ if (this.only !== undefined) c.yaw = y0 + clamp(c.yaw - y0, -2.4 * dt, 2.4 * dt); /* at a tree the height is that of the tree, whatever part of it you look at */ const y = this.base !== undefined ? this.base : Math.max(1, height(c.x, c.z)); c.y0 = c.y0 === undefined ? y : c.y0 + (y - c.y0) * k;
     /* a terrace wall between you and the tree: look over it */ let over = 0; if (this.base !== undefined && c.d > 4) { const clear = u => { const h = Math.cos(c.pitch + u) * c.d, x = c.x + Math.sin(c.yaw) * h, z = c.z + Math.cos(c.yaw) * h, y = c.y0 + c.lift + Math.sin(c.pitch + u) * c.d; for (let i = 1; i < 14; i++) { const f = i / 14; if (height(lerp(x, c.x, f), lerp(z, c.z, f)) + .85 > lerp(y, c.y0 + 1.1, f)) return false; } return true; }; while (over < .8 && !clear(over)) over += .04; } this.over = (this.over || 0) + (over - (this.over || 0)) * (1 - Math.exp(-dt * 6)); if (this.over < .001) this.over = 0; const tilt = Math.min(1.5, c.pitch + this.over);
     const h = Math.cos(tilt) * c.d, p = this.cam.position; p.set(c.x + Math.sin(c.yaw) * h, c.y0 + c.lift + Math.sin(tilt) * c.d, c.z + Math.cos(c.yaw) * h); const g = Math.max(1.4, height(clamp(p.x, X0, X1), clamp(p.z, Z0, Z1))) + .7; if (p.y < g) p.y = g;
@@ -1052,6 +1052,8 @@ export class World {
     for (const [k, r] of [["stable", 4.5], ["house", 5.5], ["shed", 4.5], ["shop", 4], ["super", 8], ["stand", 8], ["tools", 5], ["tech", 7], ["cafe", 7], ["tavern", 5], ["bank", 5], ["blue", 4.5], ["school", 5.5], ["family", 5], ["manor", 6.5]]) if (near(PLACE[k], r)) return { t: "place", id: k }; if (near([76 + VIL[0], 1 + VIL[1]], 10)) return { t: "place", id: "market" }; if (near([PLACE.city[0] + 2, PLACE.city[1] + 2], 28)) return { t: "place", id: "city" }; if (near(PLACE.load, 5)) return { t: "place", id: "load" }; return null;
   }
   /* from where the camera is now it glides to wherever it belongs next, in s seconds */
+  /* the picture stands as it is until wait is false again */
+  still() { const c = this.cam; this.wait = true; this.stood = { p: c.position.clone(), q: c.quaternion.clone(), f: c.fov }; }
   ease(s) { this.mix = { p: this.cam.position.clone(), q: this.cam.quaternion.clone(), f: this.mix && this.mix.b ? this.mix.f : this.cam.fov, t: 0, s }; }
   blend(dt) { const m = this.mix, c = this.cam; m.t += dt; const k = Math.min(1, m.t / m.s), e = k * k * (3 - 2 * k); m.b = c.fov; if (k >= 1) { this.mix = null; c.updateProjectionMatrix(); return; } c.position.lerpVectors(m.p, c.position, e); c.quaternion.copy(m.q.clone().slerp(c.quaternion, e)); c.fov = m.f + (m.b - m.f) * e; const g = height(clamp(c.position.x, X0, X1), clamp(c.position.z, Z0, Z1)) + .5; if (c.position.y < g) c.position.y = g; c.updateProjectionMatrix(); c.updateMatrixWorld(); }
   /* a prepared shader stays prepared, also when the tree, the net or the person it was made for is gone: making it again at the next tree would stop the picture for a moment */

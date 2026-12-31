@@ -1,6 +1,6 @@
 // leaves as flat pictures (Samuel, 30 December 2026: "instead of rendering each one of them as a shape, maybe we can do like the grass, use some 2D sprites"). The twigs of tree.js are photographed once at the start; a card with such a picture then stands where the twig was.
 // style 1: one card for every twig (10 leaves). style 2: one card for a small branch (50 leaves), and only a quarter as many of them
-import * as T from "./three.js?v=3"; import { rng } from "./util.js?h=163"; import { leafy, sprig } from "./tree.js?h=163"; import { TWIG } from "./mats.js?h=163";
+import * as T from "./three.js?v=3"; import { rng } from "./util.js?h=164"; import { leafy, sprig } from "./tree.js?h=164"; import { TWIG } from "./mats.js?h=164";
 const V = (x, y, z) => new T.Vector3(x, y, z), UP = V(0, 1, 0), CW = 512, CH = 512, /* how much of the world one picture shows: half its width, and from where to where up */ BOX = [null, [.36, -.03, 1.27], [.52, -.03, 1.25]];
 /* the twigs on one small branch, 1 long: where along it, how far they lean out, how big */
 function limb(k) { const r = rng(71 + k * 13), l = [[.62, 0, .5]]; for (let i = 0; i < 6; i++) l.push([.04 + i * .1 + r() * .05, (i % 2 ? 1 : -1) * (.45 + r() * .5), .42 + r() * .1]); return l.map(([f, a, s], i) => ({ m: new T.Matrix4().compose(V(.05 * Math.sin(f * 4 + k), f, (r() - .5) * .1), new T.Quaternion().setFromAxisAngle(V(0, 0, 1), -a).multiply(new T.Quaternion().setFromAxisAngle(UP, r() * 6.283)), V(s, s, s)), seed: 1 + (i + k) % 4 })); }

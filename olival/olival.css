@@ -457,3 +457,6 @@ body:not(.picking) #side #cb, body:not(.picking) #side #gb { display: none; }
 @media (max-width: 899px) and (min-height: 521px) { .picking #side { flex-direction: column; } .picking #side #gb { order: 2; } }
 /* the ring on the tree says where to tap: one button for it is enough */
 body:has(#taphere:not([hidden])) #fly { visibility: hidden; }
+
+/* the moment between "Done" and the valley: no buttons and hints that are gone again at once */
+.leaving #hv button, .leaving #hv .hint, .leaving #hv .prog, .leaving .treeby, .leaving #hv .tools { visibility: hidden; }
