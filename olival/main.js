@@ -1,27 +1,27 @@
 /* Olival: the clock, the fingers and the panels. The farm is in sim.js, the picture in world.js. */
-import { World } from "./world.js?v=436"; import { O as OPT, options, quality, counter } from "./options.js?v=436"; import { seedOf } from "./grove.js?v=436";
-import { TER, PLACE, VIL, slot, height, riverAt, inCity, LANE } from "./map.js?v=436";
-import { U } from "./bigtree.js?v=436";
-import * as M from "./people.js?v=436";
-import { donkey } from "./donkey.js?v=436";
-import * as D from "./models.js?v=436";
-import * as T from "./three.full.js?v=436";
-import { walker } from "./walk.js?v=436";
-import { trail, chosen, way as wayTo } from "./trail.js?v=436"; import { road } from "./map.js?v=436";
-import { music } from "./music.js?v=436";
-import { by, both, kb, legend } from "./input.js?v=436";
-import { pad } from "./pad.js?v=436";
-import { padset, setting } from "./padset.js?v=436";
+import { World } from "./world.js?v=437"; import { O as OPT, options, quality, counter } from "./options.js?v=437"; import { seedOf } from "./grove.js?v=437";
+import { TER, PLACE, VIL, slot, height, riverAt, inCity, LANE } from "./map.js?v=437";
+import { U } from "./bigtree.js?v=437";
+import * as M from "./people.js?v=437";
+import { donkey } from "./donkey.js?v=437";
+import * as D from "./models.js?v=437";
+import * as T from "./three.full.js?v=437";
+import { walker } from "./walk.js?v=437";
+import { trail, chosen, way as wayTo } from "./trail.js?v=437"; import { road } from "./map.js?v=437";
+import { music } from "./music.js?v=437";
+import { by, both, kb, legend } from "./input.js?v=437";
+import { pad } from "./pad.js?v=437";
+import { padset, setting } from "./padset.js?v=437";
 
-import { sky } from "./sky.js?v=436";
-import { Sim, DAY, JOBS, HOUSES, SHAKERS, STAMINA } from "./sim.js?v=436";
+import { sky } from "./sky.js?v=437";
+import { Sim, DAY, JOBS, HOUSES, SHAKERS, STAMINA } from "./sim.js?v=437";
 
-import { flow, kilos, STAGES, total } from "./advice.js?v=436";
+import { flow, kilos, STAGES, total } from "./advice.js?v=437";
 
-import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=436";
+import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=437";
 
-import { gazette } from "./news.js?v=436"; import * as C from "./clicker.js?v=436"; import { phone, big, euro } from "./shop.js?v=436";
-import * as cloud from "./cloud.js?v=436";
+import { gazette } from "./news.js?v=437"; import * as C from "./clicker.js?v=437"; import { phone, big, euro } from "./shop.js?v=437";
+import * as cloud from "./cloud.js?v=437";
 /* two farms: the free one, and the story of João Ribeiro */ const FARM = slotNow();
 const $ = id => document.getElementById(id), KEY = holdOf(FARM), ASIDE = /[?&]aside\b/.test(location.search) /* the saved farm is left alone: not read, not written */, eur = (x, d) => { if (Math.abs(x) >= 1e5) return euro(x); const a = Math.abs(x), n = d === undefined ? (a < 100 ? 2 : 0) : d; return (x < 0 ? "−" : "") + "€" + a.toLocaleString("en", { minimumFractionDigits: n, maximumFractionDigits: n }); }, pc = x => Math.round(x * 100) + "%", esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
 if (!ASIDE) await cloud.begin(); /* with a code the farm may come from another device */
@@ -404,6 +404,7 @@ const tags = {}; function tag(id, x, y, z, h, far = 200, a) { let n = tags[id]; 
 /* how much hangs on a tree, of how much it can bear: "20 of 30 kg" (Samuel, 27 December 2026) */ const of = t => `${big(C.load(S, t), 0)} of ${big(C.crown(S) * Math.min(1, t.age), 0)} kg`;
 /* how full a tree is, as a circle: almost not there and red when it is empty, closing and turning green, closed and black when it is ready (Samuel, 27 December 2026: "instead of showing 30 of 30 kg") */
 const dial = t => { const f = Math.max(0, Math.min(1, t.kg / (S.full * Math.min(1, t.age)))), n = Math.round(f * 32), ready = f > .97, c = ready ? "#17130f" : `hsl(${Math.round(4 + 116 * Math.min(1, n / 28))} 68% ${Math.round(46 - 12 * n / 32)}%)`; const arc = (c, w) => `<circle cx="16" cy="16" r="10.5" fill="none" stroke="${c}" stroke-width="${w}" ${ready ? "" : `pathLength="32" stroke-dasharray="${Math.max(1.2, n)} 40" stroke-linecap="round" transform="rotate(-90 16 16)"`}/>`; /* nothing behind it but a thin light edge, or black would be lost on the dark ground */ return `<svg viewBox="0 0 32 32" class="dial${ready ? " ready" : ""}" role="img" aria-label="${of(t)}">${arc("#fbf6e8", 8)}${arc(c, 5.5)}</svg>`; };
+/* it fills over minutes: looked at again every eighth picture, each tree in its turn */ const dials = {}, dialled = t => { const q = tags["t" + t.i] && dials[t.i]; return q && (tick + t.i & 7) ? q : dials[t.i] = dial(t); };
 let treePop = null, treePopId = -1;
 function olivePop() {
   const s = S.s, show = !join && !open && !cell.open && !walk.talk && !walk.ride && W.eye && !W.eye.room;
@@ -435,7 +436,7 @@ let tick = 0; function signs() {
   /* what a vehicle carries lies on it for all to see; the exact numbers are in "Load and unload" */
   for (const w of s.workers) if (w.st === "nap" && (above.on ? nearby(w.x, w.z, 45) : Math.hypot(w.x - walk.me.x, w.z - walk.me.z) < 45)) tag("n" + w.id, w.x, height(w.x, w.z) + 1.6, w.z, "Zzz", 110, () => { S.wake(w.id); play("knock"); }); if (W.look.d < (above.on ? 75 : 48)) for (const w of s.workers) if (w.st !== "home" && w.st !== "boss" && w.st !== "drive" && w.st !== "nap" && nearby(w.x, w.z, 12)) tag("w" + w.id, w.x, height(w.x, w.z) + 2.7, w.z, `<small>${esc(w.name)}${w.load > .5 && (w.st === "carry" || w.st === "drop") ? (w.into ? ", to the vehicle" : ", to the crates") : w.st === "tohop" && w.load > 0 ? ", to the press" : ""}</small>`, above.on ? 75 : 48);
   for (const k in tags) if (tags[k].seen !== tick) { tags[k].remove(); delete tags[k]; }
-  { const f = $("fly"); f.classList.toggle("no", story.on && story.tree < 0); } if (above.on && W.look.d < 150 && !story.on) { let n = 0; for (const t of Object.values(s.trees)) if (t.age > .35 && !t.by && n < 40 && (W.look.d < 60 || t.kg > 6 && t.r > .6)) { n++; const q = W.slots[t.i]; tag("t" + t.i, q.x, q.y + 4.7 * S.size, q.z, dial(t), 150, () => harvest(t.i)); } }
+  { const f = $("fly"); f.classList.toggle("no", story.on && story.tree < 0); } if (above.on && W.look.d < 150 && !story.on) { let n = 0; for (const t of Object.values(s.trees)) if (t.age > .35 && !t.by && n < 40 && (W.look.d < 60 || t.kg > 6 && t.r > .6)) { n++; const q = W.slots[t.i]; tag("t" + t.i, q.x, q.y + 4.7 * S.size, q.z, dialled(t), 150, () => harvest(t.i)); } }
   arrows();
 
 }

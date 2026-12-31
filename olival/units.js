@@ -1,12 +1,12 @@
 /* Olival: everything you bought on the phone, standing and moving in the valley (Samuel, 26 December 2026: "these upgrades will be reflected in the 3D world").
    People work at the trees, carts drive from the farm to the mill, boats and trains follow the river, presses and shops stand where the ground is flat. The numbers are in clicker.js.
    Machines are baked into one light shape per kind and drawn all at once, so that twenty of them cost no more than one. */
-import * as T from "./three.full.js?v=436";
-import * as D from "./models.js?v=436";
-import * as M from "./people.js?v=436"; import * as H from "./harvest/tools.js?h=163"; import { given } from "./harvest/hands.js?h=163"; import { filming, look, stand, knots, SIZE, N as OLIVES } from "./harvest/reel.js?h=163"; import { netMat, oliveTint } from "./harvest/mats.js?h=163";
-import { donkey, trot, stride, frozen, BASKET, FILL } from "./donkey.js?v=436"; import { thing, has, merge, turning, whole } from "./things.js?v=436";
-import { UNITS, UNIT, PLACES, inHand, boost, price, gathered, ripe, bare as bare_, fell, clearing, level as lv_, load } from "./clicker.js?v=436";
-import { TER, X0, height, ground, road, slot, STOP, PLACE, LANE, VIL, onRoad, keep, riverZ, EAST, bend, level, along, rowOf, nth } from "./map.js?v=436";
+import * as T from "./three.full.js?v=437";
+import * as D from "./models.js?v=437";
+import * as M from "./people.js?v=437"; import * as H from "./harvest/tools.js?h=163"; import { given } from "./harvest/hands.js?h=163"; import { filming, look, stand, knots, SIZE, N as OLIVES } from "./harvest/reel.js?h=163"; import { netMat, oliveTint } from "./harvest/mats.js?h=163";
+import { donkey, trot, stride, frozen, BASKET, FILL } from "./donkey.js?v=437"; import { thing, has, merge, turning, whole } from "./things.js?v=437";
+import { UNITS, UNIT, PLACES, inHand, boost, price, gathered, ripe, bare as bare_, fell, clearing, level as lv_, load } from "./clicker.js?v=437";
+import { TER, X0, height, ground, road, slot, STOP, PLACE, LANE, VIL, onRoad, keep, riverZ, EAST, bend, level, along, rowOf, nth } from "./map.js?v=437";
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), angle = a => Math.atan2(Math.sin(a), Math.cos(a)), PI = Math.PI, OLIVE = "#66783a", WOOD = "#a5753f", DARK = "#2c3036", STEEL = "#c3cacb", UP = new T.Vector3(0, 1, 0), ONE = new T.Vector3(1, 1, 1), STONE = "#b7ab93", RED = "#c9382b", CREAM = "#efe6cf", FINGERS = matchMedia("(pointer: coarse)").matches, SEEN = new T.Frustum(), PV = new T.Matrix4(), BALL = new T.Sphere(new T.Vector3(), 22);
 
 /* one shape out of a whole model, with the colours in its corners. Corners closer together than `cell` become one */
@@ -122,6 +122,8 @@ const LOAD = { donkey: [2, 2.4, [[0, 0, 0]]], ape: [4, 3.4, [[0, .74, -.1], [0, 
 export { bake, pile };
 export const rosa = () => { const o = M.person("Rosa"); M.pose(o, M.toil(o, .5), 1); return bake(o, .006, true); };
 
+/* which way a moving cloth looks at every knot: as computeVertexNormals, ten times as fast */
+const lean = (p, g) => { const o = g.attributes.normal, n = o.array, I = g.index.array; n.fill(0); for (let i = 0; i < I.length; i += 3) { const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3, bx = p[b], by = p[b + 1], bz = p[b + 2], ux = p[c] - bx, uy = p[c + 1] - by, uz = p[c + 2] - bz, vx = p[a] - bx, vy = p[a + 1] - by, vz = p[a + 2] - bz, x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; n[a] += x; n[a + 1] += y; n[a + 2] += z; n[b] += x; n[b + 1] += y; n[b + 2] += z; n[c] += x; n[c + 1] += y; n[c + 2] += z; } for (let i = 0; i < n.length; i += 3) { const l = 1 / (Math.sqrt(n[i] * n[i] + n[i + 1] * n[i + 1] + n[i + 2] * n[i + 2]) || 1); n[i] *= l; n[i + 1] *= l; n[i + 2] *= l; } o.needsUpdate = true; };
 export class Units {
   constructor(W) { this.W = W; this.S = W.sim; this.g = new T.Group(); W.scene.add(this.g); this.kinds = new Map(); this.figs = new Map(); this.figAt = 0; this.list = []; this.men = []; this.rows = Array.from({ length: TER.n }, () => ({ n: 0, c: 0 })); this.beasts = []; this.swarms = []; this.key = ""; this.mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: .82 }); this.mat2 = turning({ vertexColors: true, roughness: .82 }); this.o = new T.Object3D(); this.hand = new T.Matrix4(); this.turn = new T.Quaternion(); this.c = new T.Color();
     const f = new T.BufferGeometry(); { const p = new D.Pile().cyl(.025, .025, 1.1, 6, "#fff", 0, .55, 0).box(.02, .34, .55, "#fff", 0, .9, .3); this.flag = new T.InstancedMesh(bake(D.mesh(p, 0), .001), new T.MeshStandardMaterial({ roughness: .8 }), PLACES * 4); } this.flag.count = 0; this.flag.frustumCulled = false; this.g.add(this.flag); this.used = []; }
@@ -152,7 +154,7 @@ export class Units {
   film(all) { if (this.reel) return this.reel; const g = this.shoot || (this.shoot = filming()); for (let e = performance.now() + 3; ;) { const r = g.next(); if (r.done) return this.reel = r.value; if (!all && performance.now() > e) return null; } }
   drape(c, far) {
     const R = this.film(true), folding = c.fold > 0, l = folding ? R.fold : R.open, f = folding ? c.fold : c.on, key = `${folding}|${f.toFixed(3)}`, v = [0, 0, 0], put = k => { look(l, f, k, v); for (let i = 0; i < c.turn; i++) [v[0], v[2]] = [v[2], -v[0]]; };
-    if (key !== c.shape) { c.shape = key; const p = c.m.geometry.attributes.position, a = p.array; for (let k = 0; k < knots.n; k++) { put(k); a[k * 3] = v[0]; a[k * 3 + 1] = v[1] + .05 + c.h(v[0], v[2]); a[k * 3 + 2] = v[2]; } p.needsUpdate = true; c.m.geometry.computeVertexNormals(); }
+    if (key !== c.shape) { c.shape = key; const p = c.m.geometry.attributes.position, a = p.array; for (let k = 0; k < knots.n; k++) { put(k); a[k * 3] = v[0]; a[k * 3 + 1] = v[1] + .05 + c.h(v[0], v[2]); a[k * 3 + 2] = v[2]; } p.needsUpdate = true; lean(a, c.m.geometry); }
     if (far) return; if (c.lay !== c.fold) { c.lay = c.fold; const o = this.o; o.rotation.set(0, 0, 0); o.scale.set(1, 1.25, 1); for (let k = 0; k < OLIVES; k++) { look(R.olives, c.fold, k, v); for (let i = 0; i < c.turn; i++) [v[0], v[2]] = [v[2], -v[0]]; o.position.set(v[0], v[1] + .05 + c.h(v[0], v[2]), v[2]); o.updateMatrix(); c.f.setMatrixAt(k, o.matrix); } c.f.instanceMatrix.needsUpdate = true; } c.f.count = Math.floor(c.n * (1 - ease(0, 1, c.up)));
   }
   /* where the heap of the net at tree i ends, in the valley */
