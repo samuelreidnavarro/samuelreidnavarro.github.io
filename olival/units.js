@@ -1,12 +1,12 @@
 /* Olival: everything you bought on the phone, standing and moving in the valley (Samuel, 26 December 2026: "these upgrades will be reflected in the 3D world").
    People work at the trees, carts drive from the farm to the mill, boats and trains follow the river, presses and shops stand where the ground is flat. The numbers are in clicker.js.
    Machines are baked into one light shape per kind and drawn all at once, so that twenty of them cost no more than one. */
-import * as T from "./three.full.js?v=427";
-import * as D from "./models.js?v=427";
-import * as M from "./people.js?v=427"; import * as H from "./harvest/tools.js?h=159"; import { filming, look, stand, knots, SIZE, N as OLIVES } from "./harvest/reel.js?h=159"; import { netMat, oliveTint } from "./harvest/mats.js?h=159";
-import { donkey, trot, stride, frozen, BASKET, FILL } from "./donkey.js?v=427"; import { thing, has, merge, turning, whole } from "./things.js?v=427";
-import { UNITS, UNIT, PLACES, inHand, boost, price, gathered, ripe, bare as bare_, fell, clearing, level as lv_, load } from "./clicker.js?v=427";
-import { TER, X0, height, ground, road, slot, STOP, PLACE, LANE, VIL, onRoad, keep, riverZ, EAST, bend, level, along, rowOf, nth } from "./map.js?v=427";
+import * as T from "./three.full.js?v=428";
+import * as D from "./models.js?v=428";
+import * as M from "./people.js?v=428"; import * as H from "./harvest/tools.js?h=160"; import { given } from "./harvest/hands.js?h=160"; import { filming, look, stand, knots, SIZE, N as OLIVES } from "./harvest/reel.js?h=160"; import { netMat, oliveTint } from "./harvest/mats.js?h=160";
+import { donkey, trot, stride, frozen, BASKET, FILL } from "./donkey.js?v=428"; import { thing, has, merge, turning, whole } from "./things.js?v=428";
+import { UNITS, UNIT, PLACES, inHand, boost, price, gathered, ripe, bare as bare_, fell, clearing, level as lv_, load } from "./clicker.js?v=428";
+import { TER, X0, height, ground, road, slot, STOP, PLACE, LANE, VIL, onRoad, keep, riverZ, EAST, bend, level, along, rowOf, nth } from "./map.js?v=428";
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), angle = a => Math.atan2(Math.sin(a), Math.cos(a)), PI = Math.PI, OLIVE = "#66783a", WOOD = "#a5753f", DARK = "#2c3036", STEEL = "#c3cacb", UP = new T.Vector3(0, 1, 0), ONE = new T.Vector3(1, 1, 1), STONE = "#b7ab93", RED = "#c9382b", CREAM = "#efe6cf", FINGERS = matchMedia("(pointer: coarse)").matches, SEEN = new T.Frustum(), PV = new T.Matrix4(), BALL = new T.Sphere(new T.Vector3(), 22);
 
 /* one shape out of a whole model, with the colours in its corners. Corners closer together than `cell` become one */
@@ -60,6 +60,7 @@ function* soft(g) {
 const pile = f => () => { const p = new D.Pile(); f(p); return D.mesh(p, 0); }, legs = (p, w, d, h, col = WOOD, r = .06) => { for (const x of [-w, w]) for (const z of [-d, d]) p.box(r * 2, h, r * 2, col, x, h / 2, z); };
 const group = (...l) => { const g = new T.Group(); for (const q of l) g.add(q); return g; }, at = (o, x, y, z, r = 0, s = 1) => { o.position.set(x, y, z); o.rotation.y = r; o.scale.setScalar(s); return o; };
 /* ---- the shapes. All look along +z and stand on the ground ---- */
+given(id => shape(id)); /* your own hands at the tree */
 const SHAPE = { /* what is not in stock.js (things/build): */
   /* what lies in the two baskets of the donkey */ reeds: () => group(...[-1, 1].map(s => at(D.fill(...FILL), s * BASKET[0], BASKET[1], BASKET[2]))),
   pails: () => { const g = new T.Group(); for (const s of [-1, 1]) g.add(at(D.bucket(.27), s * .31, 0, 0, s * .4)); return g; }
@@ -82,7 +83,7 @@ const HELD = {
 const doing_ = new Map(); /* shapes that are being made in steps */
 export function shape(id) { const g = shapes.get(id); if (g) return g; const l = doing_.get(id) || shaping(id); doing_.delete(id); return all_(l); }
 function* shaping(id) {
-  let g; const [q, n] = id.split("@"); /* "stick@2": a tool with the rings of its level */ if (/^donkey/.test(id)) { /* "donkey#3": the third moment of a stride */ const d = strider || (strider = donkey()), k = id.split("#")[1]; if (k) { trot(d, { v: TROT, go: 0, dt: 1, t: 1 }); d.userData.ph = k / PACES; trot(d, { v: TROT, go: 0, dt: 1, t: 1 }); } else trot(d, { v: 0, go: 0, dt: 1, t: 1 }); g = frozen(d); } else if (/^bike/.test(id)) { /* "bike#3": the third moment of a turn of the pedals, which turn 2.2 for every metre (things/build/vehicles.py) */ const o = M.person("Quim"); M.pose(o, M.bike(o, (+id.split("#")[1] || 0) / STROKES * 2 * PI), 1); g = merge([[yield* baking(group(o), .012, true)], [thing("cycle")]]); } else if (has(id)) g = thing(id); else if (id === "train") g = thing("engine"); else g = yield* HELD[q] ? baking(n ? H.bands(HELD[q](), q.replace(/\d/, ""), +n) : HELD[q](), .003) : baking(SHAPE[id](), ROUGH[id] || .02); shapes.set(id, g); return g;
+  let g; const [q, n] = id.split("@"); /* "stick@2": a tool with the rings of its level */ if (/^donkey/.test(id)) { /* "donkey#3": the third moment of a stride */ const d = strider || (strider = donkey()), k = id.split("#")[1]; if (k) { trot(d, { v: TROT, go: 0, dt: 1, t: 1 }); d.userData.ph = k / PACES; trot(d, { v: TROT, go: 0, dt: 1, t: 1 }); } else trot(d, { v: 0, go: 0, dt: 1, t: 1 }); g = frozen(d); } else if (/^bike/.test(id)) { /* "bike#3": the third moment of a turn of the pedals, which turn 2.2 for every metre (things/build/vehicles.py) */ const o = M.person("Quim"); M.pose(o, M.bike(o, (+id.split("#")[1] || 0) / STROKES * 2 * PI), 1); g = merge([[yield* baking(group(o), .012, true)], [thing("cycle")]]); } else if (has(id)) g = thing(id); else if (id === "train") g = thing("engine"); else g = yield* HELD[q] ? baking(n ? H.bands(HELD[q](), q.replace(/\d/, ""), +n) : HELD[q](), .002, true) : baking(SHAPE[id](), ROUGH[id] || .02); shapes.set(id, g); return g;
 }
 /* one person with a tool, for the picture: how it is held is the same as in the valley */
 export const kindOf = tool => /^shaker/.test(tool) ? "shaker1" : tool === "ray" ? "blast" : tool;
