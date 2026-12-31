@@ -1,16 +1,16 @@
 /* Olival: the story. João Ribeiro is a boy, and his father Francisco teaches him the whole line of the farm in about five
    minutes: pick, carry, drive, press, sell, hire, plant. Then a truck of a Spanish oil company kills the father, and the
    real game begins ten years later. The childhood is a small farm of its own in the same simulation; STEPS is the list. */
-import * as T from "./three.full.js?v=408";
-import { by } from "./input.js?v=408";
-import { pad } from "./pad.js?v=408";
-import * as D from "./models.js?v=408";
-import * as M from "./people.js?v=408";
-import { lastMorning } from "./film.js?v=408";
-import { slotNow, holdOf } from "./land.js?v=408";
-import { begin, income, RIVAL as BAR } from "./clicker.js?v=408";
-import { Sim, DAY } from "./sim.js?v=408";
-import { PLACE, SLOTS, slot, road, along, foot as ground } from "./map.js?v=408";
+import * as T from "./three.full.js?v=409";
+import { by } from "./input.js?v=409";
+import { pad } from "./pad.js?v=409";
+import * as D from "./models.js?v=409";
+import * as M from "./people.js?v=409";
+import { lastMorning } from "./film.js?v=409";
+import { slotNow, holdOf } from "./land.js?v=409";
+import { begin, income, RIVAL as BAR } from "./clicker.js?v=409";
+import { Sim, DAY } from "./sim.js?v=409";
+import { PLACE, SLOTS, slot, road, along, foot as ground } from "./map.js?v=409";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* no room */ } };
@@ -82,7 +82,7 @@ export function tale(c) {
   const people = who => { if (who === "Father") return pai.how === "bed" ? { bed: 1 } : { x: pai.x, z: pai.z, y: pai.y, a: pai.a, h: 1.62 }; if (who === "João") return boy && { ...boy, h: G.on ? 1.62 * .76 : 1.62 }; if (who === "Avó Maria") return { x: avo.x, z: avo.z, a: avo.a, h: 1.5 }; const q = unit(UNIT_OF[who]); if (!q) return null; if (q.man) { const m = q.man; return { x: m.position.x, y: m.position.y, z: m.position.z, a: m.rotation.y, h: 1.58 }; } return { x: q.x, y: q.y, z: q.z, a: q.a, h: q.id === "donkey" ? 1.35 : 1.6, off: q.id === "donkey" ? .95 : 0, r: q.id === "donkey" ? 2.7 : 2.5 }; };
   /* the picture itself: from and at are [x, y, z]. A long way off it jumps there, else it flies */
   function aim(from, at, fov = 42, room) {
-    const g = ground(from[0], from[2]) + .3; from = [from[0], room ? from[1] : Math.max(g, from[1]), from[2]]; let q = W.shot; const e = W.cam.position, far = Math.hypot(from[0] - e.x, from[2] - e.z) > 45;
+    from = [from[0], room ? from[1] : Math.max(ground(from[0], from[2]) + .3, from[1]), from[2]]; /* a bank between the camera and what it looks at hides the legs: over it */ if (!room) { let y = from[1]; for (let t = .15; t < .92; t += .12) y = Math.max(y, (ground(from[0] + (at[0] - from[0]) * t, from[2] + (at[2] - from[2]) * t) + .35 - .3 * t - (at[1] - .5) * t) / (1 - t)); from[1] = Math.min(y, from[1] + 5); } let q = W.shot; const e = W.cam.position, far = Math.hypot(from[0] - e.x, from[2] - e.z) > 45;
     if (!q || !q.tale) { q = W.shot = { tale: 1, p: e.clone(), l: e.clone().add(new T.Vector3(0, 0, -12).applyQuaternion(W.cam.quaternion)), lens: C => { const f = q.fov; if (Math.abs(C.fov - f) > .05) { C.fov += (f - C.fov) * .16; C.updateProjectionMatrix(); } } }; shown_ = true; }
     if (far || q.room !== room || q.cut) { q.p.set(...from); q.l.set(...at); q.cut = 0; W.cam.fov = tall() ? Math.min(75, fov * 1.25) : fov; W.cam.updateProjectionMatrix(); W.dirty = true; } q.room = room; q.from = from; q.at = at; q.fov = tall() ? Math.min(75, fov * 1.25) : fov; if (!room) { Object.assign(W.look, { x: at[0], z: at[2] }); Object.assign(W.to, { x: at[0], z: at[2] }); }
   }
@@ -103,6 +103,8 @@ export function tale(c) {
   }
   /* beside something that moves: s to its side, f in front, h above it */
   const beside = (q, s, f, h, up = 1, fov = 44) => { const a = q.a, S_ = Math.sin(a), C_ = Math.cos(a), w = W.shot; if (tall()) { s *= 1.35; f *= 1.1; } /* the camera moves with it, only the rest is smooth */ if (w && w.tale && w.sub && w.sub.q === q && Math.hypot(q.x - w.sub.x, q.z - w.sub.z) < 2) for (const v of [w.p, w.l]) { v.x += q.x - w.sub.x; v.y += q.y - w.sub.y; v.z += q.z - w.sub.z; } aim([q.x + S_ * f + C_ * s, q.y + h, q.z + C_ * f - S_ * s], [q.x, q.y + up, q.z], tall() ? fov * 1.15 : fov); W.shot.sub = { q, x: q.x, y: q.y, z: q.z }; };
+  /* two places side by side, whatever shape the screen has: seen from the side of `to`, from as far as it takes */
+  const pair = (a, b, to, up = 1.1, rise = 1, fov = 44) => { const k = tall() ? .95 : .25 /* on an upright phone from beside b, so that a stands behind it and both are big */; const x = (a[0] + b[0]) / 2, z = (a[1] + b[1]) / 2, l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; let nx = (b[1] - a[1]) / l, nz = -(b[0] - a[0]) / l; if (nx * (to[0] - x) + nz * (to[1] - z) < 0) { nx = -nx; nz = -nz; } nx = nx * Math.cos(k) + (b[0] - a[0]) / l * Math.sin(k); nz = nz * Math.cos(k) + (b[1] - a[1]) / l * Math.sin(k); const v = (tall() ? Math.min(75, fov * 1.25) : fov) * Math.PI / 360, d = Math.max(5, (l / 2 * Math.cos(k) + 1) / (Math.tan(v) * W.w / W.h) + l / 2 * Math.sin(k)), y = Math.max(ground(...a), ground(...b)); aim([x + nx * d, y + up + rise + d * .06, z + nz * d], [x, y + up, z], fov); };
   /* João, while you look on from above */
   function boyStep(dt) { const o = walk.body; if (!boy || !o || join() || cut || walk.talk) return; if (G.scene === 2) return; const u = o.userData, y = ground(boy.x, boy.z); o.visible = true; boy.turn = boy.turn === undefined ? boy.a : boy.turn + angle(boy.a - boy.turn) * Math.min(1, dt * 8); o.position.set(boy.x, y, boy.z); o.rotation.y = boy.turn; W.prop(o, ""); u.say = G.says === "João" ? 1 : 0; const p = boy.pose ? boy.pose(o, W.t) : u.say ? M.talk(o, W.t) : M.stand(W.t, o, 0); M.pose(o, p, 1 - Math.exp(-dt * 10)); }
   /* "tap here" on the tree */
@@ -163,7 +165,7 @@ export function tale(c) {
     q.row = row; const off = () => { q.do = "wait"; q.wait = 99; jump(mark + 9, -1); }; u.drive(q, 0, () => {}, () => {}); off(); boy = null; walk.body.visible = false;
     play_([{ close: 1, go() { c.fx("bray"); off(); tell("Estrela|Hee-haw!"); }, run() { closeUp("Estrela"); } },
       { cut: false, till: () => q.do === "stand", max: 12, go() { r.c = 0; if (u.claim(q, 2, mark)) { q.goal = u.mark(q.row); q.do = "go"; q.wait = 0; } }, run() { beside(q, 4.6, 2.4, 2, 1.05); } },
-      { cut: false, till: () => q.do === "home", max: 8, run() { const e = u.spot(row, 0), y = ground(e[0], e[1]); aim([q.x + 1.2, q.y + 2.3, q.z + (tall() ? 8.5 : 5)], [(q.x + e[0]) / 2, y + .7, (q.z + e[1]) / 2], 42); } },
+      { cut: false, till: () => q.do === "home", max: 8, run() { const e = u.spot(row, 0); pair([q.x, q.z], e, [q.x, q.z + 50], .9, 1.1, 42); } },
       { len: 5, go() { if (q.do !== "home") { if (q.claim) u.take(q); q.do = "home"; } }, run() { beside(q, -4.6, 2.8, 2, 1.05); } },
       { till: () => !q.load && q.do !== "home", max: 14, go() { q.do = "home"; q.load = Math.max(1, q.load || 0); jump(w.b - 9, 1); }, run() { const p = w.at(w.b); aim([p.x + 3.2, ground(p.x, p.z) + 2.4, p.z + 6.4], [q.x, q.y + .9, q.z], 44); } },
       { len: 1, cut: false, run() { const p = w.at(w.b); aim([p.x + 3.2, ground(p.x, p.z) + 2.4, p.z + 6.4], [q.x, q.y + .9, q.z], 44); } }], next);
@@ -182,7 +184,7 @@ export function tale(c) {
   function seeDoor() {
     const q = fresh("door"), b = unit("bike"); if (!q || q.gone) return next(); const f = (s, z) => [q.x + Math.cos(q.a) * s + Math.sin(q.a) * z, q.z - Math.sin(q.a) * s + Math.cos(q.a) * z], old = [avo.x, avo.z, avo.a], e = f(1.25, .1); avo.x = e[0]; avo.z = e[1]; avo.a = q.a;
     play_([{ close: 1, go() { tell("Avó Maria|Oil from the trees of my son! Come in, neighbours, before it is all gone."); }, run() { closeUp("Avó Maria"); } },
-      { len: 6, go() { if (b) { const m = along(q.x, q.z), d = Math.sign(m - U().way(3).a) || 1; b.goal = m; b.do = "go"; b.wait = 0; ride(b, m - 13 * d, d); } }, run(k) { const p = tall() ? f(-10.5, 4.6) : f(-7.6, 2.2), e = tall() ? f(.6, 2) : f(2.2, 3.4), y = ground(...p); aim([p[0], Math.max(y, q.y) + 1.9, p[1]], [e[0], q.y + .9, e[1]], 50); } }], () => { [avo.x, avo.z, avo.a] = old; next(); });
+      { len: 6, go() { if (b) { const m = along(q.x, q.z), d = Math.sign(m - U().way(3).a) || 1; b.goal = m; b.do = "go"; b.wait = 0; ride(b, m - 13 * d, d); } }, run(k) { const m = road(along(q.x, q.z)), e = f(.6, .4), l = Math.hypot(m.x - e[0], m.z - e[1]) || 1; pair([m.x + (m.x - e[0]) / l * 2.4, m.z + (m.z - e[1]) / l * 2.4] /* Quim keeps to the far side of the road */, e, f(0, 60), 1, 1.2 - .5 * k, 46); } }], () => { [avo.x, avo.z, avo.a] = old; next(); });
   }
   const STEPS = [
     { id: "pick", tree: TREE, text: "Harvest the olive tree with your father", at: () => null, done: () => S.s.mine.beat && !join(), begin: () => { home = "tree"; const [x, z] = byTree(TREE); atTree(); put(x, z, Math.atan2(boy.x - x, boy.z - z)); seeTree(TREE);

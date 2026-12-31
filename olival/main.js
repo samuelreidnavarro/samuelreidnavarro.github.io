@@ -1,27 +1,27 @@
 /* Olival: the clock, the fingers and the panels. The farm is in sim.js, the picture in world.js. */
-import { World } from "./world.js?v=408"; import { O as OPT, options, quality, counter } from "./options.js?v=408"; import { seedOf } from "./grove.js?v=408";
-import { TER, PLACE, VIL, slot, height, riverAt, inCity, LANE } from "./map.js?v=408";
-import { U } from "./bigtree.js?v=408";
-import * as M from "./people.js?v=408";
-import { donkey } from "./donkey.js?v=408";
-import * as D from "./models.js?v=408";
-import * as T from "./three.full.js?v=408";
-import { walker } from "./walk.js?v=408";
-import { trail, chosen, way as wayTo } from "./trail.js?v=408"; import { road } from "./map.js?v=408";
-import { music } from "./music.js?v=408";
-import { by, both, kb, legend } from "./input.js?v=408";
-import { pad } from "./pad.js?v=408";
-import { padset, setting } from "./padset.js?v=408";
+import { World } from "./world.js?v=409"; import { O as OPT, options, quality, counter } from "./options.js?v=409"; import { seedOf } from "./grove.js?v=409";
+import { TER, PLACE, VIL, slot, height, riverAt, inCity, LANE } from "./map.js?v=409";
+import { U } from "./bigtree.js?v=409";
+import * as M from "./people.js?v=409";
+import { donkey } from "./donkey.js?v=409";
+import * as D from "./models.js?v=409";
+import * as T from "./three.full.js?v=409";
+import { walker } from "./walk.js?v=409";
+import { trail, chosen, way as wayTo } from "./trail.js?v=409"; import { road } from "./map.js?v=409";
+import { music } from "./music.js?v=409";
+import { by, both, kb, legend } from "./input.js?v=409";
+import { pad } from "./pad.js?v=409";
+import { padset, setting } from "./padset.js?v=409";
 
-import { sky } from "./sky.js?v=408";
-import { Sim, DAY, JOBS, HOUSES, SHAKERS, STAMINA } from "./sim.js?v=408";
+import { sky } from "./sky.js?v=409";
+import { Sim, DAY, JOBS, HOUSES, SHAKERS, STAMINA } from "./sim.js?v=409";
 
-import { flow, kilos, STAGES, total } from "./advice.js?v=408";
+import { flow, kilos, STAGES, total } from "./advice.js?v=409";
 
-import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=408";
+import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=409";
 
-import { gazette } from "./news.js?v=408"; import * as C from "./clicker.js?v=408"; import { phone, big, euro } from "./shop.js?v=408";
-import * as cloud from "./cloud.js?v=408";
+import { gazette } from "./news.js?v=409"; import * as C from "./clicker.js?v=409"; import { phone, big, euro } from "./shop.js?v=409";
+import * as cloud from "./cloud.js?v=409";
 /* two farms: the free one, and the story of João Ribeiro */ const FARM = slotNow();
 const $ = id => document.getElementById(id), KEY = holdOf(FARM), ASIDE = /[?&]aside\b/.test(location.search) /* the saved farm is left alone: not read, not written */, eur = (x, d) => { if (Math.abs(x) >= 1e5) return euro(x); const a = Math.abs(x), n = d === undefined ? (a < 100 ? 2 : 0) : d; return (x < 0 ? "−" : "") + "€" + a.toLocaleString("en", { minimumFractionDigits: n, maximumFractionDigits: n }); }, pc = x => Math.round(x * 100) + "%", esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
 if (!ASIDE) await cloud.begin(); /* with a code the farm may come from another device */
@@ -453,7 +453,7 @@ $("bar").onclick = () => { folded(!$("fold").hidden); $("bar").blur(); play("up"
 let pressing_ = false; $("sheet").addEventListener("pointerdown", () => { pressing_ = true; }); for (const n of ["pointerup", "pointercancel"]) addEventListener(n, () => setTimeout(() => { pressing_ = false; }, 60));
 /* every time money comes in or goes out it stands beside the purse for a moment, green or red, and is gone again. Small sums are added up first */
 let had0 = null, sumUp = 0, sumAt = 0; function purse(x) {
-  if (had0 === null || resting) { had0 = x; sumUp = 0; return; } sumUp += x - had0; had0 = x; const t = performance.now(), e = $("purse"); if (Math.abs(sumUp) < 1 || t < sumAt) return; /* what comes in by itself is already there as a sum per second */ if (S.s.click && sumUp > 0 && sumUp < C.income(S) * C.boost(S) * 8) { sumUp = 0; sumAt = t + 1300; return; } sumAt = t + 1300; e.textContent = (sumUp > 0 ? "+" : "") + eur(sumUp, 0); e.className = sumUp > 0 ? "in" : "out"; void e.offsetWidth; e.classList.add("on"); sumUp = 0;
+  if (had0 === null || resting || story && story.on && x > had0 && !join) { /* what the father gives in the childhood is no income */ had0 = x; sumUp = 0; return; } sumUp += x - had0; had0 = x; const t = performance.now(), e = $("purse"); if (Math.abs(sumUp) < 1 || t < sumAt) return; /* what comes in by itself is already there as a sum per second */ if (S.s.click && sumUp > 0 && sumUp < C.income(S) * C.boost(S) * 8) { sumUp = 0; sumAt = t + 1300; return; } sumAt = t + 1300; e.textContent = (sumUp > 0 ? "+" : "") + eur(sumUp, 0); e.className = sumUp > 0 ? "in" : "out"; void e.offsetWidth; e.classList.add("on"); sumUp = 0;
 }
 /* what a harvest brought stands below the money for a while (Samuel, 27 December 2026) */
 function won(x) { if (had0 !== null) had0 += x; sumAt = performance.now() + 4200; const e = $("purse"); e.textContent = "+" + eur(x, 0); e.className = "in won"; void e.offsetWidth; e.classList.add("on"); document.body.classList.add("earned"); clearTimeout(won.t); won.t = setTimeout(() => document.body.classList.remove("earned"), 4200); }

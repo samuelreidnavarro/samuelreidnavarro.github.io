@@ -288,7 +288,7 @@ select[data-j] { display: block; margin-left: auto; margin-bottom: 4px; } select
 
 /* money that just came in or went out, beside the purse for a moment */
 #purse { position: absolute; left: calc(100% + 8px); top: 50%; font-size: 17px; font-variant-numeric: tabular-nums; white-space: nowrap; padding: 3px 9px; border-radius: 9px; background: var(--paper); border: 1.5px solid var(--ink); opacity: 0; pointer-events: none; transform: translateY(-50%); } #purse.in { color: #2c6e36; } #purse.out { color: #b0342a; } #purse.on { animation: purse 2.4s ease-out; }
-@keyframes purse { 0% { opacity: 0; transform: translate(-8px, -50%); } 10%, 75% { opacity: 1; transform: translate(0, -50%); } 100% { opacity: 0; transform: translate(0, -50%); } } @media (max-width: 560px) { #purse { left: 0; top: 52px; transform: none; } #purse.on { animation-name: purse2; } } @keyframes purse2 { 0% { opacity: 0; transform: translateX(-8px); } 10%, 75% { opacity: 1; transform: none; } 100% { opacity: 0; } } .film #purse, .telling #purse { visibility: hidden; }
+@keyframes purse { 0% { opacity: 0; transform: translate(-8px, -50%); } 10%, 75% { opacity: 1; transform: translate(0, -50%); } 100% { opacity: 0; transform: translate(0, -50%); } } /* on a phone at the right edge: under the money lies the task */ @media (max-width: 560px) { #purse { position: fixed; left: auto; right: 8px; top: calc(max(10px, env(safe-area-inset-top)) + 34px); transform: none; font-size: 16px; } #purse.on { animation-name: purse2; } } @keyframes purse2 { 0% { opacity: 0; transform: translateX(-8px); } 10%, 75% { opacity: 1; transform: none; } 100% { opacity: 0; } } .film #purse, .telling #purse { visibility: hidden; }
 #purse.won { left: 0; top: calc(100% + 6px); transform: none; font-size: 21px; font-weight: 700; } #purse.won.on { animation: purse2 4.2s ease-out; }
 @media (max-width: 899px) { #goal, #news, #hint, #tasks { transition: translate .25s; } .earned #goal, .earned #news, .earned #hint, .earned #tasks { translate: 0 46px; } }
 .tag:has(> .cargo) { pointer-events: none; padding: 1px 7px 2px; font-size: 13.5px !important; } .cargo.none { color: var(--soft); font-weight: 500; }
@@ -455,3 +455,5 @@ body:not(.picking) #side #cb, body:not(.picking) #side #gb { display: none; }
 #taphere b { position: absolute; left: 0; top: 48px; transform: translateX(-50%); white-space: nowrap; padding: 8px 16px; border-radius: 12px; background: rgba(20, 18, 28, .88); color: #fff; font-size: 20px; }
 @keyframes taphere { 0%, 100% { transform: scale(1); } 50% { transform: scale(.72); } }
 @media (max-width: 899px) and (min-height: 521px) { .picking #side { flex-direction: column; } .picking #side #gb { order: 2; } }
+/* the ring on the tree says where to tap: one button for it is enough */
+body:has(#taphere:not([hidden])) #fly { visibility: hidden; }
