@@ -1,21 +1,25 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import { O as OPT, Kit } from "./options.js?v=431"; import * as T from "./three.full.js?v=431";
-import * as D from "./models.js?v=431";
-import { RIDE, HOE, DIG, SOIL } from "./sim.js?v=431";
-import * as M from "./people.js?v=431";
-import { donkey, trot, hold as holdRope } from "./donkey.js?v=431";
-import { Play } from "./kids.js?v=431"; import { Birds, Yard } from "./animals.js?v=431"; import { Room, ROOMS } from "./rooms.js?v=431";
-import { whole } from "./things.js?v=431"; import { Units } from "./units.js?v=431"; import { Sight } from "./focus.js?v=431"; 
-import { BigTree, N, U } from "./bigtree.js?v=431";
+import { O as OPT, Kit } from "./options.js?v=432"; import * as T from "./three.full.js?v=432";
+import * as D from "./models.js?v=432";
+import { RIDE, HOE, DIG, SOIL } from "./sim.js?v=432";
+import * as M from "./people.js?v=432";
+import { donkey, trot, hold as holdRope } from "./donkey.js?v=432";
+import { Play } from "./kids.js?v=432"; import { Birds, Yard } from "./animals.js?v=432"; import { Room, ROOMS } from "./rooms.js?v=432";
+import { whole } from "./things.js?v=432"; import { Units } from "./units.js?v=432"; import { Sight } from "./focus.js?v=432"; 
+import { BigTree, N, U } from "./bigtree.js?v=432";
 const GONE = ["coop", "mill", "own", "super"];
-import { LAMPS, HEADS, horizon } from "./real.js?v=431"; /* the light of the street lamps and the haze */
-import * as Q from "./props.js?v=431";
-import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, rowOf, nth, ROAD, road, STOP, onRoad, PLACE, SHOPS, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, broad, BROAD, keep, ground, foot, seen, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=431";
-import { prepare, SKYV, SKYF, SKY, WIND, RINGS, inParts, leafDepth, lightsThrough, TX } from "./real.js?v=431"; import { Grove, SUNAT, seedOf } from "./grove.js?v=431"; import { expo, U as HU, rockMat, oliveTint, setKind } from "./harvest/mats.js?h=162"; import { Crew } from "./harvest/crew.js?h=162"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=162"; import { stone as pebble, blade } from "./harvest/land.js?h=162"; import { rng } from "./harvest/util.js?h=162";
+import { LAMPS, HEADS, horizon } from "./real.js?v=432"; /* the light of the street lamps and the haze */
+import * as Q from "./props.js?v=432";
+import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, rowOf, nth, ROAD, road, STOP, onRoad, PLACE, SHOPS, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, broad, BROAD, keep, ground, foot, seen, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=432";
+import { prepare, SKYV, SKYF, SKY, WIND, RINGS, inParts, leafDepth, lightsThrough, TX } from "./real.js?v=432"; import { Grove, SUNAT, seedOf } from "./grove.js?v=432"; import { expo, U as HU, rockMat, oliveTint, setKind } from "./harvest/mats.js?h=162"; import { Crew } from "./harvest/crew.js?h=162"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=162"; import { stone as pebble, blade } from "./harvest/land.js?h=162"; import { rng } from "./harvest/util.js?h=162";
 const groundAt = height, PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const OLS = 168 /* that many full trees can show their olives at once */, P = 150, FULL = matchMedia("(pointer: coarse)").matches ? 360 : 600; /* olives drawn on a full tree: far away, and within the render distance */
 /* every setting of the picture is in options.js (Samuel, 30 December 2026) */
 const SIGHT = 12, FINGERS = typeof matchMedia !== "undefined" && matchMedia("(pointer: coarse)").matches;
+
+/* a shadow map draws only the sides turned away from the sun. The sun goes back and forth on one path, so most of the ground never does that: puts the triangles of l (corners of p) that sometimes do first, and says how many corners they have */
+const AWAY = Array.from({ length: 23 }, (_, i) => { const a = (1.5 + i * .5) / 14 * PI, v = new T.Vector3(Math.cos(a) * .9, Math.sin(a) * .56, .42 + .3 * Math.sin(a)).normalize(); return [v.x, v.y, v.z]; });
+const turned = (l, p) => { const yes = [], no = []; for (let i = 0; i < l.length; i += 3) { const a = l[i] * 3, b = l[i + 1] * 3, c = l[i + 2] * 3, ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2], vx = p[c] - p[a], vy = p[c + 1] - p[a + 1], vz = p[c + 2] - p[a + 2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx, m = .01 * Math.hypot(x, y, z); (AWAY.some(s => x * s[0] + y * s[1] + z * s[2] < m) ? yes : no).push(l[i], l[i + 1], l[i + 2]); } const n = yes.length; for (let i = 0; i < n; i++) l[i] = yes[i]; for (let i = 0; i < no.length; i++) l[n + i] = no[i]; return n; };
 
 /* a small glass of red wine, as they come in every tavern */
 let TUM = null; const tumbler = () => { TUM = TUM || [new T.LatheGeometry([[0, -.055], [.03, -.055], [.039, .055], [.036, .055], [.028, -.045], [0, -.045]].map(p => new T.Vector2(...p)), 14), new T.MeshStandardMaterial({ color: "#e4eeea", roughness: .06, transparent: true, opacity: .34, side: T.DoubleSide, depthWrite: false }), new T.CylinderGeometry(.034, .028, .062, 14), new T.MeshStandardMaterial({ color: "#6d1424", roughness: .12 })]; const g = new T.Group(), w = new T.Mesh(TUM[2], TUM[3]); w.position.y = -.013; g.add(w, new T.Mesh(TUM[0], TUM[1])); return g; };
@@ -103,7 +107,7 @@ export class World {
     const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(p, 3)); { const gr = new Float32Array(p.length / 3); for (let i = 0; i < gr.length; i++) gr[i] = this.contours(p[i * 3], p[i * 3 + 2], p[i * 3 + 1]); g.setAttribute("grove", new T.BufferAttribute(gr, 1)); g.setAttribute("sunlit", new T.BufferAttribute(new Float32Array(p.length / 3).fill(1), 1)); } g.setAttribute("color", new T.BufferAttribute(new Float32Array(p.length), 3)); g.setIndex(new T.BufferAttribute(new Uint32Array(tri), 1)); g.computeVertexNormals(); this.ground = new T.Mesh(g, D.earth);
     /* drawn in squares that share their points, so that what lies behind you costs nothing */
     { const C = 54, m = new Map(); for (let i = 0; i < tri.length; i += 3) { const a = tri[i], k = Math.floor((a % (nx + 1)) / C) * 99 + Math.floor(Math.floor(a / (nx + 1)) / C); let l = m.get(k); if (!l) m.set(k, l = []); l.push(a, tri[i + 1], tri[i + 2]); }
-      for (const l of m.values()) { const q = new T.BufferGeometry(); for (const n of ["position", "normal", "color", "grove", "sunlit"]) q.setAttribute(n, g.attributes[n]); q.setIndex(new T.BufferAttribute(new Uint32Array(l), 1)); const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (const i of l) for (let n = 0; n < 3; n++) { const v = p[i * 3 + n]; if (v < lo[n]) lo[n] = v; if (v > hi[n]) hi[n] = v; } const c = new T.Vector3((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2); q.boundingSphere = new T.Sphere(c, Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2); const o = new T.Mesh(q, D.earth); o.receiveShadow = o.castShadow = true; o.renderOrder = 2; o.userData.whole = 1; this.scene.add(o); } }
+      for (const l of m.values()) { const cast = turned(l, p); const q = new T.BufferGeometry(); for (const n of ["position", "normal", "color", "grove", "sunlit"]) q.setAttribute(n, g.attributes[n]); q.setIndex(new T.BufferAttribute(new Uint32Array(l), 1)); const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (const i of l) for (let n = 0; n < 3; n++) { const v = p[i * 3 + n]; if (v < lo[n]) lo[n] = v; if (v > hi[n]) hi[n] = v; } const c = new T.Vector3((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2); q.boundingSphere = new T.Sphere(c, Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2); const o = new T.Mesh(q, D.earth); o.receiveShadow = true; o.castShadow = cast > 0; o.onBeforeShadow = () => { q.drawRange.count = cast; }; o.onAfterShadow = () => { q.drawRange.count = Infinity; }; o.renderOrder = 2; o.userData.whole = 1; this.scene.add(o); } }
     this.paint(); seen.y = (x, z) => this.paved(x, z) ? NaN : this.lay_(x, z);
   }
   /* the height of the ground exactly as it is drawn, triangle by triangle: for things as small as an olive */
@@ -287,7 +291,7 @@ export class World {
       /* the two ends turn the corner from the last stones of the face back into the slope */
       const lastCol = pos.length / 3 - 2; for (const [c, x, s] of [[lastCol, b, 1], [first, a, -1]]) { const i = pos.length / 3, F = [0, 1].map(v => pos.slice((c + v) * 3, (c + v) * 3 + 3)), B = [0, 1].map(v => [F[v][0], F[v][1], z(x) - thick]); for (const [P, d] of s > 0 ? [[F, 0], [B, thick + front]] : [[B, 0], [F, thick + front]]) for (const v of [0, 1]) { pos.push(...P[v]); nor.push(s, .03, 0); col.push(1, 1, 1); along.push(off + 3 + d, v * H, 0, -s); } join(i); }
       /* slabs of schist along the top, two or three deep and never level, others stick out of the face, some have come down */
-      const lay = (n, x, o, y, w, h, d, tip = 0, turn = .5, roll = .16) => { const s = k * 997 + n, r = i => h2(s + i * 41, i * 13 + 840), l = -Math.atan2(z(x + .2) - z(x - .2), .4); D.slab(piles[k + "," + Math.floor(x / 44)] ||= new D.Pile(), r, tint[Math.floor(r(31) * 8)], w, h, d, x, y, z(x) + o, tip + (r(32) - .5) * .14, l + (r(33) - .5) * turn, (r(34) - .5) * roll); };
+      const lay = (n, x, o, y, w, h, d, tip = 0, turn = .5, roll = .16) => { const s = k * 997 + n, r = i => h2(s + i * 41, i * 13 + 840), l = -Math.atan2(z(x + .2) - z(x - .2), .4); D.slab(piles[k + "," + Math.floor(x / 44)] ||= Object.assign(new D.Pile(), { far: new D.Pile() }), r, tint[Math.floor(r(31) * 8)], w, h, d, x, y, z(x) + o, tip + (r(32) - .5) * .14, l + (r(33) - .5) * turn, (r(34) - .5) * roll); };
       const T0 = y0 + H; for (let x = a, i = 0; x < b; i++) { const q = h2(i, k + 840), w = .28 + q * q * .62, h = .05 + h2(i, k + 850) * .09, m = Math.min(b - .1, x + w / 2), hump = .1 * noise(x * .55 + k * 7, 3); lay(i, m, .02, T0 - .02 + hump * .5, w * 1.12, h, .62 + .2 * q); if (h2(i, k + 860) > .3) lay(i + 400, m + .2, (h2(i, k + 865) - .5) * .22, T0 + .05 + hump, w * (.7 + .4 * h2(i, k + 870)), .045 + .08 * h2(i, k + 875), .5 + .2 * q, 0, .9, .24); x += w; }
       /* behind the top row a second one lies in the soil of the terrace above, flush with it: nothing shows but stone, and the grass that grows over it */
       for (let x = a, i = 0; x < b; i++) { const q = h2(i, k + 950), w = .34 + q * .62, m = Math.min(b - .1, x + w / 2), o = -.30 + .10 * h2(i, k + 955), top = height(x, z(m) - .42); lay(i + 2400, m, o, top - .10 + .05 * h2(i, k + 960), w * 1.2, .16, .50 + .16 * q, .04, .7, .12); x += w; }
@@ -295,7 +299,7 @@ export class World {
       for (let i = 0; i < 90; i++) { const x = lerp(a + 1, b - 1, h2(i, k + 900)), w = .14 + h2(i, k + 910) ** 2 * .42; if (noise(x * .12, k * 3) < .42) continue; const o = .36 + h2(i, k + 920) ** 2 * 1.3; lay(i + 1600, x, o, height(x, z(x) + o) + w * .1, w * 1.3, w * .4, w, .1, 6, .6); }
     }
     const g = new T.BufferGeometry(); for (const [n, v, s] of [["position", pos, 3], ["normal", nor, 3], ["color", col, 3], ["along", along, 4]]) g.setAttribute(n, new T.BufferAttribute(new Float32Array(v), s)); g.setIndex(new T.BufferAttribute(new Uint32Array(id), 1));
-    const face = new T.Mesh(g, D.wallFace()), tops = Object.values(piles).map(p => { const m = new T.Mesh(p.geo(), D.schist); return m; }); /* the shadow of the wall itself is enough: hundreds of thin slabs would cost more than the tree you stand at */ for (const m of [face, ...tops]) { m.castShadow = m === face; m.receiveShadow = true; this.scene.add(m); }
+    const face = new T.Mesh(g, D.wallFace()), tops = Object.values(piles).map(p => { const n = p.p.length / 3, f = p.far; for (const v of f.p) p.p.push(v); for (const v of f.c) p.c.push(v); const g = p.geo(), q = [n, f.p.length / 3]; g.userData.lod = [[0, n], [0, n], q, q]; g.setDrawRange(0, n); const m = new T.Mesh(g, D.schist); D.hookLevels(m); return m; }); /* the shadow of the wall itself is enough: hundreds of thin slabs would cost more than the tree you stand at */ for (const m of [face, ...tops]) { m.castShadow = m === face; m.receiveShadow = true; this.scene.add(m); }
   }
   /* without the shadow map everything stands on a soft dark spot instead, so that nothing floats: fixed ones under trees, bushes and houses, moving ones under people, animals and vehicles */
   softShadows() {

@@ -1,17 +1,17 @@
 /* Olival: the story. João Ribeiro is a boy, and his father Francisco teaches him the whole line of the farm in about five
    minutes: pick, carry, drive, press, sell, hire, plant. Then a truck of a Spanish oil company kills the father, and the
    real game begins ten years later. The childhood is a small farm of its own in the same simulation; STEPS is the list. */
-import * as T from "./three.full.js?v=431";
-import { by } from "./input.js?v=431";
-import { pad } from "./pad.js?v=431";
-import * as D from "./models.js?v=431"; import { whole } from "./things.js?v=431";
-import * as M from "./people.js?v=431";
-import { lastMorning } from "./film.js?v=431";
-import { saga } from "./saga.js?v=431";
-import { slotNow, holdOf } from "./land.js?v=431";
-import { begin, perTime, RIVAL as BAR } from "./clicker.js?v=431";
-import { Sim, DAY } from "./sim.js?v=431";
-import { PLACE, SLOTS, slot, road, along, foot as ground } from "./map.js?v=431";
+import * as T from "./three.full.js?v=432";
+import { by } from "./input.js?v=432";
+import { pad } from "./pad.js?v=432";
+import * as D from "./models.js?v=432"; import { whole } from "./things.js?v=432";
+import * as M from "./people.js?v=432";
+import { lastMorning } from "./film.js?v=432";
+import { saga } from "./saga.js?v=432";
+import { slotNow, holdOf } from "./land.js?v=432";
+import { begin, perTime, RIVAL as BAR } from "./clicker.js?v=432";
+import { Sim, DAY } from "./sim.js?v=432";
+import { PLACE, SLOTS, slot, road, along, foot as ground } from "./map.js?v=432";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* no room */ } };

@@ -1,6 +1,6 @@
 /* Olival: things in the style of the people (donkey, vehicles, shops, presses), out of stock.js, which things/build/all.py writes. Every facet has one flat colour and its own soft shade.
    A shape holds the whole model and three lighter ones one after the other, as hookLevels() in models.js draws them (userData.lod). */
-import * as T from "./three.full.js?v=431"; import { hookLevels } from "./models.js?v=431"; import { AT, DATA } from "./stock.js?s=6853488b";
+import * as T from "./three.full.js?v=432"; import { hookLevels } from "./models.js?v=432"; import { AT, DATA } from "./stock.js?s=6853488b";
 const files = new Map(), LIN = Float32Array.from({ length: 256 }, (_, i) => { const c = i / 255; return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; }), WARM = [.77, 1, 1.19];
 export const has = id => id in AT;
 /** the lists of a thing: P corners in metres, I three corners a triangle, C its colour, A shade of its corners, L [[triangles that stay, their corners]], J W bones, X what turns: [from corner, to corner, axis, middle x y z, turn for a metre] */

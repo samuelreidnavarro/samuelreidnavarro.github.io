@@ -1,8 +1,8 @@
 /* Olival: every model, built from simple shapes with a colour on each. What it is made of (plaster, tiles, wood, stone, leaves) comes from real.js. */
-import * as T from "./three.full.js?v=431";
+import * as T from "./three.full.js?v=432";
 import { PR, PH, tubMat, handles, litter, litterMat, pailShape, heapShape, bedShape } from "./harvest/tools.js?h=162"; import { oliveMat } from "./harvest/mats.js?h=162";
-import { h2, height, bend, TER, wallTop, X0, X1, Z0, Z1 } from "./map.js?v=431";
-import { TX, ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=431";
+import { h2, height, bend, TER, wallTop, X0, X1, Z0, Z1 } from "./map.js?v=432";
+import { TX, ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=432";
 
 /* ---- a surface for everything. The graphics card finds out from the place on the object, its colour and its slope what it is made of, and lays the pictures of real.js over it.
    kind 0: things (plaster, tiles, wood, metal, leaves), 1: the ground, 2: rock, 3: clothes and skin, 4: roads (asphalt of the yards), 5: bark, 6: the valley road and the farm track, 7: slabs of schist, 8: painted metal ---- */
@@ -192,13 +192,15 @@ function stones() {
   const t = new T.DataTexture(d, W, H); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = 1006; t.minFilter = 1008; /* linear, with smaller copies for far away */ t.generateMipmaps = true; t.anisotropy = 2; t.needsUpdate = true; return t;
 }
 /* one slab of schist: a broken outline, thin, a little smaller at the bottom. r: numbers from 0 to 1 */
-const SX = new Float64Array(21), SY = new Float64Array(21), SZ = new Float64Array(21), SK = []; /* the corners of the 33 triangles, as numbers in the three rings of seven (bottom, top outside, top inside) */
+const SX = new Float64Array(21), SY = new Float64Array(21), SZ = new Float64Array(21), SK = [], FEW = [0, 2, 1, 0, 3, 2, ...[0, 1, 2, 3].flatMap(i => { const j = (i + 1) % 4; return [i, j, i + 4, j, j + 4, i + 4]; })]; /* the corners of the 33 triangles, as numbers in the three rings of seven (bottom, top outside, top inside) */
 for (let i = 0; i < 7; i++) { const j = (i + 1) % 7; for (const l of [0, 1]) { const a = (l + 1) * 7 + i, b = (l + 1) * 7 + j, c = l * 7 + i, e = l * 7 + j; SK.push(a, c, b, b, c, e); } if (i && i < 6) SK.push(14, 14 + j, 14 + i); }
 export function slab(p, r, col, w, h, d, x, y, z, rx = 0, ry = 0, rz = 0) {
   for (let m = 0; m < 7; m++) { const a = (m + .85 * r(m)) / 7 * 6.283, c = Math.cos(a), s = Math.sin(a), b = Math.min(.035, h * .35) * (.4 + 1.4 * r(m + 40)), k0 = (.78 + .44 * r(m + 9)) / Math.pow(c ** 4 + s ** 4, .17), up = h * (.5 + .22 * r(m + 20));
     for (let l = 0; l < 3; l++) { const k = k0 * (l ? 1 : 1.01), X = c * w * .47 * k, Z = s * d * .47 * k, e = Math.sqrt(X * X + Z * Z), f = l > 1 ? (e - b) / e : 1, i = l * 7 + m; SX[i] = X * f; SY[i] = l ? up - (l < 2 ? b * .8 : 0) : -h * .5; SZ[i] = Z * f; } }
   M.makeRotationFromEuler(E.set(rx, ry, rz)); M.setPosition(x, y, z); N.makeRotationY(p.ry); N.setPosition(p.off[0], p.off[1], p.off[2]); M.premultiply(N); dye(C, col); const e = M.elements, P = p.p, K = p.c, R = C.r, G = C.g, B = C.b, put = i => { const x = Math.fround(SX[i]), y = Math.fround(SY[i]), z = Math.fround(SZ[i]); P.push(e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], e[2] * x + e[6] * y + e[10] * z + e[14]); K.push(R, G, B); };
   for (let t = 0; t < SK.length; t += 3) { /* all faces look outwards */ const i = SK[t], j = SK[t + 1], k = SK[t + 2], a = SX[i], b = SY[i], c = SZ[i], E1 = SX[j], f = SY[j], g = SZ[j], l = SX[k], m = SY[k], o = SZ[k], away = ((f - b) * (o - c) - (g - c) * (m - b)) * (a + E1 + l) + ((g - c) * (l - a) - (E1 - a) * (o - c)) * (b + f + m) + ((E1 - a) * (m - b) - (f - b) * (l - a)) * (c + g + o) < 0; put(i); put(away ? k : j); put(away ? j : k); }
+  /* the same slab from afar: four corners and no rounded edge, 10 triangles instead of 33 */
+  if (p.far) { const P = p.far.p, K = p.far.c, up = h * (.5 + .22 * r(23)); for (let i = 0; i < 4; i++) { const k = .47 * .795 * (.78 + .44 * r(i * 2 + 9)) * 1.07; SX[i] = SX[i + 4] = (i === 0 || i === 3 ? 1 : -1) * w * k; SZ[i] = SZ[i + 4] = (i < 2 ? 1 : -1) * d * k; SY[i] = up; SY[i + 4] = -h * .5; } for (const i of FEW) { const x = SX[i], y = SY[i], z = SZ[i]; P.push(e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], e[2] * x + e[6] * y + e[10] * z + e[14]); K.push(R, G, B); } }
   if (p.l) p.even(); return p;
 }
 /* wall: attribute "along" = metres along, metres up, and the direction of the wall on the ground (x, z) */
