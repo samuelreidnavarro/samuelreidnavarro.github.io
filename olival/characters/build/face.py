@@ -1,7 +1,7 @@
 """The father's head, corner by corner, traced from Samuel's picture (31 December 2026) with a grid of 1 cm over it: x and y from the front view, z from the side view.
 Heights are measured from the middle of the eyes. Only the left half is written down. The computer only fills in the triangles between the corners; the lines in SEG are always edges."""
 from kit import *
-import triangle as tri
+import triangle as tri, son
 E = 160.2
 def fill(P, lines, uv, loop=None, hole=None):
     """triangles between named corners; uv(p) lays them flat"""
@@ -38,16 +38,19 @@ F = dict(
 SEG = ["m1 o1 o2", "m1b w1 w2", "m2 w3 w2", "m3 g2 g1 t1", "m4 s0", "m5 a1", "g2 s0 t1", "t1 t2 t3 t4 p2", "s0 s1 s2 s3 s4 s5", "s1 i1", "a1 s1", "e1 f0 f1 f2 f3 f4", "e2 f1", "e3 f2", "e4 f4", "f0 i1", "f3 s6", "s4 s6 s7 q10", "f4 s7", "f1 s2", "f2 s3",
        "e1 e2 e3 e4 e5 e6 e7 e1", "e1 b1 b3 b4 f4", "b1 b2 f4", "b2 b3", "d1 d2 d3", "b1 d1", "b4 d3 q1", "b3 d2", "a1 a2 a3 a4 a5 a6", "n1 a3 n2 a4 n3 a5 n4 a6", "i1 i2 i3 k4 k5 k6", "a3 k4 k1 a4", "k1 k2 k5", "a5 k2 k3 k6", "a6 k3", "n5 k7 k6", "i1 e1", "i2 b1", "i3 r1 r2 r3", "r1 r4 r5 r3", "r1 r6", "k5 r1", "d1 i3",
        "f4 q1 q2 q3 q4 r1", "q3 q5 q2", "q3 q6 q5", "q4 q6 r2", "q6 r3", "q6 q8 r3", "q5 q8", "q2 q9 q5", "q9 q7 q5", "q7 q8", "f4 q10 q9", "l0 u1 x2 u2", "l1 x1 x2", "l2 x3 x2", "x1 x3", "c1 x5 x4 y1", "x3 x5", "x3 x4", "x5 x6 c2", "x4 x6", "x4 y5 x6", "x6 x7 c3", "x4 y3 y4 j2", "y1 y3", "y1 y2 y4", "y2 j1 y4", "j1 j2", "y5 y6 j2", "y5 x7", "y3 y5", "r5 y2", "j2 j6", "c4 z6 x7", "z6 y6", "z6 z5 j2"]
+if son.SON: SEG = son.face(F, SEG)
 U = lambda X: np.stack([np.arctan2(X[:, 0], X[:, 2] - 4) * 12, X[:, 1]], 1)
 _n, _x, _t = fill(F, SEG, U, None, [(5.3, 0, 15)]); SETS = lambda s: set(s.split())
 TONE = [("m1b w1 w2 m2 w3", "#dfa57b"), ("m0 m1 o1 o2 h1", "#e0a47c"), ("s0 s1 s2 s3 s4 i1 a1 f0 f1 f2", "#d08a5f"), ("s3 s4 s5 s6 s7 f2 f3 f4", "#dc9c72"), ("e1 e2 e3 e4 f0 f1 f2 f3 f4", "#f3c4a0"), ("s0 m4 m5 a1 s1", "#e6af87"), ("b1 b2 b3 b4 e4 e5 e6 e7 e1 f4", "#f4c9a4"), ("b1 b3 b4 d1 d2 d3", "#d8935f"), ("r1 r2 r3 r4 r5", "#da9468"), ("l0 u1 x2 x1 l1", "#eba986"), ("l1 x1 x2 x3 l2", "#edb08c"),
         ("a1 a2 a3 s1 i1 i2 i3 k4", "#dca680"), ("n1 a3 n2", "#e8a688"), ("n2 a3 a4", "#eda98d"), ("n2 n3 a4 a5", "#e19377"), ("n3 n4 a5 a6", "#d97f66"), ("n4 n5 a6 k3 k7 k6", "#c4705a"), ("a3 a4 k1 k4", "#eeae90"), ("a4 a5 k1 k2", "#e2936f"), ("a5 a6 k2 k3 k6", "#d87d64"), ("k1 k2 k4 k5 k6", "#e19270"), ("q3 q5 q6 q8 r3 q7 r2", "#e39a74"), ("q4 q3 q6 r2 r1", "#eaaa84"), ("q2 q3 q5 q9 q7", "#e7a680"), ("d3 q1 q2 q3 d2", "#f3c9a6")]
+if son.SON: TONE = son.tone(TONE)
 def skin(c, n, _t=_t):
     h = lambda q: np.array([int(q[i:i + 2], 16) / 255 for i in (1, 3, 5)]); o = np.tile(h("#e9b890"), (len(_t), 1)); o[_x[_t].mean(1)[:, 1] < -11.6] = h("#e4b28e"); o[_x[_t].mean(1)[:, 1] < -17.4] = h("#cf8f68"); done = np.zeros(len(_t), bool)
     for s, q in TONE:
         s = SETS(s)
         for i, k in enumerate(_t):
             if not done[i] and all(_n[j] in s for j in k): o[i] = h(q); done[i] = True
+    if son.SON: o = son.stubble(o, _x[_t].mean(1), np.array([all(_n[j] in ("v0", "v1", "u1", "l0", "l1", "x1", "x2") for j in k) for k in _t]))
     return np.vstack([o, o])[KEEP]
 def at(X): return X + V(0, E, 0)
 def skin_mesh():
@@ -71,6 +74,7 @@ def relief(P, lines, loop, uv, depth, tone):
     sk = np.array(sk); mid = X[l].mean(0) + V(*depth) / 2; a, b, c = v[sk[:, 0]], v[sk[:, 1]], v[sk[:, 2]]; w = (np.cross(b - a, c - a) * ((a + b + c) / 3 - mid)).sum(1).sum() < 0; sk = sk[:, ::-1] if w else sk; return at(v), np.vstack([t, sk]), col + [tone[-1][1]] * len(sk)
 front = lambda X: X[:, :2]; side = lambda X: X[:, [2, 1]]
 BROW = dict(T0=(2.7, 5.4, 18.3), Ta=(4.6, 5.62, 17.9), T1=(5.35, 5.68, 17.6), Tb=(7.4, 5.1, 16.2), T2=(8.1, 4.9, 15.6), T3=(9.25, 3.95, 13.9), TIP=(9.9, 1.6, 11.8), R0=(2.7, 3.8, 19.0), Ra=(3.5, 3.72, 18.6), Rb=(4.6, 3.58, 18.7), Rc=(5.7, 3.5, 18.1), Rd=(6.4, 3.45, 18.0), R2=(7.5, 3.2, 17.1), B0=(2.6, 2.85, 17.9), B1=(6.55, 2.65, 16.9), B2=(8.75, 1.5, 14.3), I0=(2.1, 3.6, 18.1), I1=(2.25, 4.7, 18.0), M=(9.3, 1.95, 13.4))
+if son.SON: son.brow(BROW)
 BROW_MESH = relief(BROW, ["T0 R0 B0", "I0 R0", "R0 Ra Rb Rc Rd R2 M TIP", "T0 Ra", "Ra Ta", "Ta Rb", "Rb T1", "Rb Tb", "Tb Rd", "Rc Tb", "Rd T2", "Rd T3", "T3 R2", "B1 R2", "T3 M", "B2 M"], "T0 Ta T1 Tb T2 T3 TIP B2 B1 B0 I0 I1", front, (0, 0, -2.6),
     [("T0 Ta T1 Tb T2 T3 R0 Rb Rd R2 TIP M", "#86694f"), ("T0 Ra R0 Ta Rb", "#6b543f"), ("Rb Rc Tb Rd", "#6b543f"), ("R0 Ra Rb Rc Rd R2 B0 B1 B2 M TIP", "#755a44"), ("T0 R0 I0 I1 B0", "#563e2d"), ("", "#563e2d")])
 TACHE = dict(P0=(0, -6.7, 18.4), P1=(2.2, -6.5, 18.2), P2=(3.8, -6.35, 17.0), P3=(5.3, -7.0, 16.2), P4=(6.7, -7.7, 15.2), Q0=(0, -8.2, 19.3), Qa=(.75, -8.3, 19.9), Q1=(1.5, -8.0, 19.4), Qb=(2.6, -8.7, 19.6), Q2=(3.35, -7.7, 18.6), Qc=(4.7, -8.6, 18.6), Q3=(5.2, -7.55, 17.1), Qd=(5.8, -9.2, 17.6), Qe=(6.9, -9.1, 16.2),
