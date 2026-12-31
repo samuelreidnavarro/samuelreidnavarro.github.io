@@ -1,8 +1,8 @@
 /* Olival: the same farm on several devices. The game always saves on the device first; with a code it also sends the save online (cloud/worker.js).
    One open page at a time plays a farm. When another device opens it, this one stops and offers to take it back.
    Nothing is ever thrown away: a farm that gives way to another one is put aside on the device (`kept`). */
-import { DAY } from "./sim.js?v=409";
-import { slotNow, holdOf, swapTo } from "./story.js?v=409";
+import { DAY } from "./sim.js?v=410";
+import { slotNow, holdOf, swapTo } from "./story.js?v=410";
 
 const HOME = location.hostname === "localhost" ? "http://localhost:8787" : "";
 export const ready = !!HOME;
@@ -84,8 +84,8 @@ document.addEventListener("visibilitychange", async () => {
 const untouched = o => o.story ? o.story.on && !o.story.i : !o.st.kg && o.money === 600 && o.workers.length === 3;
 export function fresh(now) {
   now(); const old = f => localStorage.getItem(holdOf(f)), note = f => { const o = parse(old(f)); return o && !untouched(o) ? `Your current one (${tell(o).replace("Story, ", "")}) is put aside.` : ""; };
-  const go = f => { const t = old(f), o = parse(t); try { if (t && !(o && untouched(o))) { if (o) aside(t, 0, read(linkOf(f), null)); else broken(t); } } catch (e) { return open("New game", `<p>There is no room on this device to put your farm aside, so nothing was changed.</p>${btn("no", "Go on with my farm")}`, { no: shut }); } stop(); link = null; localStorage.removeItem(holdOf(f)); write(linkOf(f), null); swapTo(f); location.reload(); };
-  open("New game", `<p>No farm is lost. You can bring a farm that is put aside back in Settings.</p>${btn("story", `Story<small>João's childhood, then his farm. ${note("story")}</small>`)}${btn("free", `Free farm<small>A farm without a story, in a new valley. ${note("free")}</small>`)}${btn("no", "Cancel", "quiet")}`, { story: () => go("story"), free: () => go("free"), no: shut });
+  const go = (f, hard) => { const t = old(f), o = parse(t); try { if (t && !(o && untouched(o))) { if (o) aside(t, 0, read(linkOf(f), null)); else broken(t); } } catch (e) { return open("New game", `<p>There is no room on this device to put your farm aside, so nothing was changed.</p>${btn("no", "Go on with my farm")}`, { no: shut }); } stop(); link = null; localStorage.removeItem(holdOf(f)); write(linkOf(f), null); if (hard) localStorage.setItem("olival:hard", "1"); else localStorage.removeItem("olival:hard"); swapTo(f); location.reload(); };
+  open("New game", `<p>No farm is lost. You can bring a farm that is put aside back in Settings.</p>${btn("story", `Story<small>João's childhood, then his farm. ${note("story")}</small>`)}${btn("free", `Free farm<small>A farm without a story, in a new valley. ${note("free")}</small>`)}${btn("no", "Cancel", "quiet")}`, { story: () => go("story"), free: () => open("How hard should it be?", `${btn("easy", "Normal<small>The money comes fast and gets absurd.</small>")}${btn("hard", "Hardcore<small>Real prices and real wages, nothing absurd, about eight times slower. And you walk to every corner of the net.</small>")}${btn("no", "Cancel", "quiet")}`, { easy: () => go("free"), hard: () => go("free", 1), no: shut }), no: shut });
 }
 
 /* ---- Settings ---- */

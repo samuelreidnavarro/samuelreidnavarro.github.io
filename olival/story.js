@@ -1,16 +1,16 @@
 /* Olival: the story. João Ribeiro is a boy, and his father Francisco teaches him the whole line of the farm in about five
    minutes: pick, carry, drive, press, sell, hire, plant. Then a truck of a Spanish oil company kills the father, and the
    real game begins ten years later. The childhood is a small farm of its own in the same simulation; STEPS is the list. */
-import * as T from "./three.full.js?v=409";
-import { by } from "./input.js?v=409";
-import { pad } from "./pad.js?v=409";
-import * as D from "./models.js?v=409";
-import * as M from "./people.js?v=409";
-import { lastMorning } from "./film.js?v=409";
-import { slotNow, holdOf } from "./land.js?v=409";
-import { begin, income, RIVAL as BAR } from "./clicker.js?v=409";
-import { Sim, DAY } from "./sim.js?v=409";
-import { PLACE, SLOTS, slot, road, along, foot as ground } from "./map.js?v=409";
+import * as T from "./three.full.js?v=410";
+import { by } from "./input.js?v=410";
+import { pad } from "./pad.js?v=410";
+import * as D from "./models.js?v=410";
+import * as M from "./people.js?v=410";
+import { lastMorning } from "./film.js?v=410";
+import { slotNow, holdOf } from "./land.js?v=410";
+import { begin, fame, perTime, RIVAL as BAR } from "./clicker.js?v=410";
+import { Sim, DAY } from "./sim.js?v=410";
+import { PLACE, SLOTS, slot, road, along, foot as ground } from "./map.js?v=410";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* no room */ } };
@@ -29,7 +29,7 @@ export function childhood(S) {
 }
 /* ten years later: a new farm with the usual beginning, with three trees: the two old ones, and the one from then, which has grown */
 function grown(S) {
-  const old = S.s.story || {}, n = new Sim().s, me = n.workers.find(w => w.name === "You"); S.s = n; Object.assign(me, { age: 22, about: "João Ribeiro. Learned everything on this farm from his father." }); n.story = { on: 0, done: 1, tree: old.tree >= 0 ? old.tree : 11, day0: 0 };
+  const old = S.s.story || {}, hard = S.s.hard, n = new Sim().s, me = n.workers.find(w => w.name === "You"); S.s = n; if (hard) n.hard = 1; Object.assign(me, { age: 22, about: "João Ribeiro. Learned everything on this farm from his father." }); n.story = { on: 0, done: 1, tree: old.tree >= 0 ? old.tree : 11, day0: 0 };
   n.trees[n.story.tree] = { i: n.story.tree, age: 1, kg: 30, r: .85, net: 0 }; n.trees[SECOND] = { i: SECOND, age: 1, kg: 30, r: .85, net: 0 }; for (const k of ["beat", "up", "mill", "pressed", "stall", "sell"]) n.done[k] = 1; const q = slot(n.story.tree); n.me = { x: q.x + 2.6, z: q.z + 2.2, a: -2.3 }; begin(S, true); n.t = at(0, 9.5); S.refresh(); S.talking = 0;
 }
 
@@ -231,8 +231,10 @@ export function tale(c) {
     const each = (...l) => { for (const f of l) try { f(); } catch (e) { console.error(e); try { localStorage.setItem("olival:lasterror", `${new Date().toISOString().slice(0, 16)} growing up: ${String(e && e.stack || e).slice(0, 500)}`); } catch (x) { /* no room */ } } };
     each(() => { if (G.on || !st() || !st().done) grown(S); }, () => clear(), () => c.save(), () => { for (const m of [W.people, W.rides, W.seekers, W.crowd, W.hosts || new Map()]) { for (const o of m.values()) W.dismiss(o); m.clear(); } },
       () => { W.npc = W.npc.filter(n => n !== pai && n !== avo); cart = drop(cart); if (truck) truck = drop(truck); W.rooms.house.cover.visible = false; }, () => { if (cut && cut.clear) cut.clear(); }, () => { cut = null; W.shot = null; pai.pose = null; document.body.classList.remove("film", "grief"); told = {}; act = null; home = "tree"; stepAt = -1; }, () => walk.reborn(), () => { W.paint(); W.dirty = true; W.beat = 0; }, () => c.fresh(),
-      () => { const q = slot(st().tree), x = q.x + 1.5, z = q.z + 1.1; boy = { x: x + 1.1, z: z + .9, a: .6 }; tell("João|My tree. It has become a real one, father.", "João|Cuervo Negro earns a thousand euros a second in this valley. I will earn more."); }, () => c.save());
+      () => { const q = slot(st().tree), x = q.x + 1.5, z = q.z + 1.1; boy = { x: x + 1.1, z: z + .9, a: .6 }; tell("João|My tree. It has become a real one, father.", `João|Cuervo Negro earns ${perTime(S, BAR)} in this valley. I will earn more.`); }, () => c.save());
   }
+  /* normal or hardcore, asked once when a game begins (Samuel, 31 December 2026). What it changes: hard.js and "walks" in harvest.js */
+  const pace = go => page("How hard should it be?", ["Normal: the money comes fast and gets absurd.", "Hardcore: real prices and real wages, nothing absurd, about eight times slower. And you walk to every corner of the net."], [["Normal", () => { delete S.s.hard; go(); }], ["Hardcore", () => { S.s.hard = 1; go(); }]]);
   const skip = () => { hush(); adult(); };
 
   /* the cart rolls behind the donkey on its two wheels */
@@ -250,14 +252,14 @@ export function tale(c) {
     get stage() { const q = now(); return q ? q.id : ""; }, goal() { const q = now(); return q ? { id: "tale", text: q.text, short: q.short, n: st().i + 1, of: STEPS.length } : null; }, at() { const q = now(); return q ? q.at() : null; },
     /* the first page: a new player starts the story, somebody with a farm is asked once */
     hello(fresh) {
-      if (G.on && S.s.story.i === 0) return page("João Ribeiro", ["Portugal, a hill above the river Douro. You are twelve years old, and your father Francisco grows olives, like his father before him.", "Today he wants to show you everything."], [["Begin", clear], ["Skip the childhood", skip], ...(c.code ? [["I have a code", c.code]] : [])]);
+      if (G.on && S.s.story.i === 0) return page("João Ribeiro", ["Portugal, a hill above the river Douro. You are twelve years old, and your father Francisco grows olives, like his father before him.", "Today he wants to show you everything."], [["Begin", () => pace(clear)], ["Skip the childhood", () => pace(skip)], ...(c.code ? [["I have a code", c.code]] : [])]);
       if (!G.on && fresh && !st()) page("Olival has a story now", ["You are João, a boy who learns the farm from his father. It begins with a few minutes that show you everything.", "It is a new farm of its own. The farm you have now stays as it is, and you can change between the two under Settings, the O at the top."], [["Play the story", () => c.change("story")], ["Go on with my farm", () => { swapTo("free"); clear(); }], ...(c.code ? [["I have a code", c.code]] : [])]);
     },
     step(dt) {
       if (st() && G.on && st().v !== 2) { /* a childhood saved before 31 December 2026: the same place in the new list */ const old = ["pick", "alone", "hire", "donkey", "donkey", "plant", "last"][st().i] || "pick"; st().v = 2; st().i = STEPS.findIndex(q => q.id === old); if (!S.s.trees[SECOND]) S.s.trees[SECOND] = { i: SECOND, age: 1, kg: 20, r: .97, net: 0 }; }
       acting(cut || G.scene ? 0 : dt); speak(dt); /* the picture stays with the one who speaks, also when he moves */ const talks = said > 0 && !cut, busy = !cut && !G.scene && !join() && (talks || lines.length > 0 || act); if (talks && !(act && act.l[act.i] && act.l[act.i].run)) closeUp(G.says); if (busy) mind = 0; else if (shown_ && (mind += dt) > .12) release();
       if (!cut) { document.body.classList.toggle("film", !!(busy && shown_)); if (act && !talks && !join() && !G.scene) { if (wait.hidden) wait.hidden = false; } else if (!talks && !wait.hidden) wait.hidden = true; } boyStep(dt); pointer(); if (!st()) return; if (!G.on) { if (boy && !shown_ && !lines.length && !said) { boy = null; if (walk.me.sky) walk.body.visible = false; } /* his hat hangs on a stake beside the tree */ if (st().done && !G.stake) { const q = slot(st().tree), g = G.stake = new T.Group(), x = q.x + 1.5, z = q.z + 1.1; g.add(D.mesh(new D.Pile().cyl(.045, .055, 1.25, 7, "#7a5634", 0, .62, 0), .015)); if (hat) W.scene.remove(hat); hat = M.strawHat(); hat.position.set(0, 1.2, 0); hat.rotation.set(.16, .4, .1); g.add(hat); g.position.set(x, ground(x, z), z); W.scene.add(g); }
-        if (st().done && !st().won && S.s.click && income(S) >= BAR) { st().won = 1; c.save(); page("More than Cuervo Negro", ["More than a thousand euros every second. In this valley people buy the oil of João Ribeiro now, and the truck with the raven drives home full.", "They will not like that."], [["Good", clear]]); } return; }
+        if (st().done && !st().won && S.s.click && fame(S) >= BAR) { st().won = 1; c.save(); page("More than Cuervo Negro", [`More than ${perTime(S, BAR)}. In this valley people buy the oil of João Ribeiro now, and the truck with the raven drives home full.`, "They will not like that."], [["Good", clear]]); } return; }
       if (!W.npc.includes(pai)) W.npc.push(pai, avo); roll(dt); if (cut) { if (!cut.done) cut.step(dt); return; } if (G.scene) return;
       if (act) { const q = now(); q && q.id !== "pick" && q.run && !cut && bedside(); return; } if (G.wait > 0) { if (!listening() && (G.wait -= dt) <= 0) page("One year later", ["A year has gone by. The rain came, the sun came, and your tree is full of olives again.", "But your father has coughed since the autumn, and this morning he did not get up.", "The olives do not wait. Today you go to the tree alone."], [["Go", () => { winter(); next(); clear(); }]]); return; }
       const q = now(); if (!q) return; if (stepAt !== st().i) { stepAt = st().i; pai.say = null; q.begin && q.begin(); return; }

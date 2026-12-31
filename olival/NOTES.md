@@ -12,6 +12,14 @@ Several AIs work on this game, one at a time. Before editing: `git pull`, then `
 - Zé in the childhood does the same; nothing is different there any more. `later()` in crew.js is the cut in his film.
 - The tool lies in the grass while both hands are at the net, and is carried upright on the way (`taken_`). Who finds no ripe tree sits on a crate behind the trees.
 - Tests: `one.mjs` (one harvester, pictures), `crowd.mjs` (many: olives only fall where somebody hits), `ze.mjs` (his film), `bal5.mjs` (money against an older version).
+## 31 December 2026: hardcore mode, and the wait between two taps on the net
+
+- Samuel: "I want you to have a hardcore mode in which this money doesn't go so crazy". The flag is `S.s.hard` (chosen when a game begins: `pace()` in story.js, `fresh()` in cloud.js). The childhood has the same money in both; `hard(S)` in clicker.js is false in it.
+- All numbers are in `hard.js`: prices, kilos a minute, and the cut that everybody takes of each kilo (wages and fuel, `cuts()`). Wages are a share of what is sold, so nobody can fall into debt. Units without a line there do not exist in hardcore. Ask clicker.js (`each`, `price`, `full$`, `better_`...), never `UNIT[id].cost` or `.rate`.
+- Everybody who asks how large the farm is asks `fame(S)`: the income in normal, the slow income put on the same scale in hardcore. `perTime(S, x)` writes such a sum. Never write "a second" with a number yourself.
+- Realistic amounts (Samuel): 30 kg a tree, about 90 at the end (`YIELD`), six kilos for a litre (`LITRE`, shown in both modes), 9 euros a litre in hardcore. The trees of the normal game still grow far beyond that, its money needs it.
+- The net: `PAUSE` in harvest.js, .45 s after a corner lies, divided by `NETV()`, so every better net makes it shorter (Samuel). Taps while the net moves do nothing. In hardcore `walking()` does it: you walk to each corner and carry it out, and gather by walking along two edges.
+- Balance: `node bal5.mjs <hard 0|1> <hours> <seconds per tree by hand> <hours by hand>` in /mnt/project-files/olival-tests/clicker. A keen player passes Cuervo Negro after about 6 hours in hardcore and after 45 minutes in normal.
 
 ## 31 December 2026: the childhood as cutscenes (`story.js`, v403, overrides older notes on the tutorial)
 
