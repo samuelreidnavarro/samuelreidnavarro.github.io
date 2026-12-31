@@ -1,7 +1,7 @@
 /* Olival: the switches for everything you see (Samuel, 30 December 2026, tried out in "Olival Beta" first: "add this as kind of default settings in the website version of the game, and still give me all of these settings").
    O holds them, LIST is the page, Kit does what they say. What is switched off or too far away goes to layer 1, which no camera looks at: `visible` stays with the game, which uses it for its own things */
-import * as T from "./three.full.js?v=440"; import * as D from "./models.js?v=440";
-import { riverAt, h2, inCity, inWest, TOP, YARD } from "./map.js?v=440";
+import * as T from "./three.full.js?v=441"; import * as D from "./models.js?v=441";
+import { riverAt, h2, inCity, inWest, TOP, YARD } from "./map.js?v=441";
 const WHOLE = 310, KEEP = "olival:quality", L3 = ["Low", "Medium", "High"], ALL = 300, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), TOUCH = typeof matchMedia !== "undefined" && matchMedia("(pointer: coarse)").matches;
 /* [id, name, levels, on by default, level by default, which others it needs (then it has no switch of its own)] */
 const TREE = ["The tree you pick", [["wood", "Trunk and branches", L3, 1, 1], ["leaf", "Leaves", ["10%", "25%", "50%", "75%", "100%"], 1, 3], ["look", "Leaves are drawn as", ["Shapes", "Twig pictures", "Branch pictures"], 1, 0, "leaf"], ["leafd", "Detail of each shape", L3, 1, 1, "leaf"], ["olived", "Olives on the tree", L3, 1, 0, ""], ["olives", "Olives while sorting", L3, 1, 1, ""], ["shade", "Shadow of its leaves", ["Rough", "Fine"], 1, TOUCH ? 0 : 1], ["man", "Your character", null, 1]]];
@@ -19,7 +19,7 @@ const EACH = [
 const SAME = [
   ["Other plants", [["trees", "Olive trees elsewhere", ["Few", "Some", "All"], 0, 0], ["scrub", "Shrubs on the terraces", L3, 1, 0], ["pines", "Pines, cypresses, bushes", L3, 1, 0]]],
   ["Light", [["sky", "Sky", null, 1], ["warm", "Colour temperature", { min: 0, max: 100, step: 5, unit: "%" }, 1, 65, ""], ["mirror", "Light from the sky", null, 0], ["haze", "Haze", null, 1]]],
-  ["Picture", [["dots", "Resolution", { min: 40, max: 100, step: 5, unit: "%" }, 1, 75, ""], ["limit", "Pictures a second", ["30", "60"], 1, 1, ""], ["smooth", "Smooth edges (starts the game again)", null, 0]]]
+  ["Picture", [["dots", "Resolution", { min: 40, max: 100, step: 5, unit: "%" }, 1, 75, ""], ["limit", "Pictures a second", ["30", "60"], 1, 1, ""], ["fsr", "Sharp upscaling (FSR 1)", null, 1], ["smooth", "Smooth edges", null, 0]]]
 ];
 /* The three views (Samuel, 30 and 31 December 2026): 0 close up, at one tree; 1 medium, about ten trees at once; 2 far, everything beyond that */
 const VIEWS = ["Close up", "Medium", "Far"];
@@ -35,7 +35,7 @@ const QUALITY = [
   [{ cut_: 150, fog_: 2, grass_: 2, giestas_: 2, sfar_: 30, sres_: 3, faces_: 2 }, { fine_: 2, grass_: 2, giestas_: 2, sfar_: 110, sres_: 3, faces_: 2, cityd_: 2, southd_: 2 }, { fine_: 1, sfar_: 300, sres_: 3, cityd_: 2, southd_: 2, grass: false }, { dots_: 100, leaf_: 4, leafd_: 2, wood_: 2, shade_: 1, olived_: 1, olives_: 2 }]
 ];
 /* what a switch does, under its name (Samuel, 30 December 2026, about the shadows: "Right now it's not very clear what it does") */
-const TELL = { dots: "How many of the dots of your screen are worked out. Usually the strongest help on a tablet: 75% is about half the work.", look: "Shapes: every leaf is cut out of triangles. Twig pictures: 10 leaves on one flat picture. Branch pictures: 50 leaves on one, the fewest polygons.", shade: "Rough: one simple form for each twig. Fine: single leaves.", sres: "How many dots wide the shadow picture is. Twice as wide means four times as many dots to fill.", sfar: "How far from the middle of the picture there are shadows. Shorter is also sharper, because the same dots cover less ground.", sedge: "Hard looks once for each point, soft 4 times, very soft 9 times.", snew: "The shadows are a second drawing of everything. Every 2nd frame halves that work, but moving shadows are less smooth." };
+const TELL = { fsr: "Brings the picture from the resolution above to every dot of your screen: clear edges instead of a blur. Without effect at 100%.", dots: "How many of the dots of your screen are worked out. Usually the strongest help on a tablet: 75% is about half the work.", look: "Shapes: every leaf is cut out of triangles. Twig pictures: 10 leaves on one flat picture. Branch pictures: 50 leaves on one, the fewest polygons.", shade: "Rough: one simple form for each twig. Fine: single leaves.", sres: "How many dots wide the shadow picture is. Twice as wide means four times as many dots to fill.", sfar: "How far from the middle of the picture there are shadows. Shorter is also sharper, because the same dots cover less ground.", sedge: "Hard looks once for each point, soft 4 times, very soft 9 times.", snew: "The shadows are a second drawing of everything. Every 2nd frame halves that work, but moving shadows are less smooth." };
 const MUTES = { stree: 1, sbush: 1, shouse: 1, slife: 1 }, OF = { pines: "sbush", scrub: "sbush", walls: "shouse", ground: "shouse", hills: "shouse", rocks: "shouse", roads: "shouse", river: "shouse", town: "shouse", south: "shouse", farm: "shouse", village: "shouse", city: "shouse" };
 const rows = l => l.flatMap(q => q[1]), OWN = rows(EACH), COMMON = rows([TREE, ...SAME]), ROWS = [...OWN, ...COMMON], plainly = (l, more) => { const o = {}; for (const [k, , lv, on, n] of l) { o[k] = !!on; if (lv) o[k + "_"] = n; } return Object.assign(o, more); };
 /* what this device plays with. level: 0 to 4. auto: the test chose it, so it may still go down by itself; own: what you changed yourself under Advanced; ms: what the test measured in the three views */
@@ -46,8 +46,8 @@ if (Q.own) SETS.forEach((o, i) => take_(o, Q.own[i]));
 export const O = { ...SETS[1], ...SETS[3] };
 /* only what you changed is kept, so that new defaults reach everybody else */
 const store = () => { const d = usual(), l = SETS.map((o, i) => { const q = {}; for (const k in o) if (o[k] !== d[i][k]) q[k] = o[k]; return q; }); Q.own = l.some(q => Object.keys(q).length) ? l : null; try { localStorage.setItem(KEEP, JSON.stringify(Q)); } catch (e) { /* private window */ } };
-/* another level: its values for all views. How many pictures a second at most, and smooth edges (which needs a new start), stay as you set them */
-const setLevel = n => { const { limit_, smooth } = SETS[3]; Q.level = clamp(n, 0, 4); usual().forEach((o, i) => Object.assign(SETS[i], o)); Object.assign(SETS[3], { limit_, smooth }); };
+/* another level: its values for all views. How many pictures a second at most, smooth edges and FSR stay as you set them */
+const setLevel = n => { const { limit_, smooth, fsr } = SETS[3]; Q.level = clamp(n, 0, 4); usual().forEach((o, i) => Object.assign(SETS[i], o)); Object.assign(SETS[3], { limit_, smooth, fsr }); };
 
 const plain = new T.MeshLambertMaterial({ vertexColors: true }), HOMES = ["farm", "village", "city", "south"], LAND = ["ground", "roads", "river", "hills"];
 const area = (x, z) => { if (inCity(x, z, 1.15)) return "city"; if (inWest(x, z, 1.2)) return "village"; return Math.hypot(x - YARD[0] - 8, z - YARD[1] + 11) < Math.hypot(x - TOP[0], z - TOP[1]) ? "farm" : "village"; };
@@ -140,7 +140,7 @@ export class Kit {
     if (new_("shadow", "sres_", "sfar_")) W.rings.forEach((r, i) => { const n = Math.max(512, 512 << O.sres_ >> (i ? 1 : 0)), q = r.shadow; r.fresh = 0; if (q.mapSize.x === n) return; q.mapSize.set(n, n); if (q.map) { q.map.dispose(); q.map = null; } if (r.parts) r.parts.drop(); });
     for (const r of W.rings) r.shadow.radius = O.sedge_; if (new_(...Object.keys(MUTES))) for (const r of W.rings) r.fresh = 0;
     { const n = [1, 1, 1, 2, 8][Q.level]; if (this.keen !== n) D.keen(W.r, this.keen = n); }
-    if (new_("dots_")) W.size(); this.lawnAt = null; this.at = null; W.broomed = null; if (W.gi) W.broom(); if (new_("grass", "grass_") && W.mead && !(O.grass && O.grass_ === 3)) { for (const m of [...W.mead.mesh, ...W.mead.fan.flat()]) W.scene.remove(m); W.mead = null; }
+    if (new_("dots_", "fsr", "smooth")) W.size(); this.lawnAt = null; this.at = null; W.broomed = null; if (W.gi) W.broom(); if (new_("grass", "grass_") && W.mead && !(O.grass && O.grass_ === 3)) { for (const m of [...W.mead.mesh, ...W.mead.fan.flat()]) W.scene.remove(m); W.mead = null; }
     this.slow = 0;
   }
   /* no giesta there */
@@ -209,11 +209,11 @@ export function options(el, kit, again) {
     for (const [k, , lv, , , need] of ROWS) { const r = el.querySelector(`[data-k=${k}]`), c = r.querySelector("[data-c]"), s = r.querySelector("[data-r]"), n = val(k + "_"); if (c) c.checked = val(k); if (s) { s.value = n; s.nextElementSibling.textContent = lv.unit ? n + lv.unit : n >= lv.max ? lv.top || "No limit" : n + " m"; } for (const b of r.querySelectorAll("[data-l]")) b.setAttribute("aria-pressed", n === +b.dataset.i); r.classList.toggle("off", need === undefined ? !val(k) : !!need && !need.split(" ").some(val) || k === "leafd" && val("look_") > 0 || k in MUTES && !val("shadow")); } dots();
   };
   const act = () => { store(); kit.pick(); show(); if (kit.changed) kit.changed(); }; kit.shown = show; kit.seen = () => { tab = kit.view; show(); };
-  /* the keys belong to the map again as soon as a switch is set */ el.addEventListener("change", e => { const k = e.target.dataset.c; e.target.blur(); if (!k) return; at(k)[k] = e.target.checked; if (k === "smooth") { store(); return again(); } act(); });
+  /* the keys belong to the map again as soon as a switch is set */ el.addEventListener("change", e => { const k = e.target.dataset.c; e.target.blur(); if (!k) return; at(k)[k] = e.target.checked; act(); });
   el.addEventListener("input", e => { const k = e.target.dataset.r; if (!k) return; at(k)[k + "_"] = +e.target.value; at(k)[k] = true; act(); });
   el.addEventListener("click", e => {
     const b = e.target.closest("button"); if (!b) return; if (e.detail) b.blur(); const k = b.dataset.l, p = b.dataset.p; if (b.dataset.v) { tab = +b.dataset.v; return show(); } if (k) { at(k)[k + "_"] = +b.dataset.i; at(k)[k] = true; return act(); } if (!p) return;
-    const smooth = O.smooth; if (p === "usual") usual().forEach((o, i) => Object.assign(SETS[i], o)); else for (const [k, , lv] of tab ? OWN : [...OWN, ...TREE[1]]) { at(k)[k] = true; if (lv) at(k)[k + "_"] = k === "fog" ? 0 : lv.max || lv.length - 1; } act(); if (O.smooth !== smooth) again();
+    if (p === "usual") usual().forEach((o, i) => Object.assign(SETS[i], o)); else for (const [k, , lv] of tab ? OWN : [...OWN, ...TREE[1]]) { at(k)[k] = true; if (lv) at(k)[k + "_"] = k === "fog" ? 0 : lv.max || lv.length - 1; } act();
   });
   show();
 }
