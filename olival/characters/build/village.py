@@ -1,7 +1,7 @@
 """The kit for the people of the village: heads, hats, hair, beards and clothes that ../village.js puts together by the roll of the dice (Samuel, 31 December 2026: "a system in which the village drunkards are procedurally generated... in the style that we have established now").
 Everything comes from the father (father.py, face.py) and his son (son.py), in the father's measures. Colours are not baked: each triangle knows its slot (skin, shirt, hair ...) and how much lighter or darker than the slot it is.
 Run: python3 village.py ../village.bin (needs shapely too)"""
-import sys, json, struct, contextlib, io; OUT = sys.argv[1]; sys.argv = ["father.py"]
+import sys, json, struct, contextlib, io; OUT = sys.argv[1] if len(sys.argv) > 1 else None; sys.argv = ["father.py"]
 from kit import *
 G = {"__name__": "father", "__file__": "father.py"}
 with contextlib.redirect_stdout(io.StringIO()): exec(compile(open("father.py").read(), "father.py", "exec"), G)
@@ -116,23 +116,28 @@ for s in (1, -1): piece("vest", "Waistcoat", *mirrored((np.asarray(vm.vertices),
 
 # ================= soft contact shade: every piece on the bare man =================
 def corners(k): P = k["v"][k["t"]].reshape(-1, 3); a, b, c = P[0::3], P[1::3], P[2::3]; n = np.cross(b - a, c - a); n = np.repeat(n / np.linalg.norm(n, axis=1)[:, None], 3, 0); return P + (np.repeat((a + b + c) / 3, 3, 0) - P) * .06, n
-basic = [k for k in K if k["id"] in ("face", "ear", "body", "hairlow", "scarf") and k["solid"]]; ctx = {}
-for id in dict.fromkeys(k["id"] for k in K):
-    own = [k for k in K if k["id"] == id]; w = basic if id in ("face", "ear", "body", "scarf", "hairlow") else [k for k in basic if not (id in ("open",) and k["id"] == "scarf") and not (id in ("wreath", "crown", "bald", "messy", "combed") and k["id"] == "hairlow")] + [k for k in own if k["solid"]]; T_ = tree(*join(*[(k["v"], k["t"]) for k in w]))
-    for k in own:
-        if id == "eye": k["ao"] = np.ones(len(k["t"]) * 3); continue
-        ao = shade(*corners(k), T_); k["ao"] = .2 * ao + .8 * np.repeat(ao.reshape(-1, 3).mean(1), 3)
+BARE = ("face", "ear", "body", "hairlow", "scarf"); INSTEAD = {"open": ("scarf",), **{k: ("hairlow",) for k in ("wreath", "crown", "bald", "messy", "combed")}}
+def shade_all(K, BARE=BARE, INSTEAD=INSTEAD):
+    """each piece on the bare figure; INSTEAD: what comes off when a piece is worn"""
+    basic = [k for k in K if k["id"] in BARE and k["solid"]]
+    for id in dict.fromkeys(k["id"] for k in K):
+        own = [k for k in K if k["id"] == id]; w = basic if id in BARE else [k for k in basic if k["id"] not in INSTEAD.get(id, ())] + [k for k in own if k["solid"]]; T_ = tree(*join(*[(k["v"], k["t"]) for k in w]))
+        for k in own:
+            if id == "eye": k["ao"] = np.ones(len(k["t"]) * 3); continue
+            ao = shade(*corners(k), T_); k["ao"] = .2 * ao + .8 * np.repeat(ao.reshape(-1, 3).mean(1), 3)
 
-bones = G["BONES"]; ids = [b[0] for b in bones]; B = [b"", b"", b"", b"", b"", b"", b"", b"", b""]; head = []
-for k in K:
-    n = len(k["v"]); J, W = np.zeros((n, 4), np.uint8), np.zeros((n, 4), np.uint8)
-    for i, w in enumerate(k["bn"]):
-        w = sorted(((q, ids.index(b)) for b, q in w.items() if q > .01), reverse=True)[:4]; s = sum(q for q, _ in w); r = [round(q / s * 255) for q, _ in w]; r[0] += 255 - sum(r)
-        for j, (_, b) in enumerate(w): J[i, j], W[i, j] = b, r[j]
-    B[0] += np.round(k["v"] * 100).astype("<i2").tobytes(); B[1] += k["t"].astype("<u2").tobytes(); B[2] += J.tobytes(); B[3] += W.tobytes(); B[4] += k["slot"].astype(np.uint8).tobytes(); B[5] += k["beard"].astype(np.uint8).tobytes(); B[6] += np.round(np.clip(k["tone"] * 128, 0, 255)).astype(np.uint8).tobytes(); B[7] += np.round(np.clip(k["ao"], 0, 1) * 255).astype(np.uint8).tobytes()
-    if k["moves"]: B[8] += b"".join(np.round(q * 100).astype("<i2").tobytes() for q in k["moves"])
-    head.append([k["id"], k["name"], n, len(k["t"]), int(bool(k["moves"])), int(k["bn"][0] == {"head": 1})])
-h = json.dumps({"slots": SLOT, "pieces": head, "bones": [[b, ids.index(p) if p else -1, *np.round(x, 2).tolist()] for b, p, x in bones]}).encode(); open(OUT, "wb").write(struct.pack("<I", len(h)) + h + b"".join(B))
-import collections; c = collections.Counter()
-for k in K: c[k["id"]] += len(k["t"])
-print(dict(c), "bytes", len(h) + sum(map(len, B)))
+def save(K, bones, out):
+    ids = [b[0] for b in bones]; B = [b"", b"", b"", b"", b"", b"", b"", b"", b""]; head = []
+    for k in K:
+        n = len(k["v"]); J, W = np.zeros((n, 4), np.uint8), np.zeros((n, 4), np.uint8)
+        for i, w in enumerate(k["bn"]):
+            w = sorted(((q, ids.index(b)) for b, q in w.items() if q > .01), reverse=True)[:4]; s = sum(q for q, _ in w); r = [round(q / s * 255) for q, _ in w]; r[0] += 255 - sum(r)
+            for j, (_, b) in enumerate(w): J[i, j], W[i, j] = b, r[j]
+        B[0] += np.round(k["v"] * 100).astype("<i2").tobytes(); B[1] += k["t"].astype("<u2").tobytes(); B[2] += J.tobytes(); B[3] += W.tobytes(); B[4] += k["slot"].astype(np.uint8).tobytes(); B[5] += k["beard"].astype(np.uint8).tobytes(); B[6] += np.round(np.clip(k["tone"] * 128, 0, 255)).astype(np.uint8).tobytes(); B[7] += np.round(np.clip(k["ao"], 0, 1) * 255).astype(np.uint8).tobytes()
+        if k["moves"]: B[8] += b"".join(np.round(q * 100).astype("<i2").tobytes() for q in k["moves"])
+        head.append([k["id"], k["name"], n, len(k["t"]), int(bool(k["moves"])), int(k["bn"][0] == {"head": 1})])
+    h = json.dumps({"slots": SLOT, "pieces": head, "bones": [[b, ids.index(p) if p else -1, *np.round(x, 2).tolist()] for b, p, x in bones]}).encode(); open(out, "wb").write(struct.pack("<I", len(h)) + h + b"".join(B))
+    import collections; c = collections.Counter()
+    for k in K: c[k["id"]] += len(k["t"])
+    print(dict(c), "bytes", len(h) + sum(map(len, B)))
+if __name__ == "__main__": shade_all(K); save(K, G["BONES"], OUT)
