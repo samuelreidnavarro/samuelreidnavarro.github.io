@@ -30,15 +30,15 @@ button { appearance: none; border: 0; background: none; color: inherit; font: in
 </div>
 <script type="module">
 import * as T from "../harvest/three.js?v=0";
-import { load, pose } from "./person.js?v=1";
-const $ = id => document.getElementById(id), cv = $("c"), q = new URLSearchParams(location.search), who = "father", V = 1;
+import { load, pose } from "./person.js?v=2";
+const $ = id => document.getElementById(id), cv = $("c"), q = new URLSearchParams(location.search), who = "father", V = 2;
 const R = new T.WebGLRenderer({ canvas: cv, antialias: true }); R.setPixelRatio(Math.min(devicePixelRatio, 3)); R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.toneMapping = T.NoToneMapping;
 const S = new T.Scene(); S.background = new T.Color("#d9d8d4"); const cam = new T.PerspectiveCamera(24, 1, .05, 40);
-S.add(new T.HemisphereLight("#f4f6fa", "#b3a48f", 1.9)); const sun = new T.DirectionalLight("#fff0da", 2.5); sun.position.set(-2.2, 3.6, 3.4); sun.target.position.set(0, .9, 0); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 5; sun.shadow.bias = -.0004; sun.shadow.normalBias = .012; Object.assign(sun.shadow.camera, { left: -1.3, right: 1.3, top: 1.3, bottom: -1.3, near: 1, far: 9 }); S.add(sun, sun.target);
+S.add(new T.HemisphereLight("#f3f6fc", "#a89c8c", 1.65)); const sun = new T.DirectionalLight("#fff6ea", 2.75); sun.position.set(-2.2, 3.6, 3.4); sun.target.position.set(0, .9, 0); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 5; sun.shadow.bias = -.0004; sun.shadow.normalBias = .012; Object.assign(sun.shadow.camera, { left: -1.3, right: 1.3, top: 1.3, bottom: -1.3, near: 1, far: 9 }); S.add(sun, sun.target);
 const rim = new T.DirectionalLight("#dfe8ff", .9); rim.position.set(3, 2, -3); S.add(rim);
 const floor = new T.Mesh(new T.CircleGeometry(6, 48).rotateX(-Math.PI / 2), new T.ShadowMaterial({ opacity: .2 })); floor.receiveShadow = true; S.add(floor);
 /* looking around: one finger or the mouse turns, two fingers or the wheel come closer, two fingers or the right button move */
-const at = { a: .35, e: .06, d: 5, x: 0, y: .9 }, to = { ...at }, wide = () => Math.max(1, .62 / (innerWidth / innerHeight)), views = { body: () => ({ a: 0, e: .03, d: 5.0 * wide(), x: 0, y: .86 }), face: () => ({ a: .0, e: .02, d: 1.55 * wide(), x: 0, y: 1.53 }), side: () => ({ a: Math.PI / 2, e: .03, d: 5.0 * wide(), x: 0, y: .86 }), back: () => ({ a: Math.PI, e: .03, d: 5.0 * wide(), x: 0, y: .86 }) };
+const at = { a: .35, e: .06, d: 5, x: 0, y: .9 }, to = { ...at }, low = () => $("bar").offsetHeight + 24, high = () => innerWidth < innerHeight ? 78 : 0, wide = () => { const h = innerHeight - low() - high(); return Math.max(innerHeight / h * .94, .55 / (innerWidth / innerHeight)); }, views = { body: () => ({ a: 0, e: .03, d: 5.0 * wide(), x: 0, y: .86 }), face: () => ({ a: .0, e: .02, d: 1.55 * wide(), x: 0, y: 1.53 }), side: () => ({ a: Math.PI / 2, e: .03, d: 5.0 * wide(), x: 0, y: .86 }), back: () => ({ a: Math.PI, e: .03, d: 5.0 * wide(), x: 0, y: .86 }) };
 const mark = (g, f) => document.querySelectorAll(g + " button").forEach(b => b.setAttribute("aria-pressed", f(b))), see = v => { Object.assign(to, views[v]()); mark("#view", b => b.dataset.v === v); };
 let how = q.get("pose") || "bind"; const move = p => { how = p; mark("#pose", b => b.dataset.p === p); };
 document.querySelectorAll("#view button").forEach(b => b.onclick = () => see(b.dataset.v)); document.querySelectorAll("#pose button").forEach(b => b.onclick = () => move(b.dataset.p));
@@ -49,14 +49,14 @@ const shift = (dx, dy) => { const k = to.d * .43 / innerHeight; to.x = Math.max(
 cv.onpointermove = e => { const f = F.get(e.pointerId); if (!f) return; const dx = e.clientX - f[0], dy = e.clientY - f[1]; f[0] = e.clientX; f[1] = e.clientY; free(); if (F.size === 1) { if (f[2] === 2 || e.shiftKey) shift(dx, dy); else { to.a -= dx * .009; to.e = Math.max(-.5, Math.min(1.45, to.e + dy * .007)); } } else { shift(dx / 2, dy / 2); const [a, b] = [...F.values()], g = Math.hypot(a[0] - b[0], a[1] - b[1]); if (gap) near(gap / g); gap = g; } };
 cv.addEventListener("wheel", e => { e.preventDefault(); free(); near(Math.exp(e.deltaY * (e.ctrlKey ? .01 : .0012))); }, { passive: false });
 addEventListener("keydown", e => { const k = { ArrowLeft: [-.2, 0], ArrowRight: [.2, 0], ArrowUp: [0, .12], ArrowDown: [0, -.12] }[e.key]; if (k) { to.a += k[0]; to.e = Math.max(-.5, Math.min(1.45, to.e + k[1])); free(); } });
-const size = () => { R.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }; addEventListener("resize", size); size(); see(q.get("view") || "body"); move(how); if (q.has("a")) to.a = +q.get("a"); Object.assign(at, to);
+const size = () => { R.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.setViewOffset(innerWidth, innerHeight, 0, (low() - high()) / 2, innerWidth, innerHeight); /* the middle is the middle above the buttons */ }; addEventListener("resize", size); size(); see(q.get("view") || "body"); move(how); if (q.has("a")) to.a = +q.get("a"); Object.assign(at, to);
 let o = null, clock = 0, last = performance.now();
 try {
   o = await load(T, who + ".bin?v=" + V); S.add(o.mesh); const f = n => n.toLocaleString("en"); $("n").textContent = f(o.tris) + " polygons (triangles)"; const res = performance.getEntriesByType("resource").find(r => r.name.includes(who + ".bin")), sent = res && res.encodedBodySize; $("more").textContent = `${f(Math.round((sent || o.bytes) / 1024))} KB to download, 1 material, ${Object.keys(o.bones).length} bones`;
   $("parts").innerHTML = o.parts.map(([n, k]) => `<tr><td>${n}</td><td>${f(k)}</td></tr>`).join("");
-  const line = new T.SkinnedMesh(o.mesh.geometry, new T.MeshBasicMaterial({ color: "#1b1710", wireframe: true, transparent: true, opacity: .45, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })); line.bind(o.mesh.skeleton, o.mesh.bindMatrix); line.frustumCulled = false; line.visible = q.has("edges"); S.add(line); flip("edges", on => line.visible = on);
+  const line = new T.SkinnedMesh(o.mesh.geometry, new T.MeshBasicMaterial({ color: "#1b1710", wireframe: true, transparent: true, opacity: .45, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })); line.bind(o.mesh.skeleton, o.mesh.bindMatrix); line.frustumCulled = false; line.visible = q.has("edges"); S.add(line); flip("edges", on => line.visible = on); $("edges").setAttribute("aria-pressed", line.visible);
 } catch (e) { $("n").textContent = "The model did not load. Reload the page to try again."; console.error(e); }
-window.go = t => { clock = t; frame(last, true); };
+window.go = t => { clock = t; frame(last, true); }; window.look = (x, y, d) => { Object.assign(to, { x, y, d }); Object.assign(at, to); };
 function frame(now, once) {
   const dt = Math.min(.05, (now - last) / 1000); last = now; if (!once) clock += dt; if (spin) to.a += dt * .5; const k = 1 - Math.exp(-dt * 12); for (const i in at) at[i] += (to[i] - at[i]) * (once ? 1 : k);
   if (o) pose(o, how, clock); const c = Math.cos(at.e), rx = Math.cos(at.a), rz = -Math.sin(at.a); cam.position.set(at.x * rx + Math.sin(at.a) * c * at.d, Math.max(.03, at.y + Math.sin(at.e) * at.d), at.x * rz + Math.cos(at.a) * c * at.d); cam.lookAt(at.x * rx, at.y, at.x * rz);

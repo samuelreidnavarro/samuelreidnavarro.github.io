@@ -1,7 +1,5 @@
 """Tools for building Olival's characters with nothing but code (numpy). Centimetres, x = the character's left, y = up, z = front."""
 import numpy as np, trimesh
-from numba import njit
-import heapq
 from skimage.measure import marching_cubes
 V = lambda *a: np.array(a, float)
 unit = lambda a: np.asarray(a, float) / np.linalg.norm(a)
@@ -31,96 +29,39 @@ def carve(f, lo, hi, step):
     a, b, c = v[t[:, 0]], v[t[:, 1]], v[t[:, 2]]
     if (np.cross(a, b) * c).sum() < 0: t = t[:, ::-1]
     return v, t
-@njit(cache=True)
-def _err(Q, p):
-    x, y, z = p; return Q[0]*x*x + 2*Q[1]*x*y + 2*Q[2]*x*z + 2*Q[3]*x + Q[4]*y*y + 2*Q[5]*y*z + 2*Q[6]*y + Q[7]*z*z + 2*Q[8]*z + Q[9]
-@njit(cache=True)
-def _best(Q, a, b, ca, cb):
-    """the point that keeps the surface best when a and b become one; points on the middle plane stay on it"""
-    m = (a + b) / 2; e = 1e-3 * (Q[0] + Q[4] + Q[7]) + 1e-12
-    M = np.array([[Q[0] + e, Q[1], Q[2]], [Q[1], Q[4] + e, Q[5]], [Q[2], Q[5], Q[7] + e]]); r = np.array([e * m[0] - Q[3], e * m[1] - Q[6], e * m[2] - Q[8]])
-    if ca or cb: M[0, 0] = 1.; M[0, 1] = 0.; M[0, 2] = 0.; r[0] = 0.; M[1, 0] = 0.; M[2, 0] = 0.
-    p = np.linalg.solve(M, r)
-    if ((p - m) ** 2).sum() > 2 * ((a - b) ** 2).sum(): p = m
-    if ca or cb: p[0] = 0.
-    return p
-@njit(cache=True)
-def _cut(P, T, W, mid, goal):
-    n, m = len(P), len(T); Q = np.zeros((n, 10)); head = np.full(n, -1); tail = np.full(n, -1); nxt = np.full(m * 3, -1); alive = np.ones(m, np.bool_); stamp = np.zeros(n, np.int64); left = m
-    for t in range(m):
-        a, b, c = P[T[t, 0]], P[T[t, 1]], P[T[t, 2]]; k = np.cross(b - a, c - a); ar = np.sqrt((k * k).sum()) + 1e-12; k = k / ar; d = -(k * a).sum(); x, y, z = k
-        q = np.array([x*x, x*y, x*z, x*d, y*y, y*z, y*d, z*z, z*d, d*d]) * ar
-        for j in range(3):
-            v = T[t, j]; Q[v] += q; i = t * 3 + j
-            if head[v] < 0: head[v] = i
-            else: nxt[tail[v]] = i
-            tail[v] = i
-    H = [(0., 0, 0, 0, 0)]; H.pop(); late = [(0., 0, 0, 0, 0)]; late.pop(); level = 0
-    for t in range(m):
-        for j in range(3):
-            a, b = T[t, j], T[t, (j + 1) % 3]
-            if a < b or (mid[a] and mid[b]):
-                q = Q[a] + Q[b]; p = _best(q, P[a], P[b], mid[a], mid[b]); w = max(W[a], W[b]); H.append(((_err(q, p) + 2e-3 * ((P[a] - P[b]) ** 2).sum() ** 1.5) * w, a, b, 0, 0))
-    heapq.heapify(H)
-    while left > goal:
-        if len(H) == 0:                                                         # what was refused gets another, less strict chance
-            if level == 3 or len(late) == 0: break
-            level += 1; H = late; late = [(0., 0, 0, 0, 0)]; late.pop(); heapq.heapify(H); continue
-        c, a, b, sa, sb = heapq.heappop(H)
-        if stamp[a] != sa or stamp[b] != sb or a == b: continue
-        q = Q[a] + Q[b]; p = _best(q, P[a], P[b], mid[a], mid[b]); bad = False; shared = 0
-        for v, o in ((a, b), (b, a)):
-            i = head[v]
-            while i >= 0 and not bad:
-                t = i // 3
-                if alive[t]:
-                    if T[t, 0] == o or T[t, 1] == o or T[t, 2] == o: shared += 1
-                    else:
-                        j = i % 3; u, r = P[T[t, (j + 1) % 3]], P[T[t, (j + 2) % 3]]; k0 = np.cross(u - P[v], r - P[v]); k1 = np.cross(u - p, r - p); l0 = np.sqrt((k0 * k0).sum()); l1 = np.sqrt((k1 * k1).sum())
-                        e = max(((u - p) ** 2).sum(), max(((r - p) ** 2).sum(), ((u - r) ** 2).sum()))
-                        if (k0 * k1).sum() < (.25, .1, -.1, -.3)[level] * l0 * l1 or level < 2 and l1 < .06 * e and l1 / e < .8 * l0 / max(((u - P[v]) ** 2).sum(), max(((r - P[v]) ** 2).sum(), ((u - r) ** 2).sum())): bad = True
-                i = nxt[i]
-        if mid[a] and mid[b] and shared == 4: bad = True                      # would pinch the middle line
-        if (mid[a] != mid[b]) is False and shared == 0: bad = True
-        if not bad:                                                             # both may share only the corners of the triangles that vanish
-            na = set(); common = set(); i = head[a]
-            while i >= 0:
-                if alive[i // 3]:
-                    for j in range(3): na.add(T[i // 3, j])
-                i = nxt[i]
-            i = head[b]
-            while i >= 0:
-                if alive[i // 3]:
-                    for j in range(3):
-                        if T[i // 3, j] in na and T[i // 3, j] != a and T[i // 3, j] != b: common.add(T[i // 3, j])
-                i = nxt[i]
-            if len(common) != shared // 2: bad = True
-        if bad: late.append((c, a, b, sa, sb)); continue
-        i = head[b]
-        while i >= 0:
-            t = i // 3
-            if alive[t]:
-                if T[t, 0] == a or T[t, 1] == a or T[t, 2] == a: alive[t] = False; left -= 1
-                else: T[t, i % 3] = a
-            i = nxt[i]
-        nxt[tail[a]] = head[b]; tail[a] = tail[b]; P[a] = p; Q[a] = q; W[a] = max(W[a], W[b]); mid[a] = mid[a] or mid[b]; stamp[a] += 1; stamp[b] = -1
-        seen = set(); seen.add(a); i = head[a]
-        while i >= 0:
-            t = i // 3
-            if alive[t]:
-                for j in range(3):
-                    v = T[t, j]
-                    if v not in seen:
-                        seen.add(v); q = Q[a] + Q[v]; p = _best(q, P[a], P[v], mid[a], mid[v]); heapq.heappush(H, ((_err(q, p) + 2e-3 * ((P[a] - P[v]) ** 2).sum() ** 1.5) * max(W[a], W[v]), a, v, stamp[a], stamp[v]))
-            i = nxt[i]
-    return alive
-def facets(v, t, tris, keep=None, factor=6, sym=False):
-    """the same shape with `tris` triangles: the edge that matters least goes first. keep(v) 0..1 says where detail must stay. sym: v is only the left half, both halves come back"""
-    P, T = v.astype(float).copy(), np.array(t, np.int64); P[np.abs(P[:, 0]) < 1e-6, 0] = 0; mid = (P[:, 0] == 0) if sym else np.zeros(len(P), bool)
-    W = np.ones(len(P)) if keep is None else 1 + (3. ** factor) * np.clip(keep(P), 0, 1) ** 2
-    T = T[_cut(P, T, W, mid, tris // 2 if sym else tris)]; u, i = np.unique(T, return_inverse=True); P, T, mid = P[u], i.reshape(-1, 3), mid[u]
-    if not sym: return P, T
-    n = len(P); k = np.arange(n) + n; k[mid] = np.arange(n)[mid]; A, B = np.vstack([P, P * V(-1, 1, 1)]), np.vstack([T, k[T][:, ::-1]]); u, i = np.unique(B, return_inverse=True); return A[u], i.reshape(-1, 3)
+def even(v, t, size, fix=None, sym=False, rounds=14, seed=1, sharp=1.):
+    """the same shape in even, irregular facets. size(v): how long an edge should be at each point. fix: points that must become corners (feature lines). sym: v is only the left half.
+    How: scatter seeds, let every point of the fine surface belong to its nearest seed, move seeds to the middle of their cell, repeat; seeds whose cells touch are joined."""
+    from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import dijkstra
+    r = np.random.default_rng(seed); P = v.astype(float).copy(); T = np.array(t); h = len(P); P[np.abs(P[:, 0]) < 1e-6, 0] = 0; mid = P[:, 0] == 0; twin = None
+    if sym:
+        k = np.arange(h) + h; k[mid] = np.arange(h)[mid]; A = np.vstack([P, P * V(-1, 1, 1)]); T = np.vstack([T, k[T][:, ::-1]]); u, i = np.unique(T, return_inverse=True); T = i.reshape(-1, 3); back = np.full(2 * h, -1); back[u] = np.arange(len(u)); o = np.where(u < h, k[np.minimum(u, h - 1)], u - h); twin = back[o]; P = A[u]
+    n = len(P); a, b, c = P[T[:, 0]], P[T[:, 1]], P[T[:, 2]]; N = np.cross(b - a, c - a); ar = np.linalg.norm(N, axis=1) / 2 + 1e-12; N = N / 2 / ar[:, None]; va = np.bincount(T.ravel(), np.repeat(ar / 3, 3), n); s = np.asarray(size(P), float) * np.ones(n)
+    e = np.vstack([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]); ln = np.linalg.norm(P[e[:, 0]] - P[e[:, 1]], axis=1) * 2 / (s[e[:, 0]] + s[e[:, 1]]) + 1e-9; G = coo_matrix((ln, (e[:, 0], e[:, 1])), (n, n)).tocsr(); G = G.maximum(G.T)
+    from scipy.spatial import cKDTree
+    left = P[:, 0] >= 0 if sym else np.ones(n, bool); w = va / s ** 2; m = int(w[left].sum() / .87); fx = np.zeros(0, int)
+    if fix is not None and len(fix): fx = np.unique(cKDTree(P).query(np.array(fix))[1])
+    pick = r.choice(n, m * 6, p=w * left / (w * left).sum()); S = list(fx); K = P[S] / 1. if len(S) else np.zeros((0, 3)); got = [(p, s[i]) for p, i in zip(K, S)]
+    X = np.array([p for p, _ in got] + [(1e9,) * 3]); 
+    for q in pick:                                                                  # not too near to another one
+        if len(S) >= m + 0 * len(fx): break
+        if (np.linalg.norm(X - P[q], axis=1) > .62 * s[q]).all(): S.append(q); X = np.vstack([X, P[q]])
+    S = np.array(S); nf = len(fx)
+    for it in range(rounds + 1):
+        if sym: S = np.concatenate([S, np.setdiff1d(twin[S], S)])
+        _, _, src = dijkstra(G, directed=False, indices=S, min_only=True, return_predecessors=True); lab = np.full(n, -1); lab[S] = np.arange(len(S)); lab = np.where(src >= 0, lab[src], -1)
+        if it == rounds: break
+        ok = lab >= 0; C = np.stack([np.bincount(lab[ok], (w * P[:, j])[ok], len(S)) for j in range(3)], 1) / np.bincount(lab[ok], w[ok], len(S))[:, None]; d = np.where(ok, ((P - C[lab]) ** 2).sum(1), 1e9); o = np.lexsort((d, lab)); f = np.r_[True, lab[o][1:] != lab[o][:-1]] & (lab[o] >= 0); new = S.copy(); new[lab[o][f]] = o[f]; keep = np.isin(S, fx); S2 = np.where(keep, S, new)
+        S = S2[P[S2, 0] >= 0] if sym else S2; S = np.unique(np.concatenate([fx, S]))
+    L = lab[T]; good = (L[:, 0] != L[:, 1]) & (L[:, 1] != L[:, 2]) & (L[:, 0] != L[:, 2]) & (L >= 0).all(1); F = L[good]; q = np.sort(F, 1); _, i = np.unique(q, axis=0, return_index=True); F = F[i]
+    # every corner goes where its cell's planes meet, so edges stay sharp
+    A = np.zeros((len(S), 3, 3)); B_ = np.zeros((len(S), 3)); D = (N * a).sum(1)
+    for j in range(3):
+        l = L[:, j]; g = l >= 0; np.add.at(A, l[g], (N[g, :, None] * N[g, None, :]) * ar[g, None, None]); np.add.at(B_, l[g], (N * (D * ar)[:, None])[g])
+    c0 = P[S]; tr = np.trace(A, axis1=1, axis2=2); A += (.06 / sharp * tr + 1e-9)[:, None, None] * np.eye(3); B_ += (.06 / sharp * tr + 1e-9)[:, None] * c0; X = np.linalg.solve(A, B_[:, :, None])[:, :, 0]; d = X - c0; l = np.linalg.norm(d, axis=1); X = c0 + d * np.minimum(1, .6 * s[S] / np.maximum(l, 1e-9))[:, None]
+    fixd = np.isin(S, fx) | (np.isin(S, twin[fx]) if sym else False); X[fixd] = c0[fixd]
+    if sym: X[np.abs(c0[:, 0]) < 1e-9, 0] = 0
+    u, i = np.unique(F, return_inverse=True); return X[u], i.reshape(-1, 3)
 def mirror(v, t): return v * V(-1, 1, 1), t[:, ::-1]
 def join(*ms):
     vs, ts, n = [], [], 0

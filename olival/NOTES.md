@@ -390,3 +390,8 @@ Trees that grow bigger and bear more, an air blaster, a machine that takes a tre
 - **The page** "All upgrades" (`upgrades.js`, panel `tree`), from the Farm page: ripe olive = yours, green = you can get it now, ring = what it needs first. It buys nothing, `ACT.go` leads there; `nextOf` in `main.js` knows the way to what is not on the Farm page.
 - What a next step is worth is tried out by `goods()` with `s.tech` changed for a moment. When nothing pays any more and money lies around, `rich()` names the next step.
 - Balance, by `/mnt/project-files/olival-tests/trip2.mjs` (a player who shops every few minutes): about 1,400 euros a day on day 5, 3,000 on day 10, 8,000 to 9,500 on day 20, about 18,000 with everything, which takes 10 to 11 hours of play. Before, it stood still at 5,500.
+
+## Characters of their own (`olival/characters/`, since 31 December 2026)
+- Samuel, 31 Dec: new character models after a picture (faceted, warm, big moustache), the father first; "dont use blender. stick with code." Viewer: `/olival/characters/` (polygon count, polygons drawn, standing, walking). NOT in the game yet: the game still uses `people.js` and `shapes.js`.
+- `build/father.py` holds the whole father as formulas and saves `father.bin`: `cd olival/characters/build && pip install numpy scipy scikit-image trimesh embreex && python3 father.py ../father.bin` (about 7 seconds), then raise `V` in `index.html`. `build/kit.py`: distance formulas, `even()` (cuts a shape into even facets; `fix` = points that must become corners, such as the rims of the eyes), tufts, bands, rings. `build/finish.py`: soft contact shade, bones, the file.
+- `person.js` reads a file (`load`) and moves it (`pose`: bind, stand, walk). One mesh, one material, 19 bones, no pictures.
