@@ -148,4 +148,16 @@ def wagon():
     D = Thing(62); D.add(block((0, 78, 0), (130, 24, 580), 3), IRON, name="frame", keep=1.3); D.add(block((0, 92, 0), (172, 7, 562), 0), WOOD2, name="floor", keep=1)
     for s in (1, -1): slats(D, -280, 280, 94, 176, 3, 7, WOOD, x=s * 88, name="a%d" % s); slats(D, -88, 88, 94, 176, 3, 7, WOOD, z=s * 280, name="b%d" % s); [D.add(block((s * 93, 132, -270 + i * 108), (6, 96, 12), 0), IRON, name="post%d%d" % (s, i), keep=.6) for i in range(6)]; D.add(block((0, 72, s * 296), (150, 20, 12), 0), RED, name="buf%d" % s, keep=.8)
     heap(D, (0, 158, 0), (84, 44, 270), 22, s=13); wheels(D); return D
-def ALL(): return dict(straddle=straddle, robots=robots, drones=drones, cable=cable, rabelo=rabelo, airship=airship, plane=plane, rocket=rocket, ship=ship, moon=moon, engine=engine, wagon=wagon)
+def coach(cab):
+    """the little passenger train across the river: the first car has a face, 6.2 m from coupling to coupling"""
+    def make():
+        D = Thing(64 + cab); C = OCHRE if cab else CREAM; D.add(block((0, 74, 0), (150, 24, 590), 3), IRON, name="frame", keep=1.2); wheels(D)
+        D.add(block((0, 112, 0), (172, 54, 604), 3), BLUE, name="skirt", keep=2.4); D.add(block((0, 187, 0), (172, 98, 604), 3, top=.96), C, name="body", keep=2.8); D.add(block((0, 141, 0), (175, 6, 607), 0), BONE, name="line", keep=.8); D.add(block((0, 243, 0), (150, 16, 596), 5, top=.86), IRON if cab else STEEL, name="roof", keep=1.8)
+        for s in (1, -1):
+            for i in range(5): z = -224 + i * 112 - (14 if cab else 0); D.add(block((s * 86, 188, z), (4, 58, 84), 0, rz=s * .02), BONE, jit=.02, name="rim%d%d" % (s, i), keep=1); D.add(block((s * 87.4, 188, z), (4, 48, 74), 0, rz=s * .02), GLASS, jit=.05, name="win%d%d" % (s, i), keep=1.5)
+            D.add(block((0, 78, s * 304), (120, 14, 12), 0), RED, name="buf%d" % s, keep=.7)
+            if cab: lamp(D, s * 58, 116, 304, 9, name="l%d" % s)
+        if cab: D.add(block((0, 192, 301), (128, 58, 5), 0), BONE, name="frim", keep=1); D.add(block((0, 192, 303), (118, 48, 5), 0), GLASS, name="front", keep=1.6); D.add(block((0, 192, 305), (6, 50, 4), 0), BONE, name="bar", keep=.6)
+        return D
+    return make
+def ALL(): return dict(straddle=straddle, robots=robots, drones=drones, cable=cable, rabelo=rabelo, airship=airship, plane=plane, rocket=rocket, ship=ship, moon=moon, engine=engine, wagon=wagon, railcar=coach(1), coach=coach(0))

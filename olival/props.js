@@ -1,8 +1,9 @@
 /* Olival: the things that stand in the streets. Lamps, fountains, benches, flags, awnings: turned, bent and chamfered as a mason, a smith or a tailor would make them */
-import * as T from "./three.full.js?v=430";
-import { WIND, LEAF } from "./real.js?v=430";
-import { h2 } from "./map.js?v=430";
-import { Pile, mesh, toon2, schist } from "./models.js?v=430";
+import * as T from "./three.full.js?v=431";
+import { WIND, LEAF } from "./real.js?v=431";
+import { h2 } from "./map.js?v=431";
+import { Pile, mesh, toon2, schist } from "./models.js?v=431";
+import { whole } from "./things.js?v=431";
 const lathe = (l, n = 20) => new T.LatheGeometry(l.map(q => new T.Vector2(q[0], q[1])), n), IRON = "#26272a", tube = (pts, r, n = 14, m = 6) => new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(q => new T.Vector3(...q))), n, r, m, false);
 
 /* a street lamp of cast iron: a plinth, a fluted post with rings, and a lantern with a little roof. p gets the iron, l the light (a box: its middle is where the light comes from, see lanterns() in world.js) */
@@ -143,19 +144,8 @@ export function shed() {
   g.add(mesh(p, .02)); for (let i = 0; i < 7; i++) { const o = new T.Mesh(iron(.90, 4.2), rust); const x = -2.58 + i * .86; o.position.set(x, 2.825 + x * .1 + (i % 2) * .008, .02); o.rotation.z = .1; o.castShadow = o.receiveShadow = true; g.add(o); } return g;
 }
 
-/* a cask lying on its side along x */
-export function cask(p, x, y, z, r, l, ry = 0) { const g = lathe([[0, -.5], [.78, -.5], [.80, -.53], [.84, -.53], [.93, -.30], [1, 0], [.93, .30], [.84, .53], [.80, .53], [.78, .5], [0, .5]].map(q => [q[0] * r, q[1] * l]), 18); p.add(g, "#8f6538", x, y, z, 0, ry, Math.PI / 2); const c = Math.cos(ry), s = Math.sin(ry); for (const [u, k] of [[-.44, .885], [-.20, .975], [.20, .975], [.44, .885]]) p.add(new T.CylinderGeometry(r * k + .006, r * k + .006, .035, 18, 1, true), "#3a3633", x + u * l * c, y, z - u * l * s, 0, ry, Math.PI / 2); }
-/* a barco rabelo, the flat boat that carried port wine down the Douro: a hull of overlapping planks, a square sail, casks, and the long oar it is steered with */
+/* a barco rabelo at anchor, the flat boat that carried port wine down the Douro (things/build/others.py) */
 export function boat() {
-  const g = new T.Group(), p = new Pile(), L = 4.0, N = 26, R = 7, wide = u => 1.04 * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(u), 2.5)), .62) + .015, gun = u => .40 + (u > 0 ? .85 : .62) * Math.pow(Math.abs(u), 3), keel = u => -.42 + (gun(u) + .30) * Math.pow(Math.abs(u), 5), at = (u, v, s, o = 0) => [u * L, keel(u) + (gun(u) - keel(u)) * v, s * (wide(u) * Math.pow(v, .42) + o)], C = ["#5e4125", "#6d4c2c", "#644626", "#735230"];
-  for (const s of [-1, 1]) for (let j = 0; j < R; j++) for (let i = 0; i < N; i++) { const a = -1 + 2 * i / N, b = a + 2 / N, v0 = j / R, v1 = (j + 1) / R, o0 = .028, o1 = 0, A = at(a, v0, s, o0), B = at(b, v0, s, o0), D = at(b, v1, s, o1), E = at(a, v1, s, o1), c = C[(j * 3 + Math.floor(i / 9) + (s > 0)) % 4]; s > 0 ? p.tri([A, B, D], c).tri([A, D, E], c) : p.tri([A, D, B], c).tri([A, E, D], c); if (j) { const A0 = at(a, v0, s, 0), B0 = at(b, v0, s, 0); p.tri([A0, B0, B], "#2c1d10").tri([A0, B, A], "#2c1d10"); } }
-  const rail = s => Array.from({ length: 17 }, (_, i) => { const u = -1 + i / 8, q = at(u, 1, s); return [q[0], q[1] + .02, q[2]]; }); for (const s of [-1, 1]) p.add(tube(rail(s), .045, 40, 6), "#7d5a35"); p.add(tube([[L - .12, .2, 0], [L + .02, 1.0, 0], [L + .10, 1.52, 0]], .06, 6, 6), "#54391f").add(tube([[-L + .12, .1, 0], [-L - .02, .8, 0], [-L - .06, 1.22, 0]], .06, 6, 6), "#54391f");
-  for (let i = 0; i < 34; i++) { const u = -.84 + i * 1.68 / 33, w = wide(u) * .9; p.box(.205, .04, w * 2, i % 3 ? "#93704a" : "#866440", u * L, -.02 + .3 * Math.pow(Math.abs(u), 4), 0); } for (const u of [-.5, -.05, .38, .7]) p.box(.2, .06, wide(u) * 1.92, "#7d5a35", u * L, gun(u) - .08, 0);
-  /* mast, yard, stays */ p.cyl(.05, .085, 5.2, 10, "#8a6a42", .45, 2.4, 0).cyl(.05, .05, .1, 10, "#54391f", .45, 5.0, 0); p.add(tube([[.5, 4.62, -1.75], [.5, 4.72, 0], [.5, 4.62, 1.75]], .045, 14, 7), "#8a6a42"); for (const [a, b] of [[[.45, 4.95, 0], [3.9, 1.35, 0]], [[.45, 4.95, 0], [-3.7, 1.0, 0]], [[.45, 4.8, 0], [-.35, .45, 1.0]], [[.45, 4.8, 0], [-.35, .45, -1.0]], [[.62, 2.05, 1.62], [-1.5, .5, .95]], [[.62, 2.05, -1.62], [-1.5, .5, -.95]]]) { const m = a.map((v, i) => (v + b[i]) / 2); m[1] -= .05; p.add(tube([a, m, b], .010, 8, 4), "#b9a67d"); }
-  /* the platform of the helmsman and the oar */ for (const x of [-3.2, -2.1]) for (const s of [-.5, .5]) p.cyl(.035, .04, 1.3, 7, "#7d5a35", x, .62, s * (x < -3 ? .8 : 1.2)); for (let i = 0; i < 7; i++) p.box(.18, .035, 1.25, "#93704a", -3.25 + i * .19, 1.28, 0); p.add(tube([[-1.7, 2.1, 0], [-3.4, 1.42, 0], [-6.2, .18, 0]], .045, 10, 7), "#8a6a42").box(1.5, .05, .34, "#7d5a35", -6.6, .02, 0, 0, 0, .41);
-  for (let i = 0; i < 5; i++) for (const s of [-.42, .42]) cask(p, -1.55 + i * .74 + (i > 2 ? .35 : 0), .31, s, .29, .66); for (let i = 0; i < 2; i++) cask(p, -1.18 + i * .74, .78, 0, .29, .66); g.add(mesh(p, .03, true, toon2));
-  /* the sail, full of wind */ const q = new T.PlaneGeometry(3.4, 2.7, 24, 18), a = q.attributes.position; for (let i = 0; i < a.count; i++) { const x = a.getX(i) / 1.7, y = a.getY(i) / 1.35, w = 1 - .10 * (1 - y) * .5 * 0; a.setXYZ(i, .56 + .52 * (1 - x * x * .8) * (1 - Math.pow(y, 2) * .75) * (1 - .3 * y) + .018 * Math.sin(x * 19) * (y + 1), 3.30 + y * 1.32 - .07 * x * x * (1 - y), x * 1.7 * w); } q.computeVertexNormals();
-  const sail = new T.MeshStandardMaterial({ color: 0xe6dcc4, roughness: .95, side: T.DoubleSide }); sail.onBeforeCompile = s => { s.vertexShader = "varying vec2 vS;\n" + s.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vS=uv;"); s.fragmentShader = "varying vec2 vS;\n" + s.fragmentShader.replace("#include <color_fragment>", "#include <color_fragment>\n { float f=fract(vS.x*7.); float e=min(f,1.-f); diffuseColor.rgb*=1.-.22*(1.-smoothstep(.0,.05,e)); diffuseColor.rgb*=.92+.08*sin(floor(vS.x*7.)*2.3); diffuseColor.rgb*=1.-.25*smoothstep(.35,.0,vS.y)*fract(sin(floor(vS.x*7.)*7.7)*43.); }"); };
-  const o = new T.Mesh(q, sail); o.castShadow = o.receiveShadow = true; g.add(o);
+  const g = new T.Group(), o = whole("rabelo"); o.rotation.y = Math.PI / 2; o.scale.setScalar(.72); g.add(o);
   const wk = new T.Mesh(new T.RingGeometry(1.1, 1.38, 40), new T.MeshBasicMaterial({ color: "#eef6f4", transparent: true, opacity: .45, side: T.DoubleSide, depthWrite: false })); wk.rotation.x = -Math.PI / 2; wk.scale.set(2.8, 1, 1.15); wk.position.y = .04; g.add(wk); g.userData.wake = wk; return g;
 }
