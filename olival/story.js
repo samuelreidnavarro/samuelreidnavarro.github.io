@@ -1,17 +1,17 @@
 /* Olival: the story. João Ribeiro is a boy, and his father Francisco teaches him the whole line of the farm in about five
    minutes: pick, carry, drive, press, sell, hire, plant. Then a truck of a Spanish oil company kills the father, and the
    real game begins ten years later. The childhood is a small farm of its own in the same simulation; STEPS is the list. */
-import * as T from "./three.full.js?v=426";
-import { by } from "./input.js?v=426";
-import { pad } from "./pad.js?v=426";
-import * as D from "./models.js?v=426"; import { whole } from "./things.js?v=426";
-import * as M from "./people.js?v=426";
-import { lastMorning } from "./film.js?v=426";
-import { saga } from "./saga.js?v=426";
-import { slotNow, holdOf } from "./land.js?v=426";
-import { begin, perTime, RIVAL as BAR } from "./clicker.js?v=426";
-import { Sim, DAY } from "./sim.js?v=426";
-import { PLACE, SLOTS, slot, road, along, foot as ground } from "./map.js?v=426";
+import * as T from "./three.full.js?v=427";
+import { by } from "./input.js?v=427";
+import { pad } from "./pad.js?v=427";
+import * as D from "./models.js?v=427"; import { whole } from "./things.js?v=427";
+import * as M from "./people.js?v=427";
+import { lastMorning } from "./film.js?v=427";
+import { saga } from "./saga.js?v=427";
+import { slotNow, holdOf } from "./land.js?v=427";
+import { begin, perTime, RIVAL as BAR } from "./clicker.js?v=427";
+import { Sim, DAY } from "./sim.js?v=427";
+import { PLACE, SLOTS, slot, road, along, foot as ground } from "./map.js?v=427";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* no room */ } };
@@ -82,7 +82,7 @@ export function tale(c) {
   const UNIT_OF = { "Zé": "picker", Aurora: "mortar", Quim: "bike", Estrela: "donkey" }, unit = id => id && W.units && W.units.list.find(q => q.id === id), tall = () => W.h > W.w * 1.05; let act = null, shown_ = false, mind = 0, side_ = null, boy = null, home = "tree";
   const people = who => { const m = more && more.cast[who]; if (m) return m; if (who === "Father") return pai.how === "bed" ? { bed: 1 } : { x: pai.x, z: pai.z, y: pai.y, a: pai.a, h: 1.62 }; if (who === "João") return boy && { ...boy, h: G.on ? 1.62 * .76 : 1.62 }; if (who === "Avó Maria") return { x: avo.x, z: avo.z, a: avo.a, h: 1.5 }; const q = unit(UNIT_OF[who]); if (!q) return null; if (q.man) { const m = q.man; return { x: m.position.x, y: m.position.y, z: m.position.z, a: m.rotation.y, h: 1.58 }; } return { x: q.x, y: q.y, z: q.z, a: q.a, h: q.id === "donkey" ? 1.35 : 1.6, off: q.id === "donkey" ? .95 : 0, r: q.id === "donkey" ? 2.7 : 2.5 }; };
   /* the chapters after the childhood, and the visit of Don Ramón */ let back = null;
-  const more = saga({ S, W, tell, play_, page, aim, tall, clear: () => clear(), fx: c.fx, truck: ravenTruck, first: TREE, tree: () => st().tree, says: () => G.says, save: () => c.save(), boy: q => { boy = q; }, boyTurns: p => { if (boy) boy.a = Math.atan2(p[0] - boy.x, p[1] - boy.z); }, /* where the player was looking */ keep: () => { const t = W.to; back = { x: t.x, z: t.z, d: t.d, pitch: t.pitch, lift: t.lift }; } });
+  const more = saga({ S, W, tell, play_, page, aim, tall, clear: () => clear(), fx: c.fx, truck: ravenTruck, first: TREE, tree: () => st().tree, says: () => G.says, save: () => c.save(), boy: q => { boy = q; }, boyOut: () => { if (boy) boy.out = 1; }, boyTurns: p => { if (boy) boy.a = Math.atan2(p[0] - boy.x, p[1] - boy.z); }, /* where the player was looking */ keep: () => { const t = W.to; back = { x: t.x, z: t.z, d: t.d, pitch: t.pitch, lift: t.lift }; } });
   /* the picture itself: from and at are [x, y, z]. A long way off it jumps there, else it flies */
   function aim(from, at, fov = 42, room) {
     from = [from[0], room ? from[1] : Math.max(ground(from[0], from[2]) + .3, from[1]), from[2]]; /* a bank between the camera and what it looks at hides the legs: over it */ if (!room) { let y = from[1]; for (let t = .15; t < .92; t += .12) y = Math.max(y, (ground(from[0] + (at[0] - from[0]) * t, from[2] + (at[2] - from[2]) * t) + .35 - .3 * t - (at[1] - .5) * t) / (1 - t)); from[1] = Math.min(y, from[1] + 5); } let q = W.shot; const e = W.cam.position, far = Math.hypot(from[0] - e.x, from[2] - e.z) > 45;
@@ -109,7 +109,7 @@ export function tale(c) {
   /* two places side by side, whatever shape the screen has: seen from the side of `to`, from as far as it takes */
   const pair = (a, b, to, up = 1.1, rise = 1, fov = 44) => { const k = tall() ? .95 : .25 /* on an upright phone from beside b, so that a stands behind it and both are big */; const x = (a[0] + b[0]) / 2, z = (a[1] + b[1]) / 2, l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; let nx = (b[1] - a[1]) / l, nz = -(b[0] - a[0]) / l; if (nx * (to[0] - x) + nz * (to[1] - z) < 0) { nx = -nx; nz = -nz; } nx = nx * Math.cos(k) + (b[0] - a[0]) / l * Math.sin(k); nz = nz * Math.cos(k) + (b[1] - a[1]) / l * Math.sin(k); const v = (tall() ? Math.min(75, fov * 1.25) : fov) * Math.PI / 360, d = Math.max(5, (l / 2 * Math.cos(k) + 1) / (Math.tan(v) * W.w / W.h) + l / 2 * Math.sin(k)), y = Math.max(ground(...a), ground(...b)); aim([x + nx * d, y + up + rise + d * .06, z + nz * d], [x, y + up, z], fov); };
   /* João, while you look on from above */
-  function boyStep(dt) { const o = walk.body; if (!boy || !o || join() || cut || walk.talk) return; if (G.scene === 2) return; const u = o.userData, y = ground(boy.x, boy.z); o.visible = true; boy.turn = boy.turn === undefined ? boy.a : boy.turn + angle(boy.a - boy.turn) * Math.min(1, dt * 8); o.position.set(boy.x, y, boy.z); o.rotation.y = boy.turn; W.prop(o, ""); u.say = G.says === "João" ? 1 : 0; const p = boy.pose ? boy.pose(o, W.t) : u.say ? M.talk(o, W.t) : M.stand(W.t, o, 0); M.pose(o, p, 1 - Math.exp(-dt * 10)); }
+  function boyStep(dt) { const o = walk.body; if (!boy || !o || join() || cut || walk.talk) return; if (G.scene === 2) return; const u = o.userData, y = ground(boy.x, boy.z); o.visible = !boy.out; boy.out = 0; boy.turn = boy.turn === undefined ? boy.a : boy.turn + angle(boy.a - boy.turn) * Math.min(1, dt * 8); o.position.set(boy.x, y, boy.z); o.rotation.y = boy.turn; W.prop(o, ""); u.say = G.says === "João" ? 1 : 0; const p = boy.pose ? boy.pose(o, W.t) : u.say ? M.talk(o, W.t) : M.stand(W.t, o, 0); M.pose(o, p, 1 - Math.exp(-dt * 10)); }
   /* "tap here" on the tree */
   const here = document.createElement("div"); here.id = "taphere"; here.hidden = true; here.innerHTML = "<i></i><b></b>"; document.getElementById("game").append(here);
   function pointer() { const q = now(), on = !!(q && q.tree !== undefined && !act && !listening() && !join() && !G.scene && !cut && !(G.wait > 0) && !W.shot && $("scene").hidden && !S.s.mine.beat); let p = null; if (on) { const t = slot(q.tree); p = W.screen(t.x, ground(t.x, t.z) + 2.4, t.z); } if (here.hidden === !!p) here.hidden = !p; if (p) { here.style.transform = `translate(${Math.round(clamp(p[0], 60, W.w - 60))}px,${Math.round(clamp(p[1], 80, W.h - 90))}px)`; const w = `${by.pad ? "Press " + pad.label("x") : by.touch ? "Tap" : "Click"} here to harvest`; if (here.lastChild.textContent !== w) here.lastChild.textContent = w; } }
@@ -185,7 +185,7 @@ export function tale(c) {
       { cut: false, len: 5, go() { q.wait = 0; q.goal = w.b; q.do = "go"; }, run() { beside(q, 3.4, 2.8, 1.8, 1); } }, { len: 5, go() { ride(q, (w.a + w.b) / 2, d); }, run() { beside(q, -4.5, 5, 2.6, 1); } }], next);
   }
   function seeDoor() {
-    const q = fresh("door"), b = unit("bike"); if (!q || q.gone) return next(); const f = (s, z) => [q.x + Math.cos(q.a) * s + Math.sin(q.a) * z, q.z - Math.sin(q.a) * s + Math.cos(q.a) * z], old = [avo.x, avo.z, avo.a], e = f(1.25, .1); avo.x = e[0]; avo.z = e[1]; avo.a = q.a;
+    const q = fresh("door"), b = unit("bike"); if (!q || q.gone) return next(); const f = (s, z) => [q.x + Math.cos(q.a) * s + Math.sin(q.a) * z, q.z - Math.sin(q.a) * s + Math.cos(q.a) * z], old = [avo.x, avo.z, avo.a], e = f(1.25, .1); avo.x = e[0]; avo.z = e[1]; avo.a = q.a + .5; /* so that you see the bottles beside her */
     play_([{ close: 1, go() { tell("Avó Maria|Oil from the trees of my son! Come in, neighbours, before it is all gone."); }, run() { closeUp("Avó Maria"); } },
       { len: 6, go() { if (b) { const m = along(q.x, q.z), d = Math.sign(m - U().way(3).a) || 1; b.goal = m; b.do = "go"; b.wait = 0; ride(b, m - 13 * d, d); } }, run(k) { const m = road(along(q.x, q.z)), e = f(.6, .4), l = Math.hypot(m.x - e[0], m.z - e[1]) || 1; pair([m.x + (m.x - e[0]) / l * 2.4, m.z + (m.z - e[1]) / l * 2.4] /* Quim keeps to the far side of the road */, e, f(0, 60), 1, 1.2 - .5 * k, 46); } }], () => { [avo.x, avo.z, avo.a] = old; more.visit(next); });
   }
