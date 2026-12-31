@@ -1,9 +1,9 @@
 /* Olival: every model, built from simple shapes with a colour on each. What it is made of (plaster, tiles, wood, stone, leaves) comes from real.js. */
-import * as T from "./three.full.js?v=400";
-import { hull as shell, tyre, chrome } from "./cars.js?v=400";
+import * as T from "./three.full.js?v=401";
+import { hull as shell, tyre, chrome } from "./cars.js?v=401";
 import { PR, PH, tubMat, handles, litter, litterMat, pailShape, heapShape, bedShape } from "./harvest/tools.js?h=149"; import { oliveMat } from "./harvest/mats.js?h=149";
-import { h2, height, bend, TER, wallTop, X0, X1, Z0, Z1 } from "./map.js?v=400";
-import { TX, ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=400";
+import { h2, height, bend, TER, wallTop, X0, X1, Z0, Z1 } from "./map.js?v=401";
+import { TX, ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=401";
 
 /* ---- a surface for everything. The graphics card finds out from the place on the object, its colour and its slope what it is made of, and lays the pictures of real.js over it.
    kind 0: things (plaster, tiles, wood, metal, leaves), 1: the ground, 2: rock, 3: clothes and skin, 4: roads (asphalt of the yards), 5: bark, 6: the valley road and the farm track, 7: slabs of schist, 8: painted metal ---- */
@@ -142,6 +142,8 @@ export function paintGround(R, meshes) {
   const s = new T.Scene(), cam = new T.Camera(), was = R.getRenderTarget(), tone = R.toneMapping; for (const m of meshes) { const o = new T.Mesh(m.geometry, painter); o.frustumCulled = false; s.add(o); } R.toneMapping = T.NoToneMapping;
   for (const g of GROUND) { g.rt = g.rt || new T.WebGLRenderTarget(...g.size, { depthBuffer: false, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, anisotropy: 4 }); painter.uniforms.at.value = g.at.value; R.setRenderTarget(g.rt); R.render(s, cam); g.map.value = g.rt.texture; } R.setRenderTarget(was); R.toneMapping = tone;
 }
+/* the painted land without grain and shine, the least work for a dot: the lowest quality */
+export function groundOnly() { const m = new T.MeshLambertMaterial(); m.onBeforeCompile = s => { quick(s.uniforms); s.vertexShader = "varying vec2 vG;\n" + s.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vG = position.xz;"); s.fragmentShader = "varying vec2 vG; uniform sampler2D tLand0, tLand1; uniform vec4 uAt0, uAt1;\n" + s.fragmentShader.replace("#include <color_fragment>", "vec2 gh = (vG - uAt0.xy) / uAt0.zw, gx = dFdx(vG), gy = dFdy(vG); vec3 land = max(abs(gh.x - .5), abs(gh.y - .5)) < .497 ? textureGrad(tLand0, gh, gx / uAt0.zw, gy / uAt0.zw).rgb : textureGrad(tLand1, (vG - uAt1.xy) / uAt1.zw, gx / uAt1.zw, gy / uAt1.zw).rgb; diffuseColor.rgb = land * land * 1.08;"); }; return m; }
 export const CONTOUR = 2.4;
 export const VERGE = { value: new T.Color("#8da158") }; /* the grass on the road follows the season */
 const PICS = { dice: DICE, atlas: ATLAS }; for (const [k, v] of Object.entries(TX)) PICS["t" + k[0].toUpperCase() + k.slice(1)] = v;

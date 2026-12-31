@@ -1,9 +1,9 @@
 /* Olival: the phone. Everything is hired, bought, improved and sold here, and from nowhere else (Samuel, 26 December 2026: "the only way to interact with the world is through your phone").
    Six pages: planting, harvest, to the press, press, to the shops and shops, with the slowest one marked. The numbers are in clicker.js, what you bought stands in the valley (units.js). */
-import * as C from "./clicker.js?v=400";
-import { GROVE } from "./tech.js?v=400";
-import { by } from "./input.js?v=400";
-import { icons } from "./icons.js?v=400";
+import * as C from "./clicker.js?v=401";
+import { GROVE } from "./tech.js?v=401";
+import { by } from "./input.js?v=401";
+import { icons } from "./icons.js?v=401";
 /* big numbers, as in Oliveiro */
 const WORD = ["", "k", "M", "B", "T", "Qa", "Qi"]; export const big = (x, d = 0) => { const a = Math.abs(x); if (a < 1e4) return x.toLocaleString("en", { maximumFractionDigits: a < 10 ? d : 0 }); const k = Math.min(WORD.length - 1, Math.floor(Math.log10(a * 1.0005) / 3)), v = x / 1000 ** k; return v.toFixed(Math.abs(v) < 10 ? 2 : Math.abs(v) < 100 ? 1 : 0) + WORD[k]; };
 export const euro = (x, d = 0) => (x < 0 ? "−" : "") + "€" + big(Math.abs(x), d);
@@ -81,7 +81,7 @@ export function phone(c) {
 
   return {
     get open() { return open && held; }, get up() { return open && !el.hidden; }, free, get tab() { return tab; }, show, page: k => { tab = k; shown = ""; calm = -1e9; }, call: () => {}, draw: () => bump(), icons: shots, /* the story: a page with only what you can buy now. l: [{ id, name, note, cost }], got(id) when one is bought */
-    lesson(title, l, got) { if (!l) { only = null; shown = ""; there(); return; } const own = {}; tab = "you"; shown = ""; only = () => `<div class="sum"><b>${title}</b><span>You have ${euro(S.s.money)}</span></div>` + l.map(q => `<div class="un"><span class="ic">${pic(q.pic || q.id)}</span><span class="tx"><b>${q.name}</b><small>${q.note}</small></span>${own[q.id] ? `<span class="full">Yours</span>` : cost(q.cost, "kid:" + q.id, true)}</div>`).join(""); lesson = id => { const q = l.find(q => q.id === id); if (!q || own[id] || !can(q.cost)) return no(); own[id] = 1; S.pay("invest", q.cost, q.name); if (C.UNIT[id]) { const c_ = S.s.click; c_.n[id] = C.count(S, id) + 1; c_.b[id] = C.bought(S, id) + 1; S.on("unit", { id }); } play("sell"); got(id, l.every(q => own[q.id])); look(q.at === undefined ? C.UNIT[id].st : q.at); bump(); }; open = true; there(); draw(true); play("note"); },
+    lesson(title, l, got) { if (!l) { only = null; shown = ""; there(); return; } const own = {}; tab = "you"; shown = ""; only = () => `<div class="sum"><b>${title}</b><span>You have ${S.s.dev ? "unlimited money" : euro(S.s.money)}</span></div>` + l.map(q => `<div class="un"><span class="ic">${pic(q.pic || q.id)}</span><span class="tx"><b>${q.name}</b><small>${q.note}</small></span>${own[q.id] ? `<span class="full">Yours</span>` : cost(q.cost, "kid:" + q.id, true)}</div>`).join(""); lesson = id => { const q = l.find(q => q.id === id); if (!q || own[id] || !can(q.cost)) return no(); own[id] = 1; S.pay("invest", q.cost, q.name); if (C.UNIT[id]) { const c_ = S.s.click; c_.n[id] = C.count(S, id) + 1; c_.b[id] = C.bought(S, id) + 1; S.on("unit", { id }); } play("sell"); got(id, l.every(q => own[q.id])); look(q.at === undefined ? C.UNIT[id].st : q.at); bump(); }; open = true; there(); draw(true); play("note"); },
     /* a few times a second */
     step() { there(); draw(); }
   };

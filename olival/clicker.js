@@ -1,8 +1,8 @@
 /* Olival: the clicker (Samuel, 26 December 2026: "Oliveiro, but in 3D"). Five steps in a row (Samuel: "harvesting, transport to press, press, transport to retail, retail", and planting before them). Everything is bought on the phone
    (shop.js) and stands in the valley (units.js). The slowest step decides what comes in. Here are only the numbers: no picture, no buttons.
    Everything lives in s.click of the save: n how many of each unit you have, b how many you ever bought, up its upgrades. The older parts of the save stay as they are. */
-import { TER, SLOTS, placesOf, slot, rowOf, nth } from "./map.js?v=400";
-import { TECH, GROVE } from "./tech.js?v=400";
+import { TER, SLOTS, placesOf, slot, rowOf, nth } from "./map.js?v=401";
+import { TECH, GROVE } from "./tech.js?v=401";
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
 /* twenty places for the harvesters, ten for each step after them (Samuel, 29 December 2026: "10 slots for shops, 2 shops, press, 2 press", so that people go to the next tier and the valley does not fill with stands); big things take more than one */
@@ -137,6 +137,13 @@ export function tool(S, id) {
   else { (s.tech || (s.tech = {}))[id] = 1; } return true;
 }
 
+/* Developer mode (Samuel, 31 December 2026: "unlimited money and all the tools"). What you had is kept in s.dev and comes back when it is switched off; units and trees bought meanwhile stay */
+const RICH = 1e18, OWNED = ["money", "combs", "comb2", "comb3", "gear", "tech"];
+export function dev(S, on) {
+  const s = S.s; if (!!s.dev === on) return; if (!on) { const q = s.dev; delete s.dev; for (const k of OWNED) if (q[k] === undefined) delete s[k]; else s[k] = q[k]; s.click.sieve = q.sieve || 0; return; }
+  s.dev = JSON.parse(JSON.stringify({ ...Object.fromEntries(OWNED.map(k => [k, s[k]])), sieve: s.click.sieve })); s.money = RICH; s.combs = Math.max(3, s.combs || 0); s.comb2 = Math.max(1, s.comb2 || 0); s.comb3 = Math.max(1, s.comb3 || 0); s.gear = { ...s.gear, nets: 1 }; s.tech = { ...s.tech }; for (const t of TOOLS) if (TECH[t.id]) s.tech[t.id] = 1; s.click.sieve = LEAF.length;
+}
+
 /* ---- the farm works ---- */
 /* the harvesters take from a few trees at a time (c.pk), the fullest next, and give back how many kilos they got. The tree your grandfather planted is yours: they leave it alone as soon as there is another one, and before that they leave half of it */
 const MINE = 10;
@@ -155,6 +162,7 @@ const WAITS = 40, harvesters = S => UNITS.reduce((a, q) => a + (q.st ? 0 : N(S, 
 /* what lay on it is sold. name: who gathered it, main.js tells you */
 export function gathered(S, t, name = "") { const kg = t.net || 0; let x = 0; if (kg > .3) { x = worth(S, kg); S.earn("oil", x); S.s.click.sum = (S.s.click.sum || 0) + x; if (name) S.s.click.got = { kg, x, name }; } t.net = t.spread = 0; t.r = Math.min(1, t.kg / (S.full * Math.max(.1, t.age))); delete t.lie; delete t.wait; delete t.help; return x; }
 export function tick(S, dt) {
+  if (S.s.dev) S.s.money = RICH;
   /* the self-folding net took the leaves out too until 27 December 2026: whoever has it gets the cyclone for that */ if (S.s.click.sieve === undefined) S.s.click.sieve = S.tech("fold") ? 4 : 0; if (S.s.click.v < 2) { /* counted in the smaller kilos */ S.s.click.v = 2; if (S.s.click.flow) S.s.click.flow *= KILO; } if (S.s.click.v < 3) moved(S); if (S.s.click.v < 4) fewer(S);
   /* a net you left lying under a tree: you may come back to it; after a while one of your harvesters goes there, folds it and carries the olives away (units.js). If nobody can be seen doing it, it is done all the same */
   if (!(S.s.story && S.s.story.on)) for (const t of Object.values(S.s.trees)) if (!t.by && (t.spread || t.net)) { if (!t.spread) { gathered(S, t); continue; } t.wait = (t.wait || 0) + dt; const n = folders(S); if (n && t.wait > WAITS) t.help = 1; if (n && t.wait > WAITS + 240 || !n && t.wait > WAITS && harvesters(S)) gathered(S, t); }
