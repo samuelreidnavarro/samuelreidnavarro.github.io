@@ -1,12 +1,12 @@
 /* Olival: everything you bought on the phone, standing and moving in the valley (Samuel, 26 December 2026: "these upgrades will be reflected in the 3D world").
    People work at the trees, carts drive from the farm to the mill, boats and trains follow the river, presses and shops stand where the ground is flat. The numbers are in clicker.js.
    Machines are baked into one light shape per kind and drawn all at once, so that twenty of them cost no more than one. */
-import * as T from "./three.full.js?v=404";
-import * as D from "./models.js?v=404";
-import * as M from "./people.js?v=404"; import * as H from "./harvest/tools.js?h=152"; import { filming, look, knots, SIZE, N as OLIVES } from "./harvest/reel.js?h=152"; import { netMat, oliveTint } from "./harvest/mats.js?h=152";
-import { donkey, trot, stride } from "./donkey.js?v=404";
-import { UNITS, UNIT, PLACES, inHand, boost, price, gathered } from "./clicker.js?v=404";
-import { TER, X0, height, ground, road, slot, STOP, PLACE, LANE, VIL, onRoad, keep, riverZ, EAST, bend, level, along, rowOf, nth } from "./map.js?v=404";
+import * as T from "./three.full.js?v=405";
+import * as D from "./models.js?v=405";
+import * as M from "./people.js?v=405"; import * as H from "./harvest/tools.js?h=152"; import { filming, look, knots, SIZE, N as OLIVES } from "./harvest/reel.js?h=152"; import { netMat, oliveTint } from "./harvest/mats.js?h=152";
+import { donkey, trot, stride, frozen, BASKET, FILL } from "./donkey.js?v=405"; import { thing, has } from "./things.js?v=405";
+import { UNITS, UNIT, PLACES, inHand, boost, price, gathered } from "./clicker.js?v=405";
+import { TER, X0, height, ground, road, slot, STOP, PLACE, LANE, VIL, onRoad, keep, riverZ, EAST, bend, level, along, rowOf, nth } from "./map.js?v=405";
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), angle = a => Math.atan2(Math.sin(a), Math.cos(a)), PI = Math.PI, OLIVE = "#66783a", WOOD = "#a5753f", DARK = "#2c3036", STEEL = "#c3cacb", UP = new T.Vector3(0, 1, 0), ONE = new T.Vector3(1, 1, 1), STONE = "#b7ab93", RED = "#c9382b", CREAM = "#efe6cf", FINGERS = matchMedia("(pointer: coarse)").matches, SEEN = new T.Frustum(), PV = new T.Matrix4(), BALL = new T.Sphere(new T.Vector3(), 22);
 
 /* one shape out of a whole model, with the colours in its corners. Corners closer together than `cell` become one */
@@ -57,7 +57,7 @@ const SHAPE = {
   straddle: pile(p => { for (const s of [-1, 1]) { p.box(.7, 4.6, 3.4, OLIVE, s * 3.3, 3.2, 0).box(.74, .5, 3.44, CREAM, s * 3.3, 4.4, 0); for (const z of [-1.4, 1.4]) p.cyl(.8, .8, .5, 16, DARK, s * 3.3, .8, z, 0, PI / 2).cyl(.35, .35, .54, 12, "#d9a441", s * 3.3, .8, z, 0, PI / 2); for (let i = 0; i < 5; i++) p.box(1, .07, .07, "#d9a441", s * 2.5, 1.6 + i * .7, -.9 + i % 2 * 1.6); } p.box(7.4, .7, 3.4, OLIVE, 0, 5.8, 0).box(1.7, 1.3, 1.6, "#2d3e4a", 1.6, 6.8, .7).box(1.8, .14, 1.7, CREAM, 1.6, 7.5, .7).box(2.4, 1, 2, CREAM, -1.6, 6.6, 0).box(2.1, .3, 1.7, "#26202a", -1.6, 7.1, 0); }),
   robots: () => D.robot(), ape: () => bare(D.vehicle("ape")),
   tractor: () => bare(D.vehicle("tractor")), lorry: () => bare(D.vehicle("truck")),
-  /* what lies in the two baskets of the donkey */ reeds: () => group(...[-1, 1].map(s => at(D.fill(.34, .7), s * .7, .92, -.1))),
+  /* what lies in the two baskets of the donkey */ reeds: () => group(...[-1, 1].map(s => at(D.fill(...FILL), s * BASKET[0], BASKET[1], BASKET[2]))),
   rabelo: () => { const p = new D.Pile(), n = 10; for (let i = 0; i < n; i++) { const a = -5.6 + i * 1.12, b = a + 1.12, w = u => 1.5 * Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs(u) / 6, 2.4))), k = u => Math.pow(Math.abs(u) / 5.6, 3) * 1.3; for (const s of [-1, 1]) { const A = [s * w(a) * .5, k(a) - .5, a], B = [s * w(b) * .5, k(b) - .5, b], E = [s * w(b), k(b) + .6, b], F = [s * w(a), k(a) + .6, a]; p.tri([A, B, E], "#6b4a2c").tri([A, E, B], "#6b4a2c").tri([A, E, F], "#7a5634").tri([A, F, E], "#7a5634"); } p.box(w((a + b) / 2) * 1.8, .06, 1.12, WOOD, 0, .25, (a + b) / 2); } p.cyl(.09, .12, 6.6, 8, "#8a6a42", 0, 3.4, .6).box(4, 3.4, .06, CREAM, 0, 4.6, .8).box(4.1, .5, .07, OLIVE, 0, 4.3, .81).box(4.3, .12, .12, "#8a6a42", 0, 6.4, .76).box(.12, .12, 5, "#8a6a42", 0, 1.9, -5.4); for (let i = 0; i < 6; i++) p.cyl(.42, .42, 1.1, 12, WOOD, (i % 2 - .5) * 1, .7, -2.6 + Math.floor(i / 2) * 1.2, 0, PI / 2); return D.mesh(p, 0); },
   airship: () => { const s = D.ship(), u = s.userData; u.heap.visible = true; return group(at(s, 0, 0, 0, 0, 1.7)); },
   bike: () => { const o = M.person("Quim"), b = D.bicycle(); M.pose(o, M.bike(o, 1), 1); return group(o, b); }, van: () => D.vehicle("van"),
@@ -114,7 +114,7 @@ const HELD = {
 };
 /* the donkey walks: one stride in ten pictures, each a shape of its own. The legs are those of donkey.js, and how far it has come says which one is shown, so the hoofs do not slide */ let strider = null; const PACES = 10, TROT = 1.7;
 export function shape(id) {
-  let g = shapes.get(id); if (g) return g; const [q, n] = id.split("@"); /* "stick@2": a tool with the rings of its level */ if (/^donkey/.test(id)) { /* "donkey#3": the third moment of a stride */ const d = strider || (strider = donkey()), k = id.split("#")[1]; for (const f of d.userData.loads) f.visible = false; if (k) { trot(d, { v: TROT, go: 0, dt: 1, t: 1 }); d.userData.ph = k / PACES; trot(d, { v: TROT, go: 0, dt: 1, t: 1 }); } else trot(d, { v: 0, go: 0, dt: 1, t: 1 }); g = bake(d, .05); } else g = HELD[q] ? bake(n ? H.bands(HELD[q](), q.replace(/\d/, ""), +n) : HELD[q](), .003) : bake(SHAPE[id](), ROUGH[id] || .02); shapes.set(id, g); return g;
+  let g = shapes.get(id); if (g) return g; const [q, n] = id.split("@"); /* "stick@2": a tool with the rings of its level */ if (/^donkey/.test(id)) { /* "donkey#3": the third moment of a stride */ const d = strider || (strider = donkey()), k = id.split("#")[1]; if (k) { trot(d, { v: TROT, go: 0, dt: 1, t: 1 }); d.userData.ph = k / PACES; trot(d, { v: TROT, go: 0, dt: 1, t: 1 }); } else trot(d, { v: 0, go: 0, dt: 1, t: 1 }); g = frozen(d); } else if (has(id)) g = thing(id); else g = HELD[q] ? bake(n ? H.bands(HELD[q](), q.replace(/\d/, ""), +n) : HELD[q](), .003) : bake(SHAPE[id](), ROUGH[id] || .02); shapes.set(id, g); return g;
 }
 /* one person with a tool, for the picture: how it is held is the same as in the valley */
 export const kindOf = tool => /^shaker/.test(tool) ? "shaker1" : tool === "ray" ? "blast" : tool;
