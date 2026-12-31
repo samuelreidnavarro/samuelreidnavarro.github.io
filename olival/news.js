@@ -1,7 +1,7 @@
 /* The Olive Gazette: news of the valley and the two share prices, yours and that of Cuervo Negro (Samuel, 26 December 2026: "Add in game news, including the stock prices of your company and Cuervo negro… this goes in to absurdity of course").
    Only to read: nothing here costs or brings money. The larger the farm, the less sense the news makes.
    Kept in s.click.news = { q: headlines so far, newest first, seen: what was printed, a, b: how far mood moves the two prices, h: [your price, theirs] every 12 seconds } */
-import { fame as income /* news and shares follow how large the farm is, in both modes */, trees, bought, level } from "./clicker.js?v=421"; import { euro } from "./shop.js?v=421";
+import { fame as income /* news and shares follow how large the farm is, in both modes */, trees, bought, level } from "./clicker.js?v=422"; import { euro } from "./shop.js?v=422";
 const chapter = S => S.s.story && S.s.story.ch || 0;
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), RIB = "RIB", CVN = "CVN";
 
@@ -27,7 +27,7 @@ const EVENTS = [
   ["e18", S => S.tech("giant"), "Olives now the size of melons. Melons ask for a meeting.", .12, -.05],
   /* what the chapters of the story leave behind (saga.js) */
   ["s2", S => chapter(S) >= 2, "Cuervo Negro offers for Ribeiro farm a fourth time. Answer reported to be short.", .05, -.05],
-  ["s4", S => chapter(S) >= 4, "Retired driver seen in Ribeiro kitchen. He asked for the logbook to be mentioned.", .05, -.12],
+  ["s4", S => chapter(S) >= 4, "Retired driver seen at the Ribeiro gate, with an old logbook under one arm.", .05, -.12],
   ["s5", S => chapter(S) >= 5, "Court in Vila Real: the death of Francisco Ribeiro was no accident. Bells heard as far as the bridge.", .1, -.3],
   ["s6", S => chapter(S) >= 6, "Cuervo Negro closes in Porto on Friday. Forty people start at Ribeiro on Monday.", .12, -.25],
   ["s7", S => chapter(S) >= 7, "Cuervo Negro offered for one euro. Buyer says no. Euro says no, too.", .2, -.5],
