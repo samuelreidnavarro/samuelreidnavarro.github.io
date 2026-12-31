@@ -11,7 +11,7 @@ export function build(T, buf) {
   const take = (A, k) => { const a = new A(buf.slice(at, at + k * A.BYTES_PER_ELEMENT)); at += k * A.BYTES_PER_ELEMENT; return a; };
   const P = take(Int16Array, n * 3), I = take(Uint16Array, m * 3), J = take(U8, n * 4), W = take(U8, n * 4), C = take(U8, m * 3), A = take(U8, m * 3);
   /* every triangle gets corners of its own: one flat colour, its own soft shade */
-  const p = new Float32Array(m * 9), q = new Float32Array(m * 9), c = new U8(m * 9), j = new U8(m * 12), w = new U8(m * 12), L = Float32Array.from({ length: 256 }, (_, i) => lin(i / 255)), warm = [.88, 1, 1.06];
+  const p = new Float32Array(m * 9), q = new Float32Array(m * 9), c = new U8(m * 9), j = new U8(m * 12), w = new U8(m * 12), L = Float32Array.from({ length: 256 }, (_, i) => lin(i / 255)), warm = [.77, 1, 1.19];
   for (let t = 0; t < m; t++) {
     for (let k = 0; k < 3; k++) {
       const o = t * 3 + k, v = I[o], s = .34 + .66 * (A[o] / 255) ** .95;
