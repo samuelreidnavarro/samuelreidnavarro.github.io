@@ -1,17 +1,17 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import { O as OPT, Kit } from "./options.js?v=435"; import * as T from "./three.full.js?v=435";
-import * as D from "./models.js?v=435";
-import { RIDE, HOE, DIG, SOIL } from "./sim.js?v=435";
-import * as M from "./people.js?v=435";
-import { donkey, trot, hold as holdRope } from "./donkey.js?v=435";
-import { Play } from "./kids.js?v=435"; import { Birds, Yard } from "./animals.js?v=435"; import { Room, ROOMS } from "./rooms.js?v=435";
-import { whole } from "./things.js?v=435"; import { Units } from "./units.js?v=435"; import { Sight } from "./focus.js?v=435"; 
-import { BigTree, N, U } from "./bigtree.js?v=435";
+import { O as OPT, Kit } from "./options.js?v=436"; import * as T from "./three.full.js?v=436";
+import * as D from "./models.js?v=436";
+import { RIDE, HOE, DIG, SOIL } from "./sim.js?v=436";
+import * as M from "./people.js?v=436";
+import { donkey, trot, hold as holdRope } from "./donkey.js?v=436";
+import { Play } from "./kids.js?v=436"; import { Birds, Yard } from "./animals.js?v=436"; import { Room, ROOMS } from "./rooms.js?v=436";
+import { whole } from "./things.js?v=436"; import { Units } from "./units.js?v=436"; import { Sight } from "./focus.js?v=436"; 
+import { BigTree, N, U } from "./bigtree.js?v=436";
 const GONE = ["coop", "mill", "own", "super"];
-import { LAMPS, HEADS, horizon } from "./real.js?v=435"; /* the light of the street lamps and the haze */
-import * as Q from "./props.js?v=435";
-import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, rowOf, nth, ROAD, road, STOP, onRoad, PLACE, SHOPS, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, broad, BROAD, keep, ground, foot, seen, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=435";
-import { prepare, SKYV, SKYF, SKY, WIND, RINGS, inParts, leafDepth, lightsThrough, TX } from "./real.js?v=435"; import { Grove, SUNAT, seedOf } from "./grove.js?v=435"; import { expo, U as HU, rockMat, oliveTint, setKind } from "./harvest/mats.js?h=163"; import { Crew } from "./harvest/crew.js?h=163"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=163"; import { stone as pebble, blade } from "./harvest/land.js?h=163"; import { rng } from "./harvest/util.js?h=163";
+import { LAMPS, HEADS, horizon } from "./real.js?v=436"; /* the light of the street lamps and the haze */
+import * as Q from "./props.js?v=436";
+import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, rowOf, nth, ROAD, road, STOP, onRoad, PLACE, SHOPS, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, broad, BROAD, keep, ground, foot, seen, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=436";
+import { prepare, SKYV, SKYF, SKY, WIND, RINGS, inParts, leafDepth, lightsThrough, TX } from "./real.js?v=436"; import { Grove, SUNAT, seedOf } from "./grove.js?v=436"; import { expo, U as HU, rockMat, oliveTint, setKind } from "./harvest/mats.js?h=163"; import { Crew } from "./harvest/crew.js?h=163"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=163"; import { stone as pebble, blade } from "./harvest/land.js?h=163"; import { rng } from "./harvest/util.js?h=163";
 const groundAt = height, PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const OLS = 168 /* that many full trees can show their olives at once */, P = 150, FULL = matchMedia("(pointer: coarse)").matches ? 360 : 600; /* olives drawn on a full tree: far away, and within the render distance */
 /* every setting of the picture is in options.js (Samuel, 30 December 2026) */
@@ -206,7 +206,7 @@ export class World {
       if (Math.abs(x - LANE) < 2.4 && z < TER.z + 2 && z > TER.z - TER.n * TER.step - 3) k.set("#bd9d6c");
       if (Math.hypot(x - 8 - YARD[0], z + 11 - YARD[1]) < 21 && x > LANE + 1) k.lerp(m.set("#c0a577"), .74);
       if (Math.hypot((x - 74 - VIL[0]) / 38, (z + 6 - VIL[1]) / 26) < 1) k.lerp(m.set("#bdb092"), .72);
-      if (Math.hypot((x - 76 - VIL[0]) / 22, (z + 3 - VIL[1]) / 14) < 1) k.set("#d4c9b0");
+      { const q = Math.hypot((x - 76 - VIL[0]) / 22, (z + 3 - VIL[1]) / 14); if (q < 1.2) k.lerp(m.set("#d4c9b0"), ramp(1.2, .92, q)); /* slowly, or the edge of the setts follows the squares of the ground */ }
       if (inWest(x, z, .92) && z < -107 + MOVE.village[1] && z > -138 + MOVE.village[1]) k.lerp(m.set("#bdb092"), .75);
       const cx = x - MOVE.city[0], cz = z - MOVE.city[1]; if (cx > 192 && !LAND && (Math.hypot(cx - 210, cz - 10) < 26 || inCity(x, z, .97))) k.lerp(m.set("#c8bda7"), .8);
       /* no ruler was used here: the paving ends where the last houses stand, sometimes sooner, sometimes later */
@@ -507,7 +507,7 @@ export class World {
     /* the nearest place beside q where a tree can stand: never on a road, the farm track or in a building, wherever this valley has put them */
     const stand = q => { const ok = (x, z) => onRoad(x, z).d > 5.2 && Math.abs(x - LANE) > 4 && riverAt(x, z) > 14 && !this.solid.some(b => Math.hypot(x - b[0], z - b[1]) < Math.hypot(b[3], b[4]) + 1.3); for (let r = 0; r < 14; r += .8) for (let i = 0; i < 16; i++) { const x = q[0] + Math.cos(i * .3927) * r, z = q[1] + Math.sin(i * .3927) * r; if (ok(x, z)) return [x, z]; } return null; };
     /* sculptural cypress landmarks framing the quinta, the lane and the hilltop village */
-    if (part === 1) for (const q of [[-12, -23], [16, -26], [30, -13], [-32, -18], [-54, -29]].map(q => [q[0] + YARD[0], q[1] + YARD[1]]).concat([[64, -29], [82, -29], [27, -8], [46, -11], [96, 15]].map(q => [q[0] + VIL[0], q[1] + VIL[1]])).map(stand)) if (q) D.cypress(p, q[0], height(...q), q[1], 1.25);
+    if (part === 1) for (const q of [[-12, -23], [16, -26], [30, -13], [-32, -18], [-54, -29]].map(q => [q[0] + YARD[0], q[1] + YARD[1]]).concat([[64, -29], [82, -29], [27, -8], [46, -11], [96, 15]].map(q => [q[0] + VIL[0], q[1] + VIL[1]])).map(stand)) if (q) { D.cypress(p, q[0], height(...q), q[1], 1.25); this.solid.push([...q, 0, .7, .7, 6]); /* so that no press is set down in one */ }
     /* old olive groves on the hills: round dark trees standing along the contour tracks (CONTOUR metres of height apart) */
     if (part === 2) { const at = [], most = this.small ? 900 : 1900, C = D.CONTOUR; for (let i = 0; i < 12000 && at.length < most; i++) {
         let x = lerp(X0 + 6, X1 - 6, h2(i, 611)), z = lerp(Z0 + 6, Z1 - 6, h2(i, 612)), y = height(x, z); if (this.contours(x, z, y) < .6) continue;

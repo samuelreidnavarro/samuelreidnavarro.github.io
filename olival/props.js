@@ -1,15 +1,16 @@
 /* Olival: the things that stand in the streets. Lamps, fountains, benches, flags, awnings: turned, bent and chamfered as a mason, a smith or a tailor would make them */
-import * as T from "./three.full.js?v=435";
-import { WIND, LEAF } from "./real.js?v=435";
-import { h2 } from "./map.js?v=435";
-import { Pile, mesh, toon2, schist } from "./models.js?v=435";
-import { whole } from "./things.js?v=435";
+import * as T from "./three.full.js?v=436";
+import { WIND, LEAF } from "./real.js?v=436";
+import { h2 } from "./map.js?v=436";
+import { Pile, mesh, toon2, schist } from "./models.js?v=436";
+import { whole } from "./things.js?v=436";
 const lathe = (l, n = 20) => new T.LatheGeometry(l.map(q => new T.Vector2(q[0], q[1])), n), IRON = "#26272a", tube = (pts, r, n = 14, m = 6) => new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(q => new T.Vector3(...q))), n, r, m, false);
 
 /* a street lamp of cast iron: a plinth, a fluted post with rings, and a lantern with a little roof. p gets the iron, l the light (a box: its middle is where the light comes from, see lanterns() in world.js) */
 export function lamppost(p, l, x, y, z, h = 3.8) {
-  const S = lathe([[.17, 0], [.17, .10], [.135, .14], [.13, .42], [.16, .46], [.16, .50], [.10, .58], [.075, .72], [.062, .80], [.075, .84], [.062, .88], [.05, h * .62], [.066, h * .63], [.066, h * .645], [.046, h * .66], [.042, h - .22], [.075, h - .19], [.055, h - .14], [.10, h - .04], [.10, h - .015], [.0, h - .01]], 12);
-  p.add(S, IRON, x, y, z); for (const s of [-1, 1]) p.add(tube([[0, h - .72, 0], [s * .10, h - .64, 0], [s * .20, h - .48, 0], [s * .16, h - .34, 0], [s * .08, h - .38, 0]], .013, 12, 5), IRON, x, y, z);
+  /* six sides and long faces: coarse() in models.js leaves out small faces from afar, and the lantern then hung in the air */
+  const S = lathe([[.17, 0], [.17, .14], [.13, .42], [.15, .50], [.085, .72], [.058, h - .22], [.10, h - .04], [0, h - .01]], 6);
+  p.add(S, IRON, x, y, z);
   l.box(.24, .32, .24, "#ffffff", x, y + h + .16, z); for (const a of [-1, 1]) for (const b of [-1, 1]) p.box(.024, .36, .024, IRON, x + a * .13, y + h + .16, z + b * .13);
   p.box(.32, .03, .32, IRON, x, y + h - .01, z).box(.34, .025, .34, IRON, x, y + h + .34, z).add(lathe([[.26, 0], [.20, .05], [.12, .13], [.07, .17], [.06, .22], [.075, .235], [.02, .28], [.028, .31], [0, .35]], 4), IRON, x, y + h + .35, z, 0, Math.PI / 4);
 }
@@ -35,7 +36,7 @@ export function bench(p, x, y, z, ry) {
   for (const s of [-1, 1]) p.box(.20, .07, .44, "#ada390", s * .60, .035, 0).box(.13, .32, .32, "#b8ae9b", s * .60, .22, 0).box(.18, .05, .40, "#b8ae9b", s * .60, .385, 0);
 }
 /* a round pot of clay with a rolled rim */
-export const pot = (p, x, y, z, r) => p.add(lathe([[0, 0], [r * .62, 0], [r * .66, r * .06], [r * .80, r * .62], [r * .90, r * 1.10], [r * .92, r * 1.18], [r * 1.05, r * 1.22], [r * 1.08, r * 1.36], [r * 1.02, r * 1.42], [r * .90, r * 1.42], [r * .88, r * 1.28], [0, r * 1.26]], 18), "#c96a44", x, y, z);
+export const pot = (p, x, y, z, r) => p.add(lathe([[0, 0], [r * .64, 0], [r * .92, r * 1.18], [r * 1.07, r * 1.22], [r * 1.05, r * 1.42], [r * .90, r * 1.42], [0, r * 1.26]], 9), "#c96a44", x, y, z);
 
 /* little flags on a cord, from a to b (each [x, y, z]). They hang a little askew and move in the wind */
 export function bunting(list) {
