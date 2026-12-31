@@ -4,6 +4,7 @@ Several AIs work on this game, one at a time. Before editing: `git pull`, then `
 
 
 ## 31 December 2026: one harvester, one tree, by hand (overrides older notes on the harvesters)
+- The heap (`pile()` in net.js): a rim closes from 3.3 m to the heap and pushes the olives in; each reaches its own slot only at the end. It depends on the step of the fold alone, so undo runs it backwards. In normal mode `leading()` in harvest.js moves your figure along with the cloth; in hardcore you walk yourself.
 
 - Samuel: "completely rework how trees are harvested. They are harvested by a single NPC. It walks towards it. He unfolds the net exactly in the same speed like you. He hits the tree with the same tools as you, in the same speed as you. There's no other mechanism to make olives fall."
 - The only thing that lowers `t.kg` of a tree besides you is `fell()` in clicker.js, called by `work()` in units.js for every blow that lands: net open, feet on the ground, one person a tree (`taken`). Never empty a tree from the numbers again. `TOOK` is how long you need for a whole tree with each tool; `MACHINES` have their own pace and use no net.

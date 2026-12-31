@@ -1,7 +1,7 @@
 // the way of whoever opens and folds a net, step by step: to a corner, throw it out, on to the next one; then along two edges with the cloth in both hands, and to the buckets. The body and the cloth move together here,
 // so nothing of a net ever moves without somebody (Samuel, 31 December 2026: "He unfolds the net exactly in the same speed like you... There's no other mechanism"). For the net with all its olives (crew.js) and for the filmed one (reel.js).
 // The cloth itself is moved by tug() and draw_() of net.js, as at your own tree. All places are counted from the foot of the tree
-import * as T from "./three.js?v=3"; import { top } from "./land.js?h=155";
+import * as T from "./three.js?v=3"; import { top } from "./land.js?h=156";
 const CX = [-1, 1, -1, 1], CZ = [-1, -1, 1, 1], RING = [0, 1, 3, 2], STAND = .82, OUT = .42, cp = new T.Vector3(); export const PACE = 2.7;
 export class Round {
   /* to: the corner where the heap ends; x, z: where the body is */
@@ -24,7 +24,7 @@ export class Round {
   fold(dt, last, fast = 1) {
     const { net, at: p, to } = this; if (net.heaped) { p.go = false; p.hold = 0; return true; }
     if (!net.part) { const l = net.choices(), w = net.did.length ? to ^ 2 : to ^ 1 /* from the front */, k = l.includes(w) ? w : l[0]; if (k === undefined) return false; const ax = net.next(k) === (k ^ 1) ? 0 : 1, R = net.edgeAt; if (!this.walk(net.trunk.x + CX[k] * (R + (ax ? 0 : OUT)), net.trunk.z + CZ[k] * (R + (ax ? OUT : 0)), dt)) return false; const q = net.begin(k); if (q.last && last) last(); }
-    const q = net.part, dx = q.ax ? 0 : -CX[q.k], dz = q.ax ? -CZ[q.k] : 0, was = q.u, end = net.draw_(dt, fast); net.hand(cp, q.u); p.x = cp.x - dx * OUT; p.z = cp.z - dz * OUT; p.a = Math.atan2(dx, dz); p.go = q.u - was > dt * .12; p.hold = .55 + .45 * q.u; net.hold(q.k, cp.x, cp.z, top(p.x, p.z) + 1, cp.x, cp.z, dt); if (end && q.half === 2) { net.finish(); net.release(); } return false;
+    const q = net.part, dx = q.ax ? 0 : -CX[q.k], dz = q.ax ? -CZ[q.k] : 0, was = q.u, end = this.rest > 0 ? (this.rest -= dt, false) : net.draw_(dt, fast); if (end && q.half < 2) this.rest = .45 / fast; /* you wait this long between two pulls too (PAUSE in harvest.js); between corners the walk takes longer than that */ net.hand(cp, q.u); p.x = cp.x - dx * OUT; p.z = cp.z - dz * OUT; p.a = Math.atan2(dx, dz); p.go = q.u - was > dt * .12; p.hold = .55 + .45 * q.u; net.hold(q.k, cp.x, cp.z, top(p.x, p.z) + 1, cp.x, cp.z, dt); if (end && q.half === 2) { net.finish(); net.release(); } return false;
   }
   /* fetch the bucket and set it down beside the heap, then on one knee. pail(x, z): where the bucket is now */
   bring(dt, from, pail) {
