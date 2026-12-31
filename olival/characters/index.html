@@ -42,7 +42,7 @@ body.all details { display: none; } body.all #info { max-width: none; } body.gam
 </div>
 <script type="module">
 import * as T from "../harvest/three.js?v=0";
-import { make, pose } from "./person.js?v=6"; import { lights } from "./light.js?v=2"; import { former } from "./old.js?v=1"; import { roll, rollHer, about, fresh, PALETTE, HERS } from "./village.js?v=3"; import { body, villager } from "./cast.js?v=1";
+import { make, pose } from "./person.js?v=6"; import { lights } from "./light.js?v=2"; import { former } from "./old.js?v=1"; import { roll, rollHer, about, fresh, PALETTE, HERS } from "./village.js?v=3"; import { body, villager } from "./cast.js?v=2";
 const $ = id => document.getElementById(id), cv = $("c"), q = new URLSearchParams(location.search), WHO = { father: "Francisco, the father", son: "João, the son (the player)", boy: "João at twelve (the childhood)" }, bare = q.has("bare"), f = n => n.toLocaleString("en");
 const R = new T.WebGLRenderer({ canvas: cv, antialias: true }); R.setPixelRatio(Math.min(devicePixelRatio, 3)); R.shadowMap.enabled = true; R.shadowMap.type = T.PCFShadowMap;
 if (bare) $("info").style.display = $("bar").style.display = "none";      /* only the model, for checking it against a picture */

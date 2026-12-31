@@ -65,4 +65,5 @@ if __name__ == "__main__":
     raw = b""; head = {}
     for f, (b, L) in ALL.items():
         e = b"".join(q.astype("<u2").tobytes() + t.astype("<u2").tobytes() for q, t in L); head[f] = [len(raw), len(b), [len(q) for q, _ in L]]; raw += b + e; raw += b"\0" * (-len(raw) % 4)
-    open(f"{D}/../bodies.js", "w").write("/* written by characters/build/lod.py: the people, each with two lighter versions. Do not edit */\nexport const AT = " + json.dumps(head) + ";\nexport const DATA = \"" + base64.b64encode(raw).decode() + "\";\n"); print("bytes", len(raw), "sent", len(gzip.compress(open(f"{D}/../bodies.js", "rb").read())))
+    from squeeze import squeeze, fresh
+    open(f"{D}/../bodies.js", "w").write("/* written by characters/build/lod.py: the people, each with two lighter versions. Do not edit */\n" + squeeze(raw, head)); print("bytes", len(raw), "sent", len(gzip.compress(open(f"{D}/../bodies.js", "rb").read()))); fresh(f"{D}/..")
