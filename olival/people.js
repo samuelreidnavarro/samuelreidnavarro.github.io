@@ -1,383 +1,47 @@
-/* Olival: the people. Their shapes are sculpted (shapes.js) and put together in figure.js; here are who looks like what, the skeleton and every movement. */
-import * as T from "./three.full.js?v=396";
-import * as F from "./figure.js?v=396";
+/* Olival: the people. Their shapes are the models of characters/, hung on this skeleton by mannequin.js; here are who is who and every movement. */
+import * as T from "./three.full.js?v=397";
+import * as F from "./mannequin.js?v=397";
 const V = (x, y, z) => new T.Vector3(x, y, z), lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, sin = Math.sin, cos = Math.cos, abs = Math.abs;
 
-/* bones: 0 hips 1 chest 2 head, then upper arm, forearm (left 3 4, right 5 6), then thigh, shin, foot (left 7 8 9, right 10 11 12), 13 eyelids, 14 15 toes, 16 jaw, 17 20 irises, 18 19 fingers, 21 22 hands, 23 24 finger ends */
-const EYE = F.EYE.map(x => x / 100), JAW = F.JAW.map(x => x / 100), TOE = .115;
-/* the pose the clothes were sculpted in: arms 40 degrees out, legs 8 (F.TA, F.TL) */
-const BIND = [[0, .96, 0], [0, 1.22, 0], [0, 1.59, 0], ...[-1, 1].flatMap(s => { const at = l => [s * (.198 + l * Math.sin(F.TA)), 1.455 - l * Math.cos(F.TA), -.008]; return [at(0), at(F.ELBOW / 100)]; }),
-  ...[-1, 1].flatMap(s => { const at = l => [s * (.094 + l * Math.sin(F.TL)), .935 - l * Math.cos(F.TL), 0]; return [at(0), at(F.KNEE / 100), at(F.ANKLE / 100)]; }), [0, EYE[1], EYE[2]]];
-for (const i of [9, 12]) BIND.push([BIND[i][0], BIND[i][1] - .07, TOE]); BIND.push(JAW, [-EYE[0], EYE[1], EYE[2]]);
-BIND[20] = [...EYE];
-/* the face: bones 25 and 26 are the brows, 27 and 28 the corners of the mouth. userData.mood (-1 sad to 1 glad) moves them */ const BROW = [.034, 1.758, .088], LIP = [.025, 1.664, .084];
-/* the hands: how far down the arm the wrist, the knuckles and the middle of the fingers are; h: how big this person's hands are. The palm closes around things at PALM */
-const down = (k, h) => F.WRIST / 100 + (k ? F.JOINTS[k - 1] * h / 100 : 0), HANDS = [[21, 22, 0], [18, 19, 1], [23, 24, 2]], REACH = (F.WRIST - F.ELBOW) / 100, PALM = [.030, .066], JOINT = F.JOINTS.map(x => x / 100);
-const place = h => { for (const [l, r, k] of HANDS) for (const [i, s] of [[l, -1], [r, 1]]) BIND[i] = [s * (.198 + down(k, h) * Math.sin(F.TA)), 1.455 - down(k, h) * Math.cos(F.TA), k ? .001 : -.008]; };
-const LEAN = i => i > 24 ? 0 : i > 20 ? (i % 2 ? -1 : 1) * F.TA : i > 2 && i < 7 ? (i < 5 ? -1 : 1) * F.TA : i === 7 || i === 8 ? -F.TL : i === 10 || i === 11 ? F.TL : i === 18 ? -F.TA : i === 19 ? F.TA : 0;
-const UP_ARM = .290, FORE = .272, THIGH = .428, SHIN = .414;
+/* bones: 0 hips 1 chest 2 head, then upper arm, forearm (left 3 4, right 5 6), then thigh, shin, foot (left 7 8 9, right 10 11 12), 13 eyelids, 14 15 toes, 16 jaw, 17 20 eyes, 18 19 fingers, 21 22 hands, 23 24 finger ends, 25 26 brows, 27 28 corners of the mouth. userData.mood (-1 sad to 1 glad) moves the face.
+   Every figure has its own measures: userData.rig, see measure() in mannequin.js. The palm closes around things at PALM, times userData.hs */
+const TOE = .115, PALM = [.030, .066], JOINT = [.083, .124];
 
-/* ---- shared lightweight procedural PBR materials (built once, <15 ms total) ---- */
-const M_CLOTH = 0, M_SKIN = 1, M_EYE = 2, M_HAIR = 3, M_LEATHER = 4, M_METAL = 5, M_STRAW = 6, M_PLAID = 7, M_WOOL = 8, M_FACE = 9;
-let MATS = null, SKIN_NORM = null;
-const applySkinSSS = mat => {
-  mat.onBeforeCompile = s => {
-    s.fragmentShader = s.fragmentShader.replace("#include <lights_fragment_begin>", `#include <lights_fragment_begin>
-      #if ( NUM_DIR_LIGHTS > 0 )
-      {
-        float ndl = dot(geometryNormal, directLight.direction);
-        vec3 wrapNdl = clamp((vec3(ndl) + vec3(0.45, 0.18, 0.07)) / vec3(1.45, 1.18, 1.07), 0.0, 1.0);
-        vec3 sss = max(wrapNdl - vec3(max(ndl, 0.0)), 0.0) * vec3(1.02, 0.56, 0.38);
-        float back = pow(clamp(dot(-geometryNormal, directLight.direction), 0.0, 1.0), 2.0);
-        float rim = pow(1.0 - max(dot(geometryNormal, geometryViewDir), 0.0), 2.5);
-        reflectedLight.directDiffuse += directLight.color * diffuseColor.rgb * (sss * 0.46 + vec3(0.95, 0.44, 0.28) * back * rim * 0.14) * RECIPROCAL_PI;
-      }
-      #endif`).replace("#include <aomap_fragment>", "#include <aomap_fragment>\n reflectedLight.indirectDiffuse *= vec3(1.55, 1.4, 1.14); /* a face stays readable under a hat and against the sun, and warm */");
-  };
-  mat.customProgramCacheKey = () => "olival_valley_skin_sss";
-  return mat;
-};
-function getMaterials() {
-  if (MATS) return MATS;
-  const h2 = (x, y) => { const n = sin(x * 127.1 + y * 311.7) * 43758.5453; return n - Math.floor(n); };
-  const valN = (x, y) => {
-    const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy;
-    const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
-    return lerp(lerp(h2(ix, iy), h2(ix + 1, iy), ux), lerp(h2(ix, iy + 1), h2(ix + 1, iy + 1), ux), uy);
-  };
-  const mkNorm = (fn, str = 2.0, S = 256) => {
-    const H = new Float32Array(S * S), out = new Uint8Array(S * S * 4);
-    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) H[y * S + x] = fn(x, y, x / S, y / S);
-    for (let y = 0; y < S; y++) {
-      const ym = (y - 1 + S) % S, yp = (y + 1) % S;
-      for (let x = 0; x < S; x++) {
-        const xm = (x - 1 + S) % S, xp = (x + 1) % S;
-        const dx = (H[y * S + xp] - H[y * S + xm]) * str, dy = (H[yp * S + x] - H[ym * S + x]) * str;
-        const l = Math.hypot(dx, dy, 1), k = (y * S + x) * 4;
-        out[k] = clamp((-dx / l * .5 + .5) * 255, 0, 255);
-        out[k + 1] = clamp((-dy / l * .5 + .5) * 255, 0, 255);
-        out[k + 2] = clamp((1 / l * .5 + .5) * 255, 0, 255);
-        out[k + 3] = 255;
-      }
-    }
-    const t = new T.DataTexture(out, S, S, T.RGBAFormat);
-    t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true;
-    return t;
-  };
-  const nCloth = mkNorm((x, y, u, v) => .5 + .22 * sin(x * 1.57) * sin(y * 1.57) + .14 * sin((x + y) * 1.1) + (valN(u * 28, v * 28) - .5) * .22, 2.0);
-  const nSkin = SKIN_NORM = mkNorm((x, y, u, v) => .5 + (valN(u * 48, v * 48) - .5) * .32 + (valN(u * 120, v * 120) - .5) * .22, 1.0);
-  const nHair = mkNorm((x, y, u, v) => .5 + .34 * sin(u * 6.2832 * 44 + sin(v * 12.566) * 1.4) + (valN(u * 96, v * 8) - .5) * .42, 2.5);
-  const nLeather = mkNorm((x, y, u, v) => .5 + (valN(u * 26, v * 26) - .5) * .45 + (valN(u * 68, v * 68) - .5) * .28 + .08 * sin(v * 38 + valN(u * 8, v * 8) * 3), 2.1);
-  const nStraw = mkNorm((x, y, u, v) => .5 + .30 * sin(v * 6.2832 * 26) + .24 * sin(u * 6.2832 * 22 + (Math.floor(v * 26) % 2) * 3.1416), 2.3);
-
-  const mCloth = new T.MeshStandardMaterial({ vertexColors: true, roughness: .87, metalness: 0, normalMap: nCloth, normalScale: new T.Vector2(.60, .60), side: T.DoubleSide });
-  const mSkin = applySkinSSS(new T.MeshStandardMaterial({ vertexColors: true, roughness: .52, metalness: 0, normalMap: nSkin, normalScale: new T.Vector2(.20, .20) }));
-
-  const mEye = new T.MeshPhysicalMaterial({ vertexColors: true, roughness: .22, metalness: 0, clearcoat: .5, clearcoatRoughness: .08, envMapIntensity: .3 });
-  /* Shared 256x256 procedural eye texture: left half = warm sclera with soft upper-lid shadow,
-     right half = detailed radial iris fibers + dark limbal ring + golden collarette + deep black pupil! */
-  {
-    const ec = document.createElement("canvas"); ec.width = 512; ec.height = 256;
-    const g = ec.getContext("2d");
-    /* Left half (u: 0..0.5): warm sclera with natural soft upper-eyelid shadow & faint corner tint */
-    const sg = g.createLinearGradient(0, 0, 0, 256);
-    sg.addColorStop(0.0, "#b8a89c");
-    sg.addColorStop(0.28, "#e6ddd2");
-    sg.addColorStop(0.62, "#f5efe6");
-    sg.addColorStop(1.0, "#dfd2c8");
-    g.fillStyle = sg; g.fillRect(0, 0, 256, 256);
-    /* Right half (u: 0.5..1.0): rich radial iris stroma (tinted cleanly per character by vertex color!) */
-    const cx = 384, cy = 128, R = 112;
-    g.fillStyle = "#1c1612"; g.fillRect(256, 0, 256, 256);
-    const ig = g.createRadialGradient(cx, cy, R * .20, cx, cy, R);
-    ig.addColorStop(0.0, "#080605");
-    ig.addColorStop(0.38, "#d4c8b8");
-    ig.addColorStop(0.76, "#968c82");
-    ig.addColorStop(0.90, "#2c241e");
-    ig.addColorStop(1.0, "#14100d");
-    g.fillStyle = ig; g.beginPath(); g.arc(cx, cy, R, 0, 6.2832); g.fill();
-    /* Crisp radial iris stroma fibers + golden-warm inner collarette */
-    for (let i = 0; i < 150; i++) {
-      const a = i / 150 * 6.2832, f0 = R * (.34 + h2(i, 1) * .08), f1 = R * (.84 + h2(i, 2) * .10);
-      const br = h2(i, 3) > .45;
-      g.strokeStyle = br ? `rgba(245,235,215,${.18 + h2(i, 4) * .22})` : `rgba(12,8,6,${.28 + h2(i, 5) * .28})`;
-      g.lineWidth = 1.2 + h2(i, 6) * 1.4;
-      g.beginPath(); g.moveTo(cx + cos(a) * f0, cy + sin(a) * f0); g.lineTo(cx + cos(a + (h2(i, 7) - .5) * .05) * f1, cy + sin(a + (h2(i, 7) - .5) * .05) * f1); g.stroke();
-    }
-    /* Deep black pupil + natural upper-eyelid shadow over top of iris */
-    const pg = g.createRadialGradient(cx, cy, R * .22, cx, cy, R * .40);
-    pg.addColorStop(0, "#040303"); pg.addColorStop(0.84, "#0a0807"); pg.addColorStop(1, "rgba(10,8,7,0)");
-    g.fillStyle = pg; g.beginPath(); g.arc(cx, cy, R * .40, 0, 6.2832); g.fill();
-    const sh = g.createLinearGradient(0, 10, 0, 145);
-    sh.addColorStop(0, "rgba(18,10,8,0.58)"); sh.addColorStop(0.60, "rgba(18,10,8,0.16)"); sh.addColorStop(1, "rgba(18,10,8,0)");
-    g.fillStyle = sh; g.fillRect(256, 0, 256, 148);
-    const et = new T.CanvasTexture(ec); et.colorSpace = T.SRGBColorSpace; et.anisotropy = 4; et.needsUpdate = true;
-    mEye.map = et;
-  }
-  const mHair = new T.MeshStandardMaterial({ vertexColors: true, roughness: .46, metalness: .02, normalMap: nHair, normalScale: new T.Vector2(.72, .25), side: T.DoubleSide });
-  mHair.onBeforeCompile = s => {
-    s.fragmentShader = s.fragmentShader.replace("#include <lights_fragment_begin>", `#include <lights_fragment_begin>
-      #if ( NUM_DIR_LIGHTS > 0 )
-      {
-        vec3 H = normalize(directLight.direction + geometryViewDir);
-        float ndh = max(dot(geometryNormal, H), 0.0);
-        float band = pow(ndh, 26.0) * 0.15 + pow(ndh, 6.0) * 0.04;
-        reflectedLight.directSpecular += directLight.color * (diffuseColor.rgb * 0.65 + vec3(0.24, 0.20, 0.16)) * band;
-      }
-      #endif`);
-  };
-  mHair.customProgramCacheKey = () => "olival_valley_hair_aniso";
-
-  const mLeather = new T.MeshStandardMaterial({ vertexColors: true, roughness: .42, metalness: .06, normalMap: nLeather, normalScale: new T.Vector2(.54, .54) });
-  const mMetal = new T.MeshStandardMaterial({ vertexColors: true, roughness: .24, metalness: .86 });
-  const mStraw = new T.MeshStandardMaterial({ vertexColors: true, roughness: .78, metalness: 0, normalMap: nStraw, normalScale: new T.Vector2(.72, .72), side: T.DoubleSide });
-
-  /* Crisp woven flannel plaid CanvasTexture (multiplied cleanly by shirt vertex color — kills blocky checker triangles!) */
-  const pc = document.createElement("canvas"); pc.width = pc.height = 256;
-  const pg = pc.getContext("2d");
-  pg.fillStyle = "#f2eee6"; pg.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 256; i += 64) {
-    pg.fillStyle = "rgba(42,30,24,0.34)"; pg.fillRect(i, 0, 22, 256); pg.fillRect(0, i, 256, 22);
-    pg.fillStyle = "rgba(28,22,20,0.22)"; pg.fillRect(i + 30, 0, 8, 256); pg.fillRect(0, i + 30, 256, 8);
-    pg.fillStyle = "rgba(255,244,218,0.28)"; pg.fillRect(i + 48, 0, 3, 256); pg.fillRect(0, i + 48, 256, 3);
-  }
-  /* Fine diagonal flannel twill threads */
-  pg.strokeStyle = "rgba(0,0,0,0.06)"; pg.lineWidth = 1;
-  for (let i = -256; i < 512; i += 4) { pg.beginPath(); pg.moveTo(i, 0); pg.lineTo(i + 256, 256); pg.stroke(); }
-  const plaidTex = new T.CanvasTexture(pc);
-  plaidTex.wrapS = plaidTex.wrapT = T.RepeatWrapping; plaidTex.colorSpace = T.SRGBColorSpace; plaidTex.anisotropy = 4; plaidTex.needsUpdate = true;
-  const mPlaid = new T.MeshStandardMaterial({ vertexColors: true, map: plaidTex, roughness: .89, metalness: 0, normalMap: nCloth, normalScale: new T.Vector2(.65, .65), side: T.DoubleSide });
-
-  /* Plush curly Douro sheepskin shearling fleece texture & bumpy curl normal map */
-  const nWool = mkNorm((x, y, u, v) => {
-    const wx = u * 18 + sin(v * 25.13) * .35, wy = v * 18 + cos(u * 25.13) * .35;
-    return .25 + .55 * valN(wx, wy) + .20 * valN(u * 48, v * 48);
-  }, 3.2);
-  const wc = document.createElement("canvas"); wc.width = wc.height = 256;
-  const wg = wc.getContext("2d");
-  const wi = wg.createImageData(256, 256);
-  for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) {
-    const u = x / 256, v = y / 256;
-    const c1 = valN(u * 20 + sin(v * 25.13) * .35, v * 20 + cos(u * 25.13) * .35);
-    const c2 = valN(u * 52, v * 52);
-    const lum = clamp((.76 + .32 * c1 + (c2 - .5) * .14) * 255, 0, 255);
-    const k = (y * 256 + x) * 4;
-    wi.data[k] = lum; wi.data[k + 1] = lum * .99; wi.data[k + 2] = lum * .96; wi.data[k + 3] = 255;
-  }
-  wg.putImageData(wi, 0, 0);
-  const woolTex = new T.CanvasTexture(wc);
-  woolTex.wrapS = woolTex.wrapT = T.RepeatWrapping; woolTex.colorSpace = T.SRGBColorSpace; woolTex.anisotropy = 4; woolTex.needsUpdate = true;
-  const mWool = new T.MeshStandardMaterial({ vertexColors: true, map: woolTex, roughness: .96, metalness: 0, normalMap: nWool, normalScale: new T.Vector2(.95, .95), side: T.DoubleSide });
-
-  MATS = [mCloth, mSkin, mEye, mHair, mLeather, mMetal, mStraw, mPlaid, mWool];
-  return MATS;
-}
-
-/* ---- building a body out of rings ---- */
-export const along = (tab, y) => { const m = tab.length - 1; let i = 0; while (i < m - 1 && y > tab[i + 1][0]) i++; const a = tab[i], b = tab[i + 1], o = tab[i - 1] || a, e = tab[i + 2] || b, h = b[0] - a[0], t = clamp((y - a[0]) / h, 0, 1), t2 = t * t, t3 = t2 * t; return a.slice(1).map((v, k) => { k++; const s0 = (b[k] - o[k]) / (b[0] - o[0] || 1) * h, s1 = (e[k] - a[k]) / (e[0] - a[0] || 1) * h; return (2 * t3 - 3 * t2 + 1) * v + (t3 - 2 * t2 + t) * s0 + (3 * t2 - 2 * t3) * b[k] + (t3 - t2) * s1; }); };
-const bump = (d, s) => Math.exp(-d * d / (s * s)), wrap = a => Math.atan2(sin(a), cos(a));
-export class Body {
-  constructor() { this.p = []; this.c = []; this.uv = []; this.si = []; this.sw = []; this.mv = []; this.k = new T.Color(); this.w = []; this.line = .014; this.map = null; this.mat = 0; this.cols = new Map(); }
-  v(p, col, w, line = this.line, uv) {
-    if (this.map) p = this.map(p);
-    const m = this.mat, key = m + ":" + (typeof col === "string" ? col : col.getHexString());
-    let k = this.cols.get(key);
-    if (!k) {
-      k = new T.Color(col);
-      if (m === M_EYE || m === M_METAL || m === M_FACE) { /* preserve luminous eye/brass and crisp painted face albedo */ }
-      else if (m === M_SKIN) { const g = k.r * .3 + k.g * .59 + k.b * .11; k.setRGB(g + (k.r - g) * .90, g + (k.g - g) * .89, g + (k.b - g) * .87).multiplyScalar(.96); }
-      else december(k);
-      this.cols.set(key, k);
-    }
-    this.p.push(p[0], p[1], p[2]); this.c.push(k.r, k.g, k.b);
-    this.uv.push(uv ? uv[0] : (p[0] * 3.5 + p[2] * 3.5), uv ? uv[1] : p[1] * 3.5);
-    this.w.push(line); this.mv.push(m);
-    for (let i = 0; i < 4; i++) { this.si.push(w[i] ? w[i][0] : 0); this.sw.push(w[i] ? w[i][1] : 0); }
-  }
-  grid(m, n, at, W, paint, o = {}) {
-    const a0 = o.a0 || 0, a1 = o.a1 === undefined ? 6.283185 : o.a1, L = o.line === undefined ? () => this.line : typeof o.line === "function" ? o.line : () => o.line;
-    const A = j => { const t = j / n; let a = lerp(a0, a1, t); if (o.dense) a -= o.dense * sin(a); return a; };
-    const uvU = o.uvU || 2.2, uvV = o.uvV || 2.2;
-    const P = [], G = [], C = [], U = [];
-    for (let i = 0; i <= m; i++) {
-      P.push([]); G.push([]); C.push([]); U.push([]);
-      for (let j = 0; j <= n; j++) {
-        const a = A(j); P[i].push(at(i, a)); G[i].push(W(i, a)); U[i].push(o.uvAt ? o.uvAt(i, a) : [j / n * uvU, i / m * uvV]);
-        if (o.soft) C[i].push(paint(i, a));
-      }
-    }
-    for (let i = 0; i < m; i++) for (let j = 0; j < n; j++) {
-      const c = o.soft ? 0 : paint(i, (A(j) + A(j + 1)) / 2, j); if (!o.soft && !c) continue;
-      const q = [[i, j], [i, j + 1], [i + 1, j + 1], [i, j], [i + 1, j + 1], [i + 1, j]];
-      for (const [r, s] of o.back ? q.reverse() : q) this.v(P[r][s], o.soft ? C[r][s] : c, G[r][s], L(r), U[r][s]);
-    }
-    return this;
-  }
-  tube(rings, n, paint, cap = true, o = {}) {
-    const m = rings.length; if (rings[m - 1][0][1] < rings[0][0][1]) { const old = paint; rings = rings.slice().reverse(); paint = (i, a, j) => old(m - 2 - i, a, j); }
-    const at = (i, a) => { const r = rings[i], e = r[4] ? r[4](a) : 1; return [r[0][0] + sin(a) * r[1] * e, r[0][1], r[0][2] + cos(a) * r[2] * e]; };
-    const W = (i, a) => typeof rings[i][3] === "function" ? rings[i][3](a) : rings[i][3], line = i => rings[i][5] === undefined ? this.line : rings[i][5];
-    this.grid(m - 1, n, at, W, paint, Object.assign({ line }, o));
-    if (cap) for (const i of [0, m - 1]) for (let j = 0; j < n; j++) {
-      const a = j / n * 6.283185, b = (j + 1) / n * 6.283185, col = paint(i ? m - 2 : 0, (a + b) / 2, j); if (!col) continue;
-      const w = W(i, a), l = line(i); this.v(at(i, i ? a : b), col, w, l); this.v(at(i, i ? b : a), col, w, l); this.v(rings[i][0], col, w, l);
-    }
-    return this;
-  }
-  shape(g, col, x, y, z, bone, sx = 1, sy = 1, sz = 1, rx = 0, rz = 0, line) {
-    const q = g.index ? g.toNonIndexed() : g, a = q.attributes.position, uvA = q.attributes.uv;
-    const m = new T.Matrix4().makeRotationFromEuler(new T.Euler(rx, 0, rz)), v = V(0, 0, 0), w = typeof bone === "number" ? [[bone, 1]] : bone;
-    for (let i = 0; i < a.count; i++) {
-      v.set(a.getX(i) * sx, a.getY(i) * sy, a.getZ(i) * sz).applyMatrix4(m);
-      this.v([v.x + x, v.y + y, v.z + z], col, w, line, uvA ? [uvA.getX(i), uvA.getY(i)] : null);
-    }
-    return this;
-  }
-  ball(r, col, x, y, z, bone, sx, sy, sz, rx, rz, line, n = 8) { return this.shape(new T.SphereGeometry(r, n, Math.ceil(n * .75)), col, x, y, z, bone, sx, sy, sz, rx, rz, line); }
-  box(w, h, d, col, x, y, z, bone, rx, rz, line) { return this.shape(new T.BoxGeometry(w, h, d), col, x, y, z, bone, 1, 1, 1, rx, rz, line); }
-  geo(lines = true) {
-    const N = this.p.length / 3;
-    let hasMulti = false;
-    for (let i = 0; i < N; i++) if (this.mv[i] !== 0) { hasMulti = true; break; }
-
-    const raw = new T.BufferGeometry(), A = (g, n, a, s, U) => g.setAttribute(n, new T.BufferAttribute(U ? new Uint16Array(a) : new Float32Array(a), s));
-    A(raw, "position", this.p, 3); raw.computeVertexNormals();
-    const na = raw.attributes.normal, p = this.p, mp = new Map(), keys = [];
-    for (let i = 0; i < N; i++) {
-      const k = this.mv[i] + ":" + Math.round(p[i * 3] * 900) + "," + Math.round(p[i * 3 + 1] * 900) + "," + Math.round(p[i * 3 + 2] * 900);
-      keys.push(k); let s = mp.get(k); if (!s) mp.set(k, s = [0, 0, 0]);
-      s[0] += na.getX(i); s[1] += na.getY(i); s[2] += na.getZ(i);
-    }
-    const norm = new Float32Array(N * 3);
-    for (let i = 0; i < N; i++) { const s = mp.get(keys[i]), l = Math.hypot(...s) || 1; norm[i * 3] = s[0] / l; norm[i * 3 + 1] = s[1] / l; norm[i * 3 + 2] = s[2] / l; }
-    raw.dispose();
-
-    const col = this.c.slice(), dust = new T.Color("#85704f"), q = (x, y, z) => sin(x * 31 + sin(y * 17) * 2) * sin(y * 23 + z * 19);
-    for (let i = 0; i < N; i++) {
-      const m = this.mv[i], x = p[i * 3], y = p[i * 3 + 1], z = p[i * 3 + 2], ny = norm[i * 3 + 1];
-      if (m === M_EYE || m === M_METAL) continue;
-      if (m === M_SKIN || m === M_FACE) {
-        const k = 1 + .035 * ny - .065 * Math.max(0, -ny);
-        col[i * 3] *= k; col[i * 3 + 1] *= k; col[i * 3 + 2] *= k; continue;
-      }
-      if (m === M_HAIR) {
-        const k = 1 + .07 * ny - .14 * Math.max(0, -ny);
-        col[i * 3] *= k; col[i * 3 + 1] *= k; col[i * 3 + 2] *= k; continue;
-      }
-      const low = m === M_LEATHER || m === M_CLOTH || m === M_PLAID || m === M_WOOL ? clamp((.42 - y) / .42, 0, 1) : 0;
-      /* soft anatomical cloth occlusion: collar shadow, belt tuck shadow, armpit crease, back-of-knee fold */
-      const k = (1 + .08 * ny - .14 * Math.max(0, -ny)) * (1 + .038 * q(x, y, z))
-        * (1 - .14 * bump(y - 1.54, .035))
-        * (1 - .14 * bump(y - 1.08, .038))
-        * (1 - .12 * bump(abs(x) - .175, .026) * bump(y - 1.36, .09))
-        * (1 - .09 * bump(y - .505, .045) * smooth((-z - .02) / .06));
-      col[i * 3] = lerp(col[i * 3], dust.r, low * .30) * k;
-      col[i * 3 + 1] = lerp(col[i * 3 + 1], dust.g, low * .30) * k;
-      col[i * 3 + 2] = lerp(col[i * 3 + 2], dust.b, low * .30) * k;
-    }
-
-    const g = new T.BufferGeometry();
-    if (!hasMulti) {
-      A(g, "position", this.p, 3); A(g, "normal", norm, 3); A(g, "uv", this.uv, 2); A(g, "color", col, 3); A(g, "skinIndex", this.si, 4, true); A(g, "skinWeight", this.sw, 4);
-    } else {
-      const buckets = Array.from({ length: 10 }, () => []);
-      for (let t = 0; t < N; t += 3) buckets[this.mv[t] || 0].push(t);
-      const P = [], NN = [], UV = [], CC = [], SI = [], SW = [];
-      let cursor = 0;
-      for (let m = 0; m < buckets.length; m++) {
-        const list = buckets[m]; if (!list.length) continue;
-        const start = cursor;
-        for (const t of list) for (let v = t; v < t + 3; v++) {
-          P.push(p[v * 3], p[v * 3 + 1], p[v * 3 + 2]);
-          NN.push(norm[v * 3], norm[v * 3 + 1], norm[v * 3 + 2]);
-          UV.push(this.uv[v * 2], this.uv[v * 2 + 1]);
-          CC.push(col[v * 3], col[v * 3 + 1], col[v * 3 + 2]);
-          for (let e = 0; e < 4; e++) { SI.push(this.si[v * 4 + e]); SW.push(this.sw[v * 4 + e]); }
-          cursor++;
-        }
-        g.addGroup(start, cursor - start, m);
-      }
-      A(g, "position", P, 3); A(g, "normal", NN, 3); A(g, "uv", UV, 2); A(g, "color", CC, 3); A(g, "skinIndex", SI, 4, true); A(g, "skinWeight", SW, 4);
-    }
-    if (!lines) return [g];
-    const o = [], fat = [], si = [], sw = [];
-    for (let i = 0; i < N; i += 3) if (this.w[i] + this.w[i + 1] + this.w[i + 2] > 0) for (let u = i; u < i + 3; u++) {
-      o.push(p[u * 3] + norm[u * 3] * this.w[u], p[u * 3 + 1] + norm[u * 3 + 1] * this.w[u], p[u * 3 + 2] + norm[u * 3 + 2] * this.w[u]);
-      fat.push(norm[u * 3] * this.w[u], norm[u * 3 + 1] * this.w[u], norm[u * 3 + 2] * this.w[u]);
-      for (let e = 0; e < 4; e++) { si.push(this.si[u * 4 + e]); sw.push(this.sw[u * 4 + e]); }
-    }
-    const h = new T.BufferGeometry(); A(h, "position", o, 3); A(h, "fat", fat, 3); A(h, "skinIndex", si, 4, true); A(h, "skinWeight", sw, 4);
-    return [g, h];
-  }
-}
-
-/* ---- who looks like what ---- */
-const december = c => { const g = c.r * .3 + c.g * .59 + c.b * .11; return c.setRGB(g + (c.r - g) * .72, g + (c.g - g) * .74, g + (c.b - g) * .76).multiplyScalar(.95); };
-const SKIN = ["#dda781", "#cc9268", "#b97c52", "#e8be9c", "#9c6642"], SHIRT = ["#ae462c", "#476a8c", "#cfa147", "#66804f", "#7f5a74", "#8f4a5e", "#d8cfba", "#4c7780"], PANT = ["#59616c", "#6b5644", "#3f454d", "#7f7058", "#53593f"], HAIR = ["#342319", "#654326", "#cca660", "#b2afa9", "#1d1816", "#984b26"];
-const LOOKS = {
-  "You": { skin: 0, shirt: "#ae462c", pant: 1, hat: "straw", hair: 0, plaid: 1, roll: 1, vest: "#3f5c7c", wool: "#e6dabb", tall: 1 }, "Avô António": { skin: 1, shirt: "#e4ddcd", pant: 1, hat: "cap", hair: 3, vest: "#4b443c", tache: 1, old: 1 }, "Avó Maria": { fem: 1, skin: 0, shirt: "#3b3d47", pant: 2, hat: "scarf", hair: 3, skirt: "#34343d", apron: "#d9cfc0", old: 1, cloth: "#8a3b3b" },
-  "Francisco Ribeiro without hat": { skin: 1, shirt: "#5e7f9a", pant: 1, hat: "hair", hair: 0, vest: "#5b4c39", wool: "#d9cbaa", tall: 1, tache: 1, roll: 1 },
-  "Francisco Ribeiro in bed": { skin: 1, shirt: "#dcd3c0", pant: 1, hat: "hair", hair: 0, tall: 1, tache: 1, sad: 1 },
-  "Francisco Ribeiro": { skin: 1, shirt: "#5e7f9a", pant: 1, hat: "straw", hair: 0, vest: "#5b4c39", wool: "#d9cbaa", tall: 1, tache: 1, roll: 1 },
-  "Padre Anselmo": { skin: 1, shirt: "#26262c", pant: 2, hair: 3, belly: .25 },
-  "Tia Albertina": { fem: 1, skin: 1, shirt: "#5d6f8c", pant: 2, hat: "bun", hair: 3, skirt: "#3f3a4a", cloth: "#c98a3c", old: 1 }, "Senhor Albano": { skin: 1, shirt: "#e4ddcd", pant: 1, hat: "cap", hair: 3, apron: "#6b5a44", tache: 1, belly: .3, roll: 1 }, "Dona Teresa": { fem: 1, skin: 0, shirt: "#66804f", pant: 2, hat: "bun", hair: 0, skirt: "#3c4652" }, "Sónia Prates": { fem: 1, skin: 3, shirt: "#a8402f", pant: 2, hat: "long", hair: 4, roll: 1 }, "Senhor Vasconcelos": { skin: 0, shirt: "#f3ebdc", pant: 2, hat: "hair", hair: 3, vest: "#2f3f5a", beard: 1 }, "Dona Amélia": { fem: 1, skin: 1, shirt: "#7f5a74", pant: 2, hat: "bun", hair: 3, skirt: "#4a4152", cloth: "#d9a441" }, "Dr. Henrique": { skin: 0, shirt: "#f5efe0", pant: 2, hat: "hair", hair: 3, vest: "#263c52", tache: 1 }, "Zeca": { skin: 2, shirt: "#d8d2c2", pant: 0, hat: "cap", hair: 4, bib: "#3f5f86", tache: 1, roll: 1 },
-  "Zé da Adega": { skin: 1, shirt: "#7f5a74", pant: 1, hat: "cap", hair: 3, belly: .3, tache: 1, nose: 1 }, "Tó Garrafão": { skin: 2, shirt: "#66804f", pant: 1, hat: "bald", hair: 0, belly: .42, beard: 1, nose: 1 }, "Chico Tinto": { skin: 1, shirt: "#8f4a5e", pant: 0, hat: "cap", hair: 3, vest: "#5a4a3a", nose: 1 },
-  "Quim Bagaço": { skin: 1, shirt: "#d8d2c2", pant: 3, hat: "straw", hair: 3, belly: .3, beard: 1, nose: 1, vest: "#5a4f42" }, "Adelaide Copinhos": { fem: 1, skin: 1, shirt: "#a5452f", pant: 2, hat: "bun", hair: 3, skirt: "#4a4152", old: 1, nose: 1 },
-  "Rafael Seixas": { skin: 1, shirt: "#476a8c", pant: 0, hat: "hair", hair: 4, roll: 1 }, "Mariana Cruz": { fem: 1, skin: 0, shirt: "#8f4a5e", pant: 0, hat: "long", hair: 0, roll: 1 }, "Diogo Leal": { skin: 2, shirt: "#a8402f", pant: 2, hat: "beanie", hair: 4, shorts: 1, roll: 1 }, "Catarina Vale": { fem: 1, skin: 3, shirt: "#66804f", pant: 0, hat: "bun", hair: 1, cloth: "#cfa147" }, "Bruno Pires": { skin: 0, shirt: "#cfa147", pant: 0, hat: "hair", hair: 1, plaid: 1 }, "Sofia Antunes": { fem: 1, skin: 1, shirt: "#7f5a74", pant: 2, hat: "long", hair: 4, roll: 1 },
-  "Vera Falcão": { fem: 1, skin: 0, shirt: "#7d4a78", pant: 2, hat: "long", hair: 5, apron: "#e4dccb", roll: 1 }, "Yuki": { skin: 3, shirt: "#47808a", pant: 2, hat: "hair", hair: 4, vest: "#5a4f42" }, "Oona": { fem: 1, skin: 3, shirt: "#476a8c", pant: 1, hat: "beanie", hair: 2, cloth: "#a5452f" }, "Caleb": { skin: 3, shirt: "#a5452f", pant: 0, hat: "cap", hair: 5, plaid: 1, beard: 1 }, "Tane": { skin: 2, shirt: "#66804f", pant: 3, hat: "hair", hair: 4, shorts: 1, roll: 1 },
-  "Eilidh": { fem: 1, skin: 3, shirt: "#66804f", pant: 0, hat: "long", hair: 5, plaid: 1, roll: 1 },
-  "Finn": { skin: 3, shirt: "#47808a", pant: 1, hat: "hair", hair: 2, beard: 1, shorts: 1, roll: 1 }, "Lena": { fem: 1, skin: 3, shirt: "#cfa147", pant: 0, hat: "long", hair: 2, roll: 1, bib: "#5b7596" }, "Jonas": { skin: 0, shirt: "#66804f", pant: 3, hat: "beanie", hair: 1, beard: 1, cloth: "#a5452f" }, "Malte": { skin: 3, shirt: "#8f4a5e", pant: 0, hat: "straw", hair: 2, shorts: 1, roll: 1 }, "Frieda": { fem: 1, skin: 3, shirt: "#a5452f", pant: 0, hat: "long", hair: 5, bib: "#4f7a5a", roll: 1 }, "Bikram Thapa": { skin: 2, shirt: "#476a8c", pant: 1, hat: "hair", hair: 4, vest: "#39506b" }
-};
+/* ---- who is who ---- */
+const LOOKS = {}; for (const n of ["You", "Francisco Ribeiro without hat", "Francisco Ribeiro in bed", "Francisco Ribeiro", "Zeca", "Tó Garrafão", "Quim Bagaço", "Rafael Seixas", "Diogo Leal", "Bruno Pires", "Yuki", "Caleb", "Tane", "Finn", "Jonas", "Malte", "Bikram Thapa"]) LOOKS[n] = {};
+for (const n of ["Avó Maria", "Tia Albertina", "Dona Teresa", "Sónia Prates", "Dona Amélia", "Adelaide Copinhos", "Mariana Cruz", "Catarina Vale", "Sofia Antunes", "Vera Falcão", "Oona", "Eilidh", "Lena", "Frieda"]) LOOKS[n] = { fem: 1 };
+for (const n of ["Avô António", "Avó Maria", "Padre Anselmo", "Tia Albertina", "Senhor Albano", "Senhor Vasconcelos", "Dr. Henrique", "Zé da Adega", "Chico Tinto", "Adelaide Copinhos"]) LOOKS[n] = { ...LOOKS[n], old: 1 };
+/** fem, old, kid: for the figure and for the voice. A name that is not in the lists says it by itself */
 export function looks(name) {
-  if (LOOKS[name]) return LOOKS[name]; let s = 0; for (const c of name) s = (s * 31 + c.charCodeAt(0)) % 9973; if (/^v\d/.test(name)) s = s * 7919 % 9973; const r = k => (Math.floor(s / k) % 97) / 97, woman = /a$|e$|^(Inês|Carmo|Isabel)/.test(name.split(" ")[0]) || (/\d/.test(name) && s % 2);
-  const kid = /^kid/.test(name), grey = (s >> 3) % 6 === 3; /* children wear what children wear: no aprons, no kerchiefs */ if (kid) return { kid: 1, tot: 1, fem: woman, skin: s % 5, shirt: SHIRT[(s >> 2) % 8], pant: (s >> 1) % 5, hair: grey ? 1 : (s >> 3) % 6, hat: woman ? ["long", "bun", "long"][s % 3] : ["hair", "cap", "hair", "hair"][(s >> 1) % 4], roll: 1, plaid: r(11) > .7, skirt: woman && r(17) > .4 ? PANT[(s >> 2) % 5] : 0, shorts: !woman && r(13) > .3 ? 1 : 0, bib: !woman && r(37) > .7 || woman && r(17) <= .4 ? "#55708f" : 0 };
-  return { kid: 0, old: grey ? 1 : 0, fem: woman, skin: s % 5, shirt: SHIRT[(s >> 2) % 8], pant: (s >> 1) % 5, hair: kid && grey ? 1 : (s >> 3) % 6, cloth: SHIRT[(s >> 4) % 8], hat: woman ? ["long", "scarf", "straw", "bun"][s % 4] : ["straw", "hair", "cap", "beanie", "hair"][s % 5], roll: r(7) > .4, plaid: r(11) > .7, vest: !woman && r(13) > .66 ? "#5a4f42" : 0, skirt: woman && r(17) > .5 ? PANT[(s >> 2) % 5] : 0, apron: woman && r(19) > .55 ? "#e4dccb" : 0, beard: !woman && !/^kid/.test(name) && r(23) > .6, tache: !woman && !/^kid/.test(name) && r(29) > .6, belly: r(31) > .75 ? .22 : 0, bib: r(37) > .8 ? "#55708f" : 0 };
+  if (LOOKS[name]) return LOOKS[name]; let s = 0; for (const c of name) s = (s * 31 + c.charCodeAt(0)) % 9973; if (/^v\d/.test(name)) s = s * 7919 % 9973;
+  const kid = /^kid/.test(name) ? 1 : 0; return { fem: /a$|e$|^(Inês|Carmo|Isabel)/.test(name.split(" ")[0]) || (/\d/.test(name) && s % 2) ? 1 : 0, kid, old: !kid && (s >> 3) % 6 === 3 ? 1 : 0 };
 }
-const shade = (c, k) => "#" + new T.Color(c).multiplyScalar(k).getHexString();
-const mix = (a, b, t) => new T.Color(a).lerp(new T.Color(b), clamp(t, 0, 1));
 
-const made = new Map(), lin = c => december(new T.Color(c)), IRIS = ["#784620", "#8c572a", "#5c3618", "#5582a2", "#422714"];
-const tan = c => { const k = new T.Color(c), g = k.r * .3 + k.g * .59 + k.b * .11; return k.setRGB(g + (k.r - g) * .84, g + (k.g - g) * .86, g + (k.b - g) * .88); };
-const nameSeed = name => { let s = 17; for (const c of name) s = (s * 31 + c.charCodeAt(0)) % 9973; return s; };
-const build = (L, crowd, seed, how = F.build) => {
-  if (L.apron && L.bib) L = Object.assign({}, L, { bib: 0 }); const sk = tan(SKIN[L.skin]), boot = L.tall ? "#5b3e29" : L.shorts ? "#7d5a38" : L.skirt ? "#3a2c27" : "#4a3527";
-  const r = how(L, crowd, seed, { skin: sk, hair: new T.Color(L.old && L.hair !== 3 ? "#8f8a82" : HAIR[L.hair]), shirt: lin(L.shirt), pant: lin(PANT[L.pant]), leather: lin("#3f2b1d"), cream: lin("#d9d0bd"), vest: lin(L.vest || "#4b443c"), wool: lin(L.wool || "#e6dabb"), skirt: lin(L.skirt || "#34343d"), apron: lin(L.apron || "#d9cfc0"), bib: lin(L.bib || "#5b7596"), cloth: lin(L.cloth || "#c0503c"), scarf: lin(L.cloth || "#8a3b3b"), beanie: lin(L.cloth || "#c0503c"), cap: lin(L.capc || (L.old ? "#635a4e" : "#55504a")), straw: lin("#e2c993"), boot: lin(boot), sole: lin("#2a2019"), iris: new T.Color(L.eyes || IRIS[L.skin]) });
-  return r.next ? r : dressed(r);
-};
-const dressed = ([g, used]) => [g, used.map(i => getMaterials()[i])];
-const shaped = (name, low) => { const id = name + (low ? "~" : ""); let m = made.get(id); if (!m) made.set(id, m = build(looks(name), low, nameSeed(name))); return m; };
-/* from far away, and from above, a person has a simple body, near you a fine one. The fine one is built a few milliseconds per picture while the simple one is still shown, and the eight last ones are kept */
-let job = null, last = 0; const SIZE = 7.2, eye = V(0, 0, 0), at = V(0, 0, 0), kept = [];
-const work = () => { const t = performance.now(); if (!job || t - last < 7) return; last = t; let r; do r = job.g.next(); while (!r.done && performance.now() - t < 2.5); if (r.done) { made.set(job.id, dressed(r.value)); job = null; } };
-const keep = (o, name) => { const u = o.userData; for (const k of kept) k.who.delete(o); if (u.coarse) return; let k = kept.find(k => k.name === name); if (k) kept.splice(kept.indexOf(k), 1); else k = { name, who: new Set() }; k.who.add(o); kept.push(k); if (kept.length > 8) { const i = kept.findIndex(k => !k.who.size); if (i >= 0) { const id = kept[i].name; kept.splice(i, 1); if (made.has(id)) { made.get(id)[0].dispose(); made.delete(id); } } } };
+/* near you somebody has the whole model, a little away the one with half the polygons, far away the one with a sixth. One change per picture; the whole ones of the eight people seen last are kept */
+const STEPS = [6.5, 24], eye = V(0, 0, 0), at = V(0, 0, 0), kept = []; let last = 0;
+const keep = (o, u) => { for (const k of kept) k.who.delete(o); if (u.level) return; let k = kept.find(k => k.name === u.name && k.kid === u.kid); if (k) kept.splice(kept.indexOf(k), 1); else k = { name: u.name, kid: u.kid, who: new Set() }; k.who.add(o); kept.push(k); if (kept.length > 8) { const i = kept.findIndex(k => !k.who.size); if (i >= 0) { const k = kept.splice(i, 1)[0]; F.forget(k.name, { ...looks(k.name), kid: k.kid }, 0); } } };
+const wear = (o, body, level) => { const u = o.userData; body.geometry = F.geometry(u.name, u.look, level); u.level = level; keep(o, u); };
 const choose = (o, body) => (r, scene, cam) => {
-  const u = o.userData; if (u.crowd || !cam.isPerspectiveCamera) return; work(); eye.setFromMatrixPosition(cam.matrixWorld); at.setFromMatrixPosition(o.matrixWorld).y += 1.2;
-  const d = eye.distanceTo(at) / cam.projectionMatrix.elements[5], far = u.name === "You" ? SIZE * 2 : SIZE, low = d > (u.coarse ? far : far * 1.15); if (low === u.coarse) return;
-  const id = u.name + (low ? "~" : ""); if (!made.has(id)) { if (!job) job = { id, g: build(looks(u.name), low, nameSeed(u.name), F.steps) }; return; }
-  u.coarse = low; [body.geometry, body.material] = shaped(u.name, low); keep(o, u.name);
+  if (!cam.isPerspectiveCamera) return; const u = o.userData; eye.setFromMatrixPosition(cam.matrixWorld); at.setFromMatrixPosition(o.matrixWorld).y += 1.2;
+  const d = eye.distanceTo(at) / cam.projectionMatrix.elements[5] / (u.name === "You" ? 2 : 1), far = k => d > STEPS[k] * (u.level > k ? 1 : 1.15), want = far(1) ? 2 : u.crowd || far(0) ? 1 : 0; if (want === u.level) return;
+  if (!F.ready(u.name, u.look, want)) { const t = performance.now(); if (t - last < 60) return; last = t; } wear(o, body, want);
 };
-/* a straw hat on its own, its brim at the height 0 */
-export function strawHat() { const [g, m] = build({ skin: 0, shirt: "#888888", pant: 0, hair: 0, hat: "straw", only: ["straw", "band"] }, 0, 1), o = new T.Mesh(g, m); g.translate(0, -1.794, .01); g.scale(1.15, 1.15, 1.15); o.castShadow = o.receiveShadow = true; return o; }
+/* the father's hat on its own, its brim at the height 0 */
+export function strawHat() { const o = new T.Mesh(F.hat(), F.skin); o.castShadow = o.receiveShadow = true; return o; }
+/* the bones where they are in the shape as it was sculpted */
+const fit = (o, L) => { const u = o.userData, { R, B } = F.rig(u.name, L); u.look = L; u.rig = R; u.hs = R.hs; u.sh = R.shX; u.kid = L.kid ? 1 : 0; u.sad = L.sad ? 1 : 0; u.head = L.kid && L.fem ? 1.22 : 1; u.bones[2].scale.setScalar(u.head); u.bones.forEach((_, i) => u.body.skeleton.boneInverses[i].copy(B[i])); };
 export function person(name, small = 1, crowd = false) {
-  const L = looks(name), near = !crowd && name === "You" || /Ribeiro/.test(name), [g, mats] = shaped(name, !near), o = new T.Group(), fem = L.fem ? 1 : 0, sh = fem ? .168 : L.kid ? .186 : .198;
-  const hs = F.HAND[fem ? 1 : L.kid ? 2 : 0]; place(hs); if (!BIND[25]) for (const q of [BROW, LIP]) for (const s of [-1, 1]) BIND.push([s * q[0], q[1], q[2]]); const bones = BIND.map((q, i) => { const x = new T.Bone(), arm = i > 2 && i < 7 || i === 18 || i === 19 || i > 20 && i < 25; x.position.set(arm ? q[0] - Math.sign(q[0]) * (.198 - sh) : q[0], q[1], q[2]); x.rotation.z = LEAN(i); return x; });
-  const sk = new T.Skeleton(bones), body = new T.SkinnedMesh(g, mats);
-  o.add(...bones); for (const x of bones) x.updateMatrixWorld(); sk.calculateInverses();
-  body.bind(sk, new T.Matrix4()); body.boundingSphere = new T.Sphere(V(0, 1.05, 0), 1.85); o.add(body); body.castShadow = body.receiveShadow = true; if (!crowd) body.onAfterRender = choose(o, body);
-  o.scale.setScalar(small); o.userData = { bones, props: {}, ph: Math.random() * 9, p: null, old: L.old ? 1 : 0, kid: L.kid ? 1 : 0, fem, sh, name, wide: L.apron || L.skirt ? 1 : 0, sad: L.sad ? 1 : 0, coarse: !near, fist: .3, grip: 0, axis: V(0, 0, 1), hs, size: small, step: 0, hands: [V(0, 0, 0), V(0, 0, 0)] }; head(o, L); pose(o, stand(0, o)); return o;
+  const L = looks(name), o = new T.Group(), bones = Array.from({ length: 29 }, () => new T.Bone()), sk = new T.Skeleton(bones, bones.map(() => new T.Matrix4())), body = new T.SkinnedMesh(new T.BufferGeometry(), F.skin), level = crowd ? 1 : name === "You" || /Ribeiro/.test(name) ? 0 : 1;
+  o.add(...bones); body.bind(sk, new T.Matrix4()); body.boundingSphere = new T.Sphere(V(0, 1.05, 0), 1.85); o.add(body); body.castShadow = body.receiveShadow = true; body.onAfterRender = choose(o, body);
+  o.scale.setScalar(small); o.userData = { bones, body, props: {}, ph: Math.random() * 9, p: null, old: L.old ? 1 : 0, fem: L.fem ? 1 : 0, name, crowd, fist: .3, grip: 0, axis: V(0, 0, 1), size: small, step: 0, hands: [V(0, 0, 0), V(0, 0, 0)] }; fit(o, L); wear(o, body, level); pose(o, stand(0, o)); return o;
 }
-
-const head = (o, L) => { const k = o.userData.head = L.tot ? 1.5 : L.kid ? 1.3 : L.fem ? 1.14 : 1.15; o.userData.bones[2].scale.setScalar(k); };
-
-export const WEAR = { hat: ["straw", "cap", "beanie", "scarf", "hair", "long", "bun", "bald"], shirt: ["#ae462c", "#476a8c", "#66804f", "#cfa147", "#e0d6c0", "#7f5a74", "#2e2d31", "#8f4a5e"], cut: 5, pant: PANT.length, hair: HAIR.length, skin: SKIN.length, face: 3 };
-/* what you wear, for the hands you see through your own eyes: how much lighter or darker than João's skin and red shirt */
-export const wearing = { tell: null };
-const times = (a, b) => [a.r / b.r, a.g / b.g, a.b / b.b];
+/* João grown up or as a child (w.kid), sad or not */
 export function dress(o, w) {
-  const L = LOOKS.You = { sad: w.sad || 0, kid: w.kid || 0, skin: w.skin || 0, shirt: WEAR.shirt[w.shirt || 0], pant: [1, 0, 2, 3, 4][w.pant || 0], hat: WEAR.hat[w.hat || 0], hair: w.hair || 0, plaid: (w.cut || 0) % 4 === 0 ? 1 : 0, roll: 1, tall: 1, vest: !w.cut ? "#3f5c7c" : w.cut === 2 ? "#4b443c" : 0, wool: w.cut ? 0 : "#e6dabb", bib: w.cut === 3 ? "#3f5f86" : 0, beard: w.face === 1 ? 1 : 0, tache: w.face === 2 ? 1 : 0, cloth: WEAR.shirt[((w.shirt || 0) + 3) % 8] }; if (w.hat < 2 || w.hat > 3) L.cloth = 0;
-  if (job && /^You~?$/.test(job.id)) job = null; for (const id of ["You", "You~"]) if (made.has(id)) { made.get(id)[0].dispose(); made.delete(id); } if (o) { const m = o.children.find(m => m.isSkinnedMesh); [m.geometry, m.material] = shaped("You", o.userData.coarse);  o.userData.sh = L.kid ? .186 : .198; o.userData.kid = L.kid ? 1 : 0; o.userData.sad = L.sad ? 1 : 0; head(o, L); }
-  if (wearing.tell) wearing.tell({ skin: times(tan(SKIN[L.skin]), tan(SKIN[0])), shirt: times(lin(L.shirt), lin(WEAR.shirt[0])), plaid: L.plaid });
+  const L = LOOKS.You = { sad: w.sad || 0, kid: w.kid || 0, skin: 0, tall: 1 }; if (o) { fit(o, L); wear(o, o.userData.body, o.userData.level); }
 }
+
+/* a smooth line through a table of [y, a, b, ...]: the bodies of the animals */
+export const along = (tab, y) => { const m = tab.length - 1; let i = 0; while (i < m - 1 && y > tab[i + 1][0]) i++; const a = tab[i], b = tab[i + 1], o = tab[i - 1] || a, e = tab[i + 2] || b, h = b[0] - a[0], t = clamp((y - a[0]) / h, 0, 1), t2 = t * t, t3 = t2 * t; return a.slice(1).map((v, k) => { k++; const s0 = (b[k] - o[k]) / (b[0] - o[0] || 1) * h, s1 = (e[k] - a[k]) / (e[0] - a[0] || 1) * h; return (2 * t3 - 3 * t2 + 1) * v + (t3 - 2 * t2 + t) * s0 + (3 * t2 - 2 * t3) * b[k] + (t3 - t2) * s1; }); };
 
 /* ---- from a pose to the bones ---- */
 const P0 = [0, .936, 0, 0, 0, 0, .025, 0, 0, 0, -.216, .882, .042, .216, .882, .042, -.096, .095, .015, 0, .096, .095, -.015, 0, .16];
@@ -410,40 +74,41 @@ export function slope(o, dt, ground, on = true) {
   const k = u.side === undefined ? 1 : Math.min(1, dt * 9); u.grade = (u.grade || 0) + (w[3] - (u.grade || 0)) * k; u.side = (u.side || 0) + (w[4] - (u.side || 0)) * k;
 }
 export function pose(o, p, k = 1) {
-  const u = o.userData, q = u.p || (u.p = p.slice()), b = u.bones, shX = u.sh;
+  const u = o.userData, q = u.p || (u.p = p.slice()), b = u.bones, G_ = u.rig, shX = G_.shX, foot = G_.ankle - ANK;
   u.live = (u.live || 0) + ((p.live ? 1 : 0) - (u.live || 0)) * Math.min(1, k * 1.6);
   const kBody = Math.min(1, k * lerp(1.15, 3.6, u.live * u.live)) /* while walking, hips and arms must not trail behind the feet */, kFoot = Math.max(kBody, u.live * u.live * .92);
   for (let i = 0; i < q.length; i++) q[i] += (p[i] - q[i]) * (i >= 16 && i <= 23 ? kFoot : kBody);
   /* on a slope: how much the ground rises to the front (a walk has that in its own steps already) and to the side, and how far the hips go down for it */
   const up = smooth((q[1] - .55) / .2), gz = up * (1 - u.live) * (u.grade || 0), gx = up * (u.side || 0), low = Math.min(0, gx * q[16] + gz * q[18], gx * q[20] + gz * q[22]) * .85; u.low = low;
   QH.setFromEuler(E.set(q[3], q[5], q[4], "YXZ")); b[0].position.set(q[0], q[1] + .03 + low, q[2]); b[0].quaternion.copy(QH);
-  const base = V(q[0], q[1] + .03 + low, q[2]), chest = V(0, .26, 0).applyQuaternion(QH).add(base);
+  const base = V(q[0], q[1] + .03 + low, q[2]), chest = V(0, G_.spine, 0).applyQuaternion(QH).add(base);
   QC.setFromEuler(E.set(q[3] + q[6], q[5] + q[7], q[4] * .28, "YXZ")); b[1].position.copy(chest); b[1].quaternion.copy(QC);
-  b[2].position.copy(V(0, u.fem || u.kid ? .345 : .352, 0).applyQuaternion(QC).add(chest));
+  b[2].position.copy(V(0, G_.neck, G_.neckZ).applyQuaternion(QC).add(chest));
   b[2].quaternion.setFromEuler(E.set((q[3] + q[6]) * .45 + q[8], q[5] + q[7] * .6 + q[9], 0, "YXZ"));
   const now = typeof performance === "undefined" ? 0 : performance.now() / 1000, per = 3.1 + u.ph * .3, bl = (now + u.ph * 3.1) % per;
   /* Natural blinks with occasional human double-blink */
   const shut = u.nap ? 1 : bl < .15 ? sin(bl / .15 * 3.1416) : (u.ph > 4.5 && bl > .24 && bl < .38) ? sin((bl - .24) / .14 * 3.1416) * .85 : 0;
-  const on = (i, x, y, z) => { b[i].position.set(x, y - 1.59, z).applyQuaternion(b[2].quaternion).multiplyScalar(b[2].scale.x).add(b[2].position); b[i].scale.copy(b[2].scale); b[i].quaternion.copy(b[2].quaternion); };
-  const say = u.say || 0, syl = say && Math.max(0, sin(now * 17 + u.ph) * .6 + sin(now * 11.3 + u.ph * 2) * .55) * (sin(now * 2.1 + u.ph) > -.75 ? 1 : 0), open = u.nap ? .04 : say * (.016 + .095 * syl); u.jaw = (u.jaw || 0) + (open - (u.jaw || 0)) * .45; on(16, ...JAW); b[16].quaternion.multiply(QH.setFromEuler(E.set(u.jaw, 0, 0)));
+  const on = (i, x, y, z) => { b[i].position.set(x, y, z).applyQuaternion(b[2].quaternion).multiplyScalar(b[2].scale.x).add(b[2].position); b[i].scale.copy(b[2].scale); b[i].quaternion.copy(b[2].quaternion); };
+  const say = u.say || 0, syl = say && Math.max(0, sin(now * 17 + u.ph) * .6 + sin(now * 11.3 + u.ph * 2) * .55) * (sin(now * 2.1 + u.ph) > -.75 ? 1 : 0), open = u.nap ? .04 : say * (.016 + .095 * syl); u.jaw = (u.jaw || 0) + (open - (u.jaw || 0)) * .45; on(16, ...G_.JAW); b[16].quaternion.multiply(QH.setFromEuler(E.set(u.jaw, 0, 0)));
   { const want = u.nap ? 0 : u.sad ? -1 : u.mood === undefined ? .35 + .3 * sin(u.ph * 3) : clamp(u.mood, -1, 1), /* working with both hands: a face that looks at the work */ keen = say || u.nap || u.sad ? 0 : u.grip, m = u.feel = u.feel === undefined ? want : u.feel + (want * (1 - .7 * keen) - u.feel) * Math.min(1, k * .35), low = Math.max(0, -m), up = Math.max(0, m), fear = u.fear || 0;
     /* brows go up on the words that matter, and now and then by themselves */ const lift = u.nap ? -.001 : fear * .007 + (say ? .0025 + .005 * smooth(sin(now * 2.7 + u.ph) * 1.4) : .003 * smooth(sin(now * .37 + u.ph * 5) * 3 - 1.6)) - low * .001 - keen * .003, tilt = low * .3 + fear * .22 - keen * .13;
-    for (const s of [-1, 1]) { const i = s < 0 ? 25 : 26, c = s < 0 ? 27 : 28; on(i, s * BROW[0], BROW[1] + lift * (s < 0 && !say && !fear ? .5 : 1), BROW[2]); b[i].quaternion.multiply(QH.setFromEuler(E.set(0, 0, -s * tilt)));
-      on(c, s * (LIP[0] + .0022 * up - .0015 * fear), LIP[1] - .0012 + .0036 * up - .0085 * low - .085 * .42 * sin(u.jaw), LIP[2] - .001 * up); b[c].quaternion.multiply(QH.setFromEuler(E.set(0, 0, s * (.12 * up - .75 * low)))); }
-    on(13, 0, EYE[1], EYE[2]); b[13].quaternion.multiply(QH.setFromEuler(E.set(Math.max(shut, low * .2 - fear * .1, 0) * 1.06, 0, 0))); }
-  const g = Math.floor(now * .8 + u.ph), rest = say || g % 3 === 0 ? 0 : 1, ex = rest * sin(g * 7.3) * .2, ey = rest * sin(g * 4.1) * .09; u.ex = (u.ex || 0) + (ex - (u.ex || 0)) * .4; u.ey = (u.ey || 0) + (ey - (u.ey || 0)) * .4; for (const i of [17, 20]) { on(i, i < 18 ? -EYE[0] : EYE[0], EYE[1], EYE[2]); b[i].quaternion.multiply(QH.setFromEuler(E.set(-u.ey, u.ex, 0))); }
+    for (const s of [-1, 1]) { const i = s < 0 ? 25 : 26, c = s < 0 ? 27 : 28; on(i, s * G_.BROW.x, G_.BROW.y + 1.6 * lift * (s < 0 && !say && !fear ? .5 : 1), G_.BROW.z); b[i].quaternion.multiply(QH.setFromEuler(E.set(0, 0, -s * tilt)));
+      on(c, s * (G_.LIP.x + .0022 * up - .0015 * fear), G_.LIP.y - .0012 + .0036 * up - .0085 * low - .085 * .42 * sin(u.jaw), G_.LIP.z - .001 * up); b[c].quaternion.multiply(QH.setFromEuler(E.set(0, 0, s * (.12 * up - .75 * low)))); }
+    on(13, 0, G_.EYE.y, G_.EYE.z); b[13].quaternion.multiply(QH.setFromEuler(E.set(Math.max(shut, low * .16 - fear * .1, 0) * .82, 0, 0))); }
+  const g = Math.floor(now * .8 + u.ph), rest = say || g % 3 === 0 ? 0 : 1, ex = rest * sin(g * 7.3) * .2, ey = rest * sin(g * 4.1) * .09; u.ex = (u.ex || 0) + (ex - (u.ex || 0)) * .4; u.ey = (u.ey || 0) + (ey - (u.ey || 0)) * .4; for (const i of [17, 20]) { on(i, i < 18 ? -G_.EYE.x : G_.EYE.x, G_.EYE.y, G_.EYE.z); b[i].quaternion.multiply(QH.setFromEuler(E.set(-u.ey, u.ex, 0))); b[i].scale.z *= 1 - .16 * shut; }
   QH.copy(b[0].quaternion); u.grip += ((p.axis ? 1 : 0) - u.grip) * Math.min(1, k * 1.5); if (p.axis) u.axis.copy(p.axis).normalize(); u.fist += ((p.fist === undefined ? .3 : p.fist) - u.fist) * Math.min(1, k * 1.5);
   for (const s of [0, 1]) {
-    const sg = s ? 1 : -1, sh = V(sg * shX, .235, -.008).applyQuaternion(QC).add(chest), to = V(q[10 + s * 3], q[11 + s * 3], q[12 + s * 3]); if (!p.axis) to.y += low; if (u.wide && !p.axis) { /* hands swing beside a skirt or an apron, not through it */ const k = smooth((1.04 - to.y) / .08) * smooth((.24 - to.z) / .06), x = to.x * sg; if (x > .1 && x < .272) to.x = sg * lerp(x, .272, k); }
+    const sg = s ? 1 : -1, sh = V(sg * shX, G_.shY, -.012).applyQuaternion(QC).add(chest), to = V(q[10 + s * 3], q[11 + s * 3], q[12 + s * 3]); if (!p.axis) to.y += low; if (!p.axis) { /* hands swing beside the body, a skirt or an apron, not through it */ const k = smooth((sh.y - .14 - to.y) / .2) * smooth((.26 - to.z) / .08), x = to.x * sg; if (x > .1 && x < G_.out) to.x = sg * lerp(x, G_.out + (x - .21) * .5, k); }
+    /* whoever reaches further than the arm is long lifts the shoulder */ { const d = C.copy(to).sub(sh), l = d.length(), far = l - (G_.up + G_.fore) * .96; if (far > 0) sh.addScaledVector(d, Math.min(far, .085) / l); }
     const raise = smooth((to.y - sh.y + .22) / .55), reach = smooth((to.z - sh.z - .18) / .35);
     const pl = V(sg * (q[24] + .32 * raise + .18 * reach), lerp(-.35, -1.05, raise), lerp(-1, -.28, raise)).applyQuaternion(QC);
-    const a1 = b[3 + s * 2], a2 = b[4 + s * 2], hand = b[21 + s], G = u.grip; let end = limb(a1, a2, sh, to, UP_ARM, FORE, pl, -1); u.hands[s].copy(end);
-    if (G > .01) { /* the hand turns until the fingers can close around the thing, and the palm goes where it is held */ for (let n = 0; n < 2; n++) { clasp(hand, a2, u.axis, G); PV.set(-sg * PALM[0], -PALM[1], 0).multiplyScalar(u.hs).applyQuaternion(hand.quaternion); end = limb(a1, a2, sh, WV.copy(to).addScaledVector(PV, -G), UP_ARM, lerp(FORE, REACH, G), pl, -1); } clasp(hand, a2, u.axis, G); } else { const m = u.palm || (u.palm = [0, 0]); m[s] += ((p.palm ? p.palm[s] : 0) - m[s]) * Math.min(1, k * 1.2); hand.quaternion.copy(a2.quaternion); if (m[s]) hand.quaternion.multiply(QF.setFromEuler(E.set(0, sg * m[s], 0))); }
-    hand.position.set(0, -REACH, 0).applyQuaternion(a2.quaternion).add(a2.position); const fi = b[18 + s], tips = b[23 + s];
-    fi.position.set(0, -JOINT[0] * u.hs, .009).applyQuaternion(hand.quaternion).add(hand.position); fi.quaternion.copy(hand.quaternion).multiply(QF.setFromEuler(E.set(0, 0, -sg * u.fist * 1.05)));
-    tips.position.set(0, (JOINT[0] - JOINT[1]) * u.hs, 0).applyQuaternion(fi.quaternion).add(fi.position); tips.quaternion.copy(fi.quaternion).multiply(QF.setFromEuler(E.set(0, 0, -sg * u.fist * 1.25)));
-    const hp = V(sg * .094, -.025, 0).applyQuaternion(QH).add(base), ft = V(q[16 + s * 4], q[17 + s * 4] + gx * q[16 + s * 4] + gz * q[18 + s * 4], q[18 + s * 4]), kn = V(sg * (p.knees || .09), 0, 1).applyQuaternion(QH), e = limb(b[7 + s * 3], b[8 + s * 3], hp, ft, THIGH, SHIN, kn);
-    const t = q[19 + s * 4] - Math.atan(gz), F = b[9 + s * 3], N = b[14 + s], yaw = sg * .080 + q[5] * .5 * (1 - u.live); F.position.copy(e); F.quaternion.setFromEuler(E.set(t, yaw, Math.atan(gx), "YXZ")); TB.set(0, -.07, TOE).applyQuaternion(F.quaternion).add(e); const near = 1 - smooth((TB.y - ((p.grade || 0) + gz) * TB.z - gx * TB.x - .035) / .1), turn = t > 0 ? -Math.min(1.05, t) * (.25 + .75 * near) : 0; N.position.copy(TB); N.quaternion.copy(F.quaternion).multiply(QF.setFromEuler(E.set(turn, 0, 0)));
+    const a1 = b[3 + s * 2], a2 = b[4 + s * 2], hand = b[21 + s], G = u.grip; let end = limb(a1, a2, sh, to, G_.up, G_.fore, pl, -1); u.hands[s].copy(end);
+    if (G > .01) { /* the hand turns until the fingers can close around the thing, and the palm goes where it is held */ for (let n = 0; n < 2; n++) { clasp(hand, a2, u.axis, G); PV.set(-sg * PALM[0], -PALM[1], 0).multiplyScalar(u.hs).applyQuaternion(hand.quaternion); end = limb(a1, a2, sh, WV.copy(to).addScaledVector(PV, -G), G_.up, G_.fore, pl, -1); } clasp(hand, a2, u.axis, G); } else { const m = u.palm || (u.palm = [0, 0]); m[s] += ((p.palm ? p.palm[s] : 0) - m[s]) * Math.min(1, k * 1.2); hand.quaternion.copy(a2.quaternion); if (m[s]) hand.quaternion.multiply(QF.setFromEuler(E.set(0, sg * m[s], 0))); }
+    hand.position.set(0, -G_.fore, 0).applyQuaternion(a2.quaternion).add(a2.position); /* the fingers of the models are a little bent by themselves, that is .3 */ const fi = b[18 + s], tips = b[23 + s];
+    fi.position.set(0, -JOINT[0] * u.hs, 0).applyQuaternion(hand.quaternion).add(hand.position); fi.quaternion.copy(hand.quaternion).multiply(QF.setFromEuler(E.set(0, 0, -sg * (u.fist - .3) * 1.35)));
+    tips.position.set(0, (JOINT[0] - JOINT[1]) * u.hs, 0).applyQuaternion(fi.quaternion).add(fi.position); tips.quaternion.copy(fi.quaternion).multiply(QF.setFromEuler(E.set(0, 0, -sg * (u.fist - .3) * 1.6)));
+    const hp = V(sg * G_.hipX, -G_.drop, 0).applyQuaternion(QH).add(base), ft = V(q[16 + s * 4], q[17 + s * 4] + gx * q[16 + s * 4] + gz * q[18 + s * 4], q[18 + s * 4]), t = q[19 + s * 4] - Math.atan(gz), F = b[9 + s * 3], N = b[14 + s], yaw = sg * .080 + q[5] * .5 * (1 - u.live), kn = V(sg * (p.knees || .09), 0, 1).applyQuaternion(QH); F.quaternion.setFromEuler(E.set(t, yaw, Math.atan(gx), "YXZ")); ft.add(TB.set(0, foot, 0).applyQuaternion(F.quaternion)); const e = limb(b[7 + s * 3], b[8 + s * 3], hp, ft, G_.thigh, G_.shin, kn);
+    F.position.copy(e); TB.copy(G_.toe); if (!s) TB.x = -TB.x; TB.applyQuaternion(F.quaternion).add(e); const near = 1 - smooth((TB.y - ((p.grade || 0) + gz) * TB.z - gx * TB.x - G_.toe.y - G_.ankle - .01) / .1), turn = t > 0 ? -Math.min(1.05, t) * (.25 + .75 * near) : 0; N.position.copy(TB); N.quaternion.copy(F.quaternion).multiply(QF.setFromEuler(E.set(turn, 0, 0)));
   }
 }
 
@@ -485,7 +150,7 @@ function swung(k, D, S, front, strike, off, run, fast) {
   const up = lerp(.075, lerp(.22, .34, fast), run), arc = sin(3.14159 * Math.pow(k, lerp(.52, .76, run))), y = herm(a[1], c[1], Math.min(.35, m(1)), Math.max(-.3, w(1)), k) + up * arc * arc, z = herm(a[0], c[0], clamp(m(0), -.6, .4), clamp(w(0), -.9, 0) * lerp(.5, 1, run), k) - run * .06 * arc;
   const mk = .5, mid = lerp(-.03, .32, run), f = k < mk ? herm(a[2], mid, Math.min(.5, m(2) * mk), -.35 * run - .25, k / mk) : herm(mid, c[2], -.35 * run - .25, 0, (k - mk) / (1 - mk)); return [z, y, f];
 }
-const shoulder = (p, sg, fem) => { QH.setFromEuler(E.set(p[3], p[5], p[4], "YXZ")); QC.setFromEuler(E.set(p[3] + p[6], p[5] + p[7], p[4] * .28, "YXZ")); const c = V(0, .26, 0).applyQuaternion(QH); return V(sg * (fem ? .168 : .198), .235, -.008).applyQuaternion(QC).add(c).add(V(p[0], p[1] + .03, p[2])); };
+const shoulder = (p, sg, R) => { QH.setFromEuler(E.set(p[3], p[5], p[4], "YXZ")); QC.setFromEuler(E.set(p[3] + p[6], p[5] + p[7], p[4] * .28, "YXZ")); const c = V(0, R.spine, 0).applyQuaternion(QH); return V(sg * R.shX, R.shY, -.012).applyQuaternion(QC).add(c).add(V(p[0], p[1] + .03, p[2])); };
 export function walk(o, v = 2, grade = o.userData.grade || 0) {
   const u = o.userData, p = P0.slice(), f = u.step % 1, [run, D, L, fast] = gait(v), S = 2 * L * D, calm = smooth(v / 1.7), W = (n, b) => cos(n * 6.28319 * (f - b)), old = u.old;
   const front = S * lerp(.42, .38, run), strike = lerp(.34 * calm, .12, run), off = lerp(.96 * calm, 1.08, run), sides = [];
@@ -496,10 +161,10 @@ export function walk(o, v = 2, grade = o.userData.grade || 0) {
   /* Vestibulo-ocular head stabilization: keeps gaze smoothly level while torso pitches & twists underneath */
   p[8] = -(p[3] + p[6]) * .48 - .010 * W(2, .10); p[9] = -(p[5] + p[7] * .66);
   let roof = 9; for (const [a, z, y] of sides) if (a < D || a > .93) { const d = z - p[2]; roof = Math.min(roof, y + Math.sqrt(Math.max(.2, .705 - d * d))); } if (p[1] > roof - .010) { const e = p[1] - roof + .010; p[1] -= (e > .024 ? e - .012 : e * e / .048) * (1 - run * .78); }
-  for (const s of [0, 1]) { const sg = s ? 1 : -1, ph = s ? 0 : .5, c = W(1, ph + .03), d = W(1, ph + .075), al = lerp(-.03 + .36 * calm * c, lerp(-.30, -.46, fast) + lerp(.58, .82, fast) * c, run), el = lerp(.18 + .22 * calm * (.5 + .5 * d), lerp(1.42, 1.62, fast) + .34 * d, run), h = shoulder(p, sg, u.fem), a2 = al + el, i = 10 + s * 3;
+  for (const s of [0, 1]) { const sg = s ? 1 : -1, ph = s ? 0 : .5, c = W(1, ph + .03), d = W(1, ph + .075), al = lerp(-.03 + .36 * calm * c, lerp(-.30, -.46, fast) + lerp(.58, .82, fast) * c, run), el = lerp(.18 + .22 * calm * (.5 + .5 * d), lerp(1.42, 1.62, fast) + .34 * d, run), h = shoulder(p, sg, u.rig), a2 = al + el, i = 10 + s * 3;
     /* Natural biomechanical arm arc: forward swing curves gently inward toward sternum instead of rigid piston plane! */
     const crossIn = Math.max(0, c) * lerp(.022 * calm, .062, run);
-    p[i] = h.x + sg * (lerp(.022, .036, run) - crossIn); p[i + 1] = h.y - UP_ARM * cos(al) - FORE * cos(a2); p[i + 2] = h.z + UP_ARM * sin(al) + FORE * sin(a2); }
+    p[i] = h.x + sg * (lerp(.05, .06, run) - crossIn); p[i + 1] = h.y - u.rig.up * cos(al) - u.rig.fore * cos(a2); p[i + 2] = h.z + u.rig.up * sin(al) + u.rig.fore * sin(a2); }
   p[24] = lerp(.17, .15, run); p.fist = lerp(.32, .95, run); p.live = 1; p.grade = grade; return p;
 }
 export function scale(at, sway = 0, lean = 0) {

@@ -1,12 +1,10 @@
 /* through your own eyes: one or two buckets in your fists, in front of you to the left and right, and the full bucket while you empty it. Everybody else sees the figure from people.js; this only shows while you look out of it */
-import * as T from "./three.full.js?v=396";
-import * as D from "./models.js?v=396";
-import { Hands, worn } from "./harvest/hands.js?h=145";
-import { wearing } from "./people.js?v=396";
-import { GRIP } from "./harvest/tools.js?h=145";
+import * as T from "./three.full.js?v=397";
+import * as D from "./models.js?v=397";
+import { Hands } from "./harvest/hands.js?h=146";
+import { GRIP } from "./harvest/tools.js?h=146";
 const GX = GRIP.x * D.TUB, GY = GRIP.y * D.TUB;
 const V = () => new T.Vector3(), UP = new T.Vector3(0, 1, 0), F = V(), R = V(), E = V(), P = V(), Q = V(), L = V();
-/* your own hands and sleeves look like those of the figure */ wearing.tell = w => { Object.assign(worn, w); worn.n++; };
 export function carried(W) {
   let g = null, hands = null, pails = null, ropes = null, sway = [0, 0], fall = 1;
   const make = () => { g = new T.Group(); hands = new Hands(g); pails = [0, 1, 2, 3].map(i => { const p = new T.Group(), b = D.bucket(.2); /* it hangs from one of its grips, beside your fist */ b.position.set((i % 2 ? -1 : 1) * GX, -GY, 0); p.add(b); p.fill = b.userData.fill; b.traverse(q => { q.castShadow = false; }); g.add(p); return p; }); ropes = [0, 1, 2, 3].map(() => { const r = new T.Mesh(new T.CylinderGeometry(.009, .009, 1, 7).translate(0, .5, 0), new T.MeshStandardMaterial({ color: 0xa8905f, roughness: .95 })); r.receiveShadow = true; r.visible = false; g.add(r); return r; }); W.scene.add(g); };

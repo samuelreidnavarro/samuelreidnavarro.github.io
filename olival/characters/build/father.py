@@ -185,4 +185,4 @@ for s, x in (("L", V(1, 1, 1)), ("R", V(-1, 1, 1))): BONES += [("upperarm." + s,
 if son.SON: PARTS, BONES = son.warp(PARTS, BONES)
 if len(sys.argv) > 1:
     from finish import finish
-    finish(PARTS, sys.argv[1], BONES, rng)
+    order = list(dict.fromkeys(p[0] for p in PARTS)); PARTS.sort(key=lambda p: order.index(p[0])); finish(PARTS, sys.argv[1], BONES, rng)      # one part after the other: the file only says how many triangles each has

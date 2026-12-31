@@ -6,11 +6,15 @@ const lin = c => c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4;
 export async function load(T, url) {
   const r = await fetch(url); if (!r.ok) throw new Error(url + ": " + r.status); return build(T, await r.arrayBuffer());
 }
-export function build(T, buf) {
+export const build = (T, buf) => make(T, read(buf));
+/** the file as arrays. lod: a lighter version (build/lod.py) as [numbers of the triangles that stay, their corners] */
+export function read(buf, lod) {
   const len = new DataView(buf).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new U8(buf, 4, len))), n = H.verts, m = H.tris; let at = 4 + len;
   const take = (A, k) => { const a = new A(buf.slice(at, at + k * A.BYTES_PER_ELEMENT)); at += k * A.BYTES_PER_ELEMENT; return a; };
   const P = take(Int16Array, n * 3), I = take(Uint16Array, m * 3), J = take(U8, n * 4), W = take(U8, n * 4), C = take(U8, m * 3), A = take(U8, m * 3);
-  return make(T, { P, I, J, W, C, A, parts: H.parts, bones: H.bones, bytes: buf.byteLength });
+  if (!lod) return { P, I, J, W, C, A, parts: H.parts, bones: H.bones, bytes: buf.byteLength };
+  const [Q, I2] = lod, C2 = new U8(Q.length * 3), A2 = new U8(Q.length * 3), parts = H.parts.map(([n]) => [n, 0]); let e = 0, end = H.parts[0][1]; Q.forEach((t, i) => { while (t >= end) end += H.parts[++e][1]; parts[e][1]++; for (let x = 0; x < 3; x++) { C2[i * 3 + x] = C[t * 3 + x]; A2[i * 3 + x] = A[t * 3 + x]; } });
+  return { P, I: I2, J, W, C: C2, A: A2, parts, bones: H.bones, bytes: buf.byteLength };
 }
 /** P points (1/100 cm), I corners, J and W bones and their pull, C colour per triangle, A shade per corner, parts [[name, triangles]], bones [[name, parent, x, y, z]] */
 export function make(T, H) {

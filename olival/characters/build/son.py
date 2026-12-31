@@ -1,8 +1,8 @@
 """João, the son and the player's figure: Francisco twenty-five years younger (Samuel, 31 December 2026: "based on him: no moustache, slight coloration where his beard would be, as if he did not shave for 1 day, and wearing a beanie... stick to the color palette established by this model").
 Everything here is a change to the father: face.py and father.py ask this file when they are run as: python3 father.py ../son.bin son"""
-import sys
+import sys                                                       # and as: python3 father.py ../boy.bin boy   for João at twelve, in the childhood ("give me a younger version of the son, for the 'tutorial'")
 from kit import *
-SON = "son" in sys.argv[2:]
+BOY = "boy" in sys.argv[2:]; SON = "son" in sys.argv[2:] or BOY
 hx = lambda h: np.array([int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)])
 # the same colours, worn differently: the father's orange is the beanie, his hat's brown the trousers
 COL = dict(HAT="#c9643a", PANTS="#5e5347", STRAP="#6f4d33", SHIRT="#dacdb2", BOOT="#885a3a")
@@ -26,6 +26,7 @@ def tone(T):
     return [(s, pale(s, q)) for s, q in T if not s.startswith(out)] + [("v0 v1 u1 l0", "#c98a70"), ("l0 u1 x2 x1 l1", "#dba085"), ("l1 x1 x2 x3 l2", "#dba380"), ("b1 b2 b3 b4 e4 e5 e6 e7 e1 f4", "#f0c39c"), ("b1 b2 b3 b4 d1 d2 d3", "#eabb93"), ("q3 q5 q6 q8 r3 q7 r2", "#e8a985"), ("q4 q3 q6 r2 r1", "#ebb38c"), ("d3 q1 q2 q3 d2", "#f0c49e")]
 def stubble(o, c, lips):
     """one day without shaving: facets below the line from the sideburns over the cheeks to the nose lose some of their red"""
+    if BOY: return o
     x, y, z = c.T; line = np.interp(x, [0, 3.6, 5, 7, 8.6, 9.6, 10.3, 10.8], [-7.2, -7.2, -8.0, -9.0, -9.3, -8.4, -7.0, -3.4]); on = (y < line) & ~lips & (z > .5)
     k = on * np.where((y < -13.6) | ((x < 3.4) & (y > -10.6)), .36, .30) * np.where(y > line - 1.2, .8, 1); return o + (hx("#6b5a4e") - o) * k[:, None]
 def brow(B):
@@ -56,11 +57,37 @@ def collar(E, part, flat, on, w_shirt):
 KY = [0, 22, 50, 70, 88, 104, 114, 124, 150]; KX = [.95, .95, .92, .91, .885, .87, .92, .985, 1]; KZ = [1, .97, .90, .88, .85, .79, .86, .93, 1]; O = V(0, 146, 1); LIFT = 5.
 def slim(p):
     p = np.atleast_2d(np.asarray(p, float)); x, y, z = p.T; ax = np.abs(x); kx, kz = np.interp(y, KY, KX), np.interp(y, KY, KZ); arm = np.clip((ax - 18.5) / 4, 0, 1) * (y > 70); return np.stack([np.sign(x) * (np.minimum(ax, 18) * kx + np.maximum(ax - 18, 0)), y + LIFT * np.clip(y / 88, 0, 1), z * (kz + (1 - kz) * arm)], 1)
+OB = V(0, 146 + LIFT, 1)
 def head(p): return O + (np.asarray(p) - O) * V(.93, .965, .95) + V(0, LIFT, 0)
+# ================= João at twelve: the same corners again =================
+S_ = lambda x: np.clip(x, 0, 1) ** 2 * (3 - 2 * np.clip(x, 0, 1)); YOUNG = .76
+def child(p):
+    """a big round head: short jaw, small nose, large eyes, high thin brows"""
+    p = np.atleast_2d(np.asarray(p, float)).copy(); s = np.where(p[:, 0] < 0, -1, 1); x, y, z = np.abs(p[:, 0]), p[:, 1] - 160.2, p[:, 2]
+    n = S_((z - 15.9) / 2) * S_((y + 8.6) / 1) * S_((2.2 - y) / 3) * S_((5.4 - x) / 1.4); x = x * (1 - .22 * n); z = z - np.maximum(z - 16.6, 0) * .42 * n; y = y + 1.1 * n * S_((-2 - y) / 4)
+    d = np.sqrt(((x - 5.3) / 1.15) ** 2 + (y / .8) ** 2); k = S_((6.4 - d) / 3.4) * S_((z - 8) / 3); x = 5.3 + (x - 5.3) * (1 + .13 * k); y = y * (1 + .2 * k); z = z + .25 * k
+    x = x * (1 + .05 * np.exp(-((y + 6.5) / 4) ** 2) * S_((x - 4) / 4) - .10 * S_((-10 - y) / 8)); low = S_((-7.5 - y) / 3); y = np.where(y < -7.5, -7.5 + (y + 7.5) * .84, y); z = z - .9 * low * S_((z - 8) / 6)
+    return np.stack([x * s, y + 160.2, z], 1)
+def young(v, t, q):
+    """the face without a line in it: the skin's corners settle between their neighbours, except round the eyes, mouth and ears; its colours come closer together, with warm cheeks"""
+    k, at = np.unique(np.round(v, 2), axis=0, return_inverse=True); at = at.reshape(-1); e = at[t]; e = np.unique(np.sort(np.concatenate([e[:, [0, 1]], e[:, [1, 2]], e[:, [2, 0]]]), 1), axis=0); e = e[e[:, 0] != e[:, 1]]
+    x, y, z = np.abs(k[:, 0]), k[:, 1] - 160.2, k[:, 2]; eye = np.sqrt(((x - 5.3) / 4.2) ** 2 + ((y - .1) / 2.05) ** 2); lips = np.sqrt((x / 4.6) ** 2 + ((y + 10.0) / 1.7) ** 2); nose = np.sqrt((x / 3.4) ** 2 + ((y + 5.2) / 2.4) ** 2)
+    w = S_((eye - 1) / .35) * S_((lips - 1) / .4) * np.where(z > 12, S_((nose - .9) / .5), 1) * S_((11.6 - x) / 1.2) * S_((z - 1) / 3) * S_((7.6 - y) / 1.6); p = k.copy()
+    for _ in range(9):
+        a = np.zeros_like(p); n = np.zeros(len(p)); np.add.at(a, e[:, 0], p[e[:, 1]]); np.add.at(a, e[:, 1], p[e[:, 0]]); np.add.at(n, e[:, 0], 1); np.add.at(n, e[:, 1], 1); g = a / np.maximum(n, 1)[:, None]; g[k[:, 0] == 0, 0] = 0; p += (g - p) * (.6 * w)[:, None]
+    c = k[at[t]].mean(1); x, y, z = np.abs(c[:, 0]), c[:, 1] - 160.2, c[:, 2]; m = w[at[t]].mean(1); skin = hx("#f0c199"); warm = np.exp(-((x - 7.4) / 2.6) ** 2 - ((y + 5.4) / 2.4) ** 2)[:, None] * (z > 8)[:, None]
+    p[:, 1] += .75 * S_((np.abs(k[:, 0]) - 1.2) / 3) * S_((8.2 - np.abs(k[:, 0])) / 3) * S_((2.4 - np.abs(k[:, 1] - 150.0)) / 1.6) * (k[:, 2] > 10)         # the corners of the mouth a little up
+    m = np.maximum(m, .75 * ((x < 3.4) & (y > -7.6) & (y < -1.5) & (z > 14)))
+    return p[at], q + (skin + (hx("#e9a07f") - skin) * .75 * warm - q) * (.8 * m)[:, None]
+def small(p, big=1.):
+    """narrow shoulders, thin arms and legs; all of it three quarters as large"""
+    p = np.atleast_2d(np.asarray(p, float)).copy(); s = np.where(p[:, 0] < 0, -1, 1); ax = np.abs(p[:, 0]); y = p[:, 1]; k = np.interp(y, [0, 25, 90, 105, 135, 150], [.86, .82, .86, .9, .84, .92]); p[:, 0] = s * (np.minimum(ax, 19) * k + np.maximum(ax - 19, 0) * .9); p[:, 2] *= np.interp(y, [0, 14, 50, 90, 110, 140, 150], [.86, .84, .84, .86, .9, .88, .95]); return p * YOUNG
 def warp(PARTS, BONES):
     """colours and bones are worked out on the father's measures, then everything moves"""
     out = []
     for nm, v, t, color, bn, jit in PARTS:
         a, b, c = v[t[:, 0]], v[t[:, 1]], v[t[:, 2]]; n = np.cross(b - a, c - a); ar = np.linalg.norm(n, axis=1); ok = ar > 1e-3; t = t[ok]; q = color(((a + b + c) / 3)[ok], n[ok] / ar[ok, None]); w = bn if isinstance(bn, str) else bn(v)
-        out.append((nm, head(v) if bn == "head" else slim(v), t, lambda c, n, q=q: q, w if isinstance(w, str) else (lambda v, w=w: w), jit))
-    return out, [(k, p, head(at) if k == "head" else slim(at)[0]) for k, p, at in BONES]
+        if BOY and bn == "head" and nm == "Head" and len(t) > 300: v, q = young(v, t, q)
+        if BOY and bn == "head" and nm == "Hair" and np.ptp(v[:, 1]) < 4 and v[:, 1].mean() < 165: v = v.copy(); m = np.interp(np.abs(v[:, 0]), [2, 6, 10], [162.7, 163.5, 162.4]); v[:, 1] = m + (v[:, 1] - m) * .62 + .5; v[:, 2] -= .85 + .35 * (np.abs(v[:, 0]) < 5)
+        out.append((nm, (OB + (head(child(v)) - OB) * V(1.3, 1.27, 1.26)) * YOUNG if BOY and bn == "head" else small(slim(v)) if BOY else head(v) if bn == "head" else slim(v), t, lambda c, n, q=q: q, w if isinstance(w, str) else (lambda v, w=w: w), jit))
+    return out, [(k, p, (OB * YOUNG if BOY else head(at)) if k == "head" else (small(slim(at)) if BOY else slim(at))[0]) for k, p, at in BONES]
