@@ -1,7 +1,7 @@
 /* Olival: the switches for everything you see (Samuel, 30 December 2026, tried out in "Olival Beta" first: "add this as kind of default settings in the website version of the game, and still give me all of these settings").
    O holds them, LIST is the page, Kit does what they say. What is switched off or too far away goes to layer 1, which no camera looks at: `visible` stays with the game, which uses it for its own things */
-import * as T from "./three.full.js?v=406"; import * as D from "./models.js?v=406";
-import { riverAt, h2, inCity, inWest, TOP, YARD } from "./map.js?v=406";
+import * as T from "./three.full.js?v=407"; import * as D from "./models.js?v=407";
+import { riverAt, h2, inCity, inWest, TOP, YARD } from "./map.js?v=407";
 const WHOLE = 310, KEEP = "olival:quality", L3 = ["Low", "Medium", "High"], ALL = 300, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), TOUCH = typeof matchMedia !== "undefined" && matchMedia("(pointer: coarse)").matches;
 /* [id, name, levels, on by default, level by default, which others it needs (then it has no switch of its own)] */
 const TREE = ["The tree you pick", [["wood", "Trunk and branches", L3, 1, 1], ["leaf", "Leaves", ["10%", "25%", "50%", "75%", "100%"], 1, 3], ["look", "Leaves are drawn as", ["Shapes", "Twig pictures", "Branch pictures"], 1, 0, "leaf"], ["leafd", "Detail of each shape", L3, 1, 1, "leaf"], ["olived", "Olives on the tree", L3, 1, 0, ""], ["olives", "Olives while sorting", L3, 1, 1, ""], ["shade", "Shadow of its leaves", ["Rough", "Fine"], 1, TOUCH ? 0 : 1], ["man", "Your character", null, 1]]];
@@ -146,7 +146,8 @@ export class Kit {
   bare(i, q) { return !O.giestas || O.giestas_ === 0 && i % 3 > 0 || Math.hypot(q.x - this.W.look.x, q.z - this.W.look.z) > this.far; }
   get bush() { return O.giestas_ === 2 ? 24 : 0; }
   /* only as many rings of shadows as you want */
-  shadows(dir) { const W = this.W, all = W.rings, n = !O.shadow ? 0 : O.sfar_ >= WHOLE ? 3 : 1; all.forEach((l, i) => { l.visible = i < Math.max(1, n); l.castShadow = i < n; }); /* the olive trees ask these two which shadows are near enough */ if (W.olives) W.olives.eyes = [0, n > 1 ? 1 : 0].map(i => all[i].shadow.camera); if (!n) { const l = all[0]; l.target.position.set(W.look.x, W.look.y0 || 0, W.look.z); l.target.updateMatrixWorld(); l.position.copy(l.target.position).addScaledVector(dir, 100); return; } W.rings = all.slice(0, n); try { W.ringsOf(dir, n === 1, this.view === 2, O.sfar_, 1 << O.snew_); } finally { W.rings = all; } }
+  lit() { const n = !O.shadow ? 0 : O.sfar_ >= WHOLE ? 3 : 1; this.W.rings.forEach((l, i) => { l.visible = i < Math.max(1, n); l.castShadow = i < n; }); return n; }
+  shadows(dir) { const W = this.W, all = W.rings, n = this.lit(); /* the olive trees ask these two which shadows are near enough */ if (W.olives) W.olives.eyes = [0, n > 1 ? 1 : 0].map(i => all[i].shadow.camera); if (!n) { const l = all[0]; l.target.position.set(W.look.x, W.look.y0 || 0, W.look.z); l.target.updateMatrixWorld(); l.position.copy(l.target.position).addScaledVector(dir, 100); return; } W.rings = all.slice(0, n); try { W.ringsOf(dir, n === 1, this.view === 2, O.sfar_, 1 << O.snew_); } finally { W.rings = all; } }
   /* the drawing of the shadows: whoever must not throw one is away for that moment. Counts what it costs */
   silent() {
     const W = this.W, sm = W.r.shadowMap, was = sm.render, info = W.r.info.render, kit = this; this.cost = { tri: 0, n: 0, last: 0, lastN: 0 };

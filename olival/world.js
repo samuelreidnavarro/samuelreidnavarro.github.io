@@ -1,17 +1,17 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import { O as OPT, Kit } from "./options.js?v=406"; import * as T from "./three.full.js?v=406";
-import * as D from "./models.js?v=406";
-import { RIDE, HOE, DIG, SOIL } from "./sim.js?v=406";
-import * as M from "./people.js?v=406";
-import { donkey, trot, hold as holdRope } from "./donkey.js?v=406";
-import { Play } from "./kids.js?v=406"; import { Birds, Yard } from "./animals.js?v=406"; import { Room, ROOMS } from "./rooms.js?v=406";
-import { Units } from "./units.js?v=406"; import { Sight } from "./focus.js?v=406"; 
-import { BigTree, N, U } from "./bigtree.js?v=406";
+import { O as OPT, Kit } from "./options.js?v=407"; import * as T from "./three.full.js?v=407";
+import * as D from "./models.js?v=407";
+import { RIDE, HOE, DIG, SOIL } from "./sim.js?v=407";
+import * as M from "./people.js?v=407";
+import { donkey, trot, hold as holdRope } from "./donkey.js?v=407";
+import { Play } from "./kids.js?v=407"; import { Birds, Yard } from "./animals.js?v=407"; import { Room, ROOMS } from "./rooms.js?v=407";
+import { Units } from "./units.js?v=407"; import { Sight } from "./focus.js?v=407"; 
+import { BigTree, N, U } from "./bigtree.js?v=407";
 const GONE = ["coop", "mill", "own", "super"];
-import { LAMPS, HEADS, horizon } from "./real.js?v=406"; /* the light of the street lamps and the haze */
-import * as Q from "./props.js?v=406";
-import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, rowOf, nth, ROAD, road, STOP, onRoad, PLACE, SHOPS, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, broad, BROAD, keep, ground, foot, seen, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=406";
-import { prepare, SKYV, SKYF, SKY, WIND, RINGS, inParts, leafDepth, lightsThrough, TX } from "./real.js?v=406"; import { Grove, SUNAT, seedOf } from "./grove.js?v=406"; import { expo, U as HU, rockMat, oliveTint, setKind } from "./harvest/mats.js?h=152"; import { Crew } from "./harvest/crew.js?h=152"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=152"; import { stone as pebble, blade } from "./harvest/land.js?h=152"; import { rng } from "./harvest/util.js?h=152";
+import { LAMPS, HEADS, horizon } from "./real.js?v=407"; /* the light of the street lamps and the haze */
+import * as Q from "./props.js?v=407";
+import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, rowOf, nth, ROAD, road, STOP, onRoad, PLACE, SHOPS, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, broad, BROAD, keep, ground, foot, seen, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=407";
+import { prepare, SKYV, SKYF, SKY, WIND, RINGS, inParts, leafDepth, lightsThrough, TX } from "./real.js?v=407"; import { Grove, SUNAT, seedOf } from "./grove.js?v=407"; import { expo, U as HU, rockMat, oliveTint, setKind } from "./harvest/mats.js?h=152"; import { Crew } from "./harvest/crew.js?h=152"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=152"; import { stone as pebble, blade } from "./harvest/land.js?h=152"; import { rng } from "./harvest/util.js?h=152";
 const groundAt = height, PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const OLS = 168 /* that many full trees can show their olives at once */, P = 150, FULL = matchMedia("(pointer: coarse)").matches ? 360 : 600; /* olives drawn on a full tree: far away, and within the render distance */
 /* every setting of the picture is in options.js (Samuel, 30 December 2026) */
@@ -36,14 +36,16 @@ export class World {
   /* builds the valley piece by piece. After every piece tell(0 to 1) shows how far it is; the numbers are the share of the time each one takes */
   async build(tell) {
     const l = [[21, () => prepare(this.r, FINGERS)], [2, () => this.skyDome()], [15, () => this.land(), "ground"], [5, () => this.far(), "hills"], [2, () => this.water(), "river"], [4, () => this.roads(), "roads"], [14, () => this.walls(), "walls"], [20, () => this.town(), "town"], [2, () => this.across(), "south"], [8, () => this.kit.green()], [8, () => this.grove()], [7, () => this.things()], [2, () => { this.kit.stage("animals", () => this.wildlife()); this.softShadows(); this.shadows(this.sunny); }], [6, () => { this.pieces(); this.kit.begin(); this.lots(); this.size(); this.lanterns(); }]], all = l.reduce((a, q) => a + q[0], 0); let n = 0;
-    for (const [k, f, name] of l) { name ? this.kit.stage(name, f) : f(); n += k; await tell(n / all); }
+    for (const [k, f, name] of l) { name ? this.kit.stage(name, f) : f(); n += k; this.early(); await tell(n / all); }
   }
+  /* the chip already prepares the materials of what stands, side by side with the building. The lights have to be on as they will be, or everything is prepared twice. (Drawing one thing of every kind along the way was tried too: six seconds slower, because every draw waits for the ones before) */
+  early() { this.kit.lit(); this.r.compile(this.scene, this.cam); }
   /* the first picture, without drawing it: then the chip prepares all materials side by side, while the bar still moves */
   async ready() { this.size(); this.dry = true; this.frameAt(1 / 60, 1); this.dry = false; this.asked = true; const c = this.r.compileAsync && this.r.compileAsync(this.scene, this.cam).catch(() => {}); if (c) await Promise.race([c, new Promise(ok => setTimeout(ok, 12000))]); }
   /* the tree you pick, the net, the tools and the hands are made once behind the loading screen and thrown away again: their materials stay prepared, so nothing stands still at your first tree (Samuel, 27 December 2026: "just add that in the general loading") */
   async rehearse(harvest, more) {
     const i = Object.keys(this.sim.s.trees)[0]; if (i === undefined) return; const q = this.slots[i], me = { x: q.x, z: q.z + 3.5, yaw: 0, pitch: 0, d: 9 }, G = this.invite(i, me, { userData: {} }), net = HU.uNet.value; Object.assign(G.host, { buckets: () => [], worth: () => 0, over: () => false, pace: () => 1 });
-    G.host.ready = async () => { if (this.r.compileAsync) await Promise.race([this.r.compileAsync(G.g, this.cam, this.scene), new Promise(ok => setTimeout(ok, 8000))]).catch(() => {}); G.g.visible = true; for (const l of this.rings) l.fresh = 0; this.r.render(this.scene, this.cam); this.hold(); };
+    G.host.ready = async () => { if (this.r.compileAsync) await Promise.race([this.r.compileAsync(G.g, this.cam, this.scene), new Promise(ok => setTimeout(ok, 8000))]).catch(() => {}); G.g.visible = true; for (const l of this.rings) l.fresh = 0; /* everything is drawn, but only into a corner: that is enough to have it ready */ this.r.setScissor(0, 0, 8, 8); this.r.setScissorTest(true); try { this.r.render(this.scene, this.cam); } finally { this.r.setScissorTest(false); } this.hold(); };
     try { await harvest({ host: G.host, seed: seedOf(q.v), kg: 9, net: 0, olives: 400, view: "hold", dry: true, ...this.kit.tree(), ...more }); } finally { this.scene.remove(G.g); const l = document.getElementById("hv"); if (l) l.remove(); HU.uNet.value = net; for (const l of this.rings) l.fresh = 0; }
   }
   /* real shadows from the sun, or soft spots */

@@ -1,9 +1,9 @@
 /* Olival: every model, built from simple shapes with a colour on each. What it is made of (plaster, tiles, wood, stone, leaves) comes from real.js. */
-import * as T from "./three.full.js?v=406";
-import { hull as shell, tyre, chrome } from "./cars.js?v=406";
+import * as T from "./three.full.js?v=407";
+import { hull as shell, tyre, chrome } from "./cars.js?v=407";
 import { PR, PH, tubMat, handles, litter, litterMat, pailShape, heapShape, bedShape } from "./harvest/tools.js?h=152"; import { oliveMat } from "./harvest/mats.js?h=152";
-import { h2, height, bend, TER, wallTop, X0, X1, Z0, Z1 } from "./map.js?v=406";
-import { TX, ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=406";
+import { h2, height, bend, TER, wallTop, X0, X1, Z0, Z1 } from "./map.js?v=407";
+import { TX, ATLAS, LEAF, LEAFV, LEAFF, leafDepth, lightsThrough } from "./real.js?v=407";
 
 /* ---- a surface for everything. The graphics card finds out from the place on the object, its colour and its slope what it is made of, and lays the pictures of real.js over it.
    kind 0: things (plaster, tiles, wood, metal, leaves), 1: the ground, 2: rock, 3: clothes and skin, 4: roads (asphalt of the yards), 5: bark, 6: the valley road and the farm track, 7: slabs of schist, 8: painted metal ---- */
@@ -187,11 +187,14 @@ function stones() {
   const t = new T.DataTexture(d, W, H); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = 1006; t.minFilter = 1008; /* linear, with smaller copies for far away */ t.generateMipmaps = true; t.anisotropy = 2; t.needsUpdate = true; return t;
 }
 /* one slab of schist: a broken outline, thin, a little smaller at the bottom. r: numbers from 0 to 1 */
+const SX = new Float64Array(21), SY = new Float64Array(21), SZ = new Float64Array(21), SK = []; /* the corners of the 33 triangles, as numbers in the three rings of seven (bottom, top outside, top inside) */
+for (let i = 0; i < 7; i++) { const j = (i + 1) % 7; for (const l of [0, 1]) { const a = (l + 1) * 7 + i, b = (l + 1) * 7 + j, c = l * 7 + i, e = l * 7 + j; SK.push(a, c, b, b, c, e); } if (i && i < 6) SK.push(14, 14 + j, 14 + i); }
 export function slab(p, r, col, w, h, d, x, y, z, rx = 0, ry = 0, rz = 0) {
-  const n = 7, pos = [], P = (i, l) => { const m = i % n, a = (m + .85 * r(m)) / n * 6.283, c = Math.cos(a), s = Math.sin(a), b = Math.min(.035, h * .35) * (.4 + 1.4 * r(m + 40)), k = (.78 + .44 * r(m + 9)) / Math.pow(c ** 4 + s ** 4, .17) * (l ? 1 : 1.01), X = c * w * .47 * k, Z = s * d * .47 * k, e = Math.hypot(X, Z), f = l > 1 ? (e - b) / e : 1; return [X * f, l ? h * (.5 + .22 * r(m + 20)) - (l < 2 ? b * .8 : 0) : -h * .5, Z * f]; };
-  for (let i = 0; i < n; i++) { for (const l of [0, 1]) { const a = P(i, l + 1), b = P(i + 1, l + 1), c = P(i, l), e = P(i + 1, l); pos.push(...a, ...c, ...b, ...b, ...c, ...e); } if (i && i < n - 1) pos.push(...P(0, 2), ...P(i + 1, 2), ...P(i, 2)); }
-  for (let i = 0; i < pos.length; i += 9) { /* all faces look outwards */ const [a, b, c, e, f, g, l, m, o] = pos.slice(i, i + 9), N = [(f - b) * (o - c) - (g - c) * (m - b), (g - c) * (l - a) - (e - a) * (o - c), (e - a) * (m - b) - (f - b) * (l - a)]; if (N[0] * (a + e + l) + N[1] * (b + f + m) + N[2] * (c + g + o) < 0) pos.splice(i + 3, 6, l, m, o, e, f, g); }
-  const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(new Float32Array(pos), 3)); return p.add(g, col, x, y, z, rx, ry, rz);
+  for (let m = 0; m < 7; m++) { const a = (m + .85 * r(m)) / 7 * 6.283, c = Math.cos(a), s = Math.sin(a), b = Math.min(.035, h * .35) * (.4 + 1.4 * r(m + 40)), k0 = (.78 + .44 * r(m + 9)) / Math.pow(c ** 4 + s ** 4, .17), up = h * (.5 + .22 * r(m + 20));
+    for (let l = 0; l < 3; l++) { const k = k0 * (l ? 1 : 1.01), X = c * w * .47 * k, Z = s * d * .47 * k, e = Math.sqrt(X * X + Z * Z), f = l > 1 ? (e - b) / e : 1, i = l * 7 + m; SX[i] = X * f; SY[i] = l ? up - (l < 2 ? b * .8 : 0) : -h * .5; SZ[i] = Z * f; } }
+  M.makeRotationFromEuler(E.set(rx, ry, rz)); M.setPosition(x, y, z); N.makeRotationY(p.ry); N.setPosition(p.off[0], p.off[1], p.off[2]); M.premultiply(N); dye(C, col); const e = M.elements, P = p.p, K = p.c, R = C.r, G = C.g, B = C.b, put = i => { const x = Math.fround(SX[i]), y = Math.fround(SY[i]), z = Math.fround(SZ[i]); P.push(e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], e[2] * x + e[6] * y + e[10] * z + e[14]); K.push(R, G, B); };
+  for (let t = 0; t < SK.length; t += 3) { /* all faces look outwards */ const i = SK[t], j = SK[t + 1], k = SK[t + 2], a = SX[i], b = SY[i], c = SZ[i], E1 = SX[j], f = SY[j], g = SZ[j], l = SX[k], m = SY[k], o = SZ[k], away = ((f - b) * (o - c) - (g - c) * (m - b)) * (a + E1 + l) + ((g - c) * (l - a) - (E1 - a) * (o - c)) * (b + f + m) + ((E1 - a) * (m - b) - (f - b) * (l - a)) * (c + g + o) < 0; put(i); put(away ? k : j); put(away ? j : k); }
+  if (p.l) p.even(); return p;
 }
 /* wall: attribute "along" = metres along, metres up, and the direction of the wall on the ground (x, z) */
 export function wallFace() {
@@ -262,22 +265,24 @@ export const tail = new T.MeshBasicMaterial({ color: 0xa82e24 });   /* taillight
 const C = new T.Color(), C1 = new T.Color(), H1 = {}, M = new T.Matrix4(), N = new T.Matrix4(), V = new T.Vector3(), V1 = new T.Vector3(), V2 = new T.Vector3(), V3 = new T.Vector3(), E = new T.Euler();
 
 /* a pile of coloured shapes that becomes one mesh */
+/* a colour from its name. The same few hundred are asked for tens of thousands of times */
+const DYES = new Map(); function dye(c, col) { if (typeof col !== "string") return c.set(col); let q = DYES.get(col); if (!q) DYES.set(col, q = new T.Color(col)); return c.copy(q); }
 const BOX = new T.BoxGeometry(1, 1, 1).toNonIndexed().attributes.position.array, CYL = new Map();
 export class Pile {
   constructor() { this.p = []; this.c = []; this.l = null; this.off = [0, 0, 0]; this.ry = 0; }
   at(x, y, z, ry = 0) { this.off = [x, y, z]; this.ry = ry; return this; }
   add(g, col, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, jit = 0) {
-    const q = g.index ? g.toNonIndexed() : g, a = q.attributes.position; M.makeRotationFromEuler(E.set(rx, ry, rz)); M.setPosition(x, y, z); N.makeRotationY(this.ry); N.setPosition(...this.off); M.premultiply(N); C.set(col); const j = jit ? 1 + (h2(this.p.length % 977, 5) - .5) * jit * .7 : 1;
-    for (let i = 0; i < a.count; i++) { V.set(a.getX(i), a.getY(i), a.getZ(i)).applyMatrix4(M); this.p.push(V.x, V.y, V.z); this.c.push(C.r * j, C.g * j, C.b * j); } if (this.l) this.even(); return this;
+    const q = g.index ? g.toNonIndexed() : g, a = q.attributes.position; M.makeRotationFromEuler(E.set(rx, ry, rz)); M.setPosition(x, y, z); N.makeRotationY(this.ry); N.setPosition(...this.off); M.premultiply(N); dye(C, col); const j = jit ? 1 + (h2(this.p.length % 977, 5) - .5) * jit * .7 : 1;
+    const e = M.elements, v = a.array, p = this.p, c = this.c, R = C.r * j, G = C.g * j, B = C.b * j; for (let i = 0, n = a.count * 3; i < n; i += 3) { const x = v[i], y = v[i + 1], z = v[i + 2]; p.push(e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], e[2] * x + e[6] * y + e[10] * z + e[14]); c.push(R, G, B); } if (this.l) this.even(); return this;
   }
   /* thousands of boxes at the start: they all come from one, only stretched */
   box(w, h, d, col, x, y, z, ry = 0, rx = 0, rz = 0) {
-    M.makeRotationFromEuler(E.set(rx, ry, rz)); M.setPosition(x, y, z); N.makeRotationY(this.ry); N.setPosition(...this.off); M.premultiply(N); C.set(col); const e = M.elements, p = this.p, c = this.c;
+    M.makeRotationFromEuler(E.set(rx, ry, rz)); M.setPosition(x, y, z); N.makeRotationY(this.ry); N.setPosition(...this.off); M.premultiply(N); dye(C, col); const e = M.elements, p = this.p, c = this.c;
     for (let i = 0; i < 108; i += 3) { const a = BOX[i] * w, b = BOX[i + 1] * h, q = BOX[i + 2] * d; p.push(e[0] * a + e[4] * b + e[8] * q + e[12], e[1] * a + e[5] * b + e[9] * q + e[13], e[2] * a + e[6] * b + e[10] * q + e[14]); c.push(C.r, C.g, C.b); } if (this.l) this.even(); return this; }
   cyl(a, b, h, n, col, x, y, z, rx = 0, rz = 0) { /* five or six sides would show their edges */ if (n > 4 && n < 8) n = 8; else if (n < 14 && n > 7 && Math.max(a, b) > .3) n = 16; const k = a + "," + b + "," + h + "," + n; let g = CYL.get(k); if (!g) CYL.set(k, g = new T.CylinderGeometry(a, b, h, n).toNonIndexed()); return this.add(g, col, x, y, z, rx, 0, rz); }
   ball(r, col, x, y, z, sx = 1, sy = 1, sz = 1, d = r > .12 ? 2 : 1) { /* a green ball is meant to be leaves */ const q = C1.set(col).getHSL(H1); if (r > .09 && q.h > .16 && q.h < .42 && q.s > .12 && q.l > .1 && q.l < .75) return this.crown(r > .8 ? LEAF.broad : LEAF.shrub, col, x, y, z, r * sx, r * sy, r * sz, r > .5 ? 105 : r > .2 ? 34 : 14, r * (r > .5 ? .62 : .95), -.8, Math.round(x * 9 + z * 7));
     const g = new T.IcosahedronGeometry(r, d); g.scale(sx, sy, sz); return this.add(g, col, x, y, z); }
-  tri(pts, col) { C.set(col); N.makeRotationY(this.ry); N.setPosition(...this.off); for (const p of pts) { V.set(...p).applyMatrix4(N); this.p.push(V.x, V.y, V.z); this.c.push(C.r, C.g, C.b); } if (this.l) this.even(); return this; }
+  tri(pts, col) { dye(C, col); N.makeRotationY(this.ry); N.setPosition(...this.off); for (const p of pts) { V.set(...p).applyMatrix4(N); this.p.push(V.x, V.y, V.z); this.c.push(C.r, C.g, C.b); } if (this.l) this.even(); return this; }
   even() { while (this.l.length < this.p.length) this.l.push(0); while (this.n.length < this.p.length) this.n.push(0); }
   /* one twig: the picture k of the atlas, from (x, y, z) in the direction d, s metres long. n: which way is out of the crown, so that light falls on the crown as a whole */
   leaf(k, col, x, y, z, d, s, n, roll = 0, wide = 1) {
@@ -322,15 +327,18 @@ export class Pile {
   /* a roof with two slopes, ridge along x */
   roof(w, h, d, col, x, y, z, ry = 0) { const a = w / 2, b = d / 2, o = this.off, r = this.ry; const s = Math.sin(r), c = Math.cos(r); this.off = [o[0] + x * c + z * s, o[1] + y, o[2] - x * s + z * c]; this.ry = r + ry; const q = (p, k, l, m) => this.tri([p, k, l], col).tri([p, l, m], col);
     q([-a, 0, b], [a, 0, b], [a, h, 0], [-a, h, 0]); q([a, 0, -b], [-a, 0, -b], [-a, h, 0], [a, h, 0]); this.tri([[a, 0, b], [a, 0, -b], [a, h, 0]], "#efe3cf").tri([[-a, 0, -b], [-a, 0, b], [-a, h, 0]], "#efe3cf"); q([-a, 0, -b], [a, 0, -b], [a, 0, b], [-a, 0, b]); this.off = o; this.ry = r; return this; }
-  geo(flat = true) { const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(new Float32Array(this.p), 3)); g.setAttribute("color", new T.BufferAttribute(new Float32Array(this.c), 3)); g.computeVertexNormals(); round(g);
+  geo(flat = true) { const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(new Float32Array(this.p), 3)); g.setAttribute("color", new T.BufferAttribute(new Float32Array(this.c), 3)); flat3(g); round(g);
     if (this.l) { this.even(); g.setAttribute("leaf", new T.BufferAttribute(new Float32Array(this.l), 3)); const n = g.attributes.normal.array; for (let i = 0; i < this.l.length; i += 3) if (this.l[i + 2] > 0 || this.l[i + 2] < -2.95) { n[i] = this.n[i]; n[i + 1] = this.n[i + 1]; n[i + 2] = this.n[i + 2]; } for (let i = 2; i < this.l.length; i += 3) if (this.l[i] > .5) { g.userData.leafy = true; break; } } return g; }
 }
+/* which way every face looks, for corners without a list: the same as computeVertexNormals, a good deal faster */
+function flat3(g) { const p = g.attributes.position.array, n = new Float32Array(p.length), f = Math.fround; for (let i = 0; i < p.length; i += 9) { const bx = p[i + 3], by = p[i + 4], bz = p[i + 5], cx = p[i + 6] - bx, cy = p[i + 7] - by, cz = p[i + 8] - bz, ax = p[i] - bx, ay = p[i + 1] - by, az = p[i + 2] - bz; let x = f(cy * az - cz * ay), y = f(cz * ax - cx * az), z = f(cx * ay - cy * ax); const l = 1 / (Math.sqrt(x * x + y * y + z * z) || 1); n[i] = n[i + 3] = n[i + 6] = x * l; n[i + 1] = n[i + 4] = n[i + 7] = y * l; n[i + 2] = n[i + 5] = n[i + 8] = z * l; } g.setAttribute("normal", new T.BufferAttribute(n, 3)); }
 /* round things look round: where two faces of the same shape meet at less than about 48 degrees, the light runs smoothly over the edge */
 function round(g) {
   const a = g.attributes.position.array, n = g.attributes.normal.array, L = n.length / 3, next = new Int32Array(L).fill(-1), o = new Float32Array(n);
   /* corners at the same place, found by a table of numbers */ let S = 64; while (S < L * 2) S *= 2; const head = new Int32Array(S).fill(-1), key = new Int32Array(S), all = [];
   for (let i = 0; i < L; i++) { const k = Math.round(a[i * 3] * 200) * 73856093 ^ Math.round(a[i * 3 + 1] * 200) * 19349663 ^ Math.round(a[i * 3 + 2] * 200) * 83492791; let q = (k ^ k >>> 15) & S - 1; while (head[q] >= 0 && key[q] !== k) q = q + 1 & S - 1; if (head[q] >= 0) next[i] = head[q]; else { key[q] = k; all.push(q); } head[q] = i; }
-  for (const s of all) for (let h = head[s], i = h; i >= 0; i = next[i]) { let x = 0, y = 0, z = 0; const p = i * 3; for (let j = h; j >= 0; j = next[j]) { const q = j * 3; if (o[p] * o[q] + o[p + 1] * o[q + 1] + o[p + 2] * o[q + 2] > .67 && Math.abs(a[p] - a[q]) + Math.abs(a[p + 1] - a[q + 1]) + Math.abs(a[p + 2] - a[q + 2]) < .02) { x += o[q]; y += o[q + 1]; z += o[q + 2]; } } const l = Math.hypot(x, y, z) || 1; n[p] = x / l; n[p + 1] = y / l; n[p + 2] = z / l; }
+  for (let u = 0; u < all.length; u++) { const h = head[all[u]]; if (next[h] < 0) continue; /* a corner that touches no other keeps its face */
+    for (let i = h; i >= 0; i = next[i]) { let x = 0, y = 0, z = 0; const p = i * 3, ox = o[p], oy = o[p + 1], oz = o[p + 2], ax = a[p], ay = a[p + 1], az = a[p + 2]; for (let j = h; j >= 0; j = next[j]) { const q = j * 3, qx = o[q], qy = o[q + 1], qz = o[q + 2]; if (ox * qx + oy * qy + oz * qz > .67 && Math.abs(ax - a[q]) + Math.abs(ay - a[q + 1]) + Math.abs(az - a[q + 2]) < .02) { x += qx; y += qy; z += qz; } } const l = Math.sqrt(x * x + y * y + z * z) || 1; n[p] = x / l; n[p + 1] = y / l; n[p + 2] = z / l; } }
 }
 /* the ink line: the same shape a little fatter, seen from inside. Switched off at present */
 export function hull(g, w = .06) {
@@ -356,17 +364,18 @@ export function chop(o, cell = 36) {
     if (first) { o.geometry = q; first = false; } else { const c = new T.Mesh(q, o.material); c.castShadow = o.castShadow; c.receiveShadow = o.receiveShadow; c.renderOrder = o.renderOrder; c.customDepthMaterial = o.customDepthMaterial; o.add(c); } }
 }
 /* roof tiles, slats and the like are too small for the coarser shadow maps. So the corners are put in order, big faces and leaves first, and those maps stop after them */
+const count = n => { const o = new Uint32Array(n); for (let i = 0; i < n; i++) o[i] = i; return o; };
 export function coarse(o) {
   const g = o.geometry, p = g.attributes.position.array, L = g.attributes.leaf && g.attributes.leaf.array, old = g.index && g.index.array, n = (old ? old.length : p.length / 3) / 3; if (g.userData.lod) return void hook(o); if (n < 500 || g.userData.few || g.userData.big) return void (g.userData.big && hook(o));
-  if (!old && !g.groups.length) g.setIndex(new T.BufferAttribute(Uint32Array.from({ length: n * 3 }, (_, i) => i), 1)); const boxy = o.material === toon || o.material === foliage || o.material === toon2; if (!boxy && levels(g)) return void hook(o); const list = g.index && g.index.array;
-  const cls = new Uint8Array(n), many = [0, 0, 0, 0, 0], at = (t, k) => old ? old[t * 3 + k] : t * 3 + k; for (let t = 0; t < n; t++) { const a = at(t, 0) * 3, b = at(t, 1) * 3, c = at(t, 2) * 3, ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2], vx = p[c] - p[a], vy = p[c + 1] - p[a + 1], vz = p[c + 2] - p[a + 2], S = .5 * Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx); many[cls[t] = S > .3 || L && L[a + 2] > 0 ? 0 : S > .03 ? 1 : S > .006 ? 2 : S > .0012 ? 3 : 4]++; }
+  if (!old && !g.groups.length) g.setIndex(new T.BufferAttribute(count(n * 3), 1)); const boxy = o.material === toon || o.material === foliage || o.material === toon2; if (!boxy && levels(g)) return void hook(o); const list = g.index && g.index.array;
+  const cls = new Uint8Array(n), many = [0, 0, 0, 0, 0], at = (t, k) => old ? old[t * 3 + k] : t * 3 + k; for (let t = 0; t < n; t++) { const t3 = t * 3, a = old ? old[t3] * 3 : t3 * 3, b = old ? old[t3 + 1] * 3 : t3 * 3 + 3, c = old ? old[t3 + 2] * 3 : t3 * 3 + 6, ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2], vx = p[c] - p[a], vy = p[c + 1] - p[a + 1], vz = p[c + 2] - p[a + 2], nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, S = .5 * Math.sqrt(nx * nx + ny * ny + nz * nz); many[cls[t] = S > .3 || L && L[a + 2] > 0 ? 0 : S > .03 ? 1 : S > .006 ? 2 : S > .0012 ? 3 : 4]++; }
   if (many[2] + many[3] + many[4] < n * .2) { if (boxy && levels(g)) hook(o); return; } const I = new Uint32Array(n * 3), w = [0]; for (let i = 0; i < 4; i++) w.push(w[i] + many[i]); const big = w.slice(1).map(v => v * 3); for (let t = 0; t < n; t++) { const k = w[cls[t]]++ * 3; I[k] = at(t, 0); I[k + 1] = at(t, 1); I[k + 2] = at(t, 2); } if (list) g.setIndex(new T.BufferAttribute(list.constructor === Uint32Array || p.length > 196600 ? I : new Uint16Array(I), 1)); else /* without a list of corners: the corners themselves are put in that order */ for (const k in g.attributes) { const q = g.attributes[k], z = q.itemSize, v = q.array, w2 = new v.constructor(I.length * z); for (let i = 0; i < I.length; i++) for (let j = 0; j < z; j++) w2[i * z + j] = v[I[i] * z + j]; const b = new T.BufferAttribute(w2, z, q.normalized); g.setAttribute(k, b); } g.userData.big = big; hook(o);
 }
 /* finished shapes that nobody changes any more: which way a face looks fits into 4 bytes instead of 12, its colour into 8 instead of 12. That is a third less for a phone to hold and to read for every corner it draws */
 const PACKED = new WeakMap();
 export function pack(g) {
   const n = g.attributes.position.count; if (n < 300) return; const small = (name, Kind, top, low) => { const a = g.attributes[name]; if (!a || a.isInterleavedBufferAttribute || !(a.array instanceof Float32Array) || a.itemSize !== 3 || a.usage !== T.StaticDrawUsage) return; let b = PACKED.get(a);
-    if (!b) { const v = a.array, o = new Kind(n * 4); for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) { const x = v[i * 3 + k]; if (!(x >= low - .001 && x <= 1.001)) return; o[i * 4 + k] = Math.round(Math.max(low, Math.min(1, x)) * top); } b = new T.InterleavedBufferAttribute(new T.InterleavedBuffer(o, 4), 3, 0, true); PACKED.set(a, b); } g.setAttribute(name, b); };
+    if (!b) { const v = a.array, o = new Kind(n * 4); for (let i = 0, j = 0, e = n * 3; i < e; i += 3, j += 4) { const x = v[i], y = v[i + 1], z = v[i + 2]; if (!(x >= low - .001 && x <= 1.001 && y >= low - .001 && y <= 1.001 && z >= low - .001 && z <= 1.001)) return; o[j] = Math.floor((x < low ? low : x > 1 ? 1 : x) * top + .5); o[j + 1] = Math.floor((y < low ? low : y > 1 ? 1 : y) * top + .5); o[j + 2] = Math.floor((z < low ? low : z > 1 ? 1 : z) * top + .5); } b = new T.InterleavedBufferAttribute(new T.InterleavedBuffer(o, 4), 3, 0, true); PACKED.set(a, b); } g.setAttribute(name, b); };
   small("normal", Int8Array, 127, -1); small("color", Uint16Array, 65535, 0);
 }
 /* the same body for further away: corners closer together than `cell` become one, and whatever collapses is left out. It shares all its data with the full one, only the list of triangles is new */
