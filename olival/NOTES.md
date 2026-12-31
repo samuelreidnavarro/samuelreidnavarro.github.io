@@ -7,6 +7,7 @@ Several AIs work on this game, one at a time. Before editing: `git pull`, then `
 
 Samuel tried out what costs what in a local copy ("Olival Beta") and chose these defaults. They are in `LIST` in `options.js`; they unfold in Settings under "Graphics settings". Only what a player changed is saved (`olival:options`), so a new default reaches everybody else.
 
+- 31 December 2026, Samuel: resolution is 75% by default in every view (`dots`), stretched by the browser, no upscaler yet. Grass fades in dot by dot and keeps its size, never grow anything into view. Giestas on one place in three (`wild` in `broom()`), 6 shrubs a terrace, rocks, pines and bushes never close together (`room()` in `green()`).
 - Leaves as flat pictures (Samuel, v396: "use some 2D sprites... an image which is like 10 trees at once"): `harvest/twigs.js` photographs the twigs of tree.js once at the start (which way each leaf faces, how light it is, where there is one), `cardMat()` in mats.js lights them like real leaves. `look`: 0 shapes, 1 one card for each twig (10 leaves), 2 one for a small branch (50 leaves). For the tree you pick and for the one full tree (grove.js). Leaves of a tree at 75%: 139,000 triangles as shapes, 22,000 as twigs, 5,600 as branches. On a Mac that changes the time of a picture hardly at all: what costs there is every dot of the screen (half the resolution = less than half the time), not the triangles.
 - Shadows (v396: "Give me more detailed options for shadow. Right now it's not very clear what it does"): sharpness `sres`, distance `sfar` (310 = the whole valley, three rings), edges `sedge` (`shadow.radius`, read in `ring()` of real.js), how often `snew`, and who throws them (`MUTES`, `throws()`, `silent()` in options.js). `TELL` has the line under a switch. `pace()` no longer makes the shadows coarser behind the player's back. The counter shows the triangles of the shadows apart.
 - The olives of a worker's tree near you are the simplest form (crew.js); they were 280,000 triangles.
@@ -57,7 +58,7 @@ Samuel: "GTA Olive is done". The game is Oliveiro as a 3D world. Hitting the tre
 - `W.over` is the tilt over a wall, `W.beside` the part of the picture that Settings covers. They once had one name, and the picture went black.
 - Speed from above: the shadow rings take turns (`shadowRings`), only the first of the lamps is worked out (`/*SUN*/` in real.js).
 - No figure to walk with outside picking: always from above (`sky.js`). João only stands at the tree, and only there the camera button changes the view.
-- At a tree: always full detail and full resolution. Neighbours are simpler models, never pictures.
+- At a tree: always full detail (resolution see the top). Neighbours are simpler models, never pictures.
 - `story.js`: seven steps: harvest with the father; "One year later" (Samuel, 27 December 2026: a time jump, so that the olives have grown back; `ripe()` refills the tree) alone, because he is ill; hire Rosa, watch her; buy the line; plant the own tree; then the film. `C.begin` for the childhood starts with nothing.
 - What stands below about walking, driving, errands, the notebook, wages, workers and selling is only for old saves and dead code.
 
