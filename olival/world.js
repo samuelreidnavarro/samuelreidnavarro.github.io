@@ -1,17 +1,17 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import { O as OPT, Kit } from "./options.js?v=433"; import * as T from "./three.full.js?v=433";
-import * as D from "./models.js?v=433";
-import { RIDE, HOE, DIG, SOIL } from "./sim.js?v=433";
-import * as M from "./people.js?v=433";
-import { donkey, trot, hold as holdRope } from "./donkey.js?v=433";
-import { Play } from "./kids.js?v=433"; import { Birds, Yard } from "./animals.js?v=433"; import { Room, ROOMS } from "./rooms.js?v=433";
-import { whole } from "./things.js?v=433"; import { Units } from "./units.js?v=433"; import { Sight } from "./focus.js?v=433"; 
-import { BigTree, N, U } from "./bigtree.js?v=433";
+import { O as OPT, Kit } from "./options.js?v=434"; import * as T from "./three.full.js?v=434";
+import * as D from "./models.js?v=434";
+import { RIDE, HOE, DIG, SOIL } from "./sim.js?v=434";
+import * as M from "./people.js?v=434";
+import { donkey, trot, hold as holdRope } from "./donkey.js?v=434";
+import { Play } from "./kids.js?v=434"; import { Birds, Yard } from "./animals.js?v=434"; import { Room, ROOMS } from "./rooms.js?v=434";
+import { whole } from "./things.js?v=434"; import { Units } from "./units.js?v=434"; import { Sight } from "./focus.js?v=434"; 
+import { BigTree, N, U } from "./bigtree.js?v=434";
 const GONE = ["coop", "mill", "own", "super"];
-import { LAMPS, HEADS, horizon } from "./real.js?v=433"; /* the light of the street lamps and the haze */
-import * as Q from "./props.js?v=433";
-import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, rowOf, nth, ROAD, road, STOP, onRoad, PLACE, SHOPS, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, broad, BROAD, keep, ground, foot, seen, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=433";
-import { prepare, SKYV, SKYF, SKY, WIND, RINGS, inParts, leafDepth, lightsThrough, TX } from "./real.js?v=433"; import { Grove, SUNAT, seedOf } from "./grove.js?v=433"; import { expo, U as HU, rockMat, oliveTint, setKind } from "./harvest/mats.js?h=163"; import { Crew } from "./harvest/crew.js?h=163"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=163"; import { stone as pebble, blade } from "./harvest/land.js?h=163"; import { rng } from "./harvest/util.js?h=163";
+import { LAMPS, HEADS, horizon } from "./real.js?v=434"; /* the light of the street lamps and the haze */
+import * as Q from "./props.js?v=434";
+import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, rowOf, nth, ROAD, road, STOP, onRoad, PLACE, SHOPS, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, broad, BROAD, keep, ground, foot, seen, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=434";
+import { prepare, SKYV, SKYF, SKY, WIND, RINGS, inParts, leafDepth, lightsThrough, TX } from "./real.js?v=434"; import { Grove, SUNAT, seedOf } from "./grove.js?v=434"; import { expo, U as HU, rockMat, oliveTint, setKind } from "./harvest/mats.js?h=163"; import { Crew } from "./harvest/crew.js?h=163"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=163"; import { stone as pebble, blade } from "./harvest/land.js?h=163"; import { rng } from "./harvest/util.js?h=163";
 const groundAt = height, PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const OLS = 168 /* that many full trees can show their olives at once */, P = 150, FULL = matchMedia("(pointer: coarse)").matches ? 360 : 600; /* olives drawn on a full tree: far away, and within the render distance */
 /* every setting of the picture is in options.js (Samuel, 30 December 2026) */
@@ -995,7 +995,7 @@ export class World {
   slide(to, dt, side = 0) { const go = (a, b) => Math.abs(b - a) < .4 ? b : a + (b - a) * (1 - Math.exp(-dt * 6)), oy = this.oy || 0, ox = this.ox || 0, ny = go(oy, to), nx = go(ox, side); if (ny === oy && nx === ox && (!(nx || ny) || this.oh === this.h + this.w)) return; this.oy = ny; this.ox = nx; this.oh = this.h + this.w; if (nx || ny) this.cam.setViewOffset(this.w, this.h, nx, ny, this.w, this.h); else this.cam.clearViewOffset(); this.cam.updateMatrixWorld(); }
   camera(dt) {
     if (this.shot) return this.film(dt); if (this.wait && !this.guest) return; if (this.guest) return this.hosted(dt); if (this.eye) return this.sight(dt);
-    const c = this.look, t = this.to; t.d = clamp(t.d, this.only !== undefined ? 1.2 : 3.5, 900); t.pitch = clamp(t.pitch, this.only !== undefined ? -1.2 : .03, 1.555); t.x = clamp(t.x, X0 + 8, X1 - 8); t.z = clamp(t.z, Z0 + 10, Z1 - 8); const k = 1 - Math.exp(-dt * 9); const y0 = c.yaw; for (const q of ["x", "z", "d", "yaw", "pitch", "lift"]) c[q] += (t[q] - c[q]) * k; /* never a jerk round the tree */ if (this.only !== undefined) c.yaw = y0 + clamp(c.yaw - y0, -2.4 * dt, 2.4 * dt); /* at a tree the height is that of the tree, whatever part of it you look at */ const y = this.base !== undefined ? this.base : Math.max(1, height(c.x, c.z)); c.y0 = c.y0 === undefined ? y : c.y0 + (y - c.y0) * k;
+    const c = this.look, t = this.to; /* one number that is none would stay for ever and the picture would be black: back to the farm */ for (const [q, v] of [["x", TER.x0], ["z", TER.z], ["d", 54], ["yaw", 0], ["pitch", .74], ["lift", 1]]) { if (!Number.isFinite(t[q])) t[q] = Number.isFinite(c[q]) ? c[q] : v; if (!Number.isFinite(c[q])) c[q] = t[q]; } if (!Number.isFinite(c.y0)) c.y0 = undefined; if (!Number.isFinite(this.over)) this.over = 0; t.d = clamp(t.d, this.only !== undefined ? 1.2 : 3.5, 900); t.pitch = clamp(t.pitch, this.only !== undefined ? -1.2 : .03, 1.555); t.x = clamp(t.x, X0 + 8, X1 - 8); t.z = clamp(t.z, Z0 + 10, Z1 - 8); const k = 1 - Math.exp(-dt * 9); const y0 = c.yaw; for (const q of ["x", "z", "d", "yaw", "pitch", "lift"]) c[q] += (t[q] - c[q]) * k; /* never a jerk round the tree */ if (this.only !== undefined) c.yaw = y0 + clamp(c.yaw - y0, -2.4 * dt, 2.4 * dt); /* at a tree the height is that of the tree, whatever part of it you look at */ const y = this.base !== undefined ? this.base : Math.max(1, height(c.x, c.z)); c.y0 = c.y0 === undefined ? y : c.y0 + (y - c.y0) * k;
     /* a terrace wall between you and the tree: look over it */ let over = 0; if (this.base !== undefined && c.d > 4) { const clear = u => { const h = Math.cos(c.pitch + u) * c.d, x = c.x + Math.sin(c.yaw) * h, z = c.z + Math.cos(c.yaw) * h, y = c.y0 + c.lift + Math.sin(c.pitch + u) * c.d; for (let i = 1; i < 14; i++) { const f = i / 14; if (height(lerp(x, c.x, f), lerp(z, c.z, f)) + .85 > lerp(y, c.y0 + 1.1, f)) return false; } return true; }; while (over < .8 && !clear(over)) over += .04; } this.over = (this.over || 0) + (over - (this.over || 0)) * (1 - Math.exp(-dt * 6)); if (this.over < .001) this.over = 0; const tilt = Math.min(1.5, c.pitch + this.over);
     const h = Math.cos(tilt) * c.d, p = this.cam.position; p.set(c.x + Math.sin(c.yaw) * h, c.y0 + c.lift + Math.sin(tilt) * c.d, c.z + Math.cos(c.yaw) * h); const g = Math.max(1.4, height(clamp(p.x, X0, X1), clamp(p.z, Z0, Z1))) + .7; if (p.y < g) p.y = g;
     if (this.punch > 0) { this.punch = Math.max(0, this.punch - dt * 5.5); const sh = this.punch * this.punch * .14 * Math.min(1, c.d / 13); p.x += Math.sin(this.t * 68) * sh; p.y += Math.cos(this.t * 59) * sh; }

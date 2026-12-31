@@ -1,13 +1,13 @@
 /* The Olive Gazette: news of the valley and the two share prices, yours and that of Cuervo Negro (Samuel, 26 December 2026: "Add in game news, including the stock prices of your company and Cuervo negro… this goes in to absurdity of course").
    Only to read: nothing here costs or brings money. The larger the farm, the less sense the news makes.
    Kept in s.click.news = { q: headlines so far, newest first, seen: what was printed, a, b: how far mood moves the two prices, h: [your price, theirs] every 12 seconds } */
-import { fame as income /* news and shares follow how large the farm is, in both modes */, trees, bought, level } from "./clicker.js?v=433"; import { euro } from "./shop.js?v=433";
+import { fame as income /* news and shares follow how large the farm is, in both modes */, trees, bought, level } from "./clicker.js?v=434"; import { euro } from "./shop.js?v=434";
 const chapter = S => S.s.story && S.s.story.ch || 0;
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), RIB = "RIB", CVN = "CVN";
 
 /* what happens because you did it: [id, when, headline, what it does to your price, to theirs] */
 const EVENTS = [
-  ["e1", S => trees(S) >= 2, "Second tree planted beside the first. Analysts speak of a 100% expansion.", .1, 0],
+  ["e1", S => trees(S) >= 4, "Fourth tree planted beside the other three. Analysts speak of a 33% expansion.", .1, 0],
   ["e2", S => bought(S, "picker") > 1, "Local tavern strangely empty in the mornings. Olive farm denies everything.", .08, 0],
   ["e3", S => S.shaker(0) > 0, "Farmer buys vibrator. Village asks no questions, then asks many.", .1, -.02],
   ["e4", S => bought(S, "pole") > 0, "Young man flies 11,000 km to work for soup. Soup described as authentic.", .06, 0],
