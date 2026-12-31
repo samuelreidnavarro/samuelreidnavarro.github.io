@@ -1,8 +1,8 @@
 /* Olival: the clicker (Samuel, 26 December 2026: "Oliveiro, but in 3D"). Five steps in a row (Samuel: "harvesting, transport to press, press, transport to retail, retail", and planting before them). Everything is bought on the phone
    (shop.js) and stands in the valley (units.js). The slowest step decides what comes in. Here are only the numbers: no picture, no buttons.
    Everything lives in s.click of the save: n how many of each unit you have, b how many you ever bought, up its upgrades. The older parts of the save stay as they are. */
-import { TER, SLOTS, placesOf, slot, rowOf, nth } from "./map.js?v=417";
-import { TECH, GROVE } from "./tech.js?v=417"; import * as H from "./hard.js?v=417";
+import { TER, SLOTS, placesOf, slot, rowOf, nth } from "./map.js?v=418";
+import { TECH, GROVE } from "./tech.js?v=418"; import * as H from "./hard.js?v=418";
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
 /* hardcore mode: other numbers for everything (hard.js). The childhood is the same in both. The flag is S.s.hard */ export const hard = S => !!S.s.hard && !(S.s.story && S.s.story.on);

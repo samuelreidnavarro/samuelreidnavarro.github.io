@@ -1,12 +1,12 @@
 /* Olival: everything you bought on the phone, standing and moving in the valley (Samuel, 26 December 2026: "these upgrades will be reflected in the 3D world").
    People work at the trees, carts drive from the farm to the mill, boats and trains follow the river, presses and shops stand where the ground is flat. The numbers are in clicker.js.
    Machines are baked into one light shape per kind and drawn all at once, so that twenty of them cost no more than one. */
-import * as T from "./three.full.js?v=417";
-import * as D from "./models.js?v=417";
-import * as M from "./people.js?v=417"; import * as H from "./harvest/tools.js?h=156"; import { filming, look, stand, knots, SIZE, N as OLIVES } from "./harvest/reel.js?h=156"; import { netMat, oliveTint } from "./harvest/mats.js?h=156";
-import { donkey, trot, stride, frozen, BASKET, FILL } from "./donkey.js?v=417"; import { thing, has, merge, turning } from "./things.js?v=417";
-import { UNITS, UNIT, PLACES, inHand, boost, price, gathered, ripe, bare as bare_, fell, clearing, level as lv_, load } from "./clicker.js?v=417";
-import { TER, X0, height, ground, road, slot, STOP, PLACE, LANE, VIL, onRoad, keep, riverZ, EAST, bend, level, along, rowOf, nth } from "./map.js?v=417";
+import * as T from "./three.full.js?v=418";
+import * as D from "./models.js?v=418";
+import * as M from "./people.js?v=418"; import * as H from "./harvest/tools.js?h=156"; import { filming, look, stand, knots, SIZE, N as OLIVES } from "./harvest/reel.js?h=156"; import { netMat, oliveTint } from "./harvest/mats.js?h=156";
+import { donkey, trot, stride, frozen, BASKET, FILL } from "./donkey.js?v=418"; import { thing, has, merge, turning } from "./things.js?v=418";
+import { UNITS, UNIT, PLACES, inHand, boost, price, gathered, ripe, bare as bare_, fell, clearing, level as lv_, load } from "./clicker.js?v=418";
+import { TER, X0, height, ground, road, slot, STOP, PLACE, LANE, VIL, onRoad, keep, riverZ, EAST, bend, level, along, rowOf, nth } from "./map.js?v=418";
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), angle = a => Math.atan2(Math.sin(a), Math.cos(a)), PI = Math.PI, OLIVE = "#66783a", WOOD = "#a5753f", DARK = "#2c3036", STEEL = "#c3cacb", UP = new T.Vector3(0, 1, 0), ONE = new T.Vector3(1, 1, 1), STONE = "#b7ab93", RED = "#c9382b", CREAM = "#efe6cf", FINGERS = matchMedia("(pointer: coarse)").matches, SEEN = new T.Frustum(), PV = new T.Matrix4(), BALL = new T.Sphere(new T.Vector3(), 22);
 
 /* one shape out of a whole model, with the colours in its corners. Corners closer together than `cell` become one */
@@ -290,7 +290,7 @@ export class Units {
   /* the next tree: ripe, with nobody at it, near the last one. A net you left lying too long comes first. If there is none, they rest on a crate behind the trees until there is */
   home(q) {
     const S = this.S, s = S.s, G = this.W.guest, man = ["picker", "pole", "rake"].includes(q.id), all = Object.values(s.trees).filter(t => t.age > .35 && t.by !== -1); q.spot = null; q.turn_ = undefined; q.kneel = 0; if (!all.length) { q.tree = -1; return; }
-    const free = t => !(G && G.i === t.i) && !this.taken(t.i, q), l = all.filter(t => (t.help ? man : ripe(S, t)) && free(t)), first = q.tree === undefined || q.tree < 0, was = q.idle; q.idle = !l.length;
+    const free = t => t.i !== this.W.aside /* the story needs this tree (saga.js) */ && !(G && G.i === t.i) && !this.taken(t.i, q), l = all.filter(t => (t.help ? man : ripe(S, t)) && free(t)), first = q.tree === undefined || q.tree < 0, was = q.idle; q.idle = !l.length;
     if (q.idle) { q.left = .7; if (was && !first) return; if (first) { const t = all[q.i % all.length]; q.tree = t.i; q.k = slot(t.i).k; } let j = 0; while (this.list.some(o => o !== q && o.idle && o.k === q.k && o.seat_ === j)) j++; q.seat_ = j; const x = -17.5 - j * 1.25, to = [x, TER.z - (level(q.k) + .8) * TER.step + bend(x)]; if (first) { [q.x, q.z] = to; q.path = null; } else q.path = [...this.walk(q.k, q.x, x), to]; q.to = to; q.face = .35 * Math.sin(j * 2.3); if (first) q.a = q.face; return; }
     const near = l.map(t => [t, (first ? 0 : Math.abs(nth(t.i) - nth(q.tree)) * .3 + Math.abs(rowOf(t.i) - rowOf(q.tree)) * 2) - (t.help ? 60 : 0) - t.kg / S.full * 2]).sort((a, b) => a[1] - b[1])[0][0], m = slot(near.i), big = !q.man, r = q.id === "straddle" || q.id === "swarm" ? 0 : big ? q.id === "shaker" ? 5.2 : 2.6 : 2.3, a = q.id === "shaker" ? (q.i % 2 ? PI / 2 : -PI / 2) : big ? q.i * 2.1 + near.i : first ? 1 : Math.atan2(q.x - m.x, .8);
     q.tree = near.i; q.to = [m.x + Math.sin(a) * r, m.z + Math.cos(a) * r * .8]; q.face = Math.atan2(m.x - q.to[0], m.z - q.to[1]); if (q.id === "straddle") q.face = PI / 2; if (first) { [q.x, q.z] = q.to; q.a = q.face; q.k = m.k; q.path = null; return; }
