@@ -316,7 +316,7 @@ select[data-j] { display: block; margin-left: auto; margin-bottom: 4px; } select
 /* what the game tells you during a talk stays in the corner, not on the face */
 @media (pointer: coarse) and (max-width: 520px) { .talking #news, .talking.tasked #news { left: auto; right: 8px; transform: none; top: calc(max(10px, env(safe-area-inset-top)) + 60px); width: auto; max-width: calc(100vw - 225px); } .talking #news > * { font-size: 14px; line-height: 1.2; padding: 5px 9px; white-space: normal; } }
 [data-by="keys"] #sheet > header .seg::after, [data-by="keys"] #phone nav button:last-child::after { content: "V"; } [data-by="keys"] #sheet > header .seg button { font-size: 14.5px; padding: 0 1px; }
-/* at a tree the money panel has only what works there */ .picking #side > :not(#cb), .picking #fold #st, .picking #fold #newgame { display: none; }
+/* at a tree the money panel has only what works there */ .picking #side > :not(#cb):not(#gb), .picking #fold #st, .picking #fold #newgame { display: none; }
 /* the controller as the game sees it, in Settings */ .padlive { display: grid; gap: 8px; margin: 8px 0; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--paper2); font-size: 14px; line-height: 1.3; }
 .padlive div { display: flex; flex-wrap: wrap; gap: 5px 6px; align-items: center; } .padlive i { position: relative; width: 58px; height: 58px; border: 1.5px solid var(--ink); border-radius: 50%; margin-right: 10px; } .padlive i::after { content: ""; position: absolute; left: 50%; top: 50%; width: 16px; height: 16px; margin: -8px; border-radius: 50%; background: var(--olive); transform: translate(calc(var(--x, 0) * 21px), calc(var(--y, 0) * 21px)); } .padlive kbd { margin: 0; } .padlive kbd.on { background: var(--olive); color: #fff; opacity: 1; } .padlive small { color: var(--soft); overflow-wrap: anywhere; }
 .unfolded #hv .prog, .unfolded #hv .view, .unfolded #tasks { visibility: hidden; }
@@ -389,7 +389,7 @@ ol.uptree span { flex: 1; min-width: 0; } ol.uptree b { font-size: 16.5px; } ol.
 @media (max-width: 520px) { #phone { top: auto; height: 61%; }  }
 @media (max-height: 520px) { #phone nav button { min-height: 48px; } #phone nav img { display: none; } }
 #phone .un .btn.buy.far { color: var(--ink) !important; opacity: 1; } #phone .un .btn.buy.far b, #phone .un .btn.buy.far span { color: var(--ink) !important; } .un.upg .ic i { background: #b8860b; }
-body:not(.picking) #side #cb { display: none; }
+body:not(.picking) #side #cb, body:not(.picking) #side #gb { display: none; }
 #phone h2 { margin: 0; padding: 6px 14px; font: 400 24px/1.1 "IM Fell Double Pica", Georgia, serif; border-top: 1px solid var(--line); border-bottom: 1.5px solid var(--ink); } #phone .btn.way { width: 100%; margin-top: 14px; min-height: 44px; font-size: 15px !important; } .tag .slowest { display: block; color: #fff; background: var(--red); border-radius: 6px; padding: 0 5px; } .tag .can { display: block; color: #2c6e36; }
 #fly.no { display: none; } 
 #phone nav button, #phone nav button:last-child { font-size: 12.5px; letter-spacing: -.01em; } #phone nav small { font-size: 11.5px; }
@@ -444,3 +444,4 @@ body:not(.picking) #side #cb { display: none; }
 /* the three views of the graphics settings */
 #options h2.same { font-size: 22px; margin: 28px 0 0; padding-top: 14px; border-top: 2px solid var(--ink); } #options section[hidden] { display: none; } #options .views { display: grid; grid-template-columns: repeat(3, 1fr); } #options .views button { border-radius: 0; margin-left: -1.5px; min-height: 44px; padding: 4px 2px; } #options .views button:first-child { border-radius: 9px 0 0 9px; margin-left: 0; } #options .views button:last-child { border-radius: 0 9px 9px 0; } #options .views [aria-pressed=true] { background: var(--olive); border-color: var(--olive); color: #fff; } #options p.now { margin: 7px 0 10px; }
 @media (min-width: 900px) { .sheeted #treeR { right: 458px; } } @media (max-width: 899px) and (min-height: 521px) { .sheeted .treeby, .sheeted #hv.in .keys, .sheeted #hv.in .hint { display: none; } } @media (max-width: 899px) and (max-height: 520px) { .sheeted #treeR { right: calc(min(500px, 60vw) + 8px); } }
+@media (max-width: 899px) and (min-height: 521px) { .picking #side { flex-direction: column; } .picking #side #gb { order: 2; } }

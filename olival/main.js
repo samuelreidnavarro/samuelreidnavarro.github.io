@@ -1,27 +1,27 @@
 /* Olival: the clock, the fingers and the panels. The farm is in sim.js, the picture in world.js. */
-import { World } from "./world.js?v=401"; import { O as OPT, options, quality, counter } from "./options.js?v=401"; import { seedOf } from "./grove.js?v=401";
-import { TER, PLACE, VIL, slot, height, riverAt, inCity, LANE } from "./map.js?v=401";
-import { U } from "./bigtree.js?v=401";
-import * as M from "./people.js?v=401";
-import { donkey } from "./donkey.js?v=401";
-import * as D from "./models.js?v=401";
-import * as T from "./three.full.js?v=401";
-import { walker } from "./walk.js?v=401";
-import { trail, chosen, way as wayTo } from "./trail.js?v=401"; import { road } from "./map.js?v=401";
-import { music } from "./music.js?v=401";
-import { by, both, kb, legend } from "./input.js?v=401";
-import { pad } from "./pad.js?v=401";
-import { padset, setting } from "./padset.js?v=401";
+import { World } from "./world.js?v=402"; import { O as OPT, options, quality, counter } from "./options.js?v=402"; import { seedOf } from "./grove.js?v=402";
+import { TER, PLACE, VIL, slot, height, riverAt, inCity, LANE } from "./map.js?v=402";
+import { U } from "./bigtree.js?v=402";
+import * as M from "./people.js?v=402";
+import { donkey } from "./donkey.js?v=402";
+import * as D from "./models.js?v=402";
+import * as T from "./three.full.js?v=402";
+import { walker } from "./walk.js?v=402";
+import { trail, chosen, way as wayTo } from "./trail.js?v=402"; import { road } from "./map.js?v=402";
+import { music } from "./music.js?v=402";
+import { by, both, kb, legend } from "./input.js?v=402";
+import { pad } from "./pad.js?v=402";
+import { padset, setting } from "./padset.js?v=402";
 
-import { sky } from "./sky.js?v=401";
-import { Sim, DAY, JOBS, HOUSES, SHAKERS, STAMINA } from "./sim.js?v=401";
+import { sky } from "./sky.js?v=402";
+import { Sim, DAY, JOBS, HOUSES, SHAKERS, STAMINA } from "./sim.js?v=402";
 
-import { flow, kilos, STAGES, total } from "./advice.js?v=401";
+import { flow, kilos, STAGES, total } from "./advice.js?v=402";
 
-import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=401";
+import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=402";
 
-import { gazette } from "./news.js?v=401"; import * as C from "./clicker.js?v=401"; import { phone, big, euro } from "./shop.js?v=401";
-import * as cloud from "./cloud.js?v=401";
+import { gazette } from "./news.js?v=402"; import * as C from "./clicker.js?v=402"; import { phone, big, euro } from "./shop.js?v=402";
+import * as cloud from "./cloud.js?v=402";
 /* two farms: the free one, and the story of João Ribeiro */ const FARM = slotNow();
 const $ = id => document.getElementById(id), KEY = holdOf(FARM), ASIDE = /[?&]aside\b/.test(location.search) /* the saved farm is left alone: not read, not written */, eur = (x, d) => { if (Math.abs(x) >= 1e5) return euro(x); const a = Math.abs(x), n = d === undefined ? (a < 100 ? 2 : 0) : d; return (x < 0 ? "−" : "") + "€" + a.toLocaleString("en", { minimumFractionDigits: n, maximumFractionDigits: n }); }, pc = x => Math.round(x * 100) + "%", esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
 if (!ASIDE) await cloud.begin(); /* with a code the farm may come from another device */
@@ -107,7 +107,7 @@ const fill = t => t.kg / (S.full * Math.min(1, t.age)), rested = t => { if (t.re
 /* fetched while the valley is being built */ const picking = import("./harvest/harvest.js?h=149"); picking.catch(() => {});
 /* picking (harvest/): it happens at the tree itself, in the middle of the valley, and everything else goes on meanwhile */
 const css = new Promise(ok => { const l = document.createElement("link"); l.id = "hvcss"; l.rel = "stylesheet"; l.href = "olival/harvest/harvest.css?h=149"; l.onload = l.onerror = ok; document.head.append(l); });
-let inside = null, owed = false; /* the signs of the farm stay while you pick. Whoever uses one of them simply stops picking */ document.getElementById("game").addEventListener("pointerdown", e => { if (inside && !e.target.closest("#cb") && e.target.closest(".topbar, #side, #map")) inside.leave(); }, true);
+let inside = null, owed = false; /* the signs of the farm stay while you pick. Whoever uses one of them simply stops picking */ document.getElementById("game").addEventListener("pointerdown", e => { if (inside && !e.target.closest("#cb, #gb") && e.target.closest(".topbar, #side, #map")) inside.leave(); }, true);
  const STILL = location.hostname === "localhost" && location.hash === "#still";
 /* from one tree straight to the next (Samuel, 27 December 2026): the harvest here ends, the net stays with what lies on it, and the next one begins from the same place with the same look. The picture stands still for the moment in between */
 const ripe_ = t => t && !t.by && t.age > .35 && (t.kg > 1.5 && t.r > .3 || t.spread || t.net > 1.5); let hopTo = null;
@@ -296,7 +296,7 @@ function pointers() {
   }
   for (const id of ["goal"]) { const o = l.find(o => o.id === id), h = o ? `${Math.round(o.d)} m` : ""; for (const e of $(id).querySelectorAll("em")) if (e.textContent !== h) e.textContent = h; }
 }
-$("ob").onclick = () => { $("ob").blur(); if (open) return tab(""); if (join && join.k !== "own" || story && story.scene) return; if (walk.talk) walk.bye(true); tab("look"); }; $("cb").onclick = () => { $("cb").blur(); views(); }; $("fly").querySelector("button").onclick = e => { e.currentTarget.blur(); harvest(); }; 
+$("ob").onclick = () => { $("ob").blur(); if (open) return tab(""); if (join && join.k !== "own" || story && story.scene) return; if (walk.talk) walk.bye(true); tab("look"); }; /* the same at a tree, beside the camera (Samuel, 31 December 2026: "Allow me to access Graphics menu while harvesting a tree"). Lifting the finger counts, because a browser makes no click for a second finger */ $("gb").onpointerup = e => { e.preventDefault(); $("ob").onclick(); }; $("gb").ontouchend = e => e.preventDefault(); $("gb").onclick = e => { if (!e.detail) $("ob").onclick(); }; $("cb").onclick = () => { $("cb").blur(); views(); }; $("fly").querySelector("button").onclick = e => { e.currentTarget.blur(); harvest(); }; 
 const cv = $("view"), pt = new Map(); let pinch = 0, drag = null; const mouse = e => e.pointerType === "mouse";
 /* the tree minigame, the same in every way of walking: a tap hits (with a shaker it shakes that limb), a finger that stays down and moves turns the camera round the tree, two fingers go in between the branches */
 const LOOK = { near: 1.3, far: 20, round: 10, hold: .6, slip: 10 };

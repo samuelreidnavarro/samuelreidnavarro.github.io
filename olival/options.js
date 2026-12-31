@@ -1,7 +1,7 @@
 /* Olival: the switches for everything you see (Samuel, 30 December 2026, tried out in "Olival Beta" first: "add this as kind of default settings in the website version of the game, and still give me all of these settings").
    O holds them, LIST is the page, Kit does what they say. What is switched off or too far away goes to layer 1, which no camera looks at: `visible` stays with the game, which uses it for its own things */
-import * as T from "./three.full.js?v=401"; import * as D from "./models.js?v=401";
-import { h2, inCity, inWest, TOP, YARD } from "./map.js?v=401";
+import * as T from "./three.full.js?v=402"; import * as D from "./models.js?v=402";
+import { riverAt, h2, inCity, inWest, TOP, YARD } from "./map.js?v=402";
 const WHOLE = 310, KEEP = "olival:quality", L3 = ["Low", "Medium", "High"], ALL = 300, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), TOUCH = typeof matchMedia !== "undefined" && matchMedia("(pointer: coarse)").matches;
 /* [id, name, levels, on by default, level by default, which others it needs (then it has no switch of its own)] */
 const TREE = ["The tree you pick", [["wood", "Trunk and branches", L3, 1, 1], ["leaf", "Leaves", ["10%", "25%", "50%", "75%", "100%"], 1, 3], ["look", "Leaves are drawn as", ["Shapes", "Twig pictures", "Branch pictures"], 1, 0, "leaf"], ["leafd", "Detail of each shape", L3, 1, 1, "leaf"], ["olived", "Olives on the tree", L3, 1, 0, ""], ["olives", "Olives while sorting", L3, 1, 1, ""], ["shade", "Shadow of its leaves", ["Rough", "Fine"], 1, TOUCH ? 0 : 1], ["man", "Your character", null, 1]]];
@@ -26,12 +26,12 @@ const VIEWS = ["Close up", "Medium", "Far"];
 /* Five levels of quality, each with values of its own for the three views and [3] for all of them (Samuel, 31 December 2026: "make 5 settings, with each of the settings adapting to the view"). Aim: 60 pictures a second close up, 30 are enough in medium.
    Always: every leaf of the tree is a leaf (`look_` 0), shadows are on, and so are you, the workers, villagers and animals. What costs most is the work for each dot of the screen: `dots`, the ground and soft shadows, so those give way first. Written here is only what differs from the lists above */
 export const LEVELS = ["Lowest", "Low", "Medium", "High", "Highest"];
-const POOR = { ground_: 0, river_: 0, hills_: 0, giestas_: 0, faces_: 0, cityd_: 0, southd_: 0, sedge_: 0, sres_: 1 }, LEAN = { ground_: 1, faces_: 0, cityd_: 0, southd_: 0, sedge_: 0 };
+/* The lowest is what was called Medium for an hour (Samuel, 31 December 2026, on the iPad: "I prefer medium over lowest, what the game suggested. Use medium as lowest, and add more iterations between it and highest"). Each step adds dots first, then shadows, then plants and ground */
 const QUALITY = [
-  [{ ...POOR, cut_: 45, fog_: 2, grass: false, sfar_: 20 }, { ...POOR, cut_: 180, fog_: 1, grass: false, sfar_: 50, snew_: 1 }, { ...POOR, sfar_: 200, snew_: 2, grass: false }, { dots_: 50, leaf_: 2, wood_: 0, olives_: 0, shade_: 0 }],
-  [{ ...LEAN, cut_: 60, fog_: 2, sfar_: 20 }, { ...LEAN, sfar_: 50, snew_: 1 }, { ...LEAN, sfar_: 240, snew_: 1, grass: false }, { dots_: 60, wood_: 0, shade_: 0 }],
   [{ ground_: 1, cut_: 75, fog_: 2, sfar_: 20, sedge_: 1 }, { ground_: 1, sfar_: 60, sedge_: 1 }, { ground_: 1, sfar_: 260, sedge_: 1, faces_: 0, grass: false }, { shade_: 0 }],
-  [{ cut_: 100, fog_: 2, grass_: 1, sfar_: 25, sres_: 3 }, { fine_: 1, grass_: 1, sfar_: 80, sres_: 3 }, { sfar_: 260, sres_: 3, grass: false }, { dots_: 85, shade_: 1, olived_: 1 }],
+  [{ ground_: 1, cut_: 80, fog_: 2, sfar_: 22 }, { ground_: 1, sfar_: 60 }, { ground_: 1, sfar_: 260, faces_: 0, grass: false }, { dots_: 80, shade_: 1 }],
+  [{ ground_: 1, cut_: 90, fog_: 2, grass_: 1, sfar_: 25, sres_: 3 }, { ground_: 1, fine_: 1, sfar_: 70, sres_: 3 }, { ground_: 1, sfar_: 260, sres_: 3, grass: false }, { dots_: 85, shade_: 1, olived_: 1 }],
+  [{ cut_: 110, fog_: 2, grass_: 1, sfar_: 25, sres_: 3 }, { fine_: 1, grass_: 1, sfar_: 90, sres_: 3 }, { fine_: 1, sfar_: 280, sres_: 3, grass: false }, { dots_: 95, shade_: 1, olived_: 1, leafd_: 2 }],
   [{ cut_: 150, fog_: 2, grass_: 2, giestas_: 2, sfar_: 30, sres_: 3, faces_: 2 }, { fine_: 2, grass_: 2, giestas_: 2, sfar_: 110, sres_: 3, faces_: 2, cityd_: 2, southd_: 2 }, { fine_: 1, sfar_: 300, sres_: 3, cityd_: 2, southd_: 2, grass: false }, { dots_: 100, leaf_: 4, leafd_: 2, wood_: 2, shade_: 1, olived_: 1, olives_: 2 }]
 ];
 /* what a switch does, under its name (Samuel, 30 December 2026, about the shadows: "Right now it's not very clear what it does") */
@@ -39,7 +39,7 @@ const TELL = { dots: "How many of the dots of your screen are worked out. Usuall
 const MUTES = { stree: 1, sbush: 1, shouse: 1, slife: 1 }, OF = { pines: "sbush", scrub: "sbush", walls: "shouse", ground: "shouse", hills: "shouse", rocks: "shouse", roads: "shouse", river: "shouse", town: "shouse", south: "shouse", farm: "shouse", village: "shouse", city: "shouse" };
 const rows = l => l.flatMap(q => q[1]), OWN = rows(EACH), COMMON = rows([TREE, ...SAME]), ROWS = [...OWN, ...COMMON], plainly = (l, more) => { const o = {}; for (const [k, , lv, on, n] of l) { o[k] = !!on; if (lv) o[k + "_"] = n; } return Object.assign(o, more); };
 /* what this device plays with. level: 0 to 4. auto: the test chose it, so it may still go down by itself; own: what you changed yourself under Advanced; ms: what the test measured in the three views */
-const Q = { level: 2, auto: true, tested: 0, own: null, ms: null }; try { Object.assign(Q, JSON.parse(localStorage.getItem(KEEP))); } catch (e) { /* first time, or a private window */ } Q.level = clamp(Q.level | 0, 0, 4);
+const Q = { level: 0, auto: true, tested: 0, own: null, ms: null, v: 2 }; try { const was = JSON.parse(localStorage.getItem(KEEP)); if (was && was.v !== 2) { /* the first set of levels: what you chose stays the same picture, what the test chose is tested again */ if (was.auto) was.tested = 0; was.level = [0, 0, 0, 2, 4][was.level] || 0; was.v = 2; } Object.assign(Q, was); } catch (e) { /* first time, or a private window */ } Q.level = clamp(Q.level | 0, 0, 4);
 const usual = () => { const l = QUALITY[Q.level]; return [plainly(OWN, l[0]), plainly(OWN, l[1]), plainly(OWN, l[2]), plainly(COMMON, l[3])]; }, SETS = usual(), take_ = (o, was) => { for (const k in o) if (was && typeof was[k] === typeof o[k]) o[k] = was[k]; };
 if (Q.own) SETS.forEach((o, i) => take_(o, Q.own[i]));
 /* what counts now: the set of the view you are in, and the common one */
@@ -81,7 +81,7 @@ export class Kit {
     /* the fog comes and goes within a second, and what it hides goes only when it is there */ const was = this.far, f = W.scene.fog; this.from = [f.near, f.far]; this.since = 0; this.view = n; this.pick(); this.was = was; this.wait = this.goal < was ? 1 : 0; if (this.seen) this.seen();
   }
   /* ---- the test of the device (Samuel, 31 December 2026: "a function which tests your device for performance, before setting the graphics") ----
-     Behind the loading screen it draws the real farm in the three views and waits for the graphics chip after every picture, so the time does not depend on how often the screen shows one. Medium first; good enough: one better, too slow: one worse */
+     Behind the loading screen it draws the real farm in the three views and waits for the graphics chip after every picture, so the time does not depend on how often the screen shows one. Low first; good enough: one better, too slow: one worse */
   get due() { return !Q.tested; }
   get quality() { return Q; }
   again() { Q.tested = 0; store(); }
@@ -89,7 +89,7 @@ export class Kit {
     const W = this.W, gl = W.r.getContext(), px = new Uint8Array(4), look = { ...W.look }, to = { ...W.to }, eye = W.eye, t0 = performance.now(), pause = () => new Promise(ok => setTimeout(ok, 0)), tree = Object.keys(W.sim.s.trees)[0], q = tree === undefined ? look : W.slots[tree];
     const one = () => { const t = performance.now(); W.frameAt(1 / 60, 0); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return performance.now() - t; };
     const time = async v => { W.eye = null; const d = [11, 55, 170][v]; Object.assign(W.look, { x: q.x, z: q.z, d }); Object.assign(W.to, W.look); this.view = v; this.since = 9; this.pick(); /* new materials and shadow maps, and a chip that has to wake up */ for (let i = 0; i < 4; i++) one(); await pause(); const l = [], t = performance.now(); while (l.length < 24 && (l.length < 4 || performance.now() - t < 350)) l.push(one()); await pause(); return l.sort((a, b) => a - b)[l.length >> 1]; };
-    /* milliseconds: 60 and 30 pictures a second, with room for picking, sound and a warm phone */ const MOST_ = [11.5, 25, 28], tries = {}; let best = -1, n = 2;
+    /* milliseconds: 60 and 30 pictures a second, with room for picking, sound and a warm phone */ const MOST_ = [11.5, 25, 28], tries = {}; let best = -1, n = 1;
     try { for (;;) { setLevel(n); const ms = []; for (let v = 0; v < 3; v++) { ms.push(await time(v)); if (ms[v] > MOST_[v]) break; } tries[n] = ms.map(x => +x.toFixed(1)); const good = ms.length === 3 && ms[2] <= MOST_[2]; told(Object.keys(tries).length / 3); if (good) best = Math.max(best, n); if (good ? n === 4 || tries[n + 1] : n === 0 || tries[n - 1]) break; if (performance.now() - t0 > 9000) { if (!good) n--; break; } n += good ? 1 : -1; } if (best < 0) best = clamp(n, 0, 4); }
     finally { setLevel(best < 0 ? 1 : best); Object.assign(W.look, look); Object.assign(W.to, to); W.eye = eye; this.view = 1; this.since = 9; this.pick(); W.even = null; }
     Object.assign(Q, { tested: Date.now(), auto: true, ms: tries }); store(); return Q.level;
@@ -164,9 +164,14 @@ export class Kit {
   tick(dt) {
     this.look(); this.since += dt; if (this.wait > 0 && (this.wait -= dt) <= 0) this.W.broomed = null;
     const W = this.W, x = W.look.x, z = W.look.z, R = this.far, a = this.at, G = W.guest && W.guest.api; if (G && G.B && G.B.detail) G.B.detail(G.sorting ? O.olives_ : O.olived_);
-    if (!a || Math.hypot(a[0] - x, a[1] - z) > 1.5 || a[2] !== R) { this.at = [x, z, R]; if (R < Infinity || a && a[2] !== R) W.broom(); for (const u of this.unit) { const box = u.k === "city" ? !O.cityd_ : u.k === "south" ? !O.southd_ : false, off = !O[u.k] || (u.box ? !box : box && !!u.o.userData.town) || u.k === "walls" && !O.walls_ && !u.first || (!LAND.includes(u.k) || O.fog_ > 1) && Math.hypot(Math.max(u.x0 - x, 0, x - u.x1), Math.max(u.z0 - z, 0, z - u.z1)) > R; if (off !== u.off) { u.off = off; if (!u.o.isLight) u.o.layers.mask = off ? 2 : 1; } } const c = W.olives.cut; if (R < Infinity) { W.olives.cut = { x, z, r: R }; W.olives.at = null; } else if (c) { W.olives.cut = null; W.olives.at = null; } }
-    if ((this.slow -= dt) < 0) { this.slow = .4; const l = this.move.slice(), add = (m, k) => { for (const o of m || []) l.push([o, k]); }; for (const m of [W.people, W.rides]) add(m && m.values(), "workers"); for (const m of [W.crowd, W.hosts, W.seekers]) add(m && m.values && m.values(), "people"); if (W.units) l.push([W.units.g, "workers"]); if (this.body) l.push([this.body, "man"]);
+    if (!a || Math.hypot(a[0] - x, a[1] - z) > 1.5 || a[2] !== R) { this.at = [x, z, R]; if (R < Infinity || a && a[2] !== R) W.broom(); for (const u of this.unit) { const box = u.k === "city" ? !O.cityd_ : u.k === "south" ? !O.southd_ : false, off = !O[u.k] || (u.box ? !box : box && !!u.o.userData.town) || u.k === "walls" && !O.walls_ && !u.first || (!LAND.includes(u.k) || O.fog_ > 1) && Math.hypot(Math.max(u.x0 - x, 0, x - u.x1), Math.max(u.z0 - z, 0, z - u.z1)) > R; if (off !== u.off) { u.off = off; if (!u.o.isLight) u.o.layers.mask = off || u.sunk ? 2 : 1; } } const c = W.olives.cut; if (R < Infinity) { W.olives.cut = { x, z, r: R }; W.olives.at = null; } else if (c) { W.olives.cut = null; W.olives.at = null; } }
+    this.horizon(); if ((this.slow -= dt) < 0) { this.slow = .4; const l = this.move.slice(), add = (m, k) => { for (const o of m || []) l.push([o, k]); }; for (const m of [W.people, W.rides]) add(m && m.values(), "workers"); for (const m of [W.crowd, W.hosts, W.seekers]) add(m && m.values && m.values(), "people"); if (W.units) l.push([W.units.g, "workers"]); if (this.body) l.push([this.body, "man"]);
       const was = this.veiled || new Set(), now = this.veiled = new Set(); for (const [o, k] of l) { if (!o || !o.isObject3D) continue; const p = o.position; if (!O[k] || k !== "man" && (p.x || p.z) && Math.hypot(p.x - x, p.z - z) > R) { now.add(o); veil(o, true); } else if (was.has(o)) veil(o, false); } }
+  }
+  /* The hills and the river are single shapes too wide to be left out by their place. When nine looks along the upper edge of the picture all end on the ground near you, everything below them does too, and neither can be seen; full fog hides the river as well */
+  horizon() {
+    const W = this.W, c = W.cam, e = c.position, v = this.ray || (this.ray = new T.Vector3()); let end = 0; c.updateMatrixWorld(); for (let i = 0; i < 9 && end < 1e9; i++) { v.set(-1.1 + i * .275, 1.15, .5).unproject(c).sub(e).normalize(); let t = 2; if (v.y < -.01) for (; t < 170; t += 2) if (W.rough(e.x + v.x * t, e.z + v.z * t) > e.y + v.y * t) break; end = v.y < -.01 && t < 170 ? Math.max(end, t) : 1e9; }
+    const wet = riverAt(e.x, e.z) - 16, dry = wet > end || O.fog_ > 1 && riverAt(W.look.x, W.look.z) - 16 > this.far; this.wide = this.wide || this.unit.filter(u => u.k === "hills" || u.k === "river"); for (const u of this.wide) { const sunk = u.k === "hills" ? end < 1e9 : dry; if (sunk !== !!u.sunk) { u.sunk = sunk; if (!u.o.isLight) u.o.layers.mask = sunk || u.off ? 2 : 1; } }
   }
   /* true: the flat pictures stand for the grass. dt: since the last picture */
   mow(dt = .016) {
