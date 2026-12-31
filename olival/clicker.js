@@ -1,8 +1,8 @@
 /* Olival: the clicker (Samuel, 26 December 2026: "Oliveiro, but in 3D"). Five steps in a row (Samuel: "harvesting, transport to press, press, transport to retail, retail", and planting before them). Everything is bought on the phone
    (shop.js) and stands in the valley (units.js). The slowest step decides what comes in. Here are only the numbers: no picture, no buttons.
    Everything lives in s.click of the save: n how many of each unit you have, b how many you ever bought, up its upgrades. The older parts of the save stay as they are. */
-import { TER, SLOTS, placesOf, slot, rowOf, nth } from "./map.js?v=420";
-import { TECH, GROVE } from "./tech.js?v=420"; import * as H from "./hard.js?v=420";
+import { TER, SLOTS, placesOf, slot, rowOf, nth } from "./map.js?v=421";
+import { TECH, GROVE } from "./tech.js?v=421"; import * as H from "./hard.js?v=421";
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
 /* hardcore mode: other numbers for everything (hard.js). The childhood is the same in both. The flag is S.s.hard */ export const hard = S => !!S.s.hard && !(S.s.story && S.s.story.on);
@@ -156,9 +156,9 @@ export function dev(S, on) {
 
 /* ---- the farm works ---- */
 /* Only hands take olives off a tree (Samuel, 31 December 2026: "They are harvested by a single NPC... He hits the tree with the same tools as you, in the same speed as you. Right? There's no other mechanism to make olives fall"): units.js calls fell() for every blow that lands, and nothing else ever lowers t.kg of a tree.
-   TOOK: how many seconds you need for a whole tree with a tool (measured at your own tree), so they need as long. Machines have a pace of their own.
+   TOOK: how many seconds you need for a whole tree with a tool (measured at your own tree, 95 of 100 olives down, with took.mjs), so they need as long. Machines have a pace of their own.
    The money goes on in its own time, as before: pick() sells what the farm can sell, and c.due is what was sold and has not been seen coming down yet (below zero: what stands in buckets). grow() pays it off with what would have grown, so a farm that sells all it grows has bare trees, and one with too few people has full ones */
-export const TOOK = { stick: 75, shaker1: 35, shaker2: 25, shaker3: 20, blast: 14, ray: 9, root: 7 }, MACHINES = { shaker: 9, straddle: 7, robots: 20, swarm: 12 };
+export const TOOK = { stick: 75, shaker1: 35, shaker2: 21, shaker3: 13, blast: 18.5, ray: 5.4, root: 5.5 }, MACHINES = { shaker: 9, straddle: 7, robots: 20, swarm: 12 };
 export const clearing = (S, id) => { if (MACHINES[id]) return MACHINES[id]; const k = inHand(S); return TOOK[k] / (1 + .22 * (level(S, /^shaker/.test(k) ? "shaker" : k) - 1)); };
 /* the tree your grandfather planted is yours: they leave it alone as soon as there is another one, and before that they leave half of it */
 const MINE = 10, theirs = (S, t) => t.i !== MINE || S.s.story && S.s.story.on || trees(S) < 2, rest_ = S => trees(S) < 2 && !(S.s.story && S.s.story.on) ? .5 : .04;

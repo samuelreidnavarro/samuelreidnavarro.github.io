@@ -1,6 +1,6 @@
 // the net of a worker is your own net, filmed (Samuel, 30 December 2026: "There's still a different animation if NPCs do it versus if I do it"). The Net of net.js is opened, folded and gathered once, by the same steps and at the same speed as at your tree (tug, draw_), on flat ground, and every other knot is kept for each moment.
 // A net in the valley plays this back on its own ground (drape() in units.js), which costs next to nothing. Whoever changes net.js changes both
-import { gridLand, onLand } from "./land.js?h=156"; import { Net, Cover, pressTex, NU, CELL } from "./net.js?h=156"; import { Round } from "./round.js?h=156";
+import { gridLand, onLand } from "./land.js?h=157"; import { Net, Cover, pressTex, NU, CELL } from "./net.js?h=157"; import { Round } from "./round.js?h=157";
 const STEP = 1 / 45, KEEP = 3, HALF = 2, K = NU / HALF + 1, UNIT = 5e3; /* knots kept to a side; 0.2 mm */
 const at = i => Math.min(NU - 1, i * HALF);
 export const N = 520, SIZE = .021; /* how many olives there are, a little bigger than yours because you see them from far away */
@@ -19,7 +19,7 @@ export function* filming() {
   /* the olives, the parts of Bits that the net needs */ const B = { n: N, N, r: Math.random, turn() { }, align() { }, put() { }, st: new Uint8Array(N).fill(2), net: new Int8Array(N), rest: new Float32Array(N), rad: new Float32Array(N).fill(SIZE), x: new Float32Array(N), y: new Float32Array(N), z: new Float32Array(N), vx: new Float32Array(N), vy: new Float32Array(N), vz: new Float32Array(N) };
   on(() => { cover.build(); for (let k = 0; k < N; k++) { const a = k * 2.39996, d = .4 + 1.9 * Math.sqrt(Math.abs(Math.sin(k * 91.7) * 437.5) % 1); B.x[k] = Math.cos(a) * d; B.z[k] = Math.sin(a) * d; B.y[k] = cover.surf(B.x[k], B.z[k]) + SIZE; } });
   const lie = () => { const a = new Int16Array(N * 3); for (let k = 0; k < N; k++) { a[k * 3] = Math.round(B.x[k] * UNIT); a[k * 3 + 1] = Math.round(B.y[k] * UNIT); a[k * 3 + 2] = Math.round(B.z[k] * UNIT); } reel.olives.push(a); };
-  shot(reel.fold); lie(); body(reel.foldAt); n = time = 0; const wide = SIZE / .0135; go_.at.x = 1.7; go_.at.z = 1.7;
+  go_.at.x = 1.7; go_.at.z = 1.7; shot(reel.fold); lie(); body(reel.foldAt); n = time = 0; const wide = SIZE / .0135;
   /* folding: along two edges, on to a heap at corner 3 */ const heap = () => { net.gather(B, cover); /* the heap is made for your small olives: these need more room */ const M = net.mound; for (const s of net.slots.values()) { s[2] = M.x + (s[2] - M.x) * wide; s[4] = M.z + (s[4] - M.z) * wide; s[3] = M.y + SIZE + Math.max(0, s[3] - M.y - SIZE) * wide; } M.r *= wide; };
   for (let end = false; !end;) { on(() => { end = go_.fold(STEP, heap); if (net.step(STEP)) cover.build(); net.drive(B, cover, STEP); }); time += STEP; if (++n % KEEP === 0) { shot(reel.fold); lie(); body(reel.foldAt); yield; } }
   /* it comes to rest */ for (let i = 0; i < 27; i++) { on(() => { if (net.step(STEP)) cover.build(); net.drive(B, cover, STEP); }); time += STEP; if (++n % KEEP === 0) { shot(reel.fold); lie(); body(reel.foldAt); yield; } } reel.fold.time = time; on(() => { reel.heap = net.heap({ set: (x, y, z) => [x, z] }); }); net.g.dispose(); return reel;
