@@ -87,18 +87,18 @@ def both(m): return join(m, mirror(*m))
 BONES = 20
 class Thing:
     def __init__(o, seed=3): o.P = []; o.rng = np.random.default_rng(seed)
-    def add(o, m, col, bone=None, jit=.035, turn=None, name="", shadow=True, keep=1., flip=True):
+    def add(o, m, col, bone=None, jit=.035, turn=None, name="", shadow=True, keep=1., flip=True, soft=1.):
         """col: "#hex", a colour or f(centres, normals) -> colours. turn: (axis 0-2, centre, how many radians a metre of the way) for wheels and rotors. bone: number or f(v) -> [[(bone, weight)]]. keep: how much the lighter versions care for it (0 = gone first)"""
         v, t = np.asarray(m[0], float), np.asarray(m[1], int); w = v - v.mean(0)
         if flip and (np.cross(w[t[:, 0]], w[t[:, 1]]) * w[t[:, 2]]).sum() < 0: t = t[:, ::-1]
         a, b, c = v[t[:, 0]], v[t[:, 1]], v[t[:, 2]]; n = np.cross(b - a, c - a); ar = np.linalg.norm(n, axis=1); ok = ar > 1e-4; t = t[ok]; n = n[ok] / ar[ok, None]; mid = ((a + b + c) / 3)[ok]
-        C = np.tile(rgb(col), (len(t), 1)) if not callable(col) else np.asarray(col(mid, n)); J = np.round(o.rng.uniform(-7.49, 7.49, len(t))).astype(int); C = np.round(np.clip(C, 0, 1) * 85) * 3; o.P.append(dict(v=v, t=t, b=C.astype(int), j=J + 7, js=round(jit / 7, 4), c=np.clip(C / 255 * (1 + jit / 7 * J)[:, None], 0, 1), bone=bone, turn=turn, name=name or str(len(o.P)), shadow=shadow, keep=keep)); return o
+        C = np.tile(rgb(col), (len(t), 1)) if not callable(col) else np.asarray(col(mid, n)); J = np.round(o.rng.uniform(-7.49, 7.49, len(t))).astype(int); C = np.round(np.clip(C, 0, 1) * 85) * 3; o.P.append(dict(v=v, t=t, b=C.astype(int), j=J + 7, js=round(jit / 7, 4), c=np.clip(C / 255 * (1 + jit / 7 * J)[:, None], 0, 1), bone=bone, turn=turn, name=name or str(len(o.P)), shadow=shadow, keep=keep, soft=soft)); return o
     def pack(o, goals=(.5, .2, .06), far=60, ao=1.):
         n = 0; T = []; 
         for p in o.P: T.append(p["t"] + n); n += len(p["v"])
         P, I, C = np.vstack([p["v"] for p in o.P]), np.vstack(T), np.vstack([p["c"] for p in o.P]); part = sum(([(p["name"], p["name"])] * len(p["t"]) for p in o.P), []); keep = {p["name"]: p["keep"] for p in o.P}
         Q = P[I].reshape(-1, 3); a, b, c = Q[0::3], Q[1::3], Q[2::3]; N = np.cross(b - a, c - a); N = np.repeat(N / (np.linalg.norm(N, axis=1)[:, None] + 1e-9), 3, 0); solid = np.concatenate([[p["shadow"]] * len(p["t"]) for p in o.P]); G = np.array([[-900., 0, -900], [900, 0, -900], [900, 0, 900], [-900, 0, 900]]) - V(0, .3, 0)
-        tr = tree(np.vstack([P, G]), np.vstack([I[solid], [[len(P), len(P) + 2, len(P) + 1], [len(P), len(P) + 3, len(P) + 2]]])); A = shade(Q + (np.repeat((a + b + c) / 3, 3, 0) - Q) * .06, N, tr, 96, far); m = np.repeat(A.reshape(-1, 3).mean(1), 3); size = np.repeat(np.linalg.norm(np.cross(b - a, c - a), axis=1), 3); k = np.clip(np.sqrt(size) / 60, .2, .8); A = 1 - (1 - (A * k + m * (1 - k))) * ao    # small facets one tone, large walls a soft fall-off
+        tr = tree(np.vstack([P, G]), np.vstack([I[solid], [[len(P), len(P) + 2, len(P) + 1], [len(P), len(P) + 3, len(P) + 2]]])); A = shade(Q + (np.repeat((a + b + c) / 3, 3, 0) - Q) * .06, N, tr, 96, far); m = np.repeat(A.reshape(-1, 3).mean(1), 3); size = np.repeat(np.linalg.norm(np.cross(b - a, c - a), axis=1), 3); k = np.clip(np.sqrt(size) / 60, .2, .8); A = 1 - (1 - (A * k + m * (1 - k))) * ao * np.repeat(np.concatenate([[p['soft']] * len(p['t']) for p in o.P]), 3)    # small facets one tone, large walls a soft fall-off
         old = lod.care; lod.care = lambda id, nm: keep[id]; L = lighter(P / 1., I, C, part, goals); lod.care = old
         # what is tiny and hangs loose goes away with distance
         S = np.abs(P).max() / 32000; skin = any(p["bone"] is not None for p in o.P); H = dict(v=n, t=len(I), s=round(float(S), 7), lod=[len(q[0]) for q in L]); S = H["s"]; assert n < 65536
@@ -202,3 +202,61 @@ def hoop(R, w, h, n, at=(0, 0, 0)):
     for i in range(n):
         for j in range(4): a, b, c, d = i * 4 + j, i * 4 + (j + 1) % 4, (i + 1) % n * 4 + (j + 1) % 4, (i + 1) % n * 4 + j; t += [(a, b, c), (a, c, d)]
     return v, np.array(t)
+
+# ---- houses ----
+R_ = lambda a, b, c, d: [(a, b), (c, b), (c, d), (a, d)]
+FONT = dict(T=(3, [R_(0, 4, 3, 5), R_(1, 0, 2, 4)]), A=(3.2, [[(0, 0), (1.05, 0), (2.05, 5), (1.15, 5)], [(2.15, 0), (3.2, 0), (2.05, 5), (1.15, 5)], R_(.8, 1.2, 2.4, 2.1)]), S=(3, [R_(0, 4, 3, 5), R_(0, 3, 1, 4), R_(0, 2, 3, 3), R_(2, 1, 3, 2), R_(0, 0, 3, 1)]), C=(3, [R_(0, 0, 1, 5), R_(1, 4, 3, 5), R_(1, 0, 3, 1)]), M=(4, [R_(0, 0, 1, 5), R_(3, 0, 4, 5), [(1, 5), (1, 3.4), (2.4, 1.6), (2.4, 3.2)], [(3, 5), (1.6, 3.2), (1.6, 1.6), (3, 3.4)]]), E=(2.8, [R_(0, 0, 1, 5), R_(1, 4, 2.8, 5), R_(1, 2, 2.5, 3), R_(1, 0, 2.8, 1)]), R=(3.1, [R_(0, 0, 1, 5), R_(1, 4, 3, 5), R_(2, 3, 3, 4), R_(1, 2, 3, 3), [(1.3, 2), (2.1, 0), (3.1, 0), (2.3, 2)]]), I=(1, [R_(0, 0, 1, 5)]), U=(3, [R_(0, 0, 1, 5), R_(2, 0, 3, 5), R_(1, 0, 2, 1)]), P=(3, [R_(0, 0, 1, 5), R_(1, 4, 3, 5), R_(2, 3, 3, 4), R_(1, 2, 3, 3)]), Z=(3, [R_(0, 4, 3, 5), R_(0, 0, 3, 1), [(0, 1), (1.1, 1), (3, 4), (1.9, 4)]]))
+def text(D, s, c, h, col, name="text"):
+    """painted letters on a board that looks along z; c: the middle"""
+    k = h / 5; w = sum(FONT[q][0] + .9 for q in s) - .9; x = -w / 2; v = []; t = []
+    for q in s:
+        for p in FONT[q][1]:
+            a = sum(p[i][0] * p[(i + 1) % 4][1] - p[(i + 1) % 4][0] * p[i][1] for i in range(4)); p = p if a > 0 else p[::-1]; n = len(v); v += [(c[0] + (x + u) * k, c[1] + (y - 2.5) * k, c[2]) for u, y in p]; t += [(n, n + 1, n + 2), (n, n + 2, n + 3)]
+        x += FONT[q][0] + .9
+    D.add((np.array(v, float), np.array(t)), col, jit=0, name=name, flip=False, shadow=False, keep=2.5)
+def tiles(D, x0, x1, eave, ridge, n, m, col=TILE, col2=TILE2, name="roof", hump=5.5):
+    """one side of a tiled roof: n rows of clay tiles from the eave (z, y) up to the ridge (z, y), each in m steps"""
+    e, r = V(0, eave[1], eave[0]), V(0, ridge[1], ridge[0]); u = r - e; N = unit(np.cross(u, (1, 0, 0))); N = N if N[1] > 0 else -N; s = 1 if N[2] > 0 else -1; g = np.random.default_rng(len(name) + n); w = (x1 - x0) / n
+    for j in range(m):
+        v, t, C = [], [], []
+        for i in range(n):
+            k = len(v); X = [x0 + i * w, x0 + (i + .5) * w, x0 + (i + 1) * w]; A, B = e + u * (j / m) - u * .02, e + u * ((j + 1) / m)
+            v += [A + N * (3 + (hump if q == 1 else 0)) + V(X[q], 0, 0) for q in range(3)] + [B + N * (.4 + (hump * .9 if q == 1 else 0)) + V(X[q], 0, 0) for q in range(3)] + [A + V(X[1], 0, 0) - N * 2]
+            f = [(0, 1, 4), (0, 4, 3), (1, 2, 5), (1, 5, 4), (0, 6, 1), (1, 6, 2)]; t += [tuple(k + q for q in (f_ if s > 0 else f_[::-1])) for f_ in f]; C += [mix(col, col2, g.random() * .9)] * 6
+        D.add((np.array(v), np.array(t)), lambda c, nn, C=np.array(C): C, jit=.04, name="%s%d" % (name, j), flip=False, keep=1.2)
+def gable(D, x0, x1, z0, z1, y, up, over=(18, 22), n=11, m=3, wall=PLASTER, name="g"):
+    """a roof with the ridge along x: the two walls under it, slabs, tiles and the ridge stones"""
+    zm = (z0 + z1) / 2; ox, oz = over; k = up / (z1 - zm); D.add(poly([(z0, y - 1), (z1, y - 1), (zm, y + up)], x0, x1), wall, jit=0, soft=.22, name=name + "wall", keep=1.5)
+    for s in (1, -1):
+        e = (zm + s * (z1 - zm + oz), y - k * oz); r = (zm, y + up); D.add(poly([(e[0], e[1] + 1), (e[0], e[1] + 8), (r[0], r[1] + 8), (r[0], r[1] + 1)], x0 - ox, x1 + ox), WOOD2, name=name + "slab%d" % s, keep=1.5); tiles(D, x0 - ox - 2, x1 + ox + 2, (e[0] + s * 4, e[1] + 8 - k * 4), (r[0], r[1] + 8), n, m, name=name + "t%d" % s)
+    q = 5
+    for i in range(q): a, b = x0 - ox - 3 + (x1 - x0 + 2 * ox + 6) * i / q, x0 - ox - 3 + (x1 - x0 + 2 * ox + 6) * (i + 1) / q; D.add(rod((a, y + up + 9, zm), (b + 3, y + up + 9, zm), 10, 8, 6, off=0), mix(TILE, TILE2, i % 2 * .6), name=name + "ridge%d" % i, keep=1)
+def facade(D, x0, x1, y0, y1, z, depth, holes, col, name="front"):
+    """a wall with openings [(x0, x1, y0, y1)] from left to right, in front of z"""
+    at = x0; B = lambda a, b, c, d, k: D.add(block(((a + b) / 2, (c + d) / 2, z + depth / 2), (b - a, d - c, depth), 0), col, jit=0, soft=.22, name=name + k, keep=2) if b - a > .1 and d - c > .1 else None
+    for i, (a, b, c, d) in enumerate(holes): B(at, a, y0, y1, "p%d" % i); B(a, b, y0, c, "u%d" % i); B(a, b, d, y1, "o%d" % i); at = b
+    B(at, x1, y0, y1, "e")
+def frame(D, a, b, c, d, z, col, w=6, t=6, sill=None, name="fr"):
+    """a frame round an opening, sticking out by t"""
+    for i, q in enumerate(((a - w, a, c, d), (b, b + w, c, d), (a - w, b + w, d, d + w))): D.add(block(((q[0] + q[1]) / 2, (q[2] + q[3]) / 2, z + t / 2 - 1), (q[1] - q[0], q[3] - q[2], t + 2), 0), col, name="%s%d" % (name, i), keep=.8)
+    if sill: D.add(block(((a + b) / 2, c - w / 2, z + t), (b - a + 3 * w, w, t * 2 + 4), 0), sill, name=name + "s", keep=.8)
+def window(D, a, b, c, d, z, col, glass=True, name="w", bars=1):
+    """panes set back in an opening, with a cross of wood"""
+    if glass: v = [V(a, c, z), V(b, c, z), V(b, d, z), V(a, d, z)]; pane(D, v, 0, 0, None, name + "g", .9)
+    for i in range(1, bars + 1): x = a + (b - a) * i / (bars + 1); D.add(block((x, (c + d) / 2, z + 1.4), (4, d - c, 3), 0), col, name=name + "v%d" % i, keep=.5)
+    D.add(block(((a + b) / 2, c + (d - c) * .62, z + 1.4), (b - a, 4, 3), 0), col, name=name + "h", keep=.5)
+def shutter(D, x, c, d, w, z, col, name, open_=.25, side=1):
+    """x: the hinge; side: to which side it hangs when open"""
+    m = block((side * w / 2, (c + d) / 2, 2), (w, d - c, 4), 0); D.add(turned(m, ry=-side * open_, at=(x, 0, z)), col, name=name, keep=.9)
+    for i, q in enumerate((.25, .75)): D.add(turned(block((side * w / 2, c + (d - c) * q, 5), (w - 6, (d - c) * .36, 2.4), 0), ry=-side * open_, at=(x, 0, z)), mix(col, COAL, .16), name=name + "p%d" % i, keep=.3)
+def awning(D, x0, x1, y, z, out, drop, n, a, b, name="aw", edge=14):
+    """striped cloth on a bar, with a hanging edge cut in tongues"""
+    w = (x1 - x0) / n
+    for i in range(n):
+        l, r = x0 + i * w, x0 + (i + 1) * w; m = (l + r) / 2; c = a if i % 2 == 0 else b; D.add(sheet([[V(q, y, z) for q in (l, r)], [V(q, y - drop * .62 - 2, z + out * .55) for q in (l, r)], [V(q, y - drop, z + out) for q in (l, r)]], 1.6), c, name=name + "%d" % i, keep=1.3)
+        v = np.array([V(l, y - drop + .4, z + out), V(r, y - drop + .4, z + out), V(r, y - drop - edge * .55, z + out + 1), V(m, y - drop - edge, z + out + 1), V(l, y - drop - edge * .55, z + out + 1)]); t = [(0, 3, 1), (1, 3, 2), (0, 4, 3)]; D.add((np.vstack([v, v - V(0, 0, 1)]), np.array(t + [tuple(5 + q for q in f[::-1]) for f in t])), c, name=name + "e%d" % i, flip=False, keep=.8)
+def bottles(D, xs, y, z, name="b", h=30, seed=1):
+    g = np.random.default_rng(seed); K = ["#4d5a22", "#3d4a1c", "#66752c", "#59662a"]
+    for i, x in enumerate(xs): c = K[g.integers(4)]; q = h * (1 + .06 * g.uniform(-1, 1)); D.add(lathe([(3.9, 0), (3.9, q * .6), (1.5, q * .76), (1.7, q)], 6, (x + g.uniform(-.8, .8), y, z + g.uniform(-1.5, 1.5))), lambda p, n, c=c, y=y, q=q: np.where((p[:, 1] > y + q * .84)[:, None], rgb(OCHRE), np.where(((p[:, 1] > y + q * .1) & (p[:, 1] < y + q * .5) & (n[:, 2] > .3))[:, None], rgb(CREAM), rgb(c))), name="%s%d" % (name, i), keep=.5)
+def olive_sign(D, c, r, col=OLIVE, leaf=MOSS, name="ol"):
+    D.add(turned(blob((0, 0, 0), (r * .72, r, r * .28), 1, wob=0), rz=-.3, at=c), col, name=name, keep=1.2); D.add(turned(blob((0, 0, 0), (r * .8, r * .26, r * .12), 0, wob=0), rz=.5, at=V(*c) + V(r * .7, r * .95, 0)), leaf, name=name + "l", keep=.6)

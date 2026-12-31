@@ -1,6 +1,6 @@
 /* Olival: who looks like what, and how the shapes of characters/ (Samuel's models of 31 December 2026) hang on the skeleton of people.js.
    João = son, as a child = boy, Francisco = father; everybody else comes out of the dice of characters/village.js, always the same for the same name. */
-import * as T from "./three.full.js?v=416";
+import * as T from "./three.full.js?v=417";
 import { body, villager } from "./characters/cast.js?v=2";
 import { roll, rollHer, PALETTE, HERS } from "./characters/village.js?v=3";
 const { max, min, abs, hypot, round } = Math, V = (x, y, z) => new T.Vector3(x, y, z), S = x => { x = max(0, min(1, x)); return x * x * (3 - 2 * x); }, lin = c => c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4;

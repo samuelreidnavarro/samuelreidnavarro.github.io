@@ -1,17 +1,17 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import { O as OPT, Kit } from "./options.js?v=416"; import * as T from "./three.full.js?v=416";
-import * as D from "./models.js?v=416";
-import { RIDE, HOE, DIG, SOIL } from "./sim.js?v=416";
-import * as M from "./people.js?v=416";
-import { donkey, trot, hold as holdRope } from "./donkey.js?v=416";
-import { Play } from "./kids.js?v=416"; import { Birds, Yard } from "./animals.js?v=416"; import { Room, ROOMS } from "./rooms.js?v=416";
-import { whole } from "./things.js?v=416"; import { Units } from "./units.js?v=416"; import { Sight } from "./focus.js?v=416"; 
-import { BigTree, N, U } from "./bigtree.js?v=416";
+import { O as OPT, Kit } from "./options.js?v=417"; import * as T from "./three.full.js?v=417";
+import * as D from "./models.js?v=417";
+import { RIDE, HOE, DIG, SOIL } from "./sim.js?v=417";
+import * as M from "./people.js?v=417";
+import { donkey, trot, hold as holdRope } from "./donkey.js?v=417";
+import { Play } from "./kids.js?v=417"; import { Birds, Yard } from "./animals.js?v=417"; import { Room, ROOMS } from "./rooms.js?v=417";
+import { whole } from "./things.js?v=417"; import { Units } from "./units.js?v=417"; import { Sight } from "./focus.js?v=417"; 
+import { BigTree, N, U } from "./bigtree.js?v=417";
 const GONE = ["coop", "mill", "own", "super"];
-import { LAMPS, HEADS, horizon } from "./real.js?v=416"; /* the light of the street lamps and the haze */
-import * as Q from "./props.js?v=416";
-import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, rowOf, nth, ROAD, road, STOP, onRoad, PLACE, SHOPS, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, broad, BROAD, keep, ground, foot, seen, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=416";
-import { prepare, SKYV, SKYF, SKY, WIND, RINGS, inParts, leafDepth, lightsThrough, TX } from "./real.js?v=416"; import { Grove, SUNAT, seedOf } from "./grove.js?v=416"; import { expo, U as HU, rockMat, oliveTint, setKind } from "./harvest/mats.js?h=156"; import { Crew } from "./harvest/crew.js?h=156"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=156"; import { stone as pebble, blade } from "./harvest/land.js?h=156"; import { rng } from "./harvest/util.js?h=156";
+import { LAMPS, HEADS, horizon } from "./real.js?v=417"; /* the light of the street lamps and the haze */
+import * as Q from "./props.js?v=417";
+import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, rowOf, nth, ROAD, road, STOP, onRoad, PLACE, SHOPS, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, broad, BROAD, keep, ground, foot, seen, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=417";
+import { prepare, SKYV, SKYF, SKY, WIND, RINGS, inParts, leafDepth, lightsThrough, TX } from "./real.js?v=417"; import { Grove, SUNAT, seedOf } from "./grove.js?v=417"; import { expo, U as HU, rockMat, oliveTint, setKind } from "./harvest/mats.js?h=156"; import { Crew } from "./harvest/crew.js?h=156"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=156"; import { stone as pebble, blade } from "./harvest/land.js?h=156"; import { rng } from "./harvest/util.js?h=156";
 const groundAt = height, PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const OLS = 168 /* that many full trees can show their olives at once */, P = 150, FULL = matchMedia("(pointer: coarse)").matches ? 360 : 600; /* olives drawn on a full tree: far away, and within the render distance */
 /* every setting of the picture is in options.js (Samuel, 30 December 2026) */
@@ -208,7 +208,9 @@ export class World {
       /* no ruler was used here: the paving ends where the last houses stand, sometimes sooner, sometimes later */
       if (LAND && cx > 180) { const e = 5 * (noise(x * .13, z * .13) - .5) + 9 * (noise(x * .04 + 9, z * .04) - .5), box = (x0, z0, x1, z1) => Math.max(x0 - cx, cx - x1, z0 - cz, cz - z1), q = Math.min(box(186, -20, 262, 37), box(250, -44, 350, 60), box(340, -4, 391, 32)); k.lerp(m.set("#c8bda7"), .8 * (1 - ramp(1, 5, q + e))); } if (cx > 293 && cx < 311 && cz > 17 && cz < 45 || cx > 262 && cx < 338 && cz > -31 && cz < -14) k.lerp(m.set(PAL[2]), .75);
       /* paved yards in front of the places you drive to */
-      for (const [a, b, c2, d, q] of [yard("super", 124, 5, 150, 10, "#b8b0a0"), [PLACE.garage[0] - 5, PLACE.garage[1] + 1, PLACE.garage[0] + 8, PLACE.garage[1] + 9, "#c8b58c"], [PLACE.stable[0] - 5, PLACE.stable[1] - 6, PLACE.own[0] + 5, PLACE.stable[1] + 5, "#cfbb8f"]]) if (x > a && x < c2 && z > b && z < d) k.lerp(m.set(q), .85);
+      for (const [a, b, c2, d, q] of [[PLACE.garage[0] - 5, PLACE.garage[1] + 1, PLACE.garage[0] + 8, PLACE.garage[1] + 9, "#c8b58c"], [PLACE.stable[0] - 5, PLACE.stable[1] - 6, PLACE.own[0] + 5, PLACE.stable[1] + 5, "#cfbb8f"]]) if (x > a && x < c2 && z > b && z < d) k.lerp(m.set(q), .85);
+      /* the shops stand on trodden earth, from the road to behind the houses, which runs out into the grass without a line */
+      { const sx = Math.abs(x - PLACE.super[0] + 7), sz = z - PLACE.super[1]; if (sx < 40 && sz > -26 && sz < 26) { const e = 6 * (noise(x * .11 + 3, z * .11) - .5) + 3 * (noise(x * .3, z * .3 + 7) - .5), q = Math.max(sx - 27, -11 - sz, sz - 18) + e; if (q < 5) k.lerp(m.set("#c4ad82"), .88 * ramp(5, -1, q)); } }
       const j = (.94 + f * .11) * ao; c.setXYZ(i, k.r * j, k.g * j, k.b * j);
     } c.needsUpdate = true; const l = []; this.scene.traverse(o => { if (o.isMesh && o.userData.whole) l.push(o); }); D.paintGround(this.r, l);
   }

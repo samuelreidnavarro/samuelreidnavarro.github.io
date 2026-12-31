@@ -1,12 +1,12 @@
 /* Olival: everything you bought on the phone, standing and moving in the valley (Samuel, 26 December 2026: "these upgrades will be reflected in the 3D world").
    People work at the trees, carts drive from the farm to the mill, boats and trains follow the river, presses and shops stand where the ground is flat. The numbers are in clicker.js.
    Machines are baked into one light shape per kind and drawn all at once, so that twenty of them cost no more than one. */
-import * as T from "./three.full.js?v=416";
-import * as D from "./models.js?v=416";
-import * as M from "./people.js?v=416"; import * as H from "./harvest/tools.js?h=156"; import { filming, look, stand, knots, SIZE, N as OLIVES } from "./harvest/reel.js?h=156"; import { netMat, oliveTint } from "./harvest/mats.js?h=156";
-import { donkey, trot, stride, frozen, BASKET, FILL } from "./donkey.js?v=416"; import { thing, has, merge, turning } from "./things.js?v=416";
-import { UNITS, UNIT, PLACES, inHand, boost, price, gathered, ripe, bare as bare_, fell, clearing, level as lv_, load } from "./clicker.js?v=416";
-import { TER, X0, height, ground, road, slot, STOP, PLACE, LANE, VIL, onRoad, keep, riverZ, EAST, bend, level, along, rowOf, nth } from "./map.js?v=416";
+import * as T from "./three.full.js?v=417";
+import * as D from "./models.js?v=417";
+import * as M from "./people.js?v=417"; import * as H from "./harvest/tools.js?h=156"; import { filming, look, stand, knots, SIZE, N as OLIVES } from "./harvest/reel.js?h=156"; import { netMat, oliveTint } from "./harvest/mats.js?h=156";
+import { donkey, trot, stride, frozen, BASKET, FILL } from "./donkey.js?v=417"; import { thing, has, merge, turning } from "./things.js?v=417";
+import { UNITS, UNIT, PLACES, inHand, boost, price, gathered, ripe, bare as bare_, fell, clearing, level as lv_, load } from "./clicker.js?v=417";
+import { TER, X0, height, ground, road, slot, STOP, PLACE, LANE, VIL, onRoad, keep, riverZ, EAST, bend, level, along, rowOf, nth } from "./map.js?v=417";
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), angle = a => Math.atan2(Math.sin(a), Math.cos(a)), PI = Math.PI, OLIVE = "#66783a", WOOD = "#a5753f", DARK = "#2c3036", STEEL = "#c3cacb", UP = new T.Vector3(0, 1, 0), ONE = new T.Vector3(1, 1, 1), STONE = "#b7ab93", RED = "#c9382b", CREAM = "#efe6cf", FINGERS = matchMedia("(pointer: coarse)").matches, SEEN = new T.Frustum(), PV = new T.Matrix4(), BALL = new T.Sphere(new T.Vector3(), 22);
 
 /* one shape out of a whole model, with the colours in its corners. Corners closer together than `cell` become one */
@@ -59,7 +59,6 @@ function* soft(g) {
 }
 const pile = f => () => { const p = new D.Pile(); f(p); return D.mesh(p, 0); }, legs = (p, w, d, h, col = WOOD, r = .06) => { for (const x of [-w, w]) for (const z of [-d, d]) p.box(r * 2, h, r * 2, col, x, h / 2, z); };
 const group = (...l) => { const g = new T.Group(); for (const q of l) g.add(q); return g; }, at = (o, x, y, z, r = 0, s = 1) => { o.position.set(x, y, z); o.rotation.y = r; o.scale.setScalar(s); return o; };
-const bottleRow = (p, y, z, n = 7, w = 1.3) => { for (let i = 0; i < n; i++) p.cyl(.05, .06, .24, 7, i % 3 ? "#4d5a22" : "#7d8a2c", -w / 2 + i * w / (n - 1), y + .12, z).cyl(.02, .025, .1, 6, "#d9a441", -w / 2 + i * w / (n - 1), y + .29, z); };
 const mortar = p => { p.cyl(.42, .3, .7, 14, STONE, 0, .35, 0).cyl(.34, .34, .05, 14, "#5b6b1f", 0, .7, 0); p.box(.6, .06, .6, WOOD, 1, .45, 0); for (const [x, z] of [[.75, -.25], [1.25, -.25], [.75, .25], [1.25, .25]]) p.box(.06, .45, .06, WOOD, x, .22, z); p.cyl(.2, .16, .35, 10, "#a8552f", -.8, .18, .2); };
 /* ---- the shapes. All look along +z and stand on the ground ---- */
 const SHAPE = {
@@ -96,11 +95,6 @@ const SHAPE = {
     ring(3, .13, "#d9a441", PI / 2 - .25, .2); ring(2.5, .11, "#dfe8e8", .5, .3); p.orb(0, 5, 0, 1.15, 1.15, 1.15, 4, "#050506"); for (const [R, w, c] of [[1.45, .1, "#fff2c0"], [1.68, .13, "#ffb84a"], [1.95, .13, "#e2622c"], [2.2, .08, "#8f2f22"]]) p.add(new T.TorusGeometry(R, w, 10, 60).scale(1, 1, .3), c, 0, 5, 0, PI / 2 + .18, 0, 0);
     for (let i = 0; i < 26; i++) { const u = i / 25, a = u * 9, R = 2.6 - 1.7 * u; p.orb(Math.cos(a) * R, 9.2 - 3.2 * u, Math.sin(a) * R, .11, .14, .11, 2, i % 5 ? "#26202a" : "#66783a"); }
   }),
-  door: pile(p => { p.box(1.4, .06, .6, WOOD, 0, .8, 0); legs(p, .62, .24, .8, WOOD, .035); bottleRow(p, .83, 0, 6, 1.1); p.box(.8, .5, .05, "#fffaf0", .2, 1.6, -.3).box(.6, .06, .055, OLIVE, .2, 1.65, -.29).box(.4, .05, .055, OLIVE, .2, 1.53, -.29).box(.05, 1.8, .05, WOOD, -.25, .9, -.32); }),
-  fair: pile(p => { p.box(2.6, .1, 1.1, WOOD, 0, .9, 0).box(2.6, .8, .06, OLIVE, 0, .45, .52); legs(p, 1.3, .6, 2.3, WOOD, .045); for (let i = 0; i < 7; i++) p.box(.42, .07, 1.7, i % 2 ? "#fffaf0" : OLIVE, -1.26 + i * .42, 2.4, .05, 0, .2); bottleRow(p, .95, .25, 9, 2.2); bottleRow(p, .95, -.05, 9, 2.2); }),
-  grocer: pile(p => { p.box(4, 2.9, 3.2, "#f3ead6", 0, 1.45, 0).box(4.4, .2, 3.6, "#a8432f", 0, 3, 0).box(1, 2, .08, "#3f6d9a", -1.1, 1, 1.62).box(1.7, 1.2, .08, "#2d3e4a", .8, 1.5, 1.62); for (let i = 0; i < 9; i++) p.box(.44, .06, 1.1, i % 2 ? "#fffaf0" : RED, -1.76 + i * .44, 2.45, 2.05, 0, .3); p.box(1.8, .5, .6, WOOD, .8, .25, 2); bottleRow(p, .5, 2, 7, 1.5); }),
-  tasca: pile(p => { p.box(5, 3, 3.8, "#fbf5e6", 0, 1.5, 0).box(5.06, .7, 3.86, "#3f6d9a", 0, .35, 0); for (const s of [-1, 1]) p.box(5.4, .16, 2.4, "#b5532f", 0, 3.45, s * .98, 0, s * .5); p.box(1.1, 2.1, .1, "#5b3d22", 0, 1.05, 1.92).box(.9, .9, .1, "#2d3e4a", -1.6, 1.6, 1.92).box(.9, .9, .1, "#2d3e4a", 1.6, 1.6, 1.92).box(1.8, .45, .1, "#d9a441", 0, 2.6, 1.95); for (const x of [-1.7, 1.7]) { p.cyl(.45, .45, .06, 16, WOOD, x, .75, 3).cyl(.05, .05, .75, 8, DARK, x, .37, 3).cyl(.05, .06, .26, 8, "#4d5a22", x, .9, 3); for (const s of [-1, 1]) p.cyl(.18, .18, .45, 10, OLIVE, x + s * .7, .22, 3); } }),
-  super: pile(p => { p.box(10, 4, 7, "#efeae0", 0, 2, 0).box(10.3, .8, 7.3, OLIVE, 0, 4.2, 0).box(6.4, 2.3, .1, "#a9d3dc", 0, 1.3, 3.52); for (let i = 0; i < 6; i++) p.box(.1, 2.3, .14, "#fff", -3.2 + i * 1.28, 1.3, 3.54); p.box(4, 1.4, .3, "#fffaf0", 0, 5.2, 3.3).orb(-1.1, 5.2, 3.5, .3, .42, .15, 3, OLIVE).box(1.8, .2, .1, OLIVE, .4, 5.35, 3.48).box(1.3, .14, .1, OLIVE, .2, 5.02, 3.48); for (let i = 0; i < 3; i++) p.box(.5, .5, .8, STEEL, 3.9, .5, 4.4 + i * .5); }),
   /* a container ship, small enough for the river */
   ship: pile(p => { p.box(4.4, 2.2, 16, "#8c2f26", 0, .7, 0).box(4.5, .5, 16.1, OLIVE, 0, 2, 0).box(3.1, 2, 3, "#8c2f26", 0, .85, 7.9, PI / 4).box(3.6, 3.6, 2.8, "#f2ece0", 0, 3.9, -6.2).box(3.7, .7, 2.9, "#2d3e4a", 0, 4.9, -6.2).cyl(.5, .6, 1.8, 14, "#d9a441", 0, 6.4, -6.6); const K = [OLIVE, "#d9a441", RED, "#3f6d9a", CREAM]; for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) for (let k = 0; k < 2 - (i + j) % 2; k++) p.box(1.9, 1.3, 2.4, K[(i * 2 + j + k * 3) % 5], (j - .5) * 2, 2.9 + k * 1.32, -3.3 + i * 2.6); }),
   /* a small moon with a tasca on it, on the end of nothing at all */
