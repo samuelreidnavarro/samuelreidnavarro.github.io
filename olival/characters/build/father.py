@@ -7,7 +7,7 @@ def part(name, mesh, color, bones, jitter=.045): PARTS.append((name, mesh[0], np
 hexc = lambda h: np.array([int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)])
 def flat(h): return lambda c, n: np.tile(hexc(h), (len(c), 1))
 bell = lambda x, s: np.exp(-(x / s) ** 2)
-SKIN, HAIR, HAT, SHIRT, STRAP, SCARF, PANTS, BOOT = "#e0b08c", "#684f38", "#a38560", "#dacdb2", "#85603f", "#c9643a", "#60553a", "#885a3a"
+SKIN, HAIR, HAT, BAND, SHIRT, STRAP, SCARF, PANTS, BOOT = "#e0b08c", "#684f38", "#6f6154", "#4b443d", "#dacdb2", "#85603f", "#c9643a", "#60553a", "#885a3a"
 
 # ================= head =================
 EYE = V(5.2, E - .05, 12.55); ER = 2.65
@@ -40,14 +40,32 @@ def back(P):
 v, t = carve(back, (0, E - 12, -14), (15, E + 7, 4), .4); part("Hair", even(v, t, lambda v: 4.0 + 0 * v[:, 0], None, True), flat(HAIR), "head", .07)
 painted(FC.BURN_MESH, "Hair", .03); painted(FC.BROW_MESH, "Hair", .03); painted(FC.TACHE_MESH, "Hair", .03)
 
-# hat: panels, folded rim, tilted back
-N = 16; tl = np.arctan(.40); up, fr = V(0, np.cos(tl), -np.sin(tl)), V(0, np.sin(tl), np.cos(tl)); H0 = V(0, 163.0, 3.4)
-def hr(rx, rz, h, sh=0, wob=0): return np.array([H0 + V(1, 0, 0) * rx * np.sin(a) + fr * (rz * np.cos(a) + sh) + up * (h + wob * np.sin(i * 2.4)) for i, a in enumerate((np.arange(N)) * 2 * np.pi / N)])
-K = 1.065; rr = [hr(r, r * K, h, s) for r, h, s in ((12.2, 3, 0), (12.7, .3, 0), (13.9, -.35, 0), (14.7, .6, 0), (14.4, 6.2, 0), (13.8, 6.7, 0), (13.6, 6.2, 0), (13.1, 8.9, 0), (11.6, 12.3, .3), (7.9, 14.9, .9), (.05, 16.4, 1.6))]      # like slices of one cone: every panel is flat
-ht0 = rings(rr, caps=False); hv0, htt = ht0
+# hat: brown felt with a dark band, after Samuel's second picture (31 December 2026). Measured in a frame of its own: up_, fr_ (to the front), tilted back
+N = 16; tl = np.radians(15.6); up_, fr_ = V(0, np.cos(tl), -np.sin(tl)), V(0, np.sin(tl), np.cos(tl)); H0 = V(0, E + 6.8, 3.1)
+def hr(x, front, back, h, e=2.1, lift=None):
+    """a ring: half width, how far to the front and to the back, height; lift: more height corner by corner (0 = front, 8 = back)"""
+    q = []
+    for i in range(N):
+        a = i * 2 * np.pi / N; S, C = np.sin(a), np.cos(a); k = (abs(S) ** e + abs(C) ** e) ** (-1 / e); q.append(H0 + V(1, 0, 0) * x * S * k + fr_ * ((front + back) / 2 + C * k * (front - back) / 2) + up_ * (h + (0 if lift is None else lift[min(i, N - i)])))
+    return np.array(q)
+dip = [0, -.25, -1.0, -1.8, -2.1, -1.8, -1.0, -.25, 0]      # the hat sits lower at the sides
+wave = [.3, .45, .9, 1.3, 1.25, .7, .2, .1, .2]
+rr = [hr(11.6, 13.6, -13.4, -.6, lift=dip), hr(21.9, 23.0, -22.4, -4.1, 2.0, wave), hr(22.5, 23.6, -23.0, -3.6, 2.0, wave), hr(22.2, 23.3, -22.7, -3.1, 2.0, wave), hr(12.4, 14.4, -14.2, .3, lift=dip), hr(12.25, 14.2, -14.1, .5, lift=dip), hr(11.75, 13.5, -13.6, 3.9, lift=dip), hr(11.4, 13.1, -13.3, 3.9, lift=dip),
+      hr(9.9, 11.7, -11.3, 9.6, 2.2, [-.2, 0, .3, .4, .3, .1, -.1, -.3, -.4]), hr(7.0, 9.3, -7.2, 12.7, 2.2, [-.7, -.1, .3, .5, .6, .6, .4, .1, -.1]), hr(2.0, 6.3, -4.2, 11.9, 2.0, [.2, .2, .2, .2, .3, .4, .5, .6, .7])]
+hv0, htt = rings(rr, caps=False); m = len(hv0); hv0 = np.vstack([hv0, [H0 + fr_ * 1 + up_ * 12.0]]); o = m - N; cap = np.array([(m, o + k, o + (k + 1) % N) for k in range(N)]); a, b, c = hv0[cap[0]]; cap = cap if np.cross(b - a, c - a) @ up_ > 0 else cap[:, ::-1]; htt = np.vstack([htt, cap])
 def col_hat(c, n):
-    i = np.arange(len(c)) // 2; k = i % N; h = (c - H0) @ up; tone = np.array([.0, .07, -.05, .03, -.08, .05, 0, -.03, .08, -.05, .02, -.08, .05, -.02, .07, -.04]); q = tone[k % N] + .25 * tone[(k + (i // N) * 5) % N]; o = hexc(HAT) * (1 + q[:, None] * 1.15); o[(h < .2) | ((h > 5.9) & (h < 6.6))] *= .82; return o
-part("Hat", (hv0, htt), col_hat, "head", .035)
+    k = np.round(np.arctan2(c[:, 0], (c - H0) @ fr_) / (np.pi / N) - .5).astype(int); q = np.array([.0, .06, -.05, .03, -.07, .05, 0, -.03, .07, -.05])[np.abs(k) % 10]; h = (c - H0) @ up_; r = np.hypot(c[:, 0], (c - H0) @ fr_); o = np.tile(hexc(HAT), (len(c), 1)); band = (np.arange(len(c)) // (2 * N)) == 5; o[band[:len(o)]] = hexc(BAND); o[r > 14.6] *= .95; o[h < -1.0] *= .97; return np.clip(o * (1 + q[:, None]), 0, 1)
+part("Hat", (hv0, htt), col_hat, "head", .03)
+# no hair through the brim
+for i, (name, v, *q) in enumerate(PARTS):
+    if name == "Hair":
+        v = v.copy(); d = v - H0; z = d @ fr_; w = np.hypot(d[:, 0], z); a = np.degrees(np.abs(np.arctan2(d[:, 0], z))) / 22.5; top = -1.0 + np.interp(a, range(9), dip) - .25 * np.maximum(0, w - 12); v -= np.outer(np.where(w > 9, np.maximum(0, d @ up_ - top), 0), up_); PARTS[i] = (name, v, *q)
+# hair between the temples, the ears and the hat, which the brim leaves open to see
+hs = [np.array([(x * k * np.sin(a), H0[1] + y - np.tan(tl) * -(x * k * np.cos(a) * 1.1) * .9, H0[2] + x * k * 1.1 * np.cos(a)) for a in np.radians(np.linspace(52, 180, 9))]) for x, y, k in ((11.5, .2, 1), (11.1, -3.2, 1), (10.5, -6.0, 1))]
+for s in (1, -1): part("Hair", (np.vstack(hs) * V(s, 1, 1), np.array([q[::s] for i in range(2) for k in range(8) for q in ((i * 9 + k, i * 9 + 9 + k, i * 9 + 10 + k), (i * 9 + k, i * 9 + 10 + k, i * 9 + k + 1))])), flat(HAIR), "head", .05)
+# the end of the band, on the left
+lo_, hi_ = [rr[5][k] for k in (2, 3)], [rr[6][k] for k in (2, 3)]; bw = [q[0] + (q[1] - q[0]) * k for q in (lo_, hi_) for k in (.75, .4)]; bn = [unit(np.cross(bw[0] - bw[1], bw[2] - bw[0]))] * 2; bn = [q if q[0] > 0 else -q for q in bn]; bw = [q - bn[0] * .3 for q in bw]
+part("Hat", plank([bw[0], bw[2]], [bw[1], bw[3]], np.array(bn), .8), flat(BAND), "head", .03)
 
 # ================= shirt =================
 import cloth as CL

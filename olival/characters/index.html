@@ -40,8 +40,8 @@ body.all details { display: none; } body.all #info { max-width: none; } body.gam
 </div>
 <script type="module">
 import * as T from "../harvest/three.js?v=0";
-import { load, pose } from "./person.js?v=3"; import { lights } from "./light.js?v=1"; import { former } from "./old.js?v=1";
-const $ = id => document.getElementById(id), cv = $("c"), q = new URLSearchParams(location.search), who = "father", V = 4, bare = q.has("bare"), f = n => n.toLocaleString("en");
+import { load, pose } from "./person.js?v=3"; import { lights } from "./light.js?v=2"; import { former } from "./old.js?v=1";
+const $ = id => document.getElementById(id), cv = $("c"), q = new URLSearchParams(location.search), who = "father", V = 5, bare = q.has("bare"), f = n => n.toLocaleString("en");
 const R = new T.WebGLRenderer({ canvas: cv, antialias: true }); R.setPixelRatio(Math.min(devicePixelRatio, 3)); R.shadowMap.enabled = true; R.shadowMap.type = T.PCFShadowMap;
 if (bare) $("info").style.display = $("bar").style.display = "none";      /* only the model, for checking it against a picture */
 const S = new T.Scene(), cam = new T.PerspectiveCamera(+q.get("fov") || 15, 1, .05, 700), L = lights(T, R, S);
