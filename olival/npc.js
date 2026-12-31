@@ -1,9 +1,9 @@
 /* Olival: what you can say to the people behind the counters, and what you can do with a cart, a donkey or a bed.
    Every option is [text, what happens, disabled]. */
-import { ORDERS, RIDE, HOUSES, TERRACE, STALL, SHAKERS, LOANS, GEAR, MACH, LAB, PHONE, BOT, FOLK, TECH } from "./sim.js?v=413";
-import { WEB, letter } from "./folk.js?v=413";
-import { PLACE } from "./map.js?v=413";
-import { SHELVES, SOIL, ASK } from "./tech.js?v=413"; import { goods, title, cost, room as shed } from "./goods.js?v=413"; import { flow, waiting, why, advice, money, STAGES } from "./advice.js?v=413";
+import { ORDERS, RIDE, HOUSES, TERRACE, STALL, SHAKERS, LOANS, GEAR, MACH, LAB, PHONE, BOT, FOLK, TECH } from "./sim.js?v=414";
+import { WEB, letter } from "./folk.js?v=414";
+import { PLACE } from "./map.js?v=414";
+import { SHELVES, SOIL, ASK } from "./tech.js?v=414"; import { goods, title, cost, room as shed } from "./goods.js?v=414"; import { flow, waiting, why, advice, money, STAGES } from "./advice.js?v=414";
 
 const pick = l => l[Math.floor(Math.random() * l.length)], sum = (l, f) => l.reduce((a, x) => a + f(x), 0), n0 = x => Math.floor(x + .01);
 const NO = ["Not today. Ask me again tomorrow.", "I have a family too, you know.", "Hm. No. But I like that you ask."], YES = ["You bargain like your grandmother. Fine.", "All right. But do not tell the others.", "Because it is you."], WORSE = ["That much? Now I feel insulted. It just got worse for you.", "Ha! For that joke you pay extra."], MAX = ["Lower than this I cannot go. Really.", "This is my last word, for good."], AGAIN = ["We talked about that today. Tomorrow is another day."];

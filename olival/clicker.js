@@ -1,8 +1,8 @@
 /* Olival: the clicker (Samuel, 26 December 2026: "Oliveiro, but in 3D"). Five steps in a row (Samuel: "harvesting, transport to press, press, transport to retail, retail", and planting before them). Everything is bought on the phone
    (shop.js) and stands in the valley (units.js). The slowest step decides what comes in. Here are only the numbers: no picture, no buttons.
    Everything lives in s.click of the save: n how many of each unit you have, b how many you ever bought, up its upgrades. The older parts of the save stay as they are. */
-import { TER, SLOTS, placesOf, slot, rowOf, nth } from "./map.js?v=413";
-import { TECH, GROVE } from "./tech.js?v=413"; import * as H from "./hard.js?v=413";
+import { TER, SLOTS, placesOf, slot, rowOf, nth } from "./map.js?v=414";
+import { TECH, GROVE } from "./tech.js?v=414"; import * as H from "./hard.js?v=414";
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
 /* hardcore mode: other numbers for everything (hard.js). The childhood is the same in both. The flag is S.s.hard */ export const hard = S => !!S.s.hard && !(S.s.story && S.s.story.on);
@@ -218,7 +218,7 @@ export function begin(S, fresh) {
     put("hydraulic", s.ownPress ? Math.max(0, (s.press.own.up || 0) - 1) : 0); put("beam", s.ownPress ? 2 : 0); put("stones", (s.press.miller.up || 0) + first("press"));
     put("super", s.off.super ? 0 : s.st.sold > 1500 ? 1 : 0); put("tasca", s.off.city ? 0 : 1); put("grocer", s.off.super ? 0 : 2); put("fair", s.market.stalls || 0);
   }
-  /* a new farm begins without any vehicle (Samuel, 26 December 2026) */ for (const id of old ? ["picker", "donkey", "mortar", "bike", "door"] : ["picker", "mortar", "door"]) if (!N(S, id)) put(id, 1); if (s.money < 0) s.money = 0; if (s.shaker0) delete s.shaker0; quiet(s); return c;
+  /* a new farm begins without any vehicle (Samuel, 26 December 2026) */ for (const id of old ? ["picker", "donkey", "mortar", "bike", "door"] : ["picker", "mortar", "door"]) if (!N(S, id)) put(id, 1); if (s.money < 0) s.money = 0; /* a free farm in hardcore begins with three trees, as in the story: with one you would wait a quarter of an hour for olives */ if (hard(S) && fresh !== true && trees(S) === 1) for (let k = 0; k < 2; k++) { const i = nextSpot(S); s.trees[i] = { i, age: 1, kg: 24, r: .67, net: 0 }; } if (s.shaker0) delete s.shaker0; quiet(s); return c;
 }
 /* the older farm's people, orders and heaps leave the valley */
 function quiet(s) { const kid = s.story && s.story.on; s.workers = s.workers.filter(w => w.name === "You"); s.rides = kid ? s.rides.filter(r => r.cart) : []; s.bots = []; s.seek = []; s.folk = []; s.coming = []; s.buckets = []; s.boxes = []; s.box = null; s.hands = null; s.pile = 0; s.order = null; s.set.spray = 0; for (const t of Object.values(s.trees)) { if (t.by) t.by = 0; } }
