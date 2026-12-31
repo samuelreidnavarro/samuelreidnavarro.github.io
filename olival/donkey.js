@@ -1,9 +1,9 @@
 /* Olival: the donkey, in the style of the people (Samuel, 31 December 2026: "the character model for the donkey needs to be in the same low polygon style as the humans"). Its shape is made by things/build/donkey.py;
    here are its joints and how it moves: knees that bend forwards, hocks that bend backwards, hoofs that stay where they stand. */
-import * as T from "./three.full.js?v=438";
-import { along, limb } from "./people.js?v=438";
-import { fill, bottleRack, hookLevels } from "./models.js?v=438";
-import { thing, file, merge } from "./things.js?v=438";
+import * as T from "./three.full.js?v=439";
+import { along, limb } from "./people.js?v=439";
+import { fill, bottleRack, hookLevels } from "./models.js?v=439";
+import { thing, file, merge } from "./things.js?v=439";
 const V = (x, y, z) => new T.Vector3(x, y, z), lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, sin = Math.sin, cos = Math.cos;
 
 /* bones: 0 trunk, 1 neck, 2 head, 3 4 ears, 5 6 tail, then three for each leg (upper, lower, hoof): front left 7, front right 10, back left 13, back right 16; 19 the eyelids. These places must agree with warp() in donkey.py */

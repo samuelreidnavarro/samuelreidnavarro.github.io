@@ -1,12 +1,12 @@
 /* Olival: everything you bought on the phone, standing and moving in the valley (Samuel, 26 December 2026: "these upgrades will be reflected in the 3D world").
    People work at the trees, carts drive from the farm to the mill, boats and trains follow the river, presses and shops stand where the ground is flat. The numbers are in clicker.js.
    Machines are baked into one light shape per kind and drawn all at once, so that twenty of them cost no more than one. */
-import * as T from "./three.full.js?v=438";
-import * as D from "./models.js?v=438";
-import * as M from "./people.js?v=438"; import * as H from "./harvest/tools.js?h=163"; import { given } from "./harvest/hands.js?h=163"; import { filming, look, stand, knots, SIZE, N as OLIVES } from "./harvest/reel.js?h=163"; import { netMat, oliveTint } from "./harvest/mats.js?h=163";
-import { donkey, trot, stride, frozen, BASKET, FILL } from "./donkey.js?v=438"; import { thing, has, merge, turning, whole } from "./things.js?v=438";
-import { UNITS, UNIT, PLACES, inHand, boost, price, gathered, ripe, bare as bare_, fell, clearing, level as lv_, load } from "./clicker.js?v=438";
-import { TER, X0, height, ground, road, slot, STOP, PLACE, LANE, VIL, onRoad, keep, riverZ, EAST, bend, level, along, rowOf, nth } from "./map.js?v=438";
+import * as T from "./three.full.js?v=439";
+import * as D from "./models.js?v=439";
+import * as M from "./people.js?v=439"; import * as H from "./harvest/tools.js?h=163"; import { given } from "./harvest/hands.js?h=163"; import { filming, look, stand, knots, SIZE, N as OLIVES } from "./harvest/reel.js?h=163"; import { netMat, oliveTint } from "./harvest/mats.js?h=163";
+import { donkey, trot, stride, frozen, BASKET, FILL } from "./donkey.js?v=439"; import { thing, has, merge, turning, whole } from "./things.js?v=439";
+import { UNITS, UNIT, PLACES, inHand, boost, price, gathered, ripe, bare as bare_, fell, clearing, level as lv_, load } from "./clicker.js?v=439";
+import { TER, X0, height, ground, road, slot, STOP, PLACE, LANE, VIL, onRoad, keep, riverZ, EAST, bend, level, along, rowOf, nth } from "./map.js?v=439";
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), angle = a => Math.atan2(Math.sin(a), Math.cos(a)), PI = Math.PI, OLIVE = "#66783a", WOOD = "#a5753f", DARK = "#2c3036", STEEL = "#c3cacb", UP = new T.Vector3(0, 1, 0), ONE = new T.Vector3(1, 1, 1), STONE = "#b7ab93", RED = "#c9382b", CREAM = "#efe6cf", FINGERS = matchMedia("(pointer: coarse)").matches, SEEN = new T.Frustum(), PV = new T.Matrix4(), BALL = new T.Sphere(new T.Vector3(), 22);
 
 /* one shape out of a whole model, with the colours in its corners. Corners closer together than `cell` become one */
@@ -74,7 +74,7 @@ const WHO = { picker: ["Zé da Adega", "Tó Garrafão", "Adelaide Copinhos", "Ch
 /* everything that can be bought as one light shape: for the valley and for its picture on the phone, so the two are always the same thing */
 const shapes = new Map(), ROUGH = {};
 const HELD = {
-  seat: () => D.mesh(new D.Pile().box(.46, .4, .36, "#5b4a38", 0, .2, 0).box(.48, .05, .38, "#6b5944", 0, .41, 0), .01),
+  /* an olive crate, upside down */ seat: () => { const p = new D.Pile(); for (const [y, c] of [[.07, "#a9743c"], [.2, "#b98246"], [.33, "#a26c36"]]) for (const s of [-1, 1]) p.box(.46, .1, .025, c, 0, y, s * .175).box(.025, .1, .325, c, s * .2175, y, 0); for (const [i, c] of [[-1, "#b98246"], [0, "#a9743c"], [1, "#c08a4c"]]) p.box(.48, .03, .115, c, 0, .42, i * .1275); for (const x of [-1, 1]) for (const z of [-1, 1]) p.box(.04, .4, .04, "#8a5a2c", x * .19, .2, z * .15); return D.mesh(p, 0); },
   pestle: () => D.mesh(new D.Pile().cyl(.045, .075, 1.25, 10, WOOD, 0, .62, 0), 0), baton: () => D.mesh(new D.Pile().cyl(.008, .012, .5, 6, "#fffaf0", 0, .25, 0), 0), board: () => D.mesh(new D.Pile().box(.3, .4, .02, WOOD, 0, .2, 0).box(.26, .34, .025, "#fffaf0", 0, .19, 0), 0),
   stick: () => D.mesh(new D.Pile().cyl(.012, .02, 2.35, 8, "#c49a5e", 0, 1.17, 0), 0), shaker1: () => H.shaker(1), shaker2: () => H.shaker(2), shaker3: () => H.shaker(3), root: () => { const g = H.rooter(.3); g.open(.35); return g; },
   /* the handles hang down */ blast: () => { const g = H.blaster(); g.fill(1); g.rotation.y = PI; return g; }, ray: () => { const g = H.raygun(); g.fill(1); g.rotation.y = PI; return g; }

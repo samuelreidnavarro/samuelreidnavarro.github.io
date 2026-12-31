@@ -1,6 +1,6 @@
 /* Olival: the people. Their shapes are the models of characters/, hung on this skeleton by mannequin.js; here are who is who and every movement. */
-import * as T from "./three.full.js?v=438";
-import * as F from "./mannequin.js?v=438";
+import * as T from "./three.full.js?v=439";
+import * as F from "./mannequin.js?v=439";
 const V = (x, y, z) => new T.Vector3(x, y, z), lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, sin = Math.sin, cos = Math.cos, abs = Math.abs;
 
 /* bones: 0 hips 1 chest 2 head, then upper arm, forearm (left 3 4, right 5 6), then thigh, shin, foot (left 7 8 9, right 10 11 12), 13 eyelids, 14 15 toes, 16 jaw, 17 20 eyes, 18 19 fingers, 21 22 hands, 23 24 finger ends, 25 26 brows, 27 28 corners of the mouth. userData.mood (-1 sad to 1 glad) moves the face.
@@ -282,7 +282,7 @@ export function bike(o, a) { const p = P0.slice(); p[1] = .93; p[2] = -.22; p[3]
 export function sit(o, t, shake = 0) {
   const p = P0.slice(), i = o.userData.ph || 0, j = sin(t * 31) * .008 * shake, br = sin(t * 1.5 + i) * .005;
   p[1] = .52 + j; p[2] = -.10; p[3] = -.07; p[4] = .018 * sin(t * .35 + i); p[6] = .14 + br * 2;
-  p[10] = -.18; p[13] = .18; p[11] = .88 + j + br; p[14] = .90 + j + br; p[12] = .38; p[15] = .42;
+  /* the hands rest on the knees */ p[10] = -.15; p[13] = .15; p[11] = .665 + j + br * .3; p[14] = .665 + j + br * .3; p[12] = .27; p[15] = .25;
   p[16] = -.16; p[20] = .16; p[17] = p[21] = .13; p[18] = .44; p[22] = .40;
   p[9] = .34 * sin(t * .52 + i); p[8] = -.04 + .03 * sin(t * .7 + i); p[24] = .26; return p;
 }
