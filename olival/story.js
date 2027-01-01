@@ -1,17 +1,17 @@
 /* Olival: the story. João Ribeiro is a boy, and his father Francisco teaches him the whole line of the farm in about five
    minutes: pick, carry, drive, press, sell, hire, plant. Then a truck of a Spanish oil company kills the father, and the
    real game begins ten years later. The childhood is a small farm of its own in the same simulation; STEPS is the list. */
-import * as T from "./three.full.js?v=467";
-import { by } from "./input.js?v=467";
-import { pad } from "./pad.js?v=467";
-import * as D from "./models.js?v=467"; import { whole } from "./things.js?v=467";
-import * as M from "./people.js?v=467";
-import { lastMorning } from "./film.js?v=467";
-import { saga } from "./saga.js?v=467";
-import { slotNow, holdOf } from "./land.js?v=467";
-import { begin, perTime, RIVAL as BAR } from "./clicker.js?v=467";
-import { Sim, DAY } from "./sim.js?v=467";
-import { PLACE, SLOTS, slot, road, along, foot as ground } from "./map.js?v=467";
+import * as T from "./three.full.js?v=468";
+import { by } from "./input.js?v=468";
+import { pad } from "./pad.js?v=468";
+import * as D from "./models.js?v=468"; import { whole } from "./things.js?v=468";
+import * as M from "./people.js?v=468";
+import { lastMorning } from "./film.js?v=468";
+import { saga } from "./saga.js?v=468";
+import { slotNow, holdOf } from "./land.js?v=468";
+import { begin, perTime, RIVAL as BAR } from "./clicker.js?v=468";
+import { Sim, DAY } from "./sim.js?v=468";
+import { PLACE, SLOTS, slot, road, along, foot as ground } from "./map.js?v=468";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* no room */ } };
@@ -119,7 +119,7 @@ export function tale(c) {
     const e = $("scene"); hush(); act = null; stepAt = -1; /* the last picture stays while the page darkens: no buttons, no flight in between */ if (shown_ && !(veil > 0)) veil = .7; else if (!shown_) release(); $("news").innerHTML = ""; G.scene = 1; walk.free(); walk.clear(); if (walk.talk) walk.bye(true); e.innerHTML = `<div><h2></h2>${text.map(() => "<p></p>").join("")}<nav>${btns.map((_, i) => `<button class="btn ${i ? "quiet" : ""}"></button>`).join("")}</nav></div>`; e.querySelector("h2").textContent = title; e.querySelectorAll("p").forEach((p, i) => { p.textContent = text[i]; });
     let all = null; e.querySelectorAll("button").forEach((b, i) => { b.textContent = btns[i][0]; if (i < 2) { const q = document.createElement("kbd"); q.className = "nk"; q.dataset.i = i; q.textContent = by.pad ? i ? "" : pad.label("a") : i ? "F" : "E"; q.hidden = !q.textContent; b.prepend(q); } let gone = 0; const go = () => { if (gone) return; gone = 1; setTimeout(() => { gone = 0; }, 600); play("up"); btns[i][1](); }; b.onpointerup = b.onclick = ev => { if (performance.now() - opened < 250) return; press(ev, go); }; if (btns.length === 1) all = go; }); /* one button: a tap anywhere on the page will do */ e.onpointerup = ev => { if (all && performance.now() - opened > 700) press(ev, all); }; const opened = performance.now(); e.hidden = false; requestAnimationFrame(() => e.classList.add("on"));
   }
-  addEventListener("keydown", e => { if (!G.scene || $("scene").hidden || e.repeat || e.target.tagName === "BUTTON") return; const b = $("scene").querySelectorAll("button")[/^(e|enter|1)$/i.test(e.key) ? 0 : /^[f2]$/i.test(e.key) ? 1 : 9]; if (b) { e.preventDefault(); b.click(); } });
+  addEventListener("keydown", e => { if (!G.scene || $("scene").hidden || e.repeat || e.target.tagName === "BUTTON") return; const b = $("scene").querySelectorAll("button")[/^(e|enter|1)$/i.test(e.key) ? 0 : /^[f2]$/i.test(e.key) ? 1 : 9]; if (b) { e.preventDefault(); e.stopImmediatePropagation(); /* the same E must not start a harvest behind the page */ b.click(); } });
   addEventListener("byinput", () => { for (const q of $("scene").querySelectorAll(".nk")) { const i = +q.dataset.i; q.textContent = by.pad ? i ? "" : pad.label("a") : i ? "F" : "E"; q.hidden = !q.textContent; } });
   const clear = () => { if (veil > 0) release(); const e = $("scene"); e.classList.remove("on"); G.scene = 0; setTimeout(() => { if (!G.scene) e.hidden = true; }, 700); };
 
@@ -212,7 +212,7 @@ export function tale(c) {
   function ripe() { for (const t of Object.values(S.s.trees)) if (t.age > .5) { Object.assign(t, { kg: 22, r: .92, net: 0, by: 0, spread: 0 }); delete t.lie; } for (const i of [...W.rests.keys()]) W.unrest(i); S.refresh(); W.dirty = true; W.beat = 0; }
   /* a year later: other light, the father in bed */
   function winter() {
-    const s = S.s, h = W.rooms.house; s.t = at(7, 9.2); s.story.heard = 0; s.press.miller = { kg: 0, age: 0, ripe: .9, oil: 0, q: .85 }; s.hands = null; s.box = null; s.buckets = []; s.boxes = []; s.pile = 0; s.money = 4; s.market.stock = 0; s.order = null; if (walk.me.ride) walk.off(); cart = drop(cart); s.mine.sold = s.mine.stall = 0;
+    const s = S.s, h = W.rooms.house; s.t = at(7, 9.2); s.story.heard = 0; s.press.miller = { kg: 0, age: 0, ripe: .9, oil: 0, q: .85 }; s.hands = null; s.box = null; s.buckets = []; s.boxes = []; s.pile = 0; s.money = Math.max(4, Math.round(s.money)); /* a year passes, and what was earned stays earned */ s.market.stock = 0; s.order = null; if (walk.me.ride) walk.off(); cart = drop(cart); s.mine.sold = s.mine.stall = 0;
     ripe(); if (s.workers[0]) s.workers[0].age = 13; bedside();
   }
   /* the donkey stands on the road near the house, on its way to the village */
@@ -251,7 +251,7 @@ export function tale(c) {
 
   /* ---- called by main.js ---- */
   Object.defineProperties(G, Object.getOwnPropertyDescriptors({
-    get film() { return cut; }, saga: more, get tree() { const q = now(); return q && q.tree !== undefined ? q.tree : -1; }, get lesson() { const q = now(); return q ? q.id : ""; }, get on() { return !!(st() && st().on); }, get i() { return st() ? st().i : -1; }, pai, STEPS, skip, tell, /* for tests: straight to a step */ jump(id) { hush(); act = null; boy = null; G.busy = 0; G.wait = 0; release(); clear(); st().i = STEPS.findIndex(q => q.id === id); stepAt = -1; },
+    get film() { return cut; }, saga: more, get tree() { const q = now(); return q && q.tree !== undefined && stepAt === st().i && !act && !(q.done() && !join()) ? q.tree : -1; /* not before the father has begun to speak, and not again between two years: the dark page of the next year came up over the tree */ }, get lesson() { const q = now(); return q ? q.id : ""; }, get on() { return !!(st() && st().on); }, get i() { return st() ? st().i : -1; }, pai, STEPS, skip, tell, /* for tests: straight to a step */ jump(id) { hush(); act = null; boy = null; G.busy = 0; G.wait = 0; release(); clear(); st().i = STEPS.findIndex(q => q.id === id); stepAt = -1; },
     get stage() { const q = now(); return q ? q.id : ""; }, goal() { const q = now(); return q ? { id: "tale", text: q.text, short: q.short, n: st().i + 1, of: STEPS.length } : null; }, at() { const q = now(); return q ? q.at() : null; },
     /* the first page: a new player starts the story, somebody with a farm is asked once */
     hello(fresh) {
