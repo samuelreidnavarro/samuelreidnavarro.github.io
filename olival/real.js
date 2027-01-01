@@ -1,7 +1,7 @@
 /* Olival: what makes the valley look real. Surfaces worked out once at the start, leaves, the sky, and the light with its three rings of shadows.
    models.js makes the materials from this, world.js the light and the plants. The surfaces of the harvest (harvest/tex.js) are used here too. */
-import * as T from "./three.full.js?v=447";
-import { surface as made, litter, pass } from "./harvest/tex.js?h=167";
+import * as T from "./three.full.js?v=448";
+import { surface as made, litter, pass } from "./harvest/tex.js?h=168";
 
 /* ---- light. Three directional lights stand in the scene: the first one shines, the other two only bring their shadow map, one ring around the other.
    A dot asks the innermost ring it lies in. Scenes with fewer lights (the harvest, the small pictures) are not touched by this ---- */
@@ -54,6 +54,16 @@ export function inParts(r, scene, sh, parts, small) {
   if (!C[L].includes("/*SUN*/")) { const a = C[L].indexOf("\t\tRE_Direct( directLight", C[L].indexOf("lampOne = directLight")), b = C[L].indexOf(";", a) + 1; if (a < 0) throw new Error("three.js piece missing: RE_Direct"); C[L] = C[L].slice(0, a) + "\t\t#if NUM_DIR_LIGHT_SHADOWS < 3 || UNROLLED_LOOP_INDEX == 0\n/*SUN*/" + C[L].slice(a, b) + "\n\t\t#endif" + C[L].slice(b); }
   /* nothing to mirror while the sky gives no light of its own (Advanced, "Light from the sky"), and nothing to work out where the sun does not reach: the very same picture */
   put("lights_fragment_end", "#if defined( RE_IndirectSpecular )", "#if defined( RE_IndirectSpecular ) && defined( USE_ENVMAP )"); put("lights_physical_pars_fragment", "vec3 irradiance = dotNL * directLight.color;\n", "if( dotNL * ( directLight.color.r + directLight.color.g + directLight.color.b ) <= 0. ) return;\n\tvec3 irradiance = dotNL * directLight.color;\n");
+  /* what is not metal (nearly everything): the same light with one number for the shine instead of three colours, and without the two roots for its own shadow (Hammon). Nothing of it can be seen */
+  put("lights_physical_pars_fragment", "vec3 specularBRDF = BRDF_GGX( directLight.direction, geometryViewDir, geometryNormal, material );", `#if ! defined( IOR ) && ! defined( USE_RETROREFLECTION )
+	if( material.metalness <= 0. ) { vec3 hv = normalize( directLight.direction + geometryViewDir ); float nh = saturate( dot( geometryNormal, hv ) ), vh = saturate( dot( geometryViewDir, hv ) ), nv = saturate( dot( geometryNormal, geometryViewDir ) ), ar = material.roughness * material.roughness, a2 = ar * ar, dd = nh * nh * ( a2 - 1. ) + 1., fr = .04 + .96 * exp2( ( - 5.55473 * vh - 6.98316 ) * vh );
+		reflectedLight.directSpecular += irradiance * ( fr * RECIPROCAL_PI * a2 / ( dd * dd ) * .5 / max( mix( 2. * dotNL * nv, dotNL + nv, ar ), 1e-4 ) ) * material.multiScatteringCompensation; reflectedLight.directDiffuse += irradiance * RECIPROCAL_PI * material.diffuseContribution * ( 1. - fr ); return; }
+	#endif
+	vec3 specularBRDF = BRDF_GGX( directLight.direction, geometryViewDir, geometryNormal, material );`);
+  put("lights_physical_pars_fragment", "vec3 singleScattering = vec3( 0.0 );\n", `#if ! defined( IOR ) && ! defined( USE_DIFFUSE_ROUGHNESS )
+	if( material.metalness <= 0. ) { float e1 = .04 * material.dfg.x + material.dfg.y, m1 = 1. - material.dfg.x - material.dfg.y; reflectedLight.indirectDiffuse += irradiance * RECIPROCAL_PI * material.diffuseContribution * ( 1. - e1 - e1 * .085714 * m1 / ( 1. - m1 * .085714 ) ); return; }
+	#endif
+	vec3 singleScattering = vec3( 0.0 );\n`);
   /* a tablet or a phone: what is not smooth mirrors the sky as one soft light, which is known already. Looking it up a second and third time for every dot of the picture cost as much as the rest of the light together */
   if (matchMedia("(pointer: coarse)").matches) { put("lights_fragment_maps", "irradiance += getIBLIrradiance( geometryNormal );", "vec3 skyLit = getIBLIrradiance( geometryNormal ); irradiance += skyLit;"); put("lights_fragment_maps", "vec3 iblRadiance = getIBLRadiance( geometryViewDir, geometryNormal, material.roughness );", "vec3 iblRadiance = material.roughness > .39 ? skyLit * RECIPROCAL_PI : getIBLRadiance( geometryViewDir, geometryNormal, material.roughness );"); 
     /* and what is really dull (earth, plaster, tiles, bark) has no shine at all: one light from the sun, one from the sky */
@@ -116,6 +126,7 @@ export function prepare(R, small) {
 /* the lamps of cars: two for each of the three nearest. First where (xyz, seen from the camera) and how strong, then which way they shine */
 export const HEADS = new Float32Array(24);
 const MANY = matchMedia("(pointer: coarse)").matches ? 5 : 8; export const LAMPS = new Float32Array(MANY * 4); /* one flat list, so that every material shares the very same numbers */
+/* the sun never sets any more (Samuel, 31 December 2026), so no lamp is ever lit: every surface went without this light but still asked for it at every dot */ const NIGHT = false; if (NIGHT) {
 for (const k of ["standard", "physical"]) { T.ShaderLib[k].uniforms.uLamps = { value: LAMPS }; T.ShaderLib[k].uniforms.uHeads = { value: HEADS }; }
 T.ShaderChunk.lights_pars_begin += `\nuniform vec4 uLamps[ ${MANY} ];\nuniform vec4 uHeads[ 6 ];\n`;
 T.ShaderChunk.lights_fragment_end += `
@@ -127,6 +138,7 @@ for( int i = 0; i < 3; i ++ ) if( uHeads[ i * 2 ].w > 0. ) { vec3 v = geometryPo
  reflectedLight.directDiffuse += vec3( 1., .88, .68 ) * uHeads[ i * 2 ].w * a * saturate( dot( geometryNormal, - normalize( v ) ) * .75 + .16 ) * ( material.diffuseColor + ( 1. - material.roughness ) * .05 ); } }
 #endif
 `;
+}
 
 /* the colour of the sky low over the hills, the same sum as skyc() below. to: +1 towards the sun, -1 away from it */
 export function horizon(sun, to, out) {
