@@ -1,21 +1,21 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.full.js?v=468";
-import * as M from "./people.js?v=468";
-import * as D from "./models.js?v=468";
-import { hold as holdReins } from "./donkey.js?v=468";
-import { keepers } from "./npc.js?v=468";
-import { tapper } from "./tap.js?v=468";
-import { by, kb, legend } from "./input.js?v=468";
-import { pad as GP } from "./pad.js?v=468";
-import { hints } from "./hints.js?v=468";
-import { menus } from "./menu.js?v=468";
-import { carried } from "./carry.js?v=468";
-import { pair } from "./harvest/fingers.js?h=172";
-import { JOBS, LINE, FOLK, RIDE, SAPLING, STAMINA } from "./sim.js?v=468";
-import { WEB } from "./folk.js?v=468";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, foot as ground, wallAt, wallFoot, along, broad, BROAD, road as roadAt } from "./map.js?v=468";
-import { cab } from "./cars.js?v=468";
+import * as T from "./three.full.js?v=469";
+import * as M from "./people.js?v=469";
+import * as D from "./models.js?v=469";
+import { hold as holdReins } from "./donkey.js?v=469";
+import { keepers } from "./npc.js?v=469";
+import { tapper } from "./tap.js?v=469";
+import { by, kb, legend } from "./input.js?v=469";
+import { pad as GP } from "./pad.js?v=469";
+import { hints } from "./hints.js?v=469";
+import { menus } from "./menu.js?v=469";
+import { carried } from "./carry.js?v=469";
+import { pair } from "./harvest/fingers.js?h=173";
+import { JOBS, LINE, FOLK, RIDE, SAPLING, STAMINA } from "./sim.js?v=469";
+import { WEB } from "./folk.js?v=469";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, foot as ground, wallAt, wallFoot, along, broad, BROAD, road as roadAt } from "./map.js?v=469";
+import { cab } from "./cars.js?v=469";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;
@@ -572,7 +572,7 @@ export function walker(c) {
       if (talk) { const w = talk.w, list = { worker: S.s.workers, seek: S.s.seek, folk: S.s.folk, kid: S.s.kids }[talk.k], o = talk.fresh ? null : who(); if (o && talk.step !== "gone") { me.a = Math.atan2(o.position.x - me.x, o.position.z - me.z); w.look = angle(me.a + Math.PI); if (Math.hypot(o.position.x - me.x, o.position.z - me.z) > 9) bye(); } else if (talk.step !== "gone" && list && !list.includes(w)) bye(); }
       if (talk && me.aim !== undefined) { me.yaw += angle(me.aim - me.yaw) * Math.min(1, dt * 5); me.pitch += ((me.first ? .16 : me.room ? .3 : .14) - me.pitch) * Math.min(1, dt * 5); }
       T_.hold(me.hold && looking && !looking.spin && fingers.size === 1 && !talk && !me.busy && (looking.m > 10 || performance.now() - looking.at > 180) ? looking : null, ridden()); if (T_.held && !me.ride) H_.did(T_.held.run ? "run" : "walk", dt * 1.6); document.body.classList.toggle("turned", !!me.tap && !!me.turn);
-      H_.step(dt, me.tap && !talk && !me.busy && !me.ride && !me.climb && !T_.held && !T_.on && !document.body.matches(".sheeted, .joined, .phoning, .flying, .telling, .film") && $("scene").hidden && $("card").hidden);
+      H_.step(dt, me.tap && !talk && !me.busy && !me.ride && !me.climb && !T_.held && !T_.on && !document.body.matches(".sheeted, .joined, .phoning, .flying, .telling, .film") && $("scene").hidden && !($("card") && !$("card").hidden));
       if (T_.on) T_.step(dt, talk || me.busy || me.ride || key.w || key.a || key.s || key.d || key.arrowup || key.arrowdown || key.arrowleft || key.arrowright || (GP.on && Math.hypot(GP.lx, GP.ly) > .15)); if (me.paused) return; /* arriving there started a game: the camera is no longer yours */
       const freePlay = GP.on && !me.sky && !document.body.matches(".sheeted, .joined, .phoning, .flying, .film") && $("scene").hidden && !$("cloudbox");
       if (freePlay) {
