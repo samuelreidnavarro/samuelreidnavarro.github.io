@@ -1,6 +1,6 @@
 // the net of a worker is your own net, filmed (Samuel, 30 December 2026: "There's still a different animation if NPCs do it versus if I do it"). The Net of net.js is opened, folded and gathered once, by the same steps and at the same speed as at your tree (tug, draw_), on flat ground, and every other knot is kept for each moment.
 // A net in the valley plays this back on its own ground (drape() in units.js), which costs next to nothing. Whoever changes net.js changes both
-import { gridLand, onLand } from "./land.js?h=173"; import { Net, Cover, pressTex, NU, CELL } from "./net.js?h=173"; import { Round } from "./round.js?h=173";
+import { gridLand, onLand } from "./land.js?h=174"; import { Net, Cover, pressTex, NU, CELL } from "./net.js?h=174"; import { Round } from "./round.js?h=174";
 const STEP = 1 / 45, KEEP = 3, HALF = 2, K = NU / HALF + 1, UNIT = 5e3; /* knots kept to a side; 0.2 mm */
 const at = i => Math.min(NU - 1, i * HALF);
 export const N = 520, SIZE = .021; /* how many olives there are, a little bigger than yours because you see them from far away */
