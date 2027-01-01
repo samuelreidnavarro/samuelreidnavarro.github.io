@@ -1,12 +1,12 @@
 /* Olival: everything you bought on the phone, standing and moving in the valley (Samuel, 26 December 2026: "these upgrades will be reflected in the 3D world").
    People work at the trees, carts drive from the farm to the mill, boats and trains follow the river, presses and shops stand where the ground is flat. The numbers are in clicker.js.
    Machines are baked into one light shape per kind and drawn all at once, so that twenty of them cost no more than one. */
-import * as T from "./three.full.js?v=459";
-import * as D from "./models.js?v=459";
-import * as M from "./people.js?v=459"; import * as H from "./harvest/tools.js?h=170"; import { given } from "./harvest/hands.js?h=170"; import { filming, look, stand, knots, SIZE, N as OLIVES } from "./harvest/reel.js?h=170"; import { netMat, oliveTint } from "./harvest/mats.js?h=170";
-import { donkey, trot, stride, frozen, BASKET, FILL } from "./donkey.js?v=459"; import { thing, has, merge, turning, whole } from "./things.js?v=459";
-import { UNITS, UNIT, PLACES, inHand, boost, price, gathered, ripe, bare as bare_, fell, clearing, level as lv_, load } from "./clicker.js?v=459";
-import { TER, X0, height, ground, road, slot, STOP, PLACE, LANE, VIL, onRoad, keep, riverZ, EAST, bend, level, along, rowOf, nth } from "./map.js?v=459";
+import * as T from "./three.full.js?v=460";
+import * as D from "./models.js?v=460";
+import * as M from "./people.js?v=460"; import * as H from "./harvest/tools.js?h=170"; import { given } from "./harvest/hands.js?h=170"; import { filming, look, stand, knots, SIZE, N as OLIVES } from "./harvest/reel.js?h=170"; import { netMat, oliveTint } from "./harvest/mats.js?h=170";
+import { donkey, trot, stride, frozen, BASKET, FILL } from "./donkey.js?v=460"; import { thing, has, merge, turning, whole } from "./things.js?v=460";
+import { UNITS, UNIT, PLACES, inHand, boost, price, gathered, ripe, bare as bare_, fell, clearing, level as lv_, load } from "./clicker.js?v=460";
+import { TER, X0, height, ground, road, slot, STOP, PLACE, LANE, VIL, onRoad, keep, riverZ, EAST, bend, level, along, rowOf, nth } from "./map.js?v=460";
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), angle = a => Math.atan2(Math.sin(a), Math.cos(a)), PI = Math.PI, OLIVE = "#66783a", WOOD = "#a5753f", DARK = "#2c3036", STEEL = "#c3cacb", UP = new T.Vector3(0, 1, 0), ONE = new T.Vector3(1, 1, 1), STONE = "#b7ab93", RED = "#c9382b", CREAM = "#efe6cf", FINGERS = matchMedia("(pointer: coarse)").matches, SEEN = new T.Frustum(), PV = new T.Matrix4(), BALL = new T.Sphere(new T.Vector3(), 22);
 
 /* one shape out of a whole model, with the colours in its corners. Corners closer together than `cell` become one */

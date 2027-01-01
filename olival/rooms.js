@@ -1,8 +1,8 @@
 /* Olival: buildings you can walk into. Every wall is a separate piece, so that the ones between you and the camera can
    step aside, like in a doll's house. */
-import * as T from "./three.full.js?v=459";
-import * as D from "./models.js?v=459";
-import { height, PLACE } from "./map.js?v=459";
+import * as T from "./three.full.js?v=460";
+import * as D from "./models.js?v=460";
+import { height, PLACE } from "./map.js?v=460";
 
 const PI = Math.PI, WOOD = "#a5753f", DARK = "#7a5634";
 

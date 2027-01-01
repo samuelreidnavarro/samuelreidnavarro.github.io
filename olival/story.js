@@ -1,17 +1,17 @@
 /* Olival: the story. João Ribeiro is a boy, and his father Francisco teaches him the whole line of the farm in about five
    minutes: pick, carry, drive, press, sell, hire, plant. Then a truck of a Spanish oil company kills the father, and the
    real game begins ten years later. The childhood is a small farm of its own in the same simulation; STEPS is the list. */
-import * as T from "./three.full.js?v=459";
-import { by } from "./input.js?v=459";
-import { pad } from "./pad.js?v=459";
-import * as D from "./models.js?v=459"; import { whole } from "./things.js?v=459";
-import * as M from "./people.js?v=459";
-import { lastMorning } from "./film.js?v=459";
-import { saga } from "./saga.js?v=459";
-import { slotNow, holdOf } from "./land.js?v=459";
-import { begin, perTime, RIVAL as BAR } from "./clicker.js?v=459";
-import { Sim, DAY } from "./sim.js?v=459";
-import { PLACE, SLOTS, slot, road, along, foot as ground } from "./map.js?v=459";
+import * as T from "./three.full.js?v=460";
+import { by } from "./input.js?v=460";
+import { pad } from "./pad.js?v=460";
+import * as D from "./models.js?v=460"; import { whole } from "./things.js?v=460";
+import * as M from "./people.js?v=460";
+import { lastMorning } from "./film.js?v=460";
+import { saga } from "./saga.js?v=460";
+import { slotNow, holdOf } from "./land.js?v=460";
+import { begin, perTime, RIVAL as BAR } from "./clicker.js?v=460";
+import { Sim, DAY } from "./sim.js?v=460";
+import { PLACE, SLOTS, slot, road, along, foot as ground } from "./map.js?v=460";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* no room */ } };
@@ -255,7 +255,7 @@ export function tale(c) {
     get stage() { const q = now(); return q ? q.id : ""; }, goal() { const q = now(); return q ? { id: "tale", text: q.text, short: q.short, n: st().i + 1, of: STEPS.length } : null; }, at() { const q = now(); return q ? q.at() : null; },
     /* the first page: a new player starts the story, somebody with a farm is asked once */
     hello(fresh) {
-      if (G.on && S.s.story.i === 0) return page("João Ribeiro", ["Portugal, a hill above the river Douro. You are twelve years old, and your father Francisco grows olives, like his father before him.", "Today he wants to show you everything."], [["Begin", () => pace(clear)], ["Skip the childhood", () => pace(skip)], ...(c.code ? [["I have a code", c.code]] : [])]);
+      if (G.on && S.s.story.i === 0 && !S.s.mine.beat /* the first harvest is done: a reload does not begin again */) return page("João Ribeiro", ["Portugal, a hill above the river Douro. You are twelve years old, and your father Francisco grows olives, like his father before him.", "Today he wants to show you everything."], [["Begin", () => pace(clear)], ["Skip the childhood", () => pace(skip)], ...(c.code ? [["I have a code", c.code]] : [])]);
       if (!G.on && fresh && !st()) page("Olival has a story now", ["You are João, a boy who learns the farm from his father. It begins with a few minutes that show you everything.", "It is a new farm of its own. The farm you have now stays as it is, and you can change between the two under Settings, the O at the top."], [["Play the story", () => c.change("story")], ["Go on with my farm", () => { swapTo("free"); clear(); }], ...(c.code ? [["I have a code", c.code]] : [])]);
     },
     step(dt) {
