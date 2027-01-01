@@ -465,3 +465,7 @@ body:has(#taphere:not([hidden])) #fly { visibility: hidden; }
 @media (max-height: 520px) { .flying #fly { left: 50%; right: auto; transform: translateX(-50%); bottom: max(12px, var(--sb)); } .flying.paged #fly { left: calc((100vw - min(430px, 60vw) - 24px) / 2); } }
 /* a phone held sideways with a page open: the messages stand in the free half, under the task, not half behind the page */
 @media (max-height: 520px) { .paged #news, .paged.tasked #news { left: calc(14px + var(--sl)); width: max-content; max-width: calc(100vw - min(430px, 60vw) - 44px - var(--sl)); justify-items: start; } }
+/* the choice in the phone shows only while keys or the controller move through it */
+body:not(.phoning) #phone .sel { outline: none !important; }
+[data-by="keys"] #phone .x::before { content: "T"; } [data-by="keys"] .phoning #phone .x::before, [data-by="keys"].phoning #phone .x::before { content: "Q"; } [data-by="pad"] body:not(.phoning) #phone .x::before { content: "←"; background: #26221f; border-radius: 5px; }
+#phone.shut .pico { position: relative; } [data-by="keys"] #phone .pico::after, [data-by="pad"] #phone .pico::after { content: "T"; position: absolute; top: -9px; right: -7px; font: 700 12px/1.3 "Alegreya Sans", system-ui, sans-serif; background: var(--paper); border: 1.5px solid currentColor; border-radius: 5px; padding: 0 5px; } [data-by="pad"] #phone .pico::after { content: "←"; background: #26221f; color: #fff; }
