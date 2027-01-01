@@ -1,17 +1,17 @@
 /* Olival: the story. João Ribeiro is a boy, and his father Francisco teaches him the whole line of the farm in about five
    minutes: pick, carry, drive, press, sell, hire, plant. Then a truck of a Spanish oil company kills the father, and the
    real game begins ten years later. The childhood is a small farm of its own in the same simulation; STEPS is the list. */
-import * as T from "./three.full.js?v=469";
-import { by } from "./input.js?v=469";
-import { pad } from "./pad.js?v=469";
-import * as D from "./models.js?v=469"; import { whole } from "./things.js?v=469";
-import * as M from "./people.js?v=469";
-import { lastMorning } from "./film.js?v=469";
-import { saga } from "./saga.js?v=469";
-import { slotNow, holdOf } from "./land.js?v=469";
-import { begin, perTime, RIVAL as BAR } from "./clicker.js?v=469";
-import { Sim, DAY } from "./sim.js?v=469";
-import { PLACE, SLOTS, slot, road, along, foot as ground } from "./map.js?v=469";
+import * as T from "./three.full.js?v=470";
+import { by } from "./input.js?v=470";
+import { pad } from "./pad.js?v=470";
+import * as D from "./models.js?v=470"; import { whole } from "./things.js?v=470";
+import * as M from "./people.js?v=470";
+import { lastMorning } from "./film.js?v=470";
+import { saga } from "./saga.js?v=470";
+import { slotNow, holdOf } from "./land.js?v=470";
+import { begin, perTime, RIVAL as BAR } from "./clicker.js?v=470";
+import { Sim, DAY } from "./sim.js?v=470";
+import { PLACE, SLOTS, slot, road, along, foot as ground } from "./map.js?v=470";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* no room */ } };
@@ -117,7 +117,7 @@ export function tale(c) {
   /* a dark page with words and buttons */
   function page(title, text, btns) {
     const e = $("scene"); hush(); act = null; stepAt = -1; /* the last picture stays while the page darkens: no buttons, no flight in between */ if (shown_ && !(veil > 0)) veil = .7; else if (!shown_) release(); $("news").innerHTML = ""; G.scene = 1; walk.free(); walk.clear(); if (walk.talk) walk.bye(true); e.innerHTML = `<div><h2></h2>${text.map(() => "<p></p>").join("")}<nav>${btns.map((_, i) => `<button class="btn ${i ? "quiet" : ""}"></button>`).join("")}</nav></div>`; e.querySelector("h2").textContent = title; e.querySelectorAll("p").forEach((p, i) => { p.textContent = text[i]; });
-    let all = null; e.querySelectorAll("button").forEach((b, i) => { b.textContent = btns[i][0]; if (i < 2) { const q = document.createElement("kbd"); q.className = "nk"; q.dataset.i = i; q.textContent = by.pad ? i ? "" : pad.label("a") : i ? "F" : "E"; q.hidden = !q.textContent; b.prepend(q); } let gone = 0; const go = () => { if (gone) return; gone = 1; setTimeout(() => { gone = 0; }, 600); play("up"); btns[i][1](); }; b.onpointerup = b.onclick = ev => { if (performance.now() - opened < 250) return; press(ev, go); }; if (btns.length === 1) all = go; }); /* one button: a tap anywhere on the page will do */ e.onpointerup = ev => { if (all && performance.now() - opened > 700) press(ev, all); }; const opened = performance.now(); e.hidden = false; requestAnimationFrame(() => e.classList.add("on"));
+    let all = null; e.querySelectorAll("button").forEach((b, i) => { b.textContent = btns[i][0]; if (i < 2) { const q = document.createElement("kbd"); q.className = "nk"; q.dataset.i = i; q.textContent = by.pad ? i ? "" : pad.label("a") : i ? "F" : "E"; q.hidden = !q.textContent; b.prepend(q); } let gone = 0; const go = () => { if (gone) return; gone = 1; setTimeout(() => { gone = 0; }, 600); play("up"); btns[i][1](); }; b.onpointerup = b.onclick = ev => { if (performance.now() - opened < 400) return; press(ev, go); }; if (btns.length === 1) all = go; }); /* one button: a tap anywhere on the page will do */ e.onpointerup = ev => { if (all && performance.now() - opened > 700) press(ev, all); }; const opened = performance.now(); e.hidden = false; requestAnimationFrame(() => e.classList.add("on"));
   }
   addEventListener("keydown", e => { if (!G.scene || $("scene").hidden || e.repeat || e.target.tagName === "BUTTON") return; const b = $("scene").querySelectorAll("button")[/^(e|enter|1)$/i.test(e.key) ? 0 : /^[f2]$/i.test(e.key) ? 1 : 9]; if (b) { e.preventDefault(); e.stopImmediatePropagation(); /* the same E must not start a harvest behind the page */ b.click(); } });
   addEventListener("byinput", () => { for (const q of $("scene").querySelectorAll(".nk")) { const i = +q.dataset.i; q.textContent = by.pad ? i ? "" : pad.label("a") : i ? "F" : "E"; q.hidden = !q.textContent; } });

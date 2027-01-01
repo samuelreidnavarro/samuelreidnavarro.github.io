@@ -1,8 +1,8 @@
 /* Olival: the clicker (Samuel, 26 December 2026: "Oliveiro, but in 3D"). Five steps in a row (Samuel: "harvesting, transport to press, press, transport to retail, retail", and planting before them). Everything is bought on the phone
    (shop.js) and stands in the valley (units.js). The slowest step decides what comes in. Here are only the numbers: no picture, no buttons.
    Everything lives in s.click of the save: n how many of each unit you have, b how many you ever bought, up its upgrades. The older parts of the save stay as they are. */
-import { TER, SLOTS, placesOf, slot, rowOf, nth } from "./map.js?v=469";
-import { TECH, GROVE } from "./tech.js?v=469"; import * as H from "./hard.js?v=469";
+import { TER, SLOTS, placesOf, slot, rowOf, nth } from "./map.js?v=470";
+import { TECH, GROVE } from "./tech.js?v=470"; import * as H from "./hard.js?v=470";
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
 /* hardcore mode: other numbers for everything (hard.js). The childhood is the same in both. The flag is S.s.hard */ export const hard = S => !!S.s.hard && !(S.s.story && S.s.story.on);
@@ -138,7 +138,7 @@ export const has = (S, id) => id === "nets" ? S.owns("nets") : /^shaker/.test(id
 /* every tool has five levels (Samuel, 26 December 2026): harder, faster to charge, wider. What they cost from the second to the fifth. The three vibrators share theirs, so a better one is never worse. The people who pick have the same tools: 8% faster with every level */
 export const LEVELS = { stick: ["Stick", "Hits harder and wider, charges faster", [40, 250, 2500, 3e4]], net: ["Net", "Opens and folds faster. From level 3 a lighter net needs one tap", [120, 900, 8e3, 7e4]], shaker: ["Vibrator", "Shakes harder, more branch at once", [900, 6e3, 5e4, 6e5]], blast: ["", "Fills faster, a wider and harder ring", [9e6, 3e7, 1e8, 4e8]], ray: ["", "Warms up faster, a wider and stronger beam", [5e7, 2e8, 8e8, 3e9]], root: ["", "At full strength sooner, shakes harder", [3e8, 1.2e9, 5e9, 2e10]] };
 export const level = (S, k) => (C(S).lv || {})[k] || 1, learnt = S => Object.keys(LEVELS).reduce((n, k) => n + (k === "net" ? 0 : level(S, k) - 1), 0);
-export const nextLevels = S => Object.keys(LEVELS).filter(k => level(S, k) < 5 && (k === "stick" || k === "net" || has(S, k === "shaker" ? "shaker1" : k))).map(k => ({ id: k, name: LEVELS[k][0] || TECH[k].name, note: LEVELS[k][1], to: level(S, k) + 1, cost: (hard(S) ? H.LEVEL[k] : LEVELS[k][2])[level(S, k) - 1] }));
+export const nextLevels = S => Object.keys(LEVELS).filter(k => level(S, k) < 5 && (!hard(S) || H.LEVEL[k]) && (k === "stick" || k === "net" || has(S, k === "shaker" ? "shaker1" : k))).map(k => ({ id: k, name: LEVELS[k][0] || TECH[k].name, note: LEVELS[k][1], to: level(S, k) + 1, cost: (hard(S) ? H.LEVEL[k] : LEVELS[k][2])[level(S, k) - 1] }));
 export function levelUp(S, k) { const q = nextLevels(S).find(q => q.id === k); if (!q || S.s.money < q.cost) return false; spend(S, q.cost, q.name); (C(S).lv || (C(S).lv = {}))[k] = q.to; return true; }
 const toolPrice = (S, t) => hard(S) ? H.TOOL[t.id] : t.cost;
 /* the next one for the hands and the next net */ export const nextTools = S => [TOOLS.find(t => !t.net && !has(S, t.id) && toolPrice(S, t)), TOOLS.find(t => t.net && !has(S, t.id)), LEAF.find(t => !has(S, t.id))].filter(Boolean).map(t => ({ ...t, cost: toolPrice(S, t) }));
