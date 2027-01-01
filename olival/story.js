@@ -1,17 +1,17 @@
 /* Olival: the story. João Ribeiro is a boy, and his father Francisco teaches him the whole line of the farm in about five
    minutes: pick, carry, drive, press, sell, hire, plant. Then a truck of a Spanish oil company kills the father, and the
    real game begins ten years later. The childhood is a small farm of its own in the same simulation; STEPS is the list. */
-import * as T from "./three.full.js?v=456";
-import { by } from "./input.js?v=456";
-import { pad } from "./pad.js?v=456";
-import * as D from "./models.js?v=456"; import { whole } from "./things.js?v=456";
-import * as M from "./people.js?v=456";
-import { lastMorning } from "./film.js?v=456";
-import { saga } from "./saga.js?v=456";
-import { slotNow, holdOf } from "./land.js?v=456";
-import { begin, perTime, RIVAL as BAR } from "./clicker.js?v=456";
-import { Sim, DAY } from "./sim.js?v=456";
-import { PLACE, SLOTS, slot, road, along, foot as ground } from "./map.js?v=456";
+import * as T from "./three.full.js?v=457";
+import { by } from "./input.js?v=457";
+import { pad } from "./pad.js?v=457";
+import * as D from "./models.js?v=457"; import { whole } from "./things.js?v=457";
+import * as M from "./people.js?v=457";
+import { lastMorning } from "./film.js?v=457";
+import { saga } from "./saga.js?v=457";
+import { slotNow, holdOf } from "./land.js?v=457";
+import { begin, perTime, RIVAL as BAR } from "./clicker.js?v=457";
+import { Sim, DAY } from "./sim.js?v=457";
+import { PLACE, SLOTS, slot, road, along, foot as ground } from "./map.js?v=457";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* no room */ } };
@@ -79,7 +79,7 @@ export function tale(c) {
 
   /* ---- the camera goes to whoever speaks, and shows what you bought (Samuel, 31 December 2026: "every time someone speaks... the camera should zoom into that person actually appearing in the map", "make all these events more like cutscenes") ----
      toward(who): a close picture of that person for as long as the words are there. play_(shots): a little film; a shot has its length `len` or an end `till`, `go` at its start and `run(k, dt, t)` in every picture. A tap goes on to the next one */
-  const UNIT_OF = { "Zé": "picker", Aurora: "mortar", Quim: "bike", Estrela: "donkey" }, unit = id => id && W.units && W.units.list.find(q => q.id === id), tall = () => W.h > W.w * 1.05; let act = null, shown_ = false, mind = 0, side_ = null, boy = null, home = "tree";
+  const UNIT_OF = { "Zé": "picker", Aurora: "mortar", Quim: "bike", Estrela: "donkey" }, unit = id => id && W.units && W.units.list.find(q => q.id === id), tall = () => W.h > W.w * 1.05; let act = null, shown_ = false, veil = 0, mind = 0, side_ = null, boy = null, home = "tree";
   const people = who => { const m = more && more.cast[who]; if (m) return m; if (who === "Father") return pai.how === "bed" ? { bed: 1 } : { x: pai.x, z: pai.z, y: pai.y, a: pai.a, h: 1.62 }; if (who === "João") return boy && { ...boy, h: G.on ? 1.62 * .76 : 1.62 }; if (who === "Avó Maria") return { x: avo.x, z: avo.z, a: avo.a, h: 1.5 }; const q = unit(UNIT_OF[who]); if (!q) return null; if (q.man) { const m = q.man; return { x: m.position.x, y: m.position.y, z: m.position.z, a: m.rotation.y, h: 1.58 }; } return { x: q.x, y: q.y, z: q.z, a: q.a, h: q.id === "donkey" ? 1.35 : 1.6, off: q.id === "donkey" ? .95 : 0, r: q.id === "donkey" ? 2.7 : 2.5 }; };
   /* the chapters after the childhood, and the visit of Don Ramón */ let back = null;
   const more = saga({ S, W, tell, play_, page, aim, tall, clear: () => clear(), fx: c.fx, truck: ravenTruck, first: TREE, tree: () => st().tree, says: () => G.says, save: () => c.save(), boy: q => { boy = q; }, boyOut: () => { if (boy) boy.out = 1; }, boyTurns: p => { if (boy) boy.a = Math.atan2(p[0] - boy.x, p[1] - boy.z); }, /* where the player was looking */ keep: () => { const t = W.to; back = { x: t.x, z: t.z, d: t.d, pitch: t.pitch, lift: t.lift }; } });
@@ -98,7 +98,7 @@ export function tale(c) {
   }
   function toward(who) { mind = 0; side_ = null; if (act && act.l[act.i] && act.l[act.i].run && !act.l[act.i].close) return; closeUp(who); }
   /* back to the view from above, on the place the page is about */
-  function release() { side_ = null; if (!shown_) return; shown_ = false; if (W.shot && W.shot.tale) { const near = !W.shot.room; W.shot = null; if (G.on) c.lookAt(home); else if (back) Object.assign(W.to, back); else c.home(); { const n = now(); if (n && n.tree !== undefined) { /* the tree you are to tap, close by */ const t = slot(n.tree); W.fly(t.x + 1, t.z, tall() ? 24 : 19, 0); W.to.lift = 2; W.to.pitch = .38; } } const e = W.cam.position, t = W.to; if (near && Math.hypot(e.x - t.x, e.z - t.z) < 70) { Object.assign(W.look, { d: t.d, pitch: t.pitch, x: t.x, z: t.z, lift: t.lift }); W.look.y0 = undefined; W.ease(1.3); } else { Object.assign(W.look, { d: t.d, pitch: t.pitch, x: t.x, z: t.z, lift: t.lift }); W.look.y0 = undefined; } W.dirty = true; } W.size(); }
+  function release() { veil = 0; side_ = null; if (!shown_) return; shown_ = false; if (W.shot && W.shot.tale) { const near = !W.shot.room; W.shot = null; if (G.on) c.lookAt(home); else if (back) Object.assign(W.to, back); else c.home(); { const n = now(); if (n && n.tree !== undefined) { /* the tree you are to tap, close by */ const t = slot(n.tree); W.fly(t.x + 1, t.z, tall() ? 24 : 19, 0); W.to.lift = 2; W.to.pitch = .38; } } const e = W.cam.position, t = W.to; if (near && Math.hypot(e.x - t.x, e.z - t.z) < 70) { Object.assign(W.look, { d: t.d, pitch: t.pitch, x: t.x, z: t.z, lift: t.lift }); W.look.y0 = undefined; W.ease(1.3); } else { Object.assign(W.look, { d: t.d, pitch: t.pitch, x: t.x, z: t.z, lift: t.lift }); W.look.y0 = undefined; } W.dirty = true; } W.size(); }
   function play_(l, end) { act = { l, i: -1, t: 0, end, skip: 0 }; c.cell.lesson("", null); }
   function acting(dt) {
     if (!act) return; const A = act, q = A.l[A.i]; if (q && A.i >= 0) { A.t += dt; if (q.run) q.run(Math.min(1, A.t / (q.len || 8)), dt, A.t); if (act !== A) return; const over = q.till ? A.t > .3 && q.till(A.t) || A.t > (q.max || 14) : A.t >= (q.len || 0); if ((!over && !A.skip) || lines.length || said > 0) { if (A.skip && !(lines.length || said > 0)) A.skip = 0; else return; } }
@@ -116,12 +116,12 @@ export function tale(c) {
 
   /* a dark page with words and buttons */
   function page(title, text, btns) {
-    const e = $("scene"); hush(); act = null; stepAt = -1; release(); $("news").innerHTML = ""; G.scene = 1; walk.free(); walk.clear(); if (walk.talk) walk.bye(true); e.innerHTML = `<div><h2></h2>${text.map(() => "<p></p>").join("")}<nav>${btns.map((_, i) => `<button class="btn ${i ? "quiet" : ""}"></button>`).join("")}</nav></div>`; e.querySelector("h2").textContent = title; e.querySelectorAll("p").forEach((p, i) => { p.textContent = text[i]; });
+    const e = $("scene"); hush(); act = null; stepAt = -1; /* the last picture stays while the page darkens: no buttons, no flight in between */ if (shown_ && !(veil > 0)) veil = .7; else if (!shown_) release(); $("news").innerHTML = ""; G.scene = 1; walk.free(); walk.clear(); if (walk.talk) walk.bye(true); e.innerHTML = `<div><h2></h2>${text.map(() => "<p></p>").join("")}<nav>${btns.map((_, i) => `<button class="btn ${i ? "quiet" : ""}"></button>`).join("")}</nav></div>`; e.querySelector("h2").textContent = title; e.querySelectorAll("p").forEach((p, i) => { p.textContent = text[i]; });
     let all = null; e.querySelectorAll("button").forEach((b, i) => { b.textContent = btns[i][0]; if (i < 2) { const q = document.createElement("kbd"); q.className = "nk"; q.dataset.i = i; q.textContent = by.pad ? i ? "" : pad.label("a") : i ? "F" : "E"; q.hidden = !q.textContent; b.prepend(q); } let gone = 0; const go = () => { if (gone) return; gone = 1; setTimeout(() => { gone = 0; }, 600); play("up"); btns[i][1](); }; b.onpointerup = b.onclick = ev => { if (performance.now() - opened < 250) return; press(ev, go); }; if (btns.length === 1) all = go; }); /* one button: a tap anywhere on the page will do */ e.onpointerup = ev => { if (all && performance.now() - opened > 700) press(ev, all); }; const opened = performance.now(); e.hidden = false; requestAnimationFrame(() => e.classList.add("on"));
   }
   addEventListener("keydown", e => { if (!G.scene || $("scene").hidden || e.repeat || e.target.tagName === "BUTTON") return; const b = $("scene").querySelectorAll("button")[/^(e|enter|1)$/i.test(e.key) ? 0 : /^[f2]$/i.test(e.key) ? 1 : 9]; if (b) { e.preventDefault(); b.click(); } });
   addEventListener("byinput", () => { for (const q of $("scene").querySelectorAll(".nk")) { const i = +q.dataset.i; q.textContent = by.pad ? i ? "" : pad.label("a") : i ? "F" : "E"; q.hidden = !q.textContent; } });
-  const clear = () => { const e = $("scene"); e.classList.remove("on"); G.scene = 0; setTimeout(() => { if (!G.scene) e.hidden = true; }, 700); };
+  const clear = () => { if (veil > 0) release(); const e = $("scene"); e.classList.remove("on"); G.scene = 0; setTimeout(() => { if (!G.scene) e.hidden = true; }, 700); };
 
   /* ---- where the father is ---- */
   const put = (x, z, a, how = "stand", y) => { const jump = Math.hypot(pai.x - x, pai.z - z) > 30; Object.assign(pai, { x, z, how, y }); if (a !== undefined) pai.a = a; if (jump) pai.new = 1; }, facing = () => Math.atan2(walk.me.x - pai.x, walk.me.z - pai.z);
@@ -260,8 +260,8 @@ export function tale(c) {
     },
     step(dt) {
       if (st() && G.on && st().v !== 2) { /* a childhood saved before 31 December 2026: the same place in the new list */ const old = ["pick", "alone", "hire", "donkey", "donkey", "plant", "last"][st().i] || "pick"; st().v = 2; st().i = STEPS.findIndex(q => q.id === old); if (!S.s.trees[SECOND]) S.s.trees[SECOND] = { i: SECOND, age: 1, kg: 20, r: .97, net: 0 }; }
-      acting(cut || G.scene ? 0 : dt); speak(dt); /* the picture stays with the one who speaks, also when he moves */ const talks = said > 0 && !cut, busy = !cut && !G.scene && !join() && (talks || lines.length > 0 || act); if (talks && !(act && act.l[act.i] && act.l[act.i].run)) closeUp(G.says); if (busy) mind = 0; else if (shown_ && (mind += dt) > .12) release();
-      if (!cut) { document.body.classList.toggle("film", !!(busy && shown_)); if (act && !talks && !join() && !G.scene) { if (wait.hidden) wait.hidden = false; } else if (!talks && !wait.hidden) wait.hidden = true; } boyStep(dt); pointer(); if (!st()) return; if (!G.on) { if (boy && !shown_ && !lines.length && !said) { boy = null; if (walk.me.sky) walk.body.visible = false; } /* his hat hangs on a stake beside the tree */ if (st().done && !G.stake) { const q = slot(st().tree), g = G.stake = new T.Group(), x = q.x + 1.5, z = q.z + 1.1; g.add(D.mesh(new D.Pile().cyl(.045, .055, 1.25, 7, "#7a5634", 0, .62, 0), .015)); if (hat) W.scene.remove(hat); hat = M.strawHat(); hat.position.set(0, 1.2, 0); hat.rotation.set(.16, .4, .1); g.add(hat); g.position.set(x, ground(x, z), z); W.scene.add(g); }
+      acting(cut || G.scene ? 0 : dt); speak(dt); /* the picture stays with the one who speaks, also when he moves */ const talks = said > 0 && !cut, busy = !cut && !G.scene && !join() && (talks || lines.length > 0 || act); if (talks && !(act && act.l[act.i] && act.l[act.i].run)) closeUp(G.says); if (busy) mind = 0; else if (veil > 0) { if ((veil -= dt) <= 0) release(); } else if (shown_ && (mind += dt) > .12) release();
+      if (!cut) { document.body.classList.toggle("film", !!((busy || veil > 0) && shown_)); if (act && !talks && !join() && !G.scene) { if (wait.hidden) wait.hidden = false; } else if (!talks && !wait.hidden) wait.hidden = true; } boyStep(dt); pointer(); if (!st()) return; if (!G.on) { if (boy && !shown_ && !lines.length && !said) { boy = null; if (walk.me.sky) walk.body.visible = false; } /* his hat hangs on a stake beside the tree */ if (st().done && !G.stake) { const q = slot(st().tree), g = G.stake = new T.Group(), x = q.x + 1.5, z = q.z + 1.1; g.add(D.mesh(new D.Pile().cyl(.045, .055, 1.25, 7, "#7a5634", 0, .62, 0), .015)); if (hat) W.scene.remove(hat); hat = M.strawHat(); hat.position.set(0, 1.2, 0); hat.rotation.set(.16, .4, .1); g.add(hat); g.position.set(x, ground(x, z), z); W.scene.add(g); }
         more.step(dt, !join() && !act && !listening() && !walk.talk && !G.scene && $("scene").hidden && $("gazette").hidden && !document.body.classList.contains("sheeted")); return; }
       if (!W.npc.includes(pai)) W.npc.push(pai, avo); more.step(dt); roll(dt); if (cut) { if (!cut.done) cut.step(dt); return; } if (G.scene) return;
       if (act) { const q = now(); q && q.id !== "pick" && q.run && !cut && bedside(); return; } if (G.wait > 0) { if (!listening() && (G.wait -= dt) <= 0) page("One year later", ["A year has gone by. The rain came, the sun came, and your tree is full of olives again.", "But your father has coughed since the autumn, and this morning he did not get up.", "The olives do not wait. Today you go to the tree alone."], [["Go", () => { winter(); next(); clear(); }]]); return; }
