@@ -1,9 +1,9 @@
 /* Olival: the things that stand in the streets. Lamps, fountains, benches, flags, awnings: turned, bent and chamfered as a mason, a smith or a tailor would make them */
-import * as T from "./three.full.js?v=443";
-import { WIND, LEAF } from "./real.js?v=443";
-import { h2 } from "./map.js?v=443";
-import { Pile, mesh, toon2, schist } from "./models.js?v=443";
-import { whole } from "./things.js?v=443";
+import * as T from "./three.full.js?v=444";
+import { WIND, LEAF } from "./real.js?v=444";
+import { h2 } from "./map.js?v=444";
+import { Pile, mesh, toon2, schist } from "./models.js?v=444";
+import { whole } from "./things.js?v=444";
 const lathe = (l, n = 20) => new T.LatheGeometry(l.map(q => new T.Vector2(q[0], q[1])), n), IRON = "#26272a", tube = (pts, r, n = 14, m = 6) => new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(q => new T.Vector3(...q))), n, r, m, false);
 
 /* a street lamp of cast iron: a plinth, a fluted post with rings, and a lantern with a little roof. p gets the iron, l the light (a box: its middle is where the light comes from, see lanterns() in world.js) */
@@ -23,8 +23,8 @@ const pool = new T.MeshPhysicalMaterial({ color: 0x24423f, roughness: .06, ior: 
 pool.onBeforeCompile = s => { s.uniforms.uT = WIND; s.vertexShader = "varying vec2 vS;\n" + s.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vS = position.xz;"); s.fragmentShader = "varying vec2 vS; uniform float uT;\n" + s.fragmentShader.replace("#include <normal_fragment_begin>", "#include <normal_fragment_begin>\n { vec2 g=vec2(0.); for(int i=0;i<4;i++){ float a=float(i)*1.5708+.785; vec2 q=vS-vec2(cos(a),sin(a))*1.32; float r=length(q); g+=q/max(r,.05)*sin(r*26.-uT*9.+float(i))*exp(-r*2.2)*.22; } g+=.05*vec2(sin(vS.x*7.+uT*1.3),cos(vS.y*8.-uT)); normal=normalize(normal+(viewMatrix*vec4(g.x,0.,g.y,0.)).xyz); }"); };
 /* a stone fountain: a round basin, a turned column with a bowl, four jets. r: size, 1 is a basin of 2.2 m */
 export function fountain(r = 1) {
-  const g = new T.Group(), p = new Pile(), C = "#c3b69e"; p.add(lathe([[2.42, 0], [2.42, .14], [2.26, .16], [2.20, .22], [2.16, .50], [2.20, .56], [2.32, .60], [2.34, .68], [2.30, .74], [1.94, .74], [1.90, .70], [1.90, .30], [0, .28]], 40), C, 0, 0, 0);
-  p.add(lathe([[.62, .28], [.62, .62], [.50, .70], [.34, .78], [.25, .95], [.23, 1.15], [.30, 1.42], [.27, 1.55], [.33, 1.60], [.33, 1.65], [.26, 1.70], [.42, 1.80], [.78, 1.92], [1.02, 2.06], [1.05, 2.12], [1.0, 2.14], [.70, 2.03], [.3, 1.99], [.16, 2.02], [.13, 2.22], [.19, 2.36], [.15, 2.46], [.20, 2.52], [.12, 2.62], [.05, 2.70], [0, 2.72]], 32), C, 0, 0, 0); g.add(mesh(p, .02));
+  const g = new T.Group(), p = new Pile(), C = "#c3b69e"; /* few, large faces: coarse() leaves out the small ones */ p.add(lathe([[2.42, 0], [2.42, .15], [2.18, .22], [2.16, .52], [2.34, .62], [2.30, .76], [1.94, .74], [1.90, .30], [0, .28]], 24), C, 0, 0, 0);
+  p.add(lathe([[.62, .28], [.60, .64], [.25, .95], [.28, 1.68], [1.02, 2.02], [1.04, 2.15], [.3, 1.99], [.16, 2.3], [.18, 2.5], [0, 2.72]], 10), C, 0, 0, 0); g.add(mesh(p, .02));
   for (const [R, y] of [[1.92, .60], [.92, 2.10]]) { const o = new T.Mesh(new T.CircleGeometry(R, 40).rotateX(-Math.PI / 2), pool); o.position.y = y; o.receiveShadow = true; g.add(o); }
   for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4, c = Math.cos(a), s = Math.sin(a), at = (d, y) => new T.Vector3(c * d, y, s * d), t = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([at(1.0, 2.11), at(1.10, 2.08), at(1.19, 1.86), at(1.26, 1.45), at(1.31, .98), at(1.34, .60)]), 18, .045, 7, false), flow); { const u = t.geometry.attributes.uv; for (let k = 0; k < u.count; k++) u.setXY(k, u.getY(k), u.getX(k)); } g.add(t); }
   const j = new T.Mesh(new T.CylinderGeometry(.03, .06, .42, 8, 4, true), flow); j.position.y = 2.86; g.add(j); g.scale.setScalar(r); return g;
@@ -68,8 +68,8 @@ export function limb(pts, a, b, n = 7, m = 7) {
 /* a tree of the avenue (plane, lime): a trunk that flares at the foot, boughs that fork twice, and twigs with leaves at the outer ends, so that the sky shows between them */
 export function avenue(p, x, y, z, s) {
   const W = "#75604b", id = Math.abs(Math.round(x * 13 + z * 7)), r = k => h2(id + k, 611), P = (a, b, c) => new T.Vector3(a, b, c), top = 1.95 + r(1) * .35, lx = (r(2) - .5) * .3, lz = (r(3) - .5) * .3, put = g => p.add(g, W, x, y, z), greens = ["#5f7443", "#6b7d49", "#556a3e", "#758551"], base = new T.Color(greens[id % 4]), c = new T.Color();
-  put(limb([P(0, -.1, 0), P(.01, .22, 0), P(lx * .3, 1.0, lz * .3), P(lx, top, lz)].map(q => q.multiplyScalar(s)), .20 * s, .145 * s, 8, 9)); put(limb([P(0, -.1, 0), P(0, .12, 0), P(0, .34, 0)].map(q => q.multiplyScalar(s)), .31 * s, .17 * s, 3, 9));
-  const tips = [], n = 6; for (let i = 0; i < n; i++) { const a = i * 2.39996 + r(4), up = i === 0 ? 1.7 : .85 + r(i + 10) * .75, out = i === 0 ? .15 : .75 + r(i + 20) * .45, h = top - (i === 0 ? .1 : r(i + 30) * .35), A = P(lx * h / top, h, lz * h / top), B = P(A.x + Math.cos(a) * out * .55, h + up * .42, A.z + Math.sin(a) * out * .55), D = P(A.x + Math.cos(a) * out, h + up, A.z + Math.sin(a) * out), k = .088 - .02 * r(i + 40); put(limb([A, B, D].map(q => q.clone().multiplyScalar(s)), k * s, k * .55 * s, 5, 6));
+  put(limb([P(0, -.1, 0), P(.01, .22, 0), P(lx * .3, 1.0, lz * .3), P(lx, top, lz)].map(q => q.multiplyScalar(s)), /* few long faces: small ones are left out from afar, and the crowns hung in the air */ .22 * s, .15 * s, 2, 6)); put(limb([P(0, -.1, 0), P(0, .12, 0), P(0, .34, 0)].map(q => q.multiplyScalar(s)), .33 * s, .19 * s, 1, 6));
+  const tips = [], n = 6; for (let i = 0; i < n; i++) { const a = i * 2.39996 + r(4), up = i === 0 ? 1.7 : .85 + r(i + 10) * .75, out = i === 0 ? .15 : .75 + r(i + 20) * .45, h = top - (i === 0 ? .1 : r(i + 30) * .35), A = P(lx * h / top, h, lz * h / top), B = P(A.x + Math.cos(a) * out * .55, h + up * .42, A.z + Math.sin(a) * out * .55), D = P(A.x + Math.cos(a) * out, h + up, A.z + Math.sin(a) * out), k = .088 - .02 * r(i + 40); put(limb([A, B, D].map(q => q.clone().multiplyScalar(s)), k * 1.1 * s, k * .6 * s, 2, 4));
     for (let j = 0; j < 4; j++) { const e = a + (j - 1.5) * .75 + (r(i * 5 + j) - .5) * .5, l = .5 + .4 * r(i * 7 + j + 50), b = j < 2 ? B.clone().lerp(D, .55) : D, t = P(b.x + Math.cos(e) * l, b.y + .15 + .55 * r(i * 9 + j + 70), b.z + Math.sin(e) * l); put(limb([b, b.clone().lerp(t, .5).add(P(0, .06, 0)), t].map(q => q.clone().multiplyScalar(s)), .042 * s, .014 * s, 3, 5)); tips.push(t, b.clone().lerp(t, .45)); } }
   const mid = P(lx, top + 1.15, lz); for (let i = 0; i < tips.length; i++) for (let j = 0; j < 7; j++) { const t = tips[i], q = k => h2(i * 31 + j * 7 + k, id + 77), o = P(q(1) - .5, q(2) - .4, q(3) - .5).multiplyScalar(.62), d = P(o.x, o.y, o.z).multiplyScalar(1.6).add(t.clone().sub(mid).multiplyScalar(.5)).add(P(0, .1, 0)), e = t.clone().add(o.multiplyScalar(.55)), f = e.clone().sub(mid); c.copy(base).multiplyScalar((.62 + .26 * Math.min(1.5, f.length()) + .12 * f.y) * (.84 + .32 * q(4)));
     p.leaf(LEAF.broad, c, x + e.x * s, y + e.y * s, z + e.z * s, [d.x, d.y, d.z], (.52 + .26 * q(5)) * s, [f.x, f.y + .4, f.z], q(6) * 3.14); }
