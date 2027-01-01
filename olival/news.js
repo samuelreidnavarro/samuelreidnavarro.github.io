@@ -1,7 +1,7 @@
 /* The Olive Gazette: news of the valley and the two share prices, yours and that of Cuervo Negro (Samuel, 26 December 2026: "Add in game news, including the stock prices of your company and Cuervo negro… this goes in to absurdity of course").
    Only to read: nothing here costs or brings money. The larger the farm, the less sense the news makes.
    Kept in s.click.news = { q: headlines so far, newest first, seen: what was printed, a, b: how far mood moves the two prices, h: [your price, theirs] every 12 seconds } */
-import { fame as income /* news and shares follow how large the farm is, in both modes */, trees, bought, level } from "./clicker.js?v=460"; import { euro } from "./shop.js?v=460";
+import { fame as income /* news and shares follow how large the farm is, in both modes */, trees, bought, level } from "./clicker.js?v=461"; import { euro } from "./shop.js?v=461";
 const chapter = S => S.s.story && S.s.story.ch || 0;
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), RIB = "RIB", CVN = "CVN";
 
@@ -59,7 +59,7 @@ export function gazette(c) {
   }
   const both = () => { const n = N(), x = income(S); return [mine(x, n.a), theirs(x, n.b)]; };
   /* how much it moved in the last two minutes */
-  const trend = i => { const h = N().h, p = both()[i], o = h.length ? h[Math.max(0, h.length - 10)][i] : p, d = o > .05 && p > .05 ? (p / o - 1) * 100 : p < o ? -99 : p > o ? 99 : 0, t = Math.abs(d) < .05 ? "" : `${d > 0 ? "▲" : "▼"} ${Math.abs(d) >= 1e3 ? "a lot" : Math.abs(d).toFixed(Math.abs(d) < 10 ? 1 : 0) + "%"}`; return `<i class="${d < 0 ? "gdn" : "gup"}">${t}</i>`; };
+  const trend = i => { const h = N().h, p = both()[i], o = h.length ? h[Math.max(0, h.length - 10)][i] : p, d = o > .05 && p > .05 ? (p / o - 1) * 100 : p < o ? -99 : p > o ? 99 : 0, t = Math.abs(d) < .05 ? "0%" : `${d > 0 ? "▲" : "▼"} ${Math.abs(d) >= 1e3 ? "a lot" : Math.abs(d).toFixed(Math.abs(d) < 10 ? 1 : 0) + "%"}`; return `<i class="${d < 0 ? "gdn" : "gup"}">${t}</i>`; };
   function chart() {
     const h = [...N().h, both()], W = 320, H = 92, line = i => { const l = h.map(q => i ? q[1] : Math.log(q[0])), lo = Math.min(...l), hi = Math.max(...l), r = Math.max(hi - lo, i ? 2 : .08); return l.map((v, k) => `${(k / Math.max(1, l.length - 1) * W).toFixed(1)},${(H - 6 - (v - (lo + hi) / 2 + r / 2) / r * (H - 12)).toFixed(1)}`).join(" "); };
     return h.length < 3 ? "" : `<svg class="cv" viewBox="0 0 ${W} ${H}" role="img" aria-label="Both share prices over the last minutes"><path d="M0 .5h${W}M0 ${H / 2}h${W}M0 ${H - .5}h${W}"/><polyline class="cu" points="${line(1)}"/><polyline class="rb" points="${line(0)}"/></svg>`;
