@@ -1,6 +1,6 @@
 /* Olival: the people. Their shapes are the models of characters/, hung on this skeleton by mannequin.js; here are who is who and every movement. */
-import * as T from "./three.full.js?v=453";
-import * as F from "./mannequin.js?v=453";
+import * as T from "./three.full.js?v=454";
+import * as F from "./mannequin.js?v=454";
 const V = (x, y, z) => new T.Vector3(x, y, z), lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, sin = Math.sin, cos = Math.cos, abs = Math.abs;
 
 /* bones: 0 hips 1 chest 2 head, then upper arm, forearm (left 3 4, right 5 6), then thigh, shin, foot (left 7 8 9, right 10 11 12), 13 eyelids, 14 15 toes, 16 jaw, 17 20 eyes, 18 19 fingers, 21 22 hands, 23 24 finger ends, 25 26 brows, 27 28 corners of the mouth. userData.mood (-1 sad to 1 glad) moves the face.
