@@ -1,7 +1,7 @@
 /* Olival: the small animals of the farm: hens in the yard, a cat that sleeps in the sun, swallows. Shapes: things/build/beasts.py, in centimetres.
    The dog left the game on 25 December 2026 (Samuel: "really very unnecessary"); it is in the history of this file before v420. */
-import * as T from "./three.full.js?v=454";
-import { thing } from "./things.js?v=454"; import { hookLevels } from "./models.js?v=454";
+import * as T from "./three.full.js?v=455";
+import { thing } from "./things.js?v=455"; import { hookLevels } from "./models.js?v=455";
 const V = (x, y, z) => new T.Vector3(x, y, z), { sin, cos, abs, max, min, hypot, atan2, PI } = Math, clamp = (x, a, b) => max(a, min(b, x)), lerp = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, wrap = a => atan2(sin(a), cos(a)), C3 = h => new T.Color(h);
 const hash = (x, y, z) => { const n = sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return n - Math.floor(n); };
 const MAT = new T.MeshStandardMaterial({ vertexColors: true, roughness: .85 });

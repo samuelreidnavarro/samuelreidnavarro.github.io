@@ -1,21 +1,21 @@
 /* Olival: you, in your own farm, seen from behind your shoulder or through your own eyes. You talk to everybody,
    take buckets and carry them, load carts and donkeys, ride and drive them, and walk into the buildings. */
-import * as T from "./three.full.js?v=454";
-import * as M from "./people.js?v=454";
-import * as D from "./models.js?v=454";
-import { hold as holdReins } from "./donkey.js?v=454";
-import { keepers } from "./npc.js?v=454";
-import { tapper } from "./tap.js?v=454";
-import { by, kb, legend } from "./input.js?v=454";
-import { pad as GP } from "./pad.js?v=454";
-import { hints } from "./hints.js?v=454";
-import { menus } from "./menu.js?v=454";
-import { carried } from "./carry.js?v=454";
+import * as T from "./three.full.js?v=455";
+import * as M from "./people.js?v=455";
+import * as D from "./models.js?v=455";
+import { hold as holdReins } from "./donkey.js?v=455";
+import { keepers } from "./npc.js?v=455";
+import { tapper } from "./tap.js?v=455";
+import { by, kb, legend } from "./input.js?v=455";
+import { pad as GP } from "./pad.js?v=455";
+import { hints } from "./hints.js?v=455";
+import { menus } from "./menu.js?v=455";
+import { carried } from "./carry.js?v=455";
 import { pair } from "./harvest/fingers.js?h=169";
-import { JOBS, LINE, FOLK, RIDE, SAPLING, STAMINA } from "./sim.js?v=454";
-import { WEB } from "./folk.js?v=454";
-import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, foot as ground, wallAt, wallFoot, along, broad, BROAD, road as roadAt } from "./map.js?v=454";
-import { cab } from "./cars.js?v=454";
+import { JOBS, LINE, FOLK, RIDE, SAPLING, STAMINA } from "./sim.js?v=455";
+import { WEB } from "./folk.js?v=455";
+import { TER, LANE, PLACE, X0, X1, Z0, Z1, SLOTS, bend, level, height, onRoad, foot as ground, wallAt, wallFoot, along, broad, BROAD, road as roadAt } from "./map.js?v=455";
+import { cab } from "./cars.js?v=455";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = l => l[Math.floor(Math.random() * l.length)], angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const FULL = 20, REACH = 2.9;

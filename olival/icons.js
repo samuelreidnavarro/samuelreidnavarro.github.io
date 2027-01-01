@@ -2,8 +2,8 @@
    (Samuel, 26 December 2026: "the icon for the shaker ... is not what it's like in game at all"). 
    Since 29 December 2026 they are taken beforehand (icons.mjs in the test folder) and lie in icons/: taking one stopped the game for a tenth of a second or more, and an open page takes a dozen.
    After a model has changed run icons.mjs again. What is missing there is still taken here, one at a time. */
-import * as T from "./three.full.js?v=454";
-import * as U from "./units.js?v=454"; import { UNITS } from "./clicker.js?v=454"; import { facet } from "./harvest/facet.js?h=169"; import { shaker, bands, cleaner } from "./harvest/tools.js?h=169"; import { SHOT, HAVE } from "./icons/list.js?s=afdee757";
+import * as T from "./three.full.js?v=455";
+import * as U from "./units.js?v=455"; import { UNITS } from "./clicker.js?v=455"; import { facet } from "./harvest/facet.js?h=169"; import { shaker, bands, cleaner } from "./harvest/tools.js?h=169"; import { SHOT, HAVE } from "./icons/list.js?s=afdee757";
 const PX = 160, PI = Math.PI, WOOD = "#8a6a4a", LEAF = ["#5f7a3c", "#7b9450", "#4d6632", "#93a868"];
 /* the style of everything else in the game: few corners, flat facets. blunt() turns the round shapes below into such ones */
 const blunt = f => p => { const q = { box(...a) { p.box(...a); return q; }, cyl(a, b, h, n, col, x, y, z, rx = 0, rz = 0) { p.add(new T.CylinderGeometry(a, b, h, Math.max(a, b) < .07 ? 5 : Math.min(n, 9)).toNonIndexed(), col, x, y, z, rx, 0, rz); return q; }, orb(x, y, z, a, b, c, d, col) { p.add(new T.IcosahedronGeometry(1, Math.max(a, b, c) > .22 ? 1 : 0).rotateY(x * 9 + z * 5).scale(a, b, c), col, x, y, z); return q; } }; f(q); };

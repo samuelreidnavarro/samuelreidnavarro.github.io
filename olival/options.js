@@ -1,7 +1,7 @@
 /* Olival: the switches for everything you see (Samuel, 30 December 2026, tried out in "Olival Beta" first: "add this as kind of default settings in the website version of the game, and still give me all of these settings").
    O holds them, LIST is the page, Kit does what they say. What is switched off or too far away goes to layer 1, which no camera looks at: `visible` stays with the game, which uses it for its own things */
-import * as T from "./three.full.js?v=454"; import * as D from "./models.js?v=454";
-import { BACK } from "./harvest/mats.js?h=169"; import { riverAt, h2, inCity, inWest, TOP, YARD } from "./map.js?v=454";
+import * as T from "./three.full.js?v=455"; import * as D from "./models.js?v=455";
+import { BACK } from "./harvest/mats.js?h=169"; import { riverAt, h2, inCity, inWest, TOP, YARD } from "./map.js?v=455";
 const WHOLE = 310, KEEP = "olival:quality", L3 = ["Low", "Medium", "High"], ALL = 300, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), TOUCH = typeof matchMedia !== "undefined" && matchMedia("(pointer: coarse)").matches;
 /* [id, name, levels, on by default, level by default, which others it needs (then it has no switch of its own)] */
 const TREE = ["The tree you pick", [["wood", "Trunk and branches", L3, 1, 1], ["leaf", "Leaves", ["10%", "25%", "50%", "75%", "100%"], 1, 3], ["rear", "Leaves on the far side", null, 1], ["look", "Leaves are drawn as", ["Shapes", "Twig pictures", "Branch pictures"], 1, 0, "leaf"], ["leafd", "Detail of each shape", L3, 1, 1, "leaf"], ["olived", "Olives on the tree", L3, 1, 0, ""], ["olives", "Olives while sorting", L3, 1, 1, ""], ["shade", "Shadow of its leaves", ["Rough", "Fine"], 1, TOUCH ? 0 : 1], ["man", "Your character", null, 1]]];
@@ -104,7 +104,7 @@ export class Kit {
   /* the switches of this view count from now on */
   pick() { Object.assign(O, SETS[this.view], SETS[3]); this.wait = 0; this.apply(); }
   /* whatever f adds to the valley belongs to k */
-  stage(k, f) { const l = this.W.scene.children, had = new Set(l); const P = D.PLAIN; P.list = []; P.on = k === "town" || k === "south"; try { f(); } finally { P.on = false; } if (k === "town") this.noted.city = P.list.filter(q => area(q[0], q[2]) === "city"); if (k === "south") this.noted.south = P.list; if (k) for (const o of l) if (!had.has(o)) o.userData.kit = k; }
+  stage(k, f) { const l = this.W.scene.children, had = new Set(l); const P = D.PLAIN; P.list = []; P.on = k === "town" || k === "south"; try { f(); } finally { P.on = false; } if (k === "town") this.noted.city = P.list.filter(q => area(q[0], q[2]) === "city"); if (k === "south") this.noted.south = P.list; if (k) for (const o of l) if (!had.has(o)) { o.userData.kit = k; if (k === "hills" && o.isMesh && !o.material.transparent) o.renderOrder = 1; /* after the bushes, pines and houses that stand before them: what is hidden costs nothing */ } }
   green() { const W = this.W; this.stage("rocks", () => W.green(4)); /* every face of a rock flat, with sharp edges */ for (const o of W.scene.children) if (o.userData.kit === "rocks") o.traverse(q => { if (q.isMesh) q.geometry.computeVertexNormals(); }); for (const k of ["pines", "scrub"]) this.grow(k); }
   grow(k) { const W = this.W; W.many = [90, 230, 430][O.pines_]; W.twigs_ = [20, 40, 84][O.scrub_]; this.built[k] = O[k + "_"]; this.stage(k, () => W.green(k === "pines" ? 1 : 5)); }
   regrow(k) {
