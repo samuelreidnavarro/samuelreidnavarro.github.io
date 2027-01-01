@@ -2,7 +2,7 @@
    Two steps, after AMD FidelityFX Super Resolution 1.0 (Copyright (c) 2021 Advanced Micro Devices, Inc., MIT licence): EASU looks at 12 dots, finds which way an edge runs and draws it along that way, so that slanting lines
    have no steps and no blur; RCAS then sharpens as far as each place bears it without a rim of light. The menus and labels are not touched: they always had every dot.
    The picture is written as if for the screen (isXRRenderTarget: with its colours finished), so that every material stays the one that was prepared */
-import * as T from "./three.full.js?v=465";
+import * as T from "./three.full.js?v=466";
 const VS = "void main() { gl_Position = vec4(position.xy, 0., 1.); }", HEAD = "precision highp float; precision highp sampler2D; uniform sampler2D t; uniform vec2 from, to;\n";
 const EASU = HEAD + `
   void dirs(inout vec2 dir, inout float len, float w, float a, float b, float c, float d, float e) { /* a above, b left, c the dot itself, d right, e below */

@@ -1,7 +1,7 @@
 /* The Olive Gazette: news of the valley and the two share prices, yours and that of Cuervo Negro (Samuel, 26 December 2026: "Add in game news, including the stock prices of your company and Cuervo negro… this goes in to absurdity of course").
    Only to read: nothing here costs or brings money. The larger the farm, the less sense the news makes.
    Kept in s.click.news = { q: headlines so far, newest first, seen: what was printed, a, b: how far mood moves the two prices, h: [your price, theirs] every 12 seconds } */
-import { fame as income /* news and shares follow how large the farm is, in both modes */, trees, bought, level } from "./clicker.js?v=465"; import { euro } from "./shop.js?v=465";
+import { fame as income /* news and shares follow how large the farm is, in both modes */, trees, bought, level } from "./clicker.js?v=466"; import { euro } from "./shop.js?v=466";
 const chapter = S => S.s.story && S.s.story.ch || 0;
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), RIB = "RIB", CVN = "CVN";
 
@@ -44,6 +44,7 @@ const NEWS = [
   [["Portugal considers renaming itself \"Greater Ribeiro\". Spain considers a salad.", .1, -.1], ["Cuervo Negro shares now sold by weight.", 0, -.2], ["Vibrators audible from space. Space asks for quiet after ten.", -.03, 0], ["Atlantic Ocean 2% oil. Sardines report excellent season.", .08, -.03], ["Pope replaces holy water. Bottles have a familiar label.", .12, -.05], ["Cuervo Negro pays its staff in shares. Staff ask for sardines instead.", 0, -.2], ["Time briefly ran backwards near black hole. Harvest of 1974 delivered twice.", .1, -.02], ["Olives granted the vote. Turnout 100%, all for themselves.", .06, 0], ["Cuervo Negro found behind a sofa.", 0, -.18], ["Italy admits it was Ribeiro oil the whole time.", .15, -.08], ["Drone falls in love with crane. Ceremony on Saturday, bring oil.", .04, 0], ["United Nations meets about bread. There is not enough bread.", .07, 0], ["The number of euros runs out. Bank prints longer numbers.", .1, -.05]],
   [["Moon now slightly slippery.", .08, 0], ["Cuervo Negro pays people to take its shares. People ask for more.", 0, -.2], ["Aliens make contact. First words: \"Extra virgin?\"", .2, -.05], ["Raven buys back company for a button. Keeps the button.", 0, -.15], ["Physicists: universe expands because of demand.", .12, 0], ["God \"flattered\" by comparison with giant olive tree.", .08, 0], ["Gravity now sponsored by Ribeiro. Olives fall 12% better.", .1, -.03], ["Sun switches to olive oil, burns \"rounder, with a peppery finish\".", .15, -.05], ["Future sends complaint: \"You have used all the bread.\"", -.05, 0], ["Ribeiro share buys a share of itself. Lawyers lie down.", .15, 0], ["Cuervo Negro turns out to have been three ravens in a coat.", 0, -.25], ["Dinosaurs return for the oil. Leave a decent review.", .1, 0], ["Quim still at the market with his table. Table now worth €4 billion.", .06, 0], ["Heat death of universe postponed, somebody was still dipping.", .1, 0], ["This newspaper has been bought by an olive. Nothing will change. Olive.", .1, -.05]]
 ];
+/* what the hardcore farm does not have, and who is gone once the story has sold Cuervo Negro */ const ODD = /black hole|from space/i, GONE = /Cuervo Negro|raven/i;
 const tier = x => x < 10 ? 0 : x < 1e3 ? 1 : x < 1e5 ? 2 : x < 1e7 ? 3 : 4;
 /* what a share costs: yours follows what you earn, theirs sinks as you grow and ends below zero */
 const mine = (x, m) => .5 * (1 + x) ** .7 * Math.exp(m), theirs = (x, m) => 100 / (1 + (x / 300) ** .6) * Math.exp(m) - (x > 1e6 ? Math.min(9, (x / 1e6) ** .3) : 0);
@@ -53,8 +54,8 @@ const esc = s => s.replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&g
 export function gazette(c) {
   const { S, $, play, still } = c, chip = $("paper"), box = $("gazette"), N = () => { const c = S.s.click; return c.news || (c.news = { q: [], seen: [], a: 0, b: 0, h: [] }); }; let next = 20, moved = 0, point = 0, full = 0, now = 0, open = false, html = "", page = "";
   function print() {
-    const n = N(), x = income(S), k = tier(x); let e = EVENTS.find(q => !n.seen.includes(q[0]) && q[1](S)), id, text, a, b;
-    if (e) [id, , text, a, b] = e; else { const all = NEWS[k].map((q, i) => ["n" + k + "." + i, ...q]); let l = all.filter(q => !n.seen.includes(q[0])); if (!l.length) { n.seen = n.seen.filter(q => !q.startsWith("n" + k)); l = all.filter(q => q[1] !== n.q[0]); } [id, text, a, b] = l[Math.floor(Math.random() * l.length)]; }
+    const n = N(), x = income(S), k = Math.min(tier(x), S.s.hard ? 3 : 4); let e = EVENTS.find(q => !n.seen.includes(q[0]) && q[1](S)), id, text, a, b;
+    if (e) [id, , text, a, b] = e; else { const all = NEWS[k].map((q, i) => ["n" + k + "." + i, ...q]).filter(q => !(S.s.hard && ODD.test(q[1])) && !(chapter(S) >= 7 && GONE.test(q[1]))); let l = all.filter(q => !n.seen.includes(q[0])); if (!l.length) { n.seen = n.seen.filter(q => !q.startsWith("n" + k)); l = all.filter(q => q[1] !== n.q[0]); } [id, text, a, b] = l[Math.floor(Math.random() * l.length)]; }
     n.seen.push(id); n.q.unshift(text); n.q.length = Math.min(n.q.length, 7); n.a = clamp(n.a + a * 1.5, -.7, .7); n.b = clamp(n.b + b * 1.5, -.7, .7); full = now + 11; chip.classList.remove("fresh"); void chip.offsetWidth; chip.classList.add("fresh");
   }
   const both = () => { const n = N(), x = income(S); return [mine(x, n.a), theirs(x, n.b)]; };

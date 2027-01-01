@@ -1,8 +1,8 @@
 /* Olival: the clicker (Samuel, 26 December 2026: "Oliveiro, but in 3D"). Five steps in a row (Samuel: "harvesting, transport to press, press, transport to retail, retail", and planting before them). Everything is bought on the phone
    (shop.js) and stands in the valley (units.js). The slowest step decides what comes in. Here are only the numbers: no picture, no buttons.
    Everything lives in s.click of the save: n how many of each unit you have, b how many you ever bought, up its upgrades. The older parts of the save stay as they are. */
-import { TER, SLOTS, placesOf, slot, rowOf, nth } from "./map.js?v=465";
-import { TECH, GROVE } from "./tech.js?v=465"; import * as H from "./hard.js?v=465";
+import { TER, SLOTS, placesOf, slot, rowOf, nth } from "./map.js?v=466";
+import { TECH, GROVE } from "./tech.js?v=466"; import * as H from "./hard.js?v=466";
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
 /* hardcore mode: other numbers for everything (hard.js). The childhood is the same in both. The flag is S.s.hard */ export const hard = S => !!S.s.hard && !(S.s.story && S.s.story.on);
@@ -130,6 +130,7 @@ export const nextSpot = S => { const all = spots(S), k = all.length ? rowOf(all[
 const closeUp = S => { const t = S.s.trees, a = SLOTS / 2 + 11; if (Object.keys(t).length === 2 && t[10] && t[11] && !(S.s.story && S.s.story.on)) { t[a] = { ...t[11], i: a }; delete t[11]; if (S.s.story && S.s.story.tree === 11) S.s.story.tree = a; } };
 export function plant(S) { const i = nextSpot(S), x = treePrice(S); if (i === undefined || S.s.money < x) return -1; spend(S, x, "Young trees"); (S.s.clear || (S.s.clear = {}))[i] = 1; S.s.trees[i] = { i, age: .06, kg: 0, r: 0, net: 0, first: 1 }; S.on("planted", { spot: i, ...slot(i) }); return i; }
 export const nextLand = S => { for (let k = 0; k < TER.n; k++) if (!S.s.terr.includes(k)) return k; return -1; };
+/* the same as slowest, but "full" when the whole hill is planted and every tree is at its best: then nothing holds you up that money could change */ export const held = S => { const k = slowest(S); return k === "you" && nextLand(S) < 0 && !nextSoil(S).length && !spots(S).length ? "full" : k; };
 export const landPrice = S => (hard(S) ? H.LAND : LAND)[Math.min(LAND.length - 1, S.s.terr.length)];
 export function land(S) { const k = nextLand(S), x = landPrice(S); if (k < 0 || S.s.money < x) return -1; spend(S, x, "Terrace"); S.s.terr.push(k); return k; }
 export const has = (S, id) => id === "nets" ? S.owns("nets") : /^shaker/.test(id) ? S.shaker(0) >= +id.slice(-1) : /^sieve/.test(id) ? (C(S).sieve || 0) >= +id.slice(-1) : S.tech(id);

@@ -24,6 +24,6 @@ export const GROVE = {
 };
 export const more = (a, b) => kg(pct(a, b));
 /* how large a farm is on the scale of the normal game, from what it earns a second there and here. In between the logarithm goes in a straight line */
-const SCALE = [[0, 0], [1, 5], [10, 30], [100, 200], [1e3, 1000], [1e4, 2500], [1e5, 4500], [1e6, 7000], [1e8, 20000]];
+const SCALE = [[0, 0], [1, 5], [10, 30], [100, 200], [1e3, 1000], /* from here on spread so that the last chapters of the story do not all come at once */ [1e4, 2000], [1.8e4, 2600], [3e4, 3700], [6e4, 6000], [1e5, 9000], [3e5, 12500], [5e5, 15500], [1e6, 17500], [1e8, 20000]];
 export function fame(x) { x = Math.min(x * 60, 30000); for (let i = 1; i < SCALE.length; i++) { const [a, p] = SCALE[i - 1], [b, q] = SCALE[i]; if (x > q && i < SCALE.length - 1) continue; const f = (x - p) / (q - p); return a ? a * (b / a) ** f : b * Math.max(0, f); } }
 /* the other way round: euros a minute */ export function minute(y) { for (let i = 1; i < SCALE.length; i++) { const [a, p] = SCALE[i - 1], [b, q] = SCALE[i]; if (y > b && i < SCALE.length - 1) continue; const f = a ? Math.log(y / a) / Math.log(b / a) : y / b, x = p + (q - p) * f, u = 10 ** Math.max(0, Math.floor(Math.log10(x)) - 1); return Math.round(x / u) * u; } }
