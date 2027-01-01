@@ -1,18 +1,18 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import { O as OPT, Kit } from "./options.js?v=452"; import * as T from "./three.full.js?v=452";
-import { Sharp } from "./sharp.js?v=452";
-import * as D from "./models.js?v=452";
-import { RIDE, HOE, DIG, SOIL } from "./sim.js?v=452";
-import * as M from "./people.js?v=452";
-import { donkey, trot, hold as holdRope } from "./donkey.js?v=452";
-import { Play } from "./kids.js?v=452"; import { Birds, Yard } from "./animals.js?v=452"; import { Room, ROOMS } from "./rooms.js?v=452";
-import { whole } from "./things.js?v=452"; import { Units } from "./units.js?v=452"; import { Sight } from "./focus.js?v=452"; 
-import { BigTree, N, U } from "./bigtree.js?v=452";
+import { O as OPT, Kit } from "./options.js?v=453"; import * as T from "./three.full.js?v=453";
+import { Sharp } from "./sharp.js?v=453";
+import * as D from "./models.js?v=453";
+import { RIDE, HOE, DIG, SOIL } from "./sim.js?v=453";
+import * as M from "./people.js?v=453";
+import { donkey, trot, hold as holdRope } from "./donkey.js?v=453";
+import { Play } from "./kids.js?v=453"; import { Birds, Yard } from "./animals.js?v=453"; import { Room, ROOMS } from "./rooms.js?v=453";
+import { whole } from "./things.js?v=453"; import { Units } from "./units.js?v=453"; import { Sight } from "./focus.js?v=453"; 
+import { BigTree, N, U } from "./bigtree.js?v=453";
 const GONE = ["coop", "mill", "own", "super"];
-import { LAMPS, HEADS, horizon } from "./real.js?v=452"; /* the light of the street lamps and the haze */
-import * as Q from "./props.js?v=452";
-import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, rowOf, nth, ROAD, road, STOP, onRoad, PLACE, SHOPS, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, broad, BROAD, keep, ground, foot, seen, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=452";
-import { prepare, SKYV, SKYF, SKY, WIND, RINGS, inParts, leafDepth, lightsThrough, TX } from "./real.js?v=452"; import { Grove, SUNAT, seedOf } from "./grove.js?v=452"; import { expo, U as HU, rockMat, oliveTint, setKind } from "./harvest/mats.js?h=169"; import { Crew } from "./harvest/crew.js?h=169"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=169"; import { stone as pebble, blade } from "./harvest/land.js?h=169"; import { rng } from "./harvest/util.js?h=169";
+import { LAMPS, HEADS, horizon } from "./real.js?v=453"; /* the light of the street lamps and the haze */
+import * as Q from "./props.js?v=453";
+import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, rowOf, nth, ROAD, road, STOP, onRoad, PLACE, SHOPS, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, broad, BROAD, keep, ground, foot, seen, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=453";
+import { prepare, SKYV, SKYF, SKY, WIND, RINGS, inParts, leafDepth, lightsThrough, TX } from "./real.js?v=453"; import { Grove, SUNAT, seedOf } from "./grove.js?v=453"; import { expo, U as HU, rockMat, oliveTint, setKind } from "./harvest/mats.js?h=169"; import { Crew } from "./harvest/crew.js?h=169"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=169"; import { stone as pebble, blade } from "./harvest/land.js?h=169"; import { rng } from "./harvest/util.js?h=169";
 const groundAt = height, PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const OLS = 168 /* that many full trees can show their olives at once */, P = 150, FULL = matchMedia("(pointer: coarse)").matches ? 360 : 600; /* olives drawn on a full tree: far away, and within the render distance */
 /* every setting of the picture is in options.js (Samuel, 30 December 2026) */
@@ -250,7 +250,7 @@ export class World {
     const wg = new T.PlaneGeometry(X1 - X0, Z1 - Z0, 140, 96); wg.rotateX(-Math.PI / 2);
     const wp = wg.attributes.position, dep = new Float32Array(wp.count), cx = (X0 + X1) / 2, cz = (Z0 + Z1) / 2;
     for (let i = 0; i < wp.count; i++) dep[i] = Math.max(0, .35 - height(wp.getX(i) + cx, wp.getZ(i) + cz));
-    wg.setAttribute("aDepth", new T.BufferAttribute(dep, 1));
+    wg.setAttribute("aDepth", new T.BufferAttribute(dep, 1)); /* no water where the land lies well above it all around: nobody sees it there */ { const W = 141, H = 97, dry = new Uint8Array(wp.count), I = wg.index.array, keep = []; for (let i = 0; i < wp.count; i++) dry[i] = height(wp.getX(i) + cx, wp.getZ(i) + cz) > 1.2 ? 1 : 0; const far = i => { const x = i % W, z = i / W | 0; for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) { const u = x + a, v = z + b; if (u < 0 || v < 0 || u >= W || v >= H || !dry[v * W + u]) return false; } return true; }; for (let i = 0; i < I.length; i += 3) if (!(far(I[i]) && far(I[i + 1]) && far(I[i + 2]))) keep.push(I[i], I[i + 1], I[i + 2]); wg.setIndex(keep); }
     const m = new T.Mesh(wg, this.wm); m.position.set(cx, .35, cz); /* after the land: every dot of the river costs a lot, and most of it lies behind a hill */ m.renderOrder = 4; this.scene.add(m);
     /* and the river outside the valley */ { const g = new T.PlaneGeometry(9000, 9000, 1, 1); g.rotateX(-Math.PI / 2); const o = new T.Mesh(g, this.wm); g.setAttribute("aDepth", new T.BufferAttribute(new Float32Array(4).fill(3), 1)); o.position.set(cx, .30, cz); o.renderOrder = 4; this.scene.add(o); this.sea = o; }
     this.boats = [[-60, LAND ? riverZ(-60) : 66, .1], [55, LAND ? riverZ(55) : 68, -.1], [BRIDGE[0] - (LAND ? 0 : 2), BRIDGE[1] - (LAND ? 22 : 40), 1.6]].map(b => { const o = Q.boat(); o.position.set(b[0], .35, b[1]); o.rotation.y = b[2]; this.scene.add(o); return o; });
