@@ -1,17 +1,17 @@
 /* Olival: the story. João Ribeiro is a boy, and his father Francisco teaches him the whole line of the farm in about five
    minutes: pick, carry, drive, press, sell, hire, plant. Then a truck of a Spanish oil company kills the father, and the
    real game begins ten years later. The childhood is a small farm of its own in the same simulation; STEPS is the list. */
-import * as T from "./three.full.js?v=449";
-import { by } from "./input.js?v=449";
-import { pad } from "./pad.js?v=449";
-import * as D from "./models.js?v=449"; import { whole } from "./things.js?v=449";
-import * as M from "./people.js?v=449";
-import { lastMorning } from "./film.js?v=449";
-import { saga } from "./saga.js?v=449";
-import { slotNow, holdOf } from "./land.js?v=449";
-import { begin, perTime, RIVAL as BAR } from "./clicker.js?v=449";
-import { Sim, DAY } from "./sim.js?v=449";
-import { PLACE, SLOTS, slot, road, along, foot as ground } from "./map.js?v=449";
+import * as T from "./three.full.js?v=450";
+import { by } from "./input.js?v=450";
+import { pad } from "./pad.js?v=450";
+import * as D from "./models.js?v=450"; import { whole } from "./things.js?v=450";
+import * as M from "./people.js?v=450";
+import { lastMorning } from "./film.js?v=450";
+import { saga } from "./saga.js?v=450";
+import { slotNow, holdOf } from "./land.js?v=450";
+import { begin, perTime, RIVAL as BAR } from "./clicker.js?v=450";
+import { Sim, DAY } from "./sim.js?v=450";
+import { PLACE, SLOTS, slot, road, along, foot as ground } from "./map.js?v=450";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* no room */ } };
@@ -87,13 +87,13 @@ export function tale(c) {
   function aim(from, at, fov = 42, room) {
     from = [from[0], room ? from[1] : Math.max(ground(from[0], from[2]) + .3, from[1]), from[2]]; /* a bank between the camera and what it looks at hides the legs: over it */ if (!room) { let y = from[1]; for (let t = .15; t < .92; t += .12) y = Math.max(y, (ground(from[0] + (at[0] - from[0]) * t, from[2] + (at[2] - from[2]) * t) + .35 - .3 * t - (at[1] - .5) * t) / (1 - t)); from[1] = Math.min(y, from[1] + 5); } let q = W.shot; const e = W.cam.position, far = Math.hypot(from[0] - e.x, from[2] - e.z) > 45;
     if (!q || !q.tale) { q = W.shot = { tale: 1, p: e.clone(), l: e.clone().add(new T.Vector3(0, 0, -12).applyQuaternion(W.cam.quaternion)), lens: C => { const f = q.fov; if (Math.abs(C.fov - f) > .05) { C.fov += (f - C.fov) * .16; C.updateProjectionMatrix(); } } }; shown_ = true; }
-    if (far || q.room !== room || q.cut) { q.p.set(...from); q.l.set(...at); q.cut = 0; W.cam.fov = tall() ? Math.min(75, fov * 1.25) : fov; W.cam.updateProjectionMatrix(); W.dirty = true; } q.room = room; q.from = from; q.at = at; q.fov = tall() ? Math.min(75, fov * 1.25) : fov; if (!room) { Object.assign(W.look, { x: at[0], z: at[2] }); Object.assign(W.to, { x: at[0], z: at[2] }); }
+    if (far || q.room !== room || q.cut) { q.p.set(...from); q.l.set(...at); q.cut = 0; W.cam.fov = tall() ? Math.min(75, fov * 1.25) : fov; W.cam.updateProjectionMatrix(); W.dirty = true; M.fine(W.scene, from, W.cam.fov); } q.room = room; q.from = from; q.at = at; q.fov = tall() ? Math.min(75, fov * 1.25) : fov; if (!room) { Object.assign(W.look, { x: at[0], z: at[2] }); Object.assign(W.to, { x: at[0], z: at[2] }); }
   }
   const cutTo = () => { if (W.shot && W.shot.tale) W.shot.cut = 1; };
   function closeUp(who) {
     const p = people(who); if (!p) return false; if (p.bed) { const h = W.rooms.house, [x, z] = h.world(1.95, -.55), [bx, bz] = h.world(2.7, -2.15); aim([x, h.y + 1.7, z], [bx, h.y + (tall() ? .95 : 1.1), bz], 40, "house"); return true; }
     const y = p.y === undefined ? ground(p.x, p.z) : p.y, x = p.x + Math.sin(p.a) * (p.off || 0), z = p.z + Math.cos(p.a) * (p.off || 0), r = p.r || 1.9, eye = y + p.h;
-    if (!side_ || side_.who !== who) { let best = 1e9, s = .5; for (const k of [.5, -.5, .85, -.85, 1.2, -1.2]) { const cx = x + Math.sin(p.a + k) * r, cz = z + Math.cos(p.a + k) * r; let bad = Math.abs(k) * .5 + (who === "Aurora" && k > 0 ? .4 : 0) /* her pestle */ + Math.max(0, ground(cx, cz) + .3 - eye) * 4; for (const i in S.s.trees) { const t = slot(+i); if (S.s.trees[i].age > .3) bad += Math.max(0, 3 - Math.hypot(t.x - cx, t.z - cz)); } if (bad < best) { best = bad; s = k; } } side_ = { who, s }; }
+    if (!side_ || side_.who !== who) { let best = 1e9, s = .5; for (const k of [.5, -.5, .85, -.85, 1.2, -1.2]) { const cx = x + Math.sin(p.a + k) * r, cz = z + Math.cos(p.a + k) * r; let bad = Math.abs(k) * .5 + (who === "Aurora" && k < 0 ? .6 : 0) /* there her arm is before her face */ + Math.max(0, ground(cx, cz) + .3 - eye) * 4; for (const i in S.s.trees) { const t = slot(+i); if (S.s.trees[i].age > .3) bad += Math.max(0, 3 - Math.hypot(t.x - cx, t.z - cz)); } if (bad < best) { best = bad; s = k; } } side_ = { who, s }; }
     const a = p.a + side_.s; aim([x + Math.sin(a) * r, eye + .02, z + Math.cos(a) * r], [x, eye - (tall() ? .2 : .14), z], 38); return true;
   }
   function toward(who) { mind = 0; side_ = null; if (act && act.l[act.i] && act.l[act.i].run && !act.l[act.i].close) return; closeUp(who); }

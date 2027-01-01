@@ -1,6 +1,6 @@
 /* Olival: the people. Their shapes are the models of characters/, hung on this skeleton by mannequin.js; here are who is who and every movement. */
-import * as T from "./three.full.js?v=449";
-import * as F from "./mannequin.js?v=449";
+import * as T from "./three.full.js?v=450";
+import * as F from "./mannequin.js?v=450";
 const V = (x, y, z) => new T.Vector3(x, y, z), lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, sin = Math.sin, cos = Math.cos, abs = Math.abs;
 
 /* bones: 0 hips 1 chest 2 head, then upper arm, forearm (left 3 4, right 5 6), then thigh, shin, foot (left 7 8 9, right 10 11 12), 13 eyelids, 14 15 toes, 16 jaw, 17 20 eyes, 18 19 fingers, 21 22 hands, 23 24 finger ends, 25 26 brows, 27 28 corners of the mouth. userData.mood (-1 sad to 1 glad) moves the face.
@@ -26,6 +26,8 @@ const choose = (o, body) => (r, scene, cam) => {
   const d = eye.distanceTo(at) / cam.projectionMatrix.elements[5] / (u.name === "You" ? 2 : 1), far = k => d > STEPS[k] * (u.level > k ? 1 : 1.15), want = far(1) ? 2 : u.crowd || far(0) ? 1 : 0; if (want === u.level) return;
   if (!F.ready(u.name, u.mien, want)) { const t = performance.now(); if (t - last < 60) return; last = t; } wear(o, body, want);
 };
+/* a picture that jumps somewhere (story.js): whoever is close there has the whole face from the first picture on, not one later. from: the camera, fov: how wide it looks */
+export function fine(scene, from, fov) { eye.set(...from); const z = Math.tan(fov * Math.PI / 360); scene.traverseVisible(o => { const u = o.userData; const k = u.crowd ? 1 : 0; if (!u.body || !u.bones || !(u.level > k)) return; if (eye.distanceTo(at.copy(o.position).setY(o.position.y + 1.2)) * z < STEPS[0]) wear(o, u.body, k); }); }
 /* the father's hat on its own, its brim at the height 0 */
 export function strawHat() { const o = new T.Mesh(F.hat(), F.skin); o.castShadow = o.receiveShadow = true; return o; }
 /* the bones where they are in the shape as it was sculpted */
