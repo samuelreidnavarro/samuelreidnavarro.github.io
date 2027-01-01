@@ -1,18 +1,18 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import { O as OPT, Kit } from "./options.js?v=445"; import * as T from "./three.full.js?v=445";
-import { Sharp } from "./sharp.js?v=445";
-import * as D from "./models.js?v=445";
-import { RIDE, HOE, DIG, SOIL } from "./sim.js?v=445";
-import * as M from "./people.js?v=445";
-import { donkey, trot, hold as holdRope } from "./donkey.js?v=445";
-import { Play } from "./kids.js?v=445"; import { Birds, Yard } from "./animals.js?v=445"; import { Room, ROOMS } from "./rooms.js?v=445";
-import { whole } from "./things.js?v=445"; import { Units } from "./units.js?v=445"; import { Sight } from "./focus.js?v=445"; 
-import { BigTree, N, U } from "./bigtree.js?v=445";
+import { O as OPT, Kit } from "./options.js?v=446"; import * as T from "./three.full.js?v=446";
+import { Sharp } from "./sharp.js?v=446";
+import * as D from "./models.js?v=446";
+import { RIDE, HOE, DIG, SOIL } from "./sim.js?v=446";
+import * as M from "./people.js?v=446";
+import { donkey, trot, hold as holdRope } from "./donkey.js?v=446";
+import { Play } from "./kids.js?v=446"; import { Birds, Yard } from "./animals.js?v=446"; import { Room, ROOMS } from "./rooms.js?v=446";
+import { whole } from "./things.js?v=446"; import { Units } from "./units.js?v=446"; import { Sight } from "./focus.js?v=446"; 
+import { BigTree, N, U } from "./bigtree.js?v=446";
 const GONE = ["coop", "mill", "own", "super"];
-import { LAMPS, HEADS, horizon } from "./real.js?v=445"; /* the light of the street lamps and the haze */
-import * as Q from "./props.js?v=445";
-import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, rowOf, nth, ROAD, road, STOP, onRoad, PLACE, SHOPS, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, broad, BROAD, keep, ground, foot, seen, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=445";
-import { prepare, SKYV, SKYF, SKY, WIND, RINGS, inParts, leafDepth, lightsThrough, TX } from "./real.js?v=445"; import { Grove, SUNAT, seedOf } from "./grove.js?v=445"; import { expo, U as HU, rockMat, oliveTint, setKind } from "./harvest/mats.js?h=167"; import { Crew } from "./harvest/crew.js?h=167"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=167"; import { stone as pebble, blade } from "./harvest/land.js?h=167"; import { rng } from "./harvest/util.js?h=167";
+import { LAMPS, HEADS, horizon } from "./real.js?v=446"; /* the light of the street lamps and the haze */
+import * as Q from "./props.js?v=446";
+import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, rowOf, nth, ROAD, road, STOP, onRoad, PLACE, SHOPS, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, broad, BROAD, keep, ground, foot, seen, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=446";
+import { prepare, SKYV, SKYF, SKY, WIND, RINGS, inParts, leafDepth, lightsThrough, TX } from "./real.js?v=446"; import { Grove, SUNAT, seedOf } from "./grove.js?v=446"; import { expo, U as HU, rockMat, oliveTint, setKind } from "./harvest/mats.js?h=167"; import { Crew } from "./harvest/crew.js?h=167"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=167"; import { stone as pebble, blade } from "./harvest/land.js?h=167"; import { rng } from "./harvest/util.js?h=167";
 const groundAt = height, PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const OLS = 168 /* that many full trees can show their olives at once */, P = 150, FULL = matchMedia("(pointer: coarse)").matches ? 360 : 600; /* olives drawn on a full tree: far away, and within the render distance */
 /* every setting of the picture is in options.js (Samuel, 30 December 2026) */
@@ -448,7 +448,7 @@ export class World {
     for (const [p, b] of [
       [[L.load[0] - 4.2, L.load[1] + 3.2], [["← VILA", 2.38, .2], ["LAGAR →", 1.95, -.25]]],
       [[48.6 + MOVE.mill[0], 21.4 + MOVE.mill[1]], [["← QUINTA", 2.38, -.6], ["CIDADE →", 1.95, .25]]],
-      [[154 + MOVE.bridge[0], 17.4 + MOVE.bridge[1]], [["← VALE", 2.38, .1], ["PORTO →", 1.95, 0]]]
+      [(() => { /* beside the road before the bridge, not down at the water */ const r = road(along(146 + MOVE.bridge[0], 10 + MOVE.bridge[1])); return [r.x - r.dz * 4.4, r.z + r.dx * 4.4]; })(), [["← VALE", 2.38, .1], ["PORTO →", 1.95, 0]]]
     ]) { this.put(D.signpost(b), ...p); this.solid.push([p[0], p[1], 0, .25, .25, 2.7]); }
     const km = new D.Pile(); for (let s = 35; s < STOP.city - 10; s += 46) { const q = road(s), x = q.x - q.dz * (2.6 + wide(s)), z = q.z + q.dx * (2.6 + wide(s)); if (Math.abs(x - BRIDGE[0]) < 15) continue; km.at(x, height(x, z), z, Math.atan2(q.dx, q.dz)).box(.28, .66, .18, "#f0e8d6", 0, .33, 0).box(.3, .16, .2, "#b2452f", 0, .6, 0); } km.at(0, 0, 0); this.scene.add(D.mesh(km, .018));
     const spin = (l, n = 20) => new T.LatheGeometry(l.map(p => new T.Vector2(...p)), n).toNonIndexed(), TOPT = spin([[0, .945], [.72, .945], [.75, .952], [.758, .966], [.75, .98], [.72, .985], [0, .985]], 32), FOOT = spin([[.34, 0], [.34, .02], [.27, .045], [.09, .075], [.045, .13], [.036, .4], [.036, .8], [.06, .9], [.2, .945]], 18), WINE = spin([[0, 0], [.038, 0], [.041, .01], [.041, .19], [.034, .222], [.017, .25], [.0155, .3], [0, .3]], 14), CUP = spin([[0, 0], [.028, 0], [.036, .092], [.033, .092], [.026, .008], [0, .008]], 12), BOWL = spin([[0, 0], [.05, 0], [.1, .045], [.095, .047], [.048, .008], [0, .008]], 16); const tb = new D.Pile(); for (const q of [V(58, -7.2), V(62, -6.8), V(66, -7.8)]) { const y = height(...q); tb.at(q[0], y, q[1]).add(TOPT, "#a8322a", 0, 0, 0).add(FOOT, "#3b3a3a", 0, 0, 0).add(WINE, "#33451f", .1, .985, .1).cyl(.017, .017, .02, 8, "#c9b48a", .1, 1.292, .1).add(CUP, "#c9d3cf", -.25, .985, -.12).cyl(.031, .026, .05, 10, "#6d1424", -.25, 1.012, -.12).add(CUP, "#c9d3cf", .3, .985, -.24).add(BOWL, "#d9cdb4", -.12, .985, .3).cyl(.07, .05, .02, 10, "#4c5226", -.12, 1.02, .3); this.solid.push([q[0], q[1], 0, .78, .78, 1.2]); } tb.at(0, 0, 0); this.scene.add(D.mesh(tb, .03));
