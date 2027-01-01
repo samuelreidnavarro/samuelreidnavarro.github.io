@@ -1,8 +1,8 @@
 /* Olival: the view from above, the usual way to look at the farm (Samuel, 26 December 2026: "you're going to be in God mode with the free cam, being able to look all over").
    One finger or the left mouse button moves over the land, two fingers or the wheel come closer, two fingers up and down or the right button tilt, down to the grass and out until
    the whole valley is in the picture. North is always up (Samuel, 26 December 2026). A tap shows what is there; a tap on a ripe tree begins picking (main.js). The camera is the free one in world.js (W.to), used while W.eye is empty. */
-import "./input.js?v=464";
-import { X0, X1, Z0, Z1, height } from "./map.js?v=464";
+import "./input.js?v=465";
+import { X0, X1, Z0, Z1, height } from "./map.js?v=465";
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), LOW = 5;
 /* how steep the view is. Samuel, 27 December 2026, with a screenshot: "This should be the default viewing angle": low over the land, so that you see the hill in front of you. Only from far away it looks down more, or the way to the shops would hide behind the hill */
 const slant = d => .38 + .42 * clamp(Math.log(d / 60) / Math.log(7), 0, 1);
