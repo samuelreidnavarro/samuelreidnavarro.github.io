@@ -1,9 +1,9 @@
 /* Olival: the phone. Everything is hired, bought, improved and sold here, and from nowhere else (Samuel, 26 December 2026: "the only way to interact with the world is through your phone").
    Six pages: planting, harvest, to the press, press, to the shops and shops, with the slowest one marked. The numbers are in clicker.js, what you bought stands in the valley (units.js). */
-import * as C from "./clicker.js?v=463";
-import { GROVE } from "./tech.js?v=463";
-import { by } from "./input.js?v=463";
-import { icons } from "./icons.js?v=463";
+import * as C from "./clicker.js?v=464";
+import { GROVE } from "./tech.js?v=464";
+import { by } from "./input.js?v=464";
+import { icons } from "./icons.js?v=464";
 /* big numbers, as in Oliveiro */
 /* kept, because making one costs more than using it a hundred times */ const SAY = []; const WORD = ["", "k", "M", "B", "T", "Qa", "Qi"]; export const big = (x, d = 0) => { const a = Math.abs(x); if (a < 1e4) { const n = a < 10 ? d : 0; return (SAY[n] ||= new Intl.NumberFormat("en", { maximumFractionDigits: n })).format(x); } const k = Math.min(WORD.length - 1, Math.floor(Math.log10(a * 1.0005) / 3)), v = x / 1000 ** k; return v.toFixed(Math.abs(v) < 10 ? 2 : Math.abs(v) < 100 ? 1 : 0) + WORD[k]; };
 export const euro = (x, d = 0) => (x < 0 ? "−" : "") + "€" + big(Math.abs(x), d);
