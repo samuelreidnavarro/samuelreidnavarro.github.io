@@ -1,10 +1,10 @@
 /* Olival: the story after the childhood (Samuel, 31 December 2026: "there should also be more of a story. Where, okay, now you are bigger than Cuervo Negro, then what happens? And now you are the biggest in Iberia").
    CHAPTERS is the whole list, in order. A chapter comes when the farm earns `at` times what Cuervo Negro earns in the valley (or when `when` says so), never while you pick, read or tap, and never two within GAP seconds.
    st().ch is how many you have seen. The pictures, the words and the boy are those of story.js; here is only who else stands there. Nothing here costs or brings money. */
-import * as T from "./three.full.js?v=451";
-import * as M from "./people.js?v=451";
-import { bought, fame, RIVAL } from "./clicker.js?v=451";
-import { along, road, slot, foot as ground } from "./map.js?v=451";
+import * as T from "./three.full.js?v=452";
+import * as M from "./people.js?v=452";
+import { bought, fame, RIVAL } from "./clicker.js?v=452";
+import { along, road, slot, foot as ground } from "./map.js?v=452";
 const GAP = 100, angle = a => Math.atan2(Math.sin(a), Math.cos(a)), LANE = 1.1;
 
 /* k: what story.js lends. people, tell(...lines), play_(shots, end), page(title, text, buttons), aim(from, at, fov), boy(who or null), truck(), tree(): the number of the tree João planted, first: that of his grandfather */

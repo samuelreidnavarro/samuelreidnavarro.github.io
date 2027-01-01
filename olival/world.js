@@ -1,18 +1,18 @@
 /* Olival: the picture. Builds the valley once, then follows the simulation every frame. */
-import { O as OPT, Kit } from "./options.js?v=451"; import * as T from "./three.full.js?v=451";
-import { Sharp } from "./sharp.js?v=451";
-import * as D from "./models.js?v=451";
-import { RIDE, HOE, DIG, SOIL } from "./sim.js?v=451";
-import * as M from "./people.js?v=451";
-import { donkey, trot, hold as holdRope } from "./donkey.js?v=451";
-import { Play } from "./kids.js?v=451"; import { Birds, Yard } from "./animals.js?v=451"; import { Room, ROOMS } from "./rooms.js?v=451";
-import { whole } from "./things.js?v=451"; import { Units } from "./units.js?v=451"; import { Sight } from "./focus.js?v=451"; 
-import { BigTree, N, U } from "./bigtree.js?v=451";
+import { O as OPT, Kit } from "./options.js?v=452"; import * as T from "./three.full.js?v=452";
+import { Sharp } from "./sharp.js?v=452";
+import * as D from "./models.js?v=452";
+import { RIDE, HOE, DIG, SOIL } from "./sim.js?v=452";
+import * as M from "./people.js?v=452";
+import { donkey, trot, hold as holdRope } from "./donkey.js?v=452";
+import { Play } from "./kids.js?v=452"; import { Birds, Yard } from "./animals.js?v=452"; import { Room, ROOMS } from "./rooms.js?v=452";
+import { whole } from "./things.js?v=452"; import { Units } from "./units.js?v=452"; import { Sight } from "./focus.js?v=452"; 
+import { BigTree, N, U } from "./bigtree.js?v=452";
 const GONE = ["coop", "mill", "own", "super"];
-import { LAMPS, HEADS, horizon } from "./real.js?v=451"; /* the light of the street lamps and the haze */
-import * as Q from "./props.js?v=451";
-import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, rowOf, nth, ROAD, road, STOP, onRoad, PLACE, SHOPS, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, broad, BROAD, keep, ground, foot, seen, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=451";
-import { prepare, SKYV, SKYF, SKY, WIND, RINGS, inParts, leafDepth, lightsThrough, TX } from "./real.js?v=451"; import { Grove, SUNAT, seedOf } from "./grove.js?v=451"; import { expo, U as HU, rockMat, oliveTint, setKind } from "./harvest/mats.js?h=169"; import { Crew } from "./harvest/crew.js?h=169"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=169"; import { stone as pebble, blade } from "./harvest/land.js?h=169"; import { rng } from "./harvest/util.js?h=169";
+import { LAMPS, HEADS, horizon } from "./real.js?v=452"; /* the light of the street lamps and the haze */
+import * as Q from "./props.js?v=452";
+import { RIVER, X0, X1, Z0, Z1, h2, noise, ramp, riverAt, bend, TER, LANE, slot, SLOTS, rowOf, nth, ROAD, road, STOP, onRoad, PLACE, SHOPS, BRIDGE, height, southern, riverZ, RAIL, SOUTH, VIL, YARD, TOP, level, along, wide, broad, BROAD, keep, ground, foot, seen, WALL, wallFoot, wallAt, wallZ, CITY, END, WEST, STREET, inCity, VLANE, inWest, pad, MOVE, LAND, flatZ, QUINTA, EAST } from "./map.js?v=452";
+import { prepare, SKYV, SKYF, SKY, WIND, RINGS, inParts, leafDepth, lightsThrough, TX } from "./real.js?v=452"; import { Grove, SUNAT, seedOf } from "./grove.js?v=452"; import { expo, U as HU, rockMat, oliveTint, setKind } from "./harvest/mats.js?h=169"; import { Crew } from "./harvest/crew.js?h=169"; import { rod as rodOf, shaker as shakerOf, heapShape } from "./harvest/tools.js?h=169"; import { stone as pebble, blade } from "./harvest/land.js?h=169"; import { rng } from "./harvest/util.js?h=169";
 const groundAt = height, PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, S = (s, v) => s[Object.keys(s).find(k => k === v)];
 const OLS = 168 /* that many full trees can show their olives at once */, P = 150, FULL = matchMedia("(pointer: coarse)").matches ? 360 : 600; /* olives drawn on a full tree: far away, and within the render distance */
 /* every setting of the picture is in options.js (Samuel, 30 December 2026) */
@@ -50,7 +50,7 @@ export class World {
   /* the tree you pick, the net, the tools and the hands are made once behind the loading screen and thrown away again: their materials stay prepared, so nothing stands still at your first tree (Samuel, 27 December 2026: "just add that in the general loading") */
   async rehearse(harvest, more) {
     const i = Object.keys(this.sim.s.trees)[0]; if (i === undefined) return; const q = this.slots[i], me = { x: q.x, z: q.z + 3.5, yaw: 0, pitch: 0, d: 9 }, G = this.invite(i, me, { userData: {} }), net = HU.uNet.value; Object.assign(G.host, { buckets: () => [], worth: () => 0, over: () => false, pace: () => 1 });
-    G.host.ready = async () => { if (this.r.compileAsync) await Promise.race([this.r.compileAsync(G.g, this.cam, this.scene), new Promise(ok => setTimeout(ok, 8000))]).catch(() => {}); G.g.visible = true; for (const l of this.rings) l.fresh = 0; /* everything is drawn, but only into a corner: that is enough to have it ready */ this.r.setScissor(0, 0, 8, 8); this.r.setScissorTest(true); try { this.sharp.draw(() => this.r.render(this.scene, this.cam)); } finally { this.r.setScissorTest(false); } this.hold(); };
+    G.host.ready = async () => { if (this.r.compileAsync) await Promise.race([this.r.compileAsync(G.g, this.cam, this.scene), new Promise(ok => setTimeout(ok, 8000))]).catch(() => {}); G.g.visible = true; for (const l of this.rings) l.fresh = 0; /* what falls and lies throws shadows too */ this.rings[0].shadow.needsUpdate = true; { /* three.js looks for the program of a shadow only when one thing is a crowd and the one before was not: so one of each here, seen from both sides and from one, or it is made when the first leaf falls */ const g = new T.BufferGeometry().setAttribute("position", new T.BufferAttribute(new Float32Array(9), 3)); g.setAttribute("normal", g.attributes.position); for (const side of [T.DoubleSide, T.FrontSide]) { const m = new T.MeshBasicMaterial({ side }); for (const o of [new T.Mesh(g, m), new T.InstancedMesh(g, m, 1), new T.Mesh(g, m)]) { o.castShadow = true; o.frustumCulled = false; G.g.add(o); } } } /* everything is drawn, but only into a corner: that is enough to have it ready */ this.r.setScissor(0, 0, 8, 8); this.r.setScissorTest(true); try { this.sharp.draw(() => this.r.render(this.scene, this.cam)); } finally { this.r.setScissorTest(false); } this.hold(); };
     try { await harvest({ host: G.host, seed: seedOf(q.v), kg: 9, net: 0, olives: 400, view: "hold", dry: true, ...this.kit.tree(), ...more }); } finally { this.scene.remove(G.g); const l = document.getElementById("hv"); if (l) l.remove(); HU.uNet.value = net; for (const l of this.rings) l.fresh = 0; }
   }
   /* real shadows from the sun, or soft spots */
