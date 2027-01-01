@@ -1,27 +1,27 @@
 /* Olival: the clock, the fingers and the panels. The farm is in sim.js, the picture in world.js. */
-import { World } from "./world.js?v=455"; import { O as OPT, options, quality, counter } from "./options.js?v=455"; import { seedOf } from "./grove.js?v=455";
-import { TER, PLACE, VIL, slot, height, riverAt, inCity, LANE } from "./map.js?v=455";
-import { U } from "./bigtree.js?v=455";
-import * as M from "./people.js?v=455";
-import { donkey } from "./donkey.js?v=455";
-import * as D from "./models.js?v=455";
-import * as T from "./three.full.js?v=455";
-import { walker } from "./walk.js?v=455";
-import { trail, chosen, way as wayTo } from "./trail.js?v=455"; import { road } from "./map.js?v=455";
-import { music } from "./music.js?v=455";
-import { by, both, kb, legend } from "./input.js?v=455";
-import { pad } from "./pad.js?v=455";
-import { padset, setting } from "./padset.js?v=455";
+import { World } from "./world.js?v=456"; import { O as OPT, options, quality, counter } from "./options.js?v=456"; import { seedOf } from "./grove.js?v=456";
+import { TER, PLACE, VIL, slot, height, riverAt, inCity, LANE } from "./map.js?v=456";
+import { U } from "./bigtree.js?v=456";
+import * as M from "./people.js?v=456";
+import { donkey } from "./donkey.js?v=456";
+import * as D from "./models.js?v=456";
+import * as T from "./three.full.js?v=456";
+import { walker } from "./walk.js?v=456";
+import { trail, chosen, way as wayTo } from "./trail.js?v=456"; import { road } from "./map.js?v=456";
+import { music } from "./music.js?v=456";
+import { by, both, kb, legend } from "./input.js?v=456";
+import { pad } from "./pad.js?v=456";
+import { padset, setting } from "./padset.js?v=456";
 
-import { sky } from "./sky.js?v=455";
-import { Sim, DAY, JOBS, HOUSES, SHAKERS, STAMINA } from "./sim.js?v=455";
+import { sky } from "./sky.js?v=456";
+import { Sim, DAY, JOBS, HOUSES, SHAKERS, STAMINA } from "./sim.js?v=456";
 
-import { flow, kilos, STAGES, total } from "./advice.js?v=455";
+import { flow, kilos, STAGES, total } from "./advice.js?v=456";
 
-import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=455";
+import { tale, childhood, slotNow, holdOf, swapTo, RIVAL } from "./story.js?v=456";
 
-import { gazette } from "./news.js?v=455"; import * as C from "./clicker.js?v=455"; import { phone, big, euro } from "./shop.js?v=455";
-import * as cloud from "./cloud.js?v=455";
+import { gazette } from "./news.js?v=456"; import * as C from "./clicker.js?v=456"; import { phone, big, euro } from "./shop.js?v=456";
+import * as cloud from "./cloud.js?v=456";
 /* two farms: the free one, and the story of João Ribeiro */ const FARM = slotNow();
 const $ = id => document.getElementById(id), KEY = holdOf(FARM), ASIDE = /[?&]aside\b/.test(location.search) /* the saved farm is left alone: not read, not written */, eur = (x, d) => { if (Math.abs(x) >= 1e5) return euro(x); const a = Math.abs(x), n = d === undefined ? (a < 100 ? 2 : 0) : d; return (x < 0 ? "−" : "") + "€" + a.toLocaleString("en", { minimumFractionDigits: n, maximumFractionDigits: n }); }, pc = x => Math.round(x * 100) + "%", esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
 if (!ASIDE) await cloud.begin(); /* with a code the farm may come from another device */
@@ -43,10 +43,10 @@ const face = w => photo("p" + w.name, () => { const o = M.person(w.name); /* the
 function say(txt, act) { if (story && story.on && /farmyard|crates inside/.test(txt)) return; /* the father says it */ const n = document.createElement(act ? "button" : "div"); n.className = "note"; n.textContent = txt; if (act) n.onclick = act; $("news").append(n); while ($("news").children.length > 2) $("news").firstChild.remove(); settleNews(); setTimeout(() => n.remove(), 7000); return n; }
 /* on a phone the messages take the first free place from the top: under the money, the task, the news of the day and, at a tree, under its buttons and hints. Never on top of them */
 function settleNews() {
-  const e = $("news"); if (!e.children.length) return; const c = document.body.classList; if (innerWidth >= 900 || innerHeight <= 520 || c.contains("talking") || c.contains("driving")) { e.style.top = e.style.bottom = e.style.translate = ""; return; } e.style.bottom = "auto"; e.style.translate = "none"; const g = e.offsetParent ? e.offsetParent.getBoundingClientRect().top : 0, r = e.getBoundingClientRect(), l = [];
+  const e = $("news"); if (!e.children.length) return; const c = document.body.classList; if (innerHeight <= 520 && !c.contains("paged") || innerWidth >= 900 && innerHeight > 520 || c.contains("talking") || c.contains("driving")) { e.style.top = e.style.bottom = e.style.translate = ""; return; } e.style.bottom = "auto"; e.style.translate = "none"; const g = e.offsetParent ? e.offsetParent.getBoundingClientRect().top : 0, r = e.getBoundingClientRect(), l = [];
   for (const o of document.querySelectorAll(".topbar, #goal, #paper, #cb, #gb, #hv .hint, #hv .prog, #hv .x, #hv .view, #fly")) { if (!o.getClientRects().length) continue; const s = getComputedStyle(o); if (s.visibility === "hidden" || +s.opacity < .1) continue; const q = o.getBoundingClientRect(); if (q.height > 2 && q.right > r.left && q.left < r.right) l.push(q); }
   let y = g + 10; for (const q of l.sort((a, b) => a.top - b.top)) if (q.top < y + r.height + 6 && q.bottom > y - 6) y = q.bottom + 8;
-  /* no room left above the page: the older one goes first */ if (y + r.height > innerHeight * (c.contains("paged") ? .47 : .8) && e.children.length > 1) { e.firstChild.remove(); return settleNews(); } e.style.top = Math.round(y - g) + "px";
+  /* no room left above the page: the older one goes first */ if (y + r.height > innerHeight * (c.contains("paged") && innerHeight > 520 ? .47 : .8) && e.children.length > 1) { e.firstChild.remove(); return settleNews(); } e.style.top = Math.round(y - g) + "px";
 }
 new MutationObserver(() => settleNews()).observe(document.body, { attributes: true, attributeFilter: ["class"] });
 function float(txt, x, y, z, c = "") { const p = W.screen(x, y, z); if (!p) return; const n = document.createElement("div"); n.className = "float " + c; n.textContent = txt; n.style.left = p[0] + "px"; n.style.top = p[1] + "px"; $("tags").append(n); setTimeout(() => n.remove(), 1500); }

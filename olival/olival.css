@@ -463,3 +463,5 @@ body:has(#taphere:not([hidden])) #fly { visibility: hidden; }
 
 /* a phone held sideways: the page covers the right side, so the button to harvest stands in the middle of what is left */
 @media (max-height: 520px) { .flying #fly { left: 50%; right: auto; transform: translateX(-50%); bottom: max(12px, var(--sb)); } .flying.paged #fly { left: calc((100vw - min(430px, 60vw) - 24px) / 2); } }
+/* a phone held sideways with a page open: the messages stand in the free half, under the task, not half behind the page */
+@media (max-height: 520px) { .paged #news, .paged.tasked #news { left: calc(14px + var(--sl)); width: max-content; max-width: calc(100vw - min(430px, 60vw) - 44px - var(--sl)); justify-items: start; } }

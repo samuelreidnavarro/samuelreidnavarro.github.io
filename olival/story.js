@@ -1,17 +1,17 @@
 /* Olival: the story. João Ribeiro is a boy, and his father Francisco teaches him the whole line of the farm in about five
    minutes: pick, carry, drive, press, sell, hire, plant. Then a truck of a Spanish oil company kills the father, and the
    real game begins ten years later. The childhood is a small farm of its own in the same simulation; STEPS is the list. */
-import * as T from "./three.full.js?v=455";
-import { by } from "./input.js?v=455";
-import { pad } from "./pad.js?v=455";
-import * as D from "./models.js?v=455"; import { whole } from "./things.js?v=455";
-import * as M from "./people.js?v=455";
-import { lastMorning } from "./film.js?v=455";
-import { saga } from "./saga.js?v=455";
-import { slotNow, holdOf } from "./land.js?v=455";
-import { begin, perTime, RIVAL as BAR } from "./clicker.js?v=455";
-import { Sim, DAY } from "./sim.js?v=455";
-import { PLACE, SLOTS, slot, road, along, foot as ground } from "./map.js?v=455";
+import * as T from "./three.full.js?v=456";
+import { by } from "./input.js?v=456";
+import { pad } from "./pad.js?v=456";
+import * as D from "./models.js?v=456"; import { whole } from "./things.js?v=456";
+import * as M from "./people.js?v=456";
+import { lastMorning } from "./film.js?v=456";
+import { saga } from "./saga.js?v=456";
+import { slotNow, holdOf } from "./land.js?v=456";
+import { begin, perTime, RIVAL as BAR } from "./clicker.js?v=456";
+import { Sim, DAY } from "./sim.js?v=456";
+import { PLACE, SLOTS, slot, road, along, foot as ground } from "./map.js?v=456";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* no room */ } };
@@ -175,7 +175,7 @@ export function tale(c) {
   }
   function seePress() {
     const q = fresh("mortar"); if (!q) return next(); play_([{ close: 1, go() { tell("Aurora|Are those your olives, João? Give them to me. First I crush them..."); }, run() { closeUp("Aurora"); } },
-      { len: 5, cut: false, run(k) { const a = q.a + .5 + k * .7; aim([q.x + Math.sin(a) * 2.7, q.y + 1.7 - .3 * k, q.z + Math.cos(a) * 2.7], [q.x, q.y + .75, q.z], 42); } }, { close: 1, go() { tell("Aurora|...and here is your oil. Green as the valley."); }, run() { closeUp("Aurora"); } }], next);
+      { len: 5, cut: false, run(k) { const a = q.a + .5 + k * .7; const r = tall() ? 3.7 : 2.7; aim([q.x + Math.sin(a) * r, q.y + 1.7 - .3 * k, q.z + Math.cos(a) * r], [q.x, q.y + (tall() ? .95 : .75), q.z], 42); } }, { close: 1, go() { tell("Aurora|...and here is your oil. Green as the valley."); }, run() { closeUp("Aurora"); } }], next);
   }
   /* a vehicle to the shops: m along the road, d which way */
   const ride = (q, m, d) => { q.m = m; q.d = d; q.turn = 0; const p = road(m); q.off = 1.5; q.x = p.x - p.dz * 1.5 * d; q.z = p.z + p.dx * 1.5 * d; q.y = ground(q.x, q.z); q.a = Math.atan2(p.dx * d, p.dz * d); };
